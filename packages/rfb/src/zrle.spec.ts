@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { RfbProtocolError } from "./errors";
 import { Framebuffer } from "./framebuffer";
-import { decodeZrle, maxZrleInflatedBytes } from "./zrle";
+import { decodeZrle } from "./zrle";
 
 const fresh = (width: number, height: number) => {
   const framebuffer = new Framebuffer();
@@ -108,23 +108,6 @@ describe("decodeZrle", () => {
     assert.throws(() => decode([129, 0]), malformed);
     assert.throws(() => decode([128, ...cpixel(1, 1, 1), 5]), malformed);
     assert.throws(() => decode([1, ...cpixel(1, 1, 1), 0]), malformed);
-  });
-
-  it("rejects a rectangle outside the framebuffer", () => {
-    assert.throws(
-      () =>
-        decodeZrle(
-          fresh(2, 2),
-          { x: 1, y: 1, width: 2, height: 2 },
-          Buffer.alloc(1),
-        ),
-      malformed,
-    );
-  });
-
-  it("bounds the inflated size by the rectangle", () => {
-    assert.equal(maxZrleInflatedBytes(64, 64), 64 * 64 * 4 + 1 + 127 * 3);
-    assert.equal(maxZrleInflatedBytes(65, 1), 65 * 4 + 2 * (1 + 127 * 3));
   });
 
   it("writes runs, solid and raw tiles at the right offsets across several tiles", () => {

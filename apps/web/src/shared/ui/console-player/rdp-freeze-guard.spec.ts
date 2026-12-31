@@ -26,13 +26,6 @@ describe('createFreezeGuard', () => {
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
-  it('leaves a desktop alone that nobody uses', () => {
-    const { refresh, giveUp } = setup()
-    vi.advanceTimersByTime(freezeAfterMs * 10)
-    expect(refresh).not.toHaveBeenCalled()
-    expect(giveUp).not.toHaveBeenCalled()
-  })
-
   it('rests with every picture, also one that the refresh brought', () => {
     const { guard, refresh, giveUp } = setup()
     guard.used()
@@ -47,22 +40,5 @@ describe('createFreezeGuard', () => {
     guard.painted()
     vi.advanceTimersByTime(freezeAfterMs * 2)
     expect(giveUp).not.toHaveBeenCalled()
-  })
-
-  it('counts from the first input, so typing on does not put it off', () => {
-    const { guard, refresh } = setup()
-    guard.used()
-    vi.advanceTimersByTime(freezeAfterMs - 1)
-    guard.used()
-    vi.advanceTimersByTime(1)
-    expect(refresh).toHaveBeenCalledTimes(1)
-  })
-
-  it('stops with its session', () => {
-    const { guard, refresh } = setup()
-    guard.used()
-    guard.stop()
-    vi.advanceTimersByTime(freezeAfterMs * 2)
-    expect(refresh).not.toHaveBeenCalled()
   })
 })

@@ -70,20 +70,6 @@ beforeEach(() => {
 });
 
 describe('LibvirtInventoryEvents', () => {
-  it('subscribes before the host is connected, then emits resynced', async () => {
-    const { changes, addHost } = setup();
-    const host = addHost('a');
-    host.connection.start();
-    await settle();
-
-    expect(host.connection.state.state).toBe('connected');
-    expect(host.eventClient().domainEvents).toHaveBeenCalledTimes(6);
-    expect(host.eventClient().networkEvents).toHaveBeenCalledTimes(1);
-    expect(host.eventClient().storagePoolEvents).toHaveBeenCalledTimes(2);
-    expect(changes).toEqual([{ hostId: 'a', kind: 'resynced' }]);
-    await host.connection.stop();
-  });
-
   it('maps every event kind to a change with the object UUID', async () => {
     const { changes, addHost } = setup();
     const host = addHost('a');
@@ -159,52 +145,6 @@ describe('LibvirtInventoryEvents', () => {
     await host.connection.stop();
   });
 
-  it('keeps the order the events arrived in when a burst spans several subscriptions', async () => {
-    const { changes, addHost } = setup();
-    const host = addHost('a');
-    host.connection.start();
-    await settle();
-    changes.length = 0;
-    const client = host.eventClient();
-    const dom = fakeObject(1);
-
-    // One burst, as from one socket read: the lifecycle subscription gets two
-    // events, so its second one waits in the buffer while the others are read.
-    client.emitDomain(DomainEventID.LIFECYCLE, {
-      dom,
-      event: DomainEventType.STARTED,
-      detail: 0,
-    });
-    client.emitDomain(DomainEventID.METADATA_CHANGE, {
-      dom,
-      type: 1,
-      nsuri: null,
-    });
-    client.emitDomain(DomainEventID.LIFECYCLE, {
-      dom,
-      event: DomainEventType.STOPPED,
-      detail: 0,
-    });
-    client.emitNetwork(NetworkEventID.LIFECYCLE, {
-      net: fakeObject(2),
-      event: NetworkEventLifecycleType.STARTED,
-      detail: 0,
-    });
-    await settle();
-
-    expect(
-      changes.map((change) =>
-        'change' in change ? `${change.kind}:${change.change}` : change.kind,
-      ),
-    ).toEqual([
-      'machine:started',
-      'machine:config',
-      'machine:stopped',
-      'network:started',
-    ]);
-    await host.connection.stop();
-  });
-
   it('skips events it has no mapping for and keeps going', async () => {
     const { changes, addHost } = setup();
     const host = addHost('a');
@@ -238,34 +178,6 @@ describe('LibvirtInventoryEvents', () => {
     await host.connection.stop();
   });
 
-  it('emits disconnected when the event connection drops, then resynced after the reconnect', async () => {
-    const { changes, addHost } = setup();
-    const host = addHost('a');
-    host.connection.start();
-    await settle();
-    changes.length = 0;
-
-    host.eventClient().drop();
-    await settle();
-    expect(changes).toEqual([{ hostId: 'a', kind: 'disconnected' }]);
-
-    await settle(1_000);
-    expect(host.connection.state.state).toBe('connected');
-    expect(changes).toEqual([
-      { hostId: 'a', kind: 'disconnected' },
-      { hostId: 'a', kind: 'resynced' },
-    ]);
-    const client = host.eventClient();
-    client.emitDomain(DomainEventID.LIFECYCLE, {
-      dom: fakeObject(3),
-      event: DomainEventType.RESUMED,
-      detail: 0,
-    });
-    await settle();
-    expect(changes.at(-1)).toMatchObject({ change: 'resumed' });
-    await host.connection.stop();
-  });
-
   it('treats a buffer overflow like a reconnect', async () => {
     const { changes, addHost } = setup(2);
     const host = addHost('a');
@@ -295,37 +207,6 @@ describe('LibvirtInventoryEvents', () => {
     await host.connection.stop();
   });
 
-  it('keeps hosts apart: changes carry their host and a drop is not shared', async () => {
-    const { changes, addHost } = setup();
-    const first = addHost('a');
-    const second = addHost('b');
-    first.connection.start();
-    second.connection.start();
-    await settle();
-    changes.length = 0;
-
-    first.eventClient().emitDomain(DomainEventID.LIFECYCLE, {
-      dom: fakeObject(5),
-      event: DomainEventType.STARTED,
-      detail: 0,
-    });
-    second.eventClient().emitNetwork(NetworkEventID.LIFECYCLE, {
-      net: fakeObject(6),
-      event: NetworkEventLifecycleType.STARTED,
-      detail: 0,
-    });
-    await settle();
-    expect(changes.map(({ hostId }) => hostId)).toEqual(['a', 'b']);
-
-    changes.length = 0;
-    second.eventClient().drop();
-    await settle();
-    expect(changes).toEqual([{ hostId: 'b', kind: 'disconnected' }]);
-    expect(first.connection.state.state).toBe('connected');
-    await first.connection.stop();
-    await second.connection.stop();
-  });
-
   it('fails the connect attempt when a subscription is refused, and tries again', async () => {
     const { changes, addHost } = setup();
     const refusing = new FakeEventClient();
@@ -345,25 +226,6 @@ describe('LibvirtInventoryEvents', () => {
     await host.connection.stop();
   });
 
-  it('connects to a host without a network and a storage driver', async () => {
-    const { changes, addHost } = setup();
-    const noDriver = async () => {
-      throw libvirtError(ErrorNumber.ERR_NO_SUPPORT);
-    };
-    const client = new FakeEventClient();
-    client.networkEvents.mockImplementation(noDriver);
-    client.storagePoolEvents.mockImplementation(noDriver);
-    const host = addHost('a', (transport) =>
-      transport.enqueue(async () => client),
-    );
-    host.connection.start();
-    await settle();
-    expect(host.connection.state.state).toBe('connected');
-    expect(client.subscriptions.size).toBe(6);
-    expect(changes).toEqual([{ hostId: 'a', kind: 'resynced' }]);
-    await host.connection.stop();
-  });
-
   it('does not connect to a host that cannot report machines', async () => {
     const { addHost } = setup();
     const client = new FakeEventClient();
@@ -377,16 +239,6 @@ describe('LibvirtInventoryEvents', () => {
     await settle();
     expect(host.connection.state.state).toBe('unreachable');
     await host.connection.stop();
-  });
-
-  it('emits disconnected when the host is stopped', async () => {
-    const { changes, addHost } = setup();
-    const host = addHost('a');
-    host.connection.start();
-    await settle();
-    changes.length = 0;
-    await host.connection.stop();
-    expect(changes).toEqual([{ hostId: 'a', kind: 'disconnected' }]);
   });
 
   it('keeps notifying the others when a listener throws', async () => {

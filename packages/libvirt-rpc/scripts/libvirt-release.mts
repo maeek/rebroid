@@ -138,7 +138,7 @@ export function storeTarball({
 }
 
 /** Returns the path of the verified tarball, downloading it when needed. */
-export async function ensureTarball({
+async function ensureTarball({
   pin,
   cacheDirectory,
   download = fetchBytes,

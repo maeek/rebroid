@@ -1,7 +1,7 @@
 import { dockerSafeName } from './docker-name';
 
 /** Twelve hex digits of the app ID, like a short Docker or Git ID: unique in practice and never renamed. */
-export const runtimeShortId = (applicationId: string) =>
+const runtimeShortId = (applicationId: string) =>
   applicationId.replace(/-/g, '').slice(0, 12).toLowerCase();
 
 /**

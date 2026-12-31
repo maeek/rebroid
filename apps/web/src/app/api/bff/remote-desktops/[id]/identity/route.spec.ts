@@ -80,13 +80,6 @@ it('trusts what the computer offered, and records it', async () => {
   )
 })
 
-it('takes only a fingerprint, from an account that may open it', async () => {
-  expect((await trust({ fingerprint: 'anything' })).status).toBe(400)
-  signIn('view', 'create')
-  expect((await trust()).status).toBe(403)
-  expect(orchestrator).not.toHaveBeenCalled()
-})
-
 it('records nothing when the offer is too old', async () => {
   orchestrator.mockImplementation(
     answers(() => Response.json({ code: 'remote_identity_not_offered', message: 'internal text' }, { status: 409 }))

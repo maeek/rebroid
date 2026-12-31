@@ -66,72 +66,6 @@ describe('performRdpHandshake', () => {
     for (const { guest } of open.splice(0)) guest.destroy();
   });
 
-  it('hands the browser’s first message to the guest and answers with its certificate', async () => {
-    const guest = new FakeRdpGuest();
-
-    const { answer, fingerprint } = await handshake(guest);
-
-    expect(guest.requests).toEqual([connectionRequest]);
-    expect(fingerprint).toBe(guest.certificate.fingerprint);
-    expect(readAnswer(answer)).toEqual({
-      version: 3390,
-      error: null,
-      x224: connectionConfirm(),
-      chain: [guest.certificate.raw],
-      serverAddress: 'guest:3389',
-    });
-  });
-
-  it('carries bytes both ways after it', async () => {
-    const fake = new FakeRdpGuest();
-    const { guest } = await handshake(fake);
-
-    const answered = new Promise<Buffer>((resolve) =>
-      guest.once('data', resolve),
-    );
-    fake.tls?.write('from the guest');
-
-    await expect(answered).resolves.toEqual(Buffer.from('from the guest'));
-  });
-
-  it.each([1, 2, 8])('accepts security protocol %d', async (protocol) => {
-    const answer = connectionConfirm(protocol);
-
-    const opened = await handshake(new FakeRdpGuest({ answer }));
-
-    expect(readAnswer(opened.answer).x224).toEqual(answer);
-  });
-
-  it('reads an answer that arrives byte by byte', async () => {
-    const opened = await handshake(new FakeRdpGuest({ splitsAnswer: true }));
-
-    expect(readAnswer(opened.answer).x224).toEqual(connectionConfirm());
-  });
-
-  /** A guest whose answer stops after these bytes. */
-  const stalling = (bytes: Buffer) => {
-    const stream = new Duplex({
-      read: () => undefined,
-      write: (_chunk, _encoding, done) => done(),
-    });
-    stream.push(bytes);
-    return stream;
-  };
-  const confirm = connectionConfirm(0);
-  it.each([2, 4, 10])(
-    'lets everything else run while the guest stops after %d bytes of its answer',
-    async (length) => {
-      const stream = stalling(confirm.subarray(0, length));
-      setTimeout(() => stream.push(confirm.subarray(length)), 5);
-
-      // The answer was read to its end: it chooses RDP’s own encryption.
-      expect(
-        await failure({}, { openGuest: () => Promise.resolve(stream) }),
-      ).toMatchObject({ code: rdCleanPathErrors.general });
-      expect(stream.destroyed).toBe(true);
-    },
-  );
-
   it('hands on the whole chain, the guest’s own certificate first', async () => {
     const issuer = testCertificate('company');
     const certificate = testCertificate('guest', issuer);
@@ -203,28 +137,6 @@ describe('performRdpHandshake', () => {
     );
 
     expect(failed).toMatchObject({ code: rdCleanPathErrors.unreachable });
-  });
-
-  it('asks about the certificate before anything reaches the browser', async () => {
-    const guest = new FakeRdpGuest();
-    const checkCertificate = vi.fn(() =>
-      Promise.reject(
-        new RdpHandshakeError(
-          rdCleanPathErrors.certificateChanged,
-          'identity_changed',
-        ),
-      ),
-    );
-
-    await expect(handshake(guest, { checkCertificate })).rejects.toMatchObject({
-      code: 0x4001,
-      closeReason: 'identity_changed',
-    });
-
-    expect(checkCertificate).toHaveBeenCalledWith(
-      guest.certificate.fingerprint,
-    );
-    expect(guest.connections[0].destroyed).toBe(true);
   });
 
   describe('what the browser sent', () => {

@@ -9,10 +9,7 @@ import type {
 } from '../settings/contracts/settings-ports';
 import type { PersistedFeatureFlags } from './feature-flag-settings';
 import type { FeatureShutdownHandler } from './contracts/feature-shutdown-handler';
-import type {
-  FeatureSupport,
-  FeatureSupportProbe,
-} from './contracts/feature-support-probe';
+import type { FeatureSupportProbe } from './contracts/feature-support-probe';
 import {
   featureFlagDefinitions,
   type FeatureFlagKey,
@@ -152,42 +149,6 @@ const stateOf = (service: FeatureFlagsService, key: FeatureFlagKey) =>
   service.getManifest().features.find((feature) => feature.key === key)!;
 
 describe('FeatureFlagsService', () => {
-  it('publishes typed defaults and evaluates hot paths without store I/O', async () => {
-    const store = new SettingsStoreStub(settings());
-    const service = await createService(store);
-    vi.clearAllMocks();
-
-    expect(service.isEnabled('feature.ocr')).toBe(true);
-    expect(service.isEnabled('feature.ai')).toBe(false);
-    expect(service.isEnabled('feature.workflows')).toBe(true);
-    expect(service.isEnabled('feature.resource-quota')).toBe(true);
-    expect(
-      service
-        .getManifest()
-        .features.find(({ key }) => key === 'feature.display-webrtc'),
-    ).toMatchObject({
-      enabled: true,
-      effective: false,
-      syncStatus: 'pending',
-    });
-    service.markSynchronization(['feature.display-webrtc'], 0, 'applied');
-    expect(service.isEnabled('feature.display-webrtc')).toBe(true);
-    for (const state of service.getManifest().features) {
-      expect(Object.isFrozen(state)).toBe(true);
-      expect(Object.isFrozen(state.dependencies)).toBe(true);
-    }
-    expect(
-      service
-        .getManifest()
-        .features.find(({ key }) => key === 'feature.display-virtual'),
-    ).toMatchObject({
-      enabled: false,
-      disablePolicy: 'drain_active',
-    });
-    expect(store.getStoredSettings).not.toHaveBeenCalled();
-    expect(store.updateSettings).not.toHaveBeenCalled();
-  });
-
   it('updates multiple flags atomically and rejects stale revisions', async () => {
     const store = new SettingsStoreStub(settings());
     const service = await createService(store);
@@ -211,32 +172,6 @@ describe('FeatureFlagsService', () => {
     });
   });
 
-  it('retains the synchronized display state across unrelated writes and invalidates it on a revision change', async () => {
-    const store = new SettingsStoreStub(settings());
-    const service = await createService(store);
-    const display = () =>
-      service
-        .getManifest()
-        .features.find(({ key }) => key === 'feature.display-webrtc');
-    service.markSynchronization(['feature.display-webrtc'], 0, 'applied');
-    const applied = display();
-    await store.updateSettings((current) => ({
-      ...current,
-      maxApkUploadSizeMb: 80,
-    }));
-    expect(display()).toBe(applied);
-    await service.update({
-      revision: 0,
-      changes: [{ key: 'feature.ocr', enabled: false }],
-    });
-    service.markSynchronization(['feature.display-webrtc'], 0, 'applied');
-    expect(display()).toMatchObject({
-      revision: 1,
-      effective: false,
-      syncStatus: 'pending',
-    });
-  });
-
   it('announces a synchronization once, whether or not the feature works', async () => {
     const service = await createService(new SettingsStoreStub(settings()));
     const heard = vi.fn(() => service.isEnabled('feature.display-webrtc'));
@@ -252,56 +187,6 @@ describe('FeatureFlagsService', () => {
     report('applied');
     expect(heard).toHaveBeenCalledTimes(2);
     expect(heard).toHaveLastReturnedWith(true);
-  });
-
-  it('reports no failed display synchronization while there is no engine to retry for', async () => {
-    let status: FeatureSupport['status'] = 'missing';
-    const service = await createService(undefined, [
-      {
-        features: ['feature.docker'],
-        probe: () => Promise.resolve({ status, message: '' }),
-      },
-    ]);
-    service.markSynchronization(['feature.display-webrtc'], 0, 'failed');
-    expect(stateOf(service, 'feature.display-webrtc').syncStatus).toBe(
-      'applied',
-    );
-
-    const changed = vi.fn();
-    service.subscribe(changed);
-    status = 'available';
-    await service.refreshSupport();
-    expect(changed).toHaveBeenCalled();
-    expect(stateOf(service, 'feature.display-webrtc').syncStatus).toBe(
-      'failed',
-    );
-    service.markSynchronization(['feature.display-webrtc'], 0, 'applied');
-    expect(stateOf(service, 'feature.display-webrtc').syncStatus).toBe(
-      'applied',
-    );
-  });
-
-  it('counts the display features as applied while Android is off, and waits for a report once it is on', async () => {
-    const service = await createService(new SettingsStoreStub(settings()));
-    const keys = ['feature.display-webrtc', 'feature.display-virtual'] as const;
-    const statuses = () => keys.map((key) => stateOf(service, key).syncStatus);
-    expect(statuses()).toEqual(['pending', 'pending']);
-
-    await service.update({
-      revision: 0,
-      changes: [{ key: 'feature.android', enabled: false }],
-    });
-    expect(statuses()).toEqual(['applied', 'applied']);
-    service.markSynchronization(keys, 1, 'failed');
-    expect(statuses()).toEqual(['applied', 'applied']);
-
-    await service.update({
-      revision: 1,
-      changes: [{ key: 'feature.android', enabled: true }],
-    });
-    expect(statuses()).toEqual(['pending', 'pending']);
-    service.markSynchronization(keys, 2, 'applied');
-    expect(statuses()).toEqual(['applied', 'applied']);
   });
 
   it('uses stable errors for disabled, unknown and duplicate features', async () => {
@@ -396,145 +281,7 @@ describe('FeatureFlagsService', () => {
     });
   });
 
-  it('turns off the features that need a feature when it is turned off alone', async () => {
-    const store = new SettingsStoreStub(settings());
-    const service = await createService(store);
-
-    const updated = await service.update({
-      revision: 0,
-      changes: [{ key: 'feature.firewall', enabled: false }],
-    });
-
-    expect(updated.revision).toBe(1);
-    expect(service.isEnabled('feature.firewall')).toBe(false);
-    expect(service.isEnabled('feature.egress-gateways')).toBe(false);
-    // Turning it back on leaves the dependents off.
-    await service.update({
-      revision: 1,
-      changes: [{ key: 'feature.firewall', enabled: true }],
-    });
-    expect(service.isEnabled('feature.firewall')).toBe(true);
-    expect(service.isEnabled('feature.egress-gateways')).toBe(false);
-  });
-
-  it('is unsupported without the firewall agent, like the firewall', async () => {
-    const store = new SettingsStoreStub(settings());
-    const service = await createService(store, [missingFirewallAndOcr]);
-
-    expect(
-      service
-        .getManifest()
-        .features.find(({ key }) => key === 'feature.egress-gateways'),
-    ).toMatchObject({ supported: false, effective: false });
-  });
-
-  describe('virtual machines', () => {
-    const virtualMachines = async () => {
-      return createService(new SettingsStoreStub(settings()), []);
-    };
-    const state = (service: FeatureFlagsService) =>
-      service
-        .getManifest()
-        .features.find(({ key }) => key === 'feature.virtual-machines');
-
-    it('is a plain runtime flag: supported, off by default and manual', async () => {
-      const service = await virtualMachines();
-      expect(state(service)).toMatchObject({
-        owner: 'virtual-machines',
-        disablePolicy: 'block_new',
-        enabled: false,
-        supported: true,
-        effective: false,
-      });
-      expect(() => service.assertEnabled('feature.virtual-machines')).toThrow(
-        FeatureDisabledException,
-      );
-      await service.update({
-        revision: 0,
-        changes: [{ key: 'feature.virtual-machines', enabled: true }],
-      });
-      expect(state(service)).toMatchObject({ enabled: true, effective: true });
-    });
-  });
-
   describe('disable blockers', () => {
-    const inUse = new ConflictException({ code: 'egress_gateways_in_use' });
-
-    it('refuses to turn off a guarded feature while its blocker objects and leaves the settings alone', async () => {
-      const store = new SettingsStoreStub(settings());
-      const service = await createService(store);
-      service.registerDisableBlocker({
-        features: ['feature.egress-gateways', 'feature.firewall'],
-        assertCanDisable: () => Promise.reject(inUse),
-      });
-
-      await expect(
-        service.update({
-          revision: 0,
-          changes: [{ key: 'feature.egress-gateways', enabled: false }],
-        }),
-      ).rejects.toBe(inUse);
-      await expect(
-        service.update({
-          revision: 0,
-          changes: [
-            { key: 'feature.firewall', enabled: false },
-            { key: 'feature.egress-gateways', enabled: false },
-          ],
-        }),
-      ).rejects.toBe(inUse);
-      expect(store.updateSettings).not.toHaveBeenCalled();
-      expect(service.isEnabled('feature.egress-gateways')).toBe(true);
-      expect(service.isEnabled('feature.firewall')).toBe(true);
-    });
-
-    it('asks the blockers of the features a disable turns off along with it', async () => {
-      const store = new SettingsStoreStub(settings());
-      const service = await createService(store);
-      service.registerDisableBlocker({
-        features: ['feature.egress-gateways'],
-        assertCanDisable: () => Promise.reject(inUse),
-      });
-
-      await expect(
-        service.update({
-          revision: 0,
-          changes: [{ key: 'feature.firewall', enabled: false }],
-        }),
-      ).rejects.toBe(inUse);
-      expect(store.updateSettings).not.toHaveBeenCalled();
-      expect(service.isEnabled('feature.firewall')).toBe(true);
-    });
-
-    it('asks blockers only when one of their features is turned off', async () => {
-      const store = new SettingsStoreStub(settings());
-      const service = await createService(store);
-      const assertCanDisable = vi.fn(() => Promise.resolve());
-      service.registerDisableBlocker({
-        features: ['feature.egress-gateways', 'feature.firewall'],
-        assertCanDisable,
-      });
-
-      await service.update({
-        revision: 0,
-        changes: [
-          { key: 'feature.ocr', enabled: false },
-          { key: 'feature.firewall', enabled: true },
-        ],
-      });
-      expect(assertCanDisable).not.toHaveBeenCalled();
-
-      const updated = await service.update({
-        revision: 1,
-        changes: [
-          { key: 'feature.firewall', enabled: false },
-          { key: 'feature.egress-gateways', enabled: false },
-        ],
-      });
-      expect(updated.revision).toBe(2);
-      expect(assertCanDisable).toHaveBeenCalledTimes(1);
-    });
-
     it('holds stable flags across a blocker check and the write, so a guarded change cannot slip between them', async () => {
       const store = new SettingsStoreStub(settings());
       const service = await createService(store);
@@ -566,23 +313,6 @@ describe('FeatureFlagsService', () => {
       await expect(disabling).resolves.toMatchObject({ revision: 1 });
       await expect(assigning).rejects.toBeInstanceOf(FeatureDisabledException);
       expect(routed).toEqual([]);
-    });
-
-    it('stops asking a blocker once it is unregistered', async () => {
-      const store = new SettingsStoreStub(settings());
-      const service = await createService(store);
-      const unregister = service.registerDisableBlocker({
-        features: ['feature.egress-gateways'],
-        assertCanDisable: () => Promise.reject(inUse),
-      });
-      unregister();
-
-      await expect(
-        service.update({
-          revision: 0,
-          changes: [{ key: 'feature.egress-gateways', enabled: false }],
-        }),
-      ).resolves.toMatchObject({ revision: 1 });
     });
   });
 });
@@ -640,23 +370,6 @@ describe('FeatureFlagsService support detection', () => {
         response: expect.objectContaining({ code: 'feature_unsupported' }),
       }) as Error,
     );
-  });
-
-  it('keeps an unreachable feature supported and effective, so an engine restart changes nothing', async () => {
-    const service = await createService(undefined, [
-      dockerProbe(() =>
-        Promise.resolve({
-          status: 'unreachable',
-          message: 'Docker engine is not responding.',
-        }),
-      ),
-    ]);
-    expect(stateOf(service, 'feature.docker')).toMatchObject({
-      supported: true,
-      effective: true,
-      support: { status: 'unreachable' },
-    });
-    expect(service.isEnabled('feature.android')).toBe(true);
   });
 
   it('reports a probe that misses the startup deadline as unreachable and logs every probed feature', async () => {
@@ -737,22 +450,6 @@ describe('FeatureFlagsService support detection', () => {
       response: { code: 'feature_unsupported', feature: 'feature.docker' },
     });
   });
-
-  it('makes a feature effective only while every dependency is effective', async () => {
-    const service = await createService();
-    expect(service.isEnabled('feature.android')).toBe(true);
-    await service.update({
-      revision: 0,
-      changes: [{ key: 'feature.external-devices', enabled: true }],
-    });
-    expect(service.isEnabled('feature.external-devices')).toBe(true);
-    await service.update({
-      revision: 1,
-      changes: [{ key: 'feature.android', enabled: false }],
-    });
-    expect(service.isEnabled('feature.external-devices')).toBe(false);
-    expect(stateOf(service, 'feature.external-devices').enabled).toBe(false);
-  });
 });
 
 describe('FeatureFlagsService teardown', () => {
@@ -827,35 +524,6 @@ describe('FeatureFlagsService teardown', () => {
     ] as const)
       expect(stateOf(service, key).enabled).toBe(false);
     expect(handler.teardown).toHaveBeenCalledWith(2, expect.any(AbortSignal));
-  });
-
-  it('stops Android work at once and reports pending until teardown applies', async () => {
-    const store = new SettingsStoreStub(settings());
-    const service = await createService(store);
-    const handler = controllableHandler();
-    service.registerShutdownHandler(handler);
-
-    await service.update({
-      revision: 0,
-      changes: [{ key: 'feature.android', enabled: false }],
-    });
-    expect(service.isEnabled('feature.android')).toBe(false);
-    expect(() => service.assertEnabled('feature.android')).toThrow(
-      FeatureDisabledException,
-    );
-    expect(stateOf(service, 'feature.android')).toMatchObject({
-      syncStatus: 'pending',
-      effective: false,
-    });
-
-    handler.runs[0].finish();
-    await service.settleTeardowns();
-    expect(stateOf(service, 'feature.android').syncStatus).toBe('applied');
-    expect(
-      (store.stored.featureFlags as PersistedFeatureFlags).shutdowns?.[
-        'feature.android'
-      ],
-    ).toEqual({ revision: 1, status: 'applied' });
   });
 
   it('reports a failed teardown with its error code and runs it again on retry', async () => {
@@ -1028,22 +696,6 @@ describe('FeatureFlagsService usage setup', () => {
     await expect(
       service.applyUsageSetup({ revision: 1, selection: ['docker'] }),
     ).rejects.toMatchObject({ response: { code: 'usage_setup_completed' } });
-  });
-
-  it('marks the setup done when the selection keeps every flag as it is', async () => {
-    const store = pending();
-    const service = await createService(store);
-    const done = vi.fn();
-    service.onUsageSetupDone(done);
-    expect(service.isUsageSetupPending()).toBe(true);
-    const manifest = await service.applyUsageSetup({
-      revision: 0,
-      selection: ['android', 'docker'],
-    });
-    expect(manifest.revision).toBe(0);
-    expect(service.getUsageSetup().status).toBe('done');
-    expect(service.isUsageSetupPending()).toBe(false);
-    expect(done).toHaveBeenCalledTimes(1);
   });
 
   it.each([

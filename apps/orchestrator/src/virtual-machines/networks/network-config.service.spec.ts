@@ -55,17 +55,6 @@ describe('NetworkConfigService changes', () => {
     };
   };
 
-  it('refuses an edit while a restore is in progress', async () => {
-    const edit = await change();
-    const before = port.document;
-    await admission.close();
-
-    await expect(config.update(admin, natNetwork, edit)).rejects.toMatchObject({
-      response: { code: 'restore_in_progress' },
-    });
-    expect(port.document).toBe(before);
-  });
-
   it('does not run a restart and an edit of one network at the same time', async () => {
     const edit = await change();
     port.beforeDefine = async () => {

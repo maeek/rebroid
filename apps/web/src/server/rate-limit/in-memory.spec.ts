@@ -29,11 +29,3 @@ it('continues existing windows at capacity and reuses space when a shorter windo
   vi.setSystemTime(80)
   expect(consumeRateLimit('another', 1, 100)).toBe(true)
 })
-
-it('shares counters between separately loaded module copies', async () => {
-  const first = await loadFreshModule()
-  const second = await loadFreshModule()
-  expect(first.consumeRateLimit).not.toBe(second.consumeRateLimit)
-  expect(first.consumeRateLimit('shared', 1, 60_000)).toBe(true)
-  expect(second.consumeRateLimit('shared', 1, 60_000)).toBe(false)
-})

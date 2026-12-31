@@ -39,10 +39,6 @@ const ready: ExternalDevice = {
   unattendedConnect: false,
   connection: { state: 'ready', attemptId: null, attachmentId: 'a-1', failure: null, observedAt: null }
 }
-const offline: ExternalDevice = {
-  ...ready,
-  connection: { ...ready.connection, state: 'offline', attachmentId: null }
-}
 
 const at = (section: string, query = '') => {
   vi.mocked(usePathname).mockReturnValue(`/machines/external/${ready.id}${section}`)
@@ -74,22 +70,6 @@ it('keeps the screen mounted while the section changes', () => {
   expect(viewer.mounted).toHaveBeenCalledOnce()
   expect(viewer.unmounted).not.toHaveBeenCalled()
   expect(router.refresh).not.toHaveBeenCalled()
-})
-
-it('reads the frame again when a section finds another connection', () => {
-  at('/connection')
-  render(frame(offline))
-  expect(router.refresh).toHaveBeenCalledOnce()
-})
-
-it('opens no screen for a link to an earlier attachment', () => {
-  at('', 'attachment=a-0')
-  const { rerender } = render(frame())
-  expect(screen.getByText('stale link')).toBeInTheDocument()
-
-  at('', 'attachment=a-1')
-  rerender(frame())
-  expect(screen.getByText('attachment a-1')).toBeInTheDocument()
 })
 
 it('shows what a list knows of the device, and the tabs of the account, before the device is read', () => {

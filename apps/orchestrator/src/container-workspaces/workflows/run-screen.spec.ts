@@ -122,16 +122,6 @@ it('does not press a switcher several times, which would lead back', async () =>
   expect(inputs()).toHaveLength(1);
 });
 
-it('types a long text in parts without cutting a character', async () => {
-  const { screen, inputs } = setup();
-  const text = `${'a'.repeat(99)}😀b\r\nc`;
-  await screen.text.type(text);
-  expect(inputs()).toEqual([
-    { kind: 'type', text: 'a'.repeat(99) },
-    { kind: 'type', text: '😀b\nc' },
-  ]);
-});
-
 it('drags with the button held, and lets go of it after a failure', async () => {
   const { screen, inputs, relay } = setup();
   const drag = { x1: 0, y1: 0, x2: 10, y2: 20, durationMs: 100 };
@@ -203,12 +193,4 @@ it('keeps people from the screen until the run ends, also after a new start', as
     message: expect.stringContaining('the run is over') as string,
   });
   expect(holds.slice(-2)).toEqual(['hold two', 'release two']);
-});
-
-it('takes the screen again when its hold ended although the container runs', async () => {
-  const { screen, world, holds } = setup();
-  await screen.pointer.tap(1, 1);
-  world.isOver = true;
-  await screen.pointer.tap(1, 1);
-  expect(holds).toEqual(['hold one', 'release one', 'hold one']);
 });

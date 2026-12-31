@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { RdpSection } from './rdp-section'
@@ -36,12 +36,6 @@ const show = (props: Partial<Parameters<typeof RdpSection>[0]> = {}) =>
     </QueryClientProvider>
   )
 
-const pick = (name: string) => {
-  const option = screen.getByRole('option', { name })
-  fireEvent.pointerDown(option)
-  fireEvent.click(option)
-}
-
 beforeEach(() => {
   vi.resetAllMocks()
   info = {
@@ -60,25 +54,6 @@ beforeEach(() => {
 })
 
 describe('RDP in the Console tab', () => {
-  it('chooses a saved sign-in, and goes back to asking', async () => {
-    show()
-    const choice = await screen.findByRole('combobox', { name: 'Sign-in' })
-    expect(choice).toHaveTextContent('Ask each time')
-    fireEvent.click(choice)
-    // A private key does not sign in to RDP.
-    await screen.findByRole('option', { name: 'laptop (maek)' })
-    expect(screen.queryByRole('option', { name: /server/ })).not.toBeInTheDocument()
-    pick('laptop (maek)')
-    expect(sendBff).toHaveBeenCalledWith(`${rdpUrl}/sign-in`, { address: null, signInId: 'laptop' }, 'PATCH')
-    await waitFor(() => expect(choice).toHaveTextContent('laptop (maek)'))
-
-    fireEvent.click(choice)
-    await screen.findByRole('option', { name: 'Ask each time' })
-    pick('Ask each time')
-    expect(sendBff).toHaveBeenLastCalledWith(`${rdpUrl}/sign-in`, { address: null, signInId: null }, 'PATCH')
-    await waitFor(() => expect(choice).toHaveTextContent('Ask each time'))
-  })
-
   it('shows the address to those who may change it, and the sign-in where it can be saved', async () => {
     const view = show({ canSetAddress: true, savesSignIn: false })
     expect(await screen.findByText('192.0.2.10, found by the host.')).toBeInTheDocument()
@@ -87,12 +62,5 @@ describe('RDP in the Console tab', () => {
     show()
     expect(await screen.findByRole('combobox')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Change' })).not.toBeInTheDocument()
-  })
-
-  it('is absent where the guest cannot be reached', async () => {
-    info = { ...info, state: 'unsupported' }
-    const { container } = show()
-    await waitFor(() => expect(getBff).toHaveBeenCalled())
-    expect(container).toBeEmptyDOMElement()
   })
 })

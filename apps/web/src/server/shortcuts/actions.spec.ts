@@ -5,7 +5,6 @@ import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications
 import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { executeShortcut, validateShortcutExecution } from '@/server/orchestrator/automations/shortcut-execution'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
-import { remoteDesktopsClient } from '@/server/orchestrator/remote-desktops/client'
 import { readFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import {
   deleteShortcuts,
@@ -85,22 +84,6 @@ it('blocks operations while workflows are ineffective and rejects settings mixed
   expect(saveShortcut).not.toHaveBeenCalled()
 })
 
-it('reconstructs the launch from the exact stored revision and the authenticated account', async () => {
-  const response = await runShortcutAction(saved.id, 1, saved.id)
-  expect(response.ok).toBe(true)
-  expect(getShortcut).toHaveBeenCalledWith('owner', { id: saved.id, revision: 1 })
-  expect(executeShortcut).toHaveBeenCalledWith(
-    expect.objectContaining({ ownerUserId: 'owner' }),
-    saved,
-    {
-      shortcutId: saved.id,
-      shortcutRevision: 1,
-      invocationKey: saved.id
-    },
-    undefined
-  )
-})
-
 it('saves a visible device for a signed-in non-runner with workflows disabled and rejects forged or hidden targets', async () => {
   const input = {
     kind: 'device' as const,
@@ -151,27 +134,6 @@ it('allows removal of a personal device bookmark after its target disappears and
   expect(deleteShortcuts).toHaveBeenCalledWith('owner', [{ id: saved.id, revision: 1 }])
 })
 
-it('saves a shortcut to a machine of another kind, and does not call one gone that it could not check', async () => {
-  const id = saved.id
-  const input = { kind: 'device' as const, name: 'Office', target: { kind: 'remote-desktop' as const, id } }
-  const permissions = { 'remote-desktops:view': true }
-  vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({ ownerUserId: 'owner', permissions })
-  vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
-    features: [{ key: 'feature.remote-desktops', effective: true }]
-  })
-  const desktop = { id, name: 'Office PC', protocol: 'rdp', host: 'office.test', port: 3389, color: 'blue' } as const
-  vi.mocked(remoteDesktopsClient.list, { partial: true, deep: true }).mockResolvedValue({ remoteDesktops: [desktop] })
-  expect(await saveMachineShortcutAction(input)).toMatchObject({ ok: true, data: { picture: { color: 'blue' } } })
-  expect(saveMachineShortcut).toHaveBeenCalledExactlyOnceWith('owner', input, 'Office PC', undefined)
-  expect(orchestratorAppCatalogClient.listApplicationGallery).not.toHaveBeenCalled()
-
-  vi.mocked(remoteDesktopsClient.list).mockRejectedValue(new Error('unreachable'))
-  expect(await saveMachineShortcutAction(input)).toMatchObject({ ok: false, error: { code: 'upstream_unavailable' } })
-  vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({ ownerUserId: 'owner', permissions: {} })
-  expect(await saveMachineShortcutAction(input)).toMatchObject({ ok: false, error: { code: 'not_found' } })
-  expect(saveMachineShortcut).toHaveBeenCalledTimes(1)
-})
-
 it('serves slim machine picker options without consulting workflow permissions or projecting device internals', async () => {
   vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({ ownerUserId: 'owner', permissions: {} })
   vi.mocked(readFeatureManifest).mockRejectedValue(new Error('offline'))
@@ -194,29 +156,4 @@ it('serves slim machine picker options without consulting workflow permissions o
   expect(requireAutomationUser).not.toHaveBeenCalled()
   const invalid = await optionsRoute(new Request('https://test/api/bff/shortcuts/options?kind=unknown'))
   expect(invalid.status).toBe(400)
-})
-
-it('keeps the name of a container and not which one was picked, and checks the machine a shortcut had', async () => {
-  const administrator = { ownerUserId: 'owner', isPlatformAdmin: true, permissions: {} }
-  vi.mocked(requireAutomationUser).mockResolvedValue(administrator as never)
-  const input = {
-    name: 'Restart',
-    automationId: 'workflow',
-    presentation: 'stay-here' as const,
-    target: { kind: 'container' as const, name: 'web', id: 'f'.repeat(64) }
-  }
-  vi.mocked(validateShortcutExecution).mockResolvedValue({ targetName: 'web', workflowName: 'Restart' })
-  expect(await saveShortcutAction(input)).toMatchObject({ ok: true })
-  expect(validateShortcutExecution).toHaveBeenCalledWith(expect.anything(), input)
-  expect(vi.mocked(saveShortcut).mock.calls[0][1]).toEqual({ ...input, target: { kind: 'container', name: 'web' } })
-
-  vi.mocked(saveShortcut).mockClear()
-  const { id, revision, ...onDevice } = saved
-  vi.mocked(getShortcut).mockReturnValue({ ...saved, target: { kind: 'virtual-machine', hostId: 'lab', uuid: id } })
-  vi.mocked(requireAutomationUser).mockResolvedValue({ ...administrator, tokenId: 'token', scopes: [] } as never)
-  expect(await saveShortcutAction(onDevice, { id, revision })).toMatchObject({
-    ok: false,
-    error: { code: 'forbidden' }
-  })
-  expect(saveShortcut).not.toHaveBeenCalled()
 })

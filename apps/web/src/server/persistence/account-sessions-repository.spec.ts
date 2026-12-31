@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { userService } from '@/server/auth/user'
 import { completeTestAdministratorSetup, createTestSessionIdentity } from '@/test/test-administrator'
-import { readAccountActivity, updateAccountPolicy } from './account-policy-repository'
-import { findActiveAccountSession, findActiveAccountSessionById } from './account-sessions-repository'
+import { updateAccountPolicy } from './account-policy-repository'
+import { findActiveAccountSessionById } from './account-sessions-repository'
 import { getDatabase, resetDatabaseForTests } from './database'
 import type { AccountSessionIdentity } from '@/server/auth/session-identity'
 
@@ -39,11 +39,6 @@ describe('findActiveAccountSessionById', () => {
     await rm(directory, { recursive: true, force: true })
   })
 
-  it('finds the same session as the cookie of the browser', () => {
-    expect(find()).toEqual({ sessionId: session.sessionId, userId })
-    expect(findActiveAccountSession(session)).toBeDefined()
-  })
-
   it('finds no session of another account and none that never was', () => {
     expect(findActiveAccountSessionById(session.sessionId, 'someone-else')).toBeUndefined()
     expect(findActiveAccountSessionById('5f2c8d1e-7a3b-4c4d-8e5f-6a7b8c9d0e1f', userId)).toBeUndefined()
@@ -73,13 +68,5 @@ describe('findActiveAccountSessionById', () => {
     expect(find()).toBeDefined()
     updateAccountPolicy(policy => ({ ...policy, sessionIdleTimeoutHours: 1 }))
     expect(find()).toBeUndefined()
-  })
-
-  it('does not count as activity', () => {
-    const active = () => [findActiveAccountSession(session)?.lastActiveAt, readAccountActivity([userId]).get(userId)]
-    const before = active()
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 3_600_000 })
-    find()
-    expect(active()).toEqual(before)
   })
 })

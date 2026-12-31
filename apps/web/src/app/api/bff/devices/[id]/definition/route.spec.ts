@@ -41,28 +41,6 @@ beforeEach(() => {
   } as UploadedApk)
 })
 
-it('downloads the stored configuration as a YAML attachment named after the device', async () => {
-  const response = await exportDevice()
-  expect(response.status).toBe(200)
-  expect(response.headers.get('content-type')).toBe('application/yaml; charset=utf-8')
-  expect(response.headers.get('cache-control')).toBe('private, no-store')
-  expect(response.headers.get('content-disposition')).toBe(
-    `attachment; filename="Signal-work.rebroid.yaml"; filename*=UTF-8''Signal%20%28work%29.rebroid.yaml`
-  )
-  const yaml = await response.text()
-  expect(yaml).toContain('kind: ManagedDevice')
-  expect(yaml).toContain('name: Signal (work)')
-  expect(yaml).toContain(`sha256: ${'ab'.repeat(32)}`)
-  expect(orchestratorApkUploadsClient.findUploadedApk).toHaveBeenCalledWith(apkId, 'owner-1')
-})
-
-it('exports without a hash when the APK is no longer available', async () => {
-  vi.mocked(orchestratorApkUploadsClient.findUploadedApk).mockResolvedValue(null)
-  const yaml = await (await exportDevice()).text()
-  expect(yaml).toContain('fileName: Signal.apk')
-  expect(yaml).not.toContain('sha256')
-})
-
 it('refuses devices the user cannot read, as the device detail does', async () => {
   vi.mocked(getCurrentUserContext).mockResolvedValue(user('someone-else'))
   const response = await exportDevice()

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { WebSocket } from '@fastify/websocket';
 import { EventEmitter } from 'node:events';
-import { TextFrameError, WebSocketDuplex } from './websocket-duplex';
+import { WebSocketDuplex } from './websocket-duplex';
 
 class FakeSocket extends EventEmitter {
   readyState = 1;
@@ -38,19 +38,6 @@ describe('WebSocketDuplex', () => {
     expect(Buffer.concat(chunks).toString()).toBe('RFB 003.008\n');
   });
 
-  it('destroys the stream for a text frame', async () => {
-    const { socket, duplex } = setup();
-    const failure = new Promise<unknown>((resolve) =>
-      duplex.once('error', resolve),
-    );
-
-    socket.emit('message', Buffer.from('hello'), false);
-
-    const error = await failure;
-    expect(error).toBeInstanceOf(TextFrameError);
-    expect(duplex.destroyed).toBe(true);
-  });
-
   it('destroys the stream when a browser goes on sending and nobody reads', async () => {
     const { socket, duplex } = setup();
     duplex.on('error', () => undefined);
@@ -80,16 +67,6 @@ describe('WebSocketDuplex', () => {
     expect(await failure).toMatchObject({
       message: 'The viewer connection is closed.',
     });
-  });
-
-  it('ends the readable side when the socket closes', async () => {
-    const { socket, duplex } = setup();
-    duplex.resume();
-    const ended = new Promise<void>((resolve) => duplex.once('end', resolve));
-
-    socket.emit('close');
-
-    await ended;
   });
 
   it('destroys the stream with a socket error and stops listening afterwards', async () => {

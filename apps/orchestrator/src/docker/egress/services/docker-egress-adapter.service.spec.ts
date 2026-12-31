@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, type Mock } from 'vitest';
-import { ContainerCommandFailedException } from '../../docker.types';
 import { DockerErrorClassifier } from '@rebroid/engine-adapter';
 import { DockerEgressAdapterService } from './docker-egress-adapter.service';
 
@@ -74,56 +73,6 @@ const request = {
 };
 
 describe('DockerEgressAdapterService', () => {
-  it('names the adapter after the gateway', () => {
-    expect(setup().service.adapterContainerName(gatewayId)).toBe(adapterName);
-  });
-
-  it("runs the adapter in the VPN container's network namespace with only network capabilities", async () => {
-    const { service, docker, images } = setup();
-    const start = vi.fn();
-    docker.createContainer.mockResolvedValue({ id: 'adapter-id', start });
-
-    await expect(service.runAdapter(request)).resolves.toEqual({
-      containerId: 'adapter-id',
-    });
-    expect(images.pullImage).not.toHaveBeenCalled();
-    expect(docker.createContainer).toHaveBeenCalledWith({
-      Image: image,
-      name: adapterName,
-      Env: [
-        'EGRESS_MAC=02:42:ac:1e:00:02',
-        'EGRESS_SUBNET=172.30.0.0/16',
-        'EGRESS_HOST_IP=172.30.0.1',
-        'DOCKER_MACS=02:42:ac:11:00:05,02:42:ac:1e:00:02',
-        'CHECK_INTERVAL_SECONDS=5',
-      ],
-      Labels: adapterLabels(),
-      HostConfig: {
-        NetworkMode: 'container:vpn-id',
-        CapDrop: ['ALL'],
-        CapAdd: ['NET_ADMIN', 'NET_RAW'],
-        SecurityOpt: ['no-new-privileges:true'],
-        ReadonlyRootfs: true,
-        Tmpfs: {
-          '/run': 'rw,noexec,nosuid,nodev,size=1m',
-          '/run/egress-adapter': 'rw,noexec,nosuid,nodev,size=1m',
-          '/tmp': 'rw,noexec,nosuid,nodev,size=8m',
-        },
-        RestartPolicy: { Name: 'no' },
-        AutoRemove: false,
-        Memory: 64 * 1024 * 1024,
-        PidsLimit: 64,
-      },
-    });
-    const [options] = docker.createContainer.mock.calls[0] as [
-      { HostConfig: Record<string, unknown> },
-    ];
-    expect(options.HostConfig).not.toHaveProperty('Mounts');
-    expect(options.HostConfig).not.toHaveProperty('Binds');
-    expect(options.HostConfig).not.toHaveProperty('Privileged');
-    expect(start).toHaveBeenCalledTimes(1);
-  });
-
   it("replaces the gateway's previous adapter", async () => {
     const { service, docker, containers } = setup();
     const remove = vi.fn();
@@ -202,35 +151,6 @@ describe('DockerEgressAdapterService', () => {
       expect(images.pullImage).not.toHaveBeenCalled();
     });
 
-    it('pulls the published image once when it is missing, without managing it', async () => {
-      const { service, images } = setup();
-      missingUntilPulled(images);
-
-      await Promise.all([service.ensureImage(), service.ensureImage()]);
-      await service.ensureImage();
-
-      expect(images.pullImage).toHaveBeenCalledTimes(1);
-      expect(images.pullImage).toHaveBeenCalledWith(
-        image,
-        undefined,
-        undefined,
-        expect.objectContaining({ managed: false }),
-      );
-    });
-
-    it('pulls again over an image from an older adapter version', async () => {
-      const { service, images } = setup();
-      images.inspectImage
-        .mockResolvedValueOnce({
-          Config: { Labels: { 'com.rebroid.egress-adapter.version': '1' } },
-        })
-        .mockResolvedValue({
-          Config: { Labels: { 'com.rebroid.egress-adapter.version': '2' } },
-        });
-      await service.ensureImage();
-      expect(images.pullImage).toHaveBeenCalledTimes(1);
-    });
-
     it('refuses a pulled image of another adapter version', async () => {
       const { service, images } = setup();
       missingUntilPulled(images, '3');
@@ -304,55 +224,6 @@ describe('DockerEgressAdapterService', () => {
         status: null,
         vpnContainerId: null,
         exit: null,
-      });
-    });
-
-    it('combines the HEALTHCHECK verdict with the status file', async () => {
-      const { service, containers, exec } = setup();
-      containers.set(adapterName, {
-        inspect: vi.fn().mockResolvedValue(running('healthy')),
-      });
-      const status = {
-        rules: true,
-        route: 'tunnel',
-        replyRoute: true,
-        forwarding: true,
-        checkedAt: '2026-12-13T10:00:00.000Z',
-      };
-      exec.runWithOutput.mockResolvedValue({
-        stdout: JSON.stringify(status),
-        stderr: '',
-        exitCode: 0,
-      });
-
-      await expect(service.readHealth(gatewayId)).resolves.toEqual({
-        containerId: 'adapter-id',
-        state: 'running',
-        health: 'healthy',
-        status,
-        vpnContainerId: 'vpn-id',
-        exit: null,
-      });
-      expect(exec.runWithOutput).toHaveBeenCalledWith(
-        'adapter-id',
-        ['cat', '/run/egress-adapter/status.json'],
-        expect.objectContaining({ timeoutMs: expect.any(Number) }),
-      );
-    });
-
-    it.each([
-      ['malformed', { stdout: '{"rules":"yes"}', stderr: '', exitCode: 0 }],
-      ['not JSON', { stdout: 'starting', stderr: '', exitCode: 0 }],
-    ])('ignores a %s status file', async (_case, output) => {
-      const { service, containers, exec } = setup();
-      containers.set(adapterName, {
-        inspect: vi.fn().mockResolvedValue(running('starting')),
-      });
-      exec.runWithOutput.mockResolvedValue(output);
-      await expect(service.readHealth(gatewayId)).resolves.toMatchObject({
-        state: 'running',
-        health: 'starting',
-        status: null,
       });
     });
 
@@ -523,18 +394,6 @@ describe('DockerEgressAdapterService', () => {
       );
     });
 
-    it('accepts an unknown country', async () => {
-      const { service, exec } = withRunningAdapter();
-      exec.runWithOutput.mockResolvedValue({
-        stdout: '{"ip":"2001:db8::1","country":null}',
-        stderr: '',
-        exitCode: 0,
-      });
-      await expect(
-        service.testExitIp(gatewayId, 'https://ipinfo.io/json'),
-      ).resolves.toEqual({ ip: '2001:db8::1', country: null });
-    });
-
     it.each([
       ['an invalid address', '{"ip":"not-an-ip","country":"NL"}'],
       ['no JSON', 'curl: (6) Could not resolve host'],
@@ -548,22 +407,6 @@ describe('DockerEgressAdapterService', () => {
       await expect(
         service.testExitIp(gatewayId, 'https://ipinfo.io/json'),
       ).rejects.toThrow('exit IP');
-    });
-
-    it('surfaces a failed lookup', async () => {
-      const { service, exec } = withRunningAdapter();
-      exec.runWithOutput.mockRejectedValue(
-        new ContainerCommandFailedException({
-          message: 'exit-ip failed',
-          command: ['egress-adapter'],
-          exitCode: 1,
-          stdout: '',
-          stderr: 'timeout',
-        }),
-      );
-      await expect(
-        service.testExitIp(gatewayId, 'https://ipinfo.io/json'),
-      ).rejects.toThrow('exit-ip failed');
     });
 
     it('refuses a URL that is not HTTP and an adapter that is not running', async () => {

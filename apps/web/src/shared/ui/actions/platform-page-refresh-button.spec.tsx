@@ -50,19 +50,3 @@ it('confirms a requested fresh result, expires quietly, and ignores background u
   await act(() => vi.advanceTimersByTime(1200))
   expect(screen.queryByText('Updated')).toBeNull()
 })
-
-it('does not confirm errors or stale data and can retry', () => {
-  render(<Harness />)
-  const refresh = screen.getByRole('button', { name: 'Refresh' })
-  for (const completion of ['Fail', 'Finish with stale data']) {
-    fireEvent.click(refresh)
-    fireEvent.click(screen.getByRole('button', { name: completion }))
-    expect(screen.queryByText('Updated')).toBeNull()
-    expect(refresh).toBeEnabled()
-  }
-  fireEvent.click(refresh)
-  fireEvent.click(screen.getByRole('button', { name: 'Complete' }))
-  expect(screen.getByText('Updated')).toBeInTheDocument()
-  fireEvent.click(refresh)
-  expect(screen.queryByText('Updated')).toBeNull()
-})

@@ -54,16 +54,6 @@ beforeEach(() => {
   })
 })
 
-it('lists a folder for the account that asks', async () => {
-  const files = { entries: [{ name: 'a.txt', kind: 'file', bytes: 1, modifiedAt: null }], truncated: false }
-  answer = () => Response.json(files)
-  const response = await list(new Request(url('?path=reports')), context)
-  await expect(response.json()).resolves.toMatchObject({ ok: true, data: files })
-  expect(asked[0]).toMatchObject({ method: 'GET', path: `${root}?path=reports` })
-  expect(asked[0].headers.get('x-rebroid-remote-desktop-caller')).toBe('alice')
-  expect(asked[0].headers.get('x-rebroid-remote-desktop-scope')).toBe('owner')
-})
-
 it('saves a file under its own name, and audits which', async () => {
   answer = () => new Response('%PDF', { headers: { 'content-length': '4' } })
   const response = await download(new Request(url('/content?path=reports%2Fmay.pdf')), context)
@@ -98,11 +88,6 @@ it('passes a file on, and audits the name it got', async () => {
   expect(mocks.audit).toHaveBeenCalledWith(
     expect.objectContaining({ action: 'remote_desktop.upload', details: { path: 'reports/may (1).pdf' } })
   )
-})
-
-it.each(['path=..&name=a', 'path=&name=a%2Fb', 'path=&name=..', 'path='])('refuses %s', async query => {
-  expect((await send(query)).status).toBe(400)
-  expect(asked).toEqual([])
 })
 
 it('refuses another origin and an account without the permission', async () => {

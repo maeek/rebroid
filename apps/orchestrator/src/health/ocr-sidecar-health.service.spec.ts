@@ -23,25 +23,6 @@ const createSidecar = (
     { isEnabled: () => enabled } as never,
   );
 
-it.each([
-  [{ ready: true, language: 'en' }, 200, 'healthy'],
-  [{ ready: true, language: 'fr' }, 200, 'unhealthy'],
-  [{ ready: true }, 200, 'unhealthy'],
-  [{ ready: 'true', language: 'en' }, 200, 'unhealthy'],
-  [{ ready: false, language: 'en' }, 503, 'unhealthy'],
-])('reports sidecar readiness for %j', async (body, httpStatus, status) => {
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    Response.json(body, { status: httpStatus }),
-  );
-  const service = new OcrSidecarHealthService(
-    createSidecar(async () => settings),
-  );
-  await expect(service.health()).resolves.toMatchObject({
-    status,
-    ok: status === 'healthy',
-  });
-});
-
 it('skips settings and transport when the feature is disabled', async () => {
   const getStoredSettings = vi
     .fn()

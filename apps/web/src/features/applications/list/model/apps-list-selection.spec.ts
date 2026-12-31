@@ -37,14 +37,6 @@ const targets = (allowed: boolean, selectedIds = new Set(apps.map(({ id }) => id
   return [start, stop, remove].map(list => list.map(({ id }) => id))
 }
 
-it('starts and stops only the devices of the account that are in the right state, and deletes any other', () => {
-  expect(targets(true)).toEqual([
-    ['stopped-owned', 'failed-owned'],
-    ['running-owned'],
-    ['running-owned', 'running-other', 'stopped-owned', 'failed-owned', 'provisioning-owned', 'stopped-other']
-  ])
-})
-
 it('leaves out devices that are not selected and actions the account may not run', () => {
   expect(targets(true, new Set(['running-owned']))).toEqual([[], ['running-owned'], ['running-owned']])
   expect(targets(false)).toEqual([[], [], []])

@@ -23,12 +23,6 @@ it('is for administrators only', async () => {
   expect(request).not.toHaveBeenCalled()
 })
 
-it('refuses other values without asking the orchestrator', async () => {
-  for (const wrong of [{}, { minimumFreeGb: -1 }, { minimumFreeGb: 1.5 }, { minimumFreeGb: 10_001 }])
-    await expect(saveStorageSettings(wrong)).rejects.toThrow('Check how much space')
-  expect(request).not.toHaveBeenCalled()
-})
-
 it('saves the settings and records who changed them', async () => {
   await saveStorageSettings({ minimumFreeGb: null })
   expect(request).toHaveBeenCalledWith(

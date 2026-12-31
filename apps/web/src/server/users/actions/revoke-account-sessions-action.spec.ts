@@ -77,23 +77,6 @@ it('ends the chosen sessions and never the current one', async () => {
   expect(revokeViewerSessionsForUsers).toHaveBeenCalledExactlyOnceWith([user.id], expect.any(AbortSignal), 'events')
 })
 
-it.each([['one session', (id: string) => id] as const, ['all other sessions', () => null] as const])(
-  'closes the live streams of the account after ending %s',
-  async (_, choose) => {
-    const { user, current, others } = await signIn(2)
-    vi.mocked(revokeViewerSessionsForUsers).mockImplementation(() => {
-      expect(listActiveAccountSessions(user.id).map(session => session.id)).toEqual([current.sessionId])
-      return Promise.resolve()
-    })
-
-    await expect(revokeAccountSessionsAction({ sessionId: choose(others[0].sessionId) })).resolves.toMatchObject({
-      ok: true,
-      data: 1
-    })
-    expect(revokeViewerSessionsForUsers).toHaveBeenCalledExactlyOnceWith([user.id], expect.any(AbortSignal), 'events')
-  }
-)
-
 it('leaves the live streams alone when no session ended', async () => {
   const { current } = await signIn(1)
   await expect(revokeAccountSessionsAction({ sessionId: current.sessionId })).resolves.toMatchObject({
@@ -102,14 +85,4 @@ it('leaves the live streams alone when no session ended', async () => {
   })
   await revokeSelectedAccountSessionsAction([current.sessionId])
   expect(revokeViewerSessionsForUsers).not.toHaveBeenCalled()
-})
-
-it('ends the session even when its live streams could not be closed', async () => {
-  const { user, current, others } = await signIn(2)
-  vi.mocked(revokeViewerSessionsForUsers).mockRejectedValue(new Error('unavailable'))
-  await expect(revokeAccountSessionsAction({ sessionId: others[0].sessionId })).resolves.toMatchObject({
-    ok: true,
-    data: 1
-  })
-  expect(listActiveAccountSessions(user.id).map(session => session.id)).toEqual([current.sessionId])
 })

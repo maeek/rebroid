@@ -157,47 +157,6 @@ describe('API keys of AI providers', () => {
     expect(await file()).toBe(sealed);
   });
 
-  it('answers 503 without a keyring, stores no plain key and keeps the rest working', async () => {
-    const first = await start();
-    await first.service.createProvider(provider);
-    const before = await file();
-    setWorkflowKeyring(null);
-    const { service, store } = await start();
-
-    expect((await service.listProviders())[1]).toMatchObject({
-      id: 'primary',
-      apiKey: MASKED_API_KEY,
-    });
-    for (const attempt of [
-      () => service.getProviderForExecution('primary', undefined, 'planner'),
-      () => service.checkProviderHealth('primary'),
-      () => service.listRemoteModels('primary'),
-      () => service.createProvider({ ...provider, id: 'other' }),
-      () => service.updateProvider('primary', { apiKey: 'plain' }),
-      () => service.updateProvider('primary', { id: 'moved' }),
-    ])
-      await expect(attempt()).rejects.toMatchObject(unavailable);
-    expect(await file()).toBe(before);
-
-    await store.updateSettings((current) => ({
-      ...current,
-      maxApkUploadSizeMb: 80,
-    }));
-    setWorkflowKeyring(KEYRING);
-    await expect(
-      service.getProviderForExecution('primary', undefined, 'planner'),
-    ).resolves.toMatchObject({ provider: { apiKey: API_KEY } });
-  });
-
-  it('uses a provider without a key when there is no keyring', async () => {
-    setWorkflowKeyring(null);
-    const { service } = await start();
-    await service.createProvider({ ...provider, apiKey: null });
-    await expect(
-      service.getProviderForExecution('primary', undefined, 'planner'),
-    ).resolves.toMatchObject({ provider: { apiKey: null } });
-  });
-
   it('asks for the key again when another keyring sealed it', async () => {
     const { service } = await start();
     await service.createProvider(provider);

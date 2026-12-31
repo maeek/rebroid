@@ -11,7 +11,6 @@ import {
   backupOf,
   backupRequestXml,
   blockCopyDestinationXml,
-  checkpointOf,
   checkpointRequestXml,
   domainDisksOf,
 } from './storage-xml';
@@ -138,27 +137,6 @@ describe('storage XML', () => {
     unsupported(() =>
       blockCopyDestinationXml({ path: '/a/b.vmdk', format: 'vmdk' }),
     );
-  });
-
-  it('reads a checkpoint and the disks it tracks', () => {
-    expect(
-      checkpointOf(`<domaincheckpoint>
-  <name>c2</name>
-  <description>Nightly</description>
-  <parent><name>c1</name></parent>
-  <creationTime>1766300000</creationTime>
-  <disks>
-    <disk name='vda' checkpoint='bitmap' bitmap='c2'/>
-    <disk name='sda' checkpoint='no'/>
-  </disks>
-</domaincheckpoint>`),
-    ).toEqual({
-      name: 'c2',
-      description: 'Nightly',
-      createdAtMs: 1766300000000,
-      parent: 'c1',
-      disks: [{ target: 'vda', bitmap: 'c2' }],
-    });
   });
 
   it('asks for a checkpoint with escaped text and the chosen disks', () => {

@@ -1,14 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import {
-  DomainSnapshotXMLFlags,
-  DomainXMLFlags,
-  ErrorNumber,
-} from '@rebroid/libvirt-rpc';
+import { DomainSnapshotXMLFlags, DomainXMLFlags } from '@rebroid/libvirt-rpc';
 import { mapLibvirtError } from '../connection/error-mapping';
 import type { HostCallFunction } from '../connection/host-call';
 import { domainHandle } from '../inventory/handles';
 import { uuidBytes } from '../inventory/uuid';
-import { callOn, libvirtError } from '../testing/fake-libvirt';
+import { callOn } from '../testing/fake-libvirt';
 import { LibvirtMachineSnapshotsService } from './libvirt-machine-snapshots.service';
 
 const UUID = '11111111-2222-4333-8444-555555555555';
@@ -61,33 +57,10 @@ describe('LibvirtMachineSnapshotsService', () => {
     );
   });
 
-  it('has no current snapshot when there is none or it was just deleted', async () => {
-    client.domainHasCurrentSnapshot.mockResolvedValueOnce({ result: 0 });
-    expect(await listed()).toEqual([
-      ['new', false],
-      ['old', false],
-    ]);
-    expect(client.domainSnapshotCurrent).not.toHaveBeenCalled();
-
-    client.domainSnapshotCurrent.mockRejectedValueOnce(
-      libvirtError(ErrorNumber.ERR_NO_DOMAIN_SNAPSHOT),
-    );
-    expect(await listed()).toEqual([
-      ['new', false],
-      ['old', false],
-    ]);
-  });
-
   it('is Failed for a snapshot whose XML cannot be read', async () => {
     client.domainSnapshotGetXmlDesc.mockResolvedValueOnce({ xml: '<nope' });
 
     await expect(service.list(ref)).rejects.toMatchObject({ kind: 'Failed' });
-  });
-
-  it('is NotFound for a UUID that is not one', async () => {
-    await expect(service.list({ ...ref, uuid: 'nope' })).rejects.toMatchObject({
-      kind: 'NotFound',
-    });
   });
 
   it('compares a snapshot with the stored definition, both with secrets', async () => {

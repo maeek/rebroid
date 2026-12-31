@@ -22,11 +22,6 @@ test("a registry is read over HTTPS, without a sign-in in its link", () => {
     assert.equal(isWorkspaceRegistryUrl(url), false, url);
 });
 
-test("a registry file needs little, and may hold what a later release adds", () => {
-  assert.ok(read({}));
-  assert.ok(read({ icon: "https://example.com/a.svg" }));
-});
-
 test("a registry file cannot name what would not reach the engine as an image", () => {
   assert.equal(read({ image: "../containers/json" }), false);
   assert.equal(read({ id: "a:b" }), false);

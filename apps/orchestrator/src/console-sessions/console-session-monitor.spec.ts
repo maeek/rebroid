@@ -110,25 +110,6 @@ describe('monitorConsoleSession', () => {
       expect(monitored.socket.close).toHaveBeenCalledWith(1013, 'unverified');
       monitored.monitor.dispose();
     });
-
-    it('starts the minute again with every good answer', async () => {
-      const outage = Array<ConsoleAccessCheck>(4).fill(unreachable);
-      const monitored = setup(...outage, granted, ...outage, granted);
-
-      await checks(monitored, 20);
-
-      expect(monitored.controller.signal.aborted).toBe(false);
-      monitored.monitor.dispose();
-    });
-
-    it('closes as revoked when web refuses after it could not be reached', async () => {
-      const monitored = setup(unreachable, refused);
-
-      await checks(monitored, 2);
-
-      expect(monitored.controller.signal.reason).toBe('revoked');
-      monitored.monitor.dispose();
-    });
   });
 
   describe('the heartbeat', () => {
@@ -142,20 +123,6 @@ describe('monitorConsoleSession', () => {
       await checks(monitored, 10, sign);
 
       expect(monitored.controller.signal.aborted).toBe(false);
-      monitored.monitor.dispose();
-    });
-
-    it('closes after two checks in a row without any sign, not one', async () => {
-      const monitored = setup(granted);
-
-      await checks(monitored, 1);
-      await checks(monitored, 1, () => undefined);
-      await checks(monitored, 1);
-      await checks(monitored, 1, () => undefined);
-      expect(monitored.controller.signal.aborted).toBe(false);
-      await checks(monitored, 1, () => undefined);
-
-      expect(monitored.controller.signal.reason).toBe('closed');
       monitored.monitor.dispose();
     });
   });

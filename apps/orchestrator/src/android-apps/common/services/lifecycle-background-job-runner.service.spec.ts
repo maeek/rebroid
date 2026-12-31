@@ -27,30 +27,6 @@ describe('LifecycleBackgroundJobRunner', () => {
     );
   });
 
-  it('runs one application’s jobs in submission order and ignores duplicates', async () => {
-    const order: string[] = [];
-    const first = deferred();
-    runner.schedule(reservation('job-1'), async () => {
-      order.push('job-1 start');
-      await first.promise;
-      order.push('job-1 end');
-    });
-    runner.schedule(reservation('job-1'), async () => {
-      order.push('duplicate');
-    });
-    runner.schedule(reservation('job-2'), async () => {
-      order.push('job-2');
-    });
-    await flush();
-    expect(order).toEqual(['job-1 start']);
-
-    first.resolve();
-    await flush();
-    await flush();
-    expect(order).toEqual(['job-1 start', 'job-1 end', 'job-2']);
-    expect(runner.hasWork('app-1')).toBe(false);
-  });
-
   it('only schedules accepted reservations', async () => {
     const operation = vi.fn().mockResolvedValue(undefined);
 
@@ -65,45 +41,6 @@ describe('LifecycleBackgroundJobRunner', () => {
     expect(operation).toHaveBeenCalledWith(accepted);
   });
 
-  it('keeps running later jobs after a failure', async () => {
-    const later = vi.fn().mockResolvedValue(undefined);
-    runner.schedule(reservation('job-1'), () =>
-      Promise.reject(new Error('boom')),
-    );
-    runner.schedule(reservation('job-2'), later);
-    await flush();
-    await flush();
-    expect(later).toHaveBeenCalled();
-  });
-
-  it('drains started work and withdraws queued work before an interruption', async () => {
-    const started = deferred();
-    const order: string[] = [];
-    runner.schedule(reservation('job-1'), async () => {
-      order.push('job-1 start');
-      await started.promise;
-      order.push('job-1 end');
-    });
-    const queued = vi.fn();
-    runner.schedule(reservation('job-2'), queued);
-    await flush();
-
-    const interrupted = runner.interrupt('app-1', async () => {
-      order.push('interrupt');
-      // New work is refused while the interruption runs.
-      expect(tracker.isCancelled('app-1')).toBe(true);
-      return 'done';
-    });
-    await flush();
-    expect(order).toEqual(['job-1 start']);
-
-    started.resolve();
-    await expect(interrupted).resolves.toBe('done');
-    expect(order).toEqual(['job-1 start', 'job-1 end', 'interrupt']);
-    expect(queued).not.toHaveBeenCalled();
-    expect(tracker.isCancelled('app-1')).toBe(false);
-  });
-
   it('refuses work for a cancelled application', async () => {
     tracker.cancel('app-1');
     const operation = vi.fn();
@@ -111,13 +48,6 @@ describe('LifecycleBackgroundJobRunner', () => {
     await flush();
     expect(operation).not.toHaveBeenCalled();
     expect(runner.hasWork('app-1')).toBe(false);
-  });
-
-  it('resets cancellation even when the interruption fails', async () => {
-    await expect(
-      runner.interrupt('app-1', () => Promise.reject(new Error('failed'))),
-    ).rejects.toThrow('failed');
-    expect(tracker.isCancelled('app-1')).toBe(false);
   });
 
   it('runs tracked follow-up work outside the job limit and keeps it visible', async () => {

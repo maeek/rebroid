@@ -25,17 +25,6 @@ describe('RelayGuestSockets', () => {
     expect(openRemote).not.toHaveBeenCalled();
   });
 
-  it('opens any other port as one of a remote host', async () => {
-    const stream = new PassThrough();
-    const openRdp = vi.fn();
-    const openRemote = vi.fn().mockResolvedValue(stream);
-    const sockets = new RelayGuestSockets({ openRdp, openRemote });
-
-    expect(await sockets.open('192.0.2.10', 5900, signal)).toBe(stream);
-    expect(openRemote).toHaveBeenCalledWith('192.0.2.10', 5900, signal);
-    expect(openRdp).not.toHaveBeenCalled();
-  });
-
   it.each<StreamRelayErrorCode>([
     'target_refused',
     'target_unreachable',

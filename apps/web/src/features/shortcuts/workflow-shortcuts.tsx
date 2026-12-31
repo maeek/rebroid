@@ -7,7 +7,7 @@ import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import { ShortcutList } from './shortcut-list'
 import { ShortcutSidebar } from './shortcut-sidebar'
 
-export async function PersonalShortcuts() {
+async function PersonalShortcuts() {
   const user = await personalShortcutUser()
   const initial = await runSafeAction(() => readShortcuts('all', 5), {
     fallbackMessage: 'Could not load your shortcuts.'

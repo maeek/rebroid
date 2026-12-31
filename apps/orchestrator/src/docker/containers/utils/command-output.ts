@@ -1,5 +1,5 @@
 const headerBytes = 8;
-export const maxOutputBytes = 16 * 1024;
+const maxOutputBytes = 16 * 1024;
 
 /** The newest bytes of one stream. The older ones are dropped as they come in. */
 class NewestBytes {

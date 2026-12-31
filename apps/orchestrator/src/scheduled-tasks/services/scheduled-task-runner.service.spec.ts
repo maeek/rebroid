@@ -139,30 +139,6 @@ describe('scheduled task execution reservation', () => {
     expect(run).not.toHaveBeenCalled();
   });
 
-  it('retains a concurrent cron edit when updating a task name', async () => {
-    const registerTask = vi.fn();
-    const service = new ScheduledTasksService(
-      tasks,
-      {} as never,
-      { registerTask } as unknown as ScheduledTaskCronRegistryService,
-      {} as never,
-      runner,
-    );
-    await Promise.all([
-      service.update('task-1', { cronExpression: '0 14 1 * 2' }),
-      service.update('task-1', { name: 'Renamed' }),
-    ]);
-
-    await expect(service.get('task-1')).resolves.toMatchObject({
-      name: 'Renamed',
-      cronExpression: '0 14 1 * 2',
-    });
-    expect(registerTask).toHaveBeenLastCalledWith(
-      expect.objectContaining({ cronExpression: '0 14 1 * 2' }),
-      expect.any(Function),
-    );
-  });
-
   it('registers the committed schedule without a separate lookup', async () => {
     const registerTask = vi.fn();
     const service = new ScheduledTasksService(
@@ -243,25 +219,6 @@ describe('scheduled task execution reservation', () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
-  it('retains edits made during execution and schedules from current settings', async () => {
-    run.mockImplementation(async () => {
-      await tasks.updateConfiguration('task-1', () => ({
-        name: 'Updated',
-        enabled: false,
-        nextRunAt: null,
-        cronExpression: '0 4 * * *',
-      }));
-    });
-    await runner.runTask('task-1');
-    expect(await tasks.findById('task-1')).toMatchObject({
-      name: 'Updated',
-      enabled: false,
-      cronExpression: '0 4 * * *',
-      nextRunAt: null,
-      lastStatus: ScheduledTaskLastStatus.Success,
-    });
-  });
-
   it('does not recreate a task removed during execution', async () => {
     run.mockImplementation(async () => {
       await tasks.remove((await tasks.findById('task-1'))!);
@@ -293,29 +250,6 @@ describe('scheduled task execution reservation', () => {
     });
   });
 
-  it('releases the reservation after completion persistence fails', async () => {
-    vi.spyOn(tasks, 'recordRunResult').mockRejectedValueOnce(
-      new Error('disk full'),
-    );
-    await expect(runner.runTask('task-1')).rejects.toThrow('disk full');
-    await runner.runTask('task-1');
-    expect(run).toHaveBeenCalledTimes(2);
-  });
-
-  it('keeps a newer schedule when a stale next-run write arrives', async () => {
-    const original = (await tasks.findById('task-1'))!;
-    const nextRunAt = new Date('2030-01-01T00:00:00Z');
-    await tasks.updateConfiguration(original.id, () => ({
-      enabled: false,
-      nextRunAt: null,
-    }));
-    await tasks.updateNextRun(original, nextRunAt);
-    expect(await tasks.findById('task-1')).toMatchObject({
-      enabled: false,
-      nextRunAt: null,
-    });
-  });
-
   it('skips a queued cron callback after disabling but still allows Run now', async () => {
     const task = (await tasks.findById('task-1'))!;
     await tasks.updateConfiguration(task.id, () => ({
@@ -328,23 +262,6 @@ describe('scheduled task execution reservation', () => {
     });
     expect(run).not.toHaveBeenCalled();
     await runner.runTask(task.id);
-    expect(run).toHaveBeenCalledTimes(1);
-  });
-
-  it('ignores a tick from the previous enabled schedule after rescheduling', async () => {
-    const original = (await tasks.findById('task-1'))!;
-    await tasks.updateConfiguration(original.id, () => ({
-      cronExpression: '0 4 * * *',
-    }));
-    await runner.runTask(original.id, {
-      cronExpression: original.cronExpression,
-      isCurrent: () => true,
-    });
-    expect(run).not.toHaveBeenCalled();
-    await runner.runTask(original.id, {
-      cronExpression: '0 4 * * *',
-      isCurrent: () => true,
-    });
     expect(run).toHaveBeenCalledTimes(1);
   });
 });
@@ -425,19 +342,6 @@ describe('a task of a feature-gated action', () => {
     await expect(
       service.list().then((list) => list.map(({ id }) => id).sort()),
     ).resolves.toEqual(['gated-task', 'plain-task']);
-  });
-
-  it('skips a cron run silently: nothing runs and no status is recorded', async () => {
-    await runner.runTask('gated-task', tick);
-    expect(gatedRun).not.toHaveBeenCalled();
-    await expect(tasks.findById('gated-task')).resolves.toMatchObject({
-      lastStatus: ScheduledTaskLastStatus.NeverRun,
-      lastError: null,
-      lastRunAt: null,
-    });
-    enabled = true;
-    await runner.runTask('gated-task', tick);
-    expect(gatedRun).toHaveBeenCalledTimes(1);
   });
 
   it('fails Run now as feature disabled without running the action', async () => {

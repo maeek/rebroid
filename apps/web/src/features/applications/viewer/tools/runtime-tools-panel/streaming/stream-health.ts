@@ -51,7 +51,7 @@ type StreamClassification = { health: StreamHealth; stallSamples: number }
 
 const isMoving = (fps: number | undefined) => fps !== undefined && fps >= minMovingFps
 
-export const classifyStreamActivity = (
+const classifyStreamActivity = (
   activity: StreamActivity,
   previous: Partial<StreamClassification> = {}
 ): StreamClassification => {

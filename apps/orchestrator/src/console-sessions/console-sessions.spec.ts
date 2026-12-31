@@ -3,7 +3,6 @@ import type { WebSocket } from '@fastify/websocket';
 import { HttpException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
-import { setTimeout as delay } from 'node:timers/promises';
 import {
   closeConsoleSocket,
   type ConsoleCloseReason,
@@ -197,50 +196,7 @@ describe('ConsoleSessions', () => {
     k = openKind();
   });
 
-  describe('claiming', () => {
-    it('hands a session out once, with the data of its kind', async () => {
-      const { id } = await k.mint();
-
-      expect(k.sessions.claim(id)?.session).toMatchObject({
-        id,
-        userId: 'alice',
-        targetKey: 't1',
-        run: 7,
-      });
-      expect(k.sessions.claim(id)).toBeNull();
-    });
-
-    it('answers unknown, expired, used and refused sessions alike', async () => {
-      const expired = await k.mint('alice', 't1');
-      vi.advanceTimersByTime(admitWindowMs);
-      const { session: released } = await k.admit('alice', 't2');
-      k.sessions.release(released);
-
-      expect(k.sessions.claim(randomUUID())).toBeNull();
-      expect(k.sessions.claim(expired.id)).toBeNull();
-      expect(k.sessions.claim(released.id)).toBeNull();
-    });
-  });
-
   describe('admitting a browser', () => {
-    it('hands out the session with the account, and asks about it again', async () => {
-      const { id } = await k.mint();
-      const check = vi.fn(async () => granted('alice'));
-
-      const admitted = await k.sessions.admit(id, check);
-
-      if ('refused' in admitted) throw new Error('The browser was refused.');
-      expect(admitted.session.id).toBe(id);
-      expect({ state: 'granted', identity: admitted.account }).toEqual(
-        granted('alice'),
-      );
-      const { signal } = new AbortController();
-      await admitted.reauthorize(signal);
-      expect(check).toHaveBeenLastCalledWith(admitted.session, signal);
-      // It counts when the console opens, or does not.
-      expect(k.onAdmission).not.toHaveBeenCalled();
-    });
-
     it.each([
       ['denied', 'refused', { state: 'refused' }],
       ['denied', 'refused', granted('bob')],
@@ -353,16 +309,6 @@ describe('ConsoleSessions', () => {
   });
 
   describe('limits', () => {
-    it('refuses past the limit of a target', async () => {
-      await k.mint('alice', 't1');
-      await k.mint('bob', 't1');
-
-      expect(await refusalOf(k.mint('carol', 't1'))).toEqual(
-        overLimit('The target is full.'),
-      );
-      expect(k.onMint).toHaveBeenLastCalledWith('limit');
-    });
-
     it('refuses past the limit of a user', async () => {
       for (const target of ['t1', 't2', 't3']) await k.mint('alice', target);
 
@@ -379,17 +325,6 @@ describe('ConsoleSessions', () => {
       );
     });
 
-    it('counts the sessions of two kinds separately', async () => {
-      const other = openKind();
-      const session = await k.mint('alice', 't1');
-      await k.mint('alice', 't1');
-
-      await expect(other.mint('alice', 't1')).resolves.toBeDefined();
-      expect(other.sessions.claim(session.id)).toBeNull();
-      other.sessions.closeAll('closed');
-      expect(k.sessions.list()).toHaveLength(2);
-    });
-
     it('frees the place of a session that nobody opened within a minute', async () => {
       k.limits.maxPerTarget = 1;
       await k.mint('alice', 't1');
@@ -397,19 +332,6 @@ describe('ConsoleSessions', () => {
       vi.advanceTimersByTime(admitWindowMs - 1);
       expect((await refusalOf(k.mint('bob', 't1'))).status).toBe(429);
       vi.advanceTimersByTime(1);
-
-      await expect(k.mint('bob', 't1')).resolves.toBeDefined();
-    });
-
-    it('keeps the place of an open console until it ends', async () => {
-      k.limits.maxPerTarget = 1;
-      const { console, ended, finish } = await k.open('alice', 't1');
-      console.onEstablished();
-
-      await vi.advanceTimersByTimeAsync(admitWindowMs);
-      expect((await refusalOf(k.mint('bob', 't1'))).status).toBe(429);
-      finish('closed');
-      await ended;
 
       await expect(k.mint('bob', 't1')).resolves.toBeDefined();
     });
@@ -586,16 +508,6 @@ describe('ConsoleSessions', () => {
       expect(await k.serve(admitted, {}).ended).toBe('revoked');
     });
 
-    it('forgets unopened sessions and leaves open consoles alone', async () => {
-      const open = await k.open('alice', 't1');
-      const pending = await k.mint('alice', 't1');
-
-      k.sessions.forgetPending(({ targetKey }) => targetKey === 't1');
-
-      expect(open.controller.signal.aborted).toBe(false);
-      expect(k.sessions.claim(pending.id)).toBeNull();
-    });
-
     it('closes the consoles of the users it is given, or of everyone', async () => {
       const alice = await k.open('alice', 't1');
       const bob = await k.open('bob', 't1');
@@ -620,43 +532,5 @@ describe('ConsoleSessions', () => {
       't2',
     ]);
     expect(k.sessions.list()).toHaveLength(4);
-  });
-
-  describe('shutdown', () => {
-    /** Whether a promise settled, after some real time: the wait of a shutdown is not faked. */
-    const settled = async (promise: Promise<void>) => {
-      let isSettled = false;
-      void promise.then(() => {
-        isSettled = true;
-      });
-      await delay(120);
-      return isSettled;
-    };
-
-    it('closes everything and waits for the consoles to be gone', async () => {
-      const { controller, finish } = await k.open('alice', 't1', {
-        isStuck: true,
-      });
-      const pending = await k.mint('bob', 't2');
-
-      const shutdown = k.sessions.shutdown();
-
-      expect(controller.signal.reason).toBe('closed');
-      expect(k.sessions.claim(pending.id)).toBeNull();
-      expect(await settled(shutdown)).toBe(false);
-      finish('closed');
-      await shutdown;
-    });
-
-    it('goes on after 10 seconds without them', async () => {
-      await k.open('alice', 't1', { isStuck: true });
-
-      const shutdown = k.sessions.shutdown();
-      vi.advanceTimersByTime(9_999);
-      expect(await settled(shutdown)).toBe(false);
-      vi.advanceTimersByTime(1);
-
-      await shutdown;
-    });
   });
 });

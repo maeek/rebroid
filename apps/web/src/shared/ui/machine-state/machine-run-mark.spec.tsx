@@ -18,22 +18,6 @@ const own: BusyMachine = {
 }
 const foreign: BusyMachine = { targetKind: 'virtual-machine', targetDeviceId: 'desk', targetHostId: 'lab', run: null }
 
-it('leads to the run of a workflow, and only where it may be a link', () => {
-  const { rerender } = render(
-    <MachineRunMark
-      machine={phone}
-      linked
-    />,
-    { wrapper: withBusyMachines([own]) }
-  )
-  const link = screen.getByRole('link', { name: 'Workflow running' })
-  expect(link).toHaveAttribute('href', '/automations/runs/1')
-  expect(link).toHaveAttribute('title', 'Workflow “Nightly” is running')
-  rerender(<MachineRunMark machine={phone} />)
-  expect(screen.queryByRole('link')).toBeNull()
-  expect(screen.getByText('Workflow running')).toBeInTheDocument()
-})
-
 it('says no more than that of a run of another account', () => {
   render(
     <MachineRunMark

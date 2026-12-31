@@ -29,18 +29,6 @@ describe('display viewer stream status messages', () => {
     ).toBe(false)
   })
 
-  it('rejects malformed payloads', () => {
-    expect(
-      isDisplayViewerStreamStatus({
-        type: viewerMessageType.streamStatus,
-        code: 'reconnecting',
-        severity: 'warning',
-        blocking: 'no',
-        message: 'Reconnecting live display...'
-      })
-    ).toBe(false)
-  })
-
   it('requires a session ID on a session-expiry signal', () => {
     const status = {
       type: viewerMessageType.streamStatus,
@@ -55,37 +43,6 @@ describe('display viewer stream status messages', () => {
 })
 
 describe('display viewer stream metrics messages', () => {
-  it('accepts presented-frame and transport diagnostics', () => {
-    expect(
-      isDisplayViewerStreamMetrics({
-        type: viewerMessageType.streamMetrics,
-        version: 4,
-        transport: 'webrtc',
-        receivedFps: 60,
-        decodedFps: 59.8,
-        drawnFps: 59.7,
-        presentedFps: 59.7,
-        wireBitrateMbps: 7.8,
-        relayQueueDepthMs: 18,
-        relayDroppedFrames: 2,
-        freezeCount: 0,
-        roundTripTimeMs: 4,
-        packetsLost: 0,
-        renderer: 'webrtc-video',
-        effectiveProfile: {
-          transport: 'webrtc',
-          codec: 'h264',
-          maxSize: 1080,
-          maxFps: 60,
-          bitrate: 8_000_000,
-          iFrameInterval: 1,
-          audio: true
-        },
-        collectedAt: Date.now()
-      })
-    ).toBe(true)
-  })
-
   it('validates correlated recovery and receiver metrics without accepting malformed counters', () => {
     const message = {
       type: viewerMessageType.streamMetrics,

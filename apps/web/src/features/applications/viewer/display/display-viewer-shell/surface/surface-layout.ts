@@ -5,7 +5,7 @@ export const viewerControlRailWidth = 32
 export const controlRailGap = 8
 const fallbackDisplayViewportHeight = 640
 
-export const fitAspectRatio = (ratio: number, maxWidth: number, maxHeight: number) => {
+const fitAspectRatio = (ratio: number, maxWidth: number, maxHeight: number) => {
   const widthFromHeight = maxHeight * ratio
   if (widthFromHeight <= maxWidth) {
     return {

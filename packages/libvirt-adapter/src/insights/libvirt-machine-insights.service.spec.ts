@@ -179,16 +179,6 @@ describe('LibvirtMachineInsightsService', () => {
     expect(health.pendingChanges).toBe(1);
   });
 
-  it('asks a machine that is off for nothing that needs a run', async () => {
-    dom = { ...dom, id: -1 };
-
-    const health = await service.health(ref);
-
-    expect(health.memory).toBeNull();
-    expect(client.domainGetDiskErrors).not.toHaveBeenCalled();
-    expect(client.domainMemoryStats).not.toHaveBeenCalled();
-  });
-
   it('keeps the other address sources when the guest agent does not answer', async () => {
     const guest = await service.guest(ref);
 

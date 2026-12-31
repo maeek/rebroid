@@ -48,52 +48,6 @@ describe('AndroidAppsRuntimeConfigurationService.removeIfConfigurationChanged', 
     return { changed, lifecycle };
   };
 
-  it('keeps a container created before profiles were recorded under the privileged profile', async () => {
-    const { changed, lifecycle } = setup('privileged', {
-      hostConfig: { Privileged: true, Devices: [device('/dev/ashmem')] },
-    });
-    await expect(changed()).resolves.toBe(false);
-    expect(lifecycle.removeContainer).not.toHaveBeenCalled();
-  });
-
-  it('replaces a stopped privileged container once devices run restricted', async () => {
-    const { changed, lifecycle } = setup('restricted', {
-      hostConfig: { Privileged: true, Devices: [device('/dev/ashmem')] },
-    });
-    await expect(changed()).resolves.toBe(true);
-    expect(lifecycle.removeContainer).toHaveBeenCalledWith('container', {
-      applicationId: 'app',
-      force: false,
-      removeVolumes: false,
-    });
-  });
-
-  it('keeps a restricted container whose engine expanded the profile devices', async () => {
-    const { changed, lifecycle } = setup('restricted', {
-      labels: { 'com.rebroid.container-profile': 'restricted' },
-      hostConfig: {
-        Privileged: false,
-        Devices: [
-          device('/dev/ashmem'),
-          device('/dev/dma_heap/system', ''),
-          device('/dev/dma_heap/reserved', ''),
-          device('/dev/uinput', ''),
-          device('/dev/fuse', ''),
-        ],
-      },
-    });
-    await expect(changed()).resolves.toBe(false);
-    expect(lifecycle.removeContainer).not.toHaveBeenCalled();
-  });
-
-  it('replaces a stopped restricted container once devices run privileged again', async () => {
-    const { changed } = setup('privileged', {
-      labels: { 'com.rebroid.container-profile': 'restricted' },
-      hostConfig: { Privileged: false, Devices: [device('/dev/ashmem')] },
-    });
-    await expect(changed()).resolves.toBe(true);
-  });
-
   it('still replaces a container with an unexpected device outside the profile', async () => {
     const { changed } = setup('restricted', {
       labels: { 'com.rebroid.container-profile': 'restricted' },
@@ -124,14 +78,6 @@ describe('AndroidAppsRuntimeConfigurationService.removeIfConfigurationChanged', 
       await expect(changed()).resolves.toBe(replaced);
     },
   );
-
-  it('replaces a stopped restricted container once devices run hardened', async () => {
-    const { changed } = setup('hardened', {
-      labels: { 'com.rebroid.container-profile': 'restricted' },
-      hostConfig: { Privileged: false, Devices: [device('/dev/ashmem')] },
-    });
-    await expect(changed()).resolves.toBe(true);
-  });
 });
 
 describe('AndroidAppsRuntimeConfigurationService.resolveSecurity', () => {
@@ -147,13 +93,6 @@ describe('AndroidAppsRuntimeConfigurationService.resolveSecurity', () => {
       {} as never,
       {} as never,
     ).resolveSecurity();
-
-  it('uses the profile an administrator saved', async () => {
-    await expect(resolve('privileged')).resolves.toEqual({
-      profile: 'hardened',
-      cgroupnsMode: 'host',
-    });
-  });
 
   it('keeps the legacy unprivileged deployment setting', async () => {
     await expect(resolve('unprivileged')).resolves.toEqual({

@@ -7,7 +7,7 @@ import type { AdbService } from "./adb.service";
 import type { AdbTextService } from "./adb-text.service";
 import type { DeviceClipboard } from "./device-clipboard";
 
-test("live logcat uses a bounded command and cancels it when the client disconnects", async (t) => {
+test("live logcat uses a bounded command and cancels it when the client disconnects", async () => {
   const raw = new EventEmitter();
   const logcat = vi.fn(
     (_udid: string, _tail: number, options: { signal: AbortSignal }) =>
@@ -42,7 +42,7 @@ test("live logcat uses a bounded command and cancels it when the client disconne
   assert.equal(raw.listenerCount("close"), 0);
 });
 
-test("file endpoints only reach the device's user storage", async (t) => {
+test("file endpoints only reach the device's user storage", async () => {
   const pushFileContent = vi.fn(async () => undefined);
   const pullFileContent = vi.fn(async () => ({}));
   const deleteFile = vi.fn(async () => undefined);

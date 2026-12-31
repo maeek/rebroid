@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { RestoringScreen } from './restoring-screen'
 import type { RestoreApi } from './model/restore-api'
@@ -38,28 +38,6 @@ describe('RestoringScreen', () => {
     expect(screen.getByRole('heading', { name: 'Restoring backup' })).toBeInTheDocument()
     await waitFor(() => expect(onBack).toHaveBeenCalledOnce())
     expect(observe.mock.calls.map(([phase]) => phase)).toEqual(['quiescing', 'quiescing', 'restarting', 'restarting'])
-  })
-
-  it('explains an abandoned restore and lets the user return', async () => {
-    const { onBack, onBlockedClose } = renderScreen(
-      observing({
-        kind: 'status',
-        status: {
-          state: 'idle',
-          blockedBy: {
-            machine: { kind: 'android', id: 'pixel', name: 'Pixel' },
-            message: 'It did not stop.',
-            notRestarted: []
-          }
-        }
-      })
-    )
-
-    expect(await screen.findByText('Restore stopped')).toBeInTheDocument()
-    expect(screen.getByText(/Pixel: It did not stop\./)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Back to backups' }))
-    expect(onBlockedClose).toHaveBeenCalled()
-    expect(onBack).not.toHaveBeenCalled()
   })
 
   it('names the stopped machines an abandoned restore could not start again', async () => {

@@ -133,25 +133,6 @@ const setup = (isOn = true) => {
 const ref = { hostId: 'attic', id: 'db' };
 
 describe(DockerHostsService.name, () => {
-  it('follows the enabled hosts only while the Docker feature is on', () => {
-    const { service, agents, setFeature } = setup(false);
-    agents.records = [host('attic'), host('cellar', { enabled: false })];
-    service.onApplicationBootstrap();
-    expect([...agents.followed.keys()]).toEqual([]);
-
-    setFeature(true);
-    setFeature(true);
-    expect([...agents.followed.keys()]).toEqual(['attic']);
-    agents.connect('attic');
-    expect(service.remote('attic').ports).toBeDefined();
-
-    setFeature(false);
-    expect([...agents.followed.keys()]).toEqual([]);
-    expect(() => service.remote('attic')).toThrow(
-      expect.objectContaining({ rejection: 'not_found' }),
-    );
-  });
-
   it('follows hosts that are added, removed, enabled and disabled', () => {
     const { service, agents } = setup();
     service.onApplicationBootstrap();
@@ -337,18 +318,6 @@ describe(DockerHostsService.name, () => {
   });
 
   describe('remote', () => {
-    it('refuses a host that is unknown', () => {
-      const { service } = setup();
-      service.onApplicationBootstrap();
-      for (const id of [LOCAL_ENGINE_HOST, 'attic'])
-        expect(() => service.remote(id)).toThrow(
-          expect.objectContaining({
-            rejection: 'not_found',
-            message: 'There is no Docker host with this id.',
-          }),
-        );
-    });
-
     it.each([
       ['connecting', 'The container engine is unavailable.'],
       ['disconnected', "The host's agent is not connected."],

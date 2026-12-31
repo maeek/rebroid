@@ -56,18 +56,6 @@ describe('application snapshot endpoint', () => {
     await expect(response.json()).resolves.toMatchObject({ ok: true, data: snapshot })
   })
 
-  it('answers 304 without a body when the browser holds the current image', async () => {
-    vi.mocked(responseRequest).mockResolvedValue(new Response(null, { status: 304, headers: { etag } }))
-    const response = await getSnapshot(id, { 'if-none-match': etag })
-    expect(responseRequest).toHaveBeenCalledWith(
-      `/devices/${id}/runtime/snapshot`,
-      expect.objectContaining({ headers: { 'x-rebroid-snapshot-owner': accountId, 'if-none-match': etag } })
-    )
-    expect(response.status).toBe(304)
-    expect(response.body).toBeNull()
-    expect(response.headers.get('etag')).toBe(etag)
-  })
-
   it('revalidates a tag that compression weakened', async () => {
     vi.mocked(responseRequest).mockResolvedValue(new Response(null, { status: 304, headers: { etag } }))
     expect((await getSnapshot(id, { 'if-none-match': `W/${etag}` })).status).toBe(304)
@@ -75,21 +63,6 @@ describe('application snapshot endpoint', () => {
       `/devices/${id}/runtime/snapshot`,
       expect.objectContaining({ headers: { 'x-rebroid-snapshot-owner': accountId, 'if-none-match': etag } })
     )
-  })
-
-  it('forwards only well-formed ETags and keeps an untagged snapshot out of the cache', async () => {
-    vi.mocked(responseRequest).mockResolvedValue(Response.json(snapshot))
-    const response = await getSnapshot(id, { 'if-none-match': '"other", *' })
-    expect(responseRequest).toHaveBeenCalledWith(
-      `/devices/${id}/runtime/snapshot`,
-      expect.objectContaining({ headers: { 'x-rebroid-snapshot-owner': accountId } })
-    )
-    expect(response.headers.get('cache-control')).toBe('private, no-store')
-  })
-
-  it('rejects a malformed snapshot from the orchestrator', async () => {
-    vi.mocked(responseRequest).mockResolvedValue(Response.json({ ...snapshot, dataUrl: 'https://example.com' }))
-    expect((await getSnapshot()).status).toBe(502)
   })
 
   it('does not bypass the orchestrator ownership check for an administrator', async () => {

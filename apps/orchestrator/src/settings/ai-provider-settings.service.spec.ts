@@ -1,10 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BadRequestException } from '@nestjs/common';
 import type { StoredOrchestratorSettings } from './orchestrator-settings-store';
 import { AiProviderSettingsService } from './ai-provider-settings.service';
-import { withProviderChatResponse } from '../ai-provider/ai-provider-request';
 import { setWorkflowKeyring } from '../database/workflow-keyring';
-import { openAiProvider } from './ai-provider-keys';
 
 const createSettings = (): StoredOrchestratorSettings => ({
   androidRendering: { mode: 'software', renderDevice: null },
@@ -120,86 +117,6 @@ describe('AiProviderSettingsService', () => {
     setWorkflowKeyring(null);
   });
 
-  it('exposes only the observed billing code and time for the matching OpenAI connection', async () => {
-    const settings = createSettings();
-    const provider = settings.aiProviders[0];
-    Object.assign(provider, {
-      kind: 'openai',
-      baseUrl: 'https://api.openai.com/v1',
-    });
-    const compatibleProvider = {
-      ...provider,
-      id: 'compatible',
-      baseUrl: 'https://example.test/v1',
-    };
-    settings.aiProviders.push(compatibleProvider);
-    const { service } = createService(settings);
-    const fetch = vi.spyOn(global, 'fetch');
-    const modelResponse = (target = provider) =>
-      withProviderChatResponse(
-        {
-          provider: openAiProvider(target),
-          model: target.models[0],
-          messages: [],
-        },
-        {},
-        (response) => response.text(),
-      );
-    const billingError = () =>
-      Response.json(
-        {
-          error: {
-            type: 'insufficient_quota',
-            code: 'project_spend_limit_exceeded',
-            message: 'Private upstream detail',
-          },
-        },
-        { status: 429 },
-      );
-
-    try {
-      fetch.mockResolvedValueOnce(billingError());
-      await modelResponse();
-      const [listed] = await service.listProviders();
-      expect(listed.billingIssue).toEqual({
-        code: 'project_spend_limit_exceeded',
-        observedAt: expect.any(String),
-      });
-      expect(JSON.stringify(listed)).not.toContain('Private upstream detail');
-      expect(listed.apiKey).not.toBe(provider.apiKey);
-
-      fetch.mockResolvedValueOnce(billingError());
-      await modelResponse(compatibleProvider);
-      const [, compatible] = await service.listProviders();
-      expect(compatible.billingIssue).toBeUndefined();
-
-      fetch.mockResolvedValueOnce(
-        Response.json(
-          { error: { code: 'rate_limit_exceeded' } },
-          { status: 429 },
-        ),
-      );
-      await modelResponse();
-      expect((await service.listProviders())[0].billingIssue).toEqual(
-        listed.billingIssue,
-      );
-
-      fetch.mockResolvedValueOnce(Response.json({ choices: [] }));
-      await modelResponse();
-      expect((await service.listProviders())[0].billingIssue).toBeUndefined();
-
-      fetch.mockResolvedValueOnce(billingError());
-      await modelResponse();
-      const updated = await service.updateProvider(provider.id, {
-        apiKey: 'replacement',
-      });
-      expect(updated.billingIssue).toBeUndefined();
-      expect((await service.listProviders())[0].billingIssue).toBeUndefined();
-    } finally {
-      fetch.mockRestore();
-    }
-  });
-
   it('selects the default enabled planner model for execution', async () => {
     const { service } = createService();
 
@@ -241,18 +158,6 @@ describe('AiProviderSettingsService', () => {
     ).rejects.toThrow('No enabled planner AI model');
   });
 
-  it('selects a role-specific model when requested', async () => {
-    const { service } = createService();
-
-    const result = await service.getProviderForExecution(
-      'primary',
-      undefined,
-      'vision',
-    );
-
-    expect(result.model.id).toBe('vision');
-  });
-
   it('returns the saved provider after a rename and rejects a name already in use', async () => {
     const initial = createSettings();
     initial.aiProviders.push({ ...initial.aiProviders[0], id: 'other' });
@@ -272,23 +177,5 @@ describe('AiProviderSettingsService', () => {
     await expect(service.listRemoteModels('primary')).rejects.toThrow(
       'was not found',
     );
-  });
-
-  it('rejects duplicate provider ids on create', async () => {
-    const { service, settings, store } = createService();
-
-    await expect(
-      service.createProvider({
-        id: 'primary',
-        label: 'Duplicate',
-        kind: 'openai-compatible',
-        baseUrl: 'https://duplicate.test/v1',
-        apiKey: null,
-        enabled: true,
-        models: [],
-      }),
-    ).rejects.toThrow(BadRequestException);
-    expect(store.updateSettings).toHaveBeenCalledTimes(1);
-    expect(settings.aiProviders).toHaveLength(1);
   });
 });

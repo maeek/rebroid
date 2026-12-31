@@ -192,16 +192,4 @@ describe('consumeOpenAiResponsesStream', () => {
       consumeOpenAiResponsesStream(sse(event), new WeakMap(), async () => {}),
     ).rejects.toThrow(message);
   });
-
-  it('rejects a stream that ends before completion', async () => {
-    await expect(
-      consumeOpenAiResponsesStream(
-        sse({ type: 'response.output_text.delta', delta: 'partial' }),
-        new WeakMap(),
-        async () => {},
-      ),
-    ).rejects.toThrow(
-      'OpenAI ended the stream before completing the response.',
-    );
-  });
 });

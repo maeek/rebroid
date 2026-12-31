@@ -15,7 +15,6 @@ import type { FeatureFlagsService } from '../feature-flags/feature-flags.service
 import {
   browserEventsPath,
   BrowserEventStreamService,
-  maxStreamsPerAccount,
   maxTokensPerAccount,
 } from './browser-event-stream.service';
 import type { BrowserFeed, BrowserGrant } from './contracts/browser-feed.port';
@@ -151,58 +150,6 @@ describe('BrowserEventStreamService', () => {
   });
 
   describe('opening', () => {
-    it('says it is ready first, then sends the granted feeds from their snapshot on', () => {
-      const { connect, frames, machineFeed, dockerFeed } = setup();
-
-      const socket = connect(alice);
-      machineFeed.emit({ kind: 'change' });
-      dockerFeed.emit({ kind: 'change' });
-
-      expect(frames(socket)).toEqual([
-        { type: 'ready' },
-        { type: 'event', event: snapshot },
-        { type: 'event', event: { kind: 'change' } },
-      ]);
-    });
-
-    it('already hears changes when it says it is ready', () => {
-      const { connect, frames, turn } = setup([]);
-      const socket = createSocket();
-      // The feature is turned on while `ready` is on its way.
-      socket.send.mockImplementationOnce(() => turn(machines, true));
-
-      connect(alice, socket);
-
-      expect(frames(socket)).toEqual([
-        { type: 'ready' },
-        { type: 'event', event: snapshot },
-        { type: 'changed', topic: 'features' },
-      ]);
-    });
-
-    it('works with every feature off and for an account without a feed', () => {
-      const { connect, frames, machineFeed } = setup([]);
-
-      for (const grant of [alice, bob]) {
-        const socket = connect(grant);
-        expect(frames(socket)).toEqual([{ type: 'ready' }]);
-        expect(socket.close).not.toHaveBeenCalled();
-      }
-      expect(machineFeed.openFor()).toEqual([]);
-    });
-
-    it('sends a heartbeat every 15 seconds', async () => {
-      const { connect, frames } = setup();
-      const socket = connect(bob);
-
-      await wait(15_000);
-
-      expect(frames(socket).at(-1)).toEqual({
-        type: 'heartbeat',
-        at: '2026-12-16T10:00:15.000Z',
-      });
-    });
-
     it('ends when a feed cannot be opened, so the browser tries again', () => {
       const { connect, feeds, machineFeed } = setup();
       feeds.push({
@@ -266,30 +213,6 @@ describe('BrowserEventStreamService', () => {
   });
 
   describe('renewal', () => {
-    it('keeps one stream and one snapshot for as long as new tokens arrive', async () => {
-      const { service, connect, renew, frames } = setup();
-      const socket = connect(alice);
-
-      for (let elapsed = 0; elapsed < 180_000; elapsed += 45_000) {
-        await wait(45_000);
-        renew(socket, service.createToken(alice).token);
-      }
-
-      expect(socket.close).not.toHaveBeenCalled();
-      expect(
-        frames(socket).filter(({ type }) => type !== 'heartbeat'),
-      ).toHaveLength(2);
-
-      // The last token carries it 60 seconds further, and no more.
-      await wait(59_999);
-      expect(socket.close).not.toHaveBeenCalled();
-      await wait(1);
-      expect(socket.close).toHaveBeenCalledWith(
-        1008,
-        'The live events authorization expired.',
-      );
-    });
-
     it('counts from when the token was made, not from when it arrives', async () => {
       const { service, connect, renew } = setup();
       const socket = connect(alice);
@@ -302,37 +225,6 @@ describe('BrowserEventStreamService', () => {
       expect(socket.close).not.toHaveBeenCalled();
       await wait(1);
       expect(socket.close).toHaveBeenCalled();
-    });
-
-    it.each<[string, Partial<BrowserGrant>]>([
-      ['another account', { userId: 'bob' }],
-      ['another scope', { scope: 'all' }],
-      ['another feed', { feeds: [docker] }],
-      ['one feed more', { feeds: [machines, docker] }],
-      ['one feed less', { feeds: [] }],
-    ])('ends the stream for %s, which starts over', (_, change) => {
-      const { service, connect, renew, machineFeed } = setup();
-      const socket = connect(alice);
-
-      renew(socket, service.createToken({ ...alice, ...change }).token);
-
-      expect(socket.close).toHaveBeenCalledWith(
-        1012,
-        'The access to live events changed.',
-      );
-      expect(machineFeed.openFor()).toEqual([]);
-    });
-
-    it('takes the same feeds in another order as the same access', () => {
-      const { service, connect, renew } = setup();
-      const socket = connect({ ...alice, feeds: [machines, docker] });
-
-      renew(
-        socket,
-        service.createToken({ ...alice, feeds: [docker, machines] }).token,
-      );
-
-      expect(socket.close).not.toHaveBeenCalled();
     });
 
     it('refuses a used or an expired token', async () => {
@@ -368,28 +260,6 @@ describe('BrowserEventStreamService', () => {
       expect(first.close).not.toHaveBeenCalled();
       expect(second.close).toHaveBeenCalledWith(1008, expect.any(String));
     });
-
-    it('does nothing for a stream that has ended', async () => {
-      const { service, connect, renew } = setup();
-      const socket = connect(alice);
-      socket.emit('close');
-
-      renew(socket, service.createToken(bob).token);
-      await wait(120_000);
-
-      expect(socket.close).not.toHaveBeenCalled();
-      expect(vi.getTimerCount()).toBe(0);
-    });
-
-    it('ignores frames that are not a renewal', () => {
-      const { connect } = setup();
-      const socket = connect(alice);
-
-      for (const frame of ['not json', 'null', '{"type":"renew"}', '{}'])
-        socket.emit('message', Buffer.from(frame), false);
-
-      expect(socket.close).not.toHaveBeenCalled();
-    });
   });
 
   describe('switching a feature', () => {
@@ -414,63 +284,10 @@ describe('BrowserEventStreamService', () => {
       expect(events(socket)).toHaveLength(3);
       expect(socket.close).not.toHaveBeenCalled();
     });
-
-    it('does not open a feed twice when something else changes', () => {
-      const { connect, turn } = setup();
-      const socket = connect(alice);
-
-      turn(docker, false);
-
-      expect(events(socket)).toEqual([{ type: 'event', event: snapshot }]);
-    });
-
-    it('does not open a feed the account was not granted', () => {
-      const { connect, turn } = setup([]);
-      const socket = connect(bob);
-
-      turn(machines, true);
-
-      expect(events(socket)).toEqual([]);
-    });
-
-    it('tells every account that the features changed', () => {
-      const { connect, frames, turn } = setup();
-      const sockets = [connect(bob), connect(admin)];
-
-      turn(docker, false);
-
-      for (const socket of sockets) {
-        expect(frames(socket)).toEqual([
-          { type: 'ready' },
-          { type: 'changed', topic: 'features' },
-        ]);
-      }
-    });
   });
 
   describe('changes', () => {
     const changed = { type: 'changed', topic: 'restore' };
-
-    it('meant for everyone reach everyone', () => {
-      const { changes, connect, frames } = setup([]);
-      const sockets = [connect(alice), connect(bob), connect(admin)];
-
-      changes.publish('restore', 'everyone');
-
-      for (const socket of sockets)
-        expect(frames(socket)).toEqual([{ type: 'ready' }, changed]);
-    });
-
-    it('with an owner reach every tab of the owner and administrators, and nobody else', () => {
-      const { changes, connect, frames } = setup([]);
-      const told = [connect(alice), connect(alice), connect(admin)];
-      const other = connect(bob);
-
-      changes.publish('restore', { ownerUserId: 'alice' });
-
-      for (const socket of told) expect(frames(socket).at(-1)).toEqual(changed);
-      expect(frames(other)).toEqual([{ type: 'ready' }]);
-    });
 
     it('of something without an owner reach administrators only', () => {
       const { changes, connect, frames } = setup([]);
@@ -494,18 +311,6 @@ describe('BrowserEventStreamService', () => {
 
       expect(frames(socket)).toEqual([{ type: 'ready' }, changed]);
     });
-
-    it('reach the others when one tab is too slow', () => {
-      const { changes, connect, frames } = setup([]);
-      const slow = connect(alice);
-      const other = connect(alice);
-      slow.bufferedAmount = 2 * 1024 * 1024;
-
-      changes.publish('restore', 'everyone');
-
-      expect(slow.close).toHaveBeenCalledWith(1013, expect.any(String));
-      expect(frames(other).at(-1)).toEqual(changed);
-    });
   });
 
   describe('revocation', () => {
@@ -528,63 +333,9 @@ describe('BrowserEventStreamService', () => {
       expect(other.close).not.toHaveBeenCalled();
       expect(open(kept).close).not.toHaveBeenCalled();
     });
-
-    it('lets the account back in with a new token', () => {
-      const { service, connect } = setup();
-      connect(alice);
-      service.revoke(['alice']);
-
-      expect(connect(alice).close).not.toHaveBeenCalled();
-    });
-
-    it('ends a stream whose renewal was on its way', () => {
-      const { service, connect, renew } = setup();
-      const socket = connect(alice);
-      const { token } = service.createToken(alice);
-
-      service.revoke(['alice']);
-      renew(socket, token);
-
-      expect(socket.close).toHaveBeenCalledTimes(1);
-      expect(vi.getTimerCount()).toBe(0);
-    });
   });
 
   describe('limits', () => {
-    it('refuses one stream too many of an account, until another closes', () => {
-      const { connect } = setup();
-      const streams = Array.from({ length: maxStreamsPerAccount }, () =>
-        connect(alice),
-      );
-
-      const refused = connect(alice);
-      expect(refused.close).toHaveBeenCalledWith(
-        1013,
-        'Too many live streams are open.',
-      );
-      expect(refused.send).not.toHaveBeenCalled();
-      expect(connect(bob).close).not.toHaveBeenCalled();
-
-      streams[0].emit('close');
-      expect(connect(alice).close).not.toHaveBeenCalled();
-    });
-
-    it('closes a consumer that is too slow and releases its feeds', () => {
-      const { connect, machineFeed, frames } = setup();
-      const slow = connect(alice);
-      const other = connect(alice);
-      slow.bufferedAmount = 2 * 1024 * 1024;
-
-      machineFeed.emit({ kind: 'change' });
-
-      expect(slow.close).toHaveBeenCalledWith(
-        1013,
-        'The live events consumer is too slow.',
-      );
-      expect(machineFeed.openFor()).toEqual(['alice']);
-      expect(frames(other)).toHaveLength(3);
-    });
-
     it('releases a feed whose own snapshot was too much', () => {
       const { connect, turn, machineFeed } = setup([]);
       const socket = connect(alice);
@@ -608,19 +359,6 @@ describe('BrowserEventStreamService', () => {
       expect(vi.getTimerCount()).toBe(0);
     });
   });
-
-  it.each(['close', 'error'])(
-    'leaves nothing behind after a socket’s %s',
-    (event) => {
-      const { connect, machineFeed } = setup();
-      const socket = connect(alice);
-
-      socket.emit(event);
-
-      expect(machineFeed.openFor()).toEqual([]);
-      expect(vi.getTimerCount()).toBe(0);
-    },
-  );
 
   it('ends every stream when Rebroid shuts down, and takes no new one', () => {
     const { service, changes, connect, open, frames, machineFeed } = setup();

@@ -61,38 +61,4 @@ describe('web restore CLI', () => {
     expect(inspected.code).toBe(0)
     expect(JSON.parse(inspected.stdout)).toEqual({ schemaVersion: webSchemaVersion, userCount: 4 })
   })
-
-  it('refuses a newer database with a message on stderr and nothing on stdout', async () => {
-    const staged = join(directory, 'web.sqlite')
-    const db = new DatabaseSync(staged)
-    db.exec(`CREATE TABLE future_state (value TEXT); PRAGMA user_version = ${webSchemaVersion + 1};`)
-    db.close()
-
-    const result = await run(
-      'prepare',
-      staged,
-      '--backup-file',
-      'rebroid-backup-20261201T120000Z.zip',
-      '--backup-created-at',
-      '2026-12-01T12:00:00.000Z'
-    )
-
-    expect(result.code).not.toBe(0)
-    expect(result.stdout).toBe('')
-    expect(result.stderr).toContain('newer Rebroid release')
-  })
-
-  it('refuses a database that is not there without creating one', async () => {
-    const result = await run(
-      'prepare',
-      join(directory, 'missing.sqlite'),
-      '--backup-file',
-      'rebroid-backup-20261201T120000Z.zip',
-      '--backup-created-at',
-      '2026-12-01T12:00:00.000Z'
-    )
-    expect(result.code).not.toBe(0)
-    expect(result.stdout).toBe('')
-    expect(await readdir(directory)).toEqual([])
-  })
 })

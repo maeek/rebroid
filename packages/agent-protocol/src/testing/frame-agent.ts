@@ -7,7 +7,6 @@ const PREFACE_BYTES = 24;
 const DATA = 0;
 const HEADERS = 1;
 const SETTINGS = 4;
-const PUSH_PROMISE = 5;
 const END_STREAM = 1;
 const END_HEADERS = 4;
 
@@ -44,10 +43,6 @@ export const responseFrame = (streamId: number): Buffer => {
     ]),
   );
 };
-
-/** Promises stream 2 on `streamId`, with the header `:method: GET`. */
-export const pushFrame = (streamId: number): Buffer =>
-  frame(PUSH_PROMISE, END_HEADERS, streamId, Buffer.from([0, 0, 0, 2, 0x82]));
 
 /** Answers `agent.hello` and `agent.describe` on a raw socket, then hands every request to `onRequest`. */
 export const startFrameAgent = (

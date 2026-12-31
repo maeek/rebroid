@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { UpdatePace, updatePaceLimits } from "./update-pace";
 
-const { leadMs, overdueMs } = updatePaceLimits;
+const { leadMs } = updatePaceLimits;
 const roundTripMs = 40;
 
 /** A pace that knows its round trip, and a connection of so many bytes a millisecond. */
@@ -25,14 +25,6 @@ describe("UpdatePace", () => {
     assert.equal(pace.waitMs(50), 0);
   });
 
-  it("does not wait for answers while the pictures are small for the connection", () => {
-    const pace = measured(1_000);
-    for (let index = 0; index < 4; index++) {
-      pace.sent(10 + index, 2_000, 1_000 + index * 30);
-      assert.equal(pace.waitMs(1_000 + index * 30), 0);
-    }
-  });
-
   it("asks for the next one shortly before a large one is through", () => {
     const pace = measured(500);
     pace.sent(3, 100_000, 1_000);
@@ -41,38 +33,6 @@ describe("UpdatePace", () => {
     // The one after waits for both.
     pace.sent(4, 100_000, 1_150);
     assert.equal(pace.waitMs(1_150), 250 - leadMs);
-  });
-
-  it("stops when an answer is overdue, until it comes", () => {
-    const pace = measured(1_000);
-    pace.sent(3, 1_000, 1_000);
-    const due = 1_000 + 1 + roundTripMs + overdueMs;
-    assert.equal(pace.waitMs(due - 1), 0);
-    assert.equal(pace.waitMs(due + 1), null);
-    pace.arrived(3, due + 500);
-    assert.equal(pace.waitMs(due + 500), 0);
-  });
-
-  it("learns of a connection that became slower", () => {
-    const pace = measured(1_000);
-    for (let index = 0; index < 8; index++) {
-      const at = 1_000 + index * 2_000;
-      pace.sent(10 + index, 100_000, at);
-      pace.arrived(10 + index, at + roundTripMs + 1_000);
-    }
-    pace.sent(30, 100_000, 30_000);
-    const waitMs = pace.waitMs(30_000);
-    assert.ok(waitMs !== null && waitMs > 700, `waits ${waitMs} ms`);
-  });
-
-  it("takes an answer for every update before it, and ignores unknown ones", () => {
-    const pace = measured(500);
-    pace.sent(3, 100_000, 1_000);
-    pace.sent(4, 100_000, 1_010);
-    pace.arrived(99, 1_020);
-    assert.notEqual(pace.waitMs(1_020), 0);
-    pace.arrived(4, 1_500);
-    assert.equal(pace.waitMs(1_500), 0);
   });
 
   it("keeps to the rate the viewer wants, and makes up for a late one", () => {

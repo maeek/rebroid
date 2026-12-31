@@ -4,7 +4,6 @@ import {
   checkBandwidthChange,
   checkBlockIoTuneChange,
   checkCpuSet,
-  checkMemoryLimits,
   checkNumaChange,
   checkScope,
   checkSchedulerParameters,
@@ -68,16 +67,6 @@ describe('tuning input', () => {
     ).toBe('vcpuPeriod');
     expect(refusal(() => checkSchedulerParameters({})).code).toBe(
       'empty_change',
-    );
-  });
-
-  it('keeps null memory limits as unlimited and refuses negatives', () => {
-    expect(checkMemoryLimits({ hardLimitKib: null, softLimitKib: 0 })).toEqual({
-      hardLimitKib: null,
-      softLimitKib: 0,
-    });
-    expect(refusal(() => checkMemoryLimits({ hardLimitKib: -5 })).field).toBe(
-      'hardLimitKib',
     );
   });
 

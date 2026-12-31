@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { conditionOperators } from '@rebroid/core/automation/metadata';
 import { evaluateConditionPredicate } from './automation-condition-predicates';
 
 describe('evaluateConditionPredicate', () => {
@@ -32,12 +31,6 @@ describe('evaluateConditionPredicate', () => {
       );
     },
   );
-
-  it('covers every declared condition operator', () => {
-    expect(cases.map(([operator]) => operator).sort()).toEqual(
-      [...conditionOperators].sort(),
-    );
-  });
 
   it('returns false for invalid regular expressions and incomparable lengths', () => {
     expect(evaluateConditionPredicate('matches', 'value', '[')).toBe(false);

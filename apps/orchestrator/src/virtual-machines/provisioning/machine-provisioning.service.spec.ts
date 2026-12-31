@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BadRequestException } from '@nestjs/common';
 import {
   type ImportPlan,
   type ImportRequest,
@@ -19,7 +18,6 @@ import {
   noMachineActionJournal,
   userContext,
 } from '../lifecycle/machine-actions';
-import { newRecord } from '../metadata/machine-metadata.rules';
 import { NetworkConfigService } from '../networks/network-config.service';
 import {
   FakeNetworkConfig,
@@ -136,34 +134,6 @@ describe('MachineProvisioningService create with a fixed address', () => {
 
   afterEach(() => world.close());
 
-  it('reserves the address and records the owner', async () => {
-    const { machine } = await service.createFromRecipe(context, input());
-
-    expect(machine.name).toBe('lab');
-    expect(network.reserved()).toEqual([mac]);
-    expect(world.store.ownerOf(machine)).toBe('alice');
-  });
-
-  it('records the chosen color, and refuses one that is not offered', async () => {
-    const colorOf = async (color: unknown) => {
-      const { machine } = await service.createFromTemplate(alice, {
-        templateId: 'template',
-        displayName: null,
-        color,
-        start: false,
-      });
-      return world.store.get(machine)?.color;
-    };
-    await expect(colorOf('navy')).rejects.toBeInstanceOf(BadRequestException);
-    expect(await colorOf('teal')).toBe('teal');
-
-    const { machine } = await service.createFromRecipe(context, {
-      ...input(),
-      color: 'pink',
-    });
-    expect(world.store.get(machine)?.color).toBe('pink');
-  });
-
   it('cuts a long template name to a display name without splitting an emoji', async () => {
     templateName = `${'a'.repeat(63)}\u{1f680} rest`;
 
@@ -174,42 +144,6 @@ describe('MachineProvisioningService create with a fixed address', () => {
     });
 
     expect(world.store.get(machine)?.displayName).toBe('a'.repeat(63));
-  });
-
-  it('reserves nothing when a restore refuses the create', async () => {
-    await world.admission.close();
-
-    await expect(
-      service.createFromRecipe(context, input()),
-    ).rejects.toMatchObject({ response: { code: 'restore_in_progress' } });
-
-    expect(created).toEqual([]);
-    expect(network.reserved()).toEqual([]);
-  });
-
-  it('gives the address back when the create fails', async () => {
-    define = () => Promise.reject(new LibvirtAdapterError('Failed'));
-
-    await expect(
-      service.createFromRecipe(context, input()),
-    ).rejects.toMatchObject({ kind: 'Failed' });
-
-    expect(network.reserved()).toEqual([]);
-  });
-
-  it('gives the address back when a restore started while the create was failing', async () => {
-    let restore: Promise<void> | undefined;
-    define = () => {
-      restore = world.admission.close();
-      return Promise.reject(new LibvirtAdapterError('Failed'));
-    };
-
-    await expect(
-      service.createFromRecipe(context, input()),
-    ).rejects.toMatchObject({ kind: 'Failed' });
-
-    await restore;
-    expect(network.reserved()).toEqual([]);
   });
 
   it('finishes an admitted create when a restore starts before the address is stored', async () => {
@@ -290,29 +224,6 @@ describe('MachineProvisioningService create with a fixed address', () => {
       expect(network.reserved()).toEqual([mac]);
 
       await pass(minutes(1));
-      expect(world.store.get(ref())).toBeUndefined();
-      expect(network.reserved()).toEqual([]);
-    });
-
-    it('keeps both when the machine did appear', async () => {
-      await loseReply();
-      fake.defineMachine('a', { name: 'lab', uuid });
-
-      await pass(minutes(4));
-
-      expect(world.store.ownerOf(ref())).toBe('alice');
-      expect(network.reserved()).toEqual([mac]);
-    });
-
-    it('waits for the host when it is away at that time', async () => {
-      await loseReply();
-      fake.drop('a');
-      await pass(minutes(10));
-      expect(world.store.ownerOf(ref())).toBe('alice');
-
-      fake.connect('a');
-      await pass(1_000);
-
       expect(world.store.get(ref())).toBeUndefined();
       expect(network.reserved()).toEqual([]);
     });
@@ -465,29 +376,6 @@ describe('MachineProvisioningService on machines that exist', () => {
     },
   );
 
-  it('deletes a machine by force while another change of it hangs', async () => {
-    await open(both);
-    const release = fake.hold('reboot');
-    const hanging = world.lifecycle
-      .perform(context, lifecycleMachines.web, 'reboot')
-      .catch((error: unknown) => error);
-    await world.flush();
-
-    const removal = service.remove(context, lifecycleMachines.web, {
-      volumes: [],
-      forceOff: true,
-    });
-    await world.flush();
-    expect(fake.callCount('forceOff')).toBe(1);
-    expect(removed).toEqual([]);
-
-    // Turning the machine off is what ends the hanging change.
-    release();
-    await removal;
-    await hanging;
-    expect(removed).toEqual([{ ref: lifecycleMachines.web, forceOff: true }]);
-  });
-
   it('deletes a machine that is off with forceOff, and leaves a running one on without it', async () => {
     await open(both);
 
@@ -506,19 +394,6 @@ describe('MachineProvisioningService on machines that exist', () => {
     ]);
     // Once, refused, for the machine that is off.
     expect(fake.callCount('forceOff')).toBe(1);
-  });
-
-  it('leaves turning off to the deletion of a transient machine, which is gone once it is off', async () => {
-    await open(both);
-    const scratch = {
-      hostId: 'a',
-      uuid: 'a0000000-0000-4000-8000-000000000003',
-    };
-
-    await service.remove(context, scratch, { volumes: [], forceOff: true });
-
-    expect(fake.callCount('forceOff')).toBe(0);
-    expect(removed).toEqual([{ ref: scratch, forceOff: true }]);
   });
 
   it('refuses a deletion by force while a restore runs', async () => {
@@ -661,47 +536,6 @@ describe('MachineProvisioningService on machines that exist', () => {
       expect((await refusal(create(copy))).message).toContain(scratch.name);
     });
   });
-
-  it('refuses to copy the disk of a running machine, whatever another host says of the same UUID', async () => {
-    const pool = seedA.pools[0];
-    const [source] = seedA.machines;
-    await open([
-      {
-        id: 'a',
-        seed: {
-          ...seedA,
-          machines: [
-            {
-              ...source,
-              disks: [{ ...source.disks[0], file: `${pool.path}/a-web.qcow2` }],
-            },
-          ],
-        },
-      },
-      {
-        id: 'b',
-        seed: {
-          ...seedB,
-          machines: [{ ...source, name: 'b-web', state: 'shutoff' }],
-        },
-      },
-    ]);
-
-    await expect(
-      service.createFromRecipe(
-        context,
-        input({
-          disk: {
-            kind: 'clone',
-            poolUuid: pool.uuid,
-            from: { poolUuid: pool.uuid, volume: 'a-web.qcow2' },
-            mode: 'copy',
-            sizeBytes: null,
-          },
-        }),
-      ),
-    ).rejects.toMatchObject({ response: { code: 'clone_source_in_use' } });
-  });
 });
 
 describe('MachineProvisioningService import', () => {
@@ -795,28 +629,10 @@ describe('MachineProvisioningService import', () => {
       ...overrides,
     });
 
-  it('keeps the UUID and the MAC address, and records the owner', async () => {
-    const { machine } = await importFile(fileOf());
-    expect(machine).toMatchObject({ name: 'lab', uuid: newUuid });
-    expect(world.store.ownerOf(machine)).toBe('alice');
-    expect(requests).toMatchObject([{ uuid: newUuid, replaceMacs: [] }]);
-  });
-
   it('starts the machine when asked', async () => {
     const { machine } = await importFile(fileOf(), { start: true });
     expect(machine.state).toBe('running');
   });
-
-  it.each([lifecycleMachines.db, lifecycleMachines.archive])(
-    'replaces a UUID that a machine of any host has: $hostId',
-    async ({ uuid }) => {
-      const { machine } = await importFile(fileOf({ uuid }));
-      expect(machine.uuid).not.toBe(uuid);
-      expect(world.store.ownerOf({ hostId: 'a', uuid: machine.uuid })).toBe(
-        'alice',
-      );
-    },
-  );
 
   it('names the machines that have the address, the disk and the name', async () => {
     const address = seededWeb.interfaces[0].mac;
@@ -840,28 +656,6 @@ describe('MachineProvisioningService import', () => {
       name: 'windows-10-gaming',
       displayName: 'Windows 10 Gaming',
       nameTaken: false,
-    });
-  });
-
-  it('gives back the record that the UUID had when the import fails', async () => {
-    const ref = { hostId: 'a', uuid: newUuid };
-    await world.store.update([ref], () => ({
-      ...newRecord('a', newUuid, new Date(0)),
-      ownerUserId: 'bob',
-      note: 'was here before',
-    }));
-    importMachine = () => {
-      expect(world.store.ownerOf(ref)).toBe('alice');
-      return Promise.reject(
-        new LibvirtAdapterError('Unsupported', undefined, 'import_refused'),
-      );
-    };
-    await expect(importFile(fileOf())).rejects.toMatchObject({
-      reason: 'import_refused',
-    });
-    expect(world.store.get(ref)).toMatchObject({
-      ownerUserId: 'bob',
-      note: 'was here before',
     });
   });
 

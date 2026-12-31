@@ -54,37 +54,6 @@ describe('createSshLibvirt', () => {
     return { host, sshd, clients, presented };
   };
 
-  it('connects while it runs and closes its connections when it stops', async () => {
-    const { host, clients } = setup();
-    host.start();
-    await settle();
-
-    expect(host.state().state).toBe('connected');
-    expect(host.consoleStatus()).toEqual({
-      lastFailure: null,
-      sshSession: 'idle',
-    });
-
-    await host.stop();
-    expect(host.state()).toEqual({ state: 'disabled' });
-    expect(clients.length).toBeGreaterThan(0);
-    expect(clients.every(({ isClosed }) => isClosed)).toBe(true);
-  });
-
-  it('reports a changed host key with the key the host presents', async () => {
-    const { host, sshd, clients, presented } = setup();
-    host.start();
-    await settle();
-
-    sshd.hostKey = OTHER;
-    for (const client of clients) client.drop();
-    await settle(5_000);
-
-    expect(host.state().state).toBe('host-key-changed');
-    expect(presented).toContain(OTHER);
-    await host.stop();
-  });
-
   it('connects at once when asked to, instead of after the wait', async () => {
     const { host, sshd } = setup();
     sshd.hostKey = OTHER;

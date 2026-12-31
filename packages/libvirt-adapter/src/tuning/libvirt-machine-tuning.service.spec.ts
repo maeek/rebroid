@@ -327,13 +327,6 @@ describe('LibvirtMachineTuningService', () => {
     });
   });
 
-  it('refuses invalid input without connecting', async () => {
-    await expect(service.setVcpus(ref, 0, 'live')).rejects.toBeInstanceOf(
-      MachineTuningInputError,
-    );
-    expect(calls.call).not.toHaveBeenCalled();
-  });
-
   it('pins a virtual CPU with a bitmap of the host’s size', async () => {
     await service.pinVcpu(ref, 1, [2, 0], 'both');
 

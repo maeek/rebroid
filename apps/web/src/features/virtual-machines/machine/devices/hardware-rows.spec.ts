@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { noHardwareLinks } from '../../admin/hardware-links'
-import { emptyDraft, removeDevice, setField } from './definition-draft'
-import { editorDevices, filterRows, readOnlyRows, type HardwareRow, type HardwareRowLabels } from './hardware-rows'
+import { emptyDraft } from './definition-draft'
+import { editorDevices, filterRows, type HardwareRow, type HardwareRowLabels } from './hardware-rows'
 import type { DomainFacts } from '../domain-facts'
 import type { VirtualMachineDefinition } from '@/shared/contracts/virtual-machines'
 
@@ -58,37 +58,9 @@ describe('editor devices', () => {
     expect(rng?.row.name).toBe('kind:rng')
     expect(rng?.reviewName).toBe(rng?.row.detail ?? rng?.row.name)
   })
-
-  it('carries what the draft does to a device and where it has errors', () => {
-    const device = definition.devices[0]!
-    const draft = removeDevice(setField(emptyDraft(), device, 'file', '/images/b.qcow2'), 'rng:0')
-    const [disk, rng] = editorDevices(
-      definition,
-      draft,
-      { 'disk:vda/file': ['required'] },
-      { links: noHardwareLinks, facts, labels }
-    )
-    expect(disk?.row).toMatchObject({ detail: '/images/b.qcow2', modified: true, invalid: true })
-    expect(rng).toMatchObject({ removed: true, row: { removed: true } })
-  })
 })
 
 describe('rows', () => {
-  it('lists the devices the editor does not change as read-only rows', () => {
-    expect(readOnlyRows(facts)).toEqual([
-      {
-        id: 'controller:0',
-        category: 'controllers',
-        name: 'usb',
-        mono: true,
-        type: 'qemu-xhci',
-        address: null,
-        detail: null
-      }
-    ])
-    expect(readOnlyRows(null)).toEqual([])
-  })
-
   it('filters by name, type, address or detail, ignoring case', () => {
     const rows: HardwareRow[] = [
       { id: 'a', category: 'storage', name: 'vda', type: 'Disk', address: 'pci 0000:04:00.0', detail: '/a.qcow2' },

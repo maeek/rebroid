@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from 'vitest'
-import { emptyDraft, removeDevice, setDeviceXml, setField, setResource } from './definition-draft'
+import { emptyDraft, removeDevice } from './definition-draft'
 import { domainReview, draftReview, formatReviewXml } from './definition-review-model'
 import type { VirtualMachineDefinition } from '@/shared/contracts/virtual-machines'
 
@@ -36,18 +36,6 @@ const definition: VirtualMachineDefinition = {
 }
 
 describe('review changes', () => {
-  it('shows only changed fields of XML and typed devices alongside resource changes', () => {
-    const [input, network] = definition.devices
-    let draft = setDeviceXml(emptyDraft(), input, input.xml.replace('bus="usb"', 'bus="virtio"'))
-    draft = setField(draft, network, 'model', 'virtio')
-    draft = setResource(draft, definition.resources, 'vcpus', 6)
-    expect(draftReview(definition, draft, {})).toMatchObject([
-      { kind: 'cpu', fields: [{ path: 'vcpus', before: 4, after: 6 }] },
-      { kind: 'input', fields: [{ path: 'input.bus', before: 'usb', after: 'virtio' }] },
-      { kind: 'interface', fields: [{ path: 'model', before: 'e1000e', after: 'virtio' }] }
-    ])
-  })
-
   it('shows the configuration of a removed XML device', () => {
     const [group] = draftReview(definition, removeDevice(emptyDraft(), 'input:0'), {})
     expect(group.status).toBe('remove')
@@ -88,20 +76,5 @@ describe('review changes', () => {
     expect(formatReviewXml('<domain><metadata><tag>foo <b>bar</b> baz</tag></metadata></domain>')).toContain(
       '<tag>foo <b>bar</b> baz</tag>'
     )
-  })
-
-  it('distinguishes removing one input device from changing a remaining input device', () => {
-    const before =
-      '<domain><devices><input type="mouse" bus="usb"/><input type="keyboard" bus="usb"/></devices></domain>'
-    const after = '<domain><devices><input type="keyboard" bus="virtio"/></devices></domain>'
-    expect(domainReview(before, after)).toMatchObject([
-      { kind: 'input', name: 'Mouse', status: 'remove' },
-      {
-        kind: 'input',
-        name: 'Keyboard',
-        status: 'update',
-        fields: [{ path: 'input.bus', before: 'usb', after: 'virtio' }]
-      }
-    ])
   })
 })

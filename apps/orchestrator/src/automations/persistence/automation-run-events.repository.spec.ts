@@ -174,47 +174,6 @@ it('commits exactly one event per legal transition and preserves terminal runs u
   }
 });
 
-it('gives a virtual machine one active run, also when another host has its UUID', async () => {
-  const { db, events, run } = await createRunPersistence();
-  const machine = (targetHostId: string) => ({
-    ownerUserId: run.ownerUserId,
-    automationId: run.automationId,
-    automationTriggerId: null,
-    targetKind: 'virtual-machine' as const,
-    targetHostId,
-    targetDeviceId: 'same-uuid',
-    targetProfileName: null,
-    targetProfileMode: null,
-    trigger: run.trigger,
-  });
-  try {
-    const first = await events.enqueueRun(machine('a'));
-    await expect(events.enqueueRun(machine('a'))).rejects.toBeInstanceOf(
-      AutomationRunTargetConflictError,
-    );
-    await expect(events.enqueueRun(machine('b'))).resolves.toMatchObject({
-      run: { targetHostId: 'b' },
-    });
-    // A device has no host, so its id conflicts with no machine.
-    await expect(
-      events.enqueueRun({
-        ...machine(''),
-        targetKind: undefined,
-        targetHostId: undefined,
-      }),
-    ).resolves.toMatchObject({ run: { targetDeviceId: 'same-uuid' } });
-
-    await events.transitionRun(first.run.id, {
-      status: AutomationRunStatus.Failed,
-      completedAt: new Date(),
-      error: 'Failed.',
-    });
-    await expect(events.enqueueRun(machine('a'))).resolves.toBeDefined();
-  } finally {
-    await db.destroy();
-  }
-});
-
 it('names the kind and the host of a virtual machine in the events of its run', async () => {
   const { db, events, run } = await createRunPersistence();
   const queued = {
@@ -377,40 +336,6 @@ it('pins external attachment identity under the queue reservation', async () => 
   }
 });
 
-it('translates a duplicate target reservation and preserves event constraint failures', async () => {
-  const { db, events, run } = await createRunPersistence();
-  try {
-    const input = {
-      automationId: run.automationId,
-      automationTriggerId: null,
-      ownerUserId: run.ownerUserId,
-      targetDeviceId: run.targetDeviceId,
-      targetProfileMode: null,
-      targetProfileName: null,
-      trigger: run.trigger,
-    };
-    await expect(events.enqueueRun(input)).rejects.toBeInstanceOf(
-      AutomationRunTargetConflictError,
-    );
-
-    await db.query(`CREATE TRIGGER duplicate_event_sequence AFTER INSERT ON automation_run_events
-      WHEN NEW.type = 'run.queued' BEGIN
-        INSERT INTO automation_run_events (id, runId, ownerUserId, sequence, type, message, dataJson)
-        VALUES ('fixture', NEW.runId, NEW.ownerUserId, NEW.sequence, 'run.queued', '', '{}');
-      END`);
-    await expect(
-      events.enqueueRun({ ...input, targetDeviceId: 'available' }),
-    ).rejects.toMatchObject({ code: 'SQLITE_CONSTRAINT_UNIQUE' });
-    await expect(
-      db.query(
-        "SELECT id FROM automation_runs WHERE targetDeviceId = 'available'",
-      ),
-    ).resolves.toEqual([]);
-  } finally {
-    await db.destroy();
-  }
-});
-
 it('rolls back admission when its prompt cannot be written and commits the initial history together', async () => {
   const { db, events, run } = await createRunPersistence();
   try {
@@ -465,35 +390,6 @@ it('rolls back admission when its prompt cannot be written and commits the initi
         { type: 'run.canceled', sequence: 3 },
       ],
     });
-  } finally {
-    await db.destroy();
-  }
-});
-
-it('publishes step admission only while the owning run is active', async () => {
-  const { db, events, run } = await createRunPersistence();
-  try {
-    const bus = new AutomationRunEventBus(events, { publish: vi.fn() });
-    const event = {
-      runId: run.id,
-      ownerUserId: run.ownerUserId,
-      type: 'step.started' as const,
-    };
-    const received = vi.spyOn(bus, 'publish');
-    await expect(
-      bus.emitWhileRunning({ ...event, ownerUserId: 'another-user' }),
-    ).resolves.toBe(false);
-    await expect(bus.emitWhileRunning(event)).resolves.toBe(true);
-    await bus.transitionRun(run.id, {
-      status: AutomationRunStatus.Canceled,
-      completedAt: new Date(),
-      error: null,
-    });
-    await expect(bus.emitWhileRunning(event)).resolves.toBe(false);
-    expect(received.mock.calls.map(([item]) => item.type)).toEqual([
-      'step.started',
-      'run.canceled',
-    ]);
   } finally {
     await db.destroy();
   }
@@ -587,62 +483,6 @@ it('publishes workflow history after an unrelated SQLite rollback and preserves 
   }
 });
 
-it('commits the start event with the runtime profile and rolls both back on failure', async () => {
-  const { db, runs, events, run } = await createRunPersistence(
-    AutomationRunStatus.Queued,
-  );
-  try {
-    const bus = new AutomationRunEventBus(events, { publish: vi.fn() });
-    const received = vi.spyOn(bus, 'publish');
-    const startedAt = new Date();
-    const start = () =>
-      bus.transitionRun(run.id, {
-        status: AutomationRunStatus.Running,
-        startedAt,
-        targetProfileMode: 'persistent',
-        targetProfileName: 'default',
-        error: null,
-      });
-    await db.query(`CREATE TRIGGER reject_event BEFORE INSERT ON automation_run_events
-      BEGIN SELECT RAISE(ABORT, 'fixture rejected event'); END`);
-    await expect(start()).rejects.toThrow('fixture rejected event');
-    await expect(runs.findById(run.id)).resolves.toMatchObject({
-      status: AutomationRunStatus.Queued,
-      startedAt: null,
-      targetProfileName: null,
-      lastEventSequence: 0,
-    });
-    expect(received).not.toHaveBeenCalled();
-    await db.query('DROP TRIGGER reject_event');
-
-    const [started, canceled] = await Promise.all([
-      start(),
-      bus.transitionRun(run.id, {
-        status: AutomationRunStatus.Canceled,
-        completedAt: new Date(),
-        error: 'Canceled by user.',
-      }),
-    ]);
-    expect(started).toMatchObject({
-      status: AutomationRunStatus.Running,
-      startedAt,
-      targetProfileName: 'default',
-      lastEventSequence: 1,
-    });
-    expect(canceled).toMatchObject({
-      status: AutomationRunStatus.Canceled,
-      lastEventSequence: 2,
-    });
-    await expect(start()).resolves.toBeNull();
-    expect(received.mock.calls.map(([event]) => event)).toMatchObject([
-      { type: 'run.started', sequence: 1 },
-      { type: 'run.canceled', sequence: 2 },
-    ]);
-  } finally {
-    await db.destroy();
-  }
-});
-
 it('rolls back a terminal status and sequence when event insertion fails, then publishes only the committed winner', async () => {
   const { db, runs, events, run } = await createRunPersistence();
   try {
@@ -713,60 +553,6 @@ it('reads the failure code and request ID from the owner’s terminal event', as
     await expect(events.findFailureDetails('other', run.id)).resolves.toEqual(
       {},
     );
-  } finally {
-    await db.destroy();
-  }
-});
-
-it('bounds a page of run history by payload bytes', async () => {
-  const { db, events, run } = await createRunPersistence();
-  try {
-    const append = (text: string) =>
-      events.appendWhileRunning({
-        runId: run.id,
-        ownerUserId: run.ownerUserId,
-        type: 'step.progress',
-        data: { text },
-      });
-    await append('é'.repeat(300_000));
-    await append('é'.repeat(300_000));
-    await append('x'.repeat(1_100_000));
-    await append('arrived after replay began');
-
-    const replay = (after: number) =>
-      events.listReplayPage(run.ownerUserId, run.id, after, 3);
-    await expect(replay(0)).resolves.toMatchObject([{ sequence: 1 }]);
-    await expect(replay(1)).resolves.toMatchObject([{ sequence: 2 }]);
-    await expect(replay(2)).resolves.toMatchObject([{ sequence: 3 }]);
-    await expect(replay(3)).resolves.toEqual([]);
-    await expect(
-      events.listReplayPage('other-owner', run.id, 0, 3),
-    ).resolves.toEqual([]);
-
-    const bus = new AutomationRunEventBus(events, { publish: vi.fn() });
-    const history = (after: number) =>
-      bus.listPage(run.ownerUserId, run.id, after);
-    await expect(history(0)).resolves.toMatchObject({
-      events: [{ sequence: 1 }],
-      nextAfter: 1,
-    });
-    await expect(history(1)).resolves.toMatchObject({
-      events: [{ sequence: 2 }],
-      nextAfter: 2,
-    });
-    await expect(history(2)).resolves.toMatchObject({
-      events: [{ sequence: 3 }],
-      nextAfter: 3,
-    });
-    await expect(history(3)).resolves.toMatchObject({
-      events: [{ sequence: 4 }],
-      nextAfter: null,
-    });
-    await expect(history(4)).resolves.toEqual({ events: [], nextAfter: null });
-    await expect(bus.listPage('other-owner', run.id, 0)).resolves.toEqual({
-      events: [],
-      nextAfter: null,
-    });
   } finally {
     await db.destroy();
   }

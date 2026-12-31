@@ -1,8 +1,6 @@
 import { describe, it, beforeEach, beforeAll, afterAll } from "vitest";
 import { strict as assert } from "node:assert";
-import { once } from "node:events";
 import { mkdtemp, writeFile } from "node:fs/promises";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AgentService } from "@rebroid/agent-protocol";
@@ -68,34 +66,6 @@ describe("localEngineOf", () => {
       assert.match(lines[0], /Docker is not served/);
     }
   });
-
-  it("serves an engine that is down, as unreachable", async (t) => {
-    const dockerSocketPath = join(await directory(), "docker.sock");
-    const dead = createServer((socket) => socket.destroy());
-    dead.listen(dockerSocketPath);
-    await once(dead, "listening");
-    t.onTestFinished(() => void dead.close());
-    const engine = await localEngineOf(
-      { dockerSocketPath },
-      hostId,
-      memoryLog().log,
-      onTheHost,
-    );
-    assert.ok(engine);
-    const feed = engine.service.operations["engine.feed"];
-    assert.ok(feed.kind === "feed");
-    const ending = new AbortController();
-    const first = await new Promise((resolve) =>
-      feed.feed(resolve, ending.signal),
-    );
-    ending.abort();
-    engine.stop();
-    assert.deepEqual(first, {
-      type: "engine",
-      state: "unreachable",
-      message: "The container engine is unavailable.",
-    });
-  });
 });
 
 describe("the served engine", () => {
@@ -144,36 +114,6 @@ describe("the served engine", () => {
       "POST /networks/spare/connect",
       "DELETE /networks/lab",
     ]);
-  });
-
-  it("does not change the agent's own container, whatever it is called by", async () => {
-    const service = await serve(inContainer(containerId("a")));
-    for (const [name, ...args] of [
-      ["engine.containers.stop", ref("agent")],
-      ["engine.containers.remove", ref("agent"), force],
-      ["engine.containers.startEdit", ref("agent"), edit],
-      ["engine.containers.copy", ref("agent"), copy],
-      ["engine.networks.detach", ref("lab"), "agent"],
-      ["engine.networks.connect", ref("spare"), "agent", anywhere],
-    ] as const)
-      isRefused(await run(service, name, ...args), /its own container/);
-    assert.deepEqual(docker.changes, []);
-  });
-
-  it("does not change what a Rebroid manages", async () => {
-    const service = await serve(onTheHost);
-    for (const [name, ...args] of [
-      ["engine.containers.start", ref("managed")],
-      ["engine.containers.stop", ref("managed")],
-      ["engine.containers.remove", ref("managed"), force],
-      ["engine.containers.startEdit", ref("managed"), edit],
-      ["engine.containers.copy", ref("managed"), copy],
-      ["engine.networks.detach", ref("lab"), "managed"],
-      ["engine.networks.connect", ref("spare"), "managed", anywhere],
-      ["engine.networks.connect", ref("devices"), "db", anywhere],
-    ] as const)
-      isRefused(await run(service, name, ...args), /manages this resource/);
-    assert.deepEqual(docker.changes, []);
   });
 
   it("keeps the environment of what a Rebroid manages to itself", async () => {

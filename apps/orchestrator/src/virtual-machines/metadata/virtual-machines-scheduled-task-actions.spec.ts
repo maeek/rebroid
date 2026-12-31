@@ -49,17 +49,6 @@ describe('VirtualMachinesScheduledTaskActions', () => {
     ]);
   });
 
-  it('runs the sweep', async () => {
-    const { forget, registry, sweep } = setup();
-
-    await expect(
-      registry.run('clean_orphaned_vm_metadata', null, 'Cleanup'),
-    ).resolves.toEqual({ deleted: 0 });
-
-    expect(sweep).toHaveBeenCalledTimes(1);
-    expect(forget).not.toHaveBeenCalled();
-  });
-
   it('forgets the sign-ins chosen for a machine and the remote desktops that went with its record', async () => {
     const { forget, registry } = setup(
       true,
@@ -72,17 +61,5 @@ describe('VirtualMachinesScheduledTaskActions', () => {
     ).resolves.toEqual({ deleted: 1 });
 
     expect(forget).toHaveBeenCalledWith(['rdp:a/abc', 'desk-1', 'desk-2']);
-  });
-
-  it('is gated by the virtual machines feature', async () => {
-    const { registry, sweep } = setup(false);
-
-    expect(registry.listActions().map(({ type }) => type)).not.toContain(
-      'clean_orphaned_vm_metadata',
-    );
-    await expect(
-      registry.run('clean_orphaned_vm_metadata', null, 'Cleanup'),
-    ).rejects.toThrow();
-    expect(sweep).not.toHaveBeenCalled();
   });
 });

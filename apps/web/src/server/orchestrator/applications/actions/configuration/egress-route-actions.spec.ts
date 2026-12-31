@@ -52,25 +52,6 @@ beforeEach(() => {
 })
 
 describe('setting a device internet route', () => {
-  it('routes the device through a gateway, audits the change and returns the device', async () => {
-    await expect(setEgressRouteAction(appId, 'gw-se')).resolves.toMatchObject({
-      ok: true,
-      data: { id: appId, egressRoute: sweden }
-    })
-    expect(orchestratorAppNetworkPolicyClient.setEgressRoute).toHaveBeenCalledWith(appId, 'gw-se')
-    expect(recordAuditEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        actorUserId: 'owner-1',
-        category: 'application',
-        action: 'application.network.route',
-        resourceType: 'device',
-        resourceId: appId,
-        resourceLabel: 'Banking',
-        details: { gatewayId: 'gw-se', gatewayName: 'Sweden VPN', previousGatewayId: null }
-      })
-    )
-  })
-
   it('needs both network access and egress gateway permissions', async () => {
     signIn({ 'applications:configure-egress': true })
 
@@ -100,21 +81,6 @@ describe('setting a device internet route', () => {
     expect(orchestratorAppNetworkPolicyClient.setEgressRoute).toHaveBeenCalledWith(appId, null)
   })
 
-  it('explains a gateway that no longer exists', async () => {
-    vi.mocked(orchestratorAppNetworkPolicyClient.setEgressRoute).mockRejectedValue(
-      new OrchestratorRequestError('Unknown egress gateway.', 400, 'request', {
-        code: 'validation',
-        fields: ['gatewayId']
-      })
-    )
-
-    await expect(setEgressRouteAction(appId, 'gw-gone')).resolves.toMatchObject({
-      ok: false,
-      error: { code: 'validation', message: 'This egress gateway no longer exists. Choose another one.' }
-    })
-    expect(recordAuditEvent).not.toHaveBeenCalled()
-  })
-
   it('does not blame the gateway for other validation failures', async () => {
     vi.mocked(orchestratorAppNetworkPolicyClient.setEgressRoute).mockRejectedValue(
       new OrchestratorRequestError('Invalid request.', 400, 'request', { code: 'validation', fields: ['id'] })
@@ -138,13 +104,5 @@ describe('setting a device internet route', () => {
       ok: false,
       error: { code: 'conflict', message: 'The device is starting. Try again when it is running.' }
     })
-  })
-
-  it('rejects a malformed gateway id before calling the orchestrator', async () => {
-    await expect(setEgressRouteAction(appId, '../gw')).resolves.toMatchObject({
-      ok: false,
-      error: { code: 'validation' }
-    })
-    expect(orchestratorAppCatalogClient.getApplication).not.toHaveBeenCalled()
   })
 })

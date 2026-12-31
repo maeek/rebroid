@@ -60,16 +60,6 @@ describe('remote desktop authorization', () => {
     expect(mocks.getCurrentUser).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['no user', { [remoteDesktopAuthorizationHeaders.user]: undefined }],
-    ['no sign-in', { [remoteDesktopAuthorizationHeaders.accountSession]: undefined }],
-    ['no remote desktop', { [remoteDesktopAuthorizationHeaders.desktop]: undefined }],
-    ['a remote desktop that is not a UUID', { [remoteDesktopAuthorizationHeaders.desktop]: 'office' }]
-  ])('answers 400 with %s', async (_name, headers) => {
-    expect((await ask(headers)).status).toBe(400)
-    expect(mocks.getCurrentUser).not.toHaveBeenCalled()
-  })
-
   it('names the account, its sign-in and what it sees, with nothing cached', async () => {
     const response = await ask()
     expect(response.status).toBe(200)

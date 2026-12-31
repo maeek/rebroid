@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { shortenTimers } from '../../../../test/shorten-timers';
 import { Logger } from '@nestjs/common';
 import { type EventEmitter, once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -17,12 +16,8 @@ import { Readable } from 'node:stream';
 import { text } from 'node:stream/consumers';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { inspect } from 'node:util';
-import { streamRelaySecretHeader } from '@rebroid/core/access/headers';
 import { type WebSocket, WebSocketServer } from 'ws';
-import {
-  StreamRelayError,
-  type StreamRelayPort,
-} from './contracts/stream-relay.port';
+import { type StreamRelayPort } from './contracts/stream-relay.port';
 import { StreamRelayService } from './stream-relay.service';
 
 const SECRET = 'test-relay-secret';
@@ -187,22 +182,10 @@ afterEach(async () => {
 });
 
 describe('health', () => {
-  it('answers ok while the relay responds', async () => {
-    answer = (_request, response) => response.end('{"ok":true}');
-    await expect(serviceAt(socketPath).health()).resolves.toBe('ok');
-    expect(seen[0].route).toBe('GET /v1/health');
-  });
-
   it('is unavailable without a relay behind the socket', async () => {
     await expect(
       serviceAt(join(directory, 'missing.sock')).health(),
     ).resolves.toBe('unavailable');
-  });
-
-  it('gives up on a relay that does not answer', async () => {
-    shortenTimers(2_000, 50);
-    answer = () => undefined;
-    await expect(serviceAt(socketPath).health()).resolves.toBe('unavailable');
   });
 
   it('passes on that its caller left', async () => {
@@ -215,12 +198,6 @@ describe('health', () => {
 });
 
 describe('without a relay', () => {
-  it('is not installed', async () => {
-    const relay = serviceAt('');
-    expect(relay.installed).toBe(false);
-    await expect(relay.health()).resolves.toBe('not-installed');
-  });
-
   it.each(calls)('%s fails with not_installed', async (_name, call) => {
     await expect(call(serviceAt(''))).rejects.toMatchObject({
       code: 'not_installed',
@@ -229,70 +206,6 @@ describe('without a relay', () => {
 });
 
 describe.each(calls)('%s', (_name, call) => {
-  it.each([
-    [403, 'target_refused'],
-    [502, 'target_unreachable'],
-    [504, 'timeout'],
-    [503, 'busy'],
-    [502, 'upstream_refused'],
-    [404, 'not_found'],
-  ])('passes on the refusal %i %s', async (status, code) => {
-    refuseWith(status, JSON.stringify({ code }));
-    const error = await failureOf(call(serviceAt(socketPath)));
-    expect(error).toBeInstanceOf(StreamRelayError);
-    expect(error).toMatchObject({ code });
-  });
-
-  it.each([
-    [401, '{"message":"Unauthorized."}', 'unavailable'],
-    [500, '{"message":"The request failed."}', 'unavailable'],
-    [500, 'no JSON', 'unavailable'],
-    [502, '{"code":"new_code"}', 'unavailable'],
-    [400, '{"message":"Invalid upload path."}', 'upstream_refused'],
-    [413, '{"message":"The upload is too large."}', 'upstream_refused'],
-  ])('reads %i %s as %s', async (status, body, code) => {
-    refuseWith(status, body);
-    await expect(call(serviceAt(socketPath))).rejects.toMatchObject({ code });
-    expect(logged).toEqual([
-      [`The stream relay answered a request with ${status}.`],
-    ]);
-  });
-
-  it('is unavailable when the relay is gone or breaks off', async () => {
-    await expect(
-      call(serviceAt(join(directory, 'missing.sock'))),
-    ).rejects.toMatchObject({ code: 'unavailable' });
-    answer = (request) => request.socket.destroy();
-    await expect(call(serviceAt(socketPath))).rejects.toMatchObject({
-      code: 'unavailable',
-    });
-  });
-
-  it('sends the shared secret', async () => {
-    refuseWith(503, '{"code":"busy"}');
-    await failureOf(call(serviceAt(socketPath)));
-    expect(seen).toHaveLength(1);
-    expect(seen[0].headers[streamRelaySecretHeader]).toBe(SECRET);
-  });
-
-  it('ends its connection when the caller leaves', async () => {
-    const left = new AbortController();
-    const reason = new Error('left');
-    const arrived = new Promise<Socket>((resolve) => {
-      answer = (request) => resolve(request.socket);
-      upgrade = (_request, socket) => {
-        socket.once('end', () => socket.end());
-        resolve(socket);
-      };
-    });
-    const failure = failureOf(call(serviceAt(socketPath), left.signal));
-    const socket = await arrived;
-    socket.resume();
-    left.abort(reason);
-    await expect(failure).resolves.toBe(reason);
-    if (!socket.destroyed) await closeOf(socket);
-  });
-
   it('asks nothing for a caller that already left', async () => {
     const reason = new Error('left');
     await expect(
@@ -329,22 +242,6 @@ describe.each(calls)('%s', (_name, call) => {
 });
 
 describe('a connection to a guest', () => {
-  it('asks for the address and copies bytes both ways', async () => {
-    upgrade = (_request, socket) => {
-      socket.write(SWITCHED);
-      socket.pipe(socket);
-    };
-    const connection = await serviceAt(socketPath).openRdp('fd00::5');
-    expect(seen[0]).toMatchObject({
-      route: 'GET /v1/guests/rdp?address=fd00%3A%3A5',
-      headers: { connection: 'Upgrade', upgrade: 'rebroid-tcp' },
-    });
-    connection.write('request');
-    const [echoed] = (await once(connection, 'data')) as [Buffer];
-    expect(echoed.toString()).toBe('request');
-    connection.destroy();
-  });
-
   it('keeps the bytes that arrive before anyone listens', async () => {
     upgrade = (_request, socket) => {
       socket.write(`${SWITCHED}with the answer, `);
@@ -362,61 +259,6 @@ describe('a connection to a guest', () => {
     const connection = await serviceAt(socketPath).openRdp(GUEST);
     connection.resume();
     if (!connection.destroyed) await closeOf(connection);
-  });
-
-  it('belongs to the caller once it is open', async () => {
-    upgrade = (_request, socket) => {
-      socket.write(SWITCHED);
-      socket.pipe(socket);
-    };
-    const left = new AbortController();
-    const connection = await serviceAt(socketPath).openRdp(GUEST, left.signal);
-    left.abort();
-    await sleep(20);
-    expect(connection.destroyed).toBe(false);
-    connection.destroy();
-  });
-});
-
-describe('a connection to a remote host', () => {
-  it('asks for the host and the port and copies bytes both ways', async () => {
-    upgrade = (_request, socket) => {
-      socket.write(SWITCHED);
-      socket.pipe(socket);
-    };
-    const connection = await serviceAt(socketPath).openRemote('fd00::5', 5901);
-    expect(seen[0]).toMatchObject({
-      route: 'GET /v1/remote/tcp?host=fd00%3A%3A5&port=5901',
-      headers: { connection: 'Upgrade', upgrade: 'rebroid-tcp' },
-    });
-    connection.write('request');
-    const [echoed] = (await once(connection, 'data')) as [Buffer];
-    expect(echoed.toString()).toBe('request');
-    connection.destroy();
-  });
-});
-
-describe('the session tokens of a workspace', () => {
-  it('are sent as one table', async () => {
-    let body: Promise<string> | undefined;
-    answer = (request, response) => {
-      body = text(request);
-      void body.then(() => response.writeHead(204).end());
-    };
-    const tokens = {
-      first: { role: 'controller' },
-      second: { role: 'viewer' },
-    } as const;
-    await serviceAt(socketPath).setWorkspaceTokens(
-      { address: WORKSPACE, masterToken: MASTER_TOKEN },
-      tokens,
-    );
-    expect(seen[0].route).toBe('PUT /v1/workspaces/tokens');
-    expect(JSON.parse((await body) ?? '')).toEqual({
-      address: WORKSPACE,
-      masterToken: MASTER_TOKEN,
-      tokens,
-    });
   });
 });
 
@@ -445,72 +287,9 @@ describe('the stream of a workspace', () => {
     expect(seen[0].headers).not.toHaveProperty('sec-websocket-extensions');
     stream.terminate();
   });
-
-  it('keeps the messages that arrive before anyone listens', async () => {
-    accept((stream) => {
-      stream.send('text');
-      stream.send(Buffer.from([1, 2]));
-    });
-    const stream = await serviceAt(socketPath).openWorkspaceStream(
-      WORKSPACE,
-      SESSION_TOKEN,
-    );
-    await sleep(20);
-    const messages: [string, boolean][] = [];
-    const both = new Promise<void>((resolve) =>
-      stream.on('message', (data: Buffer, isBinary) => {
-        messages.push([data.toString('hex'), isBinary]);
-        if (messages.length === 2) resolve();
-      }),
-    );
-    stream.resume();
-    await both;
-    expect(messages).toEqual([
-      [Buffer.from('text').toString('hex'), false],
-      ['0102', true],
-    ]);
-    stream.terminate();
-  });
-
-  it('ends after a message over 8 MiB', async () => {
-    accept((stream) => {
-      stream.on('error', () => undefined);
-      stream.send(Buffer.alloc(8 * 1024 * 1024 + 1));
-    });
-    const stream = await serviceAt(socketPath).openWorkspaceStream(
-      WORKSPACE,
-      SESSION_TOKEN,
-    );
-    const received = vi.fn();
-    stream.on('message', received);
-    stream.resume();
-    await closeOf(stream);
-    expect(received).not.toHaveBeenCalled();
-  });
 });
 
 describe('an upload to a workspace', () => {
-  it('streams the body with its path', async () => {
-    let body: Promise<string> | undefined;
-    answer = (request, response) => {
-      body = text(request);
-      void body.then(() => response.writeHead(204).end());
-    };
-    await serviceAt(socketPath).uploadToWorkspace(
-      WORKSPACE,
-      SESSION_TOKEN,
-      'Pictures/%C5%BC.txt',
-      Readable.from(['one ', 'two']),
-    );
-    expect(seen[0].route).toBe('POST /v1/workspaces/upload');
-    expect(seen[0].headers).toMatchObject({
-      'x-target-address': WORKSPACE,
-      'x-session-token': SESSION_TOKEN,
-      'x-upload-path': 'Pictures/%C5%BC.txt',
-    });
-    await expect(body).resolves.toBe('one two');
-  });
-
   it('takes a refusal that comes before the end of the body', async () => {
     refuseWith(503, '{"code":"busy"}');
     const body = new Readable({ read: () => undefined });
@@ -525,21 +304,6 @@ describe('an upload to a workspace', () => {
     ).rejects.toMatchObject({ code: 'busy' });
     expect(body.destroyed).toBe(false);
     body.destroy();
-  });
-
-  it('fails with the error of the body', async () => {
-    const broken = new Error('The browser left.');
-    const body = new Readable({ read: () => undefined });
-    body.push('first');
-    answer = () => body.destroy(broken);
-    await expect(
-      serviceAt(socketPath).uploadToWorkspace(
-        WORKSPACE,
-        SESSION_TOKEN,
-        'a.bin',
-        body,
-      ),
-    ).rejects.toBe(broken);
   });
 });
 

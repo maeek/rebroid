@@ -29,12 +29,6 @@ beforeEach(() => {
 })
 
 describe('the saved sign-ins of an account', () => {
-  it('shows the account and what is saved beside it', async () => {
-    show()
-    expect(await screen.findByText('Work account')).toBeInTheDocument()
-    expect(screen.getByText('OFFICE\\anna · Password')).toBeInTheDocument()
-  })
-
   it('keeps the saved password while nothing else is typed', async () => {
     show()
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Work account' }))

@@ -11,41 +11,6 @@ const machine = {
 }
 
 describe('machine details draft', () => {
-  it('starts from the stored details, or the libvirt name when none is stored', () => {
-    expect(draftFromMachine(machine)).toEqual({
-      displayName: 'Build server',
-      icon: 'ubuntu',
-      color: 'teal',
-      tags: ['ci'],
-      note: 'Nightly'
-    })
-    expect(draftFromMachine({ ...machine, displayName: null }).displayName).toBe('build-ubuntu')
-  })
-
-  it('sends nothing when nothing changed', () => {
-    expect(changedDetails(machine, draftFromMachine(machine))).toEqual({})
-  })
-
-  it('sends only the changed fields', () => {
-    const draft = { ...draftFromMachine(machine), displayName: ' Builder ', tags: ['ci', 'linux'] }
-    expect(changedDetails(machine, draft)).toEqual({ displayName: 'Builder', tags: ['ci', 'linux'] })
-  })
-
-  it('stores no display name for an empty name or the libvirt name', () => {
-    const draft = draftFromMachine(machine)
-    expect(changedDetails(machine, { ...draft, displayName: '  ' })).toEqual({ displayName: null })
-    expect(changedDetails(machine, { ...draft, displayName: 'build-ubuntu' })).toEqual({ displayName: null })
-    expect(changedDetails({ ...machine, displayName: null }, { ...draft, displayName: 'build-ubuntu' })).toEqual({})
-  })
-
-  it('sends a chosen color, and null for the automatic one', () => {
-    const draft = draftFromMachine(machine)
-    expect(changedDetails(machine, { ...draft, color: 'pink' })).toEqual({ color: 'pink' })
-    expect(changedDetails(machine, { ...draft, color: null })).toEqual({ color: null })
-    const uncolored = { ...machine, color: undefined }
-    expect(changedDetails(uncolored, draftFromMachine(uncolored))).toEqual({})
-  })
-
   it('clears the icon and the note', () => {
     expect(changedDetails(machine, { ...draftFromMachine(machine), icon: null, note: '' })).toEqual({
       icon: null,

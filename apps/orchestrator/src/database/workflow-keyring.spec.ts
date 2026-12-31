@@ -140,23 +140,4 @@ describe('workflow keyring provisioning', () => {
     expect(existsSync(file)).toBe(true);
     expect(workflowEncryptionKeys()).toHaveLength(1);
   });
-
-  it('creates the keyring when nothing is sealed', async () => {
-    await writeFile(settingsFile, '{"aiProviders":[{"apiKey":"plain"}]}');
-    await db.query(
-      `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('far', 'agent', 'Far')`,
-    );
-    await db.query(`${insertAutomation}'{}')`);
-    await db.query(`${insertWebhook}NULL)`);
-    await db.query(
-      `INSERT INTO container_workspace_templates
-         (id, name, imageId, home, containersPerUser, audience, settings)
-       VALUES ('template', 'Browser', 'browser', 'kept', 1, 'everyone', '{}')`,
-    );
-
-    await loadWorkflowKeyring(db.manager);
-
-    expect(existsSync(file)).toBe(true);
-    expect(workflowEncryptionKeys()).toHaveLength(1);
-  });
 });

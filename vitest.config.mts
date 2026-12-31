@@ -43,7 +43,7 @@ export default defineConfig({
       include: ['apps/web/src/**/*.{ts,tsx}'],
       exclude: ['**/*.d.ts', '**/*.spec.{ts,tsx}', 'apps/web/src/test/**'],
       // A few points under what the web app measures, so that it cannot quietly erode.
-      thresholds: { statements: 0, branches: 0, functions: 0, lines: 0 },
+      thresholds: { statements: 62, branches: 53, functions: 52, lines: 65 },
     },
     projects: [
       {
@@ -51,11 +51,10 @@ export default defineConfig({
         test: {
           name: 'node',
           include: [
-            'packages/{agent-protocol,core,engine-adapter,libvirt-adapter,rfb}/src/**/*.spec.ts',
-            'packages/libvirt-rpc/{src,scripts}/**/*.spec.{ts,mts}',
+            'packages/{agent-protocol,core,engine-adapter,libvirt-adapter,libvirt-rpc,rfb}/src/**/*.spec.ts',
+            'packages/libvirt-rpc/scripts/**/*.spec.mts',
             'apps/{display-sidecar,firewall-agent,host-agent,orchestrator,stream-relay}/src/**/*.{spec,test}.ts',
             'apps/display-sidecar/scripts/*.test.mjs',
-            'apps/orchestrator/benchmarks/**/*.spec.ts',
           ],
           testTimeout: 8_000,
           setupFiles: [sharedModules, cleanUp],
@@ -70,6 +69,9 @@ export default defineConfig({
           ...webTest,
           name: 'web-server',
           include: ['apps/web/src/{app,server}/**/*.spec.{ts,tsx}'],
+          // Pages load the interface, which the workers of the next project have already. Parentheses in a glob make a
+          // group, hence the wildcards.
+          exclude: ['apps/web/src/app/*protected*/**'],
           setupFiles: [sharedModules, webSetup, cleanUp],
         },
       },
@@ -78,7 +80,10 @@ export default defineConfig({
         test: {
           ...webTest,
           name: 'web',
-          include: ['apps/web/src/{components,features,hooks,i18n,lib,shared}/**/*.spec.{ts,tsx}'],
+          include: [
+            'apps/web/src/{components,features,hooks,i18n,lib,shared}/**/*.spec.{ts,tsx}',
+            'apps/web/src/app/*protected*/**/*.spec.{ts,tsx}',
+          ],
           environment: 'jsdom',
           environmentOptions: { jsdom: { url: 'https://localhost:3000/' } },
           setupFiles: [sharedModules, webSetup, './apps/web/src/setup-tests.tsx', cleanUp],

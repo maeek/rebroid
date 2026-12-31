@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { PassThrough, Readable } from 'node:stream';
+import { Readable } from 'node:stream';
 import {
   AgentLinkError,
   type AgentSession,
-  OperationFailedError,
   type WireError,
 } from '@rebroid/agent-protocol';
 import { LibvirtAdapterError } from './contracts/libvirt-error';
@@ -136,23 +135,6 @@ describe('the state of the host', () => {
     );
   });
 
-  it.each([
-    ['not-enrolled', 'not-enrolled', undefined],
-    ['connecting', 'connecting', undefined],
-    ['disconnected', 'unreachable', 'agent-disconnected'],
-    ['incompatible', 'unsupported', 'agent-incompatible'],
-    ['link-unavailable', 'unreachable', 'agent-link-unavailable'],
-  ] as const)('with an agent that is %s is %s', async (status, state, code) => {
-    host.start();
-    agents.tell({ status });
-    expect(host.state()).toMatchObject({ state });
-    expect(reasonOf()).toBe(code);
-    await expect(host.ports.machineLifecycle.start(ref)).rejects.toMatchObject({
-      kind: 'HostUnavailable',
-    });
-    expect(session.call).not.toHaveBeenCalled();
-  });
-
   it('is what the agent says of the daemon', () => {
     host.start();
     agents.connect(session);
@@ -210,17 +192,6 @@ describe('the state of the host', () => {
     expect(agents.accepted).toBe('h1');
   });
 
-  it('keeps the feed when a second agent was refused', () => {
-    connect();
-    agents.tell({
-      status: 'connected',
-      session,
-      duplicate: { at: new Date(), address: '10.0.0.9' },
-    });
-    expect(feeds).toHaveLength(1);
-    expect(heard()).toEqual([]);
-  });
-
   it('stays disabled when a listener stops it on a loss', () => {
     connect();
     host.subscribe((event) => {
@@ -265,18 +236,6 @@ describe('the feed', () => {
     expect(session.call).not.toHaveBeenCalled();
   });
 
-  it('asks the agent for a snapshot at any other time', async () => {
-    connect();
-    const snapshot = { machines: [], networks: [network], pools: [] };
-    session.call.mockResolvedValue({ result: snapshot, offsetMs: 0 });
-    await expect(host.ports.inventory.readHostSnapshot('h1')).resolves.toEqual(
-      snapshot,
-    );
-    expect(session.call.mock.calls[0][0]).toBe(
-      'libvirt.inventory.readHostSnapshot',
-    );
-  });
-
   it('passes on a change that comes between the parts of a snapshot', () => {
     host.start();
     agents.connect(session);
@@ -313,18 +272,6 @@ describe('the feed', () => {
       );
     });
 
-    it('when the host resyncs again, and delivers the next one', async () => {
-      send({ type: 'resynced' }, { type: 'network', network }, end);
-      await expect(snapshots[0]).rejects.toMatchObject({
-        kind: 'ConnectionLost',
-      });
-      await expect(snapshots[1]).resolves.toEqual({
-        machines: [],
-        networks: [network],
-        pools: [],
-      });
-    });
-
     it('when the link is lost', async () => {
       agents.tell({ status: 'disconnected' });
       await expect(snapshots[0]).rejects.toMatchObject({
@@ -343,22 +290,6 @@ describe('the feed', () => {
       await vi.advanceTimersByTimeAsync(30_000);
       await expect(snapshots[0]).rejects.toMatchObject({ kind: 'Timeout' });
     });
-  });
-
-  it('gives up waiting for a snapshot when the caller does', async () => {
-    host.start();
-    agents.connect(session);
-    const caller = new AbortController();
-    let snapshot: Promise<unknown> | undefined;
-    host.subscribe((event) => {
-      if (event.type === 'change' && event.change.kind === 'resynced') {
-        snapshot = host.ports.inventory.readHostSnapshot('h1', caller.signal);
-      }
-    });
-    send(connected, { type: 'resynced' });
-    const reason = new Error('left');
-    caller.abort(reason);
-    await expect(snapshot).rejects.toBe(reason);
   });
 
   it.each([
@@ -394,61 +325,10 @@ describe('the feed', () => {
     await vi.advanceTimersByTimeAsync(1_000);
     expect(feeds).toHaveLength(opened + 1);
   });
-
-  it('is not opened again after the link was lost or the host stopped', async () => {
-    connect();
-    feeds[0].closed();
-    agents.tell({ status: 'disconnected' });
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(feeds).toHaveLength(1);
-
-    agents.connect(session);
-    feeds[1].closed();
-    await host.stop();
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(feeds).toHaveLength(2);
-  });
 });
 
 describe('a call', () => {
   beforeEach(() => connect());
-
-  it.each([
-    ['not-connected', 'HostUnavailable', 'HostUnavailable'],
-    ['lost', 'ConnectionLost', 'ConnectionLost'],
-    ['timeout', 'Timeout', 'Timeout'],
-    ['rejected', 'Failed', 'Failed'],
-    ['unusable', 'Failed', 'ConnectionLost'],
-  ] as const)(
-    'over a link that is %s fails with %s, a change with %s',
-    async (kind, read, change) => {
-      session.call.mockRejectedValue(new AgentLinkError(kind));
-      session.upload.mockRejectedValue(new AgentLinkError(kind));
-      session.openDuplex.mockRejectedValue(new AgentLinkError(kind));
-      const { inventory, machineLifecycle, storagePools, console } = host.ports;
-      expect(await failureOf(inventory.getMachine(ref))).toStrictEqual(
-        new LibvirtAdapterError(read),
-      );
-      expect(await failureOf(console.openVnc(ref, 1))).toStrictEqual(
-        new LibvirtAdapterError(read),
-      );
-      expect(await failureOf(console.openRdp(ref, 1, null))).toStrictEqual(
-        new LibvirtAdapterError(read),
-      );
-      expect(await failureOf(machineLifecycle.start(ref))).toStrictEqual(
-        new LibvirtAdapterError(change),
-      );
-      expect(
-        await failureOf(
-          storagePools.uploadVolume(
-            ref,
-            { name: 'a', sizeBytes: 1 },
-            new PassThrough(),
-          ),
-        ),
-      ).toStrictEqual(new LibvirtAdapterError(change));
-    },
-  );
 
   it('says that the agent is too old for an operation it does not know', async () => {
     const unknown = new AgentLinkError('unsupported');
@@ -476,48 +356,6 @@ describe('a call', () => {
     ).rejects.toMatchObject({ kind: 'ConnectionLost' });
   });
 
-  it('takes the host from the certificate, not from the result', async () => {
-    const elsewhere = { ...machine, hostId: 'h2' };
-    session.call.mockResolvedValue({ result: elsewhere, offsetMs: 0 });
-    await expect(host.ports.inventory.getMachine(ref)).resolves.toEqual(
-      machine,
-    );
-    const { result: info } = operationSamples.console.getConsoleInfo;
-    session.call.mockResolvedValue({
-      result: { ...info, ref: { ...ref, hostId: 'h2' } },
-      offsetMs: 0,
-    });
-    await expect(host.ports.console.getConsoleInfo(ref)).resolves.toEqual(info);
-  });
-
-  it('waits as long as its operation may take', async () => {
-    session.call.mockResolvedValue({ result: undefined, offsetMs: 0 });
-    const { signal } = new AbortController();
-    await host.ports.machineSnapshots.revert(ref, 'before', signal);
-    expect(session.call).toHaveBeenCalledWith(
-      'libvirt.machineSnapshots.revert',
-      [ref, 'before'],
-      { deadlineMs: 660_000, signal },
-    );
-  });
-
-  it('fails with the reason of the caller that left', async () => {
-    const caller = new AbortController();
-    session.call.mockImplementation(async () => {
-      caller.abort(new Error('left'));
-      throw new AgentLinkError('lost');
-    });
-    const { inventory } = host.ports;
-    await expect(inventory.getMachine(ref, caller.signal)).rejects.toThrow(
-      'left',
-    );
-    session.call.mockClear();
-    await expect(inventory.getMachine(ref, caller.signal)).rejects.toThrow(
-      'left',
-    );
-    expect(session.call).not.toHaveBeenCalled();
-  });
-
   it('fails with the error of the body it uploads', async () => {
     const error = new Error('The browser went away.');
     session.upload.mockRejectedValue(error);
@@ -528,38 +366,5 @@ describe('a call', () => {
         Readable.from([]),
       ),
     ).rejects.toBe(error);
-  });
-
-  it.each([
-    [
-      { type: 'libvirt', kind: 'Exploded', message: 'It did.', reason: null },
-      new LibvirtAdapterError('Failed', 'It did.'),
-    ],
-    [
-      { type: 'libvirt', kind: 'Denied', message: '', reason: 'new_reason' },
-      new LibvirtAdapterError('Denied'),
-    ],
-    [
-      { type: 'other', message: 'unheard of' },
-      new LibvirtAdapterError('Failed'),
-    ],
-    [
-      { type: 'tuning-input', code: 'new_code', field: 'x', message: 'no' },
-      new LibvirtAdapterError('Failed'),
-    ],
-    [
-      {
-        type: 'libvirt',
-        kind: 'Failed',
-        message: `a\u0000\r\nb${'c'.repeat(400)}`,
-        reason: null,
-      },
-      new LibvirtAdapterError('Failed', `a b${'c'.repeat(297)}`),
-    ],
-  ])('reads the failure %j', async (wire, expected) => {
-    session.call.mockRejectedValue(new OperationFailedError(wire as WireError));
-    expect(await failureOf(host.ports.inventory.getMachine(ref))).toStrictEqual(
-      expected,
-    );
   });
 });

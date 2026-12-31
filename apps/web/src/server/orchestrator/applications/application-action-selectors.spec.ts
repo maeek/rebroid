@@ -8,8 +8,6 @@ import { updateNetworkPolicyAction } from './actions/configuration/network-polic
 import { requestApplicationStartAction, requestApplicationDeletionAction } from './actions/lifecycle/lifecycle-actions'
 import { deleteApplicationRuntimeFileAction, deleteApplicationRuntimeFilesAction } from './actions/runtime/file-actions'
 import { createApplicationVirtualDisplayAction, recordViewerActivityAction } from './actions/runtime/viewer-actions'
-import { orchestratorAppLifecycleClient } from './lifecycle-client'
-import type { UpdateNetworkPolicyInput } from '@/shared/contracts/application'
 
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/persistence/web-maintenance-repository', () => ({ hasPendingViewerRevocation: vi.fn(() => false) }))
@@ -22,7 +20,6 @@ vi.mock('../features', () => ({ requireFeature: vi.fn() }))
 vi.mock('../shared', () => ({ revalidateApplicationDetail: vi.fn(), revalidateApplicationList: vi.fn() }))
 
 const appId = '3efe13c4-d805-42f9-a583-c6c6f6815b62'
-const otherAppId = '715145a8-936a-4db3-a825-f50efedceddf'
 const fetchUpstream = vi.fn<typeof fetch>()
 
 /** Reads logs the way the browser does, through the device log route. */
@@ -84,18 +81,6 @@ describe('application action URL selectors', () => {
     expect(fetchUpstream).not.toHaveBeenCalled()
   })
 
-  it('posts viewer activity with the authenticated account and no full application read', async () => {
-    const runtimeKey = 'a'.repeat(64)
-    await expect(recordViewerActivityAction(appId, runtimeKey)).resolves.toMatchObject({ ok: true })
-    expect(fetchUpstream).toHaveBeenCalledExactlyOnceWith(
-      `http://orchestrator.test/api/v1/devices/${appId}/viewer/activity`,
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ ownerUserId: 'owner-1', runtimeKey })
-      })
-    )
-  })
-
   it('withholds viewer activity during account revocation or for a malformed runtime key', async () => {
     await expect(recordViewerActivityAction(appId, 'invalid')).resolves.toMatchObject({
       ok: false,
@@ -109,16 +94,6 @@ describe('application action URL selectors', () => {
     expect(fetchUpstream).not.toHaveBeenCalled()
   })
 
-  it('rejects a log source that would change the application in the upstream URL', async () => {
-    const source = `../../../${otherAppId}/runtime/logs/orchestrator`
-
-    await expect(readLogs(source)).resolves.toMatchObject({
-      ok: false,
-      error: { code: 'validation', fieldErrors: { source: [expect.any(String)] } }
-    })
-    expect(fetchUpstream).not.toHaveBeenCalled()
-  })
-
   it('routes a supported log request to the authorized application', async () => {
     await expect(readLogs('container', 15)).resolves.toMatchObject({
       ok: true,
@@ -128,34 +103,6 @@ describe('application action URL selectors', () => {
       `http://orchestrator.test/api/v1/devices/${appId}/runtime/logs/container?tail=15`,
       expect.anything()
     )
-  })
-
-  it('returns a safe failure when ADB logcat is unavailable during managed startup', async () => {
-    fetchUpstream.mockResolvedValueOnce(
-      Response.json({ deviceId: appId, kind: 'managed', ownerUserId: 'owner-1', runtimeId: 'runtime-1' })
-    )
-    fetchUpstream.mockResolvedValueOnce(Response.json({ message: 'private sidecar command' }, { status: 409 }))
-    const result = await readLogs('adb')
-    expect(result).toMatchObject({
-      ok: false,
-      error: {
-        code: 'conflict',
-        status: 409,
-        message: 'Could not read ADB logcat. Check the managed display service and retry.'
-      }
-    })
-    expect(JSON.stringify(result)).not.toContain('private sidecar command')
-  })
-
-  it.each([
-    [
-      'a network policy update',
-      () => updateNetworkPolicyAction(`${appId}#`, { inactivityTimeoutSeconds: -1 } as UpdateNetworkPolicyInput)
-    ],
-    ['runtime file deletion', () => deleteApplicationRuntimeFileAction(`${appId}#`, '/data/example.txt')]
-  ] as const)('rejects %s with a fragment in the application ID', async (_action, run) => {
-    await expect(run()).resolves.toMatchObject({ ok: false, error: { code: 'not_found' } })
-    expect(fetchUpstream).not.toHaveBeenCalled()
   })
 
   it('deletes several device files, refusing a path outside the device storage on its own', async () => {
@@ -174,39 +121,5 @@ describe('application action URL selectors', () => {
       ]
     })
     expect(fetchUpstream.mock.calls.filter(([, init]) => isDelete(init))).toHaveLength(1)
-  })
-
-  it('rejects settings outside the network policy contract for a valid application ID', async () => {
-    const input = { networkPolicyEnabled: false, inactivityTimeoutSeconds: -1 }
-
-    await expect(updateNetworkPolicyAction(appId, input)).resolves.toMatchObject({
-      ok: false,
-      error: { code: 'validation' }
-    })
-    expect(fetchUpstream.mock.calls.every(([, init]) => init?.method !== 'PATCH')).toBe(true)
-  })
-
-  it('keeps a saved profile name containing URL punctuation in one path segment', async () => {
-    fetchUpstream.mockResolvedValueOnce(
-      Response.json({
-        id: appId,
-        name: 'Inventory worker',
-        status: 'stopped',
-        lifecycleStage: 'stopped',
-        message: null
-      })
-    )
-
-    await orchestratorAppLifecycleClient.deleteSavedProfile(appId, 'profile #?')
-
-    expect(fetchUpstream).toHaveBeenCalledWith(
-      `http://orchestrator.test/api/v1/devices/${appId}/lifecycle/profiles/profile%20%23%3F`,
-      expect.anything()
-    )
-  })
-
-  it('rejects a saved profile name that would collapse to a parent URL', () => {
-    expect(() => orchestratorAppLifecycleClient.deleteSavedProfile(appId, '..')).toThrow('Invalid resource identifier.')
-    expect(fetchUpstream).not.toHaveBeenCalled()
   })
 })

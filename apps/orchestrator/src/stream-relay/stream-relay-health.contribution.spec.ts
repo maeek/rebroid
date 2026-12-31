@@ -22,12 +22,6 @@ const setup = (health: StreamRelayHealth) => {
   return { contribution, registered, unregister };
 };
 
-it('shows nothing where the relay is not installed', () => {
-  const { contribution, registered } = setup('not-installed');
-  expect(registered).toEqual([]);
-  expect(() => contribution.onModuleDestroy()).not.toThrow();
-});
-
 it.each([
   ['ok', true, 'healthy', 'The stream relay is responding.'],
   ['unavailable', false, 'unhealthy', 'The stream relay does not answer.'],

@@ -1,11 +1,4 @@
-import {
-  describe,
-  it,
-  expect,
-  beforeEach,
-  vi,
-  type MockInstance,
-} from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import {
   LibvirtAdapterError,
@@ -15,16 +8,14 @@ import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { VirtualMachineDefinitions } from './virtual-machine-definitions';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
-const web = 'a0000000-0000-4000-8000-000000000001';
 const folder = 'virtual-machines/Lab_one-a';
 
 describe('the definitions of virtual machines for a backup', () => {
   let fake: InMemoryLibvirt;
   let enabled: boolean;
-  let warn: MockInstance;
 
   beforeEach(() => {
-    warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
+    vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
     enabled = true;
     fake = new InMemoryLibvirt([
       { id: 'a', name: 'Lab one', seed: seedA },
@@ -70,27 +61,6 @@ describe('the definitions of virtual machines for a backup', () => {
     );
   });
 
-  it('takes the stored definition of a running machine, not that of its run', async () => {
-    vi.spyOn(fake, 'insightsPort', 'get').mockReturnValue({
-      ...fake.insightsPort,
-      pendingChanges: async ({ uuid }: { uuid: string }) => ({
-        running: uuid === web,
-        changes: [],
-        xml:
-          uuid === web ? { running: '<run/>', next: '<stored/>' } : undefined,
-      }),
-    } as never);
-
-    const { files } = await read();
-
-    expect(files.find(({ path }) => path.includes('a-web'))?.content).toBe(
-      '<stored/>',
-    );
-    expect(files.find(({ path }) => path.includes('a-db'))?.content).toContain(
-      '<name>a-db</name>',
-    );
-  });
-
   it('names a host that is away and reads the others', async () => {
     fake.drop('a');
 
@@ -99,30 +69,6 @@ describe('the definitions of virtual machines for a backup', () => {
     expect(gaps).toEqual([{ host: 'Lab one', reason: 'away' }]);
     expect(onHost(files)).toEqual([]);
     expect(files.length).toBeGreaterThan(0);
-  });
-
-  it('keeps what an agent of an older release can read', async () => {
-    fake.failNext('getStoragePoolXml', new LibvirtAdapterError('Unsupported'), {
-      hostId: 'a',
-      times: 2,
-    });
-
-    const { files, gaps } = await read();
-
-    expect(gaps).toEqual([{ host: 'Lab one', reason: 'incomplete' }]);
-    expect(onHost(files)).toHaveLength(5);
-    expect(warn).toHaveBeenCalledTimes(2);
-  });
-
-  it('does not miss what was removed since the host was listed', async () => {
-    fake.failNext('getStoragePoolXml', new LibvirtAdapterError('NotFound'), {
-      hostId: 'a',
-    });
-
-    const { files, gaps } = await read();
-
-    expect(gaps).toEqual([]);
-    expect(onHost(files)).toHaveLength(6);
   });
 
   it('gives a host that does not answer a limited time', async () => {

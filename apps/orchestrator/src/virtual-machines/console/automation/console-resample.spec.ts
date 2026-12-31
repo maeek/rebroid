@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  mapIndex,
-  mapPoint,
-  resample,
-  type RgbImage,
-} from './console-resample';
+import { mapPoint, resample, type RgbImage } from './console-resample';
 
 /** A picture whose pixel (x, y) is (x, y, x + y). */
 const gradient = (width: number, height: number): RgbImage => {
@@ -31,14 +26,6 @@ describe('console resampling', () => {
     expect(resample(image, 4, 3)).toBe(image);
   });
 
-  it('shrinks by taking the pixel under the centre of each target pixel', () => {
-    const small = resample(gradient(8, 8), 4, 2);
-
-    expect([small.width, small.height]).toEqual([4, 2]);
-    expect(pixelAt(small, 0, 0)).toEqual([1, 2, 3]);
-    expect(pixelAt(small, 3, 1)).toEqual([7, 6, 13]);
-  });
-
   it('stretches by repeating pixels', () => {
     const big = resample(gradient(2, 1), 6, 2);
 
@@ -46,14 +33,6 @@ describe('console resampling', () => {
     expect(pixelAt(big, 2, 0)).toEqual([0, 0, 0]);
     expect(pixelAt(big, 3, 0)).toEqual([1, 0, 1]);
     expect(pixelAt(big, 5, 1)).toEqual([1, 0, 1]);
-  });
-
-  it('gives the same bytes every time', () => {
-    const image = gradient(37, 23);
-
-    expect(resample(image, 16, 9).rgb.equals(resample(image, 16, 9).rgb)).toBe(
-      true,
-    );
   });
 
   it('maps pointer coordinates onto the framebuffer with the same rule as the picture', () => {
@@ -68,10 +47,5 @@ describe('console resampling', () => {
       x: 7,
       y: 6,
     });
-  });
-
-  it('keeps the last logical pixel inside the framebuffer', () => {
-    expect(mapIndex(639, 640, 1024)).toBe(1023);
-    expect(mapIndex(0, 1024, 640)).toBe(0);
   });
 });

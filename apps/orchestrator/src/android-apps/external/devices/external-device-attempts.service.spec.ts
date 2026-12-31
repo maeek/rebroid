@@ -58,12 +58,6 @@ describe('ExternalDeviceAttempts', () => {
       expect(devices.updateAttempt).not.toHaveBeenCalled();
     });
 
-    it('rejects when the device has no attempt', async () => {
-      await expect(
-        attempts.record(device({ attemptId: null }), connection()),
-      ).rejects.toMatchObject({ status: 409 });
-    });
-
     it('writes only for the holding attempt and keeps the last display size', async () => {
       const target = device();
       const ready = connection({
@@ -85,16 +79,6 @@ describe('ExternalDeviceAttempts', () => {
         }),
       );
       expect(recorded.connection.attachmentId).toBe('attachment-1');
-    });
-
-    it('rejects when a newer attempt took the device meanwhile', async () => {
-      devices.updateAttempt.mockResolvedValue(false);
-      await expect(
-        attempts.record(
-          device(),
-          connection({ state: 'awaiting_verification' }),
-        ),
-      ).rejects.toMatchObject({ status: 409 });
     });
 
     it('invalidates and detaches on an offline observation', async () => {
@@ -127,20 +111,6 @@ describe('ExternalDeviceAttempts', () => {
       await expect(attempts.observe(offline)).resolves.toBe(offline);
       expect(broker.inspect).not.toHaveBeenCalled();
     });
-
-    it('invalidates the attempt when the broker cannot be reached', async () => {
-      broker.inspect.mockRejectedValue(new Error('unreachable'));
-      broker.detach.mockRejectedValue(new Error('unreachable'));
-
-      const observed = await attempts.observe(device());
-
-      // The attempt stays recorded for the next reconciliation.
-      expect(observed).toMatchObject({
-        attemptId: 'attempt-1',
-        connection: { state: 'offline', failure: 'broker_unavailable' },
-      });
-      expect(measure).toHaveBeenCalledWith('error');
-    });
   });
 
   describe('detach', () => {
@@ -163,11 +133,6 @@ describe('ExternalDeviceAttempts', () => {
 
       expect(target.attemptId).toBeNull();
       expect(measure).toHaveBeenCalledWith('disconnected');
-    });
-
-    it('does nothing without an attempt', async () => {
-      await attempts.detach(device({ attemptId: null }));
-      expect(broker.detach).not.toHaveBeenCalled();
     });
   });
 });

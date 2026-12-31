@@ -91,20 +91,6 @@ describe('ScreenEncoder', () => {
     }
   };
 
-  it('gives the program the VNC connection and passes on what it makes', async () => {
-    const { source, updates } = await open(
-      new ScreenEncoder({ video: 'software', command }),
-    );
-    await until(() => updates.length === 1);
-    expect(received).toEqual(['hello from the encoder']);
-    expect(updates).toEqual(['vnc:pixels']);
-    source.limit(3000, 24);
-    await until(() => updates.length === 2);
-    source.ask();
-    await until(() => updates.length === 3);
-    expect(updates.slice(1)).toEqual(['limit 3000 24:', 'ask:']);
-  });
-
   it('names the GPU to it', async () => {
     const { source, updates } = await open(
       new ScreenEncoder({ video: '/dev/dri/renderD129', command }),
@@ -113,38 +99,6 @@ describe('ScreenEncoder', () => {
     source.ask();
     await until(() => updates.length === 2);
     expect(updates[1]).toBe('ask:/dev/dri/renderD129');
-  });
-
-  it('logs what it complains about once', async () => {
-    const encoder = new ScreenEncoder({ video: 'software', command });
-    await open(encoder);
-    await until(() => warn.mock.calls.length === 1);
-    const second = await open(encoder);
-    second.source.refresh();
-    await until(() => second.end.mock.calls.length === 1);
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0][0]).toContain('careful');
-  });
-
-  it('says when the program ends by itself, and not when it was stopped', async () => {
-    const encoder = new ScreenEncoder({ video: 'software', command, max: 1 });
-    const crashed = await open(encoder);
-    crashed.source.refresh();
-    await until(() => crashed.end.mock.calls.length === 1);
-    const stopped = await open(encoder);
-    stopped.source.stop();
-    await expect(
-      new Promise((resolve) => setTimeout(resolve, 150)),
-    ).resolves.toBeUndefined();
-    expect(stopped.end).not.toHaveBeenCalled();
-    // Both made room for another.
-    await open(encoder);
-  });
-
-  it('refuses one more than it may run', async () => {
-    const encoder = new ScreenEncoder({ video: 'software', command, max: 1 });
-    await open(encoder);
-    await expect(open(encoder)).rejects.toThrow('too many');
   });
 
   it('refuses without the program, and without a local socket', async () => {

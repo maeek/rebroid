@@ -57,7 +57,7 @@ export const securityAuditSnippets: Partial<Record<SecurityAuditCheckId, { kind:
 }
 
 /** The statuses each check can report, matching the orchestrator's checks and the messages that describe them. */
-export const securityAuditCheckStatuses = {
+const securityAuditCheckStatuses = {
   container_profile: ['attention', 'review', 'in_place'],
   container_security_options: ['attention', 'in_place'],
   device_mappings: ['attention', 'review', 'in_place'],

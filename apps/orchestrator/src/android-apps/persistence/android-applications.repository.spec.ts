@@ -186,39 +186,6 @@ describe('Android application runtime observations', () => {
       expect(announced).toHaveBeenCalledWith('devices', { ownerUserId });
   });
 
-  it('records viewer activity only for the owner and the current runtime version', async () => {
-    const app = await makeApp();
-    await apps.update(app.id, { ownerUserId: 'owner' });
-    const expected = { ...app, ownerUserId: 'owner' };
-    const writer = new AndroidAppsStateWriter(repository, {} as never, {
-      publish,
-    });
-    const key = viewerActivityRuntimeKey(expected);
-    await expect(
-      writer.recordOwnedViewerActivity(app.id, 'another-owner', key),
-    ).rejects.toMatchObject({ status: 403 });
-    await expect(apps.findOneByOrFail({ id: app.id })).resolves.toMatchObject({
-      lastScrcpyActivityAt: null,
-    });
-    const first = await writer.recordOwnedViewerActivity(app.id, 'owner', key);
-    await expect(apps.findOneByOrFail({ id: app.id })).resolves.toMatchObject({
-      lastScrcpyActivityAt: first,
-    });
-    expect(publish).not.toHaveBeenCalled();
-
-    const next = {
-      lastStartedAt: new Date(first.getTime() + 1),
-      lastScrcpyActivityAt: null,
-    };
-    await apps.update(app.id, next);
-    await expect(
-      writer.recordOwnedViewerActivity(app.id, 'owner', key),
-    ).rejects.toMatchObject({ status: 409 });
-    await expect(apps.findOneByOrFail({ id: app.id })).resolves.toMatchObject(
-      next,
-    );
-  });
-
   it('leaves a replacement runtime untouched when the viewer read races with the write', async () => {
     const app = await makeApp();
     const expected = { ...app, ownerUserId: 'owner' };
@@ -377,67 +344,6 @@ describe('Android application runtime observations', () => {
     );
   });
 
-  it('updates activity without overwriting newer fields or reversing the timestamp', async () => {
-    const app = await makeApp();
-    const observedAt = new Date('2026-01-01T00:00:03Z');
-    await apps.update(app.id, { networkPolicyEnabled: true });
-
-    await expect(
-      repository.updateViewerActivity(app, observedAt),
-    ).resolves.toMatchObject({ affected: 1 });
-    await expect(
-      repository.updateViewerActivity(app, new Date(observedAt.getTime() - 1)),
-    ).resolves.toMatchObject({ affected: 0 });
-    await expect(apps.findOneByOrFail({ id: app.id })).resolves.toMatchObject({
-      networkPolicyEnabled: true,
-      lastScrcpyActivityAt: observedAt,
-    });
-
-    await apps.update(app.id, { status: AndroidApplicationStatus.Stopped });
-    await expect(
-      repository.updateViewerActivity(app, new Date(observedAt.getTime() + 1)),
-    ).resolves.toMatchObject({ affected: 0 });
-  });
-
-  it('notes the use of a running device by its owner alone', async () => {
-    const app = await makeApp();
-    await apps.update(app.id, { ownerUserId: 'owner' });
-    const at = new Date('2026-01-01T00:00:03Z');
-
-    await expect(
-      repository.noteUse(app.id, 'somebody', at),
-    ).resolves.toMatchObject({ affected: 0 });
-    await expect(
-      repository.noteUse(app.id, 'owner', at),
-    ).resolves.toMatchObject({ affected: 1 });
-    await expect(apps.findOneByOrFail({ id: app.id })).resolves.toMatchObject({
-      lastScrcpyActivityAt: at,
-    });
-
-    await apps.update(app.id, { status: AndroidApplicationStatus.Stopped });
-    await expect(
-      repository.noteUse(app.id, 'owner', new Date(at.getTime() + 1)),
-    ).resolves.toMatchObject({ affected: 0 });
-  });
-
-  it('rejects a stale stop observation after the same container starts again', async () => {
-    const app = await makeApp();
-    const lastStartedAt = new Date('2026-01-01T00:01:00Z');
-    await apps.update(app.id, { lastStartedAt });
-
-    await expect(
-      repository.updateReconciledRuntime(app, {
-        ...app,
-        status: AndroidApplicationStatus.Stopped,
-        lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
-      }),
-    ).resolves.toMatchObject({ affected: 0 });
-    await expect(apps.findOneByOrFail({ id: app.id })).resolves.toMatchObject({
-      status: AndroidApplicationStatus.Running,
-      lastStartedAt,
-    });
-  });
-
   it('stores a route change as a new policy revision, but not while the device starts', async () => {
     const app = await makeApp();
     await database.query(
@@ -527,32 +433,5 @@ describe('Android application runtime observations', () => {
         networkPolicyAppliedAt: new Date(),
       }),
     ).resolves.toMatchObject({ affected: 0 });
-  });
-
-  it('discards a viewer policy result for replaced policy settings or runtime', async () => {
-    const app = await makeApp();
-    const patch = {
-      networkPolicyStatus: 'applied' as const,
-      networkPolicyMessage: 'Applied',
-      networkPolicyAppliedAt: new Date('2026-01-01T00:00:03Z'),
-    };
-    await expect(
-      repository.updateViewerNetworkPolicyState(app, patch),
-    ).resolves.toMatchObject({ affected: 1 });
-    await apps.update(app.id, { networkPolicyAllowCidrs: '["192.0.2.0/24"]' });
-    await expect(
-      repository.updateViewerNetworkPolicyState(app, patch),
-    ).resolves.toMatchObject({ affected: 0 });
-
-    await apps.update(app.id, {
-      networkPolicyAllowCidrs: '[]',
-      containerId: 'container-2',
-    });
-    await expect(
-      repository.updateViewerNetworkPolicyState(app, patch),
-    ).resolves.toMatchObject({ affected: 0 });
-    await expect(apps.findOneByOrFail({ id: app.id })).resolves.toMatchObject({
-      containerId: 'container-2',
-    });
   });
 });

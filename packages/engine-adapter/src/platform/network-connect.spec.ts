@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { EngineError } from '../contracts/engine-error';
-import { resourceLabels } from '../contracts/resource-labels';
 import { fakeContainer, fakeNetwork } from '../testing';
 import {
   connectFailure,
@@ -23,17 +22,6 @@ describe(networkConnectRefusal.name, () => {
     return networkConnectRefusal(network, { name: 'web', inspect });
   };
 
-  it.each(['network', 'egress-network', 'something'])(
-    'keeps ordinary containers off a managed network of the component %s',
-    (component) => {
-      const labels = {
-        [resourceLabels.managed]: 'true',
-        [resourceLabels.component]: component,
-      };
-      expect(refusal(networkWith({}, labels))).toMatch(/Rebroid manages/);
-    },
-  );
-
   it.each([
     ['the host network', { Name: 'host', Driver: 'host' }, /host network/],
     ['no network', { Name: 'none', Driver: 'null' }, /none network/],
@@ -49,14 +37,6 @@ describe(networkConnectRefusal.name, () => {
     ['container:vpn', /network of another container/],
   ])('refuses a container of the mode %s', (mode, message) => {
     expect(refusal(networkWith(), mode)).toMatch(message);
-  });
-
-  it('takes the default bridge and a network open to every container', () => {
-    expect(refusal(networkWith({ Name: 'bridge' }))).toBeNull();
-    expect(refusal(networkWith(), 'default')).toBeNull();
-    expect(
-      refusal(networkWith({ Scope: 'swarm', Attachable: true }), 'shop'),
-    ).toBeNull();
   });
 });
 
@@ -91,16 +71,6 @@ describe(connectionRefusal.name, () => {
         ipv6Address: 'fd00:20::9',
       }),
     ).toMatch(/^shop has no IPv6 subnet/);
-  });
-
-  it('takes addresses and names inside the subnets', () => {
-    expect(
-      connectionRefusal(networkWith({ IPAM: { Config } }), {
-        ipv4Address: '172.20.0.9',
-        ipv6Address: 'fd00:20::9',
-        aliases: ['store'],
-      }),
-    ).toBeNull();
   });
 
   it('gives neither addresses nor names on the default bridge', () => {

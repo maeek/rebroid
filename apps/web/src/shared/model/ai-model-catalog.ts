@@ -42,7 +42,7 @@ export const catalogByRole = <TProvider extends AiModelCatalogProvider>(
     }))
     .filter(provider => provider.models.length > 0)
 
-export const selectCatalogProvider = <TProvider extends AiModelCatalogProvider>(
+const selectCatalogProvider = <TProvider extends AiModelCatalogProvider>(
   catalog: TProvider[],
   providerId: string
 ): TProvider | undefined => catalog.find(provider => provider.id === providerId) ?? catalog[0]

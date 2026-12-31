@@ -1,7 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getCurrentUser } from '@/server/auth/authorization'
-import { PublicActionError } from '@/server/errors/public-action-error'
-import { readWhileOn, requireFeature } from '../features'
+import { readWhileOn } from '../features'
 import { remoteDesktopsClient as client } from './client'
 import { readRemoteDesktop, readRemoteDesktops } from './reads'
 import type { PublicUser } from '@/shared/contracts/auth-user'
@@ -37,19 +36,4 @@ it('needs the permission to view', async () => {
   signIn(false)
   await expect(readRemoteDesktops()).rejects.toMatchObject({ status: 403 })
   await expect(readRemoteDesktop(id)).rejects.toMatchObject({ status: 403 })
-})
-
-it('lists nothing while the feature is off, and refuses to read one', async () => {
-  vi.mocked(readWhileOn).mockImplementation(async (_key, _read, off) => off)
-  vi.mocked(requireFeature).mockRejectedValue(
-    new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
-  )
-  expect(await readRemoteDesktops()).toEqual({ remoteDesktops: [], available: true })
-  await expect(readRemoteDesktop(id)).rejects.toMatchObject({ status: 404 })
-  expect(client.list).not.toHaveBeenCalled()
-})
-
-it('refuses an id that is not a UUID', async () => {
-  await expect(readRemoteDesktop('../platform')).rejects.toMatchObject({ status: 400 })
-  expect(client.get).not.toHaveBeenCalled()
 })

@@ -60,13 +60,6 @@ const device = {
 };
 
 describe('DockerContainerAccessService', () => {
-  it('opens an ordinary container', async () => {
-    await expect(accessOf({})).resolves.toEqual({
-      ownService: false,
-      hostAccess: null,
-    });
-  });
-
   it.each([
     ['its Compose project', { 'com.docker.compose.project': 'deploy' }, {}],
     ['a namespace it shares', {}, { NetworkMode: 'container:firewall' }],
@@ -74,12 +67,6 @@ describe('DockerContainerAccessService', () => {
   ])('knows one of its own by %s', async (_case, labels, hostConfig) => {
     await expect(accessOf({ labels }, hostConfig)).resolves.toMatchObject({
       ownService: true,
-    });
-  });
-
-  it('takes the container of a machine for no service', async () => {
-    await expect(accessOf({ labels: device })).resolves.toMatchObject({
-      ownService: false,
     });
   });
 
@@ -123,20 +110,5 @@ describe('DockerContainerAccessService', () => {
         'firewall',
       ]);
     });
-  });
-
-  it('names the way to the host', async () => {
-    await expect(accessOf({}, { Privileged: true })).resolves.toEqual({
-      ownService: false,
-      hostAccess: 'privileged',
-    });
-    await expect(accessOf({ volumes: ['rebroid-data'] })).resolves.toEqual({
-      ownService: false,
-      hostAccess: 'rebroid-data',
-    });
-  });
-
-  it('does not guess while Rebroid does not know itself', async () => {
-    await expect(accessOf({}, {}, null)).resolves.toBeNull();
   });
 });

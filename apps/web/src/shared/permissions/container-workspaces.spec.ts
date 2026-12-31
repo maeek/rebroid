@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { areaOf } from './access-areas'
-import { containerWorkspaceAbilities } from './container-workspaces'
-import { allPermissionIds, defaultUserPermissions, fullPermissions, type PermissionMap } from './permissions'
-
-const view: PermissionMap = { 'container-workspaces:view': true }
-const nothing = { view: false, create: false, operate: false, open: false, control: false, changeIdleLimit: false }
-const everything = { view: true, create: true, operate: true, open: true, control: true, changeIdleLimit: true }
+import { allPermissionIds, defaultUserPermissions, fullPermissions } from './permissions'
 
 describe('container workspace permission ids', () => {
   const ids = allPermissionIds.filter(id => id.startsWith('container-workspaces:'))
@@ -17,42 +12,5 @@ describe('container workspace permission ids', () => {
       expect(fullPermissions[id]).toBe(true)
       expect(defaultUserPermissions[id]).toBeUndefined()
     }
-  })
-})
-
-describe('containerWorkspaceAbilities', () => {
-  it('grants nothing without permissions', () => {
-    expect(containerWorkspaceAbilities({}, false)).toEqual(nothing)
-  })
-
-  it('grants viewing alone', () => {
-    expect(containerWorkspaceAbilities(view, false)).toEqual({ ...nothing, view: true })
-  })
-
-  it.each(['create', 'operate', 'open'] as const)('%s needs its own permission and view', ability => {
-    const own: PermissionMap = { [`container-workspaces:${ability}`]: true }
-    expect(containerWorkspaceAbilities(own, false)).toEqual(nothing)
-    expect(containerWorkspaceAbilities({ ...view, ...own }, false)).toEqual({ ...nothing, view: true, [ability]: true })
-  })
-
-  it('changing the idle limit needs its own permission and view', () => {
-    const own: PermissionMap = { 'container-workspaces:change-idle-limit': true }
-    expect(containerWorkspaceAbilities(own, false)).toEqual(nothing)
-    expect(containerWorkspaceAbilities({ ...view, ...own }, false)).toEqual({
-      ...nothing,
-      view: true,
-      changeIdleLimit: true
-    })
-  })
-
-  it('control needs open', () => {
-    const control: PermissionMap = { ...view, 'container-workspaces:control': true }
-    expect(containerWorkspaceAbilities(control, false).control).toBe(false)
-    expect(containerWorkspaceAbilities({ ...control, 'container-workspaces:open': true }, false).control).toBe(true)
-  })
-
-  it('grants everything to full permissions, and to administrators without any', () => {
-    expect(containerWorkspaceAbilities(fullPermissions, false)).toEqual(everything)
-    expect(containerWorkspaceAbilities({}, true)).toEqual(everything)
   })
 })

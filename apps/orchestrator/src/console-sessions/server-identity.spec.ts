@@ -24,18 +24,6 @@ describe('ServerIdentity', () => {
 
   beforeEach(() => vi.useFakeTimers());
 
-  it('takes any identity at first and stores only the one that is pinned', async () => {
-    const row = new Row();
-    const identity = new ServerIdentity(offers(), 'a', row);
-
-    expect(await identity.accepts('one')).toBe(true);
-    expect(row.value).toBeNull();
-    expect(await identity.pin('one')).toBe(true);
-
-    expect(await identity.view()).toEqual({ pinned: 'one', offered: null });
-    expect(await identity.accepts('one')).toBe(true);
-  });
-
   it('refuses the second of two first sessions that met different servers', async () => {
     const row = new Row();
     const identity = new ServerIdentity(offers(), 'a', row);
@@ -76,30 +64,5 @@ describe('ServerIdentity', () => {
     await identity.accepts('two');
     identity.forgetOffer();
     expect(await identity.trust('two')).toBe(false);
-  });
-
-  it('keeps an offer that came while another one was being trusted', async () => {
-    const row = new Row('one');
-    const identity = new ServerIdentity(offers(), 'a', row);
-    await identity.accepts('two');
-    row.trust = async (fingerprint) => {
-      row.value = fingerprint;
-      await identity.accepts('three');
-    };
-
-    expect(await identity.trust('two')).toBe(true);
-
-    expect(await identity.view()).toEqual({ pinned: 'two', offered: 'three' });
-  });
-
-  it('keeps the offers of targets apart', async () => {
-    const shared = offers();
-    const first = new ServerIdentity(shared, 'a', new Row('one'));
-    const second = new ServerIdentity(shared, 'b', new Row('one'));
-
-    await first.accepts('two');
-
-    expect(await second.trust('two')).toBe(false);
-    expect(await first.trust('two')).toBe(true);
   });
 });

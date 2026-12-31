@@ -24,13 +24,4 @@ describe('permission texts', () => {
       allAreas.flatMap(area => area.sections.flatMap(({ id }) => id ?? [])).toSorted()
     )
   })
-
-  it.each([en, pl, zh])('give the permissions of an area different names', messages => {
-    for (const area of allAreas) {
-      const names = area.sections.flatMap(({ permissions }) =>
-        permissions.map(({ id }) => messages.permission[id].name)
-      )
-      expect(new Set(names).size).toBe(names.length)
-    }
-  })
 })

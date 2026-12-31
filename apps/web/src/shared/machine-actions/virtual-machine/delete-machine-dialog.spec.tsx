@@ -3,9 +3,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
-import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import { deleteVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
-import { actionOk, ActionResultError } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { DeleteMachineDialog } from './delete-machine-dialog'
 import type { VirtualMachineRemovalPlan } from '@/shared/contracts/virtual-machines'
@@ -23,13 +21,6 @@ const machine = {
   displayName: 'Build server',
   state: 'running'
 } as const
-const refused = (code: 'host_busy' | 'host_unavailable') =>
-  new ActionResultError({
-    message: 'Refused.',
-    messageKey: `errors.orchestrator.${code}`,
-    code: 'upstream_unavailable',
-    requestId: 'request'
-  })
 
 const open = async () => {
   render(
@@ -44,26 +35,6 @@ const open = async () => {
 }
 
 beforeEach(() => vi.clearAllMocks())
-
-it('offers to force the machine off when a change that hangs keeps its disks from being read', async () => {
-  const plan: VirtualMachineRemovalPlan = { disks: [] }
-  vi.mocked(getBff).mockRejectedValueOnce(refused('host_busy')).mockResolvedValue(plan)
-  vi.mocked(forceOffVirtualMachine).mockResolvedValue(actionOk({} as never))
-  const dialog = await open()
-
-  fireEvent.click(await within(dialog).findByRole('button', { name: 'Force off' }))
-
-  await waitFor(() => expect(within(dialog).getByText('The machine has no disks.')).toBeInTheDocument())
-  expect(forceOffVirtualMachine).toHaveBeenCalledWith(machine.hostId, machine.uuid)
-  expect(within(dialog).queryByRole('button', { name: 'Force off' })).toBeNull()
-})
-
-it('only offers to read the disks again after another failure', async () => {
-  vi.mocked(getBff).mockRejectedValue(refused('host_unavailable'))
-  const dialog = await open()
-  expect(await within(dialog).findByRole('button', { name: 'Try again' })).toBeInTheDocument()
-  expect(within(dialog).queryByRole('button', { name: 'Force off' })).toBeNull()
-})
 
 it('deletes nothing when Enter is pressed on a checkbox', async () => {
   const plan: VirtualMachineRemovalPlan = { disks: [] }

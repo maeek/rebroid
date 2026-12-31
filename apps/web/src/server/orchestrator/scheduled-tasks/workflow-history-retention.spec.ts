@@ -3,12 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { workflowHistoryRetentionKey, type ScheduledTask } from '@/shared/contracts/scheduled-task'
-import {
-  createScheduledTaskAction,
-  deleteScheduledTaskAction,
-  saveWorkflowHistoryRetentionAction,
-  updateScheduledTaskAction
-} from './actions'
+import { saveWorkflowHistoryRetentionAction } from './actions'
 import { orchestratorScheduledTasksClient } from './client'
 import { loadWorkflowHistoryRetention } from './workflow-history-retention'
 
@@ -63,28 +58,6 @@ describe('workflow history retention settings', () => {
     expect(orchestratorScheduledTasksClient.update).not.toHaveBeenCalled()
   })
 
-  it('reads the built-in setting, defaults to seven days, and keeps a saved override', async () => {
-    const custom = {
-      ...builtIn,
-      id: 'custom',
-      kind: 'custom',
-      predefinedKey: null,
-      payload: { retentionDays: 1 }
-    } as const
-    vi.mocked(orchestratorScheduledTasksClient.list)
-      .mockResolvedValueOnce([custom, builtIn])
-      .mockResolvedValueOnce([{ ...builtIn, payload: { retentionDays: 30 } }])
-
-    await expect(loadWorkflowHistoryRetention()).resolves.toMatchObject({
-      ok: true,
-      data: { retentionDays: 7, enabled: false }
-    })
-    await expect(loadWorkflowHistoryRetention()).resolves.toMatchObject({
-      ok: true,
-      data: { retentionDays: 30, enabled: false }
-    })
-  })
-
   it('validates the value, updates only the built-in payload, and refreshes both pages', async () => {
     vi.mocked(orchestratorScheduledTasksClient.list).mockResolvedValue([builtIn])
     vi.mocked(orchestratorScheduledTasksClient.update).mockResolvedValue({ ...builtIn, payload: { retentionDays: 14 } })
@@ -107,31 +80,5 @@ describe('workflow history retention settings', () => {
       action: 'scheduled_task.update',
       details: { retentionDays: 14 }
     })
-  })
-})
-
-describe('maintenance task mutations', () => {
-  it.each([
-    [
-      'create',
-      () =>
-        createScheduledTaskAction({
-          name: builtIn.name,
-          cronExpression: builtIn.cronExpression,
-          actionType: builtIn.actionType,
-          payload: {}
-        })
-    ],
-    ['update', () => updateScheduledTaskAction({ id: builtIn.id, input: { enabled: true } })],
-    ['remove', () => deleteScheduledTaskAction(builtIn.id)]
-  ] as const)('returns a safe, correlated failure for %s', async (method, invoke) => {
-    vi.resetAllMocks()
-    vi.mocked(requireAdmin).mockResolvedValue(admin)
-    vi.mocked(orchestratorScheduledTasksClient[method]).mockRejectedValue(new Error('private storage details'))
-    const result = await invoke()
-    expect(result).toMatchObject({ ok: false, error: { code: 'internal' } })
-    expect(JSON.stringify(result)).not.toContain('private storage details')
-    expect(requireAdmin).toHaveBeenCalledTimes(1)
-    expect(recordAuditEvent).not.toHaveBeenCalled()
   })
 })

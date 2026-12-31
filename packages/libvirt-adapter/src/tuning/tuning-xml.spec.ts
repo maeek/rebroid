@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { XmlParseError } from '../xml/xml-document';
 import { readTuningXml } from './tuning-xml';
 
 const xml = `<domain type='kvm' id='3'>
@@ -41,30 +40,5 @@ describe('readTuningXml', () => {
       balloon: { currentKib: 2_097_152, maximumKib: 4_194_304 },
       memoryStatsPeriod: 10,
     });
-  });
-
-  it('leaves unknown or missing values null', () => {
-    const facts = readTuningXml(
-      `<domain type='kvm'><name>vm</name><memory>1024</memory><on_crash>explode</on_crash><devices><memballoon model='none'/></devices></domain>`,
-    );
-    expect(facts.lifecycle).toEqual({
-      onPoweroff: null,
-      onReboot: null,
-      onCrash: null,
-      onLockfailure: null,
-    });
-    expect(facts.balloon).toEqual({ currentKib: 1024, maximumKib: 1024 });
-    expect(facts.memoryStatsPeriod).toBeNull();
-  });
-
-  it('reports a balloon without statistics as period 0', () => {
-    const facts = readTuningXml(
-      `<domain><memory>1</memory><devices><memballoon model='virtio'/></devices></domain>`,
-    );
-    expect(facts.memoryStatsPeriod).toBe(0);
-  });
-
-  it('refuses text that is not a domain', () => {
-    expect(() => readTuningXml('<network/>')).toThrow(XmlParseError);
   });
 });

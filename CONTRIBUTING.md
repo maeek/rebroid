@@ -1256,7 +1256,8 @@ pnpm check
 
 Test files share a worker and the modules it loaded, which is most of the suite's speed.
 The setup files in [`test/`](test) and `apps/web/src/test/shared-worker-setup.ts` undo what a file leaves behind: mocks, spies, timers, environment variables, stubbed globals and the document.
-Module state stays, so give a module that keeps some a way to start over, and stub globals with `vi.stubGlobal` rather than assigning them.
+A global that a file replaced comes back too, but one it added stays, so add it with `vi.stubGlobal`.
+Module state stays as well: a test of a module that keeps some calls `vi.resetModules()` and imports it again.
 Vitest checks no types, which `pnpm typecheck` does.
 `pnpm test` skips coverage; `pnpm test:coverage`, which `pnpm check` and CI run, measures it against the thresholds in `vitest.config.mts`.
 `next build` skips its own type check because `pnpm typecheck` runs first.
@@ -1299,6 +1300,8 @@ Add one when it fails for a defect that no other test, type, lint rule or schema
 - Test a module at the interface that others call, not its helpers: a helper's defects show there.
 - One test for each decision that can go wrong is enough.
   Before you add a case, break the code it is about; when a test fails already, leave it out.
+- What is only declared has no branch to break, so think of it on its own: permissions, a step's `losesData`, features of routes, limits of requests, and what an answer or a log must never hold.
+  One test reads a whole table of them, such as `feature-flags/feature-guard-sweep.spec.ts`; add a new entry there.
 - Leave out what a library or the framework does, the wording and markup of a component, and what a fake or a mock returns.
 - These always have a test: who may do what and revocation, tokens, the firewall failing closed, the relay's refusals, the patterns for engine arguments, sealed credentials, limits, changes that can lose data, backup and restore, the order and replay of workflow runs, and migrations from old releases.
 - A test waits for an event and never for a fixed time.

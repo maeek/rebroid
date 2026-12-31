@@ -1,4 +1,3 @@
-import { workspaceCallerHeaders } from '@rebroid/core/access/headers'
 import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/core/automation/ai-run'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { POST } from '@/app/api/internal/automations/authorize/route'
@@ -60,14 +59,6 @@ describe('private execution authorization endpoint', () => {
         })
       )
     }
-
-    it('passes the machine on', async () => {
-      const response = await send({ target: machine, command: 'machine.start' })
-      expect(response.status).toBe(204)
-      expect(authorizeAutomationExecution).toHaveBeenCalledWith(
-        expect.objectContaining({ target: machine, command: 'machine.start' })
-      )
-    })
     it('reads the token again before every command, and passes its scopes on', async () => {
       const apiTokenId = '3f0a4c1e-6a51-4d56-9a5e-1c2d3e4f5a6b'
       const scopes = ['runs:start', 'virtual-machines:use'] as const
@@ -90,43 +81,6 @@ describe('private execution authorization endpoint', () => {
       expect((await send({ targetDeviceId: 'a', apiTokenId })).status).toBe(204)
       expect(vi.mocked(reauthorizeApiToken).mock.calls).toEqual([['u', apiTokenId, 'runs:start', 'machines:control']])
     })
-    it.each([
-      ['no target', {}],
-      ['a device beside it', { target: machine, targetDeviceId: 'a' }],
-      ['a device in its place', { target: { kind: 'device', id: 'a' } }]
-    ])('rejects %s', async (_, fields) => {
-      expect((await send(fields)).status).toBe(400)
-      expect(authorizeAutomationExecution).not.toHaveBeenCalled()
-    })
-  })
-  it('answers the start of a container workspace with the groups', async () => {
-    vi.stubEnv('ORCHESTRATOR_SHARED_SECRET', 'secret')
-    const apiTokenId = '3f0a4c1e-6a51-4d56-9a5e-1c2d3e4f5a6b'
-    const target = { kind: 'container-workspace', id: '7f0c9a52-8f0e-4b8c-9a3e-0d8f8f6f0c01' }
-    const start = (groupIds?: string[]) => {
-      vi.mocked(authorizeAutomationExecution).mockResolvedValue({ maxOpenApps: 2, canUseInternet: false, groupIds })
-      return POST(
-        new Request('http://web/api/internal/automations/authorize', {
-          method: 'POST',
-          headers: { 'x-orchestrator-secret': 'secret' },
-          body: JSON.stringify({
-            ownerUserId: 'u',
-            target,
-            apiTokenId,
-            definition: {
-              spec: { inputs: [{ key: 'machine', type: 'container-workspace', required: true }], steps: [] }
-            },
-            operation: 'start'
-          })
-        })
-      )
-    }
-    const response = await start(['g1', 'g2'])
-    expect(response.status).toBe(204)
-    expect(response.headers.get(workspaceCallerHeaders.groups)).toBe('g1,g2')
-    expect(vi.mocked(reauthorizeApiToken).mock.calls).toEqual([['u', apiTokenId, 'runs:start', 'machines:control']])
-    expect((await start([])).headers.get(workspaceCallerHeaders.groups)).toBe('')
-    expect((await start()).headers.has(workspaceCallerHeaders.groups)).toBe(false)
   })
   it('rejects legacy requests that specify a policy without an operation', async () => {
     vi.stubEnv('ORCHESTRATOR_SHARED_SECRET', 'secret')

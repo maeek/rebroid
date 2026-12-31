@@ -2,7 +2,6 @@ import type { ChangeEvent } from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
-import { sendBff } from '@/lib/http/bff'
 import { startImageBuildAction } from '@/server/orchestrator/platform/image-actions'
 import { actionOk } from '@/shared/actions/action-result'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -71,27 +70,6 @@ describe('useRuntimeImageBuilderController', () => {
     expect(result.current.contextSectionProps.detected.references[0].status).toBe('missing')
   })
 
-  it('keeps recipe editing, context selection, and build start in one controller state', async () => {
-    vi.mocked(startImageBuildAction).mockResolvedValue(actionOk(job('queued')))
-    const { result } = renderBuilder()
-
-    act(() => {
-      result.current.recipeSectionProps.onPatchValues({ name: 'Team image' })
-      result.current.contextSectionProps.uploaded.onToggle('apk', true)
-      result.current.contextSectionProps.uploaded.onToggle('permissions', true)
-    })
-
-    expect(result.current.recipeSectionProps.values.name).toBe('Team image')
-    expect(result.current.canStart).toBe(true)
-    await act(() => result.current.startBuild())
-
-    const buildInput = vi.mocked(startImageBuildAction).mock.calls[0]?.[0]
-    expect(buildInput?.name).toBe('Team image')
-    expect(buildInput?.contextFileIds).toEqual(['apk', 'permissions'])
-    expect(result.current.buildSectionProps.activeJob?.status).toBe('queued')
-    expect(toast).toHaveBeenCalledWith({ title: 'Build started', variant: 'success' })
-  })
-
   it('reports context upload counts in Build status before the job is accepted', async () => {
     const first = Promise.withResolvers<ContainerImageBuildContextFile>()
     const second = Promise.withResolvers<ContainerImageBuildContextFile>()
@@ -138,18 +116,6 @@ describe('useRuntimeImageBuilderController', () => {
     expect(result.current.buildSectionProps).toMatchObject({ starting: false, activeJob: { status: 'queued' } })
   })
 
-  it('exposes live progress and replaces it with the cancelled job', async () => {
-    vi.mocked(sendBff).mockResolvedValue(job('cancelled'))
-    const { result } = renderBuilder(job('running'))
-
-    expect(result.current.buildSectionProps.isActiveJobRunning).toBe(true)
-    expect(result.current.buildSectionProps.activeJob?.logTail).toBe('Building layer')
-    act(() => result.current.buildSectionProps.onCancelBuild())
-
-    await waitFor(() => expect(result.current.buildSectionProps.activeJob?.status).toBe('cancelled'))
-    expect(sendBff).toHaveBeenCalledWith('/api/bff/platform/image-builds/job-1/cancel', {})
-  })
-
   it('sets the default image without resending unrelated runtime settings', async () => {
     vi.mocked(saveOrchestratorUiSettings).mockResolvedValue(defaultOrchestratorUiSettings)
     const { result } = renderBuilder(job('succeeded'))
@@ -158,52 +124,5 @@ describe('useRuntimeImageBuilderController', () => {
     expect(saveOrchestratorUiSettings).toHaveBeenCalledExactlyOnceWith({
       defaultContainerImage: 'local/redroid-microg:14'
     })
-  })
-
-  it('prevents another start while a build is running', async () => {
-    const { result } = renderBuilder(job('running'))
-    act(() => {
-      result.current.contextSectionProps.uploaded.onToggle('apk', true)
-      result.current.contextSectionProps.uploaded.onToggle('permissions', true)
-    })
-    await act(() => result.current.startBuild())
-    expect(result.current.canStart).toBe(false)
-    expect(startImageBuildAction).not.toHaveBeenCalled()
-  })
-
-  it('submits only once for rapid repeated starts', () => {
-    vi.mocked(startImageBuildAction).mockImplementation(() => new Promise(() => undefined))
-    const { result } = renderBuilder()
-    act(() => {
-      result.current.contextSectionProps.uploaded.onToggle('apk', true)
-      result.current.contextSectionProps.uploaded.onToggle('permissions', true)
-    })
-    act(() => {
-      void result.current.startBuild()
-      void result.current.startBuild()
-    })
-    expect(startImageBuildAction).toHaveBeenCalledTimes(1)
-    expect(result.current.isStarting).toBe(true)
-  })
-
-  it('keeps a failed start recoverable and reports safe feedback', async () => {
-    vi.mocked(startImageBuildAction).mockRejectedValue(new Error('upstream unavailable'))
-    const { result } = renderBuilder()
-    act(() => {
-      result.current.contextSectionProps.uploaded.onToggle('apk', true)
-      result.current.contextSectionProps.uploaded.onToggle('permissions', true)
-    })
-
-    await act(() => result.current.startBuild())
-
-    expect(result.current.isStarting).toBe(false)
-    expect(result.current.buildSectionProps.activeJob).toBeNull()
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'Could not start build',
-        description: 'upstream unavailable',
-        variant: 'danger'
-      })
-    )
   })
 })

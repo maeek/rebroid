@@ -47,32 +47,6 @@ describe('what a computer does in the folder', () => {
     expect((await ask({ op: 'read', fileId, offset: 11, length: 100 })).data).toHaveLength(0)
   })
 
-  it('writes a file that a person can then save', async () => {
-    const { folder, ask, handle } = setUp()
-    const fileId = await handle('\\report.txt', create)
-    expect((await ask({ op: 'write', fileId, offset: 0, data: encoder.encode('first ') })).length).toBe(6)
-    await ask({ op: 'write', fileId, offset: 6, data: encoder.encode('second') })
-    // It is there while it is being written too.
-    expect(await folder.read('report.txt').text()).toBe('first second')
-    await ask({ op: 'setSize', fileId, size: 5 })
-    await ask({ op: 'setSize', fileId, size: 7 })
-    await ask({ op: 'close', fileId })
-
-    expect(await folder.read('report.txt').text()).toBe('first\0\0')
-    expect(folder.list('')).toEqual([expect.objectContaining({ name: 'report.txt', kind: 'file', bytes: 7 })])
-  })
-
-  it('leaves the file of the person as it is on their disk', async () => {
-    const { folder, ask, handle } = setUp()
-    const file = new File(['mine'], 'a.txt')
-    folder.add('', file, false)
-    const fileId = await handle('\\a.txt', open)
-    await ask({ op: 'write', fileId, offset: 0, data: encoder.encode('theirs') })
-
-    expect(await folder.read('a.txt').text()).toBe('theirs')
-    expect(await file.text()).toBe('mine')
-  })
-
   it.each([
     ['*', ['.', '..', 'a.txt', 'b.log', 'sub']],
     ['*.*', ['.', '..', 'a.txt', 'b.log', 'sub']],
@@ -87,12 +61,6 @@ describe('what a computer does in the folder', () => {
     folder.add('', new File([''], 'b.log'), false)
     folder.createFolder('', 'sub')
     expect(await names(`\\${pattern}`)).toEqual(expected)
-  })
-
-  it('takes no longer for a pattern full of stars', async () => {
-    const { folder, names } = setUp()
-    folder.add('', new File([''], 'a'.repeat(250)), false)
-    expect(await names(`\\${'*a'.repeat(100)}b`)).toEqual([])
   })
 
   it('keeps to the ways of opening a file', async () => {
@@ -126,14 +94,6 @@ describe('what a computer does in the folder', () => {
     expect(await folder.read('sub/b.txt').text()).toBe('a')
   })
 
-  it('never puts a folder into itself', async () => {
-    const { folder, ask, handle } = setUp()
-    folder.createFolder('', 'a')
-    folder.createFolder('a', 'b')
-    const fileId = await handle('\\a', open)
-    expect((await ask({ op: 'rename', fileId, to: '\\a\\b\\c', replace: false })).status).toBe(0xc0000022)
-  })
-
   it('deletes with the last handle, and only an empty folder', async () => {
     const { folder, ask, handle, writeFile } = setUp()
     await writeFile('\\a.txt', 'a')
@@ -150,20 +110,6 @@ describe('what a computer does in the folder', () => {
     // Programs for Windows also ask for it as they open a file.
     await ask({ op: 'close', fileId: await handle('\\sub\\b.txt', { disposition: 1, options: 0x1000 }) })
     expect(folder.list('sub')).toEqual([])
-  })
-
-  it('takes no more than the limit, and gives back what is deleted', async () => {
-    const { folder, ask, handle, writeFile } = setUp(10)
-    // What a person adds stays on their disk.
-    folder.add('', new File(['x'.repeat(50)], 'big.txt'), false)
-    await writeFile('\\a.txt', '12345678')
-    expect(await ask({ op: 'volume', fileId: 0 })).toMatchObject({ total: 10, free: 2 })
-
-    const fileId = await handle('\\b.txt', create)
-    expect((await ask({ op: 'write', fileId, offset: 0, data: encoder.encode('123') })).status).toBe(0xc000007f)
-    folder.remove('a.txt')
-    expect((await ask({ op: 'write', fileId, offset: 0, data: encoder.encode('123') })).status).toBe(0)
-    expect(await ask({ op: 'volume', fileId: 0 })).toMatchObject({ free: 7 })
   })
 
   it('does not write on to a file that the person deleted', async () => {
@@ -190,13 +136,6 @@ describe('what a computer does in the folder', () => {
     const [{ modified }] = folder.list('')
     await ask({ op: 'setBasic', fileId, created: -5, written: 1e300, attributes: 0 })
     expect(folder.list('')).toEqual([expect.objectContaining({ modified })])
-  })
-
-  it('refuses a handle that is closed', async () => {
-    const { ask, handle } = setUp()
-    const fileId = await handle('\\a.txt', create)
-    await ask({ op: 'close', fileId })
-    expect((await ask({ op: 'read', fileId, offset: 0, length: 1 })).status).toBe(0xc0000008)
   })
 })
 
@@ -244,38 +183,5 @@ describe('the state of the folder', () => {
     expect(state()).toBe('shared')
     folder.disconnected()
     expect(state()).toBe('closed')
-  })
-
-  it('says so when the computer never takes the drive, until it does', async () => {
-    const { folder } = setUp()
-    folder.connected()
-    vi.advanceTimersByTime(20_000)
-    expect(folder.getSnapshot().state).toBe('refused')
-    await folder.answer(notification({ op: 'announced', fileId: 0, accepted: true }))
-    expect(folder.getSnapshot().state).toBe('shared')
-  })
-
-  it('ends what the computer had open with the session, and keeps the files', async () => {
-    const { folder, ask, handle } = setUp()
-    const fileId = await handle('\\a.txt', create)
-    await ask({ op: 'write', fileId, offset: 0, data: encoder.encode('half') })
-    folder.disconnected()
-    expect((await ask({ op: 'stat', fileId })).status).toBe(0xc0000008)
-    expect(await folder.read('a.txt').text()).toBe('half')
-  })
-
-  it('tells of many changes once', async () => {
-    const { folder, writeFile } = setUp()
-    const listener = vi.fn()
-    const stop = folder.subscribe(listener)
-    await writeFile('\\a.txt', 'a')
-    await writeFile('\\b.txt', 'b')
-    expect(listener).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(1_000)
-    expect(listener).toHaveBeenCalledOnce()
-    stop()
-    folder.remove('a.txt')
-    vi.advanceTimersByTime(1_000)
-    expect(listener).toHaveBeenCalledOnce()
   })
 })

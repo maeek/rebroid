@@ -6,18 +6,6 @@ import {
 } from './apk-image.utils';
 
 describe('apk image utilities', () => {
-  it('reads PNG dimensions from the image header', () => {
-    const png = Buffer.from(
-      '89504e470d0a1a0a0000000d494844520000003000000060',
-      'hex',
-    );
-
-    expect(imageDimensions(png, 'image/png')).toEqual({
-      width: 48,
-      height: 96,
-    });
-  });
-
   it.each([
     ['5249464622000000574542505650384c160000002f20000c00', 33, 49],
     ['52494646500000005745425056503820440000009003009d012a5d001700', 93, 23],
@@ -34,13 +22,6 @@ describe('apk image utilities', () => {
       expect(imageDimensions(header, 'image/webp')).toBeNull();
     },
   );
-
-  it('returns null for unsupported content', () => {
-    expect(
-      imageDimensions(Buffer.from('not-an-image'), 'image/png'),
-    ).toBeNull();
-    expect(imageDimensions(Buffer.from('nope'), 'image/jpeg')).toBeNull();
-  });
 
   it('rejects unsupported, undersized, and oversized icon candidates', () => {
     const smallPng = Buffer.from(

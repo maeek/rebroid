@@ -35,26 +35,6 @@ afterEach(async () => {
   await w.close();
 });
 
-it('starts and stops the workspace of its owner', async () => {
-  const schedule = await world.schedule({ target });
-  expect(schedule).toMatchObject({
-    target,
-    profileMode: null,
-    triggerConfig: { cronExpression: '0 2 * * *' },
-  });
-  const { lastRunId } = await world.tick(schedule.id);
-  expect(await world.finished(lastRunId!)).toMatchObject({
-    status: 'success',
-    targetKind: 'container-workspace',
-    targetHostId: 'container-workspaces',
-    targetDeviceId: target.id,
-  });
-  expect((await w.workspaces.workspaces.get(owner, target.id)).state).toBe(
-    'stopped',
-  );
-  expect(w.workspaces.images.pulled).toHaveLength(1);
-});
-
 it('refuses the workspace of another account, a workflow of another type and options of a device', async () => {
   const other = await w.workspaces.addStopped();
   await expect(

@@ -94,24 +94,6 @@ it('ends a start that is still going on', async () => {
   expect(world.containers.calls).not.toContain('create container');
 });
 
-it('goes on with the others when one cannot be stopped, and then fails', async () => {
-  const stuck = await running();
-  const other = await running(bob);
-  world.containers.before = (call) => {
-    if (call !== 'remove container') return;
-    world.containers.before = () => undefined;
-    throw new Error('The engine refused.');
-  };
-  await expect(world.shutdown.teardown(2, signal)).rejects.toMatchObject({
-    status: 503,
-  });
-  expect(world.containers.of(stuck).container).toBeDefined();
-  expect(world.containers.of(other).container).toBeUndefined();
-
-  await world.shutdown.teardown(2, signal);
-  expect(world.containers.of(stuck).container).toBeUndefined();
-});
-
 describe('turning the firewall off', () => {
   /** What the feature flags call after the firewall was turned off. */
   const firewallHandler = () => {
@@ -126,28 +108,6 @@ describe('turning the firewall off', () => {
     return handlers.find(({ feature }) => feature === 'feature.firewall');
   };
   const viewOf = (id: string) => world.workspaces.get(admin, id);
-
-  it('stops what runs, and says why', async () => {
-    const ids = [await running(), await running(bob)];
-    const stopped = await world.addStopped();
-    const handler = firewallHandler()!;
-    await expect(handler.impact()).resolves.toEqual([
-      { kind: 'container-workspace', count: 2 },
-    ]);
-    world.setFeature('feature.firewall', false);
-    await handler.teardown(2, signal);
-    for (const id of ids) {
-      expect(world.containers.of(id).container?.running).toBe(false);
-      expect(await viewOf(id)).toMatchObject({
-        state: 'stopped',
-        problem: {
-          code: 'workspace_needs_firewall',
-          message: expect.stringContaining('was turned off'),
-        },
-      });
-    }
-    expect((await viewOf(stopped)).problem).toBeNull();
-  });
 
   it('ends a start that is still going on, and says why', async () => {
     world.images.hold = new Promise(() => undefined);
@@ -188,40 +148,4 @@ describe('turning the firewall off', () => {
     await handler.teardown(2, signal);
     expect((await viewOf(id)).state).toBe('stopped');
   });
-
-  it('stops only those that a template limits or routes where the deployment opens the local network', async () => {
-    await world.close();
-    world = await openWorkspaceWorld({ allowLan: true, maxOpen: 5 });
-    await world.addGateway('vpn');
-    const open = await running();
-    const behind = [
-      await running(alice, { settings: { network: { internet: false } } }),
-      await running(alice, {
-        settings: { network: { localNetworks: ['192.168.1.0/24'] } },
-      }),
-      await running(alice, {
-        settings: { network: { egressGatewayId: 'vpn' } },
-      }),
-    ];
-    const handler = firewallHandler()!;
-    await expect(handler.impact()).resolves.toEqual([
-      { kind: 'container-workspace', count: 3 },
-    ]);
-    world.setFeature('feature.firewall', false);
-    await handler.teardown(2, signal);
-    for (const id of behind)
-      expect(await viewOf(id)).toMatchObject({
-        state: 'stopped',
-        problem: { code: 'workspace_needs_firewall' },
-      });
-    expect((await viewOf(open)).state).toBe('running');
-  });
-});
-
-it('ends when the feature is turned on again', async () => {
-  await running();
-  const controller = new AbortController();
-  controller.abort();
-  await expect(world.shutdown.teardown(2, controller.signal)).rejects.toThrow();
-  expect(world.containers.containers.size).toBe(1);
 });

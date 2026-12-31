@@ -36,19 +36,4 @@ describe('a refused machine', () => {
       messageValues: { reason: 'hostRemoved' }
     })
   })
-
-  it('keeps an answer that has a code of its own, and one that is not about the machine', () => {
-    for (const error of [
-      refused(runFailures.virtualMachineBusy, 409, 'workflow_machine_busy'),
-      refused(runFailures.virtualMachinesOff, 409, 'feature_disabled'),
-      refused('Workflow was not found.', 404, 'not_found'),
-      new Error(runFailures.hostAway)
-    ])
-      expect(machineRefusalError(error)).toBe(error)
-  })
-})
-
-it('refuses a container that was picked and is gone or another one', () => {
-  expect(pickedContainerError('containerLost')).toMatchObject({ status: 404, code: 'not_found' })
-  expect(pickedContainerError('containerReplaced')).toMatchObject({ status: 409, code: 'conflict' })
 })

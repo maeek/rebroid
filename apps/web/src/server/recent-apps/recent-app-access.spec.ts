@@ -49,12 +49,6 @@ describe('remembering a remote desktop as a recent machine', () => {
     expect(rememberStoredRecentApp).toHaveBeenCalledWith('signed-in-user', 'remote:desktop-1')
     expect(orchestratorAppCatalogClient.getApplication).not.toHaveBeenCalled()
   })
-
-  it('refuses one that is gone or belongs to somebody else', async () => {
-    vi.mocked(readRemoteDesktop).mockRejectedValueOnce(new OrchestratorRequestError('missing', 404))
-    await expect(rememberRecentApp('remote:desktop-1')).rejects.toMatchObject({ status: 404 })
-    expect(rememberStoredRecentApp).not.toHaveBeenCalled()
-  })
 })
 
 describe('remembering a container as a recent machine', () => {

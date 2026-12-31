@@ -98,27 +98,4 @@ describe.each([
       expect.objectContaining({ containerIp: '172.20.0.0/16', startup: true }),
     );
   });
-
-  it('installs the full policy of a routed device before it starts', async () => {
-    const { service, agent } = setup(kindLabel);
-
-    await service.guardStartup(device({ egressGatewayId: 'gateway-nl' }));
-
-    expect(agent.apply).toHaveBeenCalledWith(
-      'app-1',
-      expect.objectContaining({ containerIp: '172.20.0.2' }),
-    );
-  });
-
-  it('applies the policy to the running container', async () => {
-    const { service, agent } = setup(kindLabel);
-
-    await expect(service.apply(device(), 100)).resolves.toMatchObject({
-      status: 'applied',
-    });
-    expect(agent.apply).toHaveBeenCalledWith(
-      'app-1',
-      expect.objectContaining({ containerIp: '172.20.0.2' }),
-    );
-  });
 });

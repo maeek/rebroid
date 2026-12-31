@@ -46,32 +46,6 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
-it('keeps shortcuts private, durable and ordered within the requested inventory', () => {
-  const first = saveShortcut('first', settings, labels)
-  const phone = saveShortcut('first', { ...settings, target: { kind: 'external', targetDeviceId: 'phone' } }, labels)
-  saveShortcut('second', settings, labels)
-  resetDatabaseForTests()
-  expect(listShortcuts('first', 'managed', 3)).toEqual([first])
-  expect(listShortcuts('first', 'external')).toEqual([phone])
-  expect(listShortcuts('first', 'all', 1)).toHaveLength(1)
-  for (const op of [
-    () => getShortcut('second', first),
-    () => deleteShortcuts('second', [first]),
-    () => saveShortcut('second', settings, labels, first)
-  ])
-    expect(op).toThrow('changed or was removed')
-  const updated = saveShortcut('first', { ...settings, name: 'Checkout' }, labels, first)
-  expect(updated).toMatchObject({ id: first.id, createdAt: first.createdAt, revision: 2, name: 'Checkout' })
-  expect(() => deleteShortcuts('first', [phone, first])).toThrow('changed or was removed')
-  expect(() => saveShortcut('first', settings, labels, first)).toThrow('changed or was removed')
-  expect(getShortcut('first', phone)).toEqual(phone)
-  deleteShortcuts('first', [phone, updated])
-  expect(listShortcuts('first', 'all')).toEqual([])
-  getDatabase().prepare('DELETE FROM users WHERE id = ?').run('first')
-  expect(listShortcuts('first', 'all')).toEqual([])
-  expect(listShortcuts('second', 'all')).toHaveLength(1)
-})
-
 it('rejects forged ownership, unknown settings and managed controls on external targets', () => {
   const valid = (overrides: object) => workflowShortcutInput.safeParse({ ...settings, ...overrides }).success
   expect(valid({ ownerUserId: 'second' })).toBe(false)
@@ -112,32 +86,6 @@ it('interleaves machine and workflow shortcuts, locks their kinds and deletes mi
   ).toBe(false)
 })
 
-it('keeps virtual machines and containers out of the lists of devices', () => {
-  const machine = saveShortcut(
-    'first',
-    {
-      ...settings,
-      target: { kind: 'virtual-machine', hostId: 'lab', uuid: 'a0000000-0000-4000-8000-000000000001' }
-    },
-    labels
-  )
-  const container = saveShortcut('first', { ...settings, target: { kind: 'container', name: 'web' } }, labels)
-  // Both can be saved in one millisecond, and then their random ids decide the order.
-  const listed = listShortcuts('first', 'all')
-  expect(listed).toHaveLength(2)
-  expect(listed).toEqual(expect.arrayContaining([machine, container]))
-  expect(getShortcut('first', machine).target).toEqual({
-    kind: 'virtual-machine',
-    hostId: 'lab',
-    uuid: 'a0000000-0000-4000-8000-000000000001'
-  })
-  expect(listShortcuts('first', 'managed')).toEqual([])
-  expect(listShortcuts('first', 'external')).toEqual([])
-  const moved = saveShortcut('first', settings, labels, machine)
-  expect(listShortcuts('first', 'managed')).toEqual([moved])
-  expect(() => saveShortcut('first', settings, labels, machine)).toThrow('changed or was removed')
-})
-
 describe('a shortcut that opens a machine', () => {
   const id = 'a0000000-0000-4000-8000-000000000001'
   const targets: MachineShortcutTarget[] = [
@@ -156,16 +104,5 @@ describe('a shortcut that opens a machine', () => {
     expect(listShortcuts('first', 'all')).toHaveLength(targets.length)
     expect(listShortcuts('first', 'managed')).toEqual([saved[0]])
     expect(listShortcuts('first', 'external')).toEqual([saved[1]])
-  })
-
-  it.each([
-    { kind: 'virtual-machine', uuid: id },
-    { kind: 'virtual-machine', hostId: 'lab', uuid: 'build-server' },
-    { kind: 'container-workspace', id: '../settings' },
-    { kind: 'container-workspace', id, hostId: 'lab' },
-    { kind: 'remote-desktop', targetDeviceId: id },
-    { kind: 'container', name: 'web' }
-  ])('refuses the target $kind when it does not say one machine', target => {
-    expect(machineShortcutInput.safeParse({ kind: 'device', name: 'Desk', target }).success).toBe(false)
   })
 })

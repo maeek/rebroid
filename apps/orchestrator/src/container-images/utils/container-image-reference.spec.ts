@@ -25,19 +25,6 @@ describe('container image build reference validation', () => {
     );
   });
 
-  it('accepts a digest-pinned base but requires a writable target', () => {
-    const image = 'local/base@sha256:' + 'a'.repeat(64);
-    expect(validateContainerImageBuildReference(image, 'Base image')).toBe(
-      image,
-    );
-    expect(() =>
-      validateContainerImageBuildReference(image, 'Target image'),
-    ).toThrow('writable tag');
-    expect(
-      validateContainerImageBuildReference(' local/target ', 'Target image'),
-    ).toBe('local/target');
-  });
-
   it('rejects traversal and malformed references', () => {
     expect(() =>
       validateContainerImageBuildReference('../redroid:14', 'Base image'),

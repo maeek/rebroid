@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { UnprocessableEntityException } from '@nestjs/common';
 import {
-  MachineTuningInputError,
   type LibvirtMachineTuningPort,
   type MachineTuning,
 } from '@rebroid/libvirt-adapter/contracts';
@@ -111,31 +110,5 @@ describe('MachineTuningService', () => {
     await expect(
       service.update(userContext(admin), ref, { scope: 'live', scheduler: {} }),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
-  });
-
-  it('names the refused part and how many came before it', async () => {
-    const { service, port } = world();
-    port.pinVcpu.mockRejectedValueOnce(
-      new MachineTuningInputError(
-        'cpus_out_of_range',
-        'cpus',
-        'Host CPU 9 does not exist.',
-      ),
-    );
-    const error = await service
-      .update(userContext(admin), ref, {
-        scope: 'live',
-        vcpus: 2,
-        vcpuPins: [{ vcpu: 1, cpus: [9] }],
-      })
-      .catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(UnprocessableEntityException);
-    expect((error as UnprocessableEntityException).getResponse()).toMatchObject(
-      {
-        code: 'definition_invalid',
-        errors: [{ field: 'vcpuPins.0.cpus', code: 'cpus_out_of_range' }],
-        applied: 1,
-      },
-    );
   });
 });

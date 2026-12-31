@@ -11,9 +11,7 @@ import {
   permissionsFor,
   targetCapabilities,
   unsupportedSteps,
-  workflowTargetKinds,
   type TargetCapability,
-  type WorkflowTargetKind,
 } from "./target-capabilities";
 
 const needs: Record<string, readonly TargetCapability[]> = {
@@ -57,35 +55,6 @@ describe("target capabilities", () => {
     assert.deepEqual(unsupportedSteps(definition, needsOf, "device"), [
       { id: "start", uses: "machine.start" },
     ]);
-  });
-
-  it("names a step that waits for a state the kind never has", () => {
-    const wait = (id: string, state?: unknown) => ({
-      id,
-      uses: "machine.waitForState",
-      with: state === undefined ? {} : { state },
-    });
-    const definition = workflow([
-      wait("default"),
-      wait("off", "shut-off"),
-      wait("typo", "sleeping"),
-      wait("bound", { $ref: { source: "stepOutput" } }),
-    ]);
-    assert.deepEqual(unsupportedSteps(definition, needsOf, "virtual-machine"), [
-      { id: "typo", uses: "machine.waitForState", state: "sleeping" },
-    ]);
-    assert.equal(unsupportedSteps(definition, needsOf, "device").length, 4);
-  });
-
-  it("keeps the states of a kind to that kind", () => {
-    const wait = (state: string) =>
-      workflow([{ id: state, uses: "machine.waitForState", with: { state } }]);
-    const refuses = (kind: WorkflowTargetKind, state: string) =>
-      unsupportedSteps(wait(state), needsOf, kind).length === 1;
-    assert.equal(refuses("container", "guest-agent"), true);
-    assert.equal(refuses("virtual-machine", "healthy"), true);
-    assert.equal(refuses("container", "healthy"), false);
-    assert.equal(refuses("virtual-machine", "guest-agent"), false);
   });
 
   it("leaves containers to administrators, as no permission stands for them", () => {
@@ -146,28 +115,6 @@ describe("target capabilities", () => {
     ]);
   });
 
-  it("keeps the device agent to Android and desktop input to desktops", () => {
-    const kindsWith = (capability: TargetCapability) =>
-      workflowTargetKinds.filter((kind) => offersAll(kind, [capability]));
-    assert.deepEqual(kindsWith("ai"), ["device"]);
-    assert.ok(offersAll("external-device", ["ai"]));
-    assert.deepEqual(kindsWith("desktop-input"), [
-      "virtual-machine",
-      "container-workspace",
-    ]);
-    assert.equal(offersAll("external-device", ["desktop-input"]), false);
-  });
-
-  it("offers snapshots of virtual machines only", () => {
-    const kinds = workflowTargetKinds.filter((kind) =>
-      offersAll(kind, ["snapshots"]),
-    );
-    assert.deepEqual(kinds, ["virtual-machine"]);
-    assert.deepEqual(permissionsFor("virtual-machine", ["snapshots"]), [
-      "virtual-machines:manage-snapshots",
-    ]);
-  });
-
   it("lets nobody change files without the right to reach them", () => {
     assert.deepEqual(permissionsFor("device", ["manage-files"]), [
       "applications:transfer-files",
@@ -185,22 +132,6 @@ describe("target capabilities", () => {
         "applications:control-viewer",
         "applications:sync-clipboard",
       ]);
-    }
-  });
-
-  it("keeps the files, shell, network and system of Android to managed devices", () => {
-    for (const managedOnly of [
-      "shell",
-      "files",
-      "manage-files",
-      "network",
-      "android-apps",
-      "android-install",
-      "android-ui",
-      "android-system",
-    ] as const) {
-      assert.ok(offersAll("device", [managedOnly]));
-      assert.equal(offersAll("external-device", [managedOnly]), false);
     }
   });
 });

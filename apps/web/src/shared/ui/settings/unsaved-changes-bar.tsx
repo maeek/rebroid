@@ -9,7 +9,7 @@ import styles from './unsaved-changes-bar.module.css'
 import takeover from '@/shared/ui/page/mobile-chrome-takeover.module.css'
 
 /** How long a save runs before the bar offers to hide while it finishes. */
-export const SLOW_SAVE_MS = 2500
+const SLOW_SAVE_MS = 2500
 
 type BarState = 'dirty' | 'saving' | 'saved'
 

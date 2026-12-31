@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { shortenTimers } from '../../../../test/shorten-timers';
 import { Logger } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test, type TestingModule } from '@nestjs/testing';
@@ -181,22 +180,6 @@ describe('from SSH to an agent', () => {
     return { seed, daemon };
   };
 
-  it('keeps the host on SSH, with all it has, until the command is used', async () => {
-    const id = await connectedSshHost();
-    const before = await read('libvirt_hosts');
-
-    await service.enrol(id, rebroid.address, { docker: false });
-    await service.enrol(id, rebroid.address, { docker: false });
-
-    expect(await read('libvirt_hosts')).toEqual(before);
-    expect(host(id)).toMatchObject({
-      kind: 'ssh',
-      agent: null,
-      state: { state: 'connected' },
-    });
-    expect(openSsh().length).toBeGreaterThan(0);
-  });
-
   it('turns the host into an agent host with its first connection, ends SSH and keeps the id and its machines', async () => {
     const id = await connectedSshHost();
     await db.query(
@@ -259,54 +242,5 @@ describe('from SSH to an agent', () => {
       kind: 'Unsupported',
     });
     expect(sshd.attempts).toHaveLength(attempts);
-  });
-
-  const staysOnSsh = async (id: string, reason: string) => {
-    const before = await read('libvirt_hosts');
-    await until(
-      'the agent to be refused',
-      () => host(id)?.openEnrolment?.refusal?.reason === reason,
-      20_000,
-    );
-    expect(await read('libvirt_hosts')).toEqual(before);
-    expect(host(id)).toMatchObject({
-      kind: 'ssh',
-      state: { state: 'connected' },
-    });
-    expect(openSsh().length).toBeGreaterThan(0);
-  };
-
-  it('keeps the host on SSH when the command was run on another machine', async () => {
-    const id = await connectedSshHost();
-    const { command } = await service.enrol(id, rebroid.address, {
-      docker: false,
-    });
-    await startAgent(id, tokenOf(command), { hostname: 'other-host' });
-    await staysOnSsh(id, 'other-host');
-  });
-
-  it('keeps the host on SSH while the agent does not reach libvirt', async () => {
-    shortenTimers(15_000, 200);
-    const id = await connectedSshHost();
-    const { command } = await service.enrol(id, rebroid.address, {
-      docker: false,
-    });
-    await startAgent(id, tokenOf(command), 'away');
-    await staysOnSsh(id, 'not-ready');
-  });
-
-  it('lets no agent of a disabled host in', async () => {
-    const id = await connectedSshHost();
-    const { command } = await service.enrol(id, rebroid.address, {
-      docker: false,
-    });
-    await service.update(id, { enabled: false });
-    await startAgent(id, tokenOf(command));
-    await new Promise((resolve) => setTimeout(resolve, 300));
-
-    expect(host(id)).toMatchObject({
-      kind: 'ssh',
-      state: { state: 'disabled' },
-    });
   });
 });

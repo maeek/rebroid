@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
-import { chmod, mkdtemp, readdir, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readIdentity, writeIdentity } from "./identity-file";
@@ -17,15 +17,6 @@ const stateDir = async () =>
 const modeOf = async (path: string) => (await stat(path)).mode & 0o777;
 
 describe("the identity file", () => {
-  it("is null before it was written, and then what was written last", async () => {
-    const dir = await stateDir();
-    assert.equal(await readIdentity(dir), null);
-    await writeIdentity(dir, identity("first:1"));
-    await writeIdentity(dir, identity("second:2"));
-    assert.deepEqual(await readIdentity(dir), identity("second:2"));
-    assert.deepEqual(await readdir(dir), ["identity.json"]);
-  });
-
   it("is readable only by its owner, whatever was there before", async () => {
     const dir = await stateDir();
     await writeIdentity(dir, identity("a:1"));

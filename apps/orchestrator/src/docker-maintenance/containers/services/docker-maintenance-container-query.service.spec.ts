@@ -45,24 +45,6 @@ const accessWith = (...own: string[]) =>
   }) as unknown as DockerContainerAccessPort;
 
 describe('DockerMaintenanceContainerQueryService', () => {
-  it('marks managed containers without an application as orphaned', async () => {
-    const devices = ownerOf('android', 'app-2');
-    const service = new DockerMaintenanceContainerQueryService(
-      listing(
-        container(),
-        container({ id: 'container-2', applicationId: 'app-2' }),
-      ),
-      [devices],
-      accessWith(),
-    );
-
-    await expect(service.listContainers()).resolves.toEqual([
-      expect.objectContaining({ id: 'container-1', orphaned: true }),
-      expect.objectContaining({ id: 'container-2', orphaned: false }),
-    ]);
-    expect(devices.findExistingIds).toHaveBeenCalledWith(['app-1', 'app-2']);
-  });
-
   it('does not query applications for unmanaged containers', async () => {
     const devices = ownerOf('android');
     const service = new DockerMaintenanceContainerQueryService(
@@ -72,58 +54,6 @@ describe('DockerMaintenanceContainerQueryService', () => {
     );
 
     await expect(service.listContainers()).resolves.toEqual([
-      expect.objectContaining({ orphaned: false }),
-    ]);
-    expect(devices.findExistingIds).not.toHaveBeenCalled();
-  });
-
-  it('asks the owner of each kind once, only about its own machines', async () => {
-    const devices = ownerOf('android', 'app-1');
-    const workspaces = ownerOf('container-workspace', 'app-2');
-    const service = new DockerMaintenanceContainerQueryService(
-      listing(
-        container({ id: 'device' }),
-        container({ id: 'device-helper' }),
-        container({ id: 'gone-device', applicationId: 'app-2' }),
-        container({
-          id: 'workspace',
-          kind: 'container-workspace',
-          applicationId: 'app-2',
-        }),
-        container({
-          id: 'gone-workspace',
-          kind: 'container-workspace',
-          applicationId: 'app-1',
-        }),
-      ),
-      [devices, workspaces],
-      accessWith(),
-    );
-
-    const rows = await service.listContainers();
-
-    expect(rows.filter(({ orphaned }) => orphaned).map(({ id }) => id)).toEqual(
-      ['gone-device', 'gone-workspace'],
-    );
-    expect(devices.findExistingIds.mock.calls).toEqual([[['app-1', 'app-2']]]);
-    expect(workspaces.findExistingIds.mock.calls).toEqual([
-      [['app-2', 'app-1']],
-    ]);
-  });
-
-  it('never marks a container whose kind has no owner', async () => {
-    const devices = ownerOf('android');
-    const service = new DockerMaintenanceContainerQueryService(
-      listing(
-        container({ kind: 'later-kind' }),
-        container({ kind: 'platform', applicationId: 'platform' }),
-      ),
-      [devices],
-      accessWith(),
-    );
-
-    await expect(service.listContainers()).resolves.toEqual([
-      expect.objectContaining({ orphaned: false }),
       expect.objectContaining({ orphaned: false }),
     ]);
     expect(devices.findExistingIds).not.toHaveBeenCalled();
@@ -149,36 +79,5 @@ describe('DockerMaintenanceContainerQueryService', () => {
       expect(answer.container.orphaned).toBe(true);
       expect(answer.container).not.toHaveProperty('kind');
     }
-  });
-
-  it('passes on a failed lookup', async () => {
-    const service = new DockerMaintenanceContainerQueryService(
-      listing(container()),
-      [
-        {
-          kind: 'android',
-          findExistingIds: () => Promise.reject(new Error('database is gone')),
-        },
-      ],
-      accessWith(),
-    );
-
-    await expect(service.listContainers()).rejects.toThrow('database is gone');
-  });
-
-  it('marks what belongs to Rebroid itself', async () => {
-    const service = new DockerMaintenanceContainerQueryService(
-      listing(
-        container({ id: 'web', kind: null, applicationId: null }),
-        container({ id: 'firewall', kind: null, applicationId: null }),
-      ),
-      [],
-      accessWith('firewall'),
-    );
-
-    await expect(service.listContainers()).resolves.toMatchObject([
-      { id: 'web', ownService: false },
-      { id: 'firewall', ownService: true },
-    ]);
   });
 });

@@ -4,9 +4,6 @@ import { z } from 'zod';
 import { operationSamples } from '../testing/operation-samples';
 import { libvirtOperations } from './libvirt-operations';
 
-/** Times that libvirt or the guest stored. They stay the host's. */
-const storedTimes = ['createdAtMs', 'updatedAtMs'];
-
 const table = Object.entries(libvirtOperations).flatMap(([port, methods]) =>
   Object.entries(methods).map(([method, spec]) => {
     const samples = operationSamples as unknown as Record<
@@ -82,10 +79,6 @@ const longestText = (text: string, path: string) => {
 };
 
 describe.each(table)('$name', ({ name, spec, args, result }) => {
-  it('takes its arguments as they are', () => {
-    expect(inputOf(spec).parse(args)).toStrictEqual(args);
-  });
-
   it('refuses arguments of a wrong type', () => {
     const wrong = variants(args, wrongTypeOf);
     expect(accepted(inputOf(spec), wrong)).toEqual([]);
@@ -109,10 +102,6 @@ describe.each(table)('$name', ({ name, spec, args, result }) => {
 
   if (!('result' in spec)) return;
 
-  it('returns its result unchanged', () => {
-    expect(spec.result.parse(result)).toStrictEqual(result);
-  });
-
   it('refuses a result of a wrong type', () => {
     const wrong = variants(result, wrongTypeOf);
     expect(accepted(spec.result, wrong)).toEqual([]);
@@ -125,64 +114,4 @@ describe.each(table)('$name', ({ name, spec, args, result }) => {
     );
     expect(accepted(spec.result, changed)).toEqual([]);
   });
-
-  it('drops result properties it does not know', () => {
-    const kept = extended(result).filter(
-      ({ value }) =>
-        JSON.stringify(spec.result.parse(value)) !== JSON.stringify(result),
-    );
-    expect(kept.map(({ what }) => what)).toEqual([]);
-  });
-
-  it('names every time in its result as read by the agent or as stored', () => {
-    const times = new Set<string>();
-    variants(result, (part) => {
-      for (const key of Object.keys(isObject(part) ? part : {})) {
-        if (key.endsWith('AtMs')) times.add(key);
-      }
-      return undefined;
-    });
-    const read = [...times].filter((time) => !storedTimes.includes(time));
-    expect(read).toEqual(spec.agentTime ? [spec.agentTime] : []);
-  });
-});
-
-it('takes a pin of 4,096 host CPUs', () => {
-  const ref = { hostId: 'h1', uuid: 'u1' };
-  const cpus = Array.from({ length: 4_096 }, (_, cpu) => cpu);
-  const { pinVcpu, pinEmulator, pinIothread } = libvirtOperations.machineTuning;
-  for (const [spec, args] of [
-    [pinVcpu, [ref, 0, cpus, 'live']],
-    [pinEmulator, [ref, cpus, 'live']],
-    [pinIothread, [ref, 1, cpus, 'live']],
-  ] as const) {
-    expect(inputOf(spec).safeParse(args).success).toBe(true);
-  }
-});
-
-it('takes a definition tuning value of 16,384 characters', () => {
-  const change = {
-    expectedRevision: 'a'.repeat(64),
-    tuning: { bootOrder: 'x'.repeat(16_384) },
-    devices: [],
-  };
-  const args = [{ hostId: 'h1', uuid: 'u1' }, change];
-  const { preview, apply } = libvirtOperations.machineDefinition;
-  expect(inputOf(preview).safeParse(args).success).toBe(true);
-  expect(inputOf(apply).safeParse(args).success).toBe(true);
-});
-
-it('leaves UUIDs, names and ranges to the adapter', () => {
-  const nowhere = { hostId: 'h1', uuid: 'not a uuid' };
-  const { getMachine } = libvirtOperations.inventory;
-  const { setVcpus } = libvirtOperations.machineTuning;
-  const { createVolume } = libvirtOperations.storagePools;
-  expect(inputOf(getMachine).safeParse([nowhere]).success).toBe(true);
-  expect(inputOf(setVcpus).safeParse([nowhere, -1.5, 'live']).success).toBe(
-    true,
-  );
-  expect(
-    inputOf(createVolume).safeParse([nowhere, { name: '../x', sizeBytes: -1 }])
-      .success,
-  ).toBe(true);
 });

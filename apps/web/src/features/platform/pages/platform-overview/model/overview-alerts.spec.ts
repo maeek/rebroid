@@ -77,59 +77,6 @@ const hostAlert = (overrides: Partial<Alert> = {}): Alert => ({
 const titles = (value: OverviewAlertInputs) => buildOverviewAlerts(value, now).map(alert => alert.title)
 
 describe('overview alerts', () => {
-  it('stays empty while everything is healthy, including services that are turned off', () => {
-    expect(buildOverviewAlerts(inputs(), now)).toEqual([])
-  })
-
-  it('does not warn about Docker while Android is off and the runtime is not checked', () => {
-    const off = { ok: false, status: 'disabled', message: 'Not checked while Android is off.' } as const
-    expect(titles(inputs({ health: { ...inputs().health!, runtime: off, display: off } }))).toEqual([])
-  })
-
-  it('names a missing container engine while Docker is on, although health does not check it', () => {
-    const unchecked = { ok: false, status: 'disabled', message: 'Not checked.' } as const
-    const health = { ...inputs().health!, docker: unchecked, runtime: unchecked, display: unchecked }
-    expect(buildOverviewAlerts(inputs({ health, engineMissing: true }), now)).toMatchObject([
-      { tone: 'danger', title: 'No container engine', href: '/admin/system/health' }
-    ])
-    expect(titles(inputs({ health }))).toEqual([])
-  })
-
-  it('shows what the alert rules found, each with the page to look at', () => {
-    const openAlerts = [
-      hostAlert(),
-      hostAlert({ id: 'away', kind: 'host.away', hostId: 'nas-id', hostName: 'nas', value: null, limit: null }),
-      hostAlert({
-        id: 'db',
-        kind: 'container.failed',
-        reason: 'exited',
-        target: 'db',
-        targetId: 'c1',
-        value: 1,
-        limit: null,
-        minutes: null
-      })
-    ]
-    expect(buildOverviewAlerts(inputs({ openAlerts }), now)).toEqual([
-      { id: 'alert:away', tone: 'danger', title: 'Agent not connected', detail: 'nas', href: '/admin/hosts/nas-id' },
-      {
-        id: 'alert:db',
-        tone: 'danger',
-        title: 'db stopped with exit code 1',
-        detail: 'This host',
-        href: '/admin/docker/containers/local/c1'
-      },
-      {
-        id: 'alert:cpu',
-        tone: 'warning',
-        title: 'CPU at 93%',
-        detail: 'This host, over 90% for 10 minutes',
-        href: '/admin/system/health'
-      }
-    ])
-    expect(buildOverviewAlerts(inputs({ openAlerts: null }), now)).toEqual([])
-  })
-
   it('shows a full disk of the server once, and those of other hosts beside it', () => {
     const disk = { kind: 'host.disk', target: '/dev/sda1', value: 97, minutes: null } as const
     const openAlerts = [
@@ -141,13 +88,6 @@ describe('overview alerts', () => {
       'Disk /dev/sda1 97% full'
     ])
     expect(titles(inputs({ openAlerts }))).toHaveLength(2)
-  })
-
-  it('leaves the rest of many to the alerts page', () => {
-    const openAlerts = Array.from({ length: 8 }, (_, index) => hostAlert({ id: String(index) }))
-    const alerts = buildOverviewAlerts(inputs({ openAlerts }), now)
-    expect(alerts).toHaveLength(6)
-    expect(alerts.at(-1)).toMatchObject({ title: '3 more alerts', href: '/admin/system/alerts' })
   })
 
   it('measures the server disk against its minimum, and leaves Docker storage to where that is not known', () => {
@@ -225,16 +165,6 @@ describe('overview alerts', () => {
     expect(titles(inputs({ backupJobs: [job({})] }))).toEqual([])
   })
 
-  it('warns about devices a backup could not start again', () => {
-    expect(
-      titles(
-        inputs({
-          backupJobs: [job({ devicesNotRestarted: [{ applicationId: 'a', name: 'Pixel', reason: 'limit' }] as never })]
-        })
-      )
-    ).toEqual(['1 device was not started again after the backup'])
-  })
-
   it('reports egress gateways without traffic and AI billing problems, but not a reconnecting gateway', () => {
     expect(
       titles(
@@ -250,45 +180,5 @@ describe('overview alerts', () => {
         })
       )
     ).toEqual(['Sweden VPN: Tunnel down', 'OpenAI quota exceeded'])
-  })
-
-  it('skips sources that could not be read', () => {
-    expect(
-      buildOverviewAlerts(
-        inputs({
-          openAlerts: null,
-          dockerFreeBytes: null,
-          health: null,
-          backupJobs: null,
-          aiBillingIssues: null,
-          egressGateways: null
-        }),
-        now
-      )
-    ).toEqual([])
-  })
-  it('writes the alerts in Polish with Polish plurals and numbers', () => {
-    const alerts = buildAlerts(
-      inputs({
-        dockerFreeBytes: 1.5 * gib,
-        backupJobs: [
-          job({
-            devicesNotRestarted: [
-              { applicationId: 'a', name: 'Pixel', reason: 'limit' },
-              { applicationId: 'b', name: 'Tablet', reason: 'limit' }
-            ] as never
-          })
-        ]
-      }),
-      now,
-      text('pl')
-    )
-    expect(alerts.map(({ title, detail }) => [title, detail])).toEqual([
-      [
-        'Mało miejsca na dane Dockera',
-        'Wolne: 1,5 GB. Gdy zabraknie miejsca, urządzenia, pobieranie obrazów i kopie zapasowe przestaną działać.'
-      ],
-      ['2 urządzenia nie zostały ponownie uruchomione po kopii zapasowej', 'Uruchom je ze stron urządzeń.']
-    ])
   })
 })

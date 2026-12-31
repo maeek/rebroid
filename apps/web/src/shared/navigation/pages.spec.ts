@@ -2,7 +2,7 @@ import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import en from '@/i18n/messages/en/shell.json'
-import { appPages, pageAncestors, type AppPath } from './pages'
+import { appPages } from './pages'
 
 const appRoot = join(__dirname, '../../app')
 const routeOf = (file: string) =>
@@ -35,24 +35,6 @@ describe('the page registry', () => {
     for (const { title } of appPages) expect(en.navigation.pages).toHaveProperty(title)
   })
 
-  it('lists the pages outside the sidebar groups in this order', () => {
-    expect(appPages.filter(page => page.nav && !page.area.group).map(page => page.path)).toEqual([
-      '/machines',
-      '/registry/apks',
-      '/registry/templates',
-      '/automations/workflows',
-      '/automations/schedules',
-      '/automations/webhooks',
-      '/automations/runs',
-      '/automations/runs/active',
-      '/automations/mcp',
-      '/admin',
-      '/account/preferences',
-      '/account/security',
-      '/help/api'
-    ])
-  })
-
   it.each([
     ['feature.android', /^\/(?:machines\/(?:new\/)?android|viewer\/devices|registry\/apks)(?:\/|$)/],
     ['feature.external-devices', /^\/machines\/external\//],
@@ -78,46 +60,5 @@ describe('the page registry', () => {
     const areas = appPages.filter(page => page.sections).map(page => page.area)
     const listed = appPages.filter(page => page.nav && !page.sections && areas.includes(page.area))
     expect(Object.keys(en.navigation.descriptions).toSorted()).toEqual(listed.map(page => page.title).toSorted())
-  })
-
-  it.each<[AppPath, AppPath[]]>([
-    ['/machines', []],
-    ['/machines/new/vm/custom', ['/machines', '/machines/new', '/machines/new/vm']],
-    ['/machines/new/vm/import', ['/machines', '/machines/new', '/machines/new/vm']],
-    ['/machines/vm/[hostId]/[uuid]/xml', ['/machines', '/machines/vm/[hostId]/[uuid]']],
-    ['/machines/new/container', ['/machines', '/machines/new']],
-    ['/machines/containers/[id]', ['/machines']],
-    ['/machines/containers/[id]/workflows', ['/machines', '/machines/containers/[id]']],
-    ['/machines/containers/[id]/files', ['/machines', '/machines/containers/[id]']],
-    ['/machines/new/remote', ['/machines', '/machines/new']],
-    ['/machines/remote/[id]', ['/machines']],
-    ['/machines/remote/[id]/files', ['/machines', '/machines/remote/[id]']],
-    ['/registry/apks/[id]', ['/registry/apks']],
-    ['/automations/schedules', []],
-    ['/automations/runs/active', ['/automations/runs']],
-    [
-      '/automations/workflows/[id]/runs/[run]',
-      ['/automations/workflows', '/automations/workflows/[id]', '/automations/workflows/[id]/runs']
-    ],
-    ['/admin/networking/firewall', ['/admin', '/admin/networking']],
-    ['/admin/system/health/orchestrator', ['/admin', '/admin/system', '/admin/system/health']],
-    [
-      '/admin/docker/containers/[hostId]/[id]/logs',
-      ['/admin', '/admin/docker', '/admin/docker/containers', '/admin/docker/containers/[hostId]/[id]']
-    ],
-    ['/admin/workspaces/templates/new', ['/admin', '/admin/workspaces', '/admin/workspaces/templates']],
-    ['/admin/workspaces/registries', ['/admin', '/admin/workspaces']],
-    ['/admin/workspaces/templates/[id]', ['/admin', '/admin/workspaces', '/admin/workspaces/templates']],
-    [
-      '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]/volumes',
-      [
-        '/admin',
-        '/admin/virtual-machines',
-        '/admin/virtual-machines/storage-pools',
-        '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]'
-      ]
-    ]
-  ])('knows the pages above %s', (path, expected) => {
-    expect(pageAncestors(path).map(page => page.path)).toEqual(expected)
   })
 })

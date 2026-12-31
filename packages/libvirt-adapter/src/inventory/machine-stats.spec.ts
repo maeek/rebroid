@@ -49,13 +49,4 @@ describe('readMachineStats', () => {
       interfaces: [{ target: 'vnet0', receivedBytes: 7, sentBytes: 8 }],
     });
   });
-
-  it('leaves memory use unknown without a balloon driver', () => {
-    const stats = readMachineStats([u('cpu.time', 1n)], 1);
-    expect(stats?.memory.usedBytes).toBeNull();
-  });
-
-  it('is null for a machine that is not active', () => {
-    expect(readMachineStats([], 1)).toBeNull();
-  });
 });

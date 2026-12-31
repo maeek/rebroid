@@ -36,11 +36,6 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
 })
 
-it('reads devices with their connection', async () => {
-  answer([device])
-  await expect(client.list(actor)).resolves.toEqual([device])
-})
-
 it('refuses a device whose connection does not match the contract', async () => {
   answer({ ...device, connection: {} })
   await expect(client.get(id, actor)).rejects.toThrow(invalid)

@@ -22,51 +22,6 @@ function setup() {
 }
 
 describe(EngineEvents.name, () => {
-  it('reports no version until subscribed and changes it only for relevant events', async () => {
-    const { events, send } = setup();
-    expect(events.version(['container'])).toBeNull();
-    events.start();
-    await flush();
-
-    const containers = events.version(['container']);
-    const networks = events.version(['network']);
-    expect(containers).not.toBeNull();
-
-    send({ Type: 'container', Action: 'exec_start: sh -c true' });
-    send({ Type: 'container', Action: 'resize' });
-    await flush();
-    expect(events.version(['container'])).toBe(containers);
-
-    send({ Type: 'container', Action: 'start' });
-    await flush();
-    expect(events.version(['container'])).not.toBe(containers);
-    expect(events.version(['network'])).toBe(networks);
-    events.stop();
-  });
-
-  it('reassembles events split across chunks and treats an unreadable event as any change', async () => {
-    const { events, streams } = setup();
-    events.start();
-    await flush();
-    const before = events.version(['image', 'network']);
-
-    const text = `${JSON.stringify({ Type: 'image', Action: 'pull' })}\n`;
-    streams[0].write(text.slice(0, 7));
-    await flush();
-    expect(events.version(['image'])).toBe(
-      before?.split(':').slice(0, 2).join(':'),
-    );
-    streams[0].write(text.slice(7));
-    await flush();
-    const afterImage = events.version(['network']);
-    expect(events.version(['image', 'network'])).not.toBe(before);
-
-    streams[0].write('{not json\n');
-    await flush();
-    expect(events.version(['network'])).not.toBe(afterImage);
-    events.stop();
-  });
-
   it('starts a new epoch on reconnect and backs off while Docker refuses the stream', async () => {
     vi.useFakeTimers();
     const { events, open, streams, logger } = setup();

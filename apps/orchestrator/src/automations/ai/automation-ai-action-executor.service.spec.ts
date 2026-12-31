@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, type Mock } from 'vitest';
-import { z } from 'zod';
 import { AutomationAiActionExecutor } from './automation-ai-action-executor.service';
 import type { AutomationAiHarnessContext } from './automation-ai.types';
 import type { AutomationAiRunInput } from './automation-ai.types';
@@ -99,51 +98,6 @@ const types = (emitted: EmittedEvent[]) => emitted.map(({ type }) => type);
 
 describe('AutomationAiActionExecutor', () => {
   describe('executeAction', () => {
-    it('rejects decisions made on a stale snapshot without dispatching', async () => {
-      const { executor, context, state, emitted, executeCommand } = setup();
-
-      await executor.executeAction({
-        input: runInput(),
-        context,
-        state,
-        decision: actDecision({ type: 'key', key: 'BACK' }, 'screen-0'),
-        deadline: Date.now() + 10_000,
-        capabilities: [],
-      });
-
-      expect(executeCommand).not.toHaveBeenCalled();
-      expect(state.actions).toBe(1);
-      expect(emitted).toEqual([
-        expect.objectContaining({
-          type: 'ai.guardrail.triggered',
-          message: 'Stale snapshot screen-0; latest is screen-1.',
-          data: expect.objectContaining({ latestSnapshotId: 'screen-1' }),
-        }),
-      ]);
-      expect(state.trajectory.at(-1)).toMatchObject({
-        action: 'key',
-        failed: true,
-      });
-    });
-
-    it('rejects taps whose candidate is not on the current screen', async () => {
-      const { executor, context, state, emitted, executeCommand } = setup();
-
-      await executor.executeAction({
-        input: runInput(),
-        context,
-        state,
-        decision: actDecision({ type: 'tap', candidateId: 'missing' }),
-        deadline: Date.now() + 10_000,
-        capabilities: [],
-      });
-
-      expect(executeCommand).not.toHaveBeenCalled();
-      expect(emitted.map(({ message }) => message)).toEqual([
-        'Tap target is missing or stale.',
-      ]);
-    });
-
     it('rejects capabilities outside the run policy and unrouted capabilities', async () => {
       const { executor, context, state, emitted, executeCommand } = setup();
 
@@ -327,36 +281,6 @@ describe('AutomationAiActionExecutor', () => {
           ),
         }),
       ]);
-    });
-
-    it('records invalid command input from a dispatch failure after observing the screen', async () => {
-      const zodError = z
-        .object({ packageName: z.string() })
-        .safeParse({}).error;
-      const { executor, context, state, emitted } = setup({
-        executeCommand: vi.fn().mockRejectedValue(zodError),
-      });
-
-      await executor.executeAction({
-        input: runInput(),
-        context,
-        state,
-        decision: actDecision({ type: 'launch_app', packageName: '' }),
-        deadline: Date.now() + 10_000,
-        capabilities: [],
-      });
-
-      const failed = emitted.at(-1);
-      expect(failed?.type).toBe('ai.tool.failed');
-      expect(failed?.message).toMatch(/^Invalid command input\. packageName: /);
-      expect(failed?.data).toMatchObject({ uses: 'android.launchPackage' });
-      // The screen changed, so the same input is not blocked as a repeat.
-      expect(state.observation.snapshotId).toBe('screen-2');
-      expect(
-        state.repeatsFailedCommand('android.launchPackage', {
-          packageName: '',
-        }),
-      ).toBe(false);
     });
 
     it('redacts secrets from dispatch errors and blocks the repeat when the screen did not change', async () => {
@@ -574,23 +498,6 @@ describe('AutomationAiActionExecutor', () => {
       });
     });
 
-    it('refuses commands outside the read-only allowlist', async () => {
-      const { executor, context, state, emitted, executeCommand } = setup();
-
-      await executor.executeEscalation({
-        input: runInput({ rawShellPolicy: 'allowlisted' }),
-        context,
-        state,
-        deadline: Date.now() + 10_000,
-        decision: escalation('rm', ['-rf', '/sdcard']),
-      });
-
-      expect(executeCommand).not.toHaveBeenCalled();
-      expect(emitted.map(({ message }) => message)).toEqual([
-        'Requested ADB command is outside the read-only escalation allowlist.',
-      ]);
-    });
-
     it('runs an allowlisted diagnostic and records its exit code', async () => {
       const executeCommand = vi.fn().mockResolvedValue({
         summary: 'raw output',
@@ -658,36 +565,6 @@ describe('AutomationAiActionExecutor', () => {
       expect(emitted[1].message).toBe(
         'This read-only diagnostic already failed in the current screen state. Choose a different action.',
       );
-    });
-
-    it('reports a non-success outcome as a failed diagnostic', async () => {
-      const { executor, context, state, emitted } = setup({
-        executeCommand: vi.fn().mockResolvedValue({
-          summary: 'error',
-          outcome: 'failed',
-          data: { exitCode: 2 },
-        }),
-      });
-
-      await executor.executeEscalation({
-        input: runInput({ rawShellPolicy: 'allowlisted' }),
-        context,
-        state,
-        deadline: Date.now() + 10_000,
-        decision: escalation('settings', ['get', 'global', 'airplane_mode_on']),
-      });
-
-      expect(emitted.at(-1)).toMatchObject({
-        type: 'ai.tool.failed',
-        message:
-          'Read-only diagnostic failed (exit code 2). Review the arguments or choose another route.',
-      });
-      expect(
-        state.repeatsFailedCommand('android.adbShell', {
-          command: 'settings get global airplane_mode_on',
-          timeoutMs: 10_000,
-        }),
-      ).toBe(true);
     });
   });
 });

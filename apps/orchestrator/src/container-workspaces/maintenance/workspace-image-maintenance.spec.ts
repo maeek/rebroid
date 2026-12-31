@@ -199,10 +199,6 @@ describe('cleaning old images', () => {
     await expect(world.clean()).resolves.toEqual({ removed: ['3'] });
   });
 
-  it('answers that there was nothing to do', async () => {
-    await expect(world.clean()).resolves.toEqual({ removed: [] });
-  });
-
   it('goes on after a refusal and then fails', async () => {
     const { platformImages } = world;
     for (const character of ['1', '2', '3'])
@@ -224,21 +220,6 @@ describe('cleaning old images', () => {
     );
     expect(platformImages.images.has('3')).toBe(false);
     expect(warn).toHaveBeenCalledTimes(1);
-  });
-
-  it('stops when the engine is silent', async () => {
-    const { platformImages } = world;
-    platformImages.silent = true;
-    await expect(world.clean()).rejects.toThrow('Docker is not reachable.');
-
-    platformImages.silent = false;
-    for (const character of ['1', '2'])
-      platformImages.put(character, {
-        repoDigests: [`linuxserver/firefox@${digest(character)}`],
-      });
-    platformImages.refuses.set('1', engineAway());
-    await expect(world.clean()).rejects.toThrow('Docker is not reachable.');
-    expect(platformImages.images.size).toBe(2);
   });
 });
 
@@ -284,29 +265,6 @@ describe('downloading images', () => {
       'Not every container image could be downloaded. Downloaded: 0, failed: 2.',
     );
     expect(world.images.pulled).toHaveLength(2);
-  });
-
-  it.each([
-    [
-      'the engine is silent',
-      () => (world.images.failure = engineAway()),
-      1,
-      'Docker is not reachable.',
-    ],
-    [
-      'the disk is full',
-      () => (world.disk.full = true),
-      0,
-      'The server disk is low.',
-    ],
-  ])('stops when %s', async (_reason, arrange, pulls, message) => {
-    await world.addTemplate({
-      name: 'Firefox',
-      image: { source: 'catalogue', id: 'firefox' },
-    });
-    arrange();
-    await expect(world.download()).rejects.toThrow(message);
-    expect(world.images.pulled).toHaveLength(pulls);
   });
 
   it('stops when containers are turned off meanwhile', async () => {

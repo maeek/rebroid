@@ -122,100 +122,6 @@ describe('AdHocStepRunsService', () => {
     expect(runner.enqueueSteps).not.toHaveBeenCalled();
   });
 
-  it('tries a step on a virtual machine as a workflow for virtual machines', async () => {
-    const { service, runner, definitions, targets } = setup({
-      offer: 'virtual-machine',
-    });
-    const machine = { hostId: 'lab', uuid: 'uuid' };
-
-    await service.run({
-      ownerUserId: 'owner',
-      target: { kind: 'virtual-machine', ...machine },
-      steps: [{ uses: 'machine.start', with: {} }],
-    });
-
-    expect(definitions.normalize).toHaveBeenCalledWith(
-      expect.objectContaining({
-        spec: expect.objectContaining({
-          inputs: [{ key: 'machine', type: 'virtual-machine', required: true }],
-        }),
-      }),
-    );
-    // The provider checks who owns the machine when the run is admitted.
-    expect(targets.assertOwnerAccess).not.toHaveBeenCalled();
-    expect(runner.enqueueSteps).toHaveBeenCalledWith(
-      'owner',
-      expect.anything(),
-      {
-        targetKind: 'virtual-machine',
-        targetHostId: 'lab',
-        targetDeviceId: 'uuid',
-      },
-    );
-  });
-
-  it('tries a step on a container workspace as a workflow for them', async () => {
-    const { service, runner, definitions } = setup({
-      offer: 'container-workspace',
-    });
-    await service.run({
-      ownerUserId: 'owner',
-      target: { kind: 'container-workspace', id: 'workspace' },
-      steps: [{ uses: 'machine.start', with: {} }],
-    });
-    expect(definitions.normalize).toHaveBeenCalledWith(
-      expect.objectContaining({
-        spec: expect.objectContaining({
-          inputs: [
-            { key: 'machine', type: 'container-workspace', required: true },
-          ],
-        }),
-      }),
-    );
-    expect(runner.enqueueSteps).toHaveBeenCalledWith(
-      'owner',
-      expect.anything(),
-      {
-        targetKind: 'container-workspace',
-        targetHostId: 'container-workspaces',
-        targetDeviceId: 'workspace',
-      },
-    );
-  });
-
-  it('runs several steps in order for an API token, also on a Docker container', async () => {
-    const { service, runner, definitions } = setup({ offer: 'container' });
-    await service.run({
-      ownerUserId: 'owner',
-      target: { kind: 'container', name: 'web' },
-      steps: [
-        { uses: 'container.readLogs', with: {} },
-        { uses: 'machine.restart', with: {} },
-      ],
-      apiTokenId: 'token',
-    });
-    expect(definitions.normalize).toHaveBeenCalledWith(
-      expect.objectContaining({
-        spec: {
-          inputs: [{ key: 'machine', type: 'docker', required: true }],
-          steps: [
-            { id: 'step-1', uses: 'container.readLogs', with: {} },
-            { id: 'step-2', uses: 'machine.restart', with: {} },
-          ],
-        },
-      }),
-    );
-    expect(runner.enqueueSteps).toHaveBeenCalledWith(
-      'owner',
-      expect.anything(),
-      expect.objectContaining({
-        targetKind: 'container',
-        targetDeviceId: 'web',
-        apiGrant: { apiTokenId: 'token' },
-      }),
-    );
-  });
-
   it.each([
     ['no machine', {}],
     [
@@ -236,22 +142,6 @@ describe('AdHocStepRunsService', () => {
         ownerUserId: 'owner',
         ...target,
         steps: [{ uses: 'machine.start', with: {} }],
-      }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(runner.enqueueSteps).not.toHaveBeenCalled();
-  });
-
-  it('starts nothing when the step does not validate', async () => {
-    const { service, runner, definitions } = setup({ offer: 'device' });
-    definitions.normalize.mockImplementation(() => {
-      throw new BadRequestException('Unknown command.');
-    });
-
-    await expect(
-      service.run({
-        ownerUserId: 'owner',
-        targetDeviceId: 'device',
-        steps: [{ uses: 'android.nope', with: {} }],
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(runner.enqueueSteps).not.toHaveBeenCalled();

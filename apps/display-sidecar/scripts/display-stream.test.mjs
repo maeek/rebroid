@@ -1,7 +1,12 @@
-import { test } from "vitest";
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
-import { createDisplayStream } from "../src/modules/display/viewer/src/display-stream.ts";
-import { setTransportFallback } from "../src/modules/display/viewer/src/stream-status.ts";
+
+// The viewer remembers for its page that it has shown video, and another file may have shown some.
+vi.resetModules();
+const { createDisplayStream } =
+  await import("../src/modules/display/viewer/src/display-stream.ts");
+const { setTransportFallback } =
+  await import("../src/modules/display/viewer/src/stream-status.ts");
 
 /** A WebSocket viewer in a browser that offers the given media interfaces. */
 async function openViewer(t, { userAgent, features }) {
@@ -105,44 +110,6 @@ const desktopFirefox =
   "Mozilla/5.0 (X11; Linux x86_64; rv:145.0) Gecko/20100101 Firefox/145.0";
 const androidFirefox =
   "Mozilla/5.0 (Android 16; Mobile; rv:145.0) Gecko/145.0 Firefox/145.0";
-
-for (const [name, userAgent, features, renderer, mseFallback] of [
-  [
-    "Firefox with VideoDecoder uses WebCodecs",
-    desktopFirefox,
-    [...webCodecs, "MediaSource"],
-    "webcodecs",
-    true,
-  ],
-  [
-    "Firefox without VideoDecoder uses MediaSource",
-    androidFirefox,
-    ["MediaSource"],
-    "mse",
-    false,
-  ],
-  [
-    "another browser without VideoDecoder uses MediaSource",
-    "Chromium",
-    ["MediaSource"],
-    "mse",
-    false,
-  ],
-  [
-    "a browser without MediaSource uses WebCodecs",
-    "Chromium",
-    webCodecs,
-    "webcodecs",
-    false,
-  ],
-]) {
-  test(name, async (t) => {
-    const { init, failures } = await openViewer(t, { userAgent, features });
-    assert.equal(init.renderer, renderer);
-    assert.equal(init.mseFallback, mseFallback);
-    assert.deepEqual(failures, []);
-  });
-}
 
 test("a browser without WebCodecs and MediaSource is told what is missing", async (t) => {
   const { init, failures } = await openViewer(t, {

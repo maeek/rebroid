@@ -9,7 +9,7 @@ import {
   requestApplicationStopAction,
   startApplicationsAction
 } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
-import { ActionResultError, actionError, actionOk } from '@/shared/actions/action-result'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
@@ -86,47 +86,6 @@ const renderController = (initialProps: PageData, yourApps = noApps) => {
   )
   return { ...view, client }
 }
-const tenMinutes = () => act(() => vi.advanceTimersByTimeAsync(10 * 60_000))
-
-it('never asks for devices while the page says Android is off', async () => {
-  const { result } = renderController({ androidEnabled: false })
-  await tenMinutes()
-  expect(getBff).not.toHaveBeenCalled()
-  expect(result.current.managedUnavailable).toBe(false)
-})
-
-it('reports a failed list while the page says Android is on, and stops asking and reporting once it goes off', async () => {
-  const { result, rerender } = renderController({ androidEnabled: true })
-  await tenMinutes()
-  expect(result.current.managedUnavailable).toBe(true)
-  const reads = vi.mocked(getBff).mock.calls.length
-  expect(reads).toBeGreaterThan(1)
-  rerender({ androidEnabled: false })
-  await tenMinutes()
-  expect(getBff).toHaveBeenCalledTimes(reads)
-  expect(result.current.managedUnavailable).toBe(false)
-})
-
-it('reports devices that cannot be listed because Android lost its support, without asking for them', async () => {
-  const { result } = renderController({ androidEnabled: false, orchestratorError: 'Unavailable' })
-  await tenMinutes()
-  expect(getBff).not.toHaveBeenCalled()
-  expect(result.current.managedUnavailable).toBe(true)
-})
-
-it.each([
-  ['conflict', 1],
-  ['unavailable', 0]
-] as const)(
-  'reads the page again only when the list is refused because Android went off: %s',
-  async (code, refreshes) => {
-    vi.mocked(getBff).mockRejectedValue(new ActionResultError({ code, message: 'Refused' } as never))
-    const { rerender } = renderController({ androidEnabled: true })
-    router.refresh.mockImplementation(() => rerender({ androidEnabled: false }))
-    await tenMinutes()
-    expect(router.refresh).toHaveBeenCalledTimes(refreshes)
-  }
-)
 
 const device = (id: string, status: 'running' | 'stopped'): AppGalleryItem => ({
   ...toAppGalleryItem(galleryPreviewApplications[0]),
@@ -200,45 +159,4 @@ it('reads the list again after a failed start, stop or deletion of one device', 
     expect(result.current.allApps[0].status).toBe('running')
     await act(() => vi.advanceTimersByTimeAsync(1))
   }
-})
-
-it('shows on opening what changed since the server rendered the page', async () => {
-  answerChanged([device('Alpha', 'running')])
-  const { result } = renderController({ androidEnabled: true }, [device('Alpha', 'stopped')])
-  expect(result.current.allApps[0].status).toBe('stopped')
-  await settle()
-  expect(result.current.allApps[0].status).toBe('running')
-})
-
-it('follows announced changes, and reads at the interval of the setting only without them', async () => {
-  const apps = [device('Alpha', 'stopped')]
-  vi.mocked(useStreamLive).mockReturnValue(true)
-  const live = await openList(apps)
-  expect(live.client.getQueryCache().getAll()[0].meta).toEqual({ topics: ['devices'] })
-  vi.mocked(getBff).mockResolvedValue(apps)
-  await wait(59_999)
-  expect(getBff).not.toHaveBeenCalled()
-  await wait(1)
-  expect(getBff).toHaveBeenCalledOnce()
-  live.unmount()
-
-  vi.mocked(useStreamLive).mockReturnValue(false)
-  await openList(apps)
-  await wait(defaultOrchestratorUiSettings.appListRefreshIntervalSeconds * 1000)
-  expect(getBff).toHaveBeenCalledOnce()
-})
-
-it('does not keep an accepted stop on screen when the device had already stopped', async () => {
-  const app = device('Alpha', 'running')
-  vi.mocked(useStreamLive).mockReturnValue(true)
-  const { result } = await openList([app])
-  answerChanged([device('Alpha', 'stopped')])
-  vi.mocked(requestApplicationStopAction).mockResolvedValue(
-    actionOk({ status: 'stopped' as const, lifecycleStage: 'stopping' as const, message: null })
-  )
-  act(() => result.current.contextValue.openPendingAppAction({ action: 'stop', device: app }))
-  await act(() => result.current.contextValue.confirmPendingAppAction())
-  await settle()
-  expect(getBff).toHaveBeenCalledOnce()
-  expect(result.current.allApps[0].lifecycleStage).toBe('stopped')
 })

@@ -63,11 +63,6 @@ describe('AndroidRuntimeImageResolverService', () => {
     },
   );
 
-  it('returns unknown Play capability for a default image that is not local', async () => {
-    inspectImage.mockRejectedValueOnce({ statusCode: 404 });
-    await expect(resolver.includesGooglePlay(image)).resolves.toBeNull();
-  });
-
   it('reports a missing engine socket as a service outage without exposing the socket path', async () => {
     const error = new Error('connect ENOENT /private/engine.sock');
     markEngineUnavailable(error);

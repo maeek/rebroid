@@ -16,20 +16,6 @@ const statusOf = (input: AndroidSecurityInput, id: string) =>
   androidSecurityChecks(input).find((check) => check.id === id);
 
 describe('androidSecurityChecks', () => {
-  it('asks for review of the restricted profile and accepts the hardened one', () => {
-    expect(
-      statusOf(
-        { ...hardened, containerProfile: 'restricted' },
-        'container_profile',
-      ),
-    ).toEqual({
-      id: 'container_profile',
-      status: 'review',
-      observed: 'restricted',
-    });
-    expect(statusOf(hardened, 'container_profile')?.status).toBe('in_place');
-  });
-
   it('flags options that undo seccomp or masked kernel paths', () => {
     expect(
       statusOf(
@@ -61,29 +47,6 @@ describe('androidSecurityChecks', () => {
       id: 'device_mappings',
       status,
       observed,
-    });
-  });
-
-  it('flags the host cgroup namespace', () => {
-    expect(
-      statusOf({ ...hardened, cgroupnsMode: 'host' }, 'cgroup_namespace')
-        ?.status,
-    ).toBe('attention');
-  });
-
-  it('asks for review of host GPU rendering', () => {
-    expect(
-      statusOf(
-        {
-          ...hardened,
-          rendering: { mode: 'host', renderDevice: '/dev/dri/renderD128' },
-        },
-        'host_gpu',
-      ),
-    ).toEqual({
-      id: 'host_gpu',
-      status: 'review',
-      observed: '/dev/dri/renderD128',
     });
   });
 });

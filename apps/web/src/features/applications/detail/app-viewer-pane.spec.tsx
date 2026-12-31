@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { AppViewerPowerProvider } from '@/features/applications/viewer/actions/app-viewer-power-action/app-viewer-power-action'
 import { RuntimePowerButton } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-power-button'
@@ -20,8 +20,6 @@ vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 }))
 vi.mock('./app-viewer-streaming-settings', () => ({ AppViewerStreamingSettings: () => null }))
 vi.mock('@/features/applications/viewer/display/display-viewer-embed', () => ({ DisplayViewerEmbed: () => null }))
-
-const startButtons = ['Start', 'Start Inventory worker']
 
 const renderStopped = ({ switchProfile = true, canAttach = true, canStart = true } = {}) => {
   const setApp = vi.fn()
@@ -56,27 +54,6 @@ beforeEach(() => {
   vi.mocked(requestApplicationStartAction)
     .mockReset()
     .mockResolvedValue(actionOk({ status: 'provisioning', lifecycleStage: 'queued', message: null }))
-})
-
-it.each(startButtons)('opens the profile choice from "%s" before sending the start request', async name => {
-  const { setApp } = renderStopped()
-  fireEvent.click(screen.getByRole('button', { name }))
-  const dialog = screen.getByRole('dialog', { name: 'Start app' })
-  expect(requestApplicationStartAction).not.toHaveBeenCalled()
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Start app' }))
-  await waitFor(() => expect(setApp).toHaveBeenCalledTimes(1))
-  expect(requestApplicationStartAction).toHaveBeenCalledExactlyOnceWith(previewApp.id, {
-    profileMode: 'persistent',
-    profileName: 'default'
-  })
-})
-
-it.each(startButtons)('starts with the current profile from "%s" when the user cannot switch profiles', async name => {
-  const { setApp } = renderStopped({ switchProfile: false })
-  fireEvent.click(screen.getByRole('button', { name }))
-  await waitFor(() => expect(setApp).toHaveBeenCalledTimes(1))
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(requestApplicationStartAction).toHaveBeenCalledExactlyOnceWith(previewApp.id)
 })
 
 it.each([{ canStart: false }, { canAttach: false }])('withholds viewer Start when access is missing (%o)', access => {

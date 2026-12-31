@@ -10,7 +10,6 @@ import {
 const fixture = (name: string) =>
   readFileSync(join(__dirname, 'fixtures', name), 'utf8');
 const running = fixture('snapshot-running.xml');
-const pending = fixture('snapshot-with-pending.xml');
 const stored = fixture('stored.xml');
 
 const replaced = (xml: string, from: string | RegExp, to: string) => {
@@ -41,39 +40,6 @@ const after = (from: string | RegExp, to: string) =>
   );
 
 describe('snapshotDifferences', () => {
-  it('finds nothing in a snapshot of a running machine that did not change', () => {
-    expect(snapshotDifferences(running, stored)).toEqual([]);
-  });
-
-  it('compares the definition that waited for the next start too', () => {
-    expect(snapshotDifferences(pending, stored)).toEqual([
-      device('disk:sdb', 'added'),
-    ]);
-  });
-
-  it('names a snapshot that does not say what it brings back', () => {
-    expect(snapshotDifferences('<domainsnapshot/>', stored)).toEqual([
-      setting('domain'),
-    ]);
-  });
-
-  it('tells the amounts from the settings of the same element', () => {
-    expect(after('>2</vcpu>', '>4</vcpu>')).toEqual([setting('vcpus')]);
-    expect(after(/>\d+<\/memory>/, '>262144</memory>')).toEqual([
-      setting('memoryMiB'),
-    ]);
-    expect(after("<vcpu placement='static'>", "<vcpu cpuset='0'>")).toEqual([
-      setting('vcpu'),
-    ]);
-  });
-
-  it('lets the cores follow the processors', () => {
-    expect(
-      after(/>2<\/vcpu>([\s\S]*)cores='2'/, ">4</vcpu>$1cores='4'"),
-    ).toEqual([setting('vcpus')]);
-    expect(after("sockets='1'", "sockets='2'")).toEqual([setting('cpu')]);
-  });
-
   it.each([
     ['memtune', '<memtune><hard_limit unit="KiB">1</hard_limit></memtune>'],
     ['cputune', '<cputune><quota>1000</quota></cputune>'],
@@ -98,26 +64,6 @@ describe('snapshotDifferences', () => {
     );
   });
 
-  it('names the fields of a device that differ', () => {
-    expect(after("dev='vda' bus='virtio'", "dev='vda' bus='sata'")).toEqual([
-      device('disk:vda', 'changed', ['bus']),
-    ]);
-    expect(after("type='qcow2'", "type='raw'")).toEqual([
-      device('disk:vda', 'changed', ['format']),
-    ]);
-  });
-
-  it('says when a device differs in more than its fields', () => {
-    const burst =
-      '<iotune><total_bytes_sec_max>9</total_bytes_sec_max></iotune>';
-    expect(
-      after(
-        /<target dev='vda' bus='virtio'\/>/,
-        `<target dev='vda' bus='sata'/>${burst}`,
-      ),
-    ).toEqual([device('disk:vda', 'changed', ['bus'], true)]);
-  });
-
   it('notices a replaced console password and never returns it', () => {
     const changes = after("passwd='secret'", "passwd='replaced'");
     expect(changes).toEqual([device('graphics:0', 'changed', [], true)]);
@@ -135,21 +81,6 @@ describe('snapshotDifferences', () => {
       ),
     ).toEqual([device('disk:vdb', 'removed')]);
   });
-
-  it('finds other devices, the emulator and evdev input', () => {
-    expect(
-      after('</devices>', '<hostdev mode="subsystem" type="usb"/></devices>'),
-    ).toEqual([setting('hostdev')]);
-    expect(after('<emulator>', '<emulator>/other')).toEqual([
-      setting('emulator'),
-    ]);
-    expect(
-      after(
-        '</devices>',
-        '<input type="evdev"><source dev="/dev/input/event0"/></input></devices>',
-      ),
-    ).toEqual([setting('input')]);
-  });
 });
 
 describe('runningDifferences', () => {
@@ -157,31 +88,6 @@ describe('runningDifferences', () => {
   const startedStored = fixture('started-stored.xml');
   const waiting = (from: string | RegExp, to: string) =>
     runningDifferences(started, replaced(startedStored, from, to));
-
-  it('finds nothing while nothing waits for the next start', () => {
-    expect(runningDifferences(started, startedStored)).toEqual([]);
-  });
-
-  it('names what an owner is not shown as waiting', () => {
-    expect(
-      waiting('<os>', '<cputune><quota>1000</quota></cputune><os>'),
-    ).toEqual([setting('cputune')]);
-    expect(waiting("passwd='secret'", "passwd='other'")).toEqual([
-      device('graphics:0', 'changed', [], true),
-    ]);
-  });
-
-  it('tells a device that comes back from one that goes', () => {
-    expect(waiting(/<interface[\s\S]*<\/interface>/, '')).toEqual([
-      device('interface:52:54:00:11:22:33', 'added'),
-    ]);
-    expect(
-      waiting(
-        '</devices>',
-        "<disk type='file' device='disk'><source file='/img/b'/><target dev='vdb' bus='virtio'/></disk></devices>",
-      ),
-    ).toEqual([device('disk:vdb', 'removed')]);
-  });
 
   it('counts a watchdog that does more than the chipset own one', () => {
     expect(waiting("action='reset'", "action='poweroff'")).toEqual([

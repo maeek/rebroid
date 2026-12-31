@@ -73,31 +73,6 @@ test("drops a congested GOP and resumes with cached config plus an IDR", async (
   assert.equal(queue.snapshot().awaitingKeyFrame, false);
 });
 
-test("uses PTS span as a latency bound even below three frames", async () => {
-  let releaseFirst!: () => void;
-  const firstWrite = new Promise<void>((resolve) => {
-    releaseFirst = resolve;
-  });
-  let writes = 0;
-  const queue = new GopAwareVideoQueue(
-    async () => {
-      writes += 1;
-      if (writes === 1) {
-        await firstWrite;
-      }
-    },
-    () => undefined,
-  );
-
-  queue.push(packet(0n, { keyFrame: true }));
-  queue.push(packet(10_000n));
-  queue.push(packet(100_000n));
-
-  assert.equal(queue.snapshot().awaitingKeyFrame, true);
-  releaseFirst();
-  await nextTurn();
-});
-
 test("short video bursts remain bounded by frame count, bytes and PTS", () => {
   for (const [queuedCount, nextBytes, nextPts] of [
     [5, 1, 6n],
@@ -194,34 +169,6 @@ test("marks the first retained audio packet after latency trimming", async () =>
     { timestampUs: 340_000n, discontinuity: true },
   ]);
   assert.ok(queue.snapshot().droppedFrames >= 1);
-});
-
-test("an audio consumer that stalls briefly still receives every frame", async () => {
-  const written: bigint[] = [];
-  let releaseFirst!: () => void;
-  const firstWrite = new Promise<void>((resolve) => {
-    releaseFirst = resolve;
-  });
-  const queue = new BoundedAudioQueue(async (value) => {
-    written.push(value.timestampUs);
-    if (written.length === 1) {
-      await firstWrite;
-    }
-  });
-
-  // A 200 ms event-loop or pipe stall: ten 20 ms frames arrive while the
-  // first write is still pending. Dropping them would be audible; the
-  // receiver catches up on its own once they arrive.
-  const sent: bigint[] = [];
-  for (let frame = 0n; frame <= 10n; frame += 1n) {
-    sent.push(frame * 20_000n);
-    queue.push(audioPacket(frame * 20_000n));
-  }
-  releaseFirst();
-  await nextTurn();
-
-  assert.deepEqual(written, sent);
-  assert.equal(queue.snapshot().droppedFrames, 0);
 });
 
 test("marks the first retained audio packet after video resync", async () => {

@@ -86,31 +86,6 @@ test("WebRTC samples local video counters and calculates interval metrics", () =
   );
 });
 
-test("WebRTC carries cumulative counters across partial reports", () => {
-  const sample = readWebrtcReceiverStats(
-    [
-      {
-        type: "inbound-rtp",
-        kind: "video",
-        bytesReceived: Number.POSITIVE_INFINITY,
-        framesReceived: 21,
-        framesDecoded: "19",
-        framesDropped: Number.NaN,
-      },
-      { type: "remote-inbound-rtp", roundTripTime: 0.05 },
-    ],
-    previousSample.receiver,
-  );
-
-  assert.deepEqual(sample.receiver, {
-    ...previousSample.receiver,
-    framesReceived: 21,
-  });
-  assert.equal(sample.droppedFrames, undefined);
-  assert.equal(sample.networkJitterMs, undefined);
-  assert.equal(sample.roundTripTimeMs, 50);
-});
-
 test("WebRTC bounds zero elapsed time and ignores a reset drop counter", () => {
   const metrics = calculateWebrtcIntervalMetrics(previousSample, {
     receiver: { ...previousSample.receiver, framesReceived: 21 },

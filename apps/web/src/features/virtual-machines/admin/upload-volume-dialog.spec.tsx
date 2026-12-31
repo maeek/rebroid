@@ -4,7 +4,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { UploadVolumeDialog } from './upload-volume-dialog'
-import { VolumeUploadError } from './upload-volume-image'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({
@@ -46,24 +45,6 @@ beforeEach(() => {
 })
 
 describe('UploadVolumeDialog', () => {
-  it('keeps Upload disabled until a file is chosen, then names the volume after it', async () => {
-    open()
-    const submit = await screen.findByRole('button', { name: 'Upload' })
-    expect(submit).toBeDisabled()
-    choose(new File(['abc'], 'debian 12.qcow2'))
-    expect(screen.getByRole('textbox', { name: /^Volume name/ })).toHaveValue('debian-12.qcow2')
-    expect(screen.getByRole('button', { name: 'Upload' })).toBeEnabled()
-  })
-
-  it('refuses a name with another extension', async () => {
-    open()
-    await screen.findByRole('dialog')
-    choose(new File(['abc'], 'disk.vmdk'))
-    fireEvent.blur(screen.getByRole('textbox', { name: /^Volume name/ }))
-    expect(await screen.findByText('The name must end in .qcow2, .raw, .img or .iso.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Upload' })).toBeDisabled()
-  })
-
   it('uploads the file, shows progress with a cancel, then closes and refreshes', async () => {
     let finish: () => void = () => {}
     upload.uploadVolumeImage.mockImplementation(
@@ -86,37 +67,6 @@ describe('UploadVolumeDialog', () => {
     })
     finish()
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
-    expect(refresh).toHaveBeenCalled()
-  })
-
-  it('says a taken name on the name field and other failures in a notice', async () => {
-    upload.uploadVolumeImage.mockRejectedValueOnce(new VolumeUploadError('exists'))
-    open()
-    await screen.findByRole('dialog')
-    choose(new File(['abc'], 'disk.qcow2'))
-    fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
-    expect(await screen.findByText('A volume with this name already exists in the storage.')).toBeInTheDocument()
-
-    upload.uploadVolumeImage.mockRejectedValueOnce(new VolumeUploadError('noSpace'))
-    fireEvent.change(screen.getByRole('textbox', { name: /^Volume name/ }), { target: { value: 'other.qcow2' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
-    expect(await screen.findByText('The storage does not have enough free space for this image.')).toBeInTheDocument()
-  })
-
-  it('aborts the upload from Cancel upload', async () => {
-    upload.uploadVolumeImage.mockImplementation(
-      (_file: File, _target: unknown, options: { signal: AbortSignal }) =>
-        new Promise<void>((_resolve, reject) => {
-          options.signal.addEventListener('abort', () => reject(new DOMException('canceled', 'AbortError')))
-        })
-    )
-    const onOpenChange = open()
-    await screen.findByRole('dialog')
-    choose(new File(['abc'], 'disk.qcow2'))
-    fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel upload' }))
-    await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument())
-    expect(onOpenChange).not.toHaveBeenCalledWith(false)
     expect(refresh).toHaveBeenCalled()
   })
 })

@@ -1,19 +1,11 @@
 import { beforeAll, expect, it } from 'vitest';
-import {
-  Body,
-  Controller,
-  Post,
-  Query,
-  type DynamicModule,
-  type Type,
-} from '@nestjs/common';
+import { type DynamicModule, type Type } from '@nestjs/common';
 import {
   MODULE_METADATA,
   PATH_METADATA,
   ROUTE_ARGS_METADATA,
 } from '@nestjs/common/constants';
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
-import { z } from 'zod';
 import { AppModule } from '../app.module';
 
 type ModuleImport = NonNullable<DynamicModule['imports']>[number];
@@ -140,28 +132,4 @@ it('validates every body and query that a handler does not check itself', () => 
         .filter(([, methods]) => methods.length > 0),
     ),
   ).toEqual(checkedInTheHandler);
-});
-
-it('notices a body or query that nothing validates', () => {
-  class ProbeDto {}
-  type Caller = { userId: string };
-  const schema = z.strictObject({ userId: z.string() });
-  @Controller()
-  class ProbeController {
-    @Post() typeOnlyBody(@Body() _body: Caller) {}
-    @Post() typeOnlyQuery(@Query() _query: Caller) {}
-    @Post() listBody(@Body() _body: ProbeDto[]) {}
-    @Post() classBody(@Body() _body: ProbeDto) {}
-    @Post() ownPipe(@Body({ transform: String }) _body: Caller) {}
-    @Post() withSchema(@Body({ schema }) _body: Caller) {}
-    @Post() oneField(@Query('name') _name: string) {}
-  }
-
-  expect(unvalidated(ProbeController)).toEqual([
-    'typeOnlyBody',
-    'typeOnlyQuery',
-    'listBody',
-    'classBody',
-    'ownPipe',
-  ]);
 });

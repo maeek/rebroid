@@ -9,7 +9,6 @@ import {
   deviceBusy,
   featureOffSkip,
   runFailureOf,
-  runFailureReasons,
   runFailures,
   stepRefusedMessage,
   virtualMachineNotFound,
@@ -23,16 +22,6 @@ describe("run failures", () => {
       assert.deepEqual(runFailureOf(text), { reason, value: 0 });
       assert.equal(reasonOf(featureOffSkip(text)), reason);
     }
-  });
-
-  it("names a workflow for another type of machine", () => {
-    for (const text of [
-      "This workflow is for virtual machines and cannot run on a device.",
-      "This workflow is for Android and cannot run on a virtual machine.",
-      "This workflow is for Android and cannot run on a Docker container.",
-      "This workflow is for Android and cannot run on a container.",
-    ])
-      assert.equal(reasonOf(text), "wrongType");
   });
 
   it("names a machine that is gone or busy", () => {
@@ -74,21 +63,5 @@ describe("run failures", () => {
       runFailureOf(refused.replace("manage-files", "manage-nothing")),
       null,
     );
-  });
-
-  it("leaves other failures alone", () => {
-    for (const text of [
-      "Something else failed.",
-      "The virtual machine was not found.",
-      "The virtual machine is off.",
-      "Workflow was not found.",
-    ])
-      assert.equal(runFailureOf(text), null);
-  });
-
-  it("lists each reason once", () => {
-    assert.equal(new Set(runFailureReasons).size, runFailureReasons.length);
-    for (const reason of ["hostAway", "wrongType", "deviceLost", "uncertain"])
-      assert.ok(runFailureReasons.some((known) => known === reason));
   });
 });

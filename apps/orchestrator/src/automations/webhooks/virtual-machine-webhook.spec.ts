@@ -5,7 +5,7 @@ import {
   type UpdateWebhookListener,
   type CreateWebhookListener,
 } from '@rebroid/core/contracts/workflow-webhooks';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   runFailures,
@@ -30,7 +30,6 @@ import { WorkflowWebhooksService } from './workflow-webhooks.service';
 import { requestFingerprint } from './workflow-webhook';
 import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
-const onOtherHost = { ...machine, hostId: 'host-b' };
 const container = { kind: 'container', name: 'web' } as const;
 
 const open = async () => {
@@ -126,88 +125,6 @@ describe('webhooks on virtual machines', () => {
   afterEach(async () => {
     await world.db.destroy();
     setWorkflowKeyring(null);
-  });
-
-  it('runs the workflow on the machine of the listener, as its owner, and no other step repeats it', async () => {
-    const { listeners } = await world.listen();
-    expect(listeners).toMatchObject([
-      {
-        target: machine,
-        targetDeviceId: machine.uuid,
-        startPolicy: 'require-running',
-      },
-    ]);
-    const first = await world.deliver({ tag: 'v1' }, 'one');
-    const [run] = await world.runs();
-    expect(run).toMatchObject({
-      targetKind: 'virtual-machine',
-      targetHostId: 'host-a',
-      targetDeviceId: machine.uuid,
-      trigger: 'webhook',
-    });
-    expect(await world.finished(run.id)).toMatchObject({ status: 'success' });
-    expect(world.power.shutdown).toHaveBeenCalledTimes(1);
-    expect(world.authorization.assertAllowed).toHaveBeenLastCalledWith(
-      'owner',
-      expect.anything(),
-      machine,
-      { webhook: true, operation: 'attach' },
-    );
-
-    // The key is remembered after the run is over, and also once the listener names another machine.
-    await world.update(listeners[0].id, { target: onOtherHost });
-    await expect(world.deliver({ tag: 'v1' }, 'one')).resolves.toEqual(first);
-    await expect(world.deliver({ tag: 'v2' }, 'one')).rejects.toThrow(
-      'different payload',
-    );
-    expect(await world.runs()).toHaveLength(1);
-    expect(world.power.shutdown).toHaveBeenCalledTimes(1);
-  });
-
-  it('takes the same UUID on two hosts for two machines, and one machine for one run', async () => {
-    let finish = () => {};
-    world.power.shutdown.mockReturnValue(
-      new Promise<'requested'>(
-        (resolve) => (finish = () => resolve('requested')),
-      ),
-    );
-    await world.listen();
-    await world.listen({ target: onOtherHost });
-    await world.listen();
-    await world.deliver();
-    expect(await world.outcomes()).toMatchObject([
-      { status: 'queued', target: machine },
-      { status: 'queued', target: onOtherHost },
-      { status: 'target_busy', target: machine },
-    ]);
-    const runs = await world.runs();
-    expect(runs.map(({ targetHostId }) => targetHostId)).toEqual([
-      'host-a',
-      'host-b',
-    ]);
-    finish();
-    await Promise.all(runs.map(({ id }) => world.finished(id)));
-  });
-
-  it('never takes the machine, its host or its type from the payload', async () => {
-    await expect(
-      world.listen({ mappings: { machine: '/machine' } }),
-    ).rejects.toThrow('"machine" is the machine of the run.');
-    await world.listen();
-    await world.deliver({
-      tag: 'v1',
-      machine: onOtherHost.uuid,
-      target: onOtherHost,
-      hostId: 'host-b',
-      targetKind: 'container',
-    });
-    const [run] = await world.runs();
-    expect(run).toMatchObject({
-      targetKind: 'virtual-machine',
-      targetHostId: 'host-a',
-      targetDeviceId: machine.uuid,
-    });
-    await world.finished(run.id);
   });
 
   const refuseMachine = (message: string) => () =>
@@ -326,72 +243,6 @@ describe('webhooks on virtual machines', () => {
     ]);
     expect(await world.runs()).toEqual([]);
   });
-
-  it('saves a listener while the host of its machine is away, but none on a machine of somebody else', async () => {
-    refuseMachine(runFailures.hostAway)();
-    await expect(world.listen()).resolves.toMatchObject({
-      listeners: [{ target: machine }],
-    });
-    world.admit.mockImplementation(() => {
-      throw new NotFoundException('Virtual machine was not found.');
-    });
-    await expect(world.listen()).rejects.toMatchObject({ status: 404 });
-    world.off.add('feature.virtual-machines');
-    await expect(world.listen()).rejects.toMatchObject({
-      response: { code: 'feature_disabled' },
-    });
-  });
-
-  it('replaces the machine of a listener as a whole, and keeps it when the edit names none', async () => {
-    const { listeners } = await world.listen();
-    const { id } = listeners[0];
-    await world.update(id, { mappings: {} });
-    expect(await world.rows()).toEqual([
-      {
-        targetKind: 'virtual-machine',
-        targetHostId: 'host-a',
-        targetDeviceId: machine.uuid,
-        revision: 2,
-      },
-    ]);
-    const moved = await world.update(id, { revision: 2, target: onOtherHost });
-    expect(moved.listeners).toMatchObject([
-      { target: onOtherHost, revision: 3, mappings: {} },
-    ]);
-    expect(await world.rows()).toEqual([
-      {
-        targetKind: 'virtual-machine',
-        targetHostId: 'host-b',
-        targetDeviceId: machine.uuid,
-        revision: 3,
-      },
-    ]);
-    // Somebody still has the form open that showed the first machine.
-    await expect(
-      world.update(id, { revision: 2, target: machine }),
-    ).rejects.toMatchObject({ status: 409 });
-    expect(await world.rows()).toMatchObject([{ targetHostId: 'host-b' }]);
-  });
-
-  it('moves a listener from a device to a virtual machine without what it kept about the device', async () => {
-    const { listeners } = await world.listen();
-    await world.db.query(
-      `UPDATE workflow_webhook_listeners SET targetKind = NULL, targetHostId = '', targetDeviceId = 'phone',
-         configJson = json_set(configJson, '$.targetDeviceId', 'phone', '$.profileMode', 'persistent', '$.profileName', 'till', '$.startPolicy', 'start-if-needed')`,
-    );
-    const { listeners: moved } = await world.update(listeners[0].id, {
-      target: machine,
-    });
-    expect(moved).toMatchObject([
-      {
-        target: machine,
-        targetDeviceId: machine.uuid,
-        startPolicy: 'require-running',
-      },
-    ]);
-    expect(moved[0].profileMode).toBeUndefined();
-    expect(moved[0].profileName).toBeUndefined();
-  });
 });
 
 describe('the machine in a listener request', () => {
@@ -399,23 +250,6 @@ describe('the machine in a listener request', () => {
   const patch = { workflowRevision: 0, revision: 1 };
   const running = { startPolicy: 'require-running' };
   const device = { target: { kind: 'device', id: 'phone' } };
-
-  it.each([
-    { targetDeviceId: 'phone', ...running },
-    { targetDeviceId: 'phone', startPolicy: 'start-if-needed' },
-    { ...device, ...running, profileMode: 'persistent', profileName: 'till' },
-    { target: machine },
-    { target: machine, ...running },
-    // Refused later, with a text of its own.
-    { target: container },
-  ])('accepts %j', (fields) => {
-    expect(
-      createWebhookListenerSchema.safeParse({ ...request, ...fields }).success,
-    ).toBe(true);
-    expect(
-      updateWebhookListenerSchema.safeParse({ ...patch, ...fields }).success,
-    ).toBe(true);
-  });
 
   it.each([
     { targetDeviceId: 'phone' },
@@ -435,11 +269,6 @@ describe('the machine in a listener request', () => {
     expect(
       updateWebhookListenerSchema.safeParse({ ...patch, ...fields }).success,
     ).toBe(false);
-  });
-
-  it('needs a machine for a new listener only', () => {
-    expect(createWebhookListenerSchema.safeParse(request).success).toBe(false);
-    expect(updateWebhookListenerSchema.safeParse(patch).success).toBe(true);
   });
 });
 

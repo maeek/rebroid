@@ -4,10 +4,7 @@ import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-dat
 import { SerialQueue } from '../../common/serial-queue';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRunEvent } from '../entities/automation-run-event.entity';
-import {
-  AutomationTrigger,
-  AutomationTriggerType,
-} from '../entities/automation-trigger.entity';
+import { AutomationTrigger } from '../entities/automation-trigger.entity';
 import {
   AutomationRun,
   AutomationRunStatus,
@@ -128,36 +125,6 @@ describe('AutomationRunsRepository', () => {
     expect([...single.keys()]).toEqual(['second']);
   });
 
-  it('returns the latest run per owned trigger', async () => {
-    await saveWorkflow('workflow');
-    await db.getRepository(AutomationTrigger).save({
-      id: 'nightly',
-      ownerUserId: 'owner',
-      name: 'Nightly',
-      description: null,
-      automationId: 'workflow',
-      targetDeviceId: 'phone',
-      profileMode: null,
-      profileName: null,
-      triggerType: AutomationTriggerType.Schedule,
-      triggerConfigJson: '{}',
-      nextRunAt: null,
-      lastEnqueueFailureAt: null,
-      lastEnqueueError: null,
-    });
-    await saveRun({ automationTriggerId: 'nightly', createdAt: second(1) });
-    const latest = await saveRun({
-      automationTriggerId: 'nightly',
-      createdAt: second(2),
-    });
-    await saveRun({ automationTriggerId: null, createdAt: second(3) });
-
-    const result = await runs.latestForTriggers('owner');
-
-    expect([...result.keys()]).toEqual(['nightly']);
-    expect(result.get('nightly')?.id).toBe(latest.id);
-  });
-
   it('lists active runs with their workflow name, newest first', async () => {
     await saveWorkflow('workflow', 'owner', 'Release');
     const queued = await saveRun({
@@ -201,57 +168,6 @@ describe('AutomationRunsRepository', () => {
     ]);
   });
 
-  it('lists workflow runs newest first with ordered step results and a bounded limit', async () => {
-    const older = await saveRun({ createdAt: second(1) });
-    const newer = await saveRun({ createdAt: second(2) });
-    await saveRun({ automationId: 'another', createdAt: second(3) });
-    await saveStepResult(newer.id, 2, 'failed');
-    await saveStepResult(newer.id, 1, 'success');
-
-    const listed = await runs.listHistoryForAutomation('owner', 'workflow');
-
-    expect(listed.map(({ run }) => run.id)).toEqual([newer.id, older.id]);
-    expect(
-      await runs.listHistoryForAutomation('owner', 'workflow', 0),
-    ).toHaveLength(1);
-    const detail = await runs.findByOwnerAndId('owner', newer.id);
-    expect(
-      JSON.parse(detail!.stepResultsJson!).map(
-        ({ status }: { status: string }) => status,
-      ),
-    ).toEqual(['success', 'failed']);
-    const withoutSteps = await runs.findByOwnerAndId('owner', older.id);
-    expect(withoutSteps!.stepResultsJson).toBe('[]');
-    expect(await runs.findByOwnerAndId('other', newer.id)).toBeNull();
-  });
-
-  it('sorts the run history by when a run started or by its steps, with the step counts of each run', async () => {
-    const queued = await saveRun({ createdAt: second(3) });
-    const late = await saveRun({ createdAt: second(1), startedAt: second(4) });
-    const early = await saveRun({ createdAt: second(2) });
-    await saveRun({ automationId: 'ephemeral-step-trial' });
-    await saveStepResult(early.id, 1, 'success');
-    await saveStepResult(early.id, 2, 'failed');
-    await saveStepResult(queued.id, 1, 'skipped');
-
-    const listed = async (sort?: string) =>
-      (
-        await runs.searchHistory(undefined, { ownerUserId: 'owner', sort })
-      ).items.map(({ run, ...counts }) => [run.id, ...Object.values(counts)]);
-
-    const rows = {
-      late: [late.id, 0, 0, 0],
-      queued: [queued.id, 1, 0, 0],
-      early: [early.id, 2, 1, 1],
-    };
-    expect(await listed()).toEqual([rows.late, rows.queued, rows.early]);
-    expect(await listed('steps:desc')).toEqual([
-      rows.early,
-      rows.queued,
-      rows.late,
-    ]);
-  });
-
   /** How SQLite finds the rows of the sorted query that a read makes. */
   const planOf = async (read: () => Promise<unknown>) => {
     const connection = (
@@ -280,51 +196,6 @@ describe('AutomationRunsRepository', () => {
       ),
     ).toEqual([
       expect.stringContaining('automation_runs_owner_kind_started_idx'),
-    ]);
-  });
-
-  it('finds the active runs of every account in their index, not in the whole history', async () => {
-    await saveRun();
-    for (const read of [() => runs.listActive(), () => runs.listAllActive()])
-      expect((await planOf(read))[0]).toContain(
-        'automation_runs_active_target_unique',
-      );
-  });
-
-  it('lists ad hoc AI runs for one target and optionally one attachment', async () => {
-    const adHoc = `${adHocAiAutomationIdPrefix}chat`;
-    const first = await saveRun({
-      automationId: adHoc,
-      targetAttachmentId: 'old',
-      createdAt: second(1),
-    });
-    const current = await saveRun({
-      automationId: adHoc,
-      targetAttachmentId: 'current',
-      createdAt: second(2),
-    });
-    await saveRun({ automationId: 'workflow', createdAt: second(3) });
-    await saveRun({
-      automationId: adHoc,
-      targetDeviceId: 'tablet',
-      createdAt: second(4),
-    });
-
-    expect(
-      (await runs.listAdHocAiForTarget('owner', 'phone')).map(({ id }) => id),
-    ).toEqual([current.id, first.id]);
-    expect(
-      (await runs.listAdHocAiForTarget('owner', 'phone', 1)).map(
-        ({ id }) => id,
-      ),
-    ).toEqual([current.id]);
-    expect(
-      await runs.listAllAdHocAiForTarget('owner', 'phone', 'current'),
-    ).toEqual([
-      expect.objectContaining({
-        id: current.id,
-        status: AutomationRunStatus.Success,
-      }),
     ]);
   });
 

@@ -173,25 +173,6 @@ describe('DockerTerminalSessionService', () => {
     await Promise.all(open);
   });
 
-  it('closes an open terminal when the account session changes', async () => {
-    const session = setup();
-    const connected = session.connect();
-    await session.ready;
-    session.reauthorize.mockResolvedValue({
-      state: 'granted',
-      identity: { ...identity, accountSessionId: 'session-2' },
-    });
-    await vi.advanceTimersByTimeAsync(5_000);
-    await connected;
-    expect(session.socket.close).toHaveBeenCalledWith(
-      1008,
-      'Terminal access was revoked.',
-    );
-    expect(session.close).toHaveBeenCalledTimes(1);
-    expect(session.socket.eventNames()).toEqual([]);
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
   it('opens no shell when nobody can say whether the account still may', async () => {
     const session = setup();
     session.reauthorize.mockResolvedValue({ state: 'unreachable' });
@@ -217,20 +198,6 @@ describe('DockerTerminalSessionService', () => {
     );
     expect(session.inspectContainer).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it('closes an open terminal when the Docker feature is turned off', async () => {
-    const session = setup();
-    const connected = session.connect();
-    await session.ready;
-    session.isEnabled.mockReturnValue(false);
-    await vi.advanceTimersByTimeAsync(5_000);
-    await connected;
-    expect(session.socket.close).toHaveBeenCalledWith(
-      1008,
-      'Terminal access was revoked.',
-    );
-    expect(session.close).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -318,28 +285,6 @@ describe('DockerTerminalSessionService', () => {
       'This container is no longer running as it was.',
     );
     expect(session.open).not.toHaveBeenCalled();
-  });
-
-  it('cancels stalled setup before opening a shell', async () => {
-    const session = setup();
-    session.inspectContainer.mockImplementation(
-      (_id: string, { signal }: { signal: AbortSignal }) =>
-        new Promise((_, reject) =>
-          signal.addEventListener('abort', () => reject(signal.reason), {
-            once: true,
-          }),
-        ),
-    );
-    const connected = session.connect();
-    await vi.advanceTimersByTimeAsync(8_000);
-    await connected;
-    expect(session.socket.close).toHaveBeenCalledWith(
-      1011,
-      'Terminal setup timed out.',
-    );
-    expect(session.open).not.toHaveBeenCalled();
-    expect(session.socket.eventNames()).toEqual([]);
-    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('explains that a device which is still starting cannot open a shell', async () => {

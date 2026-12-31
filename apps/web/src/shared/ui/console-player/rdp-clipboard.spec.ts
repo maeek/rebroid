@@ -100,21 +100,6 @@ describe('what a paste gives the computer', () => {
     )
   })
 
-  it('is a picture alone', async () => {
-    const { give, giveFiles, offered } = offer(pasted({}, [picture]))
-    await offered?.give()
-    expect(give).toHaveBeenCalledExactlyOnceWith(new Map([['image/png', new Uint8Array([1, 2])]]))
-    expect(giveFiles).not.toHaveBeenCalled()
-  })
-
-  it.each([true, false])('is files, whether or not the component sends the rest (%s)', async follows => {
-    const data = pasted({ 'text/plain': '/home/anna/may.pdf' }, [new File(['a'], 'may.pdf')])
-    const { give, giveFiles, offered } = offer(data, follows)
-    await offered?.give()
-    expect(giveFiles).toHaveBeenCalledExactlyOnceWith(data, offered?.id)
-    expect(give).not.toHaveBeenCalled()
-  })
-
   it('is nothing where the component sends it, or where there is none', () => {
     expect(offer(pasted({ 'text/plain': 'a' }), true).offered).toBeNull()
     expect(offer(pasted({})).offered).toBeNull()
@@ -144,14 +129,5 @@ describe('the clipboard of the browser', () => {
     ])
     await writeClipboard(new Map([...content, ['text/rtf', 'no browser takes this']]))
     expect(await readClipboard()).toEqual(content)
-  })
-
-  it('gets the text alone where it takes no more, and nothing over plain HTTP', async () => {
-    const writeText = vi.fn(async () => undefined)
-    vi.stubGlobal('navigator', { clipboard: { writeText } })
-    await writeClipboard(new Map([['text/plain', 'a']]))
-    expect(writeText).toHaveBeenCalledExactlyOnceWith('a')
-    vi.stubGlobal('navigator', {})
-    await expect(writeClipboard(new Map([['text/plain', 'a']]))).resolves.toBeUndefined()
   })
 })

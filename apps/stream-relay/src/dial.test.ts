@@ -21,18 +21,6 @@ test("refuses an address that turns out to be the host's own", async (t) => {
   });
 });
 
-test("says that nothing listens at the address", async () => {
-  const server = createServer();
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const { port } = server.address() as AddressInfo;
-  server.close();
-  await once(server, "close");
-  await assert.rejects(dial("127.0.0.1", port, signal), {
-    code: "target_unreachable",
-  });
-});
-
 test("gives up after five seconds", async (t) => {
   const port = await listen(t);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

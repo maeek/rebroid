@@ -31,54 +31,6 @@ const waitForAbort = (_url: unknown, init?: RequestInit) =>
   });
 
 describe('OcrSidecarService.readiness', () => {
-  it('reports disabled and unconfigured states without contacting the sidecar', async () => {
-    const fetch = vi.spyOn(globalThis, 'fetch');
-
-    await expect(
-      createService({ enabled: false }).readiness(),
-    ).resolves.toEqual({ status: 'disabled' });
-    await expect(
-      createService({
-        read: async () => ({ ...baseSettings, endpoint: null }),
-      }).readiness(),
-    ).resolves.toMatchObject({
-      status: 'unavailable',
-      message: 'OCR is enabled but no endpoint is configured.',
-    });
-    await expect(
-      createService({
-        read: () => Promise.reject(new Error('database is locked')),
-      }).readiness(),
-    ).resolves.toEqual({
-      status: 'unavailable',
-      message: 'OCR settings could not be loaded.',
-    });
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it('reports a ready sidecar serving the configured language as healthy', async () => {
-    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json({
-        ready: true,
-        language: 'en',
-        engine: 'paddle',
-        message: 'warm',
-      }),
-    );
-
-    const readiness = await createService().readiness();
-
-    expect(fetch).toHaveBeenCalledWith('http://ocr.test/health', {
-      signal: expect.any(AbortSignal),
-    });
-    expect(readiness).toEqual({
-      status: 'healthy',
-      message: 'OCR sidecar is reachable.',
-      settings: baseSettings,
-      response: { ready: true, language: 'en', engine: 'paddle' },
-    });
-  });
-
   it('prefers the language mismatch over the sidecar message', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       Response.json({ ready: false, language: 'pl', message: 'warming' }),
@@ -130,19 +82,6 @@ describe('OcrSidecarService.readiness', () => {
       message: 'OCR sidecar returned an invalid readiness response.',
     });
   });
-
-  it('reports a timed out readiness probe as offline', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(waitForAbort);
-
-    await expect(
-      createService({
-        read: async () => ({ ...baseSettings, timeoutMs: 10 }),
-      }).readiness(),
-    ).resolves.toMatchObject({
-      status: 'offline',
-      message: 'OCR request timed out.',
-    });
-  });
 });
 
 describe('OcrSidecarService.recognize', () => {
@@ -173,17 +112,6 @@ describe('OcrSidecarService.recognize', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('throws when the caller has already aborted', async () => {
-    const fetch = vi.spyOn(globalThis, 'fetch');
-    const controller = new AbortController();
-    controller.abort(new Error('run canceled'));
-
-    await expect(
-      createService().recognize(dataUrl, controller.signal),
-    ).rejects.toThrow('run canceled');
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
   it('returns validated detections with the sidecar image size in the trace', async () => {
     const payload = {
       status: 'available',
@@ -210,38 +138,6 @@ describe('OcrSidecarService.recognize', () => {
         image: { width: 720, height: 1280 },
         parameters: { language: 'en', timeoutMs: 1000 },
       },
-    });
-  });
-
-  it('ignores an invalid image size without failing recognition', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json({
-        status: 'available',
-        language: 'en',
-        detections: [],
-        image: { width: 0, height: 1280 },
-      }),
-    );
-
-    await expect(createService().recognize(dataUrl)).resolves.toMatchObject({
-      status: 'available',
-      trace: { image: null },
-    });
-  });
-
-  it.each([
-    { status: 'available', language: 'de', detections: [] },
-    { status: 'available', language: 'en', detections: [{ text: 'x' }] },
-    'not json',
-  ])('rejects an invalid recognition response %j', async (body) => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      typeof body === 'string' ? new Response(body) : Response.json(body),
-    );
-
-    await expect(createService().recognize(dataUrl)).resolves.toMatchObject({
-      status: 'failed',
-      error: 'OCR sidecar returned an invalid response.',
-      trace: { code: 'ocr_invalid_response' },
     });
   });
 

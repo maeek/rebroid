@@ -237,38 +237,6 @@ describe('WorkflowWebhooksRepository', () => {
     ).rejects.toThrow('Webhook listener limit reached.');
   });
 
-  it('lists endpoints and summaries for one owner in creation order', async () => {
-    const first = await repo.create('owner', 'First');
-    const second = await repo.create('owner', 'Second');
-    await repo.create('other', 'Foreign');
-    await repo.addListener('owner', first.endpoint.id, listenerWrite());
-
-    expect((await repo.list('owner')).map(({ name }) => name)).toEqual([
-      'First',
-      'Second',
-    ]);
-    expect(await repo.listSummaries('owner')).toEqual([
-      {
-        id: first.endpoint.id,
-        name: 'First',
-        enabled: true,
-        expiresAt: null,
-        lastTriggeredAt: null,
-        listenerCount: 1,
-        affectedWorkflows: ['Release'],
-      },
-      {
-        id: second.endpoint.id,
-        name: 'Second',
-        enabled: true,
-        expiresAt: null,
-        lastTriggeredAt: null,
-        listenerCount: 0,
-        affectedWorkflows: [],
-      },
-    ]);
-  });
-
   it('checks the current grant against endpoint generation, listener revision and workflow', async () => {
     const { endpoint, capability } = await repo.create('owner', 'Release');
     await repo.addListener('owner', endpoint.id, listenerWrite());

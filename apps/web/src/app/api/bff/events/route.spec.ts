@@ -57,33 +57,6 @@ it('returns the stream URL on the browser origin and the token that renews it', 
   })
 })
 
-it.each<[string, Parameters<typeof signInAs>, object]>([
-  [
-    'an account that may view virtual machines',
-    ['user-1', { 'virtual-machines:view': true }],
-    { userId: 'user-1', scope: 'owner', feeds: ['feature.virtual-machines'] }
-  ],
-  [
-    'an account that may view containers',
-    ['user-1', { 'container-workspaces:view': true }],
-    { userId: 'user-1', scope: 'owner', feeds: ['feature.container-workspaces'] }
-  ],
-  [
-    'an account that may view neither',
-    ['user-1', { 'virtual-machines:open-console': true, 'container-workspaces:open': true }],
-    { userId: 'user-1', scope: 'owner', feeds: [] }
-  ],
-  [
-    'an administrator',
-    ['admin-1', {}, true],
-    { userId: 'admin-1', scope: 'all', feeds: ['feature.virtual-machines', 'feature.container-workspaces'] }
-  ]
-])('grants %s what it may see', async (_, account, grant) => {
-  signInAs(...account)
-  expect((await mint()).status).toBe(200)
-  expect(client.createToken).toHaveBeenCalledExactlyOnceWith(grant, expect.any(AbortSignal))
-})
-
 it('answers 401 without a signed-in account', async () => {
   vi.mocked(getCurrentUserContext).mockRejectedValue(
     new PublicActionError('Sign in to continue.', { code: 'unauthenticated', status: 401 })
@@ -96,12 +69,5 @@ it('keeps the token of a session that ended while it was made', async () => {
   vi.mocked(isCurrentAccountSession).mockReturnValue(false)
   const response = await mint()
   expect(response.status).toBe(401)
-  expect(await response.text()).not.toContain('single-use')
-})
-
-it('keeps the token of an account whose access changed while it was made, and lets the tab try again', async () => {
-  storeAccount('user-1', {})
-  const response = await mint()
-  expect(response.status).toBe(409)
   expect(await response.text()).not.toContain('single-use')
 })

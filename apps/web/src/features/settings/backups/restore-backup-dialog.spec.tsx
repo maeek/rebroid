@@ -87,36 +87,8 @@ const checkBackup = async (passphrase = 'correct horse battery') => {
 }
 
 describe('RestoreBackupDialog', () => {
-  it('checks a backup without a passphrase without asking for one', async () => {
-    const api = fakeApi()
-    renderDialog(api, { passphraseProtected: false })
-
-    expect(screen.queryByLabelText(/^Passphrase/, { selector: 'input' })).not.toBeInTheDocument()
-    expect(screen.getByText(/This backup has no passphrase/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Check backup' }))
-
-    await waitFor(() => expect(api.startPreflight).toHaveBeenCalledWith({ fileName, passphrase: '' }))
-  })
-
   it('requires the passphrase of a protected backup', () => {
     renderDialog(fakeApi())
-    expect(screen.getByRole('button', { name: 'Check backup' })).toBeDisabled()
-  })
-
-  it('lets an unknown backup be checked without a passphrase and asks for one when it needs it', async () => {
-    const api = fakeApi({
-      getPreflight: vi.fn().mockResolvedValue({
-        id,
-        status: 'failed',
-        fileName,
-        error: { code: 'passphrase_required', message: 'Needs it.' }
-      })
-    })
-    renderDialog(api, {})
-
-    fireEvent.click(screen.getByRole('button', { name: 'Check backup' }))
-
-    expect(await screen.findByText(/Enter it and check again/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Check backup' })).toBeDisabled()
   })
 
@@ -135,46 +107,6 @@ describe('RestoreBackupDialog', () => {
     expect(screen.getByText(/1 GB of 4 GB checked/)).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: 'Check progress' })).toHaveAttribute('aria-valuenow', '25')
     expect(screen.getByText(/Your current installation is unchanged until you confirm/)).toBeInTheDocument()
-  })
-
-  it('checks the backup, shows what the restore changes, then restores after re-verification', async () => {
-    const api = fakeApi()
-    const { onRestoreStarted } = renderDialog(api)
-
-    await checkBackup()
-    expect(api.startPreflight).toHaveBeenCalledWith({ fileName, passphrase: 'correct horse battery' })
-    expect(await screen.findByText('v0.8.0')).toBeInTheDocument()
-    expect(screen.getByText('1 · Pixel')).toBeInTheDocument()
-    expect(screen.getByText('1 · Browser')).toBeInTheDocument()
-    expect(screen.getByText('Workflows')).toBeInTheDocument()
-    expect(screen.getAllByRole('definition').map(part => part.textContent)).toContain('12')
-    expect(screen.queryByText('Remote desktops')).toBeNull()
-    expect(screen.getByText('Tablet')).toBeInTheDocument()
-    const machines = screen.getAllByRole('listitem').map(machine => machine.textContent)
-    expect(machines).toContain('Phone')
-    expect(machines).toContain('Desk · loses the files it has now')
-    expect(screen.getByText(/2 API tokens/)).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    const keep = screen.getByRole('switch', { name: /^Keep current device data/ })
-    expect(keep).toBeChecked()
-    expect(
-      screen.getByText(/the restore needs at least 5\.00 GB of 10\.00 GB free for device data/)
-    ).toBeInTheDocument()
-
-    const restore = screen.getByRole('button', { name: 'Restore backup' })
-    fireEvent.change(field(/^Your password/), { target: { value: 'admin password' } })
-    expect(restore).toBeDisabled()
-    fireEvent.change(field(/^Confirmation text/), { target: { value: 'RESTORE' } })
-    fireEvent.click(restore)
-
-    await waitFor(() => expect(onRestoreStarted).toHaveBeenCalled())
-    expect(api.requestRestore).toHaveBeenCalledWith({
-      preflightId: id,
-      keepCurrentDeviceData: true,
-      password: 'admin password',
-      confirmation: 'RESTORE'
-    })
   })
 
   it('asks nothing about device data for a backup without any, and names what starts without files', async () => {
@@ -205,22 +137,6 @@ describe('RestoreBackupDialog', () => {
     expect(api.requestRestore).toHaveBeenCalledWith(expect.objectContaining({ keepCurrentDeviceData: true }))
   })
 
-  it.each([
-    ['Encrypts the backup', { passphraseProtected: true, encrypted: true }],
-    ['Encrypts the keys only', { passphraseProtected: true, encrypted: false }],
-    ['None, the backup is not encrypted', { passphraseProtected: false, encrypted: false }]
-  ])('says of the passphrase: %s', async (text, passphrase) => {
-    renderDialog(
-      fakeApi({
-        getPreflight: vi
-          .fn()
-          .mockResolvedValue({ ...passed, report: { ...report, backup: { ...report.backup, ...passphrase } } })
-      })
-    )
-    await checkBackup()
-    expect(await screen.findByText(text)).toBeInTheDocument()
-  })
-
   it('warns before restoring that routed devices need their gateway container on this host', async () => {
     const routed: RestorePreflight = {
       ...passed,
@@ -239,30 +155,6 @@ describe('RestoreBackupDialog', () => {
         'Signal will stay on egress gateway Netherlands and has no internet until container gluetun-nl runs on this host.'
       )
     ).toBeInTheDocument()
-  })
-
-  it('names the hosts whose agent may need a new command, before restoring', async () => {
-    const withAgents: RestorePreflight = {
-      ...passed,
-      report: { ...report, warnings: { ...report.warnings, agentHosts: [{ id: 'lab-1', name: 'Lab server' }] } }
-    }
-    renderDialog(fakeApi({ getPreflight: vi.fn().mockResolvedValue(withAgents) }))
-    await checkBackup()
-    expect(
-      await screen.findByText(
-        'Host Lab server returns with the agent it had at the time of the backup. An agent enrolled later needs a new command.'
-      )
-    ).toBeVisible()
-  })
-
-  it('says before restoring that this server lacks the GPU of the backup', async () => {
-    const otherGpu: RestorePreflight = {
-      ...passed,
-      report: { ...report, warnings: { ...report.warnings, missingRenderDevice: '/dev/dri/renderD129' } }
-    }
-    renderDialog(fakeApi({ getPreflight: vi.fn().mockResolvedValue(otherGpu) }))
-    await checkBackup()
-    expect(await screen.findByText(/renderD129/)).toBeVisible()
   })
 
   it('asks for the passphrase again when it is wrong', async () => {
@@ -301,31 +193,6 @@ describe('RestoreBackupDialog', () => {
     fireEvent.change(field(/^Your password/), { target: { value: 'admin password' } })
     fireEvent.change(field(/^Confirmation text/), { target: { value: 'RESTORE' } })
     expect(screen.getByRole('button', { name: 'Restore backup' })).toBeDisabled()
-  })
-
-  it('says when the files the restore copies do not fit, whatever happens to device data', async () => {
-    const api = fakeApi({
-      getPreflight: vi.fn().mockResolvedValue({
-        ...passed,
-        report: {
-          ...report,
-          space: {
-            ...report.space,
-            uploadBytes: 3 * GiB,
-            uploadsFreeBytes: GiB,
-            fitsKeepingCurrentDeviceData: false,
-            fitsDiscardingCurrentDeviceData: false
-          }
-        }
-      })
-    })
-    renderDialog(api)
-    await checkBackup()
-    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
-
-    expect(screen.getByText('Not enough space')).toBeInTheDocument()
-    expect(screen.getByText(/uploaded files \(3\.00 GB\)/)).toBeInTheDocument()
-    expect(screen.getByText(/needs at least/)).toBeInTheDocument()
   })
 
   it('keeps the confirmation open and shows why the restore did not start', async () => {

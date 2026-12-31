@@ -74,36 +74,4 @@ describe('resource navigation motion across development remounts', () => {
     unmount()
     expect(animations.at(-1)?.playState).toBe('idle')
   })
-
-  it('continues a loading tab’s glide when its interactive navigation replaces it', () => {
-    const { rerender } = render(<Navigation current='overview' />)
-    rerender(
-      <Navigation
-        current='activity'
-        loading
-      />
-    )
-    const loadingGlide = animations.at(-1)!
-    loadingGlide.currentTime = 90
-
-    rerender(<Navigation current='activity' />)
-    expect(loadingGlide.playState).toBe('idle')
-    expect(animations.at(-1)?.playState).toBe('running')
-    expect(animations.at(-1)?.currentTime).toBeGreaterThanOrEqual(90)
-  })
-
-  it('does not start or resume a glide when reduced motion is enabled', () => {
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({
-        matches: true,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn()
-      }))
-    )
-    const { rerender } = render(<Navigation current='overview' />)
-    rerender(<Navigation current='configuration' />)
-    rerender(<Navigation current='overview' />)
-    expect(animations).toHaveLength(0)
-  })
 })

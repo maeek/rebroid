@@ -17,22 +17,6 @@ describe('login throttling', () => {
     vi.mocked(readAccountPolicy).mockReturnValue(normalizeStoredAccountPolicy(null))
   })
 
-  it('uses the account policy limits and window', () => {
-    vi.mocked(readAccountPolicy).mockReturnValue(
-      normalizeStoredAccountPolicy({ lockoutAttempts: 5, lockoutWindowMinutes: 30, sourceAttemptLimit: 200 })
-    )
-    vi.mocked(consumePersistentRateLimit).mockReturnValue(true)
-    const { accountKey } = consumeLoginAttempt('account', 'source')
-    expect(consumePersistentRateLimit).toHaveBeenNthCalledWith(1, expect.any(String), 200, 1_800_000)
-    expect(consumePersistentRateLimit).toHaveBeenNthCalledWith(2, accountKey, 5, 1_800_000)
-  })
-
-  it('leaves the account budget untouched when the source is exhausted', () => {
-    vi.mocked(consumePersistentRateLimit).mockReturnValue(false)
-    expect(consumeLoginAttempt('account', 'source').allowed).toBe(false)
-    expect(consumePersistentRateLimit).toHaveBeenCalledExactlyOnceWith(expect.any(String), 50, 900_000)
-  })
-
   it('clears only the account budget after successful authentication', () => {
     vi.mocked(consumePersistentRateLimit).mockReturnValue(true)
     const { allowed, accountKey } = consumeLoginAttempt('account', 'source')

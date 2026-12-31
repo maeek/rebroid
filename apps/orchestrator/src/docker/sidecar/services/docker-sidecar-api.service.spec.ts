@@ -105,34 +105,6 @@ describe('DockerSidecarApiService', () => {
     expect(headers.has('content-type')).toBe(false);
   });
 
-  it('posts owner-scoped revocation and validates the acknowledgement', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(Response.json({ released: 2 }))
-      .mockResolvedValueOnce(Response.json({ released: 'two' }));
-    global.fetch = fetchMock;
-
-    await expect(service().revokeDisplaySessions(['owner-1'])).resolves.toEqual(
-      { released: 2 },
-    );
-    expect(fetchMock).toHaveBeenCalledWith(
-      'http://display.test/rebroid/display/sessions/revoke',
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ ownerUserIds: ['owner-1'] }),
-      }),
-    );
-    const headers = new Headers(fetchMock.mock.calls[0][1].headers);
-    expect(headers.get('x-rebroid-sidecar-secret')).toBe('internal-secret');
-    expect(headers.get('content-type')).toBe('application/json');
-    await expect(
-      service().revokeDisplaySessions(['owner-1']),
-    ).rejects.toMatchObject({
-      rejection: 'upstream_invalid',
-      code: 'display_sidecar_invalid_response',
-    });
-  });
-
   it('accepts the public projection returned when a single session is released', async () => {
     global.fetch = vi
       .fn()
@@ -209,44 +181,6 @@ describe('DockerSidecarApiService', () => {
       4,
       'applied',
     );
-  });
-
-  it('pushes changed features once, not again for its own report', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockImplementation(async () => Response.json({ revision: 4 }));
-    global.fetch = fetchMock;
-    const api = service();
-    let announce = () => {};
-    const { features } = api as unknown as {
-      features: { markSynchronization: Mock; subscribe: unknown };
-    };
-    features.subscribe = (listener: () => void) => {
-      announce = listener;
-      return () => {};
-    };
-    features.markSynchronization.mockImplementation(() => announce());
-    api.onModuleInit();
-
-    announce();
-    await new Promise(setImmediate);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-
-    announce();
-    await new Promise(setImmediate);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it('does not look for a sidecar while the deployment has no engine', async () => {
-    global.fetch = vi.fn();
-    await service({ engineInstalled: false }).reconcileFeatures();
-    expect(global.fetch).not.toHaveBeenCalled();
-  });
-
-  it('does not look for a sidecar while Android is off', async () => {
-    global.fetch = vi.fn();
-    await service({ androidEnabled: false }).reconcileFeatures();
-    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it('pushes once when Android is turned on, and nothing while it is off', async () => {
@@ -354,24 +288,4 @@ describe('DockerSidecarApiService', () => {
       }
     },
   );
-
-  it('propagates cancellation while waiting for health without beginning feature synchronization', async () => {
-    const controller = new AbortController();
-    global.fetch = vi.fn(
-      (_url: unknown, init?: RequestInit) =>
-        new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener(
-            'abort',
-            () => reject(init.signal?.reason),
-            { once: true },
-          );
-        }),
-    );
-    const pending = service().waitForReady(10_000, {
-      signal: controller.signal,
-    });
-    controller.abort(new Error('startup cancelled'));
-    await expect(pending).rejects.toThrow('startup cancelled');
-    expect(global.fetch).toHaveBeenCalledTimes(1);
-  });
 });

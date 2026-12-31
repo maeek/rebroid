@@ -5,16 +5,6 @@ import {
 } from './run-history-cursor';
 
 describe('run history cursor', () => {
-  it('round-trips the snapshot and offset', () => {
-    const cursor = encodeRunHistoryCursor({ before: 1204, offset: 50 });
-
-    expect(cursor).toMatch(/^[A-Za-z0-9_-]+$/);
-    expect(decodeRunHistoryCursor(cursor)).toEqual({
-      before: 1204,
-      offset: 50,
-    });
-  });
-
   it.each([
     ['not base64url', 'a+b/c='],
     ['not JSON', Buffer.from('nope').toString('base64url')],

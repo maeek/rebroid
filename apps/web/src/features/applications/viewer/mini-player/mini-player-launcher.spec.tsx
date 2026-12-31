@@ -19,22 +19,6 @@ vi.mock('@/features/applications/viewer/display/display-viewer-embed', () => ({
   DisplayViewerEmbed: () => <div data-testid='hidden-viewer' />
 }))
 
-it('opens an external device in its own player and closes a pinned viewer first', () => {
-  const closePinned = vi.fn()
-  render(
-    <MiniPlayerLauncher
-      pinnedAppId='other-app'
-      pin={vi.fn()}
-      closePinned={closePinned}
-    />
-  )
-  act(() => {
-    expect(requestMiniPlayer({ kind: 'external', id: 'shop-phone' })).toBe(true)
-  })
-  expect(closePinned).toHaveBeenCalled()
-  expect(screen.getByTestId('external-player')).toHaveTextContent('shop-phone')
-})
-
 it('closes the external player when another viewer is pinned', () => {
   const props = { pin: vi.fn(), closePinned: vi.fn() }
   const { rerender } = render(

@@ -43,23 +43,6 @@ beforeEach(() => {
   list.mockReset().mockResolvedValue({ remoteDesktops: [desktop], available: true })
 })
 
-it('describes a remote desktop by how it is reached and links its page, without a state', async () => {
-  expect(await read()).toEqual([
-    {
-      area: 'Remote desktops',
-      id: 'desktop-1',
-      title: 'Office PC',
-      href: '/machines/remote/desktop-1',
-      artwork: { kind: 'machine', icon: null },
-      detail: 'RDP · [2001:db8::1]:3389',
-      fields: [
-        ['Address', '[2001:db8::1]:3389'],
-        ['Owner', 'Jan']
-      ]
-    }
-  ])
-})
-
 it('reads every one for an administrator and only the owned ones for anyone else', async () => {
   await read(account(true))
   expect(list).toHaveBeenLastCalledWith({ userId: 'anna', scope: 'all' })

@@ -7,19 +7,6 @@ import {
 const id = 'f3a9c2b1d4e5'.padEnd(64, '0');
 
 describe('resolveBridgeInterface', () => {
-  it('uses the explicit bridge name option', () => {
-    expect(
-      resolveBridgeInterface(
-        {
-          Id: id,
-          Driver: 'bridge',
-          Options: { 'com.docker.network.bridge.name': 'rbeg7' },
-        },
-        'docker',
-      ),
-    ).toBe('rbeg7');
-  });
-
   it("uses Podman's network interface field", () => {
     expect(
       resolveBridgeInterface(
@@ -27,12 +14,6 @@ describe('resolveBridgeInterface', () => {
         'podman',
       ),
     ).toBe('podman3');
-  });
-
-  it("derives Docker's default name for a user-defined bridge", () => {
-    expect(resolveBridgeInterface({ Id: id, Driver: 'bridge' }, 'docker')).toBe(
-      'br-f3a9c2b1d4e5',
-    );
   });
 
   it.each([

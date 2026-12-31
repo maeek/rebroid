@@ -100,7 +100,7 @@ export const cidrContains = (outer: string, inner: string) => {
  * between the two prefix lengths. Empty when they are equal; throws when
  * `outer` does not contain `inner`.
  */
-export const cidrComplement = (outer: string, inner: string): string[] => {
+const cidrComplement = (outer: string, inner: string): string[] => {
   if (!cidrContains(outer, inner))
     throw new Error(`${outer} does not contain ${inner}.`);
   const a = parseCidr(outer);

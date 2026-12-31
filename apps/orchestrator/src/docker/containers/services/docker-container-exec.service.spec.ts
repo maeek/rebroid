@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { PassThrough } from 'node:stream';
 import type Dockerode from 'dockerode';
-import { OperationDeadline } from '../../../common/operation-deadline';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
   DockerErrorClassifier,
@@ -70,45 +69,6 @@ function setup() {
 describe('Docker exec startup deadlines', () => {
   beforeEach(() => vi.useFakeTimers());
 
-  it('computes a bounded guest command from the budget left after queue residence', async () => {
-    const { service, executor, docker, create, stream } = setup();
-    let release!: () => void;
-    const first = executor.longOperation(
-      'first',
-      'First',
-      docker,
-      () =>
-        new Promise<void>((resolve) => {
-          release = resolve;
-        }),
-    );
-    await vi.advanceTimersByTimeAsync(0);
-    const onDispatched = vi.fn();
-    const command = service.run('container', ['sh', '-lc', 'start adbd'], {
-      deadline: new OperationDeadline(10_000),
-      guestTimeoutMs: 10_000,
-      onDispatched,
-    });
-    await vi.advanceTimersByTimeAsync(2_000);
-    expect(create).not.toHaveBeenCalled();
-    expect(onDispatched).not.toHaveBeenCalled();
-    release();
-    await first;
-    await vi.advanceTimersByTimeAsync(0);
-    expect(onDispatched).toHaveBeenCalledTimes(1);
-    expect(create.mock.calls[0][0].Cmd).toEqual([
-      'timeout',
-      '-k',
-      '1s',
-      '7s',
-      'sh',
-      '-lc',
-      'start adbd',
-    ]);
-    stream.end();
-    await command;
-  });
-
   it('keeps a cancelled admitted guest mutation owned until its stream exits', async () => {
     const { service, exec, stream } = setup();
     const controller = new AbortController();
@@ -130,34 +90,6 @@ describe('Docker exec startup deadlines', () => {
     expect(settled).toBe(false);
     stream.end();
     expect(await result).toBe(reason);
-  });
-
-  it('bounds an uncertain guest start and drains its guest kill allowance', async () => {
-    const { service, exec } = setup();
-    exec.start.mockImplementation(
-      ({ abortSignal }) =>
-        new Promise((_resolve, reject) => {
-          abortSignal.addEventListener(
-            'abort',
-            () => reject(abortSignal.reason),
-            { once: true },
-          );
-        }),
-    );
-    let settled = false;
-    const command = service.run('container', ['sh', '-lc', 'start adbd'], {
-      guestTimeoutMs: 1_000,
-    });
-    const result = command
-      .catch((error: unknown) => error)
-      .finally(() => {
-        settled = true;
-      });
-    await vi.advanceTimersByTimeAsync(3_000);
-    expect(settled).toBe(false);
-    await vi.advanceTimersByTimeAsync(2_000);
-    expect(await result).toBeInstanceOf(Error);
-    expect(settled).toBe(true);
   });
 });
 

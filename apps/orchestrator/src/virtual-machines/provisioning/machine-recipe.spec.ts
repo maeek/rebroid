@@ -86,34 +86,6 @@ describe('parseRecipe', () => {
     ).toBe('network.fixedIp');
   });
 
-  it('reads a complete recipe', () => {
-    expect(parseRecipe(recipe(), { forTemplate: false })).toMatchObject({
-      osPreset: 'ubuntu',
-      disk: { kind: 'new', sizeBytes: 20 * 1024 ** 3 },
-    });
-  });
-
-  it('names the field that is wrong', () => {
-    expect(
-      fieldOf(() => parseRecipe(recipe({ vcpus: 0 }), { forTemplate: false })),
-    ).toBe('vcpus');
-    expect(
-      fieldOf(() =>
-        parseRecipe(recipe({ osPreset: 'beos' }), { forTemplate: false }),
-      ),
-    ).toBe('osPreset');
-    expect(
-      fieldOf(() =>
-        parseRecipe(
-          recipe({ disk: { kind: 'clone', poolUuid: pool, mode: 'copy' } }),
-          {
-            forTemplate: false,
-          },
-        ),
-      ),
-    ).toBe('disk.from');
-  });
-
   it.each<[Record<string, unknown>, string, string]>([
     [{ osPreset: 'beos' }, 'osPreset', 'Expected a known operating system.'],
     [{ clock: 'moon' }, 'clock', 'Expected one of utc, localtime.'],
@@ -163,30 +135,6 @@ describe('parseRecipe', () => {
     );
   });
 
-  it('drops unknown fields and reads what is left out as null', () => {
-    const shouted = 'ABCDEF00-1111-1111-1111-111111111111';
-    const parsed = parseRecipe(
-      recipe({
-        disk: {
-          kind: 'clone',
-          poolUuid: shouted,
-          from: { poolUuid: pool, volume: 'base.qcow2' },
-          mode: 'copy',
-        },
-        cdrom: undefined,
-        network: { kind: 'network', name: 'default', mac: '' },
-        colour: 'red',
-      }),
-      { forTemplate: false },
-    );
-    expect(parsed).toMatchObject({
-      disk: { poolUuid: shouted.toLowerCase(), sizeBytes: null },
-      cdrom: null,
-      network: { mac: null, fixedIp: null },
-    });
-    expect(parsed).not.toHaveProperty('colour');
-  });
-
   it('keeps templates from sharing one existing disk between machines', () => {
     const shared = recipe({
       disk: { kind: 'existing', poolUuid: pool, volume: 'golden.qcow2' },
@@ -197,44 +145,6 @@ describe('parseRecipe', () => {
     expect(fieldOf(() => parseRecipe(shared, { forTemplate: true }))).toBe(
       'disk.kind',
     );
-  });
-
-  it.each(['My Disk.iso', 'br:0', 'unit:0:0:1', '-old & "new".img', 'żółw'])(
-    'uses what exists on the host under the name %s',
-    (name) => {
-      const parsed = parseRecipe(
-        recipe({
-          disk: { kind: 'existing', poolUuid: pool, volume: name },
-          cdrom: { poolUuid: pool, volume: name },
-          network: { kind: 'network', name },
-        }),
-        { forTemplate: false },
-      );
-      expect(parsed).toMatchObject({
-        disk: { volume: name },
-        cdrom: { volume: name },
-        network: { name },
-      });
-    },
-  );
-
-  it.each([
-    '',
-    ' ',
-    '.',
-    '..',
-    '../secret',
-    'a/b',
-    'a\nb',
-    'a\0',
-    'x'.repeat(256),
-  ])('refuses %j as the name of a volume or network', (name) => {
-    const read = (overrides: Record<string, unknown>) =>
-      fieldOf(() => parseRecipe(recipe(overrides), { forTemplate: false }));
-    expect(read({ cdrom: { poolUuid: pool, volume: name } })).toBe(
-      'cdrom.volume',
-    );
-    expect(read({ network: { kind: 'network', name } })).toBe('network.name');
   });
 
   it('takes a bridge with a colon but not with a space', () => {

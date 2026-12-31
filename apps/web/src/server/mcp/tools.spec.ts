@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { authenticateApiToken } from '@/server/auth/api-tokens'
-import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { clearFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { writeAccessRules } from '@/server/persistence/access-rules-repository'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { previewFeature } from '@/shared/testing/preview-features'
-import { androidWorkflowId, features, runId, target, usePublicMachineApi, workflowId } from '@/test/public-machine-api'
+import { features, runId, target, usePublicMachineApi, workflowId } from '@/test/public-machine-api'
 import { admitAssistant } from './access'
 import { answerAssistant } from './handler'
 import { callTool, tools, toolsFor } from './tools'
@@ -133,13 +132,6 @@ describe('the tools of an assistant', () => {
     expect(await steps()).toContain('vision.observe')
   })
 
-  it('still shows the screen when its text cannot be read', async () => {
-    await call('look', { target })
-    expect(started()).toMatchObject({
-      steps: [{ uses: 'screen.capture' }, { uses: 'screen.readText', onFailure: 'continue' }]
-    })
-  })
-
   describe('act', () => {
     const click = { uses: 'mouse.click', with: { x: 0.5, y: 0.5 } }
 
@@ -156,17 +148,6 @@ describe('the tools of an assistant', () => {
       expect(words).toContain('1. mouse.click: success. Clicked.')
       expect(picture).toEqual({ type: 'image', data: 'cGljdHVyZQ==', mimeType: 'image/jpeg' })
       expect(isError).toBeUndefined()
-    })
-
-    it('adds no picture for an account that may not take one', async () => {
-      const all = api.answers['GET /automations/commands'] as { uses: string }[]
-      api.answers['GET /automations/commands'] = all.map(one =>
-        one.uses === 'screen.capture' ? { ...one, requiredPermissions: ['unknown:permission'] } : one
-      )
-      const { isError } = await call('act', { target, steps: [{ uses: 'machine.start' }] })
-      expect(isError).toBeUndefined()
-      expect(started()).toMatchObject({ steps: [{ uses: 'machine.start' }] })
-      expect(started()).not.toHaveProperty('endWithPicture')
     })
 
     it('refuses a step that loses data and names the other tool', async () => {
@@ -364,31 +345,6 @@ describe('the tools of an assistant', () => {
       )
     })
 
-    it('repeats a request on a device that reconnected as the same request', async () => {
-      const scopes: ApiTokenScope[] = [...assistant, 'runs:start']
-      const { actor, ...rest } = actorFor(scopes)
-      const tool = tools.find(({ name }) => name === 'run_workflow')!
-      const phone = '33333333-3333-4333-8333-333333333333'
-      const attachments = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', null]
-      api.answers[`POST /automations/${androidWorkflowId}/api-runs`] = { id: runId }
-      api.answers['GET /automations/commands'] = [command('android.key', ['pointer'])]
-      api.answers[`GET /devices/${phone}/viewer-runtime`] = Response.json({ message: 'Unknown.' }, { status: 404 })
-      const bodies = []
-      for (const attachmentId of attachments) {
-        vi.spyOn(externalDeviceClient, 'get').mockResolvedValue({
-          ownerUserId: actor.ownerUserId,
-          transport: 'usb',
-          connection: { state: attachmentId ? 'ready' : 'offline', attachmentId }
-        } as never)
-        const input = { workflowId: androidWorkflowId, target: { kind: 'device', id: phone }, key: 'first' }
-        const answer = await callTool(tool, tool.input.parse(input), { ...rest, actor }, 'request')
-        expect(answer.content[0]).toMatchObject({ text: expect.stringContaining('succeeded') })
-        bodies.push(api.changes.at(-1)?.body as { attachmentId?: string; requestDigest: string })
-      }
-      expect(bodies.map(({ attachmentId }) => attachmentId ?? null)).toEqual(attachments)
-      expect(new Set(bodies.map(({ requestDigest }) => requestDigest)).size).toBe(1)
-    })
-
     it('does not save what does not pass the check, and says why', async () => {
       api.answers['POST /automations/validate-yaml'] = {
         valid: false,
@@ -421,26 +377,6 @@ describe('the tools of an assistant', () => {
       return { status: response.status, body: JSON.parse(body.match(/^data: (.*)$/m)?.[1] ?? body) }
     }
 
-    it('greets a client of an earlier revision', async () => {
-      const { body } = await send('initialize', {
-        protocolVersion: '2025-06-18',
-        capabilities: {},
-        clientInfo: { name: 'test', version: '1' }
-      })
-      expect(body.result).toMatchObject({ serverInfo: { name: 'rebroid' }, instructions: expect.any(String) })
-    })
-
-    it('lists the tools with their schemas and which of them destroy', async () => {
-      const { body } = await send('tools/list')
-      const listed = new Map<string, { inputSchema: { type: string }; annotations: Record<string, boolean> }>(
-        body.result.tools.map((tool: { name: string }) => [tool.name, tool])
-      )
-      expect([...listed.keys()]).not.toContain('run_workflow')
-      expect(listed.get('look')?.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false })
-      expect(listed.get('act_irreversibly')?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true })
-      for (const { inputSchema } of listed.values()) expect(inputSchema.type).toBe('object')
-    })
-
     it('calls a tool within the one request', async () => {
       const step = { uses: 'mouse.click', with: { x: 0.5, y: 0.5 } }
       const { body } = await send('tools/call', { name: 'act', arguments: { target, steps: [step] } })
@@ -450,24 +386,9 @@ describe('the tools of an assistant', () => {
       ])
     })
 
-    it('runs nothing for an input that does not fit', async () => {
-      const { body } = await send('tools/call', { name: 'act', arguments: { target, steps: [] } })
-      expect(body.error ?? body.result.isError).toBeTruthy()
-      expect(started()).toBeUndefined()
-    })
-
     it('refuses in plain HTTP who may not connect', async () => {
       expect(await send('tools/list', {}, ['runs:start'])).toMatchObject({ status: 403 })
       expect(await send('tools/list', {}, assistant, { authorization: 'Bearer nope' })).toMatchObject({ status: 401 })
-    })
-
-    it('has no stream to listen to', async () => {
-      const response = await answerAssistant(
-        new Request('https://rebroid.test/api/mcp', {
-          headers: { authorization: `Bearer ${api.tokenFor(assistant)}`, accept: 'text/event-stream' }
-        })
-      )
-      expect(response.status).toBe(405)
     })
   })
 

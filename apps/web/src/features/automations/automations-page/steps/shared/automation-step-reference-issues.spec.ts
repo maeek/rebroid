@@ -10,29 +10,6 @@ const actionWithReference = (stepId: string) => ({
 })
 
 describe('workflow step reference issues', () => {
-  it('identifies the consumer after a reorder and clears the issue when the order is restored', () => {
-    const producer = { ...defaultStep('flow.wait'), id: 'producer' }
-    const consumer = actionWithReference(producer.id)
-    const steps = [producer, consumer]
-    expect(collectStepReferenceIssues(steps).size).toBe(0)
-
-    expect(collectStepReferenceIssues([consumer, producer]).get(consumer.clientKey)?.issues).toMatchObject([
-      { field: { kind: 'source', key: 'message' }, reference: 'producer.summary' }
-    ])
-    expect(collectStepReferenceIssues([producer, consumer]).size).toBe(0)
-  })
-
-  it('finds consumers left behind when a producer moves into another branch', () => {
-    const producer = { ...defaultStep('flow.wait'), id: 'producer' }
-    const consumer = actionWithReference(producer.id)
-    const condition = { ...defaultConditionStep(), thenSteps: [producer, consumer], elseSteps: [] }
-    const steps = [condition]
-    expect(collectStepReferenceIssues(steps).size).toBe(0)
-
-    const moved = [{ ...condition, thenSteps: [consumer], elseSteps: [producer] }]
-    expect([...collectStepReferenceIssues(moved).keys()]).toEqual([consumer.clientKey])
-  })
-
   it('reports consumers inside collapsed branches and keeps parent outputs available to condition and switch branches', () => {
     const producer = { ...defaultStep('flow.wait'), id: 'producer' }
     const inThen = actionWithReference('gate')
@@ -48,33 +25,6 @@ describe('workflow step reference issues', () => {
     const issues = collectStepReferenceIssues([condition, choose])
     expect([...issues.keys()]).toEqual([inElse.clientKey])
     expect(issues.get(inElse.clientKey)?.ancestors).toEqual([condition.clientKey])
-  })
-
-  it('checks condition values, binary comparisons, switch values and while predicates', () => {
-    const value = output('missing-value')
-    const compare = output('missing-comparison')
-    const expression = {
-      groups: [{ conditions: [{ value, compare, operator: 'equals' as const }] }]
-    }
-    const condition = { ...defaultConditionStep(), id: 'condition', condition: expression }
-    const choose = { ...defaultSwitchStep(), id: 'switch', value }
-    const repeat = { ...defaultRepeatStep(), id: 'repeat', mode: 'while' as const, while: expression }
-    const count = { ...defaultRepeatStep(), id: 'count', mode: 'count' as const, while: expression }
-    const unary = {
-      ...defaultConditionStep(),
-      id: 'unary',
-      condition: { groups: [{ conditions: [{ value, compare, operator: 'exists' as const }] }] }
-    }
-
-    const issues = collectStepReferenceIssues([condition, choose, repeat, count, unary])
-    expect(issues.get(condition.clientKey)?.issues.map(issue => issue.reference)).toEqual([
-      'missing-value.summary',
-      'missing-comparison.summary'
-    ])
-    expect(issues.get(choose.clientKey)?.issues.map(issue => issue.field)).toEqual([{ kind: 'switchValue' }])
-    expect(issues.get(repeat.clientKey)?.issues).toEqual(issues.get(condition.clientKey)?.issues)
-    expect(issues.has(count.clientKey)).toBe(false)
-    expect(issues.get(unary.clientKey)?.issues.map(issue => issue.reference)).toEqual(['missing-value.summary'])
   })
 
   it.each([

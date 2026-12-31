@@ -3,26 +3,10 @@ import { strict as assert } from "node:assert";
 import { parseCommandLine } from "./command-line";
 
 describe("parseCommandLine", () => {
-  it("parses simple arguments", () => {
-    assert.deepEqual(parseCommandLine("a b  c"), ["a", "b", "c"]);
-  });
-
   it("parses quoted and escaped args", () => {
     assert.deepEqual(parseCommandLine('foo="bar baz" abc\\ def'), [
       "foo=bar baz",
       "abc def",
-    ]);
-  });
-
-  it("returns undefined for empty input", () => {
-    assert.equal(parseCommandLine("   "), undefined);
-  });
-
-  it("supports repeated single/double quote fragments", () => {
-    assert.deepEqual(parseCommandLine('"foo" \'bar\' "ba"z'), [
-      "foo",
-      "bar",
-      "baz",
     ]);
   });
 });

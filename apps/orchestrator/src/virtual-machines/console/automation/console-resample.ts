@@ -11,7 +11,7 @@ export interface RgbImage {
  * the destination pixel (nearest neighbour). Whole-number arithmetic, so the
  * same input always gives the same output.
  */
-export const mapIndex = (index: number, to: number, from: number): number =>
+const mapIndex = (index: number, to: number, from: number): number =>
   Math.min(from - 1, Math.floor(((2 * index + 1) * from) / (2 * to)));
 
 /** The picture stretched or shrunk to `width` x `height`, nearest neighbour. */

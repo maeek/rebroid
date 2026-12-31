@@ -7,8 +7,6 @@ import {
   type InstanceAdmissionPort,
 } from './contracts/instance-admission.port';
 
-export { InstanceAdmissionDrainTimeoutError };
-
 /** How long close() waits for admitted work by default. */
 const defaultAdmissionDrainTimeoutMs = 120_000;
 

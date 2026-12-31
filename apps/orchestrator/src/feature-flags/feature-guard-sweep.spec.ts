@@ -14,6 +14,9 @@ import { DockerMaintenanceContainersController } from '../docker-maintenance/con
 import { DockerMaintenanceImagesController } from '../docker-maintenance/images/controllers/docker-maintenance-images.controller';
 import { DockerMaintenanceNetworksController } from '../docker-maintenance/networks/controllers/docker-maintenance-networks.controller';
 import { DockerMaintenanceVolumesController } from '../docker-maintenance/volumes/controllers/docker-maintenance-volumes.controller';
+import { EgressGatewaysController } from '../egress-gateways/controllers/egress-gateways.controller';
+import { SettingsController } from '../settings/settings.controller';
+import { WorkflowWebhooksController } from '../automations/controllers/workflow-webhooks.controller';
 import {
   describeFeatureGuardSweep,
   type FeatureGuardSweepEntry,
@@ -57,6 +60,43 @@ const sweep: FeatureGuardSweepEntry[] = [
     ContainerImagesController,
     'feature.docker',
     ['startPull', 'getPull'],
+  ],
+  [
+    'Image builds',
+    ContainerImagesController,
+    'feature.image-builder',
+    [
+      'uploadBuildContextFile',
+      'removeBuildContextFile',
+      'createRecipe',
+      'startGappsBuild',
+      'clearGappsCache',
+      'startBuild',
+    ],
+  ],
+  [
+    'Egress gateways',
+    EgressGatewaysController,
+    'feature.egress-gateways',
+    ['candidates', 'create', 'attachPlan', 'attach', 'rebuild', 'test'],
+  ],
+  [
+    'Webhooks',
+    WorkflowWebhooksController,
+    'feature.workflows',
+    ['create', 'copyUrl', 'rename', 'updateSettings', 'rotate'],
+  ],
+  [
+    'AI providers',
+    SettingsController,
+    'feature.ai',
+    [
+      'createAiProvider',
+      'checkAiProviderCandidateHealth',
+      'updateAiProvider',
+      'deleteAiProvider',
+      'downloadAiProviderModel',
+    ],
   ],
   ['Managed devices', AndroidAppsController, 'feature.android', null],
   [

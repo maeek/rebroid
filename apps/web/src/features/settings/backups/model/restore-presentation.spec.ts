@@ -1,14 +1,7 @@
 import { createFormatter, createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
-import { formatBytes, type FormatBytesPrecision } from '@/lib/format-bytes'
-import {
-  restoreCheckProgress,
-  restorePreflightFailure,
-  restoreResultWarnings,
-  restoreSpaceNeeded,
-  restoreSpaceShortfall
-} from './restore-presentation'
+import { restorePreflightFailure, restoreResultWarnings, restoreSpaceNeeded } from './restore-presentation'
 import type { RestorePreflightReport, RestoreResult } from '@/shared/contracts/backups'
 
 const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'settingsBackups' })
@@ -44,38 +37,7 @@ const result: RestoreResult = {
   warnings: { apiTokens: 0, imagesToRebuild: [], skippedDevices: [], reattachDevices: [], untrackedVolumes: [] }
 }
 
-describe('restoreCheckProgress', () => {
-  it('shows how much of the backup has been checked', () => {
-    expect(
-      restoreCheckProgress(t, formatBytes, {
-        phase: 'verifying',
-        bytesVerified: 512 * 1024 ** 2,
-        totalBytes: 2 * 1024 ** 3
-      })
-    ).toEqual({ label: 'Checking every file in the backup', percent: 25, detail: '512 MB of 2 GB checked' })
-  })
-
-  it('names the quick steps without a percentage', () => {
-    expect(
-      restoreCheckProgress(t, formatBytes, { phase: 'opening_secrets', bytesVerified: 0, totalBytes: null })
-    ).toEqual({
-      label: 'Opening the backup with the passphrase',
-      percent: null,
-      detail: null
-    })
-    expect(restoreCheckProgress(t, formatBytes, undefined).label).toBe('Starting the check')
-  })
-})
-
 describe('restorePreflightFailure', () => {
-  it('asks for the passphrase again when it is wrong', () => {
-    expect(restorePreflightFailure(t, { code: 'wrong_passphrase', message: 'auth tag mismatch' })).toEqual({
-      title: 'Wrong passphrase',
-      description: 'The passphrase does not open this backup. Check it and try again.',
-      retryPassphrase: true
-    })
-  })
-
   it('asks for the passphrase of a protected backup', () => {
     expect(restorePreflightFailure(t, { code: 'passphrase_required', message: 'Needs it.' })).toEqual({
       title: 'Passphrase needed',
@@ -124,17 +86,6 @@ describe('restoreSpaceNeeded', () => {
   })
 })
 
-describe('restoreSpaceShortfall', () => {
-  it('names device data when it does not fit on the volume filesystem', () => {
-    expect(restoreSpaceShortfall(space, true)).toBe('device_data')
-    expect(restoreSpaceShortfall(space, false)).toBeNull()
-  })
-
-  it('names the files when device data fits but the copied state or the APKs do not', () => {
-    expect(restoreSpaceShortfall({ ...space, fitsDiscardingCurrentDeviceData: false }, false)).toBe('files')
-  })
-})
-
 describe('restoreResultWarnings', () => {
   it('lists everything that still needs attention', () => {
     expect(
@@ -173,15 +124,6 @@ describe('restoreResultWarnings', () => {
     ])
   })
 
-  it('says that the GPU of the Android settings is not in this server', () => {
-    const [line, ...rest] = restoreResultWarnings(t, format, {
-      ...result,
-      warnings: { ...result.warnings, missingRenderDevice: '/dev/dri/renderD129' }
-    })
-    expect(line).toContain('/dev/dri/renderD129')
-    expect(rest).toEqual([])
-  })
-
   it('names each host with an agent', () => {
     expect(
       restoreResultWarnings(t, format, {
@@ -191,44 +133,5 @@ describe('restoreResultWarnings', () => {
     ).toEqual([
       'Host Lab server returns with the agent it had at the time of the backup. An agent enrolled later needs a new command.'
     ])
-  })
-
-  it('names the machines that come back without their files, and counts the rest of a long list', () => {
-    const lines = (...names: string[]) =>
-      restoreResultWarnings(t, format, {
-        ...result,
-        warnings: {
-          ...result.warnings,
-          startsEmpty: names.map(name => ({ kind: 'android' as const, id: name, name }))
-        }
-      })
-    expect(lines('Pixel')).toEqual(['Pixel starts without its files: neither the backup nor this server has them.'])
-    expect(lines('A', 'B', 'C', 'D', 'E')).toEqual([
-      'A, B, C and 2 more start without their files: neither the backup nor this server has them.'
-    ])
-    expect(lines()).toEqual([])
-  })
-
-  it('has nothing to say about a clean restore', () => {
-    expect(restoreResultWarnings(t, format, result)).toEqual([])
-  })
-})
-
-describe('restore check wording in Polish', () => {
-  const pl = createTranslator({ locale: 'pl', messages: loadMessages('pl'), namespace: 'settingsBackups' })
-  const bytes = (value: number, options: { precision?: FormatBytesPrecision } = {}) =>
-    formatBytes(value, { ...options, locale: 'pl' })
-
-  it('formats the checked size the Polish way', () => {
-    expect(
-      restoreCheckProgress(pl, bytes, { phase: 'verifying', bytesVerified: 1.5 * 1024 ** 3, totalBytes: 6 * 1024 ** 3 })
-        .detail
-    ).toBe('Sprawdzono 1,5 GB z 6 GB')
-  })
-
-  it('counts API tokens with Polish plural forms', () => {
-    expect(restoreResultWarnings(pl, format, { ...result, warnings: { ...result.warnings, apiTokens: 5 } })[0]).toMatch(
-      /^5 tokenów API z kopii zapasowej znów działa/
-    )
   })
 })

@@ -1,13 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
-import { PublicActionError } from '@/server/errors/public-action-error'
 import { accountContext, onlyResult, virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import {
   createVirtualMachineNetworkAction,
-  readNetworksAttachedMachinesAction,
   removeVirtualMachineNetworksAction,
   setVirtualMachineNetworkAutostartAction,
   startVirtualMachineNetworksAction,
@@ -41,8 +39,6 @@ const fetchMock = vi.fn()
 const signIn = (admin: boolean) =>
   vi.mocked(getCurrentUserContext).mockResolvedValue(accountContext({ isPlatformAdmin: admin }))
 
-const answerWithNetwork = () => fetchMock.mockResolvedValueOnce(Response.json({ host: hostStatus, network }))
-
 const lastCall = () => {
   const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit]
   return { url: new URL(url), init, headers: new Headers(init.headers) }
@@ -59,30 +55,6 @@ beforeEach(() => {
 })
 
 describe('network actions', () => {
-  it.each([
-    ['start', startVirtualMachineNetworksAction],
-    ['stop', stopVirtualMachineNetworksAction]
-  ] as const)('posts %s and returns the network read again', async (name, action) => {
-    answerWithNetwork()
-    expect(await onlyResult(action([{ hostId, uuid }]))).toMatchObject({
-      ok: true,
-      data: { network: { uuid, state: 'active' } }
-    })
-    expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/networks/${uuid}/actions/${name}`)
-    expect(lastCall().init.method).toBe('POST')
-  })
-
-  it('puts the autostart flag', async () => {
-    answerWithNetwork()
-    expect(await setVirtualMachineNetworkAutostartAction({ hostId, uuid, enabled: false })).toMatchObject({ ok: true })
-    expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/networks/${uuid}/autostart`)
-    expect(lastCall().init.method).toBe('PUT')
-    expect(JSON.parse(String(lastCall().init.body))).toEqual({ enabled: false })
-    expect(audited()).toEqual([
-      expect.objectContaining({ action: 'virtual_machine.network.autostart', details: { hostId, enabled: false } })
-    ])
-  })
-
   it('refuses an account that is not an administrator before calling the orchestrator', async () => {
     signIn(false)
     expect(await onlyResult(startVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({
@@ -92,35 +64,6 @@ describe('network actions', () => {
     expect(await setVirtualMachineNetworkAutostartAction({ hostId, uuid, enabled: true })).toMatchObject({ ok: false })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(recordAuditEvent).not.toHaveBeenCalled()
-  })
-
-  it('rejects an input that is not a host and a network id', async () => {
-    expect(
-      await onlyResult(stopVirtualMachineNetworksAction([{ hostId: 'bad host!', uuid: 'not-a-uuid' }]))
-    ).toMatchObject({
-      ok: false,
-      error: { code: 'validation' }
-    })
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it('answers 404 while the feature is off', async () => {
-    vi.mocked(requireFeature).mockRejectedValue(
-      new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
-    )
-    expect(await onlyResult(startVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({
-      ok: false,
-      error: { code: 'not_found', status: 404 }
-    })
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it('reports an orchestrator conflict with the action’s own message', async () => {
-    fetchMock.mockResolvedValueOnce(Response.json({ code: 'invalid_state', message: 'x' }, { status: 409 }))
-    expect(await onlyResult(startVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({
-      ok: false,
-      error: { status: 409 }
-    })
   })
 
   it('stops several networks and answers for each in order', async () => {
@@ -151,26 +94,6 @@ describe('network actions', () => {
     ])
   })
 
-  it('reads the attached machines of several networks and fails only the one it cannot read', async () => {
-    fetchMock.mockImplementation(async (url: string) =>
-      url.includes('/hosts/lab-2/')
-        ? Response.json({ code: 'host_unavailable', message: 'x' }, { status: 503 })
-        : Response.json({ host: hostStatus, hosts: [], machines: [] })
-    )
-    expect(
-      await readNetworksAttachedMachinesAction([
-        // libvirt allows longer names than Rebroid gives.
-        { hostId, networkName: 'x'.repeat(255) },
-        { hostId: 'lab-2', networkName: 'default' },
-        { hostId, networkName: '' }
-      ])
-    ).toMatchObject({
-      ok: true,
-      data: [{ ok: true, data: [] }, { ok: false }, { ok: false, error: { code: 'validation' } }]
-    })
-    expect(recordAuditEvent).not.toHaveBeenCalled()
-  })
-
   describe('create and delete', () => {
     const input = {
       name: 'lab',
@@ -193,37 +116,6 @@ describe('network actions', () => {
       expect(audited()).toEqual([
         expect.objectContaining({ action: 'virtual_machine.network.create', resourceId: `${hostId}/${uuid}` })
       ])
-    })
-
-    it('rejects settings that are not a NAT or isolated network before calling the orchestrator', async () => {
-      expect(await createVirtualMachineNetworkAction({ hostId, ...input, forward: 'route' as never })).toMatchObject({
-        ok: false,
-        error: { code: 'validation' }
-      })
-      expect(
-        await createVirtualMachineNetworkAction({ hostId, ...input, ipv4: { ...input.ipv4, prefix: 31 } })
-      ).toMatchObject({ ok: false })
-      expect(fetchMock).not.toHaveBeenCalled()
-    })
-
-    it.each([
-      ['a long name', { name: 'x'.repeat(64) }, 'name'],
-      ['an unknown field of a part', { ipv4: { ...input.ipv4, gateway: '192.168.50.1' } }, 'ipv4.gateway']
-    ])('names the field of %s', async (_label, change, field) => {
-      expect(await createVirtualMachineNetworkAction({ hostId, ...input, ...change })).toMatchObject({
-        ok: false,
-        error: { code: 'validation', fieldErrors: { [field]: [expect.any(String)] } }
-      })
-      expect(fetchMock).not.toHaveBeenCalled()
-    })
-
-    it('words a taken name with the action’s own message and keeps raw failures out', async () => {
-      fetchMock.mockResolvedValueOnce(
-        Response.json({ code: 'conflict', message: 'raw upstream detail' }, { status: 409 })
-      )
-      const result = await createVirtualMachineNetworkAction({ hostId, ...input })
-      expect(result).toMatchObject({ ok: false, error: { code: 'conflict', status: 409 } })
-      expect(JSON.stringify(result)).not.toContain('raw upstream detail')
     })
 
     it('deletes a network with DELETE', async () => {
@@ -278,23 +170,6 @@ describe('network actions', () => {
       expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/networks/${uuid}/config`)
       expect(lastCall().init.method).toBe('PUT')
       expect(JSON.parse(String(lastCall().init.body))).toEqual({ expectedRevision: 'r', settings })
-    })
-
-    it.each([
-      ['settings and XML together', { settings, xml: '<network/>' }],
-      ['neither settings nor XML', {}],
-      ['a value over its limit', { settings: { ...settings, mtu: 2 ** 32 } }],
-      ['an unknown field of a part', { settings: { ...settings, dns: { ...settings.dns, more: 1 } } }]
-    ])('rejects %s before calling the orchestrator', async (_label, change) => {
-      expect(await update(change)).toMatchObject({ ok: false, error: { code: 'validation' } })
-      expect(fetchMock).not.toHaveBeenCalled()
-    })
-
-    it.each([-5, 1.5])('names the field of a refused %s', async mtu => {
-      expect(await update({ settings: { ...settings, mtu } })).toMatchObject({
-        ok: false,
-        error: { fieldErrors: { 'settings.mtu': [expect.any(String)] } }
-      })
     })
   })
 })

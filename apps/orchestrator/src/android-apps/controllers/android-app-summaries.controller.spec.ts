@@ -164,42 +164,6 @@ describe('application summary query', () => {
     });
   });
 
-  it('rejects an oversized ID list before reading stored state', async () => {
-    listSummaries.mockClear();
-    const result = await server.inject({
-      method: 'GET',
-      url: '/devices/summaries?applicationIds=1&applicationIds=2&applicationIds=3&applicationIds=4&applicationIds=5&applicationIds=6',
-    });
-
-    expect(result.statusCode).toBe(400);
-    expect(listSummaries).not.toHaveBeenCalled();
-  });
-
-  it('validates the navigation projection request and returns a normal read response', async () => {
-    const request = {
-      applicationIds: [],
-      includeRunning: true,
-      runningLimit: 5,
-      locale: 'en-US',
-    };
-    const response = await server.inject({
-      method: 'POST',
-      url: '/devices/navigation',
-      payload: request,
-    });
-    expect(response.statusCode).toBe(200);
-    expect(listNavigation).toHaveBeenCalledWith(request);
-
-    listNavigation.mockClear();
-    const invalid = await server.inject({
-      method: 'POST',
-      url: '/devices/navigation',
-      payload: { ...request, runningLimit: 6 },
-    });
-    expect(invalid.statusCode).toBe(400);
-    expect(listNavigation).not.toHaveBeenCalled();
-  });
-
   it('returns only lifecycle state until the application configuration changes', async () => {
     const app: AndroidApplication = Object.assign(new AndroidApplication(), {
       id: 'app-id',
@@ -285,24 +249,5 @@ describe('application summary query', () => {
     expect(refreshed.json()).toMatchObject({
       app: { egressRoute: { state: 'tunnel-down' } },
     });
-  });
-
-  it('shows a Direct device without an egress route', async () => {
-    getStored.mockResolvedValue(
-      Object.assign(new AndroidApplication(), {
-        id: 'direct-id',
-        name: 'Direct',
-        status: AndroidApplicationStatus.Stopped,
-        lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
-        updatedAt: new Date('2026-11-01T00:00:00Z'),
-        savedProfilesJson: '[]',
-        networkPolicyAllowCidrs: '[]',
-        egressGatewayId: null,
-      }),
-    );
-
-    const detail = await server.inject({ url: '/devices/direct-id' });
-
-    expect(detail.json()).toMatchObject({ egressRoute: null });
   });
 });

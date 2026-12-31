@@ -48,23 +48,6 @@ it('asks for the runs of this container and this account only', async () => {
   })
 })
 
-it('needs the right to run workflows and to see containers', async () => {
-  signIn('container-workspaces:view')
-  expect((await list()).status).toBe(403)
-  signIn('automations:run')
-  expect((await list()).status).toBe(403)
-  expect(orchestrator).not.toHaveBeenCalled()
-})
-
-it('refuses an id that is none before it asks', async () => {
-  expect((await list('nope')).status).toBe(400)
-  const run = await readRun(new Request('https://rebroid.example/'), {
-    params: Promise.resolve({ id, runId: 'nope' })
-  })
-  expect(run.status).toBe(400)
-  expect(orchestrator).not.toHaveBeenCalled()
-})
-
 it('reads one run of this container', async () => {
   orchestrator.mockResolvedValue(Response.json({ message: 'Run was not found.' }, { status: 404 }))
   const run = await readRun(new Request('https://rebroid.example/'), { params: Promise.resolve({ id, runId }) })

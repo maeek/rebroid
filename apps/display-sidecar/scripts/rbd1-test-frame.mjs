@@ -1,4 +1,4 @@
-import { encodeRebroidMediaFrame } from "../dist/modules/scrcpy/scrcpy-media-frame.js";
+import { encodeRebroidMediaFrame } from "../src/modules/scrcpy/scrcpy-media-frame.ts";
 
 export const rbd1 = ({
   sequence,

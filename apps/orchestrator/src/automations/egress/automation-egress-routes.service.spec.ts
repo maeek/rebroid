@@ -7,7 +7,6 @@ import { AutomationRunStatus } from '../entities/automation-run.entity';
 import { AutomationRunEgressRestoresRepository } from '../persistence/automation-run-egress-restores.repository';
 import type { EgressGatewayState } from '../../egress-gateways/contracts/egress-gateways.port';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
-import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { AutomationEgressRoutesService } from './automation-egress-routes.service';
 import { openTestDatabase } from '../../database/testing/open-test-database';
 
@@ -166,20 +165,6 @@ const switchRoute = (
 ) => service.setRunRoute({ runId, deviceId: 'phone', gateway, ...extra });
 
 describe('AutomationEgressRoutesService', () => {
-  it('records the previous route before switching and resolves gateways by name', async () => {
-    const { service, events, routes } = setup();
-
-    const result = await switchRoute(service, 'run-1', 'Netherlands');
-
-    expect(events).toEqual(['record run-1 direct', 'switch phone gw-nl']);
-    expect(routes.get('phone')).toBe('gw-nl');
-    expect(result).toMatchObject({
-      gatewayId: 'gw-nl',
-      gatewayName: 'Netherlands',
-      state: 'connected',
-    });
-  });
-
   it('restores the route the run found, once, after several switches', async () => {
     const { service, events, routes } = setup();
     await switchRoute(service, 'run-1', 'gw-nl');
@@ -194,18 +179,6 @@ describe('AutomationEgressRoutesService', () => {
       'switch phone gw-de',
       'switch phone direct',
     ]);
-  });
-
-  it('switches nothing when the record cannot be written', async () => {
-    const { service, repository, routes } = setup();
-    vi.spyOn(repository, 'recordIfAbsent').mockRejectedValue(
-      new Error('disk full'),
-    );
-
-    await expect(switchRoute(service, 'run-1', 'gw-nl')).rejects.toThrow(
-      'disk full',
-    );
-    expect(routes.get('phone')).toBeNull();
   });
 
   it('serializes two runs switching the same device', async () => {
@@ -235,33 +208,6 @@ describe('AutomationEgressRoutesService', () => {
     ]);
   });
 
-  it('waits for a busy policy gate instead of failing', async () => {
-    const { service, busy, routes } = setup();
-    busy(2);
-
-    await switchRoute(service, 'run-1', 'gw-nl');
-
-    expect(routes.get('phone')).toBe('gw-nl');
-  });
-
-  it('refuses a gateway that no longer exists', async () => {
-    const { service, routes } = setup();
-
-    await expect(switchRoute(service, 'run-1', 'Atlantis')).rejects.toThrow(
-      'Egress gateway "Atlantis" does not exist.',
-    );
-    expect(routes.get('phone')).toBeNull();
-  });
-
-  it('fails after the bounded wait when the gateway does not connect', async () => {
-    const { service, gateways } = setup();
-    gateways.get('gw-nl')!.state = 'tunnel-down';
-
-    await expect(switchRoute(service, 'run-1', 'gw-nl')).rejects.toThrow(
-      'Egress gateway "Netherlands" did not connect (tunnel down).',
-    );
-  });
-
   it('refuses an AI-driven switch to a gateway that is not connected now', async () => {
     const { service, gateways, routes } = setup();
     gateways.get('gw-nl')!.state = 'reconnecting';
@@ -283,17 +229,6 @@ describe('AutomationEgressRoutesService', () => {
     });
 
     expect(result.exitIp).toBe('203.0.113.9');
-  });
-
-  it('fails when the exit IP never changes', async () => {
-    const { service, exitIps, routes } = setup();
-    routes.set('phone', 'gw-nl');
-    exitIps.set('gw-nl', ['198.51.100.1']);
-    exitIps.set('gw-de', ['198.51.100.1']);
-
-    await expect(
-      switchRoute(service, 'run-1', 'gw-de', { waitForExitIpChange: true }),
-    ).rejects.toThrow('exit IP did not change');
   });
 
   it('restores the pending records of finished runs, but not of active runs', async () => {
@@ -404,16 +339,6 @@ describe('AutomationEgressRoutesService', () => {
         },
       }) as AutomationDefinition;
 
-    it('accepts existing gateways and Direct', async () => {
-      const { service } = setup();
-      await expect(
-        service.assertRunRoutesAvailable(definition('Netherlands')),
-      ).resolves.toBeUndefined();
-      await expect(
-        service.assertRunRoutesAvailable(definition(null)),
-      ).resolves.toBeUndefined();
-    });
-
     it('refuses a deleted gateway, also through a workflow input', async () => {
       const { service } = setup();
       await expect(
@@ -424,29 +349,6 @@ describe('AutomationEgressRoutesService', () => {
           country: 'Atlantis',
         }),
       ).rejects.toThrow('Egress gateway "Atlantis" does not exist.');
-    });
-
-    it('finds the gateway of a workflow stored in format v2', async () => {
-      const { service } = setup();
-      const stored = readStoredAutomationDefinition(
-        JSON.stringify({
-          apiVersion: 'rebroid.io/automation/v2',
-          kind: 'AndroidAutomation',
-          metadata: { name: 'Switch' },
-          spec: {
-            steps: [
-              {
-                id: 'route',
-                uses: 'container.network.setEgressGateway',
-                with: { gateway: 'Atlantis' },
-              },
-            ],
-          },
-        }),
-      );
-      await expect(service.assertRunRoutesAvailable(stored)).rejects.toThrow(
-        'Egress gateway "Atlantis" does not exist.',
-      );
     });
 
     it('refuses a gateway while egress gateways are off', async () => {

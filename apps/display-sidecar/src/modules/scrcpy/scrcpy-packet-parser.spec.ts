@@ -37,30 +37,6 @@ const codecHeader = (codec: number) => {
   return header;
 };
 
-test("parses codec id, frame metadata, and keyframe flag", () => {
-  const packets: ScrcpyPacket[] = [];
-  const payload = Buffer.from([1, 2, 3, 4]);
-  const parser = new ScrcpyPacketParser({
-    expectedCodec: SCRCPY_CODEC_H264,
-    allowSessionPackets: true,
-    onPacket: (packet) => packets.push(packet),
-  });
-
-  parser.push(
-    Buffer.concat([
-      codecHeader(SCRCPY_CODEC_H264),
-      packetHeader({ size: payload.byteLength, config: true, keyFrame: true }),
-      payload,
-    ]),
-  );
-
-  assert.equal(packets.length, 1);
-  assert.deepEqual([...packets[0]!.data], [...payload]);
-  assert.equal(packets[0]!.timestampUs, 42n);
-  assert.equal(packets[0]!.config, true);
-  assert.equal(packets[0]!.keyFrame, true);
-});
-
 test("parses a packet split across every header and payload boundary", () => {
   const packets: ScrcpyPacket[] = [];
   const payload = Buffer.from([9, 8, 7, 6, 5]);

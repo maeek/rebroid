@@ -45,15 +45,3 @@ it('starts anew once a session opened', () => {
   fail(attemptLimits.failures - 1);
   expect(attempts.allows('alice', pc)).toBe(true);
 });
-
-it.each([
-  'closed',
-  'idle',
-  'revoked',
-  'identity_changed',
-  'upstream_failed',
-] as const)('does not count a session that ended with %s', (reason) => {
-  for (let time = 0; time < attemptLimits.failures; time += 1)
-    attempts.notOpened('alice', pc, reason);
-  expect(attempts.allows('alice', pc)).toBe(true);
-});

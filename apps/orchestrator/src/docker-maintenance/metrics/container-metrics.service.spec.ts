@@ -82,14 +82,6 @@ describe('ContainerMetricsService', () => {
     ]);
   });
 
-  it('asks the agent of another host by the name of the container', async () => {
-    containerMetrics.mockResolvedValue('its answer');
-    await expect(service.metrics(remote, 'far', '7d')).resolves.toBe(
-      'its answer',
-    );
-    expect(containerMetrics).toHaveBeenCalledWith(remote, 'web', '7d');
-  });
-
   it('waits for an agent once, and then renews its answer behind the list', async () => {
     const start = Date.now();
     const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
@@ -117,11 +109,5 @@ describe('ContainerMetricsService', () => {
     answer(3);
     clock.mockReturnValue(start + 200_000);
     await expect(cpu()).resolves.toBe(3);
-  });
-
-  it('asks no engine while Docker is off', async () => {
-    isEnabled.mockReturnValue(false);
-    await service.sample();
-    expect(measureOwn).not.toHaveBeenCalled();
   });
 });

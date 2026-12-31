@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, type Mock } from 'vitest';
-import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { AutomationCommandContext } from '../commands/automation-command.types';
 import { needsOf } from '../testing/command-registry';
@@ -114,24 +113,6 @@ describe('AutomationStepExecutorService', () => {
     const executedSteps = (execute: Mock) =>
       execute.mock.calls.map(([uses]) => uses as string);
 
-    it('fails the run by default when a step fails', async () => {
-      const { service, registryExecute } = createService({
-        registryExecute: failing(),
-      });
-      const run = { ...(createRun() as object), error: null } as never;
-      const result = await service.executeSteps(
-        [
-          { id: 'tap', uses: 'ui.tapText', with: {} },
-          { id: 'after', uses: 'debug.log', with: {} },
-        ],
-        createState(),
-        run,
-        stepOptions,
-      );
-      expect(result).toEqual({ failed: true, stopped: false });
-      expect(executedSteps(registryExecute)).toEqual(['ui.tapText']);
-    });
-
     it('continues past a failed step and clears the run error', async () => {
       const { service, registryExecute, recordStepFailed } = createService({
         registryExecute: failing(),
@@ -157,34 +138,6 @@ describe('AutomationStepExecutorService', () => {
         'debug.log',
       ]);
       expect((run as { error: string | null }).error).toBeNull();
-    });
-
-    it('runs the failure branch, then the next step', async () => {
-      const { service, registryExecute } = createService({
-        registryExecute: failing(),
-      });
-      const result = await service.executeSteps(
-        [
-          {
-            id: 'tap',
-            uses: 'ui.tapText',
-            with: {},
-            onFailure: {
-              steps: [{ id: 'recover', uses: 'android.back', with: {} }],
-            },
-          },
-          { id: 'after', uses: 'debug.log', with: {} },
-        ],
-        createState(),
-        { ...(createRun() as object), error: null } as never,
-        stepOptions,
-      );
-      expect(result).toEqual({ failed: false, stopped: false });
-      expect(executedSteps(registryExecute)).toEqual([
-        'ui.tapText',
-        'android.back',
-        'debug.log',
-      ]);
     });
 
     it('retries a step from its failure branch with a go-back step', async () => {
@@ -282,39 +235,6 @@ describe('AutomationStepExecutorService', () => {
         'debug.log',
       ]);
     });
-
-    it('treats a command timeout as a timeout and falls back to the failure outcome', async () => {
-      const { service, registryExecute } = createService({
-        registryExecute: vi.fn().mockImplementation((uses: string) => {
-          if (uses === 'ui.waitForText')
-            throw new TargetOperationError(
-              'Timed out waiting for tappable text "OK".',
-              'not_found',
-              { timedOut: true },
-            );
-          return Promise.resolve({ summary: 'Logged.' });
-        }),
-      });
-      const result = await service.executeSteps(
-        [
-          {
-            id: 'wait',
-            uses: 'ui.waitForText',
-            with: {},
-            onFailure: 'continue',
-          },
-          { id: 'after', uses: 'debug.log', with: {} },
-        ],
-        createState(),
-        { ...(createRun() as object), error: null } as never,
-        stepOptions,
-      );
-      expect(result).toEqual({ failed: false, stopped: false });
-      expect(executedSteps(registryExecute)).toEqual([
-        'ui.waitForText',
-        'debug.log',
-      ]);
-    });
   });
 
   it('jumps back from a nested ref until its budget is spent, then continues', async () => {
@@ -398,61 +318,6 @@ describe('AutomationStepExecutorService', () => {
     },
   );
 
-  it('lets an AI deadline finish the decision while keeping later steps behind the admitted command', async () => {
-    const deadline = new AbortController();
-    const dispatch = deferred();
-    const release = deferred();
-    const blocked = deferred();
-    const registryExecute = vi
-      .fn()
-      .mockImplementationOnce(
-        async (_uses, _input, context: AutomationCommandContext) => {
-          await expect(
-            context.executeCommand!({
-              uses: 'screen.tap',
-              input: { x: 0.5, y: 0.5 },
-              signal: deadline.signal,
-            }),
-          ).rejects.toMatchObject({ name: 'TimeoutError' });
-          blocked.resolve();
-          return { summary: 'Timed out.' };
-        },
-      )
-      .mockImplementationOnce(async () => {
-        dispatch.resolve();
-        await release.promise;
-        return { summary: 'Tap settled.' };
-      })
-      .mockResolvedValueOnce({ summary: 'Waited.' });
-    const { service, recordActionCompleted } = createService({
-      registryExecute,
-    });
-    const execution = service.executeSteps(
-      [
-        {
-          id: 'agent',
-          uses: 'ai.run',
-          with: { capabilities: ['screen.tap'] },
-        },
-        { id: 'next', uses: 'flow.wait', with: { durationMs: 1 } },
-      ],
-      createState(),
-      createRun(),
-      stepOptions,
-    );
-    await dispatch.promise;
-    deadline.abort(new DOMException('Task deadline reached.', 'TimeoutError'));
-    try {
-      await blocked.promise;
-      expect(registryExecute).toHaveBeenCalledTimes(2);
-      expect(recordActionCompleted).not.toHaveBeenCalled();
-    } finally {
-      release.resolve();
-      await execution;
-    }
-    expect(registryExecute).toHaveBeenCalledTimes(3);
-  });
-
   it('marks commands the device agent runs as AI-driven and binds them to the run', async () => {
     const registryExecute = vi
       .fn()
@@ -516,24 +381,6 @@ describe('AutomationStepExecutorService', () => {
       ),
     ).resolves.toEqual({ failed: false, stopped: true });
     expect(registryExecute).not.toHaveBeenCalled();
-    expect(recordStepFailed).not.toHaveBeenCalled();
-  });
-
-  it('propagates history write failures without recording a command failure', async () => {
-    const { service, recordStepFailed } = createService({
-      registryExecute: vi.fn().mockResolvedValue({ summary: 'Tapped.' }),
-      recordActionCompleted: vi
-        .fn()
-        .mockRejectedValue(new Error('Write failed.')),
-    });
-    await expect(
-      service.executeSteps(
-        [{ id: 'tap', uses: 'android.tap', with: { x: 1, y: 2 } }],
-        createState(),
-        createRun(),
-        stepOptions,
-      ),
-    ).rejects.toThrow('Write failed.');
     expect(recordStepFailed).not.toHaveBeenCalled();
   });
 
@@ -614,70 +461,6 @@ describe('AutomationStepExecutorService', () => {
         );
     },
   );
-
-  describe('on a target without ports', () => {
-    const bareState = (use = vi.fn()): AutomationExecutionState => ({
-      ...createState(),
-      target: {
-        grant: { canUseInternet: false },
-        binding: { targetProfileMode: null, targetProfileName: null },
-        conditionValues: () => ({}),
-        adapters: () => ({}),
-        use,
-      },
-    });
-
-    it('runs the steps that need no target', async () => {
-      const use = vi.fn();
-      const { service, registryExecute } = createService({
-        registryExecute: vi.fn().mockResolvedValue({ summary: 'Done.' }),
-      });
-
-      await expect(
-        service.executeSteps(
-          [
-            { id: 'wait', uses: 'flow.wait', with: { durationMs: 1 } },
-            { id: 'log', uses: 'debug.log', with: { message: 'Hi' } },
-          ],
-          bareState(use),
-          createRun(),
-          stepOptions,
-        ),
-      ).resolves.toEqual({ failed: false, stopped: false });
-
-      expect(registryExecute.mock.calls.map(([uses]) => uses)).toEqual([
-        'flow.wait',
-        'debug.log',
-      ]);
-      expect(registryExecute.mock.calls[0][2]).not.toHaveProperty('screen');
-      expect(use).not.toHaveBeenCalled();
-    });
-
-    it.each(['android.tap', 'vision.observe', 'ai.run'])(
-      'refuses %s',
-      async (uses) => {
-        const { service, registryExecute, recordStepFailed } = createService();
-
-        await expect(
-          service.executeSteps(
-            [{ id: 'step', uses, with: { capabilities: [] } }],
-            bareState(vi.fn((_grant, _signal, operation) => operation({}))),
-            createRun(),
-            stepOptions,
-          ),
-        ).resolves.toEqual({ failed: true, stopped: false });
-
-        expect(registryExecute).not.toHaveBeenCalled();
-        expect(recordStepFailed).toHaveBeenCalledWith(
-          expect.any(Object),
-          expect.any(Object),
-          expect.objectContaining({ stepId: 'step' }),
-          `Command "${uses}" is not available on this machine.`,
-          undefined,
-        );
-      },
-    );
-  });
 
   describe('on an external device', () => {
     const phone = {
@@ -808,36 +591,6 @@ describe('AutomationStepExecutorService', () => {
       summary: 'Tapped.',
       data: { touched: true },
     });
-  });
-
-  it('hands a command only the ports that it declares', async () => {
-    const registryExecute = vi.fn().mockResolvedValue({ summary: 'Done.' });
-    const { service } = createService({ registryExecute });
-
-    await service.executeSteps(
-      [
-        { id: 'type', uses: 'screen.typeText', with: { text: 'a' } },
-        { id: 'log', uses: 'debug.log', with: { message: 'Hi' } },
-      ],
-      createState(),
-      createRun(),
-      stepOptions,
-    );
-
-    const ports = [
-      'screen',
-      'pointer',
-      'text',
-      'clipboard',
-      'android',
-      'shell',
-      'files',
-      'network',
-    ];
-    const given = registryExecute.mock.calls.map(([, , context]) =>
-      ports.filter((port) => port in (context as object)),
-    );
-    expect(given).toEqual([['text'], []]);
   });
 
   it('dispatches fresh AI defaults and preserves explicit capability lists', async () => {

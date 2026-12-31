@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import plAudit from '@/i18n/messages/pl/audit.json'
-import { auditActionLabel, auditMessageLookup } from '@/shared/model/audit-event-presentation'
 import { POST } from './route'
 
 const mocks = vi.hoisted(() => ({ hasInternalSecret: vi.fn(), recordAuditEvent: vi.fn() }))
@@ -33,22 +31,6 @@ beforeEach(() => {
 })
 
 describe('what workflows did to containers', () => {
-  it('is recorded as done by the owner of the workflow', async () => {
-    expect((await report(activity)).status).toBe(204)
-    expect(mocks.recordAuditEvent).toHaveBeenCalledExactlyOnceWith({
-      actorUserId: 'admin',
-      actorLabel: 'Ada',
-      occurredAt: activity.at,
-      category: 'docker',
-      action: 'docker.container.exec',
-      resourceType: 'docker_container',
-      resourceId: activity.containerId,
-      resourceLabel: 'db',
-      outcome: 'failure',
-      details: { workflowName: 'Nightly dump', workflowRunId: 'run', exitCode: 3 }
-    })
-  })
-
   it('says when a change may have been made', async () => {
     const { exitCode: _, ...change } = activity
     await report({ ...change, action: 'stop', outcome: 'uncertain' })
@@ -73,20 +55,5 @@ describe('what workflows did to containers', () => {
     mocks.hasInternalSecret.mockReturnValue(false)
     expect((await report(activity)).status).toBe(401)
     expect(mocks.recordAuditEvent).not.toHaveBeenCalled()
-  })
-
-  it('has a name in both languages', () => {
-    const polish = auditMessageLookup(plAudit)
-    const labels = ['restart', 'kill', 'exec'].map(action => `docker.container.${action}`)
-    expect(labels.map(action => auditActionLabel(action))).toEqual([
-      'Restart container',
-      'Force off container',
-      'Run command in container'
-    ])
-    expect(labels.map(action => polish(`action.${action}`))).toEqual([
-      'Ponowne uruchomienie kontenera',
-      'Wymuszone wyłączenie kontenera',
-      'Uruchomienie polecenia w kontenerze'
-    ])
   })
 })

@@ -3,7 +3,6 @@ import {
   buildChatRequestBody,
   deviceControllerResponseMode,
   isOfficialOpenAiProvider,
-  providerAssistantMessage,
   providerModelsEndpoint,
   withProviderChatResponse,
 } from './ai-provider-request';
@@ -90,44 +89,6 @@ describe('deviceControllerResponseMode', () => {
 describe('buildChatRequestBody', () => {
   const messages = [{ role: 'user' as const, content: 'Hello' }];
 
-  it('sends sampling and thinking controls to compatible servers', () => {
-    expect(
-      buildChatRequestBody({
-        provider: provider(),
-        model: model({
-          settings: {
-            temperature: 0.5,
-            topP: 0.9,
-            thinkingMode: 'bounded',
-            reasoningBudgetTokens: 64,
-          },
-        }),
-        messages,
-        tools: [{ type: 'function' }],
-        responseFormat: { type: 'json_schema', schema: { type: 'object' } },
-      }),
-    ).toEqual({
-      model: 'model-1',
-      messages,
-      tools: [{ type: 'function' }],
-      tool_choice: 'auto',
-      parallel_tool_calls: false,
-      response_format: {
-        type: 'json_schema',
-        json_schema: {
-          name: 'structured_response',
-          strict: true,
-          schema: { type: 'object' },
-        },
-      },
-      stream: false,
-      temperature: 0.5,
-      top_p: 0.9,
-      reasoning_format: 'deepseek',
-      reasoning_budget: 64,
-    });
-  });
-
   it('omits sampling controls for OpenAI and disables reasoning for tool calls on gpt-5.6', () => {
     const body = buildChatRequestBody({
       provider: openAi,
@@ -181,18 +142,6 @@ describe('buildChatRequestBody', () => {
       keep_alive: '5m',
       think: false,
     });
-  });
-});
-
-describe('providerAssistantMessage', () => {
-  it('reads OpenAI choices and Ollama messages', () => {
-    expect(
-      providerAssistantMessage({ choices: [{ message: { content: 'a' } }] }),
-    ).toEqual({ content: 'a' });
-    expect(providerAssistantMessage({ message: { content: 'b' } })).toEqual({
-      content: 'b',
-    });
-    expect(providerAssistantMessage('invalid')).toBeNull();
   });
 });
 

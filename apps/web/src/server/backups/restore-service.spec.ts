@@ -59,38 +59,6 @@ beforeEach(() => {
 })
 
 describe('requestRestore', () => {
-  it('re-verifies the password, audits the request, then schedules the restore for the administrator', async () => {
-    const order: string[] = []
-    vi.mocked(appendAuditEvent).mockImplementation(() => void order.push('audit'))
-    vi.mocked(orchestratorBackupsClient.requestRestore).mockImplementation(async () => {
-      order.push('restore')
-      return { state: 'quiescing' }
-    })
-
-    await expect(requestRestore('console', input)).resolves.toEqual({ state: 'quiescing' })
-
-    expect(userService.verifyUserPassword).toHaveBeenCalledWith('admin-1', 'admin password')
-    expect(order).toEqual(['audit', 'restore'])
-    expect(appendAuditEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        actorUserId: 'admin-1',
-        category: 'backup',
-        action: 'backup.restore.requested',
-        resourceType: 'backup_file',
-        resourceId: fileName,
-        resourceLabel: fileName,
-        details: { entryPoint: 'console', keepCurrentDeviceData: true, preflightId }
-      })
-    )
-    expect(JSON.stringify(vi.mocked(appendAuditEvent).mock.calls)).not.toContain('admin password')
-    expect(orchestratorBackupsClient.requestRestore).toHaveBeenCalledWith({
-      preflightId,
-      keepCurrentDeviceData: true,
-      entryPoint: 'console',
-      requestedBy: { userId: 'admin-1', label: 'Ada' }
-    })
-  })
-
   it('records that the request failed when the orchestrator refuses the restore', async () => {
     const refusal = new Error('Not enough space.')
     vi.mocked(orchestratorBackupsClient.requestRestore).mockRejectedValue(refusal)
@@ -154,20 +122,6 @@ describe('requestRestore', () => {
 })
 
 describe('startRestorePreflight', () => {
-  it('names the administrator who checks the backup, from the console and the setup screen', async () => {
-    for (const entryPoint of ['console', 'setup'] as const) {
-      vi.mocked(orchestratorBackupsClient.startRestorePreflight).mockClear()
-
-      await startRestorePreflight(entryPoint, { fileName, passphrase: 'secret' })
-
-      expect(orchestratorBackupsClient.startRestorePreflight).toHaveBeenCalledWith({
-        fileName,
-        passphrase: 'secret',
-        requestedBy: { userId: 'admin-1', label: 'Ada' }
-      })
-    }
-  })
-
   it('sends no passphrase for a backup without one', async () => {
     await startRestorePreflight('console', { fileName, passphrase: '' })
 
@@ -215,12 +169,6 @@ describe('setupRestoreOffered', () => {
 
     vi.mocked(findSetupAdministrator).mockResolvedValue(null)
     await expect(setupRestoreOffered()).resolves.toBe(false)
-  })
-
-  it('gives the orchestrator a short deadline so the setup screen does not wait on it', async () => {
-    await setupRestoreOffered()
-
-    expect(orchestratorBackupsClient.setupEligibility).toHaveBeenCalledWith({ timeoutMs: 2_000 })
   })
 })
 

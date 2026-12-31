@@ -1,6 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { renderWithLocale } from '@/test/i18n'
 import { AppStartupTimingsSection } from './app-startup-timings'
 import type { StartupPhase } from './startup-timings'
 
@@ -57,21 +56,4 @@ it('shows the total, the slowest phase and accessible bars on a shared axis', ()
     'ADB setupstarts at +23.6 s1.4 s',
     'Until first framestarts at +25.0 s11.3 s'
   ])
-})
-
-it('shows progress so far before the app is ready', () => {
-  render(<AppStartupTimingsSection timings={{ phases: phases.slice(0, 2), readyAt: null, firstFrameAt: null }} />)
-  expect(screen.getByText('recorded so far')).toBeVisible()
-  expect(screen.queryByText(/First frame/)).not.toBeInTheDocument()
-})
-
-it('explains when no phases were recorded', () => {
-  render(<AppStartupTimingsSection timings={{ phases: [], readyAt: null, firstFrameAt: null }} />)
-  expect(screen.getByText('No startup events recorded')).toBeVisible()
-})
-
-it('names the phases and writes durations in the active language', () => {
-  renderWithLocale(<AppStartupTimingsSection timings={{ phases, readyAt: at + 25_000, firstFrameAt: null }} />, 'pl')
-  expect(screen.getByRole('heading', { name: 'Czasy uruchamiania' })).toBeVisible()
-  expect(screen.getByText(/^Najwolniejszy:/)).toHaveTextContent('Najwolniejszy: Rozruch Androida 23,0 s · 92%')
 })

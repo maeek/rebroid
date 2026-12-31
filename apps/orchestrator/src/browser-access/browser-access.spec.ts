@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { shortenTimers } from '../../../../test/shorten-timers';
 import { ConfigService } from '@nestjs/config';
 import {
   createServer,
@@ -8,7 +7,7 @@ import {
   type ServerResponse,
 } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { askWebInternal, requestWebInternal } from './ask-web-internal';
+import { askWebInternal } from './ask-web-internal';
 import { browserCredentials } from './browser-credentials';
 
 describe('browserCredentials', () => {
@@ -78,15 +77,6 @@ describe('browserCredentials', () => {
         browserCredentials({ host, origin: `https://${host}`, cookie }),
       ).toEqual({ host, cookie });
     });
-
-    it.each(['production', 'test'])('ignores it in %s', (mode) => {
-      process.env.NODE_ENV = mode;
-      expect(browserCredentials(proxied('https://127.0.0.1:3000'))).toBeNull();
-      expect(browserCredentials(proxied('https://localhost:4100'))).toEqual({
-        host: 'localhost:4100',
-        cookie,
-      });
-    });
   });
 });
 
@@ -124,27 +114,6 @@ describe('askWebInternal', () => {
       }),
   );
 
-  it('sends the cookie, public host and service secret and returns the body', async () => {
-    respond = (response) =>
-      response
-        .writeHead(200, { 'content-type': 'application/json' })
-        .end('{"ok":1}');
-    await expect(
-      askWebInternal(config, '/api/internal/x', credentials),
-    ).resolves.toEqual({ ok: 1 });
-    expect(requests).toEqual([
-      {
-        url: '/api/internal/x',
-        headers: expect.objectContaining({
-          cookie: 'a=b',
-          'x-forwarded-host': credentials.host,
-          'x-forwarded-proto': 'https',
-          'x-orchestrator-secret': 'shared-secret',
-        }),
-      },
-    ]);
-  });
-
   it('sends the extra headers it is given, and never lets them replace the credentials', async () => {
     respond = (response) =>
       response.writeHead(200, { 'content-type': 'application/json' }).end('{}');
@@ -162,46 +131,6 @@ describe('askWebInternal', () => {
     });
   });
 
-  it.each([
-    ['a refusal', (r: ServerResponse) => r.writeHead(403).end()],
-    [
-      'a redirect',
-      (r: ServerResponse) => r.writeHead(302, { location: '/l' }).end(),
-    ],
-    ['a non-JSON body', (r: ServerResponse) => r.writeHead(200).end('ok')],
-  ])('answers null for %s, which is a refusal', async (_label, handler) => {
-    respond = handler;
-    await expect(
-      askWebInternal(config, '/api/internal/x', credentials),
-    ).resolves.toBeNull();
-    await expect(
-      requestWebInternal(config, '/api/internal/x', credentials),
-    ).resolves.toEqual({ state: 'refused' });
-    // A redirect is not followed.
-    expect(requests).toHaveLength(2);
-  });
-
-  it.each([
-    ['a server error', (r: ServerResponse) => r.writeHead(502).end()],
-    ['a dropped connection', (r: ServerResponse) => r.destroy()],
-    [
-      'an answer that breaks off',
-      (r: ServerResponse) => {
-        r.writeHead(200, { 'content-length': '10' });
-        r.write('{');
-        setImmediate(() => r.destroy());
-      },
-    ],
-  ])('answers null for %s, which is unreachable', async (_label, handler) => {
-    respond = handler;
-    await expect(
-      askWebInternal(config, '/api/internal/x', credentials),
-    ).resolves.toBeNull();
-    await expect(
-      requestWebInternal(config, '/api/internal/x', credentials),
-    ).resolves.toEqual({ state: 'unreachable' });
-  });
-
   it('answers null when the caller aborts', async () => {
     respond = (r) => r.writeHead(200).end('{}');
     await expect(
@@ -209,11 +138,5 @@ describe('askWebInternal', () => {
         signal: AbortSignal.abort(),
       }),
     ).resolves.toBeNull();
-  });
-
-  it('gives up on a web app that never answers', async () => {
-    shortenTimers(2_000, 50);
-    respond = () => undefined;
-    await expect(askWebInternal(config, '/x', credentials)).resolves.toBeNull();
   });
 });

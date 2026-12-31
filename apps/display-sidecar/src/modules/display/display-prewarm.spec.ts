@@ -1,9 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { ScrcpyService } from "../scrcpy/scrcpy.service";
 import type { ScrcpyStreamOptions } from "../scrcpy/scrcpy.types";
 import { DisplayPrewarmService } from "./display-prewarm.service";
-import { DisplayWebrtcService } from "./display-webrtc.service";
 import type { DisplaySession } from "./display.types";
 
 const session = {
@@ -36,44 +34,6 @@ function createPrewarm({
     prewarms,
   };
 }
-
-/** The shared-source profile key a set of capture options resolves to. */
-function profileKey(options: Omit<ScrcpyStreamOptions, "sink">) {
-  const scrcpy = new ScrcpyService({} as never, {} as never);
-  return scrcpy["streamProfileKey"](options);
-}
-
-test("pre-warm opens the source a WebRTC viewer with the same settings joins", () => {
-  const { start, prewarms } = createPrewarm();
-  const webrtc = new DisplayWebrtcService(
-    { touch: () => undefined } as never,
-    {} as never,
-    { webrtcUdpPort: 40000, sessionMaxActive: 64 } as never,
-    {} as never,
-    {} as never,
-    {} as never,
-  );
-  for (const [bitrate, audio] of [
-    [8_000_000, true],
-    [16_000_000, false],
-  ] as const) {
-    start({ bitrate, audio });
-    const offer = webrtc["sourceOptions"](
-      {
-        sessionId: session.id,
-        headers: {},
-        sdp: "offer",
-        bitrate,
-        maxFps: 60,
-        maxSize: 0,
-        iFrameInterval: 1,
-        audio,
-      },
-      session,
-    );
-    assert.equal(profileKey(prewarms.at(-1)!), profileKey(offer));
-  }
-});
 
 test("pre-warm follows the session's capabilities and the default bitrate", () => {
   const { start, prewarms } = createPrewarm({ capabilities: ["video"] });

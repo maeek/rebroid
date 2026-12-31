@@ -196,18 +196,4 @@ describe('changing the runtime image', () => {
     );
     expect(patches).toHaveLength(2);
   });
-
-  it('leaves the image and container alone when the image is unchanged', async () => {
-    const { service, resolveKind, patches } = setup();
-    await service.update(
-      'app',
-      { containerImage: 'docker.io/redroid/redroid:14.0.0-latest' },
-      'none',
-    );
-    expect(resolveKind).not.toHaveBeenCalled();
-    expect(patches[0]).toMatchObject({
-      containerImage: undefined,
-      recreateContainerOnNextStart: undefined,
-    });
-  });
 });

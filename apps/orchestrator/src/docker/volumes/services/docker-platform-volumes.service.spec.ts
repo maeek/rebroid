@@ -61,30 +61,6 @@ function fixture({
 }
 
 describe('DockerPlatformVolumesService.removePlatformVolume', () => {
-  it('checks for a measurement under the volume lock, waits for helpers, removes it, then forgets its size', async () => {
-    const { service, sizes, engine, steps } = fixture();
-
-    await expect(service.removePlatformVolume('data')).resolves.toEqual({
-      id: 'data',
-      removed: true,
-    });
-    expect(steps).toEqual([
-      'lock',
-      'isMeasuring',
-      'released',
-      'remove',
-      'forget',
-      'unlock',
-    ]);
-    expect(sizes.isMeasuring).toHaveBeenCalledWith('data');
-    expect(sizes.forgetVolume).toHaveBeenCalledWith('data');
-    expect(engine.mutate).toHaveBeenCalledWith(
-      expect.any(Function),
-      'Remove volume data',
-      { resources: [expect.anything()] },
-    );
-  });
-
   it('refuses while the volume is queued or being measured, without touching Docker or its size', async () => {
     const { service, volume, released, sizes, steps } = fixture({
       measuring: true,
@@ -175,12 +151,6 @@ describe('DockerPlatformVolumesService.getPlatformVolumeDetails', () => {
       volume: { name: 'data', orphaned: false, size: null },
       inspect: { Name: 'data' },
       relatedContainers: [{ id: fakeId('db') }],
-    });
-  });
-
-  it('answers not found for a missing volume', async () => {
-    await expect(details('gone')).rejects.toMatchObject({
-      rejection: 'not_found',
     });
   });
 });

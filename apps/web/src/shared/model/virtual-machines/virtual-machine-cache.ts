@@ -61,7 +61,7 @@ export const applyEventToMachines = (
 }
 
 /** The console automation states after one stream event. */
-export const applyEventToConsoles = (
+const applyEventToConsoles = (
   current: ConsoleAutomationStates | undefined,
   event: VirtualMachineStreamEvent
 ): ConsoleAutomationStates | undefined => {

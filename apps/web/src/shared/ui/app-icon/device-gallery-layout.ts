@@ -6,7 +6,7 @@
  * The sizes mirror `app-gallery-grid.module.css`, which lays out the same tiles without JavaScript.
  */
 
-export const portraitPhoneRatio = 9 / 19
+const portraitPhoneRatio = 9 / 19
 /** Tiles have 0.375rem of padding on each side. */
 const tilePaddingRem = 0.75
 /** Below this a gallery holds two phones, and from it three. */

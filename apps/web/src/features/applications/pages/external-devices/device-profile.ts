@@ -6,7 +6,7 @@ type Profile = NonNullable<ExternalDevice['connection']['profile']>
 const capitalized = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
 
 /** "Samsung SM-S931B", without repeating a manufacturer the model already names. */
-export function deviceModelLabel(
+function deviceModelLabel(
   t: ExternalDevicesTranslator,
   { manufacturer, model }: Pick<Profile, 'manufacturer' | 'model'>
 ) {

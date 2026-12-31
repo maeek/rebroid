@@ -15,7 +15,7 @@ import {
   TEST_MFA_KEY,
   TEST_PASSPHRASE,
   TEST_WORKFLOW_KEYRING,
-  WEB_RESTORE_CLI,
+  bundledWebRestoreCli,
   writeTestBackup,
 } from './testing/test-backup-archive';
 
@@ -84,9 +84,11 @@ const digest = (content: Buffer) =>
 
 describe('backups of every released format', () => {
   let directory: string;
+  let webRestoreCli: string;
 
   beforeAll(async () => {
     directory = await mkdtemp(join(tmpdir(), 'rebroid-backup-samples-'));
+    webRestoreCli = await bundledWebRestoreCli();
     if (process.env.REBROID_WRITE_BACKUP_SAMPLES !== '1') return;
     for (const [name, passphrase] of [
       ['format-3.zip', null],
@@ -133,7 +135,7 @@ describe('backups of every released format', () => {
           app: {
             uploadsDir: '/app/uploads',
             docker: { resourcePrefix: 'restored' },
-            backups: { webRestoreCli: WEB_RESTORE_CLI },
+            backups: { webRestoreCli },
           },
         }),
         {

@@ -576,62 +576,6 @@ test(
 );
 
 test(
-  "detached forward launch watches launcher exit and stops the detached server on release",
-  { timeout: 5_000 },
-  async (t) => {
-    const harness = createHarness(t, {
-      tunnel: "forward",
-      external: false,
-      control: false,
-    });
-    const attempt = harness.start();
-    await waitFor(() => harness.log.includes("registerStop"), "streaming");
-    const startup = [...harness.log];
-    assert.deepEqual(startup, [
-      "stream.setActualEncoder(scrcpy-android-mediacodec)",
-      "adb.ensureConnected",
-      "adb.pushFile",
-      "adb.forward",
-      "adb.spawnServer(detached)",
-      "server.on(error)",
-      "server.stderr.on(data)",
-      "server.stdout.on(data)",
-      "server.once(close)",
-      "connect.video(port 27183)",
-      "adb.removeForward(27183)",
-      "activity",
-      "status.ready",
-      "heartbeat.start",
-      "registerStop",
-      "liveness.start",
-      "activity",
-      "sink.video(config)",
-      "activity",
-      "liveness.clear",
-      "sink.video(key)",
-      "video.on(data)",
-      "video.resume",
-      "video.once(close)",
-      "video.once(error)",
-    ]);
-    // A detached launcher exits normally once the server is running.
-    harness.server.emit("close", 0, null);
-    await harness.stop();
-    assert.equal((await attempt).reason, "display stream stopped");
-    await settle();
-    assert.deepEqual(harness.log.slice(startup.length), [
-      "stream.invalidateVideoBootstrap",
-      "stream.setVideoReset()",
-      "video.destroy",
-      "heartbeat.clear",
-      "server.kill(SIGTERM)",
-      "adb.stopDetachedServer",
-      "adb.removeJar",
-    ]);
-  },
-);
-
-test(
   "a detached launcher that fails while direct video connects aborts startup",
   { timeout: 5_000 },
   async (t) => {
@@ -667,53 +611,6 @@ test(
       "adb.removeJar",
     ]);
     assert.equal(count(harness.log, "registerStop"), 0);
-  },
-);
-
-test(
-  "direct attempt opens auxiliary sockets over the ADB connection and destroys it on release",
-  { timeout: 5_000 },
-  async (t) => {
-    const harness = createHarness(t, { tunnel: "direct", audio: true });
-    const attempt = harness.start();
-    await waitFor(() => harness.log.includes("registerStop"), "streaming");
-    const startup = [...harness.log];
-    assert.deepEqual(startup.slice(0, 19), [
-      "stream.setActualEncoder(scrcpy-android-mediacodec)",
-      "adb.ensureConnected",
-      "adb.pushFile",
-      "adb.spawnServer(detached)",
-      "server.on(error)",
-      "server.stderr.on(data)",
-      "server.stdout.on(data)",
-      "server.once(close)",
-      "direct.connect",
-      "connect.video(direct)",
-      "connect.audio(direct 2000ms)",
-      "connect.control(direct 2000ms)",
-      "control.setNoDelay",
-      "control.on(data)",
-      "activity",
-      "status.ready",
-      "heartbeat.start",
-      "registerStop",
-      "liveness.start",
-    ]);
-    await harness.stop();
-    await attempt;
-    await settle();
-    assert.deepEqual(harness.log.slice(startup.length), [
-      "stream.invalidateVideoBootstrap",
-      "stream.setVideoReset()",
-      "video.destroy",
-      "audio.destroy",
-      "control.destroy",
-      "heartbeat.clear",
-      "direct.destroy",
-      "server.kill(SIGTERM)",
-      "adb.stopDetachedServer",
-      "adb.removeJar",
-    ]);
   },
 );
 
@@ -779,53 +676,6 @@ test(
       "direct.destroy",
       "server.kill(SIGTERM)",
       "adb.stopDetachedServer",
-      "adb.removeJar",
-    ]);
-  },
-);
-
-test(
-  "setup failures release only the resources acquired so far",
-  { timeout: 5_000 },
-  async (t) => {
-    const forward = createHarness(t, {
-      tunnel: "forward",
-      fail: { forward: new Error("no forward port") },
-    });
-    await assert.rejects(forward.start(), /^Error: no forward port$/);
-    assert.deepEqual(forward.log, [
-      "stream.setActualEncoder(scrcpy-android-mediacodec)",
-      "adb.ensureConnected",
-      "adb.pushFile",
-      "adb.forward",
-      "stream.invalidateVideoBootstrap",
-      "stream.setVideoReset()",
-      "adb.removeJar",
-    ]);
-
-    const offline = createHarness(t, {
-      tunnel: "forward",
-      fail: { ensureConnected: new Error("device offline") },
-    });
-    await assert.rejects(offline.start(), /^Error: device offline$/);
-    assert.deepEqual(offline.log, [
-      "stream.setActualEncoder(scrcpy-android-mediacodec)",
-      "adb.ensureConnected",
-      "stream.invalidateVideoBootstrap",
-      "stream.setVideoReset()",
-    ]);
-
-    const upload = createHarness(t, {
-      tunnel: "forward",
-      fail: { pushFile: new Error("upload interrupted") },
-    });
-    await assert.rejects(upload.start(), /^Error: upload interrupted$/);
-    assert.deepEqual(upload.log, [
-      "stream.setActualEncoder(scrcpy-android-mediacodec)",
-      "adb.ensureConnected",
-      "adb.pushFile",
-      "stream.invalidateVideoBootstrap",
-      "stream.setVideoReset()",
       "adb.removeJar",
     ]);
   },

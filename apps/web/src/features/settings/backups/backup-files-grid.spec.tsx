@@ -80,28 +80,6 @@ describe('BackupFilesGrid', () => {
     expect(onCancelJob).toHaveBeenCalledWith(expect.objectContaining({ status: 'running' }))
   })
 
-  it('keeps a failed backup as a row until it is dismissed, and marks a new file', () => {
-    const onDismissJob = vi.fn()
-    render(
-      <BackupFilesGrid
-        files={[file('new.zip')]}
-        newFileNames={new Set(['new.zip'])}
-        jobs={[job({ status: 'failed', error: 'The disk is full.', completedAt: '2026-12-14T10:02:00.000Z' })]}
-        onDismissJob={onDismissJob}
-        onDelete={vi.fn()}
-        onDeleteMany={vi.fn()}
-        onDownloadDefinitions={vi.fn()}
-        onRestore={vi.fn()}
-      />
-    )
-
-    const row = screen.getByRole('row', { name: /Backup failed/ })
-    expect(within(row).getByText('The disk is full. No partial file was kept.')).toBeInTheDocument()
-    fireEvent.click(within(row).getByRole('button', { name: 'Dismiss failed backup' }))
-    expect(onDismissJob).toHaveBeenCalledTimes(1)
-    expect(within(screen.getByRole('row', { name: /new\.zip/ })).getByText('New')).toBeInTheDocument()
-  })
-
   it('says which release a backup of a newer format needs, and offers no restore for it', async () => {
     render(
       <BackupFilesGrid

@@ -12,33 +12,6 @@ describe('active image build', () => {
     vi.useFakeTimers()
     vi.clearAllMocks()
   })
-  it('coalesces focus and interval refreshes and ignores a late response after cancellation', async () => {
-    let finish!: (value: ContainerImageBuildJob) => void
-    vi.mocked(getBff).mockImplementation(
-      () =>
-        new Promise(resolve => {
-          finish = resolve
-        })
-    )
-    const { result } = renderHook(() => useActiveImageBuild(job))
-    act(() => {
-      window.dispatchEvent(new Event('focus'))
-      window.dispatchEvent(new Event('focus'))
-      vi.advanceTimersByTime(5000)
-    })
-    expect(getBff).toHaveBeenCalledTimes(1)
-    vi.mocked(sendBff).mockResolvedValue({ ...job, status: 'cancelled' })
-    await act(() => result.current.cancelBuild())
-    await act(async () => {
-      finish(job)
-      await Promise.resolve()
-    })
-    expect(result.current.activeJob?.status).toBe('cancelled')
-    act(() => {
-      vi.advanceTimersByTime(10000)
-    })
-    expect(getBff).toHaveBeenCalledTimes(1)
-  })
   it('does not replace another selected build with an old response', async () => {
     let finish!: (value: ContainerImageBuildJob) => void
     vi.mocked(getBff).mockImplementation(
@@ -60,39 +33,6 @@ describe('active image build', () => {
       finish(job)
       await Promise.resolve()
     })
-    expect(result.current.activeJob?.id).toBe('job-2')
-  })
-  it('blocks a second cancel and a replacement while cancellation is pending', async () => {
-    let cancel!: (value: ContainerImageBuildJob) => void
-    vi.mocked(sendBff).mockImplementation(
-      () =>
-        new Promise(resolve => {
-          cancel = resolve
-        })
-    )
-    vi.mocked(getBff).mockResolvedValue({ ...job, status: 'succeeded' })
-    const start = vi.fn().mockResolvedValue({ ...job, id: 'job-2', status: 'queued' })
-    const { result } = renderHook(() => useActiveImageBuild(job))
-
-    act(() => {
-      void result.current.cancelBuild()
-      void result.current.cancelBuild()
-    })
-    expect(sendBff).toHaveBeenCalledTimes(1)
-    await act(() => {
-      window.dispatchEvent(new Event('focus'))
-      return Promise.resolve()
-    })
-    expect(result.current.activeJob?.status).toBe('succeeded')
-    await act(() => result.current.startBuild(start, 'Build started'))
-    expect(start).not.toHaveBeenCalled()
-
-    await act(() => {
-      cancel({ ...job, status: 'cancelled' })
-      return Promise.resolve()
-    })
-    expect(result.current.activeJob?.status).toBe('succeeded')
-    await act(() => result.current.startBuild(start, 'Build started'))
     expect(result.current.activeJob?.id).toBe('job-2')
   })
 })

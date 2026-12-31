@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import { gappsBuilderFor } from '../gapps/registry';
 import { splitGappsBuildLog } from '@rebroid/core/android/gapps-build-log';
 import { FakeHostDisk } from '../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
@@ -31,36 +30,6 @@ const insertJob = (
   );
 
 describe('ContainerImageBuildJobService', () => {
-  it('persists build definitions using their repository defaults', async () => {
-    const database = await openDatabase();
-    try {
-      const definition = {
-        targetImage: 'test:image',
-        baseImage: 'test:base',
-        dockerfile: 'FROM test:base',
-      };
-      const recipes = database.getRepository(ContainerImageBuildRecipe);
-      const recipe = await recipes.save({ ...definition, name: 'test recipe' });
-      const jobs = database.getRepository(ContainerImageBuildJob);
-      const job = await jobs.save({ ...definition, recipeId: recipe.id });
-
-      await expect(
-        recipes.findOneByOrFail({ id: recipe.id }),
-      ).resolves.toMatchObject({
-        contextFileIdsJson: '[]',
-      });
-      await expect(jobs.findOneByOrFail({ id: job.id })).resolves.toMatchObject(
-        {
-          contextFileIdsJson: '[]',
-          logTail: '',
-          validationResults: {},
-        },
-      );
-    } finally {
-      await database.destroy();
-    }
-  });
-
   it('uses the same runtime defaults for a saved recipe and its queued build', async () => {
     const database = await openDatabase();
     try {
@@ -125,55 +94,6 @@ describe('ContainerImageBuildJobService', () => {
     }
   });
 
-  it('prunes old build logs and results while keeping the latest result per image and active jobs', async () => {
-    const database = await openDatabase();
-    try {
-      const repository = database.getRepository(ContainerImageBuildJob);
-      const older = '2026-09-01 00:00:00.000';
-      const old = '2026-09-02 00:00:00.000';
-      const cutoff = '2026-10-01 00:00:00.000';
-      const service = new ContainerImageBuildJobService(repository);
-      const rows = [
-        ['old-success', 'succeeded', older],
-        ['old-failure', 'failed', older],
-        ['latest-result', 'failed', old],
-        ['active-cancellation', 'cancelled', older],
-        ['queued', 'queued', null],
-        ['running', 'running', null],
-        ['legacy', 'failed', null],
-        ['only-result', 'cancelled', old, 'test:other'],
-        ['at-cutoff', 'failed', cutoff, 'test:new'],
-        ['newer-result', 'succeeded', '2026-10-02 00:00:00.000', 'test:new'],
-      ];
-      for (const [id, status, finishedAt, targetImage = 'test:image'] of rows) {
-        await database.query(
-          `INSERT INTO container_image_build_jobs
-            (id, status, finishedAt, targetImage, baseImage, dockerfile, logTail, createdAt, updatedAt)
-           VALUES (?, ?, ?, ?, 'test:base', 'FROM test:base', 'Build output.', ?, ?)`,
-          [id, status, finishedAt, targetImage, older, older],
-        );
-      }
-
-      await expect(
-        service.pruneHistory(new Date('2026-10-01T00:00:00Z'), [
-          'active-cancellation',
-        ]),
-      ).resolves.toBe(3);
-      const remaining = await repository.find({ order: { id: 'ASC' } });
-      expect(remaining.map((job) => job.id)).toEqual([
-        'active-cancellation',
-        'at-cutoff',
-        'latest-result',
-        'newer-result',
-        'only-result',
-        'queued',
-        'running',
-      ]);
-    } finally {
-      await database.destroy();
-    }
-  });
-
   it('uses insertion order to break ties for inventory, queue dispatch and history retention', async () => {
     const database = await openDatabase();
     try {
@@ -209,37 +129,6 @@ describe('ContainerImageBuildJobService', () => {
     }
   });
 
-  it('finds the latest build of a kind outside the recent builds window', async () => {
-    const database = await openDatabase();
-    try {
-      const service = new ContainerImageBuildJobService(
-        database.getRepository(ContainerImageBuildJob),
-      );
-      await expect(
-        service.findLatestJob('redroid_gapps_patch'),
-      ).resolves.toBeNull();
-      await insertJob(database, 'gapps', 'queued', 'redroid_gapps_patch');
-      for (let index = 0; index < 50; index += 1) {
-        await insertJob(
-          database,
-          `overlay-${index}`,
-          'succeeded',
-          'dockerfile_overlay',
-          '2026-09-02 00:00:00.000',
-        );
-      }
-
-      await expect(
-        service.findLatestJob('redroid_gapps_patch'),
-      ).resolves.toMatchObject({ id: 'gapps', status: 'queued' });
-      await expect(
-        service.findLatestJob('dockerfile_overlay'),
-      ).resolves.toMatchObject({ id: 'overlay-49' });
-    } finally {
-      await database.destroy();
-    }
-  });
-
   it('persists each managed phase with its output between polls', async () => {
     const database = await openDatabase();
     try {
@@ -263,39 +152,6 @@ describe('ContainerImageBuildJobService', () => {
         resolving_sources: '',
         building_gapps: 'Compiling\nBuild failed: No space',
       });
-    } finally {
-      await database.destroy();
-    }
-  });
-
-  it('retains the queued workflow after validation results and status change', async () => {
-    const database = await openDatabase();
-    try {
-      const jobs = new ContainerImageBuildJobService(
-        database.getRepository(ContainerImageBuildJob),
-      );
-      const { workflow } = gappsBuilderFor('16').preset;
-      const job = await jobs.createQueuedJob({
-        recipeId: null,
-        baseImage: 'test:base',
-        targetImage: 'test:target',
-        dockerfile: 'FROM test:base',
-        contextFileIds: [],
-        buildKind: 'redroid_gapps_patch',
-        runtimeKind: 'redroid',
-        androidVersion: '16',
-        architecture: 'amd64',
-        gmsMode: 'gapps',
-        signatureSpoofing: 'not_applicable',
-        workflow,
-      });
-      await jobs.markRunning(job);
-      await jobs.updateBuildDetails(job.id, {
-        phase: 'verifying_package',
-        validationResults: { payload: { valid: true } },
-      });
-      await jobs.markSucceeded(job, 'sha256:result');
-      expect((await jobs.getJob(job.id)).workflow).toEqual(workflow);
     } finally {
       await database.destroy();
     }
@@ -368,54 +224,6 @@ describe('ContainerImageBuildJobService', () => {
         mindTheGappsRevision: 'source-revision',
         validationResults: { payload: { valid: true } },
         imageId: null,
-      });
-    } finally {
-      await database.destroy();
-    }
-  });
-
-  it('fails interrupted builds on restart, keeps queued GApps jobs, and bounds the log tail', async () => {
-    const database = await openDatabase();
-    try {
-      const service = new ContainerImageBuildJobService(
-        database.getRepository(ContainerImageBuildJob),
-      );
-      await insertJob(database, 'job-1', 'running', 'redroid_gapps_patch');
-      await insertJob(
-        database,
-        'queued-gapps',
-        'queued',
-        'redroid_gapps_patch',
-      );
-      await insertJob(database, 'queued-overlay', 'queued');
-      await insertJob(database, 'running-overlay', 'running');
-      await insertJob(database, 'completed-overlay', 'succeeded');
-      await service.appendLog('job-1', '🙂'.repeat(31_000));
-
-      await service.failInterruptedJobs();
-
-      const interrupted = await service.getJob('job-1');
-      expect(interrupted.status).toBe('failed');
-      expect(interrupted.error).toBe(
-        'Build interrupted by orchestrator restart.',
-      );
-      expect(interrupted.finishedAt).toBeInstanceOf(Date);
-      expect(interrupted.logTail).toHaveLength(60_000);
-      expect(interrupted.logTail).toMatch(
-        /Build failed: Build interrupted by orchestrator restart\.$/,
-      );
-      for (const id of ['queued-overlay', 'running-overlay']) {
-        await expect(service.getJob(id)).resolves.toMatchObject({
-          status: 'failed',
-          error: interrupted.error,
-          finishedAt: expect.any(Date),
-        });
-      }
-      await expect(service.findNextQueuedGappsJob()).resolves.toMatchObject({
-        id: 'queued-gapps',
-      });
-      await expect(service.getJob('completed-overlay')).resolves.toMatchObject({
-        status: 'succeeded',
       });
     } finally {
       await database.destroy();

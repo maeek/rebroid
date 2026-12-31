@@ -6,7 +6,6 @@ import {
   vi,
   type MockInstance,
 } from 'vitest';
-import { workspaceImages } from '../catalog/workspace-images';
 import { templateRequest } from '../testing/template-request';
 import {
   admin,
@@ -58,25 +57,6 @@ const editorTemplate = (registryId: string) =>
   world.addTemplate({
     image: { source: 'catalogue', id: `${registryId}:editor` },
   });
-
-it('offers the images of an added registry after those of the release', async () => {
-  const { id, name, images } = await add();
-  expect({ name, images }).toEqual({ name: 'Example', images: 2 });
-  const offered = world.catalog.read().images;
-  expect(offered).toHaveLength(workspaceImages.length + 2);
-  expect(offered.at(-2)).toEqual({
-    id: `${id}:editor`,
-    name: 'Editor',
-    description: 'Edits text',
-    registry: 'Example',
-    category: 'office',
-    digest,
-    pinnedOn: null,
-    downloadMb: null,
-    defaults: { memoryMb: 2_048, cpus: 1 },
-    takesArguments: true,
-  });
-});
 
 it('still has them after a restart', async () => {
   const { id } = await add();

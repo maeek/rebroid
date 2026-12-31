@@ -27,8 +27,7 @@
       "entry": [
         "src/main.ts",
         "src/backups/restore/restore-main.ts",
-        "src/**/*.spec.ts",
-        "benchmarks/**/*.spec.ts"
+        "src/**/*.spec.ts"
       ],
       "project": [
         "src/**/*.ts"

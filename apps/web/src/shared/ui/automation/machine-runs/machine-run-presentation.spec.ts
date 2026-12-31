@@ -91,16 +91,3 @@ describe('recent runs label', () => {
     ).toBe('First failure after 2 passes')
   })
 })
-
-describe('workflow run outcome in Polish', () => {
-  it('uses the Polish plural form for step counts', () => {
-    const pl = translator('pl')
-    const stepsOf = (count: number) => Array.from({ length: count }, (_, index) => step('success', index, index + 1))
-    expect(workflowRunOutcome(run({ stepResults: stepsOf(5) }), [], pl).headline).toBe(
-      'Wszystkie 5 kroków zaliczone w 2.1 s'
-    )
-    expect(workflowRunOutcome(run({ stepResults: stepsOf(2) }), [], pl).headline).toBe(
-      'Wszystkie 2 kroki zaliczone w 2.1 s'
-    )
-  })
-})

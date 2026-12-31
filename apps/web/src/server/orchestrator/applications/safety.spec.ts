@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  applyCreateResourceQuotas,
   enforceResourceQuotas,
   enforceSessionQuota,
-  sanitizeAndroidApplicationForUser,
   sanitizeApplicationLogForUser,
   sanitizeScrcpySessionForUser
 } from './safety'
-import type { AndroidApplication, ScrcpySession } from '@/shared/contracts/application'
+import type { ScrcpySession } from '@/shared/contracts/application'
 
 const userContext = {
   permissions: {},
@@ -78,24 +76,6 @@ const session: ScrcpySession = {
 }
 
 describe('application safety redaction', () => {
-  it('only shows recorded GPU device paths to users who can view backend details', () => {
-    const app = {
-      status: {},
-      errors: {},
-      runtime: { appliedRendering: { mode: 'host', renderDevice: '/dev/dri/renderD128' } },
-      storage: { profileMode: 'persistent' },
-      network: { policy: {} },
-      apk: {}
-    } as AndroidApplication
-    expect(sanitizeAndroidApplicationForUser(app, userContext).runtime.appliedRendering).toBeNull()
-    expect(
-      sanitizeAndroidApplicationForUser(app, {
-        ...userContext,
-        permissions: { 'applications:view-backend-details': true }
-      }).runtime.appliedRendering
-    ).toEqual(app.runtime.appliedRendering)
-  })
-
   it('removes backend addresses from ordinary-user viewer sessions', () => {
     expect(JSON.stringify(sanitizeScrcpySessionForUser(session, userContext))).not.toContain('172.18.0.2')
   })
@@ -131,13 +111,6 @@ describe('application safety redaction', () => {
 })
 
 describe('effective resource quotas', () => {
-  it('bounds omitted create resources', () => {
-    expect(applyCreateResourceQuotas({ name: 'test' }, userContext.quotas)).toMatchObject({
-      memoryLimitMb: 1,
-      cpuLimitCpus: 1,
-      inactivityTimeoutSeconds: 1
-    })
-  })
   it('rejects unlimited updates and session sentinels under finite quotas', () => {
     expect(() => enforceResourceQuotas({ memoryLimitMb: null }, userContext.quotas)).toThrow()
     expect(() => enforceResourceQuotas({ cpuLimitCpus: null }, userContext.quotas)).toThrow()

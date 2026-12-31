@@ -220,7 +220,7 @@ export const previewVolumes: VolumesPageData = volumes(
   { 'win11-test.qcow2': ['win11-dev'] }
 )
 
-export const previewEmptyVolumes: VolumesPageData = volumes([])
+const previewEmptyVolumes: VolumesPageData = volumes([])
 
 const attachedMachine = (name: string, uuid: string, state: VirtualMachineSummary['state']): VirtualMachineSummary => ({
   hostId: 'local',

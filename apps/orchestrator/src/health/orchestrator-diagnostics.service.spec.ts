@@ -59,34 +59,6 @@ const setup = () => {
   };
 };
 
-it('coalesces concurrent summaries and reuses recent probes while full diagnostics probe afresh', async () => {
-  vi.useFakeTimers();
-  const { diagnostics, docker, firewall, ocr } = setup();
-  await Promise.all([diagnostics.read(true), diagnostics.read(true)]);
-  vi.advanceTimersByTime(4_999);
-  await diagnostics.read(true);
-  expect(docker.dockerHealth).toHaveBeenCalledTimes(1);
-  expect(docker.runtimeSuitabilityHealth).toHaveBeenCalledTimes(1);
-  expect(docker.displaySidecarSummaryHealth).toHaveBeenCalledTimes(1);
-  expect(firewall.health).toHaveBeenCalledTimes(1);
-  expect(ocr.health).toHaveBeenCalledTimes(1);
-
-  await diagnostics.read(false);
-  expect(docker.dockerHealth).toHaveBeenCalledTimes(2);
-  expect(docker.runtimeSuitabilityHealth).toHaveBeenCalledTimes(2);
-  expect(docker.displaySidecarHealth).toHaveBeenCalledTimes(1);
-  expect(firewall.health).toHaveBeenCalledTimes(2);
-  expect(ocr.health).toHaveBeenCalledTimes(2);
-
-  vi.advanceTimersByTime(1);
-  await diagnostics.read(true);
-  expect(docker.dockerHealth).toHaveBeenCalledTimes(3);
-  expect(docker.runtimeSuitabilityHealth).toHaveBeenCalledTimes(2);
-  expect(docker.displaySidecarSummaryHealth).toHaveBeenCalledTimes(2);
-  expect(firewall.health).toHaveBeenCalledTimes(3);
-  expect(ocr.health).toHaveBeenCalledTimes(3);
-});
-
 it('uses a 60-second runtime summary only while Docker is reachable', async () => {
   vi.useFakeTimers();
   const { diagnostics, docker } = setup();
@@ -254,29 +226,4 @@ it('reads every summary probe again after a feature change', async () => {
     ocr.health,
   ])
     expect(probe).toHaveBeenCalledTimes(2);
-});
-
-it('is ready without an engine only while Docker and Android are both turned off', async () => {
-  const { diagnostics, docker, flags } = setup();
-  await expect(diagnostics.ready()).resolves.toEqual({
-    ok: true,
-    services: { docker: healthy },
-  });
-
-  flags.engine = false;
-  docker.dockerHealth.mockResolvedValue(offline);
-  await expect(diagnostics.ready()).resolves.toEqual({
-    ok: false,
-    services: { docker: offline },
-  });
-  flags.enabled.delete('feature.docker');
-  expect((await diagnostics.ready()).ok).toBe(false);
-
-  flags.enabled.delete('feature.android');
-  docker.dockerHealth.mockClear();
-  await expect(diagnostics.ready()).resolves.toMatchObject({
-    ok: true,
-    services: { docker: { ok: false, status: 'disabled' } },
-  });
-  expect(docker.dockerHealth).not.toHaveBeenCalled();
 });

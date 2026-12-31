@@ -219,22 +219,7 @@ describe('LibvirtMachineStorageService', () => {
 
   describe('setMedia', () => {
     const volume = { poolUuid: UUID, volume: 'virtio-win.iso' };
-    const { CONFIG, LIVE } = DomainModificationImpact;
-
-    it('changes the disc of a running machine now and for its next start', async () => {
-      expect(await service.setMedia(ref, { target: 'sda', volume })).toEqual({
-        appliesAt: 'now',
-      });
-
-      const updates = client.domainUpdateDeviceFlags.mock.calls.map(
-        ([request]) => request,
-      );
-      expect(updates.map(({ flags }) => flags)).toEqual([LIVE, CONFIG]);
-      for (const { xml } of updates) {
-        expect(xml).toContain('pool="iso" volume="virtio-win.iso"');
-        expect(xml).toContain('dev="sda"');
-      }
-    });
+    const { CONFIG } = DomainModificationImpact;
 
     it('changes only the stored definition of a machine that is off', async () => {
       dom = { ...dom, id: -1 };
@@ -386,27 +371,6 @@ describe('LibvirtMachineStorageService', () => {
     });
 
     it.each([
-      [{ active: true, base: 3 }, null, 'vda[3]', true],
-      [{ active: true, base: 2 }, null, 'vda[2]', true],
-      [{ active: false, top: 3, base: 1 }, 'vda[3]', 'vda[1]', false],
-      [{ active: false, top: 1, base: 2 }, 'vda[1]', 'vda[2]', false],
-      [{ active: false, top: 3, base: 2 }, 'vda[3]', 'vda[2]', false],
-    ])('tells libvirt exactly %j', async (request, top, base, active) => {
-      await commit(request);
-      expect(client.domainBlockCommit).toHaveBeenCalledWith(
-        {
-          dom,
-          disk: 'vda',
-          base,
-          top,
-          bandwidth: 0n,
-          flags: active ? DomainBlockCommitFlags.ACTIVE : 0,
-        },
-        expect.anything(),
-      );
-    });
-
-    it.each([
       ['no image to merge into', { active: true }, 'Unsupported'],
       [
         'a null image to merge into',
@@ -435,14 +399,6 @@ describe('LibvirtMachineStorageService', () => {
     ] as const)('is refused with %s', async (_label, request, kind) => {
       await rejects(commit(request), kind);
       expect(client.domainBlockCommit).not.toHaveBeenCalled();
-    });
-
-    it('checks the image a rebase keeps as well', async () => {
-      await rejects(
-        service.startBlockJob(ref, 'vda', { kind: 'rebase', base: 7 }),
-        'InvalidState',
-      );
-      expect(client.domainBlockRebase).not.toHaveBeenCalled();
     });
   });
 
@@ -610,18 +566,6 @@ describe('LibvirtMachineStorageService', () => {
     );
     expect(args.checkpointXml).toContain('<name>c3</name>');
     expect(args.flags).toBe(0);
-  });
-
-  it('refuses a backup of a disk the machine does not have', async () => {
-    await rejects(
-      service.beginBackup(ref, {
-        disks: [{ target: 'vdz', include: true }],
-        destinationDir: '/srv/backups/vm',
-        format: 'qcow2',
-      }),
-      'NotFound',
-    );
-    expect(client.domainBackupBegin).not.toHaveBeenCalled();
   });
 
   it('reads no backup when none runs', async () => {

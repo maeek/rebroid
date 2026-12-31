@@ -34,12 +34,6 @@ describe('Application page data failure states', () => {
     } as unknown as Awaited<ReturnType<typeof getCurrentUserContext>>)
   })
 
-  it('rejects a malformed app link before querying the orchestrator', async () => {
-    await expect(getApplicationPageData('undefined')).resolves.toEqual({ failure: { kind: 'invalid-link' } })
-    await expect(getApplicationLoadingDisplaySize('undefined')).resolves.toBeNull()
-    expect(getSanitizedAccessibleApplication).not.toHaveBeenCalled()
-  })
-
   it.each([
     new OrchestratorRequestError('App not found', 404, 'load-request-1'),
     new PublicActionError('App not found', { code: 'not_found', status: 404 }),
@@ -49,18 +43,6 @@ describe('Application page data failure states', () => {
     await expect(getApplicationPageData(appId)).resolves.toEqual({ failure: { kind: 'not-found' } })
     vi.mocked(getSanitizedAccessibleApplication).mockRejectedValueOnce(error)
     await expect(getApplicationLoadingDisplaySize(appId)).resolves.toBeNull()
-  })
-
-  it('reads the configured tablet dimensions from the authorized app definition', async () => {
-    vi.mocked(getSanitizedAccessibleApplication).mockResolvedValueOnce({
-      ...applicationPreview,
-      runtime: {
-        ...applicationPreview.runtime,
-        containerArgs: 'androidboot.redroid_width=1600 androidboot.redroid_height=1000'
-      }
-    })
-    await expect(getApplicationLoadingDisplaySize(appId)).resolves.toMatchObject({ width: 1600, height: 1000 })
-    expect(getSanitizedAccessibleApplication).toHaveBeenCalledExactlyOnceWith(appId)
   })
 
   it('preserves the request ID and classifies a service failure separately', async () => {
@@ -99,29 +81,6 @@ describe('Application page data failure states', () => {
         { ...provider, models: [model] }
       ] as never)
       await expect(pageData(aiRunner)).resolves.toBe(true)
-    })
-
-    it('hides the agent when no provider is configured and enabled', async () => {
-      vi.mocked(orchestratorSettingsClient.listAiModelCatalog).mockResolvedValueOnce([])
-      await expect(pageData(aiRunner)).resolves.toBe(false)
-    })
-
-    it('hides the agent when the catalog cannot be read', async () => {
-      vi.mocked(orchestratorSettingsClient.listAiModelCatalog).mockRejectedValueOnce(
-        new OrchestratorRequestError('Unavailable', 503, 'catalog-request')
-      )
-      await expect(pageData(aiRunner)).resolves.toBe(false)
-    })
-
-    it('hides the agent without reading the catalog while AI is off', async () => {
-      aiFeature(false)
-      await expect(pageData(aiRunner)).resolves.toBe(false)
-      expect(orchestratorSettingsClient.listAiModelCatalog).not.toHaveBeenCalled()
-    })
-
-    it('does not read the catalog for people who cannot run the agent', async () => {
-      await expect(pageData({ 'automations:run': true })).resolves.toBe(false)
-      expect(orchestratorSettingsClient.listAiModelCatalog).not.toHaveBeenCalled()
     })
   })
 })

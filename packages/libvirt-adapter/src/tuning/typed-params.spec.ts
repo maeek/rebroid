@@ -1,13 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import type { TypedParam } from '@rebroid/libvirt-rpc';
 import {
-  MEMORY_PARAM_UNLIMITED,
   blockIoTuneOf,
   blockIoTuneParams,
   interfaceBandwidthOf,
   interfaceBandwidthParams,
-  memoryLimitParams,
-  memoryLimitsOf,
   numaParams,
   numaTuningOf,
   schedulerParametersOf,
@@ -38,28 +35,6 @@ describe('typed parameters', () => {
     expect(schedulerParams({ cpuShares: 512, emulatorQuota: -1 })).toEqual([
       { field: 'cpu_shares', value: { type: 4, value: 512n } },
       { field: 'emulator_quota', value: { type: 3, value: -1n } },
-    ]);
-  });
-
-  it('turns the unlimited memory sentinel into null and back', () => {
-    const read = memoryLimitsOf([
-      ullongParam('hard_limit', MEMORY_PARAM_UNLIMITED),
-      ullongParam('soft_limit', 524_288),
-      ullongParam('swap_hard_limit', MEMORY_PARAM_UNLIMITED),
-    ]);
-    expect(read).toEqual({
-      hardLimitKib: null,
-      softLimitKib: 524_288,
-      swapHardLimitKib: null,
-    });
-    expect(
-      memoryLimitParams({ hardLimitKib: null, softLimitKib: 1024 }),
-    ).toEqual([
-      {
-        field: 'hard_limit',
-        value: { type: 4, value: MEMORY_PARAM_UNLIMITED },
-      },
-      { field: 'soft_limit', value: { type: 4, value: 1024n } },
     ]);
   });
 

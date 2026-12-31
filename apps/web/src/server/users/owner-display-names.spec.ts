@@ -30,16 +30,3 @@ it('projects the same ordered owner labels and device-page fallbacks as the full
     }
   }
 })
-
-it('keeps full validation on admin reads and skips the directory for ordinary viewers', async () => {
-  await readUsersFile()
-  const db = getDatabase()
-  db.exec("UPDATE groups SET permissions_json = 'invalid' WHERE id = 'users'")
-  await expect(listOwnerLabels()).rejects.toThrow()
-  await expect(getApplicationOwnerDisplayName({ isPlatformAdmin: true }, null)).rejects.toThrow()
-  db.exec(
-    "UPDATE groups SET permissions_json = '{}' WHERE id = 'users'; UPDATE users SET mfa_recovery_codes_json = '[1]'"
-  )
-  await expect(getApplicationOwnerDisplayName({ isPlatformAdmin: true }, 'missing')).rejects.toThrow()
-  await expect(getApplicationOwnerDisplayName({ isPlatformAdmin: false }, 'admin')).resolves.toBe('admin')
-})

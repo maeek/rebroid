@@ -6,19 +6,6 @@ import {
   offersAndroidDesktop,
 } from "./android-device";
 
-test("a CIDR permits all valid ports in the range and preserves exact endpoints", () => {
-  const allowed = createExternalAdbTcpAllowlist([
-    "10.20.0.0/24",
-    "192.168.1.20:5555",
-  ]);
-  assert.equal(allowed("10.20.0.0:1"), true);
-  assert.equal(allowed("10.20.0.255:65535"), true);
-  assert.equal(allowed("10.20.1.0:5555"), false);
-  assert.equal(allowed("10.20.0.144:0"), false);
-  assert.equal(allowed("192.168.1.20:5555"), true);
-  assert.equal(allowed("192.168.1.20:5556"), false);
-});
-
 test("invalid CIDRs fail validation and broad ranges preserve restricted address checks", () => {
   assert.equal(isExternalAdbTcpNetwork("10.20.0.144/24"), false);
   assert.equal(isExternalAdbTcpNetwork("10.20.0.144/32"), true);

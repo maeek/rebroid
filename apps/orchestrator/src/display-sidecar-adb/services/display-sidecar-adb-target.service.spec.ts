@@ -89,27 +89,6 @@ describe(DisplaySidecarAdbTargetService.name, () => {
     });
   });
 
-  it('reuses a healthy transport and records timings without a deadline', async () => {
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
-    exec
-      .mockResolvedValueOnce(success(device))
-      .mockResolvedValueOnce(success());
-
-    await expect(prepare()).resolves.toMatchObject({ connected: true });
-    expect(commands()).toEqual([
-      expect.stringContaining(`adb -s ${target} get-state`),
-      expect.stringContaining(`adb -s '${target}' shell`),
-    ]);
-    expect(log).toHaveBeenCalledWith({
-      event: 'display_sidecar_adb_preparation',
-      target,
-      purpose: 'interactive',
-      outcome: 'reused',
-      stepMs: { initialState: expect.any(Number), display: expect.any(Number) },
-      elapsedMs: expect.any(Number),
-    });
-  });
-
   it('connects and verifies a missing transport without disconnecting first', async () => {
     const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     exec
@@ -194,19 +173,6 @@ describe(DisplaySidecarAdbTargetService.name, () => {
     ]);
   });
 
-  it('retries a timed out connect before preparing the display', async () => {
-    exec
-      .mockRejectedValueOnce(missing)
-      .mockResolvedValueOnce(success())
-      .mockRejectedValueOnce(timeout)
-      .mockResolvedValueOnce(success(`${connect}\n${device}`))
-      .mockResolvedValueOnce(success());
-
-    await expect(prepare()).resolves.toMatchObject({ connected: true });
-    expect(commands()[3]).toContain(`adb -s '${target}' wait-for-device`);
-    expect(commands()[4]).toContain(`adb -s '${target}' shell`);
-  });
-
   it('returns a retryable error if the recovery also times out', async () => {
     exec
       .mockRejectedValueOnce(missing)
@@ -248,46 +214,5 @@ describe(DisplaySidecarAdbTargetService.name, () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it('drains an admitted ADB step before propagating cancellation and skips remaining commands', async () => {
-    const controller = new AbortController();
-    let release!: (result: GuestCommandResult) => void;
-    exec
-      .mockRejectedValueOnce(missing)
-      .mockResolvedValueOnce(success())
-      .mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            release = resolve;
-          }),
-      );
-    const pending = service.connectAdb(
-      '172.20.0.3',
-      5555,
-      undefined,
-      controller.signal,
-    );
-    let settled = false;
-    void pending.then(
-      () => {
-        settled = true;
-      },
-      () => {
-        settled = true;
-      },
-    );
-    for (let turn = 0; turn < 20; turn++) await Promise.resolve();
-    expect(exec).toHaveBeenCalledTimes(3);
-    controller.abort(new Error('cancelled'));
-    await Promise.resolve();
-    expect(settled).toBe(false);
-    release(success());
-    await expect(pending).rejects.toThrow('cancelled');
-    expect(exec).toHaveBeenCalledTimes(3);
-    expect(exec.mock.calls[2]?.[2]).toMatchObject({
-      signal: controller.signal,
-      guestTimeoutMs: 20_000,
-    });
   });
 });

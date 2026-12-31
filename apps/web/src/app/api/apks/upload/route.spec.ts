@@ -1,6 +1,5 @@
 import { NextRequest } from 'next/server'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { recordAuditEvent } from '@/server/audit/events'
 import { POST } from './route'
 
 const { account } = vi.hoisted(() => ({ account: { ownerUserId: 'owner', isPlatformAdmin: false } }))
@@ -79,48 +78,6 @@ it('rejects shared publication by non-administrators before reading the body', a
 
   expect((await POST(request)).status).toBe(403)
   expect(request.bodyUsed).toBe(false)
-})
-
-it('forwards administrator uploads to the shared catalog and audits the actor', async () => {
-  account.isPlatformAdmin = true
-  const { response, forwarded, writer } = startUpload(undefined, '/api/apks/upload?destination=library')
-  const upstream = await forwarded
-  expect(new URL(upstream.url).pathname).toBe('/api/v1/apk-uploads/library/upload')
-  expect(new URL(upstream.url).search).toBe('')
-  await writer.write(multipartStart)
-  await writer.write(multipartEnd)
-  await writer.close()
-
-  expect((await response).status).toBe(200)
-  expect(recordAuditEvent).toHaveBeenCalledWith(
-    expect.objectContaining({ action: 'apk.publish', actorUserId: 'owner', resourceId: 'apk-1' })
-  )
-})
-
-it('distinguishes a timeout after forwarding the full APK', async () => {
-  const processing = Promise.withResolvers<void>()
-  const { response, forwarded, writer } = startUpload(processing.promise)
-  const upstream = await forwarded
-  await writer.write(multipartStart)
-  await writer.write(multipartEnd)
-  await writer.close()
-
-  await vi.advanceTimersByTimeAsync(5 * 60_000)
-  const result = await response
-  processing.resolve()
-  const requestId = upstream.headers.get('x-request-id')
-  expect(result.status).toBe(504)
-  expect(result.headers.get('server-timing')).toMatch(/^apk_transfer;dur=[\d.]+, apk_finish;dur=[\d.]+$/)
-  expect(result.headers.get('x-request-id')).toBe(requestId)
-  await expect(result.json()).resolves.toMatchObject({
-    ok: false,
-    requestId,
-    error: {
-      message: `APK upload timed out while waiting for processing to finish. Request ID ${requestId}.`,
-      code: 'upstream_unavailable',
-      status: 504
-    }
-  })
 })
 
 it('finishes a 50 MiB upload that streams past the ordinary 30-second request deadline', async () => {

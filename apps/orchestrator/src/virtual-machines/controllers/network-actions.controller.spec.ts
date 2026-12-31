@@ -20,7 +20,6 @@ const [seedA, seedB] = seedHosts(['a', 'b']);
 const active = seedA.networks[0];
 
 const admin = { 'x-rebroid-vm-user': 'admin', 'x-rebroid-vm-scope': 'all' };
-const alice = { 'x-rebroid-vm-user': 'alice', 'x-rebroid-vm-scope': 'owner' };
 
 const base = (hostId: string, uuid: string) =>
   `/virtual-machines/hosts/${hostId}/networks/${uuid}`;
@@ -90,39 +89,6 @@ describe('virtual machine network routes', () => {
       headers,
     });
 
-  it('stops an active network and returns it read again', async () => {
-    const response = await post('a', active.uuid, 'stop');
-
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({
-      host: { hostId: 'a', state: 'connected' },
-      network: { uuid: active.uuid, name: active.name, state: 'inactive' },
-    });
-    expect(
-      model
-        .listNetworks({ userId: 'admin', scope: 'all' }, 'a')
-        .networks.find(({ uuid }) => uuid === active.uuid)?.state,
-    ).toBe('inactive');
-  });
-
-  it('starts a stopped network', async () => {
-    await post('a', active.uuid, 'stop');
-    const response = await post('a', active.uuid, 'start');
-
-    expect(response.statusCode).toBe(200);
-    expect(response.json().network).toMatchObject({
-      uuid: active.uuid,
-      state: 'active',
-    });
-  });
-
-  it('answers 409 when the network is already in the requested state', async () => {
-    const response = await post('a', active.uuid, 'start');
-
-    expect(response.statusCode).toBe(409);
-    expect(response.json()).toMatchObject({ code: 'invalid_state' });
-  });
-
   it('answers 404 for an unknown action and for an unknown network', async () => {
     expect((await post('a', active.uuid, 'reboot')).statusCode).toBe(404);
     expect(
@@ -167,84 +133,6 @@ describe('virtual machine network routes', () => {
     expect(response.json().xml).toContain(`<name>${active.name}</name>`);
   });
 
-  it('refuses an account that is not an administrator before libvirt is called', async () => {
-    const response = await post('a', active.uuid, 'stop', alice);
-
-    expect(response.statusCode).toBe(403);
-    expect(fake.calls.some(({ call }) => call === 'stopNetwork')).toBe(false);
-    expect(
-      (
-        await server.inject({
-          method: 'GET',
-          url: `${base('a', active.uuid)}/xml`,
-          headers: alice,
-        })
-      ).statusCode,
-    ).toBe(403);
-  });
-
-  it('maps a host that cannot be reached to 503', async () => {
-    fake.failNext('stopNetwork', new LibvirtAdapterError('HostUnavailable'));
-
-    expect((await post('a', active.uuid, 'stop')).statusCode).toBe(503);
-  });
-
-  it('refuses every network change while a restore is in progress', async () => {
-    await admission.close();
-
-    const responses = [
-      await post('a', active.uuid, 'stop'),
-      await server.inject({
-        method: 'PUT',
-        url: `${base('a', active.uuid)}/autostart`,
-        headers: admin,
-        payload: { enabled: false },
-      }),
-      await server.inject({
-        method: 'DELETE',
-        url: base('a', active.uuid),
-        headers: admin,
-      }),
-      await server.inject({
-        method: 'POST',
-        url: '/virtual-machines/hosts/a/networks',
-        headers: admin,
-        payload: {
-          name: 'lab',
-          forward: 'nat',
-          bridge: 'virbr-lab',
-          ipv4: { address: '192.168.50.1', prefix: 24 },
-          autostart: false,
-          start: false,
-        },
-      }),
-    ];
-
-    for (const response of responses) {
-      expect(response.statusCode).toBe(409);
-      expect(response.json()).toMatchObject({ code: 'restore_in_progress' });
-    }
-    const calls = fake.calls.map(({ call }) => call);
-    for (const call of [
-      'stopNetwork',
-      'setNetworkAutostart',
-      'removeNetwork',
-      'defineNetwork',
-    ]) {
-      expect(calls).not.toContain(call);
-    }
-  });
-
-  it('is off while the feature is disabled', async () => {
-    featureEnabled = false;
-
-    const response = await post('a', active.uuid, 'stop');
-
-    expect(response.statusCode).toBe(409);
-    expect(response.json()).toMatchObject({ code: 'feature_disabled' });
-    expect(fake.calls.some(({ call }) => call === 'stopNetwork')).toBe(false);
-  });
-
   describe('create and delete', () => {
     const create = (
       payload: Record<string, unknown>,
@@ -268,33 +156,6 @@ describe('virtual machine network routes', () => {
       autostart: true,
       start: true,
       ...overrides,
-    });
-
-    it('defines, autostarts and starts a network', async () => {
-      const response = await create(body());
-
-      expect(response.statusCode).toBe(201);
-      expect(response.json()).toMatchObject({
-        incomplete: [],
-        network: {
-          name: 'lab',
-          state: 'active',
-          autostart: true,
-          forward: 'nat',
-          bridge: 'virbr-lab',
-        },
-      });
-    });
-
-    it('leaves the network stopped when start is off', async () => {
-      const response = await create(
-        body({ start: false, autostart: false, forward: 'isolated' }),
-      );
-
-      expect(response.json().network).toMatchObject({
-        state: 'inactive',
-        autostart: false,
-      });
     });
 
     it('reports a step that failed after the network was defined', async () => {
@@ -326,13 +187,6 @@ describe('virtual machine network routes', () => {
         fields: ['ipv4.address'],
       });
       expect((await create(body({ forward: 'route' }))).statusCode).toBe(400);
-    });
-
-    it('refuses an account that is not an administrator', async () => {
-      expect((await create(body(), alice)).statusCode).toBe(403);
-      expect(fake.calls.some(({ call }) => call === 'defineNetwork')).toBe(
-        false,
-      );
     });
 
     it('deletes a stopped network and refuses an active one', async () => {

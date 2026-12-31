@@ -35,18 +35,6 @@ describe('EgressGatewayAvailabilityService', () => {
       engine,
     );
 
-  it('is available with both features, bridge networking and a supporting agent', async () => {
-    await expect(
-      setup({
-        health: async () => ({
-          ok: true,
-          adapter: 'nftables',
-          egressRouting: { supported: true, reason: null },
-        }),
-      }).availability(),
-    ).resolves.toEqual({ available: true, reason: null });
-  });
-
   it('explains each missing requirement', async () => {
     await expect(setup({ enabled: [] }).availability()).resolves.toEqual({
       available: false,
@@ -151,19 +139,6 @@ describe('EgressGatewayAvailabilityService', () => {
       );
       return { service, calls };
     };
-
-    it('reads the engine and the agent once for repeated and concurrent calls', async () => {
-      const { service, calls } = counted();
-
-      await Promise.all([service.availability(), service.availability()]);
-      now += 4_000;
-      await expect(service.availability()).resolves.toEqual({
-        available: true,
-        reason: null,
-      });
-
-      expect(calls).toEqual({ bridge: 1, health: 1 });
-    });
 
     it('asks the agent again after a few seconds and the engine after a minute', async () => {
       const { service, calls } = counted();

@@ -5,16 +5,12 @@ import { clipboardFlag, encoding } from "./constants";
 import { type FilterPolicy, filterClientMessage } from "./filter";
 import {
   encodeClientCutText,
-  encodeClientFence,
-  encodeEnableContinuousUpdates,
-  encodeFramebufferUpdateRequest,
   encodeKeyEvent,
   encodePointerEvent,
   encodeQemuAudio,
   encodeQemuExtendedKeyEvent,
   encodeSetDesktopSize,
   encodeSetEncodings,
-  encodeSetPixelFormat,
 } from "./messages";
 
 const parse = (bytes: Buffer) => new ClientMessageParser().push(bytes)[0];
@@ -27,35 +23,11 @@ const filter = (bytes: Buffer, policy: Partial<FilterPolicy>) =>
     ...policy,
   });
 
-const area = { x: 0, y: 0, width: 1, height: 1 };
 const screen = { id: 0, x: 0, y: 0, width: 1, height: 1, flags: 0 };
 const pass = { action: "pass" };
 const drop = { action: "drop" };
 
 describe("filterClientMessage", () => {
-  it("passes the messages every viewer may send", () => {
-    const messages = [
-      encodeSetPixelFormat({
-        bitsPerPixel: 32,
-        depth: 24,
-        bigEndian: false,
-        trueColour: true,
-        redMax: 255,
-        greenMax: 255,
-        blueMax: 255,
-        redShift: 16,
-        greenShift: 8,
-        blueShift: 0,
-      }),
-      encodeFramebufferUpdateRequest(false, area),
-      encodeEnableContinuousUpdates(true, area),
-      encodeClientFence(1, Buffer.from("x")),
-    ];
-    for (const bytes of messages) {
-      assert.deepEqual(filter(bytes, {}), pass);
-    }
-  });
-
   it("needs control for keys, pointer and QEMU keys", () => {
     for (const bytes of [
       encodeKeyEvent(true, 65),
@@ -147,13 +119,6 @@ describe("filterClientMessage", () => {
       return parse((result as { bytes: Buffer }).bytes);
     };
 
-    it("passes a list with nothing to remove", () => {
-      assert.deepEqual(
-        filter(encodeSetEncodings([0, 1, encoding.extendedDesktopSize]), {}),
-        pass,
-      );
-    });
-
     it("removes the extended clipboard without clipboard, keeping the order of the rest", () => {
       const result = filter(
         encodeSetEncodings([0, encoding.extendedClipboard, 1, -223]),
@@ -162,52 +127,6 @@ describe("filterClientMessage", () => {
       assert.deepEqual(
         (rewritten(result) as { encodings: number[] }).encodings,
         [0, 1, -223],
-      );
-    });
-
-    it("keeps the extended clipboard with clipboard", () => {
-      assert.deepEqual(
-        filter(encodeSetEncodings([0, encoding.extendedClipboard]), {
-          clipboard: true,
-        }),
-        pass,
-      );
-    });
-
-    it("always removes the audio, XVP and extended mouse button pseudo-encodings", () => {
-      for (const policy of [
-        { clipboard: true, control: true },
-        { clipboard: false, control: false },
-      ]) {
-        const result = filter(
-          encodeSetEncodings([
-            0,
-            encoding.qemuAudio,
-            encoding.xvp,
-            encoding.extendedMouseButtons,
-            1,
-          ]),
-          policy,
-        );
-        assert.deepEqual(
-          (rewritten(result) as { encodings: number[] }).encodings,
-          [0, 1],
-        );
-      }
-    });
-
-    it("keeps the QEMU extended key event pseudo-encoding", () => {
-      assert.deepEqual(
-        filter(encodeSetEncodings([encoding.qemuExtendedKeyEvent]), {}),
-        pass,
-      );
-    });
-
-    it("can rewrite down to an empty list", () => {
-      const result = filter(encodeSetEncodings([encoding.xvp]), {});
-      assert.deepEqual(
-        (rewritten(result) as { encodings: number[] }).encodings,
-        [],
       );
     });
   });

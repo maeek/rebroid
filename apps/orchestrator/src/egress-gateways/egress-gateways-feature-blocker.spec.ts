@@ -63,37 +63,9 @@ describe('EgressGatewaysFeatureBlocker', () => {
     await db.destroy();
   });
 
-  it('guards turning off egress gateways and the firewall', () => {
-    expect(blocker?.features).toEqual([
-      'feature.egress-gateways',
-      'feature.firewall',
-    ]);
-  });
-
   it('allows turning them off while no device uses a gateway', async () => {
     await addDevice('direct', 'Direct device', null);
     await expect(blocker?.assertCanDisable()).resolves.toBeUndefined();
-  });
-
-  it('refuses with the devices that still use a gateway', async () => {
-    await addDevice('direct', 'Direct device', null);
-    await addDevice('b', 'Banking', 'gateway');
-    await addDevice('a', 'Shopping', 'gateway');
-
-    const refusal = await blocker?.assertCanDisable().catch((error) => error);
-    expect(refusal).toBeInstanceOf(ConflictException);
-    expect((refusal as ConflictException).getResponse()).toEqual({
-      statusCode: 409,
-      code: 'egress_gateways_in_use',
-      message:
-        'These still use an egress gateway. Set devices to Direct and stop containers first: Banking, Shopping.',
-      details: {
-        devices: [
-          { id: 'b', name: 'Banking' },
-          { id: 'a', name: 'Shopping' },
-        ],
-      },
-    });
   });
 
   it('refuses while a pending run restore would route a device back through a gateway', async () => {

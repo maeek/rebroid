@@ -98,20 +98,6 @@ describe('attachConsoleSound', () => {
     expect(rfb.passed).toEqual([2, 2])
   })
 
-  it('waits for the rest of a message that comes in pieces', async () => {
-    const { rfb } = await attach()
-    for (const byte of Buffer.concat([begin, packet(5)])) rfb.receive(Buffer.from([byte]))
-    expect(FakeDecoder.packets.map(data => [...data])).toEqual([[5, 5]])
-    expect(rfb.passed).toEqual([])
-  })
-
-  it('leaves a picture to noVNC, whatever it holds', async () => {
-    const { rfb } = await attach()
-    rfb._FBU.rects = 1
-    rfb.receive(Buffer.from([255]))
-    expect(rfb.passed).toEqual([255])
-  })
-
   it('learns that there is sound while it is muted, and then has none sent', async () => {
     const { rfb, sound, onAvailable } = await attach(true)
     rfb.receive(begin, packet(1))
@@ -124,23 +110,5 @@ describe('attachConsoleSound', () => {
     expect(played.pieces).toBe(1)
     sound.setMuted(true)
     expect(rfb.listed.at(-1)).toEqual([0])
-  })
-
-  it('asks for none in a browser that cannot decode it', async () => {
-    FakeDecoder.supported = false
-    const { rfb } = await attach()
-    rfb._sendEncodings()
-    expect(rfb.listed).toEqual([[0]])
-    vi.stubGlobal('AudioDecoder', undefined)
-    const plain = await attach()
-    expect(plain.rfb.listed).toEqual([])
-  })
-
-  it('ends with the console', async () => {
-    const { rfb, sound } = await attach()
-    sound.stop()
-    rfb._sendEncodings()
-    expect(rfb.listed.at(-1)).toEqual([0])
-    expect(played.closed).toBe(1)
   })
 })

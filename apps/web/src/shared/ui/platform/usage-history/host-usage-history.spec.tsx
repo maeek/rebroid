@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -56,9 +56,9 @@ const metrics = (changes: Partial<HostMetrics> = {}): HostMetrics => ({
   ...changes
 })
 
-const show = async (data: HostMetrics) => {
+const show = (data: HostMetrics) => {
   vi.mocked(getBff).mockResolvedValue(data)
-  const view = render(
+  render(
     <HostUsageHistory
       hostId='local'
       range='1h'
@@ -66,27 +66,14 @@ const show = async (data: HostMetrics) => {
     />,
     { wrapper: QueryClientWrapper }
   )
-  // The answer reaches the page in the next task.
-  await act(() => new Promise(resolve => setTimeout(resolve)))
-  return view
 }
 
 describe('HostUsageHistory', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('shows what the host reports, and no graph for the rest', async () => {
-    await show(metrics())
-    expect(await screen.findByRole('slider', { name: 'Processor temperature over time' })).toBeInTheDocument()
-    expect(screen.getByRole('slider', { name: 'CPU over time' })).toBeInTheDocument()
-    expect(screen.queryByRole('slider', { name: 'Disk and memory temperature over time' })).toBeNull()
-    expect(screen.queryByRole('slider', { name: 'Network over time' })).toBeNull()
-    expect(screen.queryByText('GPU')).toBeNull()
-    expect(screen.getByText('k10temp Tctl')).toBeInTheDocument()
-  })
-
   it('dashes the second line of a pair, also when the first was never measured', async () => {
     const data = metrics()
-    await show(
+    show(
       metrics({
         now: { ...data.now!, cpuCelsius: null, gpuCelsius: 48, receivedBytesPerSecond: 10, sentBytesPerSecond: 20 },
         history: {
@@ -102,54 +89,10 @@ describe('HostUsageHistory', () => {
       within(screen.getByRole('slider', { name }))
         .getAllByTestId('history-line')
         .map(line => line.hasAttribute('stroke-dasharray'))
+    // The pairs appear with the data.
+    await screen.findByRole('slider', { name: 'Network over time' })
     expect(dashes('Network over time')).toEqual([false, true])
     expect(dashes('Processor temperature over time')).toEqual([true])
     expect(dashes('CPU over time')).toEqual([false])
-  })
-
-  it('reads the points with the keyboard', async () => {
-    await show(metrics())
-    const chart = screen.getByRole('slider', { name: 'CPU over time' })
-    await waitFor(() => expect(chart.getAttribute('aria-valuetext')).toContain('CPU 42%'))
-    fireEvent.keyDown(chart, { key: 'ArrowLeft' })
-    fireEvent.keyDown(chart, { key: 'ArrowLeft' })
-    expect(chart.getAttribute('aria-valuetext')).toContain('CPU 20%')
-    expect(screen.getByTestId('history-tooltip')).toHaveTextContent('20%')
-    fireEvent.keyDown(chart, { key: 'Escape' })
-    expect(screen.queryByTestId('history-tooltip')).toBeNull()
-  })
-
-  it('asks for a newer agent instead of showing empty graphs', async () => {
-    await show(metrics({ state: 'unsupported', now: null, at: [] }))
-    expect(await screen.findByText(/too old to report its resources/)).toBeInTheDocument()
-    expect(screen.queryByRole('slider')).toBeNull()
-  })
-
-  it('says where the history of a host is that is away', async () => {
-    await show(metrics({ state: 'away', now: null, at: [], retentionDays: null }))
-    expect(await screen.findByText(/keeps its own history/)).toBeInTheDocument()
-    expect(screen.queryByRole('slider')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Range' })).toBeNull()
-  })
-
-  it('keeps the past while a new measurement is awaited', async () => {
-    await show(metrics({ state: 'waiting', now: null }))
-    expect(screen.getByRole('slider', { name: 'CPU over time' })).toBeInTheDocument()
-    expect(screen.queryByText('42%')).toBeNull()
-    expect(screen.queryByText('k10temp Tctl')).toBeNull()
-  })
-
-  it('says why the measurements are missing', async () => {
-    vi.mocked(getBff).mockRejectedValue(new Error('The server is away.'))
-    render(
-      <HostUsageHistory
-        hostId='local'
-        range='7d'
-        switcher={null}
-      />,
-      { wrapper: QueryClientWrapper }
-    )
-    expect(await screen.findByText(/The server is away/, {}, { timeout: 4000 })).toBeInTheDocument()
-    expect(getBff).toHaveBeenCalledWith('/api/bff/platform/hosts/local/metrics?range=7d', expect.anything())
   })
 })

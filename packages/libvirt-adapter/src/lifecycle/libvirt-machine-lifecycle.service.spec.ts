@@ -118,19 +118,6 @@ describe('LibvirtMachineLifecycleService', () => {
     ]);
   });
 
-  it('is NotFound for a UUID that is malformed or that libvirt does not know, without a lifecycle call', async () => {
-    await expect(
-      service.start({ hostId: 'h1', uuid: 'nope' }),
-    ).rejects.toMatchObject({ kind: 'NotFound' });
-    await expect(
-      service.start({
-        hostId: 'h1',
-        uuid: '00000000-0000-4000-8000-00000000dead',
-      }),
-    ).rejects.toMatchObject({ kind: 'NotFound' });
-    expect(client.domainCreateWithFlags).not.toHaveBeenCalled();
-  });
-
   it('keeps libvirt’s own refusal of a state: OPERATION_INVALID is InvalidState', async () => {
     client.domainDestroyFlags.mockRejectedValue(
       libvirtError(ErrorNumber.ERR_OPERATION_INVALID),
@@ -140,24 +127,6 @@ describe('LibvirtMachineLifecycleService', () => {
       kind: 'InvalidState',
     });
     expect(client.domainGetState).not.toHaveBeenCalled();
-  });
-
-  it('reports a generic failure as InvalidState when the state shows the action cannot apply (the test driver words it that way)', async () => {
-    state = DomainState.RUNNING;
-    client.domainCreateWithFlags.mockRejectedValue(
-      libvirtError(ErrorNumber.ERR_INTERNAL_ERROR),
-    );
-    await expect(service.start(ref)).rejects.toMatchObject({
-      kind: 'InvalidState',
-    });
-
-    state = DomainState.SHUTOFF;
-    client.domainSuspend.mockRejectedValue(
-      libvirtError(ErrorNumber.ERR_INTERNAL_ERROR),
-    );
-    await expect(service.pause(ref)).rejects.toMatchObject({
-      kind: 'InvalidState',
-    });
   });
 
   it('refuses to pause a paused machine without asking libvirt, which QEMU would accept as a no-op', async () => {

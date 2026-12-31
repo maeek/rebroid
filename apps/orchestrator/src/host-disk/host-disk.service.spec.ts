@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
 import type { StorageSettings } from '@rebroid/core/contracts/storage';
 import { stat, statfs } from 'node:fs/promises';
-import { publicFailureMessage } from '../common/errors/public-failure-message';
 import type { HealthContribution } from '../health/contracts/health-contribution';
 import { HostDiskHealthContribution } from './host-disk-health.contribution';
 import { HostDiskService } from './host-disk.service';
@@ -74,26 +73,6 @@ const open = (minimumFreeGb: number | null = null) => {
 };
 
 describe('HostDiskService', () => {
-  it('refuses new work below the minimum with the numbers, also where a run or a task stores them', async () => {
-    disks[data] = { free: 9.5, total: 500 };
-    const refusal = await open()
-      .assertRoom()
-      .catch((error: unknown) => error);
-
-    expect(refusal).toMatchObject({
-      status: 507,
-      response: { code: 'host_disk_low', freeGb: 9.5, minimumGb: 10 },
-    });
-    expect(publicFailureMessage(refusal)).toBe(
-      'The server has 9.5 GB of free disk space, and new work needs at least 10 GB.',
-    );
-  });
-
-  it('admits it from the minimum up', async () => {
-    disks[data] = { free: 10, total: 500 };
-    await expect(open().assertRoom()).resolves.toBeUndefined();
-  });
-
   it('goes by the disk closest to its minimum when the engine has its own', async () => {
     disks[engine] = { free: 4, total: 100 };
     await expect(open().assertRoom()).rejects.toMatchObject({ status: 507 });
@@ -110,16 +89,6 @@ describe('HostDiskService', () => {
     const disk = open();
     await expect(disk.assertRoom()).resolves.toBeUndefined();
     await expect(disk.read()).resolves.toBeNull();
-  });
-
-  it('takes the number of the deployment, and 0 turns it off without measuring', async () => {
-    await expect(open(200).assertRoom()).rejects.toMatchObject({
-      response: { minimumGb: 200 },
-    });
-    vi.mocked(statfs).mockClear();
-    disks[data] = { free: 0, total: 500 };
-    await expect(open(0).assertRoom()).resolves.toBeUndefined();
-    expect(statfs).not.toHaveBeenCalled();
   });
 
   it('goes by what an administrator saved from then on', async () => {

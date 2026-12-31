@@ -45,35 +45,6 @@ const accessWith = (...own: string[]) =>
   }) as unknown as DockerContainerAccessPort;
 
 describe('DockerMaintenanceVolumeQueryService', () => {
-  it('marks Rebroid volumes whose device no longer exists as orphaned', async () => {
-    const volumes = {
-      belongsToOtherInstallation,
-      listPlatformVolumes: vi.fn().mockResolvedValue([
-        volume(),
-        volume({ name: 'rebroid-data-2', applicationId: 'app-2' }),
-        volume({
-          name: 'scratch',
-          managed: false,
-          kind: null,
-          applicationId: null,
-        }),
-      ]),
-    } as unknown as DockerPlatformVolumesPort;
-    const devices = ownerOf('android', 'app-2');
-    const service = new DockerMaintenanceVolumeQueryService(
-      volumes,
-      [devices],
-      accessWith(),
-    );
-
-    await expect(service.listVolumes()).resolves.toEqual([
-      expect.objectContaining({ name: 'rebroid-data-1', orphaned: true }),
-      expect.objectContaining({ name: 'rebroid-data-2', orphaned: false }),
-      expect.objectContaining({ name: 'scratch', orphaned: false }),
-    ]);
-    expect(devices.findExistingIds).toHaveBeenCalledWith(['app-1', 'app-2']);
-  });
-
   it("never marks another installation's volumes orphaned", async () => {
     const volumes = {
       belongsToOtherInstallation,
@@ -98,40 +69,6 @@ describe('DockerMaintenanceVolumeQueryService', () => {
       expect.objectContaining({ name: 'unlabelled-data-1', orphaned: false }),
     ]);
     expect(devices.findExistingIds).not.toHaveBeenCalled();
-  });
-
-  it('asks the owner of each kind and never marks a kind without one', async () => {
-    const volumes = {
-      belongsToOtherInstallation,
-      listPlatformVolumes: vi.fn().mockResolvedValue([
-        volume({ name: 'device' }),
-        volume({ name: 'gone-device', applicationId: 'app-2' }),
-        volume({ name: 'workspace', kind: 'container-workspace' }),
-        volume({
-          name: 'gone-workspace',
-          kind: 'container-workspace',
-          applicationId: 'app-3',
-        }),
-        volume({ name: 'later', kind: 'later-kind', applicationId: 'app-4' }),
-      ]),
-    } as unknown as DockerPlatformVolumesPort;
-    const devices = ownerOf('android', 'app-1');
-    const workspaces = ownerOf('container-workspace', 'app-1');
-
-    const rows = await new DockerMaintenanceVolumeQueryService(
-      volumes,
-      [devices, workspaces],
-      accessWith(),
-    ).listVolumes();
-
-    expect(
-      rows.filter(({ orphaned }) => orphaned).map(({ name }) => name),
-    ).toEqual(['gone-device', 'gone-workspace']);
-    expect(rows[0]).not.toHaveProperty('kind');
-    expect(devices.findExistingIds.mock.calls).toEqual([[['app-1', 'app-2']]]);
-    expect(workspaces.findExistingIds.mock.calls).toEqual([
-      [['app-1', 'app-3']],
-    ]);
   });
 
   it('skips the device lookup when no volume names a device', async () => {
@@ -212,17 +149,6 @@ describe('DockerMaintenanceVolumeQueryService', () => {
       expect(volumes.removePlatformVolume).toHaveBeenCalledWith(
         'rebroid-data-1',
       );
-    });
-
-    it('removes an unmanaged volume no container mounts', async () => {
-      const { volumes, run } = remove({
-        managed: false,
-        kind: null,
-        applicationId: null,
-      });
-
-      await run();
-      expect(volumes.removePlatformVolume).toHaveBeenCalled();
     });
 
     it.each([

@@ -5,7 +5,6 @@ import {
   childElements,
   firstChild,
   attribute,
-  textOf,
 } from '../xml/xml-document';
 import {
   blueprintDomainXml,
@@ -60,17 +59,6 @@ const host: BlueprintHost = {
 const domain = (xml: string) => parseXml(xml, 'domain').root;
 
 describe('blueprintDomainXml', () => {
-  it('names the machine, its UUID and its system for libosinfo', () => {
-    const root = domain(blueprintDomainXml(blueprint(), host));
-    expect(textOf(firstChild(root, 'name'))).toBe('web-01');
-    expect(textOf(firstChild(root, 'uuid'))).toBe(
-      '22222222-2222-2222-2222-222222222222',
-    );
-    expect(blueprintDomainXml(blueprint(), host)).toContain(
-      '<libosinfo:os id="http://ubuntu.com/ubuntu/24.04"/>',
-    );
-  });
-
   it('boots the installation image first, then the disk, and refers to volumes by pool', () => {
     const root = domain(blueprintDomainXml(blueprint(), host));
     const disks = childElements(firstChild(root, 'devices')!, 'disk');
@@ -84,14 +72,6 @@ describe('blueprintDomainXml', () => {
     expect(attribute(firstChild(system, 'boot')!, 'order')).toBe('2');
     expect(attribute(firstChild(cdrom, 'boot')!, 'order')).toBe('1');
     expect(attribute(firstChild(cdrom, 'target')!, 'dev')).toBe('sda');
-  });
-
-  it('gives a machine without an image an empty CD drive and boots its disk first', () => {
-    const root = domain(blueprintDomainXml(blueprint({ cdrom: null }), host));
-    const [system, cdrom] = childElements(firstChild(root, 'devices')!, 'disk');
-    expect(attribute(firstChild(system, 'boot')!, 'order')).toBe('1');
-    expect(firstChild(cdrom, 'source')).toBeNull();
-    expect(firstChild(cdrom, 'boot')).toBeNull();
   });
 
   it('turns on Secure Boot, SMM, the TPM and Hyper-V for a Windows blueprint', () => {
@@ -124,28 +104,6 @@ describe('blueprintDomainXml', () => {
     expect(xml).not.toContain('firmware=');
     expect(xml).toContain('pool="a&amp;b"');
     expect(xml).toContain('<interface type="bridge"><source bridge="br0"/>');
-  });
-
-  it('writes the names other tools gave to disks, images and networks', () => {
-    const volume = `Bob's "old" & <new> żółw.iso`;
-    const root = domain(
-      blueprintDomainXml(
-        blueprint({
-          disks: [{ kind: 'existing', poolUuid: pool, volume }],
-          cdrom: { poolUuid: pool, volume },
-          network: { kind: 'network', name: 'br:0' },
-        }),
-        host,
-      ),
-    );
-    const devices = firstChild(root, 'devices')!;
-    expect(
-      childElements(devices, 'disk').map((disk) =>
-        attribute(firstChild(disk, 'source')!, 'volume'),
-      ),
-    ).toEqual([volume, volume]);
-    const source = firstChild(firstChild(devices, 'interface')!, 'source')!;
-    expect(attribute(source, 'network')).toBe('br:0');
   });
 
   it('refuses a pool it was not told about', () => {

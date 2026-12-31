@@ -3,7 +3,6 @@ import type { DiskSource } from '@rebroid/libvirt-adapter/contracts';
 import {
   type CdDrives,
   cdDrivesOf,
-  driveForTools,
   drivesWithTools,
 } from './guest-tools-drives';
 
@@ -18,30 +17,6 @@ const drives = (
 const drive = (target: string, source: DiskSource | null) => ({
   target,
   source,
-});
-
-describe('driveForTools', () => {
-  it.each([
-    ['no drive', [], null, false],
-    ['an empty one', [drive('sda', other), drive('sdb', null)], 'sdb', false],
-    [
-      'the one with tools before an empty one',
-      [drive('sda', null), drive('sdb', tools)],
-      'sdb',
-      false,
-    ],
-    [
-      'the last one when all hold other discs',
-      [drive('sda', other), drive('sdb', other)],
-      'sdb',
-      true,
-    ],
-  ])('takes %s', (_name, now, target, replacesDisc) => {
-    expect(driveForTools(drives(now), holdsTools)).toEqual({
-      target,
-      replacesDisc,
-    });
-  });
 });
 
 describe('drivesWithTools', () => {

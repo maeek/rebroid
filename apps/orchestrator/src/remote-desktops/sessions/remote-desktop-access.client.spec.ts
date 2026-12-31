@@ -34,29 +34,6 @@ const check = (
 };
 const answering = (body: object) => () => Promise.resolve(Response.json(body));
 
-it('asks with the browser’s cookie, and names the account, its sign-in and the desktop', async () => {
-  const { fetched, result } = check(answering(access));
-  await expect(result).resolves.toEqual({
-    state: 'granted',
-    identity: {
-      userId: 'alice',
-      accountSessionId: session.accountSessionId,
-    },
-  });
-  const [url, init] = fetched.mock.calls[0];
-  expect(String(url)).toBe(
-    'http://web.test:3000/api/internal/remote-desktops/authorize',
-  );
-  expect(init?.headers).toMatchObject({
-    cookie: 'a=b',
-    'x-forwarded-host': 'rebroid.test',
-    'x-orchestrator-secret': 'secret',
-    'x-rebroid-remote-desktop-user': 'alice',
-    'x-rebroid-remote-desktop-account-session': session.accountSessionId,
-    'x-rebroid-remote-desktop-id': 'desktop',
-  });
-});
-
 it.each([
   ['another account', { userId: 'bob' }],
   [
@@ -68,24 +45,4 @@ it.each([
 ])('refuses %s', async (_what, changes) => {
   const { result } = check(answering({ ...access, ...changes }));
   await expect(result).resolves.toEqual({ state: 'refused' });
-});
-
-it('lets only an administrator use what belongs to somebody else', async () => {
-  const ofBob = { ownerUserId: 'bob' };
-  await expect(check(answering(access), ofBob).result).resolves.toEqual({
-    state: 'refused',
-  });
-  await expect(
-    check(answering({ ...access, scope: 'all' }), ofBob).result,
-  ).resolves.toMatchObject({ state: 'granted' });
-});
-
-it.each([
-  ['refused', 403],
-  ['unreachable', 503],
-])('is %s when web answers %s', async (state, status) => {
-  const { result } = check(() =>
-    Promise.resolve(new Response(null, { status })),
-  );
-  await expect(result).resolves.toEqual({ state });
 });

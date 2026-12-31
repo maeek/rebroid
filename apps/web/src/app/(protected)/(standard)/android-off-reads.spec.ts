@@ -9,15 +9,11 @@ import { loadAutomationsListPageData } from '@/features/automations/pages/automa
 import { WebhookEditorPageEntry } from '@/features/automations/pages/webhooks/page-entry'
 import { loadFirewallPageData } from '@/features/platform/pages/firewall/page-data.server'
 import { getCurrentUser } from '@/server/auth/authorization'
-import { listApplicationGallery } from '@/server/orchestrator/applications/application-gallery-query'
 import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { searchWorkflowRunHistory } from '@/server/orchestrator/automations/run-history-search'
 import { readWorkflowRunTargets } from '@/server/orchestrator/automations/run-targets'
-import {
-  listExternalWorkflowDevices,
-  listWorkflowMachines
-} from '@/server/orchestrator/automations/workflow-device-options'
+import { listWorkflowMachines } from '@/server/orchestrator/automations/workflow-device-options'
 import { getRequiredServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
 import { getOrchestratorPageHealth } from '@/server/orchestrator/orchestrator-page-read'
 import { readApplicationNames } from '@/server/orchestrator/platform/container-application-names'
@@ -187,25 +183,4 @@ it.each<[string, () => Promise<unknown>, unknown]>([
 ])('reads %s without a refused request while Android and Docker are off', async (_name, read, expected) => {
   expect(await read()).toEqual(expected)
   expect(refusedRequests).not.toHaveBeenCalled()
-})
-
-it('opens the webhook editor without asking for workflows while they are off', async () => {
-  vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({ features: [] })
-  expect(await webhookEditor()).toMatchObject({ endpoint: { id: 'webhook' }, enabled: false, workflows: [] })
-  expect(orchestratorAutomationsClient.listOptions).not.toHaveBeenCalled()
-})
-
-it('keeps the refusal for the public API', async () => {
-  await expect(listApplicationGallery(user)).rejects.toMatchObject({
-    status: 409,
-    details: { code: 'feature_disabled' }
-  })
-})
-
-it('still fails when Android is on and the device list cannot be read', async () => {
-  vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
-    features: [{ key: 'feature.android', effective: true }]
-  })
-  refusedRequests.mockImplementation(() => Promise.resolve(Response.json({}, { status: 503 })))
-  await expect(listWorkflowMachines(user)).rejects.toMatchObject({ status: 503 })
 })

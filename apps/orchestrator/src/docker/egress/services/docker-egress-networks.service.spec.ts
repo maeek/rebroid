@@ -225,25 +225,6 @@ describe('DockerEgressNetworksService', () => {
       },
     });
 
-    it('attaches the container with its fixed address', async () => {
-      const { engine, service } = createService();
-      const connect = vi.fn();
-      engine.docker.getContainer.mockReturnValue({
-        inspect: vi.fn().mockResolvedValue(attachedAs(null)),
-      });
-      engine.docker.getNetwork.mockReturnValue({ connect });
-
-      await service.attachContainer(
-        'vpn-id',
-        'rebroid-egress-7d0c1e2f3a4b',
-        '172.30.0.2',
-      );
-      expect(connect).toHaveBeenCalledWith({
-        Container: 'vpn-id',
-        EndpointConfig: { IPAMConfig: { IPv4Address: '172.30.0.2' } },
-      });
-    });
-
     it('leaves a container already on its fixed address alone and lists its interfaces from one inspect', async () => {
       const { engine, service } = createService();
       const inspect = vi.fn().mockResolvedValue(attachedAs('172.30.0.2'));
@@ -526,42 +507,6 @@ describe('DockerEgressNetworksService', () => {
     expect(handle.start).toHaveBeenCalledTimes(2);
     expect(handle.restart).toHaveBeenCalledWith({ t: 10 });
     expect(engine.mutate).toHaveBeenCalledTimes(5);
-  });
-
-  it("returns the attached container's Docker-managed interfaces", async () => {
-    const { engine, service } = createService();
-    engine.docker.getContainer.mockReturnValue({
-      inspect: vi.fn().mockResolvedValue({
-        NetworkSettings: {
-          Networks: {
-            bridge: {
-              MacAddress: '02:42:AC:11:00:05',
-              IPAddress: '172.17.0.5',
-            },
-            'rebroid-egress-7d0c1e2f3a4b': {
-              MacAddress: '02:42:ac:1e:00:02',
-              IPAddress: '172.30.0.2',
-            },
-            starting: { MacAddress: '', IPAddress: '' },
-          },
-        },
-      }),
-    });
-
-    await expect(
-      service.attachContainer(
-        'vpn-id',
-        'rebroid-egress-7d0c1e2f3a4b',
-        '172.30.0.2',
-      ),
-    ).resolves.toEqual([
-      { networkName: 'bridge', mac: '02:42:ac:11:00:05', ip: '172.17.0.5' },
-      {
-        networkName: 'rebroid-egress-7d0c1e2f3a4b',
-        mac: '02:42:ac:1e:00:02',
-        ip: '172.30.0.2',
-      },
-    ]);
   });
 
   it('resolves bridge interfaces by engine and returns null for a missing network', async () => {

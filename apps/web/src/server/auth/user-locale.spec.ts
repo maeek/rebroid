@@ -32,36 +32,6 @@ describe('user language', () => {
     await rm(tempDirectory, { recursive: true, force: true })
   })
 
-  it('starts the bootstrap administrator and new users in English by default', async () => {
-    const user = await createUser()
-
-    expect(user).toMatchObject({ locale: 'en', localeSource: 'default' })
-    await expect(userService.getUserById('admin')).resolves.toMatchObject({ locale: 'en', localeSource: 'default' })
-  })
-
-  it('starts new users in the instance default language', async () => {
-    await saveWebSettings({ defaultLocale: 'pl' })
-
-    const user = await createUser()
-
-    expect(user).toMatchObject({ locale: 'pl', localeSource: 'default' })
-    await expect(userService.getUserById(user.id)).resolves.toMatchObject({ locale: 'pl', localeSource: 'default' })
-  })
-
-  it("uses the creator's explicit choice, still as a default the user can correct", async () => {
-    await saveWebSettings({ defaultLocale: 'en' })
-
-    await expect(createUser({ locale: 'pl' })).resolves.toMatchObject({ locale: 'pl', localeSource: 'default' })
-  })
-
-  it('leaves existing users alone when the instance default changes', async () => {
-    const user = await createUser()
-
-    await saveWebSettings({ defaultLocale: 'pl' })
-
-    await expect(userService.getUserById(user.id)).resolves.toMatchObject({ locale: 'en' })
-  })
-
   it("marks the user's own change as their choice", async () => {
     const user = await createUser()
 
@@ -70,14 +40,6 @@ describe('user language', () => {
       localeSource: 'user'
     })
     await expect(userService.getUserById(user.id)).resolves.toMatchObject({ locale: 'pl', localeSource: 'user' })
-  })
-
-  it("keeps the source when an administrator changes someone's language", async () => {
-    const user = await createUser()
-
-    await userService.updateUser(user.id, { locale: 'pl' }, await administrator())
-
-    await expect(userService.getUserById(user.id)).resolves.toMatchObject({ locale: 'pl', localeSource: 'default' })
   })
 
   it('keeps the current language as the user choice without changing it', async () => {

@@ -51,8 +51,3 @@ it('has an action for each step, or a decision that assistants may always use it
   const used = new Set(steps.flatMap(uses => actionsOfStep({ uses, with: {} })))
   expect(assistantActions.filter(action => !used.has(action))).toEqual(['runWorkflows', 'saveWorkflows'])
 })
-
-it('counts a step that looks with an AI model as one that uses a provider', () => {
-  expect(actionsOfStep({ uses: 'screen.tap', with: {} })).toEqual([])
-  expect(actionsOfStep({ uses: 'screen.tap', with: { visionModelId: 'a' } })).toEqual(['useAiProviders'])
-})

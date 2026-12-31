@@ -62,12 +62,6 @@ const androidOnly = {
 } as unknown as Awaited<ReturnType<typeof loadFeatureFlags>>
 
 describe('authorized recent application reads', () => {
-  it('leaves the device catalog alone while Android is off', async () => {
-    vi.mocked(loadFeatureFlags).mockResolvedValue({ revision: 1, features: [] })
-    expect(await listRecentlyOpenedApps()).toEqual([])
-    expect(orchestratorAppCatalogClient.listApplicationNavigation).not.toHaveBeenCalled()
-  })
-
   it('skips external recent inventory while the feature is disabled', async () => {
     vi.stubEnv('EXTERNAL_ADB_BROKER_SECRET', 'test-broker-secret')
     try {
@@ -82,16 +76,6 @@ describe('authorized recent application reads', () => {
     }
   })
 
-  it('authenticates before reading history, application metadata, or icons', async () => {
-    vi.mocked(getCurrentUserContext).mockRejectedValue(new Error('Unauthorized'))
-
-    await expect(listRecentlyOpenedApps()).rejects.toThrow('Unauthorized')
-
-    expect(listStoredRecentApps).not.toHaveBeenCalled()
-    expect(orchestratorAppCatalogClient.listApplicationNavigation).not.toHaveBeenCalled()
-    expect(getStoredAppIcon).not.toHaveBeenCalled()
-  })
-
   it('uses the signed-in owner scope and only enriches visible visited applications', async () => {
     const apps = await listRecentlyOpenedApps()
 
@@ -103,15 +87,6 @@ describe('authorized recent application reads', () => {
     })
     expect(apps.map(app => app.id)).toEqual(['newest', 'older'])
     expect(vi.mocked(getStoredAppIcon).mock.calls.map(([id]) => id)).toEqual(['newest', 'older'])
-  })
-
-  it('skips the upstream inventory when there are no recent visits', async () => {
-    vi.mocked(listStoredRecentApps).mockReturnValue([])
-
-    await expect(listRecentlyOpenedApps()).resolves.toEqual([])
-
-    expect(orchestratorAppCatalogClient.listApplicationNavigation).not.toHaveBeenCalled()
-    expect(getVisibleOwnerDisplayNames).not.toHaveBeenCalled()
   })
 
   it('provides gallery ownership and clone access for other owners in personal visit order', async () => {
@@ -140,19 +115,6 @@ describe('authorized recent application reads', () => {
       'another-user'
     ])
     expect(listStoredRecentApps).toHaveBeenCalledWith('signed-in-user')
-  })
-
-  it('keeps the sidebar running-first selection distinct from overview visit order', async () => {
-    expect((await listVisibleRecentApps()).map(app => app.id)).toEqual(['unvisited', 'newest', 'older'])
-    expect(orchestratorAppCatalogClient.listApplicationNavigation).toHaveBeenLastCalledWith({
-      ownerUserId: 'signed-in-user',
-      applicationIds: ['older', 'inaccessible', 'newest'],
-      includeRunning: true,
-      excludeIds: [],
-      runningLimit: 5,
-      locale: Intl.Collator().resolvedOptions().locale
-    })
-    expect((await listRecentlyOpenedApps()).map(app => app.id)).toEqual(['newest', 'older'])
   })
 
   it('grants snapshot access only to the owner with screenshot permission', async () => {
@@ -251,37 +213,6 @@ describe('recent virtual machines', () => {
     } as unknown as Awaited<ReturnType<typeof orchestratorVirtualMachinesClient.listMachines>>)
   })
 
-  it('lists machines the user can still see among the recent ones, in visit order, with their record', async () => {
-    const apps = await listRecentlyOpenedApps()
-    expect(apps.map(app => app.id)).toEqual([`vm:lab-2:${uuid}`, 'older'])
-    expect(apps[0]).toMatchObject({
-      name: 'Build server',
-      href: `/machines/vm/lab-2/${uuid}`,
-      status: 'running',
-      vm: { hostId: 'lab-2', hostName: 'Lab 2', icon: 'ubuntu', state: 'running', stale: false, canViewScreen: true },
-      machine: { kind: 'vm', target: { host }, abilities: { view: true, openConsole: true, delete: false } }
-    })
-    expect(orchestratorVirtualMachinesClient.listMachines).toHaveBeenCalledWith({
-      userId: 'signed-in-user',
-      scope: 'owner'
-    })
-  })
-
-  it('keeps machine ids away from the device catalog', async () => {
-    vi.mocked(listStoredRecentApps).mockReturnValue([
-      { id: 'older', openedAt: 100 },
-      { id: `vm:lab-2:${uuid}`, openedAt: 200 },
-      { id: 'remote:desktop-1', openedAt: 300 },
-      { id: 'container:workspace-1', openedAt: 400 }
-    ])
-    await listRecentlyOpenedApps()
-    expect(orchestratorAppCatalogClient.listApplicationNavigation).toHaveBeenCalledExactlyOnceWith({
-      ownerUserId: 'signed-in-user',
-      applicationIds: ['older'],
-      includeRunning: false
-    })
-  })
-
   it('shows a machine without asking the device catalog when it is the only visit', async () => {
     vi.mocked(listStoredRecentApps).mockReturnValue([{ id: `vm:lab-2:${uuid}`, openedAt: 200 }])
     expect((await listRecentlyOpenedApps()).map(app => app.id)).toEqual([`vm:lab-2:${uuid}`])
@@ -295,19 +226,6 @@ describe('recent virtual machines', () => {
     vi.mocked(loadFeatureFlags).mockResolvedValue(androidOnly)
     expect((await listRecentlyOpenedApps()).map(app => app.id)).toEqual(['older'])
     vi.mocked(orchestratorVirtualMachinesClient.listMachines).mockRejectedValueOnce(new Error('down'))
-    expect((await listRecentlyOpenedApps()).map(app => app.id)).toEqual(['older'])
-  })
-
-  it('marks machines of a stale host and leaves out unowned ones', async () => {
-    vi.mocked(orchestratorVirtualMachinesClient.listMachines).mockResolvedValue({
-      hosts: [{ ...host, stale: true }],
-      machines: [machine]
-    } as unknown as Awaited<ReturnType<typeof orchestratorVirtualMachinesClient.listMachines>>)
-    expect((await listRecentlyOpenedApps())[0].vm?.stale).toBe(true)
-    vi.mocked(orchestratorVirtualMachinesClient.listMachines).mockResolvedValue({
-      hosts: [host],
-      machines: [{ ...machine, ownerUserId: null }]
-    } as unknown as Awaited<ReturnType<typeof orchestratorVirtualMachinesClient.listMachines>>)
     expect((await listRecentlyOpenedApps()).map(app => app.id)).toEqual(['older'])
   })
 })

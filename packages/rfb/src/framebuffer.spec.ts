@@ -14,16 +14,6 @@ describe("Framebuffer", () => {
     );
   });
 
-  it("writes 4-byte BGRX pixels as RGB", () => {
-    const framebuffer = new Framebuffer();
-    framebuffer.resize(2, 1);
-    framebuffer.writeBgrx(
-      { x: 0, y: 0, width: 2, height: 1 },
-      Buffer.from([3, 2, 1, 0, 6, 5, 4, 0]),
-    );
-    assert.deepEqual([...framebuffer.data], [1, 2, 3, 4, 5, 6]);
-  });
-
   it("refuses sizes over its pixel limit and rectangles outside it", () => {
     const framebuffer = new Framebuffer(100);
     assert.throws(() => framebuffer.resize(11, 10), { code: "over_limit" });

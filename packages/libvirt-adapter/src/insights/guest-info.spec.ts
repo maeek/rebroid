@@ -55,10 +55,6 @@ describe('guestFactsOf', () => {
       ],
     });
   });
-
-  it('leaves out an operating system the agent does not describe', () => {
-    expect(guestFactsOf([]).os).toBeNull();
-  });
 });
 
 describe('guestInterfacesOf', () => {

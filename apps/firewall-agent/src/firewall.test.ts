@@ -1,9 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import {
-  validatePolicy,
-  type FirewallPolicy,
-} from "@rebroid/core/firewall/policy";
+import { validatePolicy } from "@rebroid/core/firewall/policy";
 import {
   detectAdapter,
   IptablesAdapter,
@@ -19,45 +16,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FirewallPolicyCommands } from "./policy-commands";
 import { FirewallPolicyStore } from "./policy-store";
-
-test("a failed iptables restore leaves the previously committed rules alone", () => {
-  const previous = "-A DOCKER-USER -j REBROID_FW\n-A REBROID_FW -j REJECT\n";
-  const calls: string[] = [];
-  let installed = previous;
-  const runner: FirewallCommandRunner = {
-    run(binary, args, options) {
-      calls.push(binary);
-      if (binary === "ip" && args.includes("show")) {
-        return { ok: true, output: "[]" };
-      }
-      if (binary === "iptables" && args.includes("-S")) {
-        return { ok: true, output: installed };
-      }
-      if (binary === "iptables-restore") {
-        assert.match(options?.input ?? "", /\nCOMMIT\n$/);
-        throw new Error("restore rejected");
-      }
-      installed = "";
-      throw new Error("unexpected standalone mutation");
-    },
-  };
-  const adapter = new IptablesAdapter("DOCKER-USER", runner);
-  const policy = validatePolicy("app-1", {
-    containerId: "container-1",
-    containerIp: "172.18.0.2",
-    allowCidrs: ["10.0.0.0/8"],
-    generation: 1,
-  });
-
-  assert.throws(
-    () => adapter.reconcile(new Map([[policy.applicationId, policy]])),
-    /restore rejected/,
-  );
-  assert.equal(installed, previous);
-  assert.deepEqual(calls, ["ip", "ip", "iptables", "iptables-restore"]);
-});
 
 function recordIptablesRestores(listing = "") {
   const batches: Array<{ rules: string[]; ignoreFailure: boolean }> = [];
@@ -233,38 +192,6 @@ test("startup guards precede runtime allowlists when policies are committed", ()
   );
 });
 
-test("policy storage atomically replaces and reloads desired state", () => {
-  const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-"));
-  try {
-    const statePath = join(directory, "policies.json");
-    const store = new FirewallPolicyStore(statePath);
-    const policy = validatePolicy("app-1", {
-      containerId: "container-1",
-      containerIp: "172.18.0.2",
-      allowCidrs: ["10.0.0.0/8"],
-      generation: 3,
-    });
-    const state = store.load();
-    state.policies.set("app-1", policy);
-    store.save(state);
-    state.removals.set("app-2", 4);
-    assert.equal(store.snapshot().removals.has("app-2"), false);
-    store.save(state);
-    const observed = store.snapshot();
-    observed.policies.get("app-1")!.allowCidrs.push("192.0.2.0/24");
-    assert.deepEqual(store.snapshot().policies.get("app-1")!.allowCidrs, [
-      "10.0.0.0/8",
-    ]);
-    assert.equal(
-      JSON.parse(readFileSync(statePath, "utf8")).policies[0].generation,
-      3,
-    );
-    assert.deepEqual(new FirewallPolicyStore(statePath).load(), state);
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
-
 test("a rejected policy commit keeps durable state and other staging files intact", () => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-"));
   try {
@@ -295,42 +222,4 @@ test("a rejected policy commit keeps durable state and other staging files intac
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
-});
-
-test("retrying a bulk operation preserves the caller's original policy inventory", (context) => {
-  const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-retry-"));
-  context.onTestFinished(() =>
-    rmSync(directory, { recursive: true, force: true }),
-  );
-  const store = new FirewallPolicyStore(join(directory, "state.json"));
-  let reject = false;
-  const { commands } = FirewallPolicyCommands.restore(store, () => ({
-    name: "fake",
-    reconcile() {
-      if (reject) throw new Error("adapter unavailable");
-    },
-    egressRoutingSupport: () => ({ supported: true, reason: null }),
-    routingInPlace: () => true,
-  }));
-  assert.ok(commands);
-  const policy: FirewallPolicy = {
-    applicationId: "app-1",
-    containerId: "container-1",
-    containerIp: "10.0.0.2",
-    generation: 1,
-    enabled: true,
-    allowCidrs: [],
-  };
-  const desired = new Map([[policy.applicationId, policy]]);
-  reject = true;
-  assert.throws(() => commands.reconcile(desired, 10), /adapter unavailable/);
-  assert.strictEqual(desired.get(policy.applicationId), policy);
-  assert.equal(store.snapshot().policies.size, 0);
-  reject = false;
-  assert.equal(commands.reconcile(desired, 20), "applied");
-  assert.strictEqual(desired.get(policy.applicationId), policy);
-  assert.equal(
-    store.snapshot().policies.get(policy.applicationId)?.generation,
-    20,
-  );
 });

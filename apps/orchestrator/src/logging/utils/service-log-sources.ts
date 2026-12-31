@@ -17,7 +17,7 @@ const composeComponents = new Set<string>(
 );
 
 /** Gateways beyond this many add little to a troubleshooting view and slow every read. */
-export const maxEgressAdapterSources = 8;
+const maxEgressAdapterSources = 8;
 
 const source = (
   component: ServiceLogComponent,

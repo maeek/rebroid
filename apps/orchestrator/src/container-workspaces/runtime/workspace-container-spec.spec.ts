@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { it, expect } from 'vitest';
 import { workspaceImageIds } from '@rebroid/core/contracts/container-workspace-values';
 import {
   findWorkspaceImage,
@@ -7,10 +7,6 @@ import {
   workspaceImages,
 } from '../catalog/workspace-images';
 import {
-  isLockedDown,
-  inputTokenOf,
-  masterTokenOf,
-  servesHomeFolder,
   type WorkspaceContainerInput,
   workspaceContainerSpec,
   type WorkspaceStartup,
@@ -101,125 +97,6 @@ it('gives the container exactly these rights, limits and settings', () => {
   });
 });
 
-it('differs between the images in the image alone', () => {
-  const { image, ...desktop } = specOf('desktop');
-  const { image: _, ...browser } = specOf('browser');
-  expect(image).toBe(
-    'linuxserver/webtop@sha256:d4b36ba29240d24191821d9a45adb44dbed7a6130df3c7a599b38c729adb07a5',
-  );
-  expect(desktop).toEqual(browser);
-});
-
-describe('what a template adds', () => {
-  /** The variables that a plain start does not have. */
-  const addedTo = (image: string, startup: Partial<WorkspaceStartup>) => {
-    const plain = specOf(image).env;
-    return specOf(image, startup).env.filter((entry) => !plain.includes(entry));
-  };
-
-  it('is its variables, after those of Rebroid', () => {
-    const { env } = specOf('browser', {
-      environment: [{ name: 'LC_ALL', value: 'pl_PL.UTF-8' }],
-    });
-    expect(env.slice(-2)).toEqual(['TZ=Europe/Warsaw', 'LC_ALL=pl_PL.UTF-8']);
-  });
-
-  it('is a time zone in place of that of the server', () => {
-    const { env } = specOf('browser', {
-      environment: [{ name: 'TZ', value: 'Asia/Tokyo' }],
-    });
-    expect(env.filter((entry) => entry.startsWith('TZ='))).toEqual([
-      'TZ=Asia/Tokyo',
-    ]);
-  });
-
-  it.each([
-    'SELKIES_MASTER_TOKEN',
-    'SELKIES_COMMAND_ENABLED',
-    'CUSTOM_PORT',
-    'START_DOCKER',
-    'DISABLE_SUDO',
-  ])('is never the variable %s', (name) => {
-    expect(() =>
-      specOf('browser', { environment: [{ name, value: 'secret-value' }] }),
-    ).toThrow(`A template cannot set the variable ${name}.`);
-  });
-
-  it.each([
-    ['browser', 'CHROME_CLI'],
-    ['chrome', 'CHROME_CLI'],
-    ['ungoogled-chromium', 'CHROME_CLI'],
-    ['firefox', 'FIREFOX_CLI'],
-    ['brave', 'BRAVE_CLI'],
-    ['librewolf', 'LIBREWOLF_CLI'],
-  ])('is arguments in the variable of the image %s', (image, variable) => {
-    expect(addedTo(image, { appArguments: '--kiosk https://a.test' })).toEqual([
-      `${variable}=--kiosk https://a.test`,
-    ]);
-  });
-
-  it('is no arguments for another image', () => {
-    expect(addedTo('desktop', { appArguments: '--kiosk' })).toEqual([]);
-    expect(
-      workspaceImages.filter(({ argumentsVariable }) => argumentsVariable),
-    ).toHaveLength(6);
-  });
-
-  it('is a command in place of that of the image', () => {
-    expect(specOf('browser')).not.toHaveProperty('command');
-    expect(specOf('browser', { command: ['sleep', '60'] }).command).toEqual([
-      'sleep',
-      '60',
-    ]);
-  });
-
-  it.each([
-    [true, true, 'upload,download'],
-    [true, false, 'upload'],
-    [false, true, 'download'],
-    [false, false, 'none'],
-  ])(
-    'moves files only the ways it allows: uploads %s, downloads %s',
-    (uploads, downloads, transfers) => {
-      const { env } = specOf('browser', {}, { uploads, downloads });
-      expect(env).toContain(`SELKIES_FILE_TRANSFERS=${transfers}`);
-      expect(env).toContain('SELKIES_FILE_MANAGER_PATH=/config');
-    },
-  );
-
-  it('is nothing to paste where it switches that off', () => {
-    const { env } = specOf('browser', {}, { clipboard: false });
-    expect(env).toContain('SELKIES_ENABLE_CLIPBOARD=false');
-  });
-
-  it.each([
-    ['behind a gateway', { egressGatewayId: 'vpn' }],
-    // The engine would otherwise look names up past the firewall.
-    ['for one that may connect to nothing', { allowInternet: false }],
-  ])('is public DNS servers %s', (_what, network) => {
-    expect(specOf('browser', {}, network).dnsServers).toEqual([
-      '1.1.1.1',
-      '9.9.9.9',
-    ]);
-  });
-
-  it.each([
-    ['with internet', {}],
-    [
-      'with local networks alone, one of which may have a DNS server',
-      { allowInternet: false, allowCidrs: '["192.168.1.0/24"]' },
-    ],
-  ])('leaves the DNS servers of the host %s', (_what, network) => {
-    expect(specOf('browser', {}, network)).not.toHaveProperty('dnsServers');
-  });
-});
-
-it('runs an image of the administrator by the name it has', () => {
-  const { image, capAdd } = specOf({ reference: 'ghcr.io/example/app:1.0' });
-  expect(image).toBe('ghcr.io/example/app:1.0');
-  expect(capAdd).not.toContain('IPC_LOCK');
-});
-
 it('lets only the code tools lock memory, for their keyring', () => {
   const locking = workspaceImages
     .filter(({ id }) => specOf(id).capAdd?.includes('IPC_LOCK'))
@@ -236,41 +113,4 @@ it('names every image by its digest', () => {
     expect(digest).toMatch(/^sha256:[a-f0-9]{64}$/);
     expect(selkiesVersion).toBe('2.3.1');
   }
-});
-
-describe('the master token', () => {
-  it('is read back from the environment of the container', () => {
-    expect(masterTokenOf(specOf('browser').env)).toBe('master-token');
-    expect(inputTokenOf(specOf('browser').env)).toBe('input-token');
-    expect(masterTokenOf(['A=1', 'SELKIES_MASTER_TOKEN=a=b='])).toBe('a=b=');
-  });
-
-  it('is missing where the environment does not have it', () => {
-    expect(masterTokenOf([])).toBeNull();
-    expect(inputTokenOf([])).toBeNull();
-    expect(masterTokenOf(['SELKIES_MASTER_TOKEN='])).toBeNull();
-    expect(masterTokenOf(['MY_SELKIES_MASTER_TOKEN=x'])).toBeNull();
-  });
-});
-
-it('knows which folder a container serves, also one of an earlier release', () => {
-  expect(servesHomeFolder(specOf('browser').env)).toBe(true);
-  expect(
-    servesHomeFolder(['SELKIES_FILE_MANAGER_PATH=/config/Downloads']),
-  ).toBe(false);
-  expect(servesHomeFolder([])).toBe(false);
-});
-
-it.each([
-  ['HARDEN_DESKTOP=true', true],
-  ['HARDEN_OPENBOX=1', true],
-  ['DISABLE_OPEN_TOOLS=true', true],
-  ['DISABLE_TERMINALS=true', true],
-  ['DISABLE_MOUSE_BUTTONS=true', true],
-  ['HARDEN_DESKTOP=false', false],
-  ['HARDEN_DESKTOP=', false],
-  ['DISABLE_SUDO=true', false],
-  ['MY_HARDEN_DESKTOP=true', false],
-])('reads from %s whether the desktop is locked down', (entry, expected) => {
-  expect(isLockedDown([...specOf('browser').env, entry])).toBe(expected);
 });

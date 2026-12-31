@@ -35,9 +35,9 @@ type FileUpload = {
 }
 
 /** What became of a sent file: its entry where the source knows it, and else the folder is read again. */
-export type UploadedFile = { name: string; entry?: FileEntry }
+type UploadedFile = { name: string; entry?: FileEntry }
 
-export type FileUploads = {
+type FileUploads = {
   /** How many files are sent at once. */
   parallel: number
   /** Fails with an `AbortError` when its signal aborts, and else with an error for the person. */

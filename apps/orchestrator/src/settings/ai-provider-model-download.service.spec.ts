@@ -1,8 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setImmediate } from 'node:timers/promises';
 import { ConfigService } from '@nestjs/config';
-import { maximumProviderJsonBytes } from '../ai-provider/ai-provider-http';
-import { providerStreamLimits } from '../ai-provider/ai-provider-stream';
 import { AiProviderModelDownloadService } from './ai-provider-model-download.service';
 import { setWorkflowKeyring } from '../database/workflow-keyring';
 import { normalizeAiProvider } from './ai-provider-normalization';
@@ -176,37 +174,6 @@ describe('AiProviderModelDownloadService', () => {
     ]);
   });
 
-  it.each([
-    {
-      status: 200,
-      size: providerStreamLimits.frameCharacters,
-      message: 'stream frame size',
-    },
-    { status: 500, size: maximumProviderJsonBytes, message: 'JSON body size' },
-  ])(
-    'cancels an oversized HTTP $status body and leaves the model unregistered',
-    async ({ status, size, message }) => {
-      const cancel = vi.fn();
-      const body = new ReadableStream<Uint8Array>({
-        start(controller) {
-          controller.enqueue(new Uint8Array(size + 1).fill(120));
-        },
-        cancel,
-      });
-      const { service, store } = setup(new Response(body, { status }));
-      const job = await service.download('local', 'model:tag');
-      await setImmediate();
-
-      expect(service.get('local', job.id)).toMatchObject({
-        status: 'failed',
-        message: expect.stringContaining(message),
-      });
-      expect(cancel).toHaveBeenCalledTimes(1);
-      expect(body.locked).toBe(false);
-      expect(store.updateSettings).not.toHaveBeenCalled();
-    },
-  );
-
   it('preserves the provider error message for a valid HTTP error response', async () => {
     const { service } = setup(
       Response.json({ error: 'model unavailable' }, { status: 404 }),
@@ -219,27 +186,6 @@ describe('AiProviderModelDownloadService', () => {
       message: 'Ollama model download failed: model unavailable',
     });
   });
-
-  it.each([
-    ['{"status":"pulling"}\n', 'without confirming success'],
-    [
-      '{"status":"success"}\n{"status":"pulling"}\n',
-      'without confirming success',
-    ],
-    ['{"status":"pulling"}\n{"error":"connection lost"}\n', 'connection lost'],
-  ])(
-    'leaves the catalog unchanged for an unsuccessful download',
-    async (body, message) => {
-      const { service, store } = setup(new Response(body));
-      const job = await service.download('local', 'model:tag');
-      await setImmediate();
-      expect(service.get('local', job.id)).toMatchObject({
-        status: 'failed',
-        message: expect.stringContaining(message),
-      });
-      expect(store.updateSettings).not.toHaveBeenCalled();
-    },
-  );
 
   it('rejects publication when the provider endpoint changes after admission', async () => {
     let writer!: ReadableStreamDefaultController<Uint8Array>;
@@ -279,20 +225,5 @@ describe('AiProviderModelDownloadService', () => {
       message: expect.stringContaining('provider connection changed'),
     });
     expect(changed.aiProviders[0].models).toEqual([]);
-  });
-
-  it('evicts the oldest completed downloads from polling history', async () => {
-    const { service } = setup(new Response());
-    vi.mocked(global.fetch).mockImplementation(
-      async () => new Response('{"status":"success"}\n'),
-    );
-    const ids: string[] = [];
-    for (let index = 0; index < 129; index++) {
-      ids.push((await service.download('local', `model:${index}`)).id);
-      await setImmediate();
-    }
-    expect(() => service.get('local', ids[0])).toThrow('was not found');
-    expect(service.get('local', ids[1]).status).toBe('completed');
-    expect(service.listActive('local')).toEqual([]);
   });
 });

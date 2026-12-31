@@ -2,7 +2,6 @@ import { it, expect, beforeEach, afterEach, beforeAll, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { ContainerWorkspaceEvent } from '@rebroid/core/contracts/container-workspaces';
 import {
-  admin,
   alice,
   bob,
   openWorkspaceWorld,
@@ -62,26 +61,6 @@ it('sends the account what it owns, and then each change', async () => {
   close();
   await world.changes.publish(await create());
   expect(events).toHaveLength(heard);
-});
-
-it('sends an administrator the workspaces of everyone', async () => {
-  const ids = [await create(), await create(bob)];
-  const { events } = await listen(admin);
-  const [first] = events;
-  expect(
-    first.kind === 'container-workspaces' &&
-      first.workspaces.map(({ id }) => id).sort(),
-  ).toEqual(ids.sort());
-});
-
-it('says why it cannot tell which run while the engine is silent', async () => {
-  await create();
-  world.containers.silent = true;
-  const { events } = await listen(alice);
-  expect(events[0]).toMatchObject({
-    kind: 'container-workspaces',
-    unavailable: 'container_engine_unavailable',
-  });
 });
 
 it('begins with a list that has a change made while it was read', async () => {

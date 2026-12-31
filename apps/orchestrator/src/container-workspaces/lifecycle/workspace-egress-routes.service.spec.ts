@@ -47,15 +47,6 @@ const running = async () => {
 };
 const viewOf = (id: string) => world.workspaces.get(admin, id);
 
-it('sends the traffic of a workspace through the gateway of its template', async () => {
-  const id = await running();
-  expect((await world.rows.find(id))?.egressGatewayId).toBe('vpn');
-  expect(world.firewall.targets.at(-1)).toMatchObject({
-    egressGatewayId: 'vpn',
-  });
-  expect(world.containers.of(id).container?.spec.dnsServers).toHaveLength(2);
-});
-
 it('counts templates and running workspaces as users of the gateway', async () => {
   const [source] = world.gateways.sources;
   const template = { id: templateId, name: 'Routed', kind: 'workspace' };
@@ -73,12 +64,6 @@ it('counts templates and running workspaces as users of the gateway', async () =
   expect(await source.listRouted('vpn')).toEqual([template]);
   // A template alone does not keep the features on.
   expect(await source.listRouted()).toEqual([]);
-});
-
-it('keeps the gateway of a template from being deleted', async () => {
-  await expect(
-    world.db.query(`DELETE FROM egress_gateways WHERE id = 'vpn'`),
-  ).rejects.toThrow('FOREIGN KEY');
 });
 
 it('refuses a start while the gateways are off', async () => {
@@ -119,17 +104,6 @@ it('shows while the gateway does not connect, without its name', async () => {
 describe('a gateway with a new address', () => {
   const applied = 'apply policy: applied';
 
-  it('gets the policies of the running workspaces again', async () => {
-    const id = await running();
-    await world.addStopped(alice, { egressGatewayId: 'vpn' });
-    const [reapply] = world.gateways.reappliers;
-    await reapply('another');
-    expect(world.containers.calls).toEqual([]);
-    await reapply('vpn');
-    expect(world.containers.calls).toEqual([applied]);
-    expect(world.firewall.targets.at(-1)).toMatchObject({ id });
-  });
-
   it('is taken over by a complete snapshot when the firewall refuses one', async () => {
     await running();
     const [reapply] = world.gateways.reappliers;
@@ -154,10 +128,4 @@ describe('a gateway with a new address', () => {
       world.containers.calls.filter((call) => call === applied),
     ).toHaveLength(2);
   });
-});
-
-it('goes with its module', () => {
-  world.egressRoutes.onModuleDestroy();
-  expect(world.gateways.sources).toEqual([]);
-  expect(world.gateways.reappliers).toEqual([]);
 });

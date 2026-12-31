@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
-import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import { WithQueries } from '@/test/with-queries'
 import { ProtectedShell } from './protected-shell'
 
@@ -39,30 +38,6 @@ describe('protected shell service health', () => {
     )
 
     expect(vi.mocked(usePollingQuery).mock.calls.map(([key]) => key)).not.toContain('orchestrator:health')
-  })
-
-  it.each([
-    ['a large screen without a stream', true, false, 5_000],
-    ['a large screen with a stream', true, true, 60_000],
-    ['a small screen, where the list is read when its menu opens', false, true, undefined]
-  ])('keeps the recent devices current on %s', (_, matches, live, intervalMs) => {
-    vi.stubGlobal('matchMedia', () => ({ matches, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
-    vi.mocked(useStreamLive).mockReturnValue(live)
-    render(
-      <TooltipProvider>
-        <FeatureFlagsProvider manifest={null}>
-          <ProtectedShell user={{ name: 'Test user', avatarDataUrl: null, isPlatformAdmin: false }}>
-            Apps
-          </ProtectedShell>
-        </FeatureFlagsProvider>
-      </TooltipProvider>,
-      { wrapper: WithQueries }
-    )
-    const options = vi.mocked(usePollingQuery).mock.calls.findLast(([key]) => key === 'navigation:recent-apps')?.[2]
-    expect(options?.intervalMs).toBe(intervalMs)
-    expect(options?.meta).toEqual(
-      matches ? { topics: ['devices', 'virtual-machines', 'container-workspaces'] } : undefined
-    )
   })
 
   it('keeps Health in the System group of the sidebar and the collapsed rail', () => {

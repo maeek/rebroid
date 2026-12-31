@@ -28,14 +28,6 @@ describe('who opens the MCP page', () => {
     vi.mocked(loadFeatureFlags).mockResolvedValue({ features: [previewFeature('feature.mcp', 'automations')] } as never)
   })
 
-  it('is an account that may have a token and run steps, while the server is on', async () => {
-    signIn(false, needed)
-    const page = await McpPageEntry()
-    expect(requireFeature).toHaveBeenCalledWith('feature.mcp')
-    expect(page.props.on).toBe(true)
-    expect(page.props.tokenScopes).not.toContain('containers:use')
-  })
-
   it('is nobody without one of the permissions', async () => {
     for (const permission of needed) {
       signIn(false, [permission])

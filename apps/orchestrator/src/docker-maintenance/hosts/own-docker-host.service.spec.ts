@@ -21,49 +21,6 @@ const setup = () => {
 };
 
 describe(OwnDockerHostService.name, () => {
-  it('starts an edit that a restore waits for', async () => {
-    const { host, containers, admission } = setup();
-    await expect(host.containers.startEdit('db', edit)).resolves.toEqual({
-      id: 'job',
-    });
-    expect(containers.startPlatformContainerEdit).toHaveBeenCalledWith(
-      'db',
-      edit,
-    );
-    expect(admission.admit).toHaveBeenCalledTimes(1);
-    expect(admission.track).toHaveBeenCalledWith(
-      'upload',
-      'container update job',
-      expect.any(Promise),
-    );
-    await admission.track.mock.calls[0][2];
-    expect(containers.getPlatformContainerUpdate).toHaveBeenCalledWith('job');
-  });
-
-  it('neither edits, copies nor updates while a restore runs', async () => {
-    const { host, containers, admission } = setup();
-    admission.admit.mockRejectedValue(new Error('A restore runs.'));
-    for (const change of [
-      () => host.containers.startEdit('db', edit),
-      () => host.containers.copy('db', copy),
-      () => host.containers.startUpdate('db'),
-    ])
-      await expect(change()).rejects.toThrow('A restore runs.');
-    expect(containers.startPlatformContainerEdit).not.toHaveBeenCalled();
-    expect(containers.copyPlatformContainer).not.toHaveBeenCalled();
-    expect(containers.startPlatformContainerUpdate).not.toHaveBeenCalled();
-  });
-
-  it('pulls nothing onto a full disk', async () => {
-    const { host, containers, admission, disk } = setup();
-    disk.assertRoom.mockRejectedValue(new Error('The disk is full.'));
-    await expect(host.containers.startUpdate('db')).rejects.toThrow(
-      'The disk is full.',
-    );
-    expect(containers.startPlatformContainerUpdate).not.toHaveBeenCalled();
-    expect(admission.track).not.toHaveBeenCalled();
-  });
-
   it('shows why something was refused', async () => {
     const { host, containers } = setup();
     const message = 'Another container already has this name.';

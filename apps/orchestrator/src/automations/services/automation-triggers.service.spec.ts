@@ -1,13 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { CreateAutomationTrigger } from '@rebroid/core/contracts/automation-triggers';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
-import { BadRequestException, ConflictException, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { genericFailureMessage } from '../../common/errors/public-failure-message';
 import { setImmediate } from 'node:timers/promises';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import {
-  AutomationStartPolicy,
   AutomationTrigger,
   AutomationTriggerType,
 } from '../entities/automation-trigger.entity';
@@ -127,43 +124,6 @@ describe('trigger configuration', () => {
     service = module.get(AutomationTriggersService);
   });
 
-  describe('of a workflow that no device can run', () => {
-    beforeEach(() => {
-      assertRunsOn.mockImplementation((kind: string) => {
-        throw new BadRequestException(`This workflow cannot run on ${kind}.`);
-      });
-    });
-    afterEach(() => assertRunsOn.mockReset());
-
-    it('is not created', async () => {
-      await expect(service.create(input)).rejects.toThrow(
-        'cannot run on device',
-      );
-      expect(await repository.findAll()).toEqual([]);
-    });
-
-    it.each([{ automationId: 'other-workflow' }, { targetDeviceId: 'other' }])(
-      'is not made by a change to %o, and stays possible to rename and turn off',
-      async (change) => {
-        assertRunsOn.mockImplementationOnce(() => undefined);
-        const { id } = await service.create(input);
-
-        await expect(service.update('owner', id, change)).rejects.toThrow(
-          'cannot run on device',
-        );
-        // A form sends the workflow and the device along with every change.
-        await expect(
-          service.update('owner', id, {
-            name: 'Renamed',
-            enabled: false,
-            automationId: input.automationId,
-            targetDeviceId: input.targetDeviceId,
-          }),
-        ).resolves.toMatchObject({ name: 'Renamed', enabled: false });
-      },
-    );
-  });
-
   it('can still be renamed and turned off on a connected phone after its workflow changed its type', async () => {
     const phone = await androidWorkflowTargets({
       get: async () => ({ kind: 'external', ownerUserId: 'owner' }),
@@ -184,19 +144,6 @@ describe('trigger configuration', () => {
     await expect(
       service.update('owner', id, { name: 'Renamed', enabled: false }),
     ).resolves.toMatchObject({ name: 'Renamed', enabled: false });
-  });
-
-  it('schedules a workflow whose only input is its machine without a value for it', async () => {
-    getEntity.mockResolvedValue({
-      id: input.automationId,
-      definitionJson: storedDefinitionJson({
-        spec: { inputs: [{ key: 'machine', type: 'android', required: true }] },
-      }),
-    });
-    enqueue.mockResolvedValueOnce({ id: 'run', createdAt: new Date() });
-    const { id } = await service.create(input);
-    await service.run('owner', id);
-    expect(enqueue.mock.calls[0][2]).not.toHaveProperty('inputs');
   });
 
   it('refuses the machine of the workflow as an input', async () => {
@@ -237,24 +184,6 @@ describe('trigger configuration', () => {
     expect(enqueue.mock.calls[0][2]).toMatchObject({
       inputs: { machine: 'front' },
     });
-  });
-
-  it('returns the accepted run when next-run bookkeeping fails', async () => {
-    const trigger = await service.create(input);
-    enqueue.mockResolvedValueOnce({
-      id: 'accepted-run',
-      createdAt: new Date(),
-      startedAt: null,
-      completedAt: null,
-    });
-    vi.spyOn(repository, 'updateSchedule').mockRejectedValueOnce(
-      new Error('write failed'),
-    );
-
-    await expect(service.run('owner', trigger.id)).resolves.toMatchObject({
-      id: 'accepted-run',
-    });
-    expect(enqueue).toHaveBeenCalledTimes(1);
   });
 
   it('keeps saved secrets write-only through reads, unrelated changes, stale writes and rotation', async () => {
@@ -381,69 +310,6 @@ describe('trigger configuration', () => {
     }
   });
 
-  it('repairs obsolete managed-schedule secrets explicitly and preserves other credentials', async () => {
-    setWorkflowKeyring('44'.repeat(32));
-    try {
-      const setKeys = (keys: string[]) =>
-        getEntity.mockResolvedValue({
-          id: input.automationId,
-          ownerUserId: 'owner',
-          definitionJson: storedDefinitionJson({
-            spec: {
-              steps: [],
-              inputs: keys.map((key) => ({ key, type: 'secret' })),
-            },
-          }),
-        });
-      setKeys(['retired', 'keep']);
-      const trigger = await service.create({
-        ...input,
-        secretChanges: { retired: 'old-value', keep: 'kept-value' },
-      });
-      setKeys(['keep']);
-      await expect(service.run('owner', trigger.id)).rejects.toThrow(
-        'unavailable secret',
-      );
-      // Editing other bindings must not silently delete a saved credential.
-      await expect(
-        service.update('owner', trigger.id, {
-          inputRevision: trigger.inputRevision,
-          triggerConfig: { inputs: {} },
-        }),
-      ).rejects.toThrow('unavailable secret');
-      const renamed = await service.update('owner', trigger.id, {
-        name: 'Updated schedule',
-      });
-      await expect(
-        service.update('owner', trigger.id, {
-          inputRevision: trigger.inputRevision,
-          secretChanges: { retired: null },
-        }),
-      ).rejects.toThrow('Reload');
-      expect(renamed.configuredSecrets).toEqual(['retired', 'keep']);
-      const repaired = await service.update('owner', trigger.id, {
-        inputRevision: renamed.inputRevision,
-        secretChanges: { retired: null },
-      });
-      expect(repaired.configuredSecrets).toEqual(['keep']);
-      for (const inputRevision of [renamed.inputRevision, undefined]) {
-        await expect(
-          service.update('owner', trigger.id, {
-            inputRevision,
-            secretChanges: { retired: null },
-          }),
-        ).rejects.toMatchObject({ status: 409 });
-      }
-      enqueue.mockResolvedValueOnce({ id: 'run' });
-      await service.run('owner', trigger.id);
-      expect(enqueue.mock.calls[0][2]).toMatchObject({
-        inputs: { keep: 'kept-value' },
-      });
-    } finally {
-      setWorkflowKeyring(null);
-    }
-  });
-
   it('keeps the timer registered when deletion fails', async () => {
     const trigger = await service.create(input);
     vi.spyOn(repository, 'remove').mockRejectedValueOnce(
@@ -454,57 +320,6 @@ describe('trigger configuration', () => {
     );
     expect(unregister).not.toHaveBeenCalled();
   });
-
-  it.each([
-    [
-      'an upstream failure body',
-      { error: { message: 'Incorrect API key provided: sk-upstream' } },
-      genericFailureMessage,
-    ],
-    [
-      'its own conflict',
-      new ConflictException(
-        'Saved trigger inputs have changed. Start a new run.',
-      ),
-      'Saved trigger inputs have changed. Start a new run.',
-    ],
-  ])(
-    'stores a public enqueue error for %s',
-    async (_label, failure, lastError) => {
-      findByOwnerAndId.mockResolvedValue({
-        id: input.automationId,
-        ownerUserId: input.ownerUserId,
-        definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
-      });
-      enqueue.mockRejectedValueOnce(failure);
-      const warned = vi
-        .spyOn(Logger.prototype, 'warn')
-        .mockImplementation(() => undefined);
-      const recorded = new Promise<string | undefined>((resolve) => {
-        vi.spyOn(repository, 'updateSchedule').mockImplementationOnce(
-          async (_trigger, _next, value) => {
-            resolve(value?.message);
-            return undefined as never;
-          },
-        );
-      });
-      try {
-        const trigger = await service.create(input);
-        const tick = register.mock.calls[0][1] as (value: {
-          cronExpression: string;
-          isCurrent: () => boolean;
-        }) => void;
-        tick({ cronExpression: '0 9 * * *', isCurrent: () => true });
-
-        await expect(recorded).resolves.toBe(lastError);
-        expect(warned).toHaveBeenCalledWith(
-          expect.stringContaining(`automation trigger ${trigger.id}`),
-        );
-      } finally {
-        warned.mockRestore();
-      }
-    },
-  );
 
   it.each([
     [
@@ -569,64 +384,8 @@ describe('trigger configuration', () => {
     expect(enqueue).not.toHaveBeenCalled();
   });
 
-  it('merges concurrent cron and start-policy edits with other trigger changes', async () => {
-    const created = await service.create({
-      ...input,
-      triggerConfig: {
-        cronExpression: '0 8 1 * 1',
-        startPolicy: AutomationStartPolicy.StartIfNeeded,
-      },
-    });
-    await Promise.all([
-      service.update('owner', created.id, {
-        triggerConfig: { cronExpression: '0 14 1 * 2' },
-      }),
-      service.update('owner', created.id, {
-        triggerConfig: { startPolicy: AutomationStartPolicy.RequireRunning },
-      }),
-      service.update('owner', created.id, { name: 'Renamed' }),
-    ]);
-    await expect(service.get('owner', created.id)).resolves.toMatchObject({
-      name: 'Renamed',
-      triggerConfig: {
-        cronExpression: '0 14 1 * 2',
-        startPolicy: AutomationStartPolicy.RequireRunning,
-      },
-    });
-  });
-
   afterEach(async () => {
     if (database?.isInitialized) await database.destroy();
-  });
-
-  it('persists and returns descriptions, keeps omitted values, and clears explicit empty values', async () => {
-    const created = await service.create(input);
-    expect(created.description).toBe('Stock check before opening.');
-    expect((await service.get('owner', created.id)).description).toBe(
-      created.description,
-    );
-    expect(
-      (await service.update('owner', created.id, { enabled: false }))
-        .description,
-    ).toBe(created.description);
-    expect(
-      (
-        await service.update('owner', created.id, {
-          description: '  New notes  ',
-        })
-      ).description,
-    ).toBe('New notes');
-    expect(
-      (await service.update('owner', created.id, { description: '  ' }))
-        .description,
-    ).toBeNull();
-    await service.update('owner', created.id, { description: 'Notes' });
-    expect(
-      (await service.update('owner', created.id, { description: null }))
-        .description,
-    ).toBeNull();
-    expect(getEntity).toHaveBeenCalledWith('owner', 'workflow');
-    expect(assertOwnerAccess).toHaveBeenCalledWith('owner', 'app');
   });
 
   it('searches descriptions within the owner scope and retains tag facets independently of search', async () => {

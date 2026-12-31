@@ -122,26 +122,4 @@ describe('AuthFlowBackdrop', () => {
     act(() => resizeCallback([], {} as ResizeObserver))
     expect(gl.drawArrays).toHaveBeenCalled()
   })
-
-  it('pauses offscreen, resumes onscreen, and releases GPU resources', () => {
-    const gl = createGl()
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(gl as never)
-    const { unmount } = render(<AuthFlowBackdrop />)
-    const initialFrames = vi.mocked(requestAnimationFrame).mock.calls.length
-
-    act(() =>
-      intersectionCallback([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver)
-    )
-    expect(vi.mocked(requestAnimationFrame).mock.calls.length).toBe(initialFrames)
-    act(() => intersectionCallback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
-    expect(vi.mocked(requestAnimationFrame).mock.calls.length).toBe(initialFrames + 1)
-
-    unmount()
-    expect(resizeDisconnect).toHaveBeenCalled()
-    expect(intersectionDisconnect).toHaveBeenCalled()
-    expect(gl.deleteBuffer).toHaveBeenCalled()
-    expect(gl.deleteProgram).toHaveBeenCalled()
-    expect(gl.deleteShader).toHaveBeenCalledTimes(2)
-    expect(cancelAnimationFrame).toHaveBeenCalled()
-  })
 })

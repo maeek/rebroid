@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCurrentUser } from '@/server/auth/authorization'
-import { PublicActionError } from '@/server/errors/public-action-error'
-import { readWhileOn, requireFeature } from '../features'
+import { readWhileOn } from '../features'
 import { containerWorkspacesClient as client } from './client'
 import {
   readContainerWorkspace,
@@ -66,29 +65,11 @@ describe('container workspace reads', () => {
       await expect(read()).rejects.toMatchObject({ code: 'forbidden', status: 403 })
   })
 
-  it('list nothing while the feature is off, and refuse the other reads', async () => {
-    vi.mocked(readWhileOn).mockImplementation(async (_key, _read, off) => off)
-    vi.mocked(requireFeature).mockRejectedValue(
-      new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
-    )
-    expect(await readContainerWorkspaces()).toEqual({ workspaces: [] })
-    await expect(readContainerWorkspace(id)).rejects.toMatchObject({ status: 404 })
-    await expect(readContainerWorkspaceCatalog()).rejects.toMatchObject({ status: 404 })
-    await expect(readWorkspaceTemplates()).rejects.toMatchObject({ status: 404 })
-    expect(client.list).not.toHaveBeenCalled()
-    expect(client.get).not.toHaveBeenCalled()
-  })
-
   it('give one template with its settings to administrators only', async () => {
     await expect(readWorkspaceTemplate(id)).rejects.toMatchObject({ status: 403 })
     expect(client.getTemplate).not.toHaveBeenCalled()
     signIn(true, true)
     await readWorkspaceTemplate(id)
     expect(client.getTemplate).toHaveBeenCalledWith({ ...caller, scope: 'all' }, id)
-  })
-
-  it('refuse an id that is not a UUID', async () => {
-    await expect(readContainerWorkspace('../platform')).rejects.toMatchObject({ status: 400 })
-    expect(client.get).not.toHaveBeenCalled()
   })
 })

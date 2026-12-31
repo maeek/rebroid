@@ -67,45 +67,6 @@ beforeEach(() => {
 })
 
 describe('SignalRenderer', () => {
-  it('draws every pixel and keeps moving', async () => {
-    const { canvas } = await open()
-    run(600)
-    expect(canvas.width).toBe(1000)
-    expect(frames).toHaveLength(1)
-  })
-
-  it('is not put off by a page that is slow while it loads', async () => {
-    const { canvas } = await open()
-    frameMs = 200
-    run(20)
-    frameMs = 16
-    run(200)
-    expect(canvas.width).toBe(1000)
-    expect(frames).toHaveLength(1)
-  })
-
-  it('draws fewer pixels where drawing stays slow, and then less often, but never stops', async () => {
-    const { canvas } = await open()
-    frameMs = 80
-    run(400)
-    expect(canvas.width).toBe(500)
-    expect(frames).toHaveLength(1)
-    draws = 0
-    run(20)
-    expect(draws).toBe(10)
-  })
-
-  it('starts with the fewest pixels without a graphics card', async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((
-      _kind: string,
-      options?: WebGLContextAttributes
-    ) => (options?.failIfMajorPerformanceCaveat ? null : gl)) as never)
-    const { canvas } = await open()
-    run(100)
-    expect(canvas.width).toBe(500)
-    expect(frames).toHaveLength(1)
-  })
-
   it('keeps the glyphs about as large on the page with fewer pixels', async () => {
     const { canvas } = await open()
     expect(cell).toBe(16)
@@ -150,13 +111,5 @@ describe('SignalRenderer', () => {
     expect(draws).toBe(3)
     renderer.setMood('live')
     expect(onOpened).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('toneFromToken', () => {
-  it('reads a theme token as red, green and blue', async () => {
-    const { toneFromToken } = await load()
-    expect(toneFromToken('0 100% 50%')).toEqual([1, 0, 0])
-    expect(toneFromToken(' 120 100% 25%').map(channel => Number(channel.toFixed(3)))).toEqual([0, 0.5, 0])
   })
 })

@@ -38,7 +38,7 @@ const streamGraphDefinitions: Record<StreamGraphKind, GraphDefinition> = {
 }
 
 /** The smallest 1, 2 or 5 step at or above the value, so the scale label stays readable. */
-export const niceCeiling = (value: number) => {
+const niceCeiling = (value: number) => {
   if (!Number.isFinite(value) || value <= 0) return 1
   const magnitude = 10 ** Math.floor(Math.log10(value))
   const step = [1, 2, 5, 10].find(candidate => candidate * magnitude >= value) ?? 10

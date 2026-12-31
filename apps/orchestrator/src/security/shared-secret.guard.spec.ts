@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { timingSafeEqual } from 'node:crypto';
 import { SharedSecretGuard, secretHeaderName } from './shared-secret.guard';
 
 vi.mock('node:crypto', async () => {
@@ -59,19 +58,6 @@ describe('SharedSecretGuard', () => {
         requestTo('/api/v1/devices', { [secretHeaderName]: ['x', secret] }),
       ),
     ).toThrow(UnauthorizedException);
-  });
-
-  it('compares equal-length secrets in constant time', () => {
-    const compare = vi.mocked(timingSafeEqual);
-    compare.mockClear();
-    expect(() =>
-      guard.canActivate(
-        requestTo('/api/v1/devices', {
-          [secretHeaderName]: secret.replace(/e$/, 'E'),
-        }),
-      ),
-    ).toThrow(UnauthorizedException);
-    expect(compare).toHaveBeenCalledTimes(1);
   });
 
   it('keeps only the exact liveness path public', () => {

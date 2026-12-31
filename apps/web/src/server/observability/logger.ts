@@ -9,7 +9,7 @@ const sensitiveKey = /(authorization|cookie|password|secret|token)/i
 const runtime = globalThis as typeof globalThis & { rebroidLogLevel?: LogLevel }
 
 /** The level this process writes at: REBROID_LOG_LEVEL until the orchestrator reports the saved one. */
-export const currentLogLevel = () => (runtime.rebroidLogLevel ??= parseLogLevel(process.env.REBROID_LOG_LEVEL))
+const currentLogLevel = () => (runtime.rebroidLogLevel ??= parseLogLevel(process.env.REBROID_LOG_LEVEL))
 
 export const setLogLevel = (level: LogLevel) => {
   runtime.rebroidLogLevel = level

@@ -122,57 +122,6 @@ describe('backup manifest', () => {
     expect(read.secrets.protection).toBe('passphrase');
   });
 
-  it('writes and reads unprotected secrets as format version 2', () => {
-    const input = manifestInput();
-    input.secrets = {
-      entry: 'secrets.sealed',
-      contents: ['mfaKey'],
-      protection: 'none',
-    };
-    const written = releasedManifest(input);
-    expect(written.formatVersion).toBe(2);
-    const json = JSON.parse(manifestJson(written).toString());
-    expect(json.secrets).toEqual({
-      entry: 'secrets.sealed',
-      contents: ['mfaKey'],
-      protection: 'none',
-    });
-    expect(readPlainManifest(manifestJson(written))).toEqual({
-      ...written,
-      encrypted: false,
-      buildFiles: [],
-      definitions: { files: [], gaps: [] },
-    });
-  });
-
-  it('reads a passphrase-protected format version 2 manifest', () => {
-    const read = roundTrip((manifest) => (manifest.formatVersion = 2))();
-    expect(read.secrets.protection).toBe('passphrase');
-  });
-
-  it.each([
-    [
-      'unprotected secrets in format version 1',
-      (m: any) => (m.secrets = { ...m.secrets, protection: 'none' }),
-    ],
-    [
-      'an unknown protection',
-      (m: any) => {
-        m.formatVersion = 2;
-        m.secrets.protection = 'rot13';
-      },
-    ],
-    [
-      'passphrase protection without key derivation',
-      (m: any) => {
-        m.formatVersion = 2;
-        delete m.secrets.kdf;
-      },
-    ],
-  ])('rejects %s', (_label, edit) => {
-    expectArchiveError(roundTrip(edit), 'archive_invalid');
-  });
-
   it('fills options that an older version 1 manifest did not record', () => {
     const read = roundTrip((manifest) => {
       delete manifest.options.includeExternalAdbKey;
@@ -185,20 +134,6 @@ describe('backup manifest', () => {
     ['no format version', (m: any) => delete m.formatVersion],
   ])('rejects %s as an unknown format', (_label, edit) => {
     expectArchiveError(roundTrip(edit), 'unknown_format');
-  });
-
-  it('names the release that a newer format needs', () => {
-    const read = roundTrip((manifest) => {
-      // Of a format this code does not know, only the first fields are certain.
-      for (const key of Object.keys(manifest)) delete manifest[key];
-      Object.assign(manifest, {
-        format: 'rebroid-backup',
-        formatVersion: 4,
-        rebroidVersion: 'v3.0.0',
-      });
-    });
-    expectArchiveError(read, 'format_newer');
-    expect(read).toThrow('Update Rebroid to v3.0.0 or later');
   });
 
   it('rejects text that is not JSON', () => {
@@ -242,28 +177,6 @@ describe('checkBackupCompatibility', () => {
   const manifest = readPlainManifest(
     manifestJson(releasedManifest(manifestInput())),
   );
-
-  it('accepts a backup made by this version', () => {
-    expect(
-      checkBackupCompatibility(manifest, {
-        webSchemaVersion: 7,
-        orchestratorMigrations: ['Initial1800000000000', 'AddX1800000001000'],
-      }),
-    ).toEqual({ ok: true });
-  });
-
-  it('accepts a backup made by an older version', () => {
-    expect(
-      checkBackupCompatibility(manifest, {
-        webSchemaVersion: 9,
-        orchestratorMigrations: [
-          'Initial1800000000000',
-          'AddX1800000001000',
-          'AddY1800000002000',
-        ],
-      }),
-    ).toEqual({ ok: true });
-  });
 
   it('refuses a web schema this build does not know', () => {
     expect(

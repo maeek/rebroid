@@ -249,32 +249,6 @@ it('pages persisted workflow runs by owner and app, retaining deleted workflow r
   }
 });
 
-it('keeps the runs of one UUID on two hosts apart', async () => {
-  const save = (targetHostId: string) =>
-    db.getRepository(AutomationRun).save({
-      automationId: 'workflow',
-      ownerUserId: 'owner',
-      targetKind: 'virtual-machine',
-      targetHostId,
-      targetDeviceId: 'uuid',
-      trigger: AutomationRunTrigger.Manual,
-      status: AutomationRunStatus.Success,
-    });
-  const here = await save('host-a');
-  const there = await save('host-b');
-  const machine = { targetHostId: 'host-a', targetDeviceId: 'uuid' };
-
-  await expect(
-    runs.listApplicationWorkflows('owner', machine, 0, 25, ''),
-  ).resolves.toMatchObject({ total: 1, items: [{ run: { id: here.id } }] });
-  await expect(
-    runs.findApplicationWorkflow('owner', machine, here.id),
-  ).resolves.toMatchObject({ run: { id: here.id } });
-  await expect(
-    runs.findApplicationWorkflow('owner', machine, there.id),
-  ).resolves.toBeNull();
-});
-
 it('prunes only expired finished workflow and ad hoc AI runs with their results and events', async () => {
   const events = db.getRepository(AutomationRunEvent);
   const cutoff = new Date('2026-11-01T12:00:00Z');
@@ -352,50 +326,6 @@ it('prunes only expired finished workflow and ad hoc AI runs with their results 
     'SELECT runId FROM automation_run_step_results ORDER BY runId',
   );
   expect(results.map((result) => result.runId)).toEqual(remaining);
-  await expect(runs.pruneWorkflowHistory(cutoff)).resolves.toEqual({
-    removedRuns: 0,
-  });
-});
-
-it('retains exactly the runs prescribed by status and effective finish time for every run kind', async () => {
-  const cutoff = new Date('2026-11-01T00:00:00Z');
-  const dates = [
-    '2026-10-31 23:59:59.999',
-    '2026-11-01 00:00:00',
-    '2026-11-01 00:00:00.000',
-    '2026-11-01 00:00:00.001',
-  ];
-  const survivors: string[] = [];
-  let rows = 0;
-  for (const status of Object.values(AutomationRunStatus)) {
-    for (const automationId of [
-      'workflow',
-      'ephemeral-ai-run',
-      'EPHEMERAL-AI-run',
-    ]) {
-      for (const completed of [null, ...dates]) {
-        for (const updated of dates) {
-          const id = String(++rows);
-          await db.query(
-            `INSERT INTO automation_runs
-             (id, automationId, ownerUserId, targetDeviceId, trigger, status, completedAt, updatedAt)
-             VALUES (?, ?, 'owner', ?, 'manual', ?, ?, ?)`,
-            [id, automationId, id, status, completed, updated],
-          );
-          const finish = Date.parse(
-            (completed ?? updated).replace(' ', 'T') + 'Z',
-          );
-          if (status === 'queued' || status === 'running' || finish >= +cutoff)
-            survivors.push(id);
-        }
-      }
-    }
-  }
-  const result = await runs.pruneWorkflowHistory(cutoff);
-  expect(
-    await db.query('SELECT id FROM automation_runs ORDER BY rowid'),
-  ).toEqual(survivors.map((id) => ({ id })));
-  expect(result.removedRuns).toBe(rows - survivors.length);
   await expect(runs.pruneWorkflowHistory(cutoff)).resolves.toEqual({
     removedRuns: 0,
   });

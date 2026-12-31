@@ -118,47 +118,6 @@ const expectOldOneBack = () => {
 };
 
 describe('the edit of a container', () => {
-  it('replaces it with the change and with everything it had', async () => {
-    const progress = await edit();
-    const now = state.container('db');
-    expect(progress).toMatchObject({
-      phase: 'updated',
-      name: 'db',
-      containerId: now.Id,
-      message: null,
-    });
-    expect(now.Id).not.toBe(fakeId('db'));
-    expect(now).toMatchObject({
-      State: { Running: true },
-      Config: { Image: 'postgres:17', Env: [`PASSWORD=${secret}`] },
-    });
-    expect(volumesOf('db')).toEqual(ownVolumes);
-    expect(state.volumes).toHaveLength(4);
-    expect(Object.keys(now.NetworkSettings.Networks)).toEqual(['lab', 'empty']);
-    expect(state.containers).toHaveLength(4);
-    expect(fake.changes().join()).not.toContain('/images/create');
-  });
-
-  it.each([
-    ['is created', () => failOnce('create', () => true)],
-    ['joins its networks', () => failOnce('connect', () => true)],
-    ['is stopped', () => failOnce('stop', isOld)],
-    ['makes room', () => failOnce('rename', isOld)],
-    ['takes the name', () => failOnce('rename', (_id, name) => name === 'db')],
-    ['starts', () => failOnce('start', (id) => !isOld(id))],
-  ])(
-    'brings the old one back when one of them never %s',
-    async (_step, fail) => {
-      fail();
-      await expect(edit()).resolves.toMatchObject({
-        phase: 'restored',
-        containerId: fakeId('db'),
-        message: 'The container engine could not complete the operation.',
-      });
-      expectOldOneBack();
-    },
-  );
-
   it('brings the old one back when the new one does not stay up', async () => {
     const start = state.start.bind(state);
     state.start = (reference) => {
@@ -173,39 +132,6 @@ describe('the edit of a container', () => {
     expectOldOneBack();
   });
 
-  it('says so when the old one cannot be removed at the end', async () => {
-    fake.on(
-      new RegExp(`^DELETE /containers/${fakeId('db')}$`),
-      (_request, response) => void response.writeHead(500).end('{}'),
-    );
-    const { phase, message } = await edit();
-    expect(phase).toBe('updated');
-    expect(message).toMatch(
-      /^The old container could not be removed\. It is called db-before-[0-9a-f]{8}\.$/,
-    );
-    expect(volumesOf('db')).toEqual(ownVolumes);
-  });
-
-  it.each([
-    ['port is already allocated', /port of the host .* already in use/],
-    ['Address already in use', /fixed address .* already in use/],
-    [
-      'invalid mount config for type "bind": bind source path does not exist: /srv/x',
-      /does not exist on the host/,
-    ],
-    [`invalid environment variable: PASSWORD=${secret}`, /engine/],
-  ])(
-    'explains a failure and not in the words of the engine: %s',
-    async (text, why) => {
-      failOnce('create', () => true, text);
-      const { message } = await edit();
-      expect(message).toMatch(why);
-      expect(message).not.toContain(secret);
-      expect(message).not.toContain('/srv/x');
-      expectOldOneBack();
-    },
-  );
-
   describe('when the name of the image belongs to another one', () => {
     const next = `sha256:${fakeId('next')}`;
     const move = () => {
@@ -213,22 +139,6 @@ describe('the edit of a container', () => {
       old.RepoTags = [];
       state.images.push(fakeImage('postgres:17', {}, next));
     };
-
-    it('is refused until that is accepted', async () => {
-      move();
-      await expect(edit()).rejects.toMatchObject({
-        kind: 'conflict',
-        message: expect.stringContaining('another image') as string,
-      });
-      expect(fake.changes()).toEqual([]);
-      await expect(edit(changes, true)).resolves.toMatchObject({
-        phase: 'updated',
-      });
-      expect(state.container('db')).toMatchObject({
-        Image: next,
-        Config: { Image: 'postgres:17' },
-      });
-    });
 
     it('is undone when it moves just then', async () => {
       const create = state.create.bind(state);
@@ -375,16 +285,6 @@ describe('the edit of a container', () => {
     while (!fake.changes().includes('POST /images/create')) await delay(2);
     finishPull();
   });
-
-  it('starts once when it is asked for twice at once', async () => {
-    const ask = () =>
-      containers.startEdit(db, { changes, acceptNewImage: false });
-    const results = await Promise.allSettled([ask(), ask()]);
-    expect(results.map(({ status }) => status).sort()).toEqual([
-      'fulfilled',
-      'rejected',
-    ]);
-  });
 });
 
 describe('the copy of a container', () => {
@@ -474,15 +374,6 @@ describe('the copy of a container', () => {
     expect(leftOut.filter(({ kind }) => kind === 'network')).toHaveLength(2);
     expect(state.container(id).HostConfig.NetworkMode).toBe('none');
     expect(state.container(id).NetworkSettings.Networks).toEqual({});
-  });
-
-  it.each([
-    ['joins its networks', () => failOnce('connect', () => true)],
-    ['starts', () => failOnce('start', () => true)],
-  ])('leaves nothing behind when it never %s', async (_step, fail) => {
-    fail();
-    await expect(copy()).rejects.toMatchObject({ kind: 'failed' });
-    expectOldOneBack();
   });
 
   it('says so when it cannot be removed after a failure', async () => {

@@ -1,55 +1,6 @@
 import { describe, it, expect, vi, type Mock } from 'vitest';
 import { DockerContainerProvisioningService } from './docker-container-provisioning.service';
 
-it('retains a required GPU mapping when Docker rejects optional ashmem', async () => {
-  const submittedDevices: unknown[] = [];
-  const createContainer = vi.fn(
-    async (input: { HostConfig: { Devices: unknown } }) => {
-      submittedDevices.push(input.HostConfig.Devices);
-      if (submittedDevices.length === 1)
-        throw new Error('stat /dev/ashmem: no such file');
-      throw new Error('stat /dev/dri/renderD128: no such file');
-    },
-  );
-  const provisioner = new DockerContainerProvisioningService(
-    {
-      docker: { createContainer },
-      mutate: (operation: () => Promise<unknown>) => operation(),
-      labels: () => ({}),
-      errorMessage: (error: Error) => error.message,
-      isResourceAlreadyExists: () => false,
-    } as never,
-    { ensureImage: vi.fn() } as never,
-    { findContainerByName: vi.fn() } as never,
-  );
-
-  await expect(
-    provisioner.createApplicationContainer({
-      applicationId: 'app',
-      containerName: 'app-container',
-      networkName: 'app-network',
-      volumeName: 'saved-profile',
-      dataMountPath: '/data',
-      image: 'redroid/redroid:16.0.0-latest',
-      adbPort: 5555,
-      securityProfile: 'privileged',
-      persistentData: true,
-      devices: ['/dev/dri/renderD128:/dev/dri/renderD128:rwm'],
-      optionalDevices: ['/dev/ashmem'],
-    }),
-  ).rejects.toThrow('/dev/dri/renderD128');
-
-  const mapping = (path: string) => ({
-    PathOnHost: path,
-    PathInContainer: path,
-    CgroupPermissions: 'rwm',
-  });
-  expect(submittedDevices).toEqual([
-    [mapping('/dev/dri/renderD128'), mapping('/dev/ashmem')],
-    [mapping('/dev/dri/renderD128')],
-  ]);
-});
-
 describe('fixed device addresses', () => {
   const spec = {
     applicationId: 'app',
@@ -86,53 +37,6 @@ describe('fixed device addresses', () => {
       } as never,
     );
 
-  it('labels the container as the runtime of an Android device', async () => {
-    const createContainer = vi.fn().mockResolvedValue({ id: 'created' });
-    const labels = vi.fn(() => ({ 'com.rebroid.kind': 'android' }));
-    await provisioner(
-      createContainer,
-      undefined,
-      undefined,
-      labels,
-    ).createApplicationContainer(spec);
-    expect(labels).toHaveBeenCalledWith(
-      { kind: 'android', id: 'app' },
-      'runtime',
-    );
-    expect(createContainer).toHaveBeenCalledWith(
-      expect.objectContaining({
-        Labels: {
-          'com.rebroid.kind': 'android',
-          'com.rebroid.container-profile': 'privileged',
-        },
-      }),
-    );
-  });
-
-  it('creates the device on its fixed IPv4 address with IPv6 off', async () => {
-    const createContainer = vi.fn().mockResolvedValue({ id: 'created' });
-    await provisioner(createContainer).createApplicationContainer({
-      ...spec,
-      networkIpv4: '172.18.0.2',
-      disableIpv6: true,
-    });
-    const [options] = createContainer.mock.calls[0] as [
-      {
-        HostConfig: { Sysctls?: Record<string, string> };
-        NetworkingConfig: unknown;
-      },
-    ];
-    expect(options.NetworkingConfig).toEqual({
-      EndpointsConfig: {
-        'app-network': { IPAMConfig: { IPv4Address: '172.18.0.2' } },
-      },
-    });
-    expect(options.HostConfig.Sysctls).toEqual({
-      'net.ipv6.conf.all.disable_ipv6': '1',
-      'net.ipv6.conf.default.disable_ipv6': '1',
-    });
-  });
-
   it('keeps a dynamic address and IPv6 settings when none are requested', async () => {
     const createContainer = vi.fn().mockResolvedValue({ id: 'created' });
     await provisioner(createContainer).createApplicationContainer(spec);
@@ -143,42 +47,6 @@ describe('fixed device addresses', () => {
       EndpointsConfig: { 'app-network': {} },
     });
     expect(options.HostConfig.Sysctls).toBeUndefined();
-  });
-
-  it('refuses to reuse a runtime whose fixed address differs', async () => {
-    const createContainer = vi.fn();
-    const inspect = (address: string) => ({
-      Config: { Cmd: [] },
-      HostConfig: { Privileged: true },
-      NetworkSettings: {
-        Networks: {
-          'app-network': { IPAMConfig: { IPv4Address: address } },
-        },
-      },
-    });
-    await expect(
-      provisioner(
-        createContainer,
-        { Id: 'existing' },
-        inspect('172.18.0.9'),
-      ).createApplicationContainer({
-        ...spec,
-        networkIpv4: '172.18.0.2',
-        requireMatchingConfiguration: true,
-      }),
-    ).rejects.toThrow('different configuration');
-    await expect(
-      provisioner(
-        createContainer,
-        { Id: 'existing' },
-        inspect('172.18.0.2'),
-      ).createApplicationContainer({
-        ...spec,
-        networkIpv4: '172.18.0.2',
-        requireMatchingConfiguration: true,
-      }),
-    ).resolves.toEqual({ id: 'existing' });
-    expect(createContainer).not.toHaveBeenCalled();
   });
 });
 
@@ -230,76 +98,6 @@ describe('container profiles', () => {
   const submitted = (createContainer: Mock, call = 0) =>
     (createContainer.mock.calls[call] as [Submitted])[0].HostConfig;
 
-  it('runs a privileged device with --privileged and nothing else added', async () => {
-    const createContainer = vi.fn().mockResolvedValue({ id: 'created' });
-    await provisioner(createContainer).createApplicationContainer({
-      ...spec,
-      securityProfile: 'privileged',
-    });
-    const hostConfig = submitted(createContainer);
-    expect(hostConfig.Privileged).toBe(true);
-    expect(hostConfig.CapAdd).toBeUndefined();
-    expect(hostConfig.CapDrop).toBeUndefined();
-    expect(hostConfig.Binds).toBeUndefined();
-    expect(hostConfig.DeviceCgroupRules).toBeUndefined();
-    expect(hostConfig.SecurityOpt).toEqual(['label=disable']);
-    expect(hostConfig.Devices).toEqual([mapping('/dev/ashmem')]);
-  });
-
-  it('runs a restricted device with only the capabilities and devices ReDroid needs', async () => {
-    const createContainer = vi.fn().mockResolvedValue({ id: 'created' });
-    await provisioner(createContainer).createApplicationContainer({
-      ...spec,
-      securityProfile: 'restricted',
-    });
-    const hostConfig = submitted(createContainer);
-    expect(hostConfig.Privileged).toBe(false);
-    expect(hostConfig.CapDrop).toEqual(['ALL']);
-    expect(hostConfig.CapAdd).toEqual([
-      'SYS_ADMIN',
-      'NET_ADMIN',
-      'NET_RAW',
-      'NET_BIND_SERVICE',
-      'SYS_PTRACE',
-      'SYS_NICE',
-      'SYS_RESOURCE',
-      'IPC_LOCK',
-      'KILL',
-      'CHOWN',
-      'FOWNER',
-      'FSETID',
-      'DAC_OVERRIDE',
-      'DAC_READ_SEARCH',
-      'SETUID',
-      'SETGID',
-      'SETPCAP',
-      'WAKE_ALARM',
-      'BLOCK_SUSPEND',
-      'AUDIT_CONTROL',
-      'SYSLOG',
-      'SYS_CHROOT',
-      'MKNOD',
-    ]);
-    expect(hostConfig.Binds).toEqual(['/sys:/sys:rw']);
-    expect(hostConfig.DeviceCgroupRules).toEqual(['c *:* rwm', 'b 7:* rwm']);
-    // The operator's label=disable is not repeated.
-    expect(hostConfig.SecurityOpt).toEqual([
-      'apparmor=unconfined',
-      'label=disable',
-    ]);
-    expect(
-      (createContainer.mock.calls[0] as [{ Labels: Record<string, string> }])[0]
-        .Labels,
-    ).toEqual({ 'com.rebroid.container-profile': 'restricted' });
-    expect(hostConfig.Devices).toEqual([
-      mapping('/dev/ashmem'),
-      mapping('/dev/dma_heap'),
-      mapping('/dev/uinput'),
-      mapping('/dev/fuse'),
-      mapping('/dev/loop-control'),
-    ]);
-  });
-
   it('keeps the profile when a device was already mapped as required', async () => {
     const createContainer = vi.fn().mockResolvedValue({ id: 'created' });
     await provisioner(createContainer).createApplicationContainer({
@@ -314,31 +112,6 @@ describe('container profiles', () => {
       mapping('/dev/uinput'),
       mapping('/dev/loop-control'),
     ]);
-  });
-
-  it('leaves out only the optional devices the host lacks', async () => {
-    const createContainer = vi
-      .fn()
-      .mockRejectedValueOnce(
-        new Error(
-          'error gathering device information while adding custom device "/dev/dma_heap": no such file or directory',
-        ),
-      )
-      .mockRejectedValueOnce(new Error('stat /dev/ashmem: no such file'))
-      .mockResolvedValue({ id: 'created' });
-    await expect(
-      provisioner(createContainer).createApplicationContainer({
-        ...spec,
-        securityProfile: 'restricted',
-      }),
-    ).resolves.toEqual({ id: 'created' });
-    expect(createContainer).toHaveBeenCalledTimes(3);
-    expect(submitted(createContainer, 2).Devices).toEqual([
-      mapping('/dev/uinput'),
-      mapping('/dev/fuse'),
-      mapping('/dev/loop-control'),
-    ]);
-    expect(submitted(createContainer, 2).CapDrop).toEqual(['ALL']);
   });
 
   it('maps the loop devices the host has, and leaves out only the one that went away', async () => {

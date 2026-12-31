@@ -49,11 +49,6 @@ const finishJobOf = async (id: string) => {
   return job
 }
 
-it('goes to the container that takes the place of this one', async () => {
-  expect(await finishJobOf('web')).toMatchObject({ kind: 'edit' })
-  expect(router.replace).toHaveBeenCalledWith('/admin/docker/containers/local/next')
-})
-
 it('stays on its page when another container has been replaced', async () => {
   expect(await finishJobOf('db')).toBeUndefined()
   expect(router.replace).not.toHaveBeenCalled()

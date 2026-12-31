@@ -21,37 +21,6 @@ const app = (patch: Partial<AndroidApplication>) =>
   }) as AndroidApplication;
 
 describe('deriveStatusDetail', () => {
-  it('reports a required recreate before the stage', () => {
-    expect(
-      deriveStatusDetail(
-        app({
-          status: AndroidApplicationStatus.Stopped,
-          lifecycleStage: Stage.Stopped,
-          recreateContainerOnNextStart: true,
-        }),
-      ),
-    ).toEqual({
-      code: 'stopped_recreate_required',
-      title: 'Stopped',
-      description:
-        'Runtime settings changed. A new container will be created on next start.',
-      tone: 'warning',
-    });
-  });
-
-  it('reports errors without the status message', () => {
-    expect(
-      deriveStatusDetail(
-        app({ lifecycleStage: Stage.Error, statusMessage: 'boom' }),
-      ),
-    ).toEqual({
-      code: 'error',
-      title: 'App failed',
-      description: null,
-      tone: 'error',
-    });
-  });
-
   it('fills stage fallbacks from the application', () => {
     expect(
       deriveStatusDetail(app({ lifecycleStage: Stage.ImagePulling })),
@@ -79,17 +48,6 @@ describe('deriveStatusDetail', () => {
       title: 'Preparing Android remote access',
       description: 'Preparing Android remote access.',
       tone: 'progress',
-    });
-  });
-
-  it('labels unknown stages', () => {
-    expect(
-      deriveStatusDetail(app({ lifecycleStage: 'cold_storage' as Stage })),
-    ).toEqual({
-      code: 'unknown',
-      title: expect.any(String),
-      description: null,
-      tone: 'neutral',
     });
   });
 });

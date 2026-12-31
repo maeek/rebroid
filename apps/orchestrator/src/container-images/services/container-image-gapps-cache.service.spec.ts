@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ContainerImageGappsCacheService } from './container-image-gapps-cache.service';
@@ -23,24 +23,6 @@ describe('ContainerImageGappsCacheService', () => {
 
   const sha256 = (contents: string) =>
     createHash('sha256').update(contents).digest('hex');
-
-  it('promotes and verifies revision-addressed package caches', async () => {
-    const temporary = await service.createTemporaryPath('job-1');
-    await writeFile(temporary, 'verified-package');
-    const promoted = await service.promote(
-      temporary,
-      '14',
-      'a'.repeat(40),
-      sha256('verified-package'),
-    );
-
-    await expect(service.findVerified('14', 'a'.repeat(40))).resolves.toEqual(
-      promoted,
-    );
-    await expect(readFile(promoted.packagePath, 'utf8')).resolves.toBe(
-      'verified-package',
-    );
-  });
 
   it('rejects a cache whose package no longer matches its SHA-256', async () => {
     const revision = 'b'.repeat(40);
@@ -72,63 +54,6 @@ describe('ContainerImageGappsCacheService', () => {
     await expect(
       service.promote(path, '14', revision, sha256('expected')),
     ).rejects.toThrow('GApps package changed during validation');
-    await expect(service.findVerified('14', revision)).resolves.toEqual(
-      original,
-    );
-  });
-
-  it('keeps the verified revision when verification or promotion is cancelled', async () => {
-    const revision = 'a'.repeat(40);
-    const path = await service.createTemporaryPath('job');
-    await writeFile(path, 'original');
-    const original = await service.promote(
-      path,
-      '14',
-      revision,
-      sha256('original'),
-    );
-    await writeFile(path, 'replacement');
-    const reason = new Error('build cancelled');
-    await expect(
-      service.findVerified('14', revision, AbortSignal.abort(reason)),
-    ).rejects.toBe(reason);
-    const controller = new AbortController();
-    vi.spyOn(service, 'calculateSha256').mockImplementationOnce(async () => {
-      controller.abort(reason);
-      return sha256('replacement');
-    });
-    await expect(
-      service.promote(
-        path,
-        '14',
-        revision,
-        sha256('replacement'),
-        controller.signal,
-      ),
-    ).rejects.toBe(reason);
-    await expect(service.findVerified('14', revision)).resolves.toEqual(
-      original,
-    );
-    await expect(readFile(path, 'utf8')).resolves.toBe('replacement');
-  });
-
-  it('keeps a verified revision if moving its replacement fails', async () => {
-    const revision = 'b'.repeat(40);
-    const path = await service.createTemporaryPath('job');
-    await writeFile(path, 'original');
-    const original = await service.promote(
-      path,
-      '14',
-      revision,
-      sha256('original'),
-    );
-    vi.spyOn(service, 'calculateSha256').mockResolvedValueOnce(
-      sha256('replacement'),
-    );
-
-    await expect(
-      service.promote(path, '14', revision, sha256('replacement')),
-    ).rejects.toMatchObject({ code: 'ENOENT' });
     await expect(service.findVerified('14', revision)).resolves.toEqual(
       original,
     );

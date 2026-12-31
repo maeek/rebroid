@@ -45,7 +45,7 @@ export const summarizePorts = (ports: readonly ContainerPort[]) => {
 }
 
 /** Device runtimes restart through the device lifecycle, which owns their startup checks. */
-export const canRestartThroughDevice = (container: Omit<ContainerIdentity, 'managed'>) =>
+const canRestartThroughDevice = (container: Omit<ContainerIdentity, 'managed'>) =>
   isContainerRunning(container) &&
   container.component === 'runtime' &&
   Boolean(container.applicationId) &&

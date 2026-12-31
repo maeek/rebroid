@@ -73,8 +73,8 @@ ${libvirt ? '      - /var/run/libvirt:/var/run/libvirt\n      - /var/lib/libvirt
 })
 
 /** What the orchestrator shows before there is a token. */
-export const agentCommand = agentCommandWith('<token>')
-export const dockerAgentCommand = agentCommandWith('<token>', true)
+const agentCommand = agentCommandWith('<token>')
+const dockerAgentCommand = agentCommandWith('<token>', true)
 export const agentCommands: AgentCommands = {
   virtualMachines: agentCommand,
   docker: agentCommandWith('<token>', true, false),

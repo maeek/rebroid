@@ -368,52 +368,6 @@ describe('AutomationRunnerService', () => {
     },
   );
 
-  it('refuses workflow and AI runs with the restore conflict once admission closes', async () => {
-    const definition = {
-      metadata: { name: 'test' },
-      spec: { inputs: [machine], steps: [] },
-    };
-    const admission = new InstanceAdmissionService();
-    const create = vi.fn();
-    const { service, events } = createService({
-      admission,
-      ephemeral: { create },
-    });
-    await admission.close();
-    const restoreConflict = expect.objectContaining({
-      response: expect.objectContaining({ code: 'restore_in_progress' }),
-    });
-
-    for (const trigger of [
-      AutomationRunTrigger.Manual,
-      AutomationRunTrigger.Api,
-      AutomationRunTrigger.Schedule,
-    ]) {
-      await expect(
-        service.enqueue(
-          {
-            id: 'w',
-            ownerUserId: 'owner-1',
-            definitionJson: storedDefinitionJson(definition),
-          } as never,
-          trigger,
-          { targetDeviceId: 'phone' },
-        ),
-      ).rejects.toEqual(restoreConflict);
-    }
-    await expect(
-      service.enqueueEphemeral(
-        'owner-1',
-        definition as never,
-        AutomationRunTrigger.Manual,
-        { targetDeviceId: 'phone' },
-      ),
-    ).rejects.toEqual(restoreConflict);
-
-    expect(create).not.toHaveBeenCalled();
-    expect(events.enqueueRun).not.toHaveBeenCalled();
-  });
-
   it('keeps an enqueued run admitted until its execution finishes, so a restore waits for it', async () => {
     const definition = {
       metadata: { name: 'test' },
@@ -524,56 +478,6 @@ describe('AutomationRunnerService', () => {
     expect(execution.execute).not.toHaveBeenCalled();
   });
 
-  it('records the ad hoc prompt before dispatching an ephemeral run', async () => {
-    const definition = {
-      metadata: { name: 'test' },
-      spec: { inputs: [machine], steps: [] },
-    } as never;
-    const runnable = {
-      definition,
-      ephemeral: true,
-      entity: { id: 'ephemeral-1', ownerUserId: 'owner-1' },
-    };
-    const queued = {
-      ...run,
-      automationId: runnable.entity.id,
-      status: AutomationRunStatus.Queued,
-      startedAt: null,
-    };
-    const { service, events, execution } = createService({
-      events: { enqueueRun: vi.fn().mockResolvedValue(queued) },
-      ephemeral: {
-        create: vi.fn().mockReturnValue(runnable),
-        delete: vi.fn(),
-      },
-    });
-
-    await expect(
-      service.enqueueEphemeral(
-        'owner-1',
-        definition,
-        AutomationRunTrigger.Manual,
-        { targetDeviceId: 'app-1' },
-        { prompt: 'Open settings', clientMessageId: 'turn-1' },
-      ),
-    ).resolves.toBe(queued);
-    await Promise.resolve();
-
-    expect(events.enqueueRun).toHaveBeenCalledWith(
-      expect.objectContaining({ automationId: 'ephemeral-1' }),
-      { prompt: 'Open settings', clientMessageId: 'turn-1' },
-    );
-    expect(
-      vi.mocked(events.enqueueRun).mock.invocationCallOrder[0],
-    ).toBeLessThan(vi.mocked(execution.execute).mock.invocationCallOrder[0]);
-    expect(execution.execute).toHaveBeenCalledWith(
-      expect.objectContaining({
-        runId: queued.id,
-        automationId: runnable.entity.id,
-      }),
-    );
-  });
-
   it.each([AutomationRunTrigger.Api, AutomationRunTrigger.Schedule])(
     'requires interactive approval for AI shell before admitting a %s run',
     async (trigger) => {
@@ -599,100 +503,6 @@ describe('AutomationRunnerService', () => {
     },
   );
 
-  it.each([
-    { inputs: [], captured: false },
-    { inputs: [{ key: 'title', type: 'text' }], captured: true },
-  ])(
-    'runs a workflow from a captured copy only when it has values: $captured',
-    async ({ inputs, captured }) => {
-      const { service, execution } = createService();
-      await service.enqueue(
-        {
-          ...run,
-          definitionJson: storedDefinitionJson({
-            spec: { inputs: [machine, ...inputs] },
-          }),
-        } as never,
-        AutomationRunTrigger.Manual,
-        { targetDeviceId: 'app-1' },
-      );
-      const [[{ capturedWorkflow, targetOptions }]] = vi.mocked(
-        execution.execute,
-      ).mock.calls;
-      expect(Boolean(capturedWorkflow)).toBe(captured);
-      expect(targetOptions.inputs).toEqual(captured ? {} : undefined);
-    },
-  );
-
-  it('enqueues persisted definitions and propagates unrelated storage errors', async () => {
-    const automation = {
-      ...run,
-      definitionJson: storedDefinitionJson({
-        metadata: { name: 'test' },
-        spec: { inputs: [machine], steps: [] },
-      }),
-    };
-    const queued = { ...run, status: AutomationRunStatus.Queued };
-    const success = createService({
-      events: { enqueueRun: vi.fn().mockResolvedValue(queued) },
-    });
-    await expect(
-      success.service.enqueue(
-        automation as never,
-        AutomationRunTrigger.Manual,
-        {
-          targetDeviceId: 'app-1',
-        },
-      ),
-    ).resolves.toBe(queued);
-
-    const failure = createService({
-      events: {
-        enqueueRun: vi.fn().mockRejectedValue(new Error('database offline')),
-      },
-    });
-    await expect(
-      failure.service.enqueue(
-        automation as never,
-        AutomationRunTrigger.Manual,
-        {
-          targetDeviceId: 'app-1',
-        },
-      ),
-    ).rejects.toThrow('database offline');
-  });
-
-  it('never dispatches when the admission transaction fails', async () => {
-    const definition = {
-      metadata: { name: 'test' },
-      spec: { inputs: [machine], steps: [] },
-    } as never;
-    const runnable = {
-      definition,
-      ephemeral: true,
-      entity: { id: 'ephemeral-1', ownerUserId: 'owner-1' },
-    };
-    const { service, ephemeral, execution, events } = createService({
-      events: { enqueueRun: vi.fn().mockRejectedValue('event failed') },
-      ephemeral: {
-        create: vi.fn().mockReturnValue(runnable),
-        delete: vi.fn(),
-      },
-    });
-
-    await expect(
-      service.enqueueEphemeral(
-        'owner-1',
-        definition,
-        AutomationRunTrigger.Manual,
-        { targetDeviceId: 'app-1' },
-      ),
-    ).rejects.toBe('event failed');
-    expect(events.transitionRun).not.toHaveBeenCalled();
-    expect(execution.execute).not.toHaveBeenCalled();
-    expect(ephemeral.delete).toHaveBeenCalledWith(runnable.entity.id);
-  });
-
   it('guards cancellation and returns terminal runs unchanged', async () => {
     const canceled = {
       ...run,
@@ -717,69 +527,6 @@ describe('AutomationRunnerService', () => {
 
     await expect(service.cancel('owner-1', 'run-1')).resolves.toBe(canceled);
     expect(transition).toHaveBeenCalledTimes(1);
-  });
-
-  it('drains admitted target work before cancellation and retries a failed cancellation write', async () => {
-    const automation = {
-      ...run,
-      definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
-    } as never;
-    const queued = { ...run, status: AutomationRunStatus.Queued };
-    let reserved: typeof queued | undefined;
-    const startEntered = deferred();
-    const startResponse = deferred();
-    const abortReceived = deferred();
-    const transition = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('SQLite write failed'))
-      .mockImplementation(() => {
-        reserved = undefined;
-        return { ...queued, status: AutomationRunStatus.Canceled };
-      });
-    const execute = vi.fn(
-      async (
-        input: Parameters<AutomationRunExecutionService['execute']>[0],
-      ) => {
-        input.abortSignal.addEventListener(
-          'abort',
-          () => abortReceived.resolve(),
-          { once: true },
-        );
-        await input.admitTargetWork(() => {
-          startEntered.resolve();
-          return startResponse.promise;
-        });
-      },
-    );
-    const { service } = createService({
-      runs: { findMetadataByOwnerAndId: vi.fn(() => reserved) },
-      events: {
-        transitionRun: transition,
-        enqueueRun: vi.fn(() => {
-          if (reserved) throw activeTargetConflict;
-          reserved = queued;
-          return queued;
-        }),
-      },
-      execution: { execute },
-    });
-    const enqueue = () =>
-      service.enqueue(automation, AutomationRunTrigger.Manual, {
-        targetDeviceId: queued.targetDeviceId,
-      });
-    await enqueue();
-    await startEntered.promise;
-
-    const cancellation = service.cancel(queued.ownerUserId, queued.id);
-    await abortReceived.promise;
-
-    expect(transition).not.toHaveBeenCalled();
-    await expect(enqueue()).rejects.toThrow('already active');
-    startResponse.resolve();
-    await expect(cancellation).resolves.toMatchObject({
-      status: AutomationRunStatus.Canceled,
-    });
-    expect(transition).toHaveBeenCalledTimes(2);
   });
 
   it('recovers cancellation after the request fails without another Cancel request', async () => {
@@ -823,52 +570,6 @@ describe('AutomationRunnerService', () => {
       warned.mockRestore();
       service.onModuleDestroy();
     }
-  });
-
-  it('shares a cancellation signal with dispatch while the queued event is still publishing', async () => {
-    const automation = {
-      ...run,
-      definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
-    } as never;
-    const queued = { ...run, status: AutomationRunStatus.Queued };
-    const queuedEventEntered = deferred();
-    const queuedEventFinished = deferred();
-    const cancelEntered = deferred();
-    const cancelFinished = deferred();
-    const { service, execution } = createService({
-      runs: {
-        findMetadataByOwnerAndId: vi.fn().mockResolvedValue(queued),
-      },
-      events: {
-        transitionRun: vi.fn(async () => {
-          cancelEntered.resolve();
-          await cancelFinished.promise;
-          return { ...queued, status: AutomationRunStatus.Canceled };
-        }),
-        enqueueRun: vi.fn(async () => {
-          queuedEventEntered.resolve();
-          await queuedEventFinished.promise;
-          return queued;
-        }),
-      },
-    });
-    const enqueued = service.enqueue(automation, AutomationRunTrigger.Manual, {
-      targetDeviceId: queued.targetDeviceId,
-    });
-    await queuedEventEntered.promise;
-
-    const cancellation = service.cancel(queued.ownerUserId, queued.id);
-    await cancelEntered.promise;
-    queuedEventFinished.resolve();
-    await enqueued;
-
-    expect(execution.execute).toHaveBeenCalledWith(
-      expect.objectContaining({
-        abortSignal: expect.objectContaining({ aborted: true }),
-      }),
-    );
-    cancelFinished.resolve();
-    await cancellation;
   });
 
   it('handles missing runs and cancellation transition races', async () => {

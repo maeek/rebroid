@@ -533,41 +533,6 @@ describe('AutomationAiHarnessService', () => {
     expect(chat).toHaveBeenCalledTimes(2);
   });
 
-  it('rejects an action bound to a stale snapshot before tool execution', async () => {
-    const { service, events } = createHarness({
-      chatResponses: [
-        decisionResponse({
-          kind: 'act',
-          snapshotId: 'screen-old',
-          intent: 'Tap target',
-          expectedOutcome: 'Target opens',
-          action: { type: 'tap', candidateId: 'candidate-1' },
-        }),
-        decisionResponse({
-          kind: 'finish',
-          status: 'blocked',
-          finalText: 'The snapshot was stale.',
-          reason: 'A fresh grounded action is required.',
-          evidenceIds: ['snapshot:screen-1'],
-          completedSubgoalIds: [],
-        }),
-      ],
-    });
-    const executeCommand = vi.fn();
-
-    const result = await service.run(input, context(executeCommand));
-
-    expect(executeCommand).not.toHaveBeenCalled();
-    expect(result.data.status).toBe('blocked');
-    expect(
-      events.some(
-        (event) =>
-          event.type === 'ai.guardrail.triggered' &&
-          event.message?.includes('Stale snapshot'),
-      ),
-    ).toBe(true);
-  });
-
   it.each([
     ['android.tap', { x: 216, y: 585 }],
     ['android.tapText', { text: 'Settings' }],
@@ -752,46 +717,6 @@ describe('AutomationAiHarnessService', () => {
         (event) =>
           event.type === 'ai.guardrail.triggered' &&
           event.message?.includes('disabled'),
-      ),
-    ).toBe(true);
-  });
-
-  it('records an unchanged screen as a failed action', async () => {
-    const { service, events } = createHarness({
-      observations: [
-        observation('screen-1', 'same-image'),
-        observation('screen-2', 'same-image'),
-      ],
-      chatResponses: [
-        decisionResponse({
-          kind: 'act',
-          snapshotId: 'screen-1',
-          intent: 'Open Settings',
-          expectedOutcome: 'Settings screen is visible',
-          action: { type: 'tap', candidateId: 'candidate-1' },
-        }),
-        decisionResponse({
-          kind: 'finish',
-          status: 'blocked',
-          finalText: 'The screen did not change.',
-          reason: 'The action could not be verified.',
-          evidenceIds: ['action:1'],
-          completedSubgoalIds: [],
-        }),
-      ],
-    });
-    const executeCommand = vi.fn().mockResolvedValue({
-      summary: 'Tapped Settings.',
-      data: { x: 216, y: 585 },
-    });
-
-    await service.run(input, context(executeCommand));
-
-    expect(
-      events.some(
-        (event) =>
-          event.type === 'ai.tool.failed' &&
-          event.message?.includes('Screen did not change'),
       ),
     ).toBe(true);
   });

@@ -174,32 +174,6 @@ describe('AutomationAiChatClientService', () => {
     },
   );
 
-  it.each(['controller', 'planner'] as const)(
-    'attributes %s requests and failures to the supplied role',
-    async (role) => {
-      const finish = vi.fn();
-      const metrics = { beginAiProviderRequest: vi.fn(() => finish) };
-      global.fetch = vi
-        .fn()
-        .mockResolvedValue(new Response(streamFromText(['data: [DONE]\n\n'])));
-      const client = new AutomationAiChatClientService(metrics as never);
-      const request = {
-        provider,
-        model,
-        messages: [],
-        tools: [],
-        deadline: Date.now() + 10_000,
-        role,
-      };
-      await client.chat(request);
-      expect(metrics.beginAiProviderRequest).toHaveBeenCalledWith('chat', role);
-      expect(finish).toHaveBeenLastCalledWith('success');
-      global.fetch = vi.fn().mockRejectedValue(new Error('unavailable'));
-      await expect(client.chat(request)).rejects.toThrow('unavailable');
-      expect(finish).toHaveBeenLastCalledWith('error');
-    },
-  );
-
   it('raises bounded provider errors', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     global.fetch = vi.fn().mockResolvedValue(

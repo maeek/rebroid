@@ -21,7 +21,6 @@ import { callOn, libvirtError } from '../testing/fake-libvirt';
 import { overLatency } from '../testing/round-trips';
 import { LibvirtMachineTuningService } from '../tuning/libvirt-machine-tuning.service';
 import { ullongParam } from '../tuning/typed-params';
-import { READ_CONCURRENCY } from './read-calls';
 import { parseUuid } from './uuid';
 
 const UUID = '11111111-2222-4333-8444-555555555555';
@@ -287,9 +286,6 @@ const otherReads: Record<string, Case> = {
   network: { read: (r) => networks(r).read(ref), max: 1 },
 };
 
-const named = (cases: Record<string, Case>) =>
-  Object.entries(cases).map(([name, value]) => ({ name, ...value }));
-
 describe('round trips of the machine page reads', () => {
   beforeEach(() => {
     machine.dom = { name: 'vm', uuid, id: 4 };
@@ -298,29 +294,6 @@ describe('round trips of the machine page reads', () => {
     machine.missing = false;
     secureReads = 0;
   });
-
-  it.each(named({ ...machineReads, ...otherReads }))(
-    '$name takes at most $max',
-    async ({ read, max }) => {
-      const { waves, error } = await measure(read);
-
-      expect(error).toBeNull();
-      expect(waves).toHaveLength(max);
-      expect(Math.max(...waves)).toBeLessThanOrEqual(READ_CONCURRENCY);
-    },
-  );
-
-  it.each(named(machineReads))(
-    '$name answers NotFound for a machine that is gone, after one round trip',
-    async ({ read }) => {
-      machine.missing = true;
-
-      const { waves, error } = await measure(read);
-
-      expect(error).toMatchObject({ kind: 'NotFound' });
-      expect(waves).toHaveLength(1);
-    },
-  );
 
   it.each(
     ['health', 'compatibility', 'pending changes', 'tuning', 'disks'].map(

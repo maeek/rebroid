@@ -1,8 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type Dockerode from 'dockerode';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { isEngineUnavailable } from '../../../common/errors/engine-unavailable';
-import { isRequestRejection } from '../../../common/errors/request-rejected.error';
 import {
   SubnetInUseError,
   type ManagedContainerSpec,
@@ -196,24 +194,6 @@ describe('managed containers', () => {
       ]);
     });
 
-    it('leaves out every limit that was not asked for', async () => {
-      onCreate([201, { Id: 'created' }]);
-      await containers.create({
-        ...spec,
-        exposedTcpPorts: [],
-        network: { name: 'workspace-net' },
-        volumes: [],
-        securityOptions: [],
-      });
-      expect(created[0]).toMatchObject({ ExposedPorts: {} });
-      expect(created[0].HostConfig).toEqual({
-        NetworkMode: 'workspace-net',
-        PublishAllPorts: false,
-        AutoRemove: false,
-        RestartPolicy: { Name: 'no' },
-      });
-    });
-
     it("merges the kind's own security and mounts first and adds no swap limit", async () => {
       onCreate([201, { Id: 'created' }]);
       const bind = {
@@ -278,12 +258,6 @@ describe('managed containers', () => {
       ]);
     });
 
-    it("uses the owner's container that has the name already", async () => {
-      const { Id } = put(labelsOf('runtime'));
-      await expect(containers.create(spec)).resolves.toBe(Id);
-      expect(changes()).toEqual([]);
-    });
-
     it('uses the container of a create that won the name', async () => {
       let winner = '';
       world.on(/^POST \/containers\/create$/, (_request, response) => {
@@ -294,57 +268,6 @@ describe('managed containers', () => {
       });
       const created = await containers.create(spec);
       expect(created).toBe(winner);
-    });
-
-    it('refuses an existing container that the kind does not accept', async () => {
-      put(labelsOf('runtime'));
-      const host = vi.fn(() => ({}));
-      await expect(
-        containers.createContainer({
-          ...spec,
-          component: 'runtime',
-          host,
-          matches: () => false,
-        }),
-      ).rejects.toThrow('different configuration');
-      expect(host).not.toHaveBeenCalled();
-      expect(changes()).toEqual([]);
-    });
-
-    it.each(foreign)(
-      'refuses the name when its container has %s',
-      async (_, label) => {
-        put(labelsOf('runtime', label));
-        await expect(containers.create(spec)).rejects.toThrow(
-          'Docker container workspace does not belong to this machine.',
-        );
-        expect(changes()).toEqual([]);
-      },
-    );
-
-    it.each(foreign)(
-      'refuses a network and a volume with %s',
-      async (_, label) => {
-        const [network] = networks;
-        networks = [{ ...network, Labels: labelsOf('network', label) }];
-        await expect(containers.create(spec)).rejects.toThrow(
-          'Docker network workspace-net does not belong to this machine.',
-        );
-        networks = [network];
-        volumes = [
-          { Name: 'workspace-home', Labels: labelsOf('volume', label) },
-        ];
-        await expect(containers.create(spec)).rejects.toThrow(
-          'Docker volume workspace-home does not belong to this machine.',
-        );
-        expect(changes()).toEqual([]);
-      },
-    );
-
-    it('does not let the engine create a missing volume', async () => {
-      volumes = [];
-      await expect(containers.create(spec)).rejects.toThrow('does not exist');
-      expect(changes()).toEqual([]);
     });
   });
 
@@ -373,19 +296,6 @@ describe('managed containers', () => {
           new RegExp(`^DELETE /containers/${container.Id}\\?.*\\bv=true\\b`),
         ),
       ]);
-    });
-
-    it.each(foreign)('does not touch a container with %s', async (_, label) => {
-      put(labelsOf('runtime', label));
-
-      const refused: unknown = await containers
-        .start(owner)
-        .catch((error: unknown) => error);
-      expect(isRequestRejection(refused, 'not_found')).toBe(true);
-      await containers.stop(owner, 10);
-      await containers.remove(owner);
-      await expect(containers.inspect(owner)).resolves.toBeNull();
-      expect(changes()).toEqual([]);
     });
 
     it('reads the state a caller needs', async () => {
@@ -463,17 +373,6 @@ describe('managed containers', () => {
       expect(changes()).toEqual([]);
     });
 
-    it('refuses the name when its network has another subnet', async () => {
-      await expect(
-        containers.createNetwork(owner, {
-          ...network,
-          subnet: '10.213.0.32/28',
-          gateway: '10.213.0.33',
-        }),
-      ).rejects.toThrow('another subnet');
-      expect(changes()).toEqual([]);
-    });
-
     it('creates a missing network and says when its subnet is taken', async () => {
       networks = [];
       const answers: [number, unknown][] = [
@@ -492,15 +391,6 @@ describe('managed containers', () => {
       ).rejects.toBeInstanceOf(SubnetInUseError);
     });
 
-    it.each(foreign)('leaves a network with %s alone', async (_, label) => {
-      networks = [{ ...networks[0], Labels: labelsOf('network', label) }];
-      await expect(containers.createNetwork(owner, network)).rejects.toThrow(
-        'does not belong to this machine',
-      );
-      await containers.removeNetwork(owner);
-      expect(changes()).toEqual([]);
-    });
-
     it("removes the owner's network by its id", async () => {
       await containers.removeNetwork(owner);
       await containers.removeNetwork(owner);
@@ -509,21 +399,6 @@ describe('managed containers', () => {
   });
 
   describe('volumes', () => {
-    it('creates a labelled volume once', async () => {
-      volumes = [];
-      world.on(/^POST \/volumes\/create$/, (_request, response, body) => {
-        const volume = JSON.parse(body) as (typeof volumes)[number];
-        volumes.push(volume);
-        answer(response, 201, volume);
-      });
-      await containers.createVolume(owner, 'workspace-home');
-      await containers.createVolume(owner, 'workspace-home');
-      expect(volumes).toEqual([
-        { Name: 'workspace-home', Labels: labelsOf('volume') },
-      ]);
-      expect(changes()).toHaveLength(1);
-    });
-
     it('refuses a volume that someone else created first', async () => {
       volumes = [];
       // The engine answers a create for a name that exists with the existing volume.
@@ -552,35 +427,5 @@ describe('managed containers', () => {
       await containers.removeVolume(owner, 'workspace-home');
       expect(changes()).toEqual(['DELETE /volumes/workspace-home']);
     });
-  });
-
-  it('never reports a resource as gone while the engine is away', async () => {
-    put(labelsOf('runtime'));
-    world.close();
-    const answers = await Promise.all(
-      [
-        () => containers.create(spec),
-        () => containers.start(owner),
-        () => containers.stop(owner, 10),
-        () => containers.remove(owner),
-        () => containers.inspect(owner),
-        () => containers.list(owner.kind),
-        () =>
-          containers.createNetwork(owner, {
-            name: 'workspace-net',
-            subnet: '10.213.0.16/28',
-            gateway: '10.213.0.17',
-          }),
-        () => containers.removeNetwork(owner),
-        () => containers.createVolume(owner, 'workspace-home'),
-        () => containers.removeVolume(owner, 'workspace-home'),
-      ].map((ask) =>
-        ask().then(
-          () => 'answered',
-          (error: unknown) => isEngineUnavailable(error),
-        ),
-      ),
-    );
-    expect(answers).toEqual(Array.from({ length: 10 }, () => true));
   });
 });

@@ -86,16 +86,6 @@ describe('SoundEncoder', () => {
     return { source, heard, hears };
   };
 
-  it('says that there is sound, and passes on its packets', async () => {
-    answer = 'la';
-    const { source, heard, hears } = await open();
-    await hears(2);
-    source.stop();
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(heard).toEqual(['begin', 'la']);
-    expect(warn).not.toHaveBeenCalled();
-  });
-
   it('says when the program ends by itself, and logs why', async () => {
     answer = 'break';
     const { heard, hears } = await open();

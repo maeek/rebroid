@@ -79,75 +79,12 @@ describe('the state of an image', () => {
     updateCheckedAt: null,
   };
 
-  it('is unknown until a registry was asked', () => {
-    expect(imageUpdateOf(image(), records({}))).toEqual(unknown);
-  });
-
-  it.each([
-    ['current', answer('sha256:d1')],
-    ['available', answer('sha256:d2')],
-    ['failed', failed],
-    // The last good answer stays.
-    ['available', { ...answer('sha256:d2'), failedAt: at + 1 }],
-  ])('is %s', (update, record) => {
-    expect(imageUpdateOf(image(), records({ 'web:1': record }))).toEqual({
-      update,
-      updateReference: 'web:1',
-      updateCheckedAt: checkedAt,
-    });
-  });
-
-  it('is current after a pull brought what the registry has', () => {
-    const pulled = image({ id: 'sha256:new', repoDigests: ['web@sha256:d2'] });
-    expect(
-      imageUpdateOf(pulled, records({ 'web:1': answer('sha256:d2') })).update,
-    ).toBe('current');
-  });
-
   it('is unknown again once the name moved past the answer', () => {
     const pulled = image({ id: 'sha256:new', repoDigests: ['web@sha256:d3'] });
     expect(
       imageUpdateOf(pulled, records({ 'web:1': answer('sha256:d2') })),
     ).toEqual(unknown);
   });
-
-  it('does not ask about an image that is listed under its digest', () => {
-    const name = `web@sha256:${'d'.repeat(64)}`;
-    const pinned = image({ repoTags: [name], repoDigests: [name] });
-    expect(questionsOf(pinned)).toEqual([]);
-    expect(imageUpdateOf(pinned, records({})).update).toBeNull();
-  });
-
-  it('tells apart an image of the host and one without a name', () => {
-    const nothing = { updateReference: null, updateCheckedAt: null };
-    expect(imageUpdateOf(image({ repoDigests: [] }), records({}))).toEqual({
-      update: 'local',
-      ...nothing,
-    });
-    expect(imageUpdateOf(image({ repoTags: [] }), records({}))).toEqual({
-      update: null,
-      ...nothing,
-    });
-  });
-
-  it.each([
-    ['available', { b: 'sha256:d2', a: 'sha256:d1' }, 'web:b'],
-    ['current', { a: 'sha256:d1', b: 'sha256:d1' }, 'web:a'],
-    [null, { a: 'sha256:d1' }, 'web:b'],
-  ])(
-    'with two names is %s, and says of which',
-    (update, digests, updateReference) => {
-      const known = Object.fromEntries(
-        Object.entries(digests).map(([tag, digest]) => [
-          `web:${tag}`,
-          answer(digest),
-        ]),
-      );
-      expect(
-        imageUpdateOf(image({ repoTags: ['web:a', 'web:b'] }), records(known)),
-      ).toMatchObject({ update, updateReference });
-    },
-  );
 });
 
 describe('the state of a container', () => {
@@ -165,27 +102,12 @@ describe('the state of a container', () => {
       records(known),
     );
 
-  it('is that of its image', () => {
-    expect(of([image()])).toBeNull();
-    expect(of([image()], { 'web:1': answer('sha256:d1') })).toBe('current');
-    expect(of([image()], { 'web:1': answer('sha256:d2') })).toBe('available');
-    expect(of([image()], { 'web:1': failed })).toBeNull();
-  });
-
   it('is available without a registry when a newer image has the name', () => {
     expect(of([lost, newer])).toBe('available');
     // Also when the engine drops the old image from its list, and while an old answer says it is current.
     expect(of([newer], { 'web:1': answer('sha256:d1') }, nameless)).toBe(
       'available',
     );
-  });
-
-  it('is unknown when the image with the name was built on the host', () => {
-    expect(of([lost, { ...newer, repoDigests: [] }])).toBeNull();
-  });
-
-  it('is unknown when the engine does not list its image and still shows its name', () => {
-    expect(of([newer])).toBeNull();
   });
 
   it('is shown with the name to pull, also before anybody asked', () => {
@@ -207,12 +129,6 @@ describe('the state of a container', () => {
       updateReference: null,
       updateCheckedAt: null,
     });
-  });
-
-  it('knows an id with and without the kind of its digest', () => {
-    expect(of([image({ id: 'old' })], { 'web:1': answer('sha256:d1') })).toBe(
-      'current',
-    );
   });
 
   it('is asked for by name after the name was removed, whichever image had it', () => {

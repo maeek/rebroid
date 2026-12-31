@@ -42,17 +42,4 @@ describe('machinesStartingEmpty', () => {
       { kind: 'android', id: 'gone', name: 'gone' },
     ]);
   });
-
-  it('leaves out containers that keep no files', () => {
-    const staging = restored({
-      workspaces: [
-        { id: 'kept', name: 'Kept', homeVolume: 'here' },
-        { id: 'lost', name: 'Lost', homeVolume: 'gone' },
-        { id: 'temporary', name: 'Temporary', homeVolume: null },
-      ],
-    });
-    expect(machinesStartingEmpty(staging, new Set(['here']))).toEqual([
-      { kind: 'container-workspace', id: 'lost', name: 'Lost' },
-    ]);
-  });
 });

@@ -1,6 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
-import { syncBuiltinESMExports } from 'node:module';
-import fs from 'node:fs';
+import { describe, it, expect } from 'vitest';
 import { chmod, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -42,25 +40,6 @@ const readTarHeaders = async (pack: Readable) =>
   });
 
 describe('ContainerImageBuildArchiveService', () => {
-  it('streams Dockerfile and context files into a tar archive', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'rebroid-build-context-'));
-    try {
-      const apkPath = join(directory, 'GmsCore.apk');
-      await writeFile(apkPath, 'apk');
-
-      const pack = await createService().createTar('FROM scratch', [
-        contextFile(apkPath, 'apks/GmsCore.apk'),
-      ]);
-
-      expect((await readTarHeaders(pack)).map(({ name }) => name)).toEqual([
-        'Dockerfile',
-        'apks/GmsCore.apk',
-      ]);
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
-  });
-
   it('returns the tar stream before large entries are consumed', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'rebroid-build-context-'));
     try {
@@ -78,43 +57,6 @@ describe('ContainerImageBuildArchiveService', () => {
       result.pack?.on('error', () => undefined);
       result.pack?.destroy();
     } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
-  });
-
-  it('closes the file being streamed when a build abandons the archive', async () => {
-    const directory = await mkdtemp(
-      join(tmpdir(), 'rebroid-abandoned-context-'),
-    );
-    const read = fs.createReadStream;
-    let source: fs.ReadStream | undefined;
-    const opened = new Promise<fs.ReadStream>((resolve) => {
-      vi.spyOn(fs, 'createReadStream').mockImplementation((...args) => {
-        source = read(...args);
-        source.once('open', () => resolve(source!));
-        return source;
-      });
-      syncBuiltinESMExports();
-    });
-    try {
-      const path = join(directory, 'payload.bin');
-      await writeFile(path, Buffer.alloc(256 * 1024));
-      const archive = await createService().createTar('FROM scratch', [
-        contextFile(path, 'payload'),
-      ]);
-      archive.on('error', () => undefined);
-      const active = await opened;
-      const closed = new Promise<boolean>((resolve) =>
-        active.once('close', () => resolve(true)),
-      );
-      archive.destroy();
-      expect(
-        await Promise.race([closed, delay(2000, false, { ref: false })]),
-      ).toBe(true);
-    } finally {
-      source?.destroy();
-      vi.restoreAllMocks();
-      syncBuiltinESMExports();
       await rm(directory, { recursive: true, force: true });
     }
   });

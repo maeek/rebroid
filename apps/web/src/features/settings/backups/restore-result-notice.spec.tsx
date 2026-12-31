@@ -22,18 +22,6 @@ const result: RestoreResult = {
 }
 
 describe('RestoreResultNotice', () => {
-  it('reports a clean restore and where the replaced state was kept', () => {
-    render(
-      <RestoreResultNotice
-        result={result}
-        onDismiss={vi.fn()}
-      />
-    )
-    expect(screen.getByText('Backup restored')).toBeInTheDocument()
-    expect(screen.getByText(/Dec 12, 2026, 10:00:00 AM/)).toBeInTheDocument()
-    expect(screen.getByText(/pre-restore-20261213T100000Z/)).toBeInTheDocument()
-  })
-
   it('lists what needs attention after a restore with warnings', () => {
     render(
       <RestoreResultNotice

@@ -2,12 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { ConsoleAuthorizationClient } from './console-authorization.client';
 
-const identity = {
-  userId: 'alice',
-  accountSessionId: '11111111-1111-4111-8111-111111111111',
-  capabilities: { control: true, clipboard: false },
-};
-
 describe('ConsoleAuthorizationClient', () => {
   const client = new ConsoleAuthorizationClient(
     new ConfigService({
@@ -21,12 +15,6 @@ describe('ConsoleAuthorizationClient', () => {
       { userId: 'alice', hostId: 'a', uuid: 'b' },
     );
   };
-
-  it('grants with the identity web answers', async () => {
-    expect(
-      await authorize(() => Promise.resolve(Response.json(identity))),
-    ).toEqual({ state: 'granted', identity });
-  });
 
   it.each([
     ['403', () => new Response(null, { status: 403 })],

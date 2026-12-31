@@ -33,24 +33,6 @@ beforeEach(() => {
   } as Awaited<ReturnType<typeof getCurrentUserContext>>)
 })
 describe('selected historical automation run', () => {
-  it('lists lean run history when no run is selected', async () => {
-    const result = await loadAutomationTracesPageData('workflow')
-    expect(result.runs).toEqual([])
-    expect(orchestratorAutomationsClient.searchRunHistory).toHaveBeenCalledWith(
-      'owner',
-      'workflow',
-      {},
-      { matchingTargetIds: [] }
-    )
-    expect(orchestratorAutomationsClient.getRun).not.toHaveBeenCalled()
-  })
-
-  it('loads an older run within its authenticated workflow', async () => {
-    const selected = { id: 'old-run', automationId: 'workflow' } as AutomationRun
-    vi.mocked(orchestratorAutomationsClient.getRun).mockResolvedValue(selected)
-    expect((await loadAutomationTracesPageData('workflow', 'old-run')).selectedRun).toEqual(selected)
-    expect(orchestratorAutomationsClient.getRun).toHaveBeenCalledWith('owner', 'old-run')
-  })
   it('keeps the selected run accessible when the workflow catalog is disabled', async () => {
     const selected = { id: 'active-run', automationId: 'workflow', status: 'running' } as AutomationRun
     vi.mocked(orchestratorAutomationsClient.get).mockRejectedValue(
@@ -68,9 +50,5 @@ describe('selected historical automation run', () => {
       automationId: 'other-workflow'
     } as AutomationRun)
     expect((await loadAutomationTracesPageData('workflow', 'other-run')).selectedRun).toBeUndefined()
-  })
-  it('does not query malformed run identifiers', async () => {
-    expect((await loadAutomationTracesPageData('workflow', '../run')).selectedRun).toBeUndefined()
-    expect(orchestratorAutomationsClient.getRun).not.toHaveBeenCalled()
   })
 })

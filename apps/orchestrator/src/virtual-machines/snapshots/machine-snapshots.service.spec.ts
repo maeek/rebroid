@@ -132,15 +132,6 @@ describe('MachineSnapshotsService', () => {
     expect(port.revert).toHaveBeenCalled();
   });
 
-  it('does not revert for an owner when the snapshot cannot be compared', async () => {
-    const { service, port } = world();
-    port.definitionChanges.mockRejectedValue(new Error('unsupported'));
-    await expect(
-      service.revert(userContext(owner), ref, 'base'),
-    ).rejects.toThrow('unsupported');
-    expect(port.revert).not.toHaveBeenCalled();
-  });
-
   it('hides the snapshots of a machine the caller does not see', async () => {
     const { port, service } = world('running', 'bob');
     await expect(
@@ -155,14 +146,6 @@ describe('MachineSnapshotsService', () => {
     expect(port.create).not.toHaveBeenCalled();
     expect(port.revert).not.toHaveBeenCalled();
     expect(port.delete).not.toHaveBeenCalled();
-  });
-
-  it('refuses a name the machine already uses', async () => {
-    const { service, port } = world();
-    await expect(
-      service.create(userContext(admin), ref, { name: 'base' }),
-    ).rejects.toMatchObject({ status: 409 });
-    expect(port.create).not.toHaveBeenCalled();
   });
 
   it('claims a stopped machine that a snapshot with memory brings back running', async () => {

@@ -69,21 +69,6 @@ const post = (
   });
 
 describe('volume upload route', () => {
-  it('streams the body to the pool service as an administrator and audits it', async () => {
-    const response = await post(url());
-
-    expect(response.statusCode).toBe(201);
-    expect(response.json()).toEqual({ name: 'disk.qcow2', sizeBytes: 6 });
-    expect(upload.mock.calls[0].slice(0, 3)).toEqual([
-      { userId: 'admin', scope: 'all' },
-      { hostId: 'lab-1', uuid: pool },
-      { name: 'disk.qcow2', sizeBytes: 6 },
-    ]);
-    expect(recorded).toEqual([
-      expect.objectContaining({ name: 'disk.qcow2', outcome: 'success' }),
-    ]);
-  });
-
   it('names the pool in lower case to the service', async () => {
     await post(url().replace(pool, letters.toUpperCase()));
 

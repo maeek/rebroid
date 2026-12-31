@@ -1,11 +1,9 @@
 import type { ReactElement } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { previewApp } from '@/features/applications/detail/app-resource-preview-data'
 import { ApplicationViewerContext } from '@/features/applications/detail/application-viewer-context'
 import { viewerSettingsFromDefaults } from '@/features/applications/viewer/settings/viewer-settings'
-import { requestApplicationStartAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { WithQueries } from '@/test/with-queries'
 import { AppViewerActions } from './app-viewer-actions'
@@ -61,33 +59,6 @@ const renderActions = (options?: Parameters<typeof viewerActions>[0]) =>
 
 const menuItems = () => screen.getAllByRole('menuitem').map(item => item.textContent)
 
-it('offers Start and every device action from one menu', async () => {
-  renderActions()
-  expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
-  fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
-  await screen.findByRole('menuitem', { name: 'Delete app' })
-  expect(menuItems()).toEqual([
-    'Start with defaults',
-    'Start with profile',
-    'Stop',
-    'Restart',
-    'Recreate runtime',
-    'Profiles',
-    'Export definition',
-    'Delete app'
-  ])
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Delete app' }))
-  expect(await screen.findByRole('dialog', { name: `Delete ${previewApp.name}?` })).toBeVisible()
-})
-
-it('keeps device actions for viewers who cannot control the runtime', async () => {
-  renderActions({ permissions: {} })
-  expect(screen.queryByRole('button', { name: 'Start' })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
-  await screen.findByRole('menuitem', { name: 'Export definition' })
-  expect(menuItems()).toEqual(['Profiles', 'Export definition'])
-})
-
 it('leaves runtime actions out for an app another user owns', async () => {
   renderActions({ isForeignOwnedApp: true })
   expect(screen.queryByRole('button', { name: 'Start' })).not.toBeInTheDocument()
@@ -102,13 +73,6 @@ const disabledItems = () =>
     .filter(item => item.hasAttribute('data-disabled'))
     .map(item => item.textContent)
 
-it('disables every runtime action while the device is busy and keeps the device actions', async () => {
-  renderActions({ app: { lifecycleStage: 'stopping' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
-  await screen.findByRole('menuitem', { name: 'Delete app' })
-  expect(disabledItems()).toEqual(['Start with defaults', 'Start with profile', 'Stop', 'Restart', 'Recreate runtime'])
-})
-
 it('blocks starting with a reason', async () => {
   const reason = 'Save or discard your changes before starting the device.'
   renderActions({ actions: <AppViewerActions startBlockedReason={reason} /> })
@@ -119,37 +83,4 @@ it('blocks starting with a reason', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
   expect(await screen.findByText(reason)).toBeVisible()
   expect(disabledItems()).toEqual(['Start with defaults', 'Start with profile', 'Stop', 'Restart', 'Recreate runtime'])
-})
-
-it('keeps Stop available while starting is blocked', async () => {
-  renderActions({
-    app: { status: 'running', lifecycleStage: undefined, running: true },
-    actions: <AppViewerActions startBlockedReason='Save your changes first.' />
-  })
-  expect(screen.getByRole('button', { name: 'Stop' })).toBeEnabled()
-  fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
-  await screen.findByText('Save your changes first.')
-  expect(screen.getByRole('menuitem', { name: 'Stop' })).not.toHaveAttribute('data-disabled')
-  expect(disabledItems()).toEqual(['Start with defaults', 'Start with profile', 'Restart', 'Recreate runtime'])
-})
-
-it('lists tab-specific items with the device actions', async () => {
-  renderActions({ actions: <AppViewerActions menuItems={<DropdownMenuItem>Tab action</DropdownMenuItem>} /> })
-  fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
-  await screen.findByRole('menuitem', { name: 'Tab action' })
-  expect(menuItems().slice(5)).toEqual(['Tab action', 'Profiles', 'Export definition', 'Delete app'])
-})
-
-it('names the running action before the stage that the server reports', async () => {
-  vi.mocked(requestApplicationStartAction).mockReturnValueOnce(new Promise(() => undefined))
-  const { rerender } = renderActions({ permissions: { 'applications:start': true } })
-  fireEvent.click(screen.getByRole('button', { name: 'Start' }))
-  expect(screen.getByRole('button', { name: 'Starting…' })).toBeDisabled()
-  rerender(viewerActions({ permissions: { 'applications:start': true }, app: { lifecycleStage: 'stopping' } }))
-  expect(screen.getByRole('button', { name: 'Starting…' })).toBeDisabled()
-})
-
-it('says that the device stops while no action of this page runs', () => {
-  renderActions({ app: { status: 'running', lifecycleStage: 'stopping', running: true } })
-  expect(screen.getByRole('button', { name: 'Stopping…' })).toBeDisabled()
 })

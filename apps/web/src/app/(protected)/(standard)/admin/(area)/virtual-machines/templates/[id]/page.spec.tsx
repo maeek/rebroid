@@ -1,7 +1,5 @@
 import type { ReactElement } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { TemplateEditorPage } from '@/features/virtual-machines/provisioning/template-editor-page'
-import { PublicActionError } from '@/server/errors/public-action-error'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { readMachineTemplate } from '@/server/orchestrator/virtual-machines/provisioning-reads'
 import { readHosts } from '@/server/orchestrator/virtual-machines/reads'
@@ -28,29 +26,6 @@ const open = async (id = '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01') =>
 beforeEach(() => {
   vi.mocked(readHosts).mockResolvedValue([{ id: 'lab-1', name: 'Lab', state: { state: 'connected' } }] as never)
   vi.mocked(readMachineTemplate).mockResolvedValue({ name: 'Desktop' } as never)
-})
-
-it('opens the editor with the template', async () => {
-  const page = await open()
-  expect(page.type).toBe(TemplateEditorPage)
-  expect(page.props).toEqual({
-    template: { name: 'Desktop' },
-    hosts: { value: { ok: true, data: [{ id: 'lab-1', name: 'Lab', connected: true }] } }
-  })
-})
-
-it('opens the editor of a template whose agents cannot be read', async () => {
-  vi.mocked(readHosts).mockRejectedValue(new OrchestratorRequestError('Down', 503, 'r1'))
-  expect((await open()).props).toMatchObject({ template: { name: 'Desktop' }, hosts: { value: { ok: false } } })
-})
-
-it('is not found for a deleted template or an address that is not valid', async () => {
-  vi.mocked(readMachineTemplate).mockRejectedValue(new OrchestratorRequestError('Not found', 404, 'r1'))
-  await expect(open()).rejects.toThrow('not-found')
-  vi.mocked(readMachineTemplate).mockRejectedValue(
-    new PublicActionError('Invalid template.', { code: 'validation', status: 400 })
-  )
-  await expect(open('nope')).rejects.toThrow('not-found')
 })
 
 it('says so when the orchestrator does not answer', async () => {

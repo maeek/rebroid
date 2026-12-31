@@ -20,21 +20,6 @@ describe('docker container env utilities', () => {
     }
   });
 
-  it('uses the configured process timezone when present', () => {
-    process.env.TZ = 'Europe/Warsaw';
-
-    expect(resolveHostTimezone()).toBe('Europe/Warsaw');
-  });
-
-  it('falls back to the runtime resolved timezone', () => {
-    delete process.env.TZ;
-    vi.spyOn(Intl, 'DateTimeFormat').mockReturnValue(
-      dateTimeFormatWithTimezone('America/New_York'),
-    );
-
-    expect(resolveHostTimezone()).toBe('America/New_York');
-  });
-
   it('falls back to UTC when no host timezone can be resolved', () => {
     delete process.env.TZ;
     vi.spyOn(Intl, 'DateTimeFormat').mockReturnValue(

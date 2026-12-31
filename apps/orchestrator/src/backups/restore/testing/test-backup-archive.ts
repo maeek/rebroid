@@ -20,6 +20,7 @@ import {
   releasedManifest,
   sealReleasedSecrets,
 } from '../../archive/testing/released-formats';
+import { builtFrom } from '../../../../../../test/built';
 
 export const TEST_PASSPHRASE = 'correct horse battery';
 export const TEST_WORKFLOW_KEYRING = 'ab'.repeat(32);
@@ -39,10 +40,12 @@ export const WEB_FIXTURE = join(
   __dirname,
   '../../../../../web/test/fixtures/releases/v0.7.0/web.sqlite',
 );
-export const WEB_RESTORE_CLI = join(
+const WEB_RESTORE_CLI = join(
   __dirname,
   '../../../../../web/src/server/persistence/restore/cli.ts',
 );
+/** The same command as one file, which starts faster. The stager's spec runs it from its source, as a deployment does. */
+export const bundledWebRestoreCli = () => builtFrom(WEB_RESTORE_CLI);
 
 const readFixture = <T>(path: string, sql: string) => {
   const db = new DatabaseSync(path, { readOnly: true });

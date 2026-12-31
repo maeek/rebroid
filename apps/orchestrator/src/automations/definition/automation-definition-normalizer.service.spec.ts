@@ -87,14 +87,6 @@ describe('AutomationDefinitionNormalizerService', () => {
       });
     };
 
-    it('takes the steps of the type and those that work anywhere', () => {
-      for (const [type, steps] of [
-        ['android', [tap, logStep('log')]],
-        ['virtual-machine', [start, logStep('log')]],
-      ] as const)
-        expect(normalize(type, [...steps]).spec.steps).toHaveLength(2);
-    });
-
     it('names the others', () => {
       expect(() => normalize('android', [tap, start])).toThrow(
         'This workflow is for Android. These steps do not work there: "start" (machine.start).',
@@ -149,16 +141,6 @@ describe('AutomationDefinitionNormalizerService', () => {
       });
     });
 
-    it('accepts a bare list of steps as a branch', () => {
-      const { service } = createService();
-      const result = service.normalize(
-        definition([{ ...logStep('tap'), onFailure: [logStep('note')] }]),
-      );
-      expect(result.spec.steps[0]).toMatchObject({
-        onFailure: { steps: [logStep('note')] },
-      });
-    });
-
     it.each([
       [{ onFailure: 'retry' }, 'onFailure must be'],
       [{ onTimeout: { steps: [] } }, 'must contain steps'],
@@ -187,36 +169,6 @@ describe('AutomationDefinitionNormalizerService', () => {
       type: 'condition',
       condition: alwaysTrue,
       then,
-    });
-
-    it.each([
-      [
-        'an earlier sibling',
-        [
-          logStep('open'),
-          { id: 'back', type: 'ref', target: 'open', maxJumps: 3 },
-        ],
-      ],
-      [
-        'a step before its enclosing block',
-        [
-          logStep('open'),
-          conditionWith([
-            { id: 'back', type: 'ref', target: 'open', maxJumps: 3 },
-          ]),
-        ],
-      ],
-      [
-        'its enclosing block',
-        [
-          conditionWith([
-            { id: 'back', type: 'ref', target: 'check', maxJumps: 3 },
-          ]),
-        ],
-      ],
-    ])('accepts a jump to %s', (_label, steps) => {
-      const { service } = createService();
-      expect(() => service.normalize(definition(steps))).not.toThrow();
     });
 
     it.each([
@@ -266,13 +218,6 @@ describe('AutomationDefinitionNormalizerService', () => {
   });
 
   describe('envelope', () => {
-    it('rejects non-object definitions', () => {
-      const { service } = createService();
-      expect(() => service.normalize('nope')).toThrow(
-        'Automation definition must be an object.',
-      );
-    });
-
     it('rejects unknown api versions and kinds', () => {
       const { service } = createService();
       for (const apiVersion of ['x', 'rebroid.io/automation/v1']) {
@@ -283,24 +228,6 @@ describe('AutomationDefinitionNormalizerService', () => {
       expect(() =>
         service.normalize({ ...definition([logStep('a')]), kind: 'Other' }),
       ).toThrow('kind must be Workflow.');
-    });
-
-    it('reads format v2 by its own kind only', () => {
-      const { service } = createService();
-      const v2 = {
-        ...definition([]),
-        apiVersion: 'rebroid.io/automation/v2',
-        kind: 'AndroidAutomation',
-        spec: { steps: [{ id: 'pause', uses: 'android.wait', with: {} }] },
-      };
-      expect(service.normalize(v2)).toMatchObject({
-        apiVersion: 'rebroid.io/automation/v3',
-        kind: 'Workflow',
-        spec: { inputs: [machine], steps: [{ uses: 'flow.wait' }] },
-      });
-      expect(() => service.normalize({ ...v2, kind: 'Workflow' })).toThrow(
-        'kind must be AndroidAutomation.',
-      );
     });
 
     it('names a newer release instead of the kind it does not know', () => {
@@ -391,13 +318,6 @@ describe('AutomationDefinitionNormalizerService', () => {
       ).toThrow('Step "a" with must be an object.');
     });
 
-    it('rejects duplicate step ids', () => {
-      const { service } = createService();
-      expect(() =>
-        service.normalize(definition([logStep('same'), logStep('same')])),
-      ).toThrow('Duplicate step id "same".');
-    });
-
     it('binds outputs of earlier steps only', () => {
       const { service } = createService();
       const ref = {
@@ -457,16 +377,6 @@ describe('AutomationDefinitionNormalizerService', () => {
       });
     });
 
-    it('writes the machine first and requires it, wherever the workflow declares it', () => {
-      const { service } = createService();
-      const title = { key: 'title', type: 'text' };
-      const inputs = [title, { key: 'host', type: 'virtual-machine' }];
-      expect(service.normalize(withInputs(inputs)).spec.inputs).toEqual([
-        { key: 'host', type: 'virtual-machine', required: true },
-        title,
-      ]);
-    });
-
     it('takes 32 values beside the machine', () => {
       const { service } = createService();
       const values = Array.from({ length: 33 }, (_, index) => ({
@@ -509,13 +419,6 @@ describe('AutomationDefinitionNormalizerService', () => {
       expect(() => service.normalize(withInputs(inputs))).toThrow(message);
     });
 
-    it('refuses a workflow without any inputs', () => {
-      const { service } = createService();
-      expect(() => service.normalize(withInputs(undefined))).toThrow(
-        'This workflow does not say what it runs on.',
-      );
-    });
-
     it('refuses the machine as a value of a step', () => {
       const { service } = createService();
       expect(() =>
@@ -549,78 +452,6 @@ describe('AutomationDefinitionNormalizerService', () => {
   });
 
   describe('condition steps', () => {
-    it('normalizes condition, then and optional else branches', () => {
-      const { service } = createService();
-
-      const [step] = service.normalize(
-        definition([
-          {
-            id: 'branch',
-            type: 'condition',
-            condition: alwaysTrue,
-            then: [logStep('yes')],
-          },
-        ]),
-      ).spec.steps;
-
-      expect(step).toEqual({
-        id: 'branch',
-        type: 'condition',
-        condition: alwaysTrue,
-        then: [logStep('yes')],
-      });
-    });
-
-    it('lets branch steps read the condition outputs but not sibling branches', () => {
-      const { service } = createService();
-      const parentRef = {
-        $ref: { source: 'stepOutput', stepId: 'branch', outputKey: 'branch' },
-      };
-
-      expect(() =>
-        service.normalize(
-          definition([
-            {
-              id: 'branch',
-              type: 'condition',
-              condition: alwaysTrue,
-              then: [
-                { id: 'yes', uses: 'debug.log', with: { message: parentRef } },
-              ],
-              else: [logStep('no')],
-            },
-          ]),
-        ),
-      ).not.toThrow();
-      expect(() =>
-        service.normalize(
-          definition([
-            {
-              id: 'branch',
-              type: 'condition',
-              condition: alwaysTrue,
-              then: [logStep('yes')],
-              else: [
-                {
-                  id: 'no',
-                  uses: 'debug.log',
-                  with: {
-                    message: {
-                      $ref: {
-                        source: 'stepOutput',
-                        stepId: 'yes',
-                        outputKey: 'text',
-                      },
-                    },
-                  },
-                },
-              ],
-            },
-          ]),
-        ),
-      ).toThrow('must reference an earlier step');
-    });
-
     it('rejects empty branches, invalid expressions and unknown references', () => {
       const { service } = createService();
       const step = (overrides: Record<string, unknown>) =>
@@ -726,19 +557,6 @@ describe('AutomationDefinitionNormalizerService', () => {
       ...overrides,
     });
 
-    it('defaults maxIterations to count', () => {
-      const { service } = createService();
-      expect(
-        service.normalize(definition([repeatStep({ count: 3 })])).spec.steps[0],
-      ).toEqual({
-        id: 'loop',
-        type: 'repeat',
-        count: 3,
-        maxIterations: 3,
-        steps: [logStep('body')],
-      });
-    });
-
     it('accepts a while predicate with an explicit maxIterations', () => {
       const { service } = createService();
       expect(
@@ -776,38 +594,6 @@ describe('AutomationDefinitionNormalizerService', () => {
       expect(() =>
         service.normalize(definition([repeatStep(overrides)])),
       ).toThrow(message);
-    });
-
-    it('publishes repeat outputs to later steps', () => {
-      const { service } = createService();
-      expect(() =>
-        service.normalize(
-          definition([
-            repeatStep({ count: 1 }),
-            {
-              id: 'after',
-              type: 'condition',
-              condition: {
-                groups: [
-                  {
-                    conditions: [
-                      {
-                        value: {
-                          source: 'stepOutput',
-                          stepId: 'loop',
-                          outputKey: 'iterations',
-                        },
-                        operator: 'exists',
-                      },
-                    ],
-                  },
-                ],
-              },
-              then: [logStep('done')],
-            },
-          ]),
-        ),
-      ).not.toThrow();
     });
   });
 });

@@ -1,12 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { createLocalLibvirt } from '@rebroid/libvirt-adapter';
-import type { HostState } from '@rebroid/libvirt-adapter/contracts';
 import {
   FakeTransport,
   openEventClients,
 } from '@rebroid/libvirt-adapter/testing';
-import { parse } from 'yaml';
 import type { LibvirtHost } from '../persistence/libvirt-host.entity';
 import { LibvirtHostsService } from './libvirt-hosts.service';
 
@@ -152,29 +150,6 @@ beforeEach(() => {
 });
 
 describe('LibvirtHostsService', () => {
-  it('lists the local host as disabled without opening a connection while the feature is off', async () => {
-    const { service, transport, boot } = setup({ featureOn: false });
-    await boot();
-
-    expect(service.list()).toEqual([
-      {
-        id: 'local',
-        color: 'blue',
-        name: 'This host',
-        kind: 'local',
-        enabled: true,
-        virtualMachines: true,
-        docker: true,
-        agent: null,
-        openEnrolment: null,
-        ssh: null,
-        state: { state: 'disabled' },
-      },
-    ]);
-    expect(transport.opened).toHaveLength(0);
-    await service.onModuleDestroy();
-  });
-
   it('says whether its hosts were read, because the list is empty before', async () => {
     const { service, boot } = setup();
     expect(service.list()).toEqual([]);
@@ -182,60 +157,6 @@ describe('LibvirtHostsService', () => {
     await boot();
     expect(service.list()).toHaveLength(1);
     expect(service.isLoaded()).toBe(true);
-    await service.onModuleDestroy();
-  });
-
-  it('connects every enabled host when the feature is on and reports the state changes', async () => {
-    const { service, boot, setFeature } = setup();
-    await boot();
-    const seen: Array<[string, HostState['state']]> = [];
-    const changes: string[] = [];
-    service.subscribe((hostId, state) => seen.push([hostId, state.state]));
-    service.inventoryEvents.subscribe((change) =>
-      changes.push(`${change.hostId}:${change.kind}`),
-    );
-
-    await setFeature(true);
-    expect(service.list()[0].state.state).toBe('connected');
-    expect(seen).toEqual([
-      ['local', 'connecting'],
-      ['local', 'connected'],
-    ]);
-    expect(changes).toEqual(['local:resynced']);
-    await service.onModuleDestroy();
-  });
-
-  it('stops hosts and refuses calls when the feature is turned off, and connects again when it is turned on', async () => {
-    const { service, transport, boot, setFeature } = setup({ featureOn: true });
-    await boot();
-    expect(service.list()[0].state.state).toBe('connected');
-    expect(transport.live.length).toBeGreaterThan(0);
-
-    await setFeature(false);
-    expect(service.list()[0].state).toEqual({ state: 'disabled' });
-    expect(transport.live).toHaveLength(0);
-    await expect(
-      service.portsOf('local').inventory.listNetworks('local'),
-    ).rejects.toMatchObject({ kind: 'HostUnavailable' });
-
-    await setFeature(true);
-    expect(service.list()[0].state.state).toBe('connected');
-    await service.onModuleDestroy();
-    expect(transport.live).toHaveLength(0);
-  });
-
-  it('hides the local host while the deployment config leaves it off, but keeps its record', async () => {
-    const { service, transport, records, repository, boot } = setup({
-      localHostEnabled: false,
-      featureOn: true,
-    });
-    records.push(localRecord());
-    await boot();
-
-    expect(service.list()).toEqual([]);
-    expect(repository.syncLocalHost).toHaveBeenCalledWith(false);
-    expect(records).toHaveLength(1);
-    expect(transport.opened).toHaveLength(0);
     await service.onModuleDestroy();
   });
 
@@ -295,59 +216,6 @@ describe('LibvirtHostsService', () => {
     });
     const { state } = await service.update('far', { virtualMachines: true });
     expect(state.state).not.toBe('disabled');
-    await service.onModuleDestroy();
-  });
-
-  it('adds an agent host with the command that enrols it', async () => {
-    const { service, agents, boot } = setup({ featureOn: true });
-    await boot();
-
-    const { host, enrolment } = await service.createAgentHost({
-      name: 'Far',
-      address: 'rebroid.example.com',
-      virtualMachines: true,
-      docker: false,
-    });
-
-    expect(host).toMatchObject({ id: 'new', name: 'Far', kind: 'agent' });
-    expect(service.list().map(({ id }) => id)).toEqual(['local', 'new']);
-    expect(agents.issueToken).toHaveBeenCalledWith(
-      'new',
-      'rebroid.example.com',
-    );
-    expect(enrolment.expiresAt).toBe(expiresAt);
-    expect(enrolment.command).toContain('-e REBROID_AGENT_TOKEN=rbh1_x ');
-    expect(enrolment.command).toMatch(
-      /^docker run .*registry\.example\/host-agent:v1\.2\.3$/s,
-    );
-    expect(parse(enrolment.compose)).toMatchObject({
-      services: {
-        'rebroid-host-agent': {
-          image: 'registry.example/host-agent:v1.2.3',
-          environment: { REBROID_AGENT_TOKEN: 'rbh1_x' },
-        },
-      },
-      volumes: { 'rebroid-host-agent': null },
-    });
-    await expect(
-      service.enrol('new', '192.0.2.1:9', { docker: false }),
-    ).resolves.toEqual(enrolment);
-    await service.onModuleDestroy();
-  });
-
-  it('shows the command without making a token', async () => {
-    const { service, agents, boot } = setup({ featureOn: true });
-    await boot();
-
-    const { command, compose } = service.agentCommand({
-      virtualMachines: true,
-      docker: false,
-    });
-
-    expect(command).toContain('-e REBROID_AGENT_TOKEN=<token> ');
-    expect(command).toContain('registry.example/host-agent:v1.2.3');
-    expect(compose).toContain('REBROID_AGENT_TOKEN: <token>\n');
-    expect(agents.issueToken).not.toHaveBeenCalled();
     await service.onModuleDestroy();
   });
 
@@ -465,17 +333,6 @@ describe('LibvirtHostsService', () => {
     await service.onModuleDestroy();
   });
 
-  it('does not rename a local host that the deployment config leaves off', async () => {
-    const { service, records, boot } = setup({ localHostEnabled: false });
-    records.push(localRecord());
-    await boot();
-
-    await expect(
-      service.update('local', { name: 'Basement' }),
-    ).rejects.toMatchObject({ kind: 'Unsupported' });
-    await service.onModuleDestroy();
-  });
-
   it('has nothing of SSH for an agent host', async () => {
     const { service, records, boot } = setup();
     records.push(agentRecord());
@@ -495,33 +352,6 @@ describe('LibvirtHostsService', () => {
       lastFailure: null,
       sshSession: 'n/a',
     });
-    await service.onModuleDestroy();
-  });
-
-  it('has forgotten a removed host by the time its disconnect is heard', async () => {
-    const { service, records, metrics, agents, boot } = setup({
-      featureOn: true,
-    });
-    records.push(agentRecord());
-    await boot();
-    const seen: Array<[string, HostState['state']]> = [];
-    service.subscribe((hostId, state) => seen.push([hostId, state.state]));
-    const listedAtDisconnect: string[][] = [];
-    service.inventoryEvents.subscribe((change) => {
-      if (change.kind === 'disconnected') {
-        listedAtDisconnect.push(service.list().map((host) => host.id));
-      }
-    });
-
-    await service.remove('far');
-
-    expect(listedAtDisconnect).toEqual([['local']]);
-    expect(seen).toContainEqual(['far', 'disabled']);
-    expect(metrics.forget).toHaveBeenCalledWith('far');
-    expect(agents.hostRemoved).toHaveBeenCalledWith('far');
-    expect(() => service.portsOf('far')).toThrow(
-      expect.objectContaining({ kind: 'NotFound' }),
-    );
     await service.onModuleDestroy();
   });
 

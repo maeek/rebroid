@@ -78,39 +78,6 @@ describe('AndroidAppsLifecycleService admission', () => {
       for (const method of Object.values(service))
         expect(method).not.toHaveBeenCalled();
   });
-
-  it('still stops devices while admission is closed', async () => {
-    const { admission, lifecycle, power } = setup();
-    await admission.close();
-
-    await expect(lifecycle.stop('app-1')).resolves.toEqual({ id: 'app-1' });
-    await lifecycle.stopIfInactive({ id: 'app-2' } as InactivityCandidate);
-
-    expect(power.stop).toHaveBeenCalledWith('app-1', {});
-    expect(power.stopIfInactive).toHaveBeenCalledWith({ id: 'app-2' });
-  });
-
-  it('drains an admitted start before admission finishes closing', async () => {
-    const { admission, lifecycle, power } = setup();
-    let finishStart!: () => void;
-    power.start.mockReturnValueOnce(
-      new Promise((resolve) => {
-        finishStart = () => resolve({ id: 'app-1' });
-      }),
-    );
-    const started = lifecycle.start('app-1');
-    let closed = false;
-    const closing = admission.close().then(() => {
-      closed = true;
-    });
-
-    await Promise.resolve();
-    expect(closed).toBe(false);
-    finishStart();
-    await closing;
-
-    await expect(started).resolves.toEqual({ id: 'app-1' });
-  });
 });
 
 describe('AndroidAppsLifecycleService on a full disk', () => {

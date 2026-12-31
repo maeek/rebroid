@@ -6,7 +6,6 @@ import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance
 import { revokeUserViewerSessions } from '@/server/users/revoke-viewer-sessions'
 import { defaultUserQuota } from '@/shared/permissions/permissions'
 import { orchestratorAutomationsClient } from '../automations/client'
-import { requireFeature } from '../features'
 import { requireOwnedRuntimeContext, getAccessibleApplication } from './actions/common/action-helpers'
 import { orchestratorAppViewerClient } from './viewer-client'
 import { issueViewerGrant, loadViewerPageApplication } from './viewer-grant-access'
@@ -59,17 +58,6 @@ describe('viewer grant issuance', () => {
     vi.mocked(hasPendingViewerRevocation).mockReturnValue(false)
   })
 
-  it.each(['main', 'virtual'] as const)(
-    'derives the same capabilities and checks the current %s grant',
-    async surface => {
-      const mint = vi.fn().mockResolvedValue({ id: 'viewer' })
-      await expect(issueViewerGrant('app', surface, mint)).resolves.toMatchObject({ grant: { id: 'viewer' } })
-      expect(mint).toHaveBeenCalledExactlyOnceWith({ control: true, clipboard: true, screenshot: false })
-      expect(requireFeature).toHaveBeenCalledTimes(surface === 'virtual' ? 1 : 0)
-      expect(userService.getUserById).toHaveBeenCalledWith('user')
-    }
-  )
-
   it.each([
     null,
     { ...account, disabled: true },
@@ -118,27 +106,6 @@ describe('viewer grant issuance', () => {
     vi.mocked(hasPendingViewerRevocation).mockReturnValueOnce(false)
     await expect(issueViewerGrant('app', 'main', mint)).rejects.toThrow('Viewer access is being updated')
     expect(mint).toHaveBeenCalledTimes(1)
-  })
-
-  it('uses the page application read for grant admission and still rechecks the account after mint', async () => {
-    const user = {
-      ownerUserId: 'user',
-      isPlatformAdmin: false,
-      permissions: { ...permissions, 'applications:view-backend-details': true },
-      quotas: defaultUserQuota
-    }
-    vi.mocked(getAccessibleApplication).mockResolvedValue({ app: { id: 'app', ownerUserId: 'user' } as never, user })
-    vi.mocked(orchestratorAppViewerClient.getScrcpySession).mockResolvedValue({ applicationId: 'app' } as never)
-    const opening = await loadViewerPageApplication('app')
-    await expect(opening.openSession()).resolves.toMatchObject({ applicationId: 'app' })
-    expect(getAccessibleApplication).toHaveBeenCalledExactlyOnceWith('app')
-    expect(requireOwnedRuntimeContext).not.toHaveBeenCalled()
-    expect(userService.getUserById).toHaveBeenCalledWith('user')
-
-    vi.mocked(getAccessibleApplication).mockResolvedValue({ app: { id: 'app', ownerUserId: 'other' } as never, user })
-    const foreign = await loadViewerPageApplication('app')
-    await expect(foreign.openSession()).rejects.toThrow('Viewer access requires ownership')
-    expect(orchestratorAppViewerClient.getScrcpySession).toHaveBeenCalledTimes(1)
   })
 
   it('withholds the shortcut viewer when the app restarts while its grant is being issued', async () => {

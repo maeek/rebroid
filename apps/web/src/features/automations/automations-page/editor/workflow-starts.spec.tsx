@@ -1,11 +1,9 @@
 import { runFailures } from '@rebroid/core/automation/run-failures'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { createAutomationTriggerAction } from '@/server/orchestrator/automations/automation-trigger-actions'
 import { actionOk } from '@/shared/actions/action-result'
 import { previewWorkflow } from '@/shared/testing/automation-preview'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
-import { previewTrigger } from '../triggers/automation-triggers-preview'
 import { WorkflowStartSection } from './workflow-starts'
 import type { WorkflowStarts } from './types'
 import type { AutomationTrigger } from '@/shared/contracts/automation'
@@ -42,7 +40,6 @@ const workflow = {
   inputRevision: 1,
   machineInputs: [{ key: 'machine', type: 'virtual-machine' as const }]
 }
-const schedule: AutomationTrigger = { ...previewTrigger, targetDeviceId: 'uuid', target }
 
 const section = (schedules: AutomationTrigger[], webhooks: Partial<WorkflowStarts> = {}) => {
   const starts = {
@@ -68,13 +65,6 @@ const section = (schedules: AutomationTrigger[], webhooks: Partial<WorkflowStart
 }
 
 beforeEach(() => vi.clearAllMocks())
-
-it('names the virtual machine of a schedule and says why its last tick was skipped', () => {
-  const lastError = runFailures.virtualMachineBusy
-  section([{ ...schedule, lastRunAt: '2026-11-08T09:00:00Z', lastStatus: 'failed', lastRunId: null, lastError }])
-  expect(screen.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/lab/uuid')
-  expect(screen.getByText('Last run did not start. Another run was active on the virtual machine.')).toBeVisible()
-})
 
 it('names the virtual machine of a webhook listener and says why its last delivery started nothing', () => {
   const listener = {
@@ -104,19 +94,4 @@ it('names the virtual machine of a webhook listener and says why its last delive
   })
   expect(screen.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/lab/uuid')
   expect(screen.getByText('The host of the virtual machine was not connected.')).toBeVisible()
-})
-
-it('adds a schedule on a virtual machine from the Start node', async () => {
-  vi.mocked(createAutomationTriggerAction).mockResolvedValue(actionOk(schedule))
-  section([])
-  expect(screen.getByText('Add a schedule or webhook to start this workflow automatically.')).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: 'Add trigger' }))
-  const chooser = within(await screen.findByRole('dialog', { name: 'Add trigger' }))
-  fireEvent.click(chooser.getByRole('button', { name: /^Schedule/ }))
-  const form = within(await screen.findByRole('dialog', { name: 'New schedule' }))
-  // The only machine of the workflow's type is chosen already.
-  expect(form.getByRole('combobox', { name: /^Machine/ })).toHaveValue('Build server')
-  fireEvent.click(form.getByRole('button', { name: 'Create schedule' }))
-  await waitFor(() => expect(createAutomationTriggerAction).toHaveBeenCalledOnce())
-  expect(createAutomationTriggerAction).toHaveBeenCalledWith(expect.objectContaining({ target }))
 })

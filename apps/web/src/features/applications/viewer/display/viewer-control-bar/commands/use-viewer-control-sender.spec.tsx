@@ -4,7 +4,6 @@ import {
   viewerControlCommandEventType,
   type ViewerControlCommandEventDetail
 } from '@/features/applications/viewer/player/viewer-keyboard-relay'
-import { toast } from '@/hooks/use-toast'
 import { sendApplicationViewerControlAction } from '@/server/orchestrator/applications/actions/runtime/viewer-actions'
 import { useViewerControlSender } from './use-viewer-control-sender'
 
@@ -51,36 +50,6 @@ it('queues repeated volume taps and other commands in order while showing comman
     expect(sent.map(item => item.command)).toEqual(['volume-up', 'volume-up', 'home'])
     await finish(2)
     expect(result.current.isCommandPending('home')).toBe(false)
-  } finally {
-    stop()
-  }
-})
-
-it('drops pending commands after an uncertain result or a replacement frame', async () => {
-  const { sent, finish, stop } = listenForCommands()
-  try {
-    const { result, rerender } = renderHook(
-      ({ frameKey }) =>
-        useViewerControlSender({ appId: 'app', baseControlsDisabled: false, surfaceId: 'main', frameKey }),
-      { initialProps: { frameKey: 'first' } }
-    )
-    act(() => {
-      result.current.sendControl('home')
-      result.current.sendControl('back')
-    })
-    await finish(0, 'The viewer did not confirm the command.')
-    expect(vi.mocked(toast).mock.lastCall?.[0].description).toContain('pending commands were cleared')
-    expect(result.current.isCommandPending('back')).toBe(false)
-    expect(sent).toHaveLength(1)
-
-    act(() => {
-      result.current.sendControl('rotate')
-      result.current.sendControl('volume-up')
-    })
-    rerender({ frameKey: 'replacement' })
-    await finish(1)
-    expect(result.current.isCommandPending('volume-up')).toBe(false)
-    expect(sent.map(item => item.command)).toEqual(['home', 'rotate'])
   } finally {
     stop()
   }

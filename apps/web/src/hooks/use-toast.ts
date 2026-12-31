@@ -106,6 +106,8 @@ const trackErrorToast = (id: string, variant: ToastVariant) => {
 /** Whether an error toast is showing, so an optional notice can stay out of its way. */
 const hasOpenErrorToast = () => openErrorToasts.size > 0
 
+const resetToastsForTests = () => openErrorToasts.clear()
+
 const textOf = (node: React.ReactNode) =>
   typeof node === 'string' || typeof node === 'number' ? String(node) : undefined
 
@@ -176,4 +178,4 @@ const toastFailure = (
   options: Omit<ToastInput, 'title' | 'description' | 'detail'> = {}
 ) => toast({ title, ...failureToastFields(t, error), variant: 'danger', ...options })
 
-export { TOAST_LIMIT, hasOpenErrorToast, toastFailure, toastManager, useToast, toast }
+export { TOAST_LIMIT, hasOpenErrorToast, resetToastsForTests, toastFailure, toastManager, useToast, toast }

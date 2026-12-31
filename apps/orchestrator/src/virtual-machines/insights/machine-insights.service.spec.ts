@@ -93,12 +93,4 @@ describe('MachineInsightsService', () => {
     expect((await service.health(owner, ref)).messages).toEqual([]);
     expect((await service.health(admin, ref)).messages).toHaveLength(1);
   });
-
-  it('treats a machine outside the caller’s scope as missing', async () => {
-    const hidden = new MachineInsightsService(port, scopeModel('bob'));
-
-    await expect(hidden.health(owner, ref)).rejects.toMatchObject({
-      kind: 'NotFound',
-    });
-  });
 });

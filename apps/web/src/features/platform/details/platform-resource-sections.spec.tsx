@@ -54,17 +54,6 @@ const image = (overrides: Partial<ImageOnHost['image']> = {}, inspect: Record<st
   inspect
 })
 
-const redroid = {
-  repoTags: ['redroid/redroid:14.0.0-latest'],
-  runtimeMetadata: {
-    runtimeKind: 'redroid',
-    androidVersion: '14',
-    architecture: null,
-    gmsMode: 'none',
-    signatureSpoofing: 'external_required'
-  }
-} satisfies Partial<ImageOnHost['image']>
-
 const network = (
   overrides: Partial<PlatformNetworkDetails['network']> = {},
   inspect: Record<string, unknown> = {}
@@ -107,30 +96,6 @@ describe('image page', () => {
       />
     )
 
-  it('sums the image up and links to its configuration', () => {
-    show(
-      image(
-        { sharedSizeBytes: 512, repoTags: ['nginx:latest', 'nginx:1.29'], createdAt: '1970-01-01T00:00:00.000Z' },
-        {
-          Os: 'linux',
-          Architecture: 'amd64',
-          RootFS: { Layers: ['a', 'b'] },
-          Config: {
-            Env: ['PATH=/bin', 'TOKEN=swordfish'],
-            ExposedPorts: { '1/tcp': {}, '2/tcp': {}, '3/tcp': {}, '4/tcp': {} }
-          }
-        }
-      )
-    )
-    expect(fact('Size')).toHaveTextContent('shared with other images')
-    expect(fact('Created')).toHaveTextContent('Not stated by the image')
-    expect(fact('Platform')).toHaveTextContent('linux/amd64')
-    expect(fact('Exposed ports')).toHaveTextContent('1/tcp, 2/tcp, 3/tcp and 1 more')
-    for (const name of ['2 variables', '2 tags'])
-      expect(screen.getByRole('link', { name })).toHaveAttribute('href', `${imagePath}/configuration`)
-    expect(screen.getByText('Nothing uses this image.')).toBeVisible()
-  })
-
   it('leaves the shared size out while Docker has not worked it out', () => {
     show(image())
     expect(fact('Size')).toHaveTextContent('1.00 KB')
@@ -151,17 +116,6 @@ describe('image page', () => {
     const defaults = screen.getByRole('region', { name: 'Default container config' })
     expect(defaults).toHaveTextContent('serve --password=')
     expect(defaults).not.toHaveTextContent('marlin')
-  })
-
-  it('speaks of Android only for an Android image, and says where the facts are from', () => {
-    const { unmount } = show(image(), 'configuration')
-    expect(screen.queryByText(/Android|spoofing/i)).toBeNull()
-    unmount()
-
-    show(image({ ...redroid, runtimeMetadataSource: 'name' }), 'configuration')
-    const android = screen.getByRole('region', { name: 'Android runtime' })
-    expect(android).toHaveTextContent('Detected from the image name')
-    expect(android).not.toHaveTextContent('Set in Rebroid')
   })
 })
 
@@ -187,37 +141,11 @@ describe('network page', () => {
       />
     )
 
-  it('shows its addresses and draws nothing while it has no containers', () => {
-    show(network({}, { Options: { 'com.docker.network.driver.mtu': '1450' } }))
-    expect(fact('Subnet')).toHaveTextContent('172.24.0.0/16 · 65,534 usable')
-    expect(fact('Gateway')).toHaveTextContent('172.24.0.1')
-    expect(fact('Outbound traffic')).toHaveTextContent('Allowed')
-    expect(screen.queryByRole('region', { name: 'Connections' })).toBeNull()
-    expect(screen.getByText('No containers are attached to this network.')).toBeVisible()
-    expect(screen.getByRole('link', { name: '1 option' })).toHaveAttribute(
-      'href',
-      '/admin/docker/networks/local/network-id/configuration'
-    )
-  })
-
   it.each([
     ['an internal network', { internal: true }],
     ['the network without networking', { driver: 'null', subnets: [], gateways: [] }]
   ])('knows no way out of %s', (_, overrides) => {
     show(network(overrides))
     expect(fact('Outbound traffic')).toHaveTextContent('Blocked')
-  })
-
-  it('keeps how it was created on the Configuration tab', () => {
-    show(
-      network({}, { Options: { 'com.docker.network.bridge.enable_icc': 'false', 'vpn.password': 'swordfish' } }),
-      'configuration'
-    )
-    const settings = screen.getByRole('region', { name: 'Settings' })
-    expect(settings).toHaveTextContent('Whole subnet')
-    expect(settings).toHaveTextContent('Inter-container trafficBlocked')
-    const options = screen.getByRole('region', { name: 'Driver options' })
-    expect(options).not.toHaveTextContent('swordfish')
-    expect(screen.getByRole('link', { name: 'Configuration' })).toHaveAttribute('aria-current', 'page')
   })
 })

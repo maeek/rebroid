@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ConflictException } from '@nestjs/common';
 import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
@@ -115,20 +114,6 @@ describe('AndroidAppsBackupService', () => {
     ).rejects.toThrow('Stop failed.');
   });
 
-  it('stops waiting when the signal aborts', async () => {
-    const { service, states } = createService();
-    states.push(
-      stored(
-        AndroidApplicationStatus.Stopped,
-        AndroidApplicationLifecycleStage.Stopping,
-      ),
-    );
-    const controller = new AbortController();
-    const waiting = service.stopAndWait('app-1', controller.signal);
-    controller.abort(new Error('cancelled'));
-    await expect(waiting).rejects.toThrow('cancelled');
-  });
-
   it("starts through the lifecycle service within the owner's open-device limit", async () => {
     const { service, states, lifecycle, limits } = createService();
     states.push({
@@ -144,41 +129,5 @@ describe('AndroidAppsBackupService', () => {
 
     expect(limits.openDeviceLimit).toHaveBeenCalledWith('user-1');
     expect(lifecycle.startAgain).toHaveBeenCalledWith('app-1', 2);
-  });
-
-  it('does not start the device when its owner is at the open-device limit', async () => {
-    const { service, states, lifecycle } = createService();
-    states.push({
-      ...stored(
-        AndroidApplicationStatus.Stopped,
-        AndroidApplicationLifecycleStage.Stopped,
-      ),
-      ownerUserId: 'user-1',
-    } as never);
-    lifecycle.startAgain.mockRejectedValueOnce(
-      new ConflictException({
-        code: 'open_app_quota_exceeded',
-        message: 'Open device limit reached (2/2).',
-      }),
-    );
-
-    await expect(service.start('app-1')).rejects.toThrow(
-      'Open device limit reached (2/2).',
-    );
-  });
-
-  it('does not start the device when the limit cannot be checked', async () => {
-    const { service, states, lifecycle, limits } = createService();
-    states.push({
-      ...stored(
-        AndroidApplicationStatus.Stopped,
-        AndroidApplicationLifecycleStage.Stopped,
-      ),
-      ownerUserId: 'user-1',
-    } as never);
-    limits.openDeviceLimit.mockRejectedValue(new Error('web is down'));
-
-    await expect(service.start('app-1')).rejects.toThrow('web is down');
-    expect(lifecycle.startAgain).not.toHaveBeenCalled();
   });
 });

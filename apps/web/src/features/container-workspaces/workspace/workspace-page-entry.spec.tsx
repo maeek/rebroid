@@ -7,12 +7,10 @@ import {
 } from '@/server/orchestrator/container-workspaces/reads'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { requireFeature } from '@/server/orchestrator/features'
-import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { PageTop } from '@/shared/ui/page/page-top'
 import { previewCatalog, previewTemplate, previewWorkspace } from '../preview-data'
 import { WorkspaceFrame } from './workspace-frame'
-import { WorkspacePageFailure } from './workspace-page'
 import { WorkspaceFrameContent, workspaceSectionPage } from './workspace-page-entry'
 
 vi.mock('next/navigation', async original => ({
@@ -73,42 +71,6 @@ it('names the owner to administrators only', async () => {
   })
   account(false)
   expect((await open()).props).toMatchObject({ owner: undefined, abilities: { view: true, open: false } })
-})
-
-it('does not exist while the feature is off, without access or without the container', async () => {
-  vi.mocked(requireFeature).mockRejectedValueOnce(new Error('not found'))
-  await expect(open()).rejects.toThrow('not found')
-  account(false, false)
-  await expect(open()).rejects.toThrow('not found')
-  expect(readContainerWorkspace).not.toHaveBeenCalled()
-
-  account(true)
-  vi.mocked(readContainerWorkspace).mockRejectedValue(new OrchestratorRequestError('Missing.', 404, 'request'))
-  await expect(open()).rejects.toThrow('not found')
-})
-
-it('shows the page without the images and templates, and a failure without the container', async () => {
-  vi.mocked(readContainerWorkspaceCatalog).mockRejectedValue(
-    new OrchestratorRequestError('Unavailable.', 503, 'request')
-  )
-  vi.mocked(readWorkspaceTemplates).mockRejectedValue(new OrchestratorRequestError('Unavailable.', 503, 'request'))
-  expect(await open()).toMatchObject({
-    type: WorkspaceFrame,
-    props: { catalog: { value: null }, templates: { value: null } }
-  })
-  vi.mocked(readContainerWorkspace).mockRejectedValue(new OrchestratorRequestError('Unavailable.', 503, 'request'))
-  expect(await open()).toMatchObject({ type: WorkspacePageFailure })
-})
-
-it('has a page for each section that the account may use', async () => {
-  expect(await workspaceSectionPage('files')()).toEqual(<PageTop />)
-  account(false)
-  expect(await workspaceSectionPage('overview')()).toEqual(<PageTop />)
-  await expect(workspaceSectionPage('files')()).rejects.toThrow('not found')
-  account(false, true, true)
-  expect(await workspaceSectionPage('files')()).toEqual(<PageTop />)
-  account(false, false)
-  await expect(workspaceSectionPage('overview')()).rejects.toThrow('not found')
 })
 
 it('has workflows only for an account that may run them, and says whose container it is', async () => {

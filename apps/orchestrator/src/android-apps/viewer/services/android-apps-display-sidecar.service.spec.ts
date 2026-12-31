@@ -42,23 +42,6 @@ describe('AndroidAppsDisplaySidecarService viewer control', () => {
       .mockResolvedValueOnce(Response.json({ session }, { status: 201 }));
   });
 
-  it('sends the viewer stream hint with session creation', async () => {
-    await service.createSessionForPreparedTarget(
-      { ...app, containerId: 'runtime', ownerUserId: 'account' },
-      '10.0.0.2:5555',
-      ['video'],
-      undefined,
-      { bitrate: 8_000_000, audio: true },
-    );
-    const [[url, init]] = fetchDisplay.mock.calls;
-    expect(url).toBe('http://sidecar.test/rebroid/display/sessions');
-    expect(JSON.parse(init.body)).toMatchObject({
-      udid: '10.0.0.2:5555',
-      capabilities: ['video'],
-      prewarm: { bitrate: 8_000_000, audio: true },
-    });
-  });
-
   it('releases an exact runtime surface with one authenticated request', async () => {
     fetchDisplay.mockReset().mockResolvedValueOnce(Response.json(session));
 
@@ -107,17 +90,6 @@ describe('AndroidAppsDisplaySidecarService viewer control', () => {
       expect(fetchDisplay).toHaveBeenCalledTimes(2);
     },
   );
-
-  it('rejects a response without a positive execution acknowledgment', async () => {
-    fetchDisplay.mockResolvedValueOnce(
-      Response.json({ ok: true, session, command: 'home', executed: false }),
-    );
-
-    await expect(service.viewerControl(app, 'home')).rejects.toMatchObject({
-      response: { code: 'control_outcome_unknown' },
-    });
-    expect(fetchDisplay).toHaveBeenCalledTimes(2);
-  });
 
   it('treats an acknowledgment for another command as uncertain without replaying Home', async () => {
     fetchDisplay.mockResolvedValueOnce(

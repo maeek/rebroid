@@ -1,7 +1,7 @@
 import { ScheduledTasksPage } from './scheduled-tasks-page'
 import type { ScheduledTask, ScheduledTaskAction } from '@/shared/contracts/scheduled-task'
 
-export const schedulerPreviewActions: ScheduledTaskAction[] = [
+const schedulerPreviewActions: ScheduledTaskAction[] = [
   {
     type: 'clean_orphaned_apk_files',
     label: 'Clean orphaned APK files',
@@ -34,7 +34,7 @@ const previewNames = new Map([
 ])
 const previewSchedules = ['0 2 * * *', '0 4 * * 0', '0 3 * * *', '0 5 1 * *']
 
-export const schedulerPreviewTasks: ScheduledTask[] = [
+const schedulerPreviewTasks: ScheduledTask[] = [
   ...schedulerPreviewActions.map((action, index): ScheduledTask => ({
     id: `task-${index}`,
     name: previewNames.get(action.type) ?? action.label,

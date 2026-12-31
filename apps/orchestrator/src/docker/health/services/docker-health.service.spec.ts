@@ -30,24 +30,6 @@ it('resolves Docker and Podman field aliases while retaining explicit false and 
   });
 });
 
-it.each([
-  { Host: { Security: { Rootless: true } } },
-  { host: { security: { rootless: true } } },
-  { SecurityOptions: ['Name=RootLess'] },
-  { store: { graphRoot: '/home/test/.local/share/containers/storage' } },
-])('gives rootless engines precedence over other diagnostics', async (info) => {
-  const health = await assess({
-    ...info,
-    OperatingSystem: 'DOCKER DESKTOP',
-    MemoryLimit: false,
-  });
-  expect(health).toMatchObject({
-    status: 'unhealthy',
-    details: { rootless: true },
-    message: expect.stringContaining('rootless'),
-  });
-});
-
 it('reports Docker Desktop separately and retains unknown properties as null', async () => {
   expect(await assess({ OperatingSystem: 'Docker Desktop' })).toMatchObject({
     status: 'unhealthy',

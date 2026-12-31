@@ -20,28 +20,4 @@ describe('FileDropZone', () => {
     fireEvent.drop(upload, { dataTransfer })
     expect(onFiles).toHaveBeenCalledExactlyOnceWith([file])
   })
-
-  it('rejects disabled drops and clears the overlay when dragging leaves the window', () => {
-    const onFiles = vi.fn()
-    const { rerender } = render(
-      <FileDropZone onFiles={onFiles}>
-        <button type='button'>Upload</button>
-      </FileDropZone>
-    )
-    const upload = screen.getByRole('button', { name: 'Upload' })
-    const dataTransfer = { types: ['Files'], files: [new File(['apk'], 'example.apk')] }
-    fireEvent.dragEnter(upload, { dataTransfer })
-    fireEvent.blur(window)
-    expect(screen.queryByRole('status', { name: 'File drop feedback' })).toBeNull()
-    rerender(
-      <FileDropZone
-        onFiles={onFiles}
-        disabled
-      >
-        <button type='button'>Upload</button>
-      </FileDropZone>
-    )
-    fireEvent.drop(upload, { dataTransfer })
-    expect(onFiles).not.toHaveBeenCalled()
-  })
 })

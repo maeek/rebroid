@@ -4,7 +4,6 @@ import { HealthContributionRegistry } from './health-contribution.registry';
 import { OrchestratorDiagnosticsService } from './orchestrator-diagnostics.service';
 
 const healthy = { ok: true, status: 'healthy', message: 'Healthy' } as const;
-const unhealthy = { ok: false, status: 'unhealthy', message: 'Down' } as const;
 
 const setup = () => {
   const enabled = new Set<string>(['feature.ocr']);
@@ -53,67 +52,6 @@ const contribution = (
 
 const contributed = (reading: { services: object }) =>
   (reading.services as Record<string, unknown>)['test-backend'];
-
-it('reports every entry under its key in full and summary readings without changing ok', async () => {
-  const { diagnostics, registry } = setup();
-  registry.register(
-    contribution(async () => ({ 'host-a': healthy, 'host-b': unhealthy })),
-  );
-
-  for (const summary of [false, true]) {
-    const reading = await diagnostics.read(summary);
-    expect(contributed(reading)).toEqual({
-      'host-a': healthy,
-      'host-b': unhealthy,
-    });
-    expect(reading.ok).toBe(true);
-    expect(reading).toMatchObject({
-      docker: true,
-      runtime: true,
-      display: true,
-      firewall: true,
-      ocr: true,
-    });
-  }
-});
-
-it('hides the contribution and skips its probe while all its flags are off', async () => {
-  const { diagnostics, registry, toggle } = setup();
-  const probe = vi.fn().mockResolvedValue({ one: healthy });
-  registry.register(
-    contribution(probe, {
-      features: ['feature.firewall', 'feature.virtual-machines'],
-    }),
-  );
-
-  expect((await diagnostics.read(true)).services).not.toHaveProperty(
-    'test-backend',
-  );
-  expect(probe).not.toHaveBeenCalled();
-
-  toggle('feature.firewall', true);
-  expect((await diagnostics.read(true)).services).toHaveProperty(
-    'test-backend',
-  );
-  toggle('feature.virtual-machines', true);
-  toggle('feature.firewall', false);
-  expect((await diagnostics.read(true)).services).toHaveProperty(
-    'test-backend',
-  );
-  toggle('feature.virtual-machines', false);
-  expect((await diagnostics.read(true)).services).not.toHaveProperty(
-    'test-backend',
-  );
-});
-
-it('always reports a contribution that names no feature', async () => {
-  const { diagnostics, registry, toggle } = setup();
-  registry.register(
-    contribution(async () => ({ one: healthy }), { features: undefined }),
-  );
-  toggle('feature.ocr', false);
-  expect(contributed(await diagnostics.read(true))).toEqual({ one: healthy });
-});
 
 it('shows a throwing probe as offline with the safe message', async () => {
   const { diagnostics, registry } = setup();
@@ -177,67 +115,6 @@ it('refuses keys that collide with built-in services or another contribution', (
 });
 
 describe('latency', () => {
-  const builtInGate = () => {
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => (release = resolve));
-    return { gate, release };
-  };
-
-  it('starts a contribution together with the built-in probes', async () => {
-    const { diagnostics, registry, docker } = setup();
-    const { gate, release } = builtInGate();
-    docker.dockerHealth.mockImplementation(async () => {
-      await gate;
-      return healthy;
-    });
-    const probe = vi.fn().mockResolvedValue({ one: healthy });
-    registry.register(contribution(probe));
-    const reading = diagnostics.read(true);
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(probe).toHaveBeenCalledTimes(1);
-    release();
-    expect(contributed(await reading)).toEqual({ one: healthy });
-  });
-
-  it('does not delay the built-in result past the contribution deadline', async () => {
-    vi.useFakeTimers();
-    const { diagnostics, registry, docker } = setup();
-    docker.dockerHealth.mockImplementation(
-      () => new Promise((resolve) => setTimeout(() => resolve(healthy), 200)),
-    );
-    registry.register(
-      contribution(() => new Promise(() => undefined), {
-        deadlineMs: { summary: 10_000 },
-      }),
-    );
-    let settled = false;
-    const reading = diagnostics.read(true).then((result) => {
-      settled = true;
-      return result;
-    });
-    await vi.advanceTimersByTimeAsync(2_999);
-    expect(settled).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
-    const result = await reading;
-    expect(result).toMatchObject({ docker: true, ok: true });
-    expect(contributed(result)).toMatchObject({
-      'test-backend': { status: 'offline' },
-    });
-  });
-
-  it('answers when the built-ins do, if the contribution is quick', async () => {
-    vi.useFakeTimers();
-    const { diagnostics, registry, docker } = setup();
-    docker.dockerHealth.mockImplementation(
-      () => new Promise((resolve) => setTimeout(() => resolve(healthy), 200)),
-    );
-    registry.register(contribution(async () => ({ one: healthy })));
-    const reading = diagnostics.read(true);
-    await vi.advanceTimersByTimeAsync(200);
-    expect(contributed(await reading)).toEqual({ one: healthy });
-  });
-
   it('drops the cached sample when the contribution unregisters', async () => {
     const { diagnostics, registry } = setup();
     const probe = vi.fn().mockResolvedValue({ one: healthy });

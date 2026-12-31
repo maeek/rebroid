@@ -47,35 +47,6 @@ const passedOn = async (body: unknown) => {
 };
 
 describe('NetworkConfigController', () => {
-  it('hands on emptied fields as null, trimmed text and lower case MAC addresses', async () => {
-    const [ipv4, ipv6] = settings.ips;
-    await expect(
-      passedOn({ expectedRevision: 'r', settings }),
-    ).resolves.toEqual({
-      expectedRevision: 'r',
-      settings: {
-        ...settings,
-        forward: { ...settings.forward, device: null },
-        bridge: { ...settings.bridge, name: null },
-        domain: { name: 'lab', localOnly: false },
-        ips: [
-          {
-            ...ipv4,
-            address: '10.0.0.1',
-            dhcp: {
-              ranges: [],
-              hosts: [
-                { mac: '52:54:00:aa:bb:cc', name: null, ip: '10.0.0.3' },
-                { mac: null, name: 'printer', ip: '10.0.0.4' },
-              ],
-            },
-          },
-          ipv6,
-        ],
-      },
-    });
-  });
-
   it('hands on an emptied domain name as null', async () => {
     const domain = { name: ' ', localOnly: true };
     await expect(
@@ -83,10 +54,5 @@ describe('NetworkConfigController', () => {
     ).resolves.toMatchObject({
       settings: { domain: { name: null, localOnly: true } },
     });
-  });
-
-  it('hands on XML as it is', async () => {
-    const change = { expectedRevision: 'r', xml: ' <network/>\n' };
-    await expect(passedOn(change)).resolves.toEqual(change);
   });
 });

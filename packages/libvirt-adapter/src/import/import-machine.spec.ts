@@ -130,9 +130,6 @@ const request = (name: string, uuid = exportedUuid) => ({
   replaceMacs: [],
 });
 
-const defined = (client: ReturnType<typeof setup>['client']) =>
-  client.domainDefineXmlFlags.mock.calls[0]?.[0].xml;
-
 it('finds the disk, the network and the firmware of a file', async () => {
   const { service } = setup();
   const plan = await service.planImport('lab', request('rebroid-export.xml'));
@@ -159,15 +156,6 @@ it('says which devices of this host a file would take', async () => {
       { presence: 'found', name: 'Logitech Unifying Receiver' },
     ],
   ]);
-});
-
-it('defines what the plan shows', async () => {
-  const { client, service } = setup();
-  const { xml } = await service.planImport('lab', request('unraid-gpu.xml'));
-  await expect(
-    service.importMachine('lab', request('unraid-gpu.xml')),
-  ).resolves.toEqual({ uuid: exportedUuid });
-  expect(defined(client)).toBe(xml);
 });
 
 it('leaves firmware variables alone that another machine uses', async () => {

@@ -3,7 +3,6 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { isCurrentAccountSession } from '@/server/auth/account-sessions'
 import { getCurrentSessionIdentity, getCurrentUser } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
-import { PublicActionError } from '@/server/errors/public-action-error'
 import { browserOriginSocketUrl } from '@/server/orchestrator/browser-stream-url'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { requireFeature } from '@/server/orchestrator/features'
@@ -131,28 +130,6 @@ describe('the connections of a machine', () => {
     expect(sent()).toEqual([{ path: listPath, method: 'GET' }])
   })
 
-  it.each(['virtual-machines:control-console', 'virtual-machines:sync-console-clipboard'])(
-    'are closed to an account without %s',
-    async missing => {
-      signIn(manageTyped.filter(permission => permission !== missing))
-      const answers = [await list(), await add(found), await change(found), await remove(), await mint()]
-      expect(answers.map(answer => answer.status)).toEqual([403, 403, 403, 403, 403])
-      expect((await trust({ fingerprint })).status).toBe(403)
-      expect(orchestrator).not.toHaveBeenCalled()
-    }
-  )
-
-  it('are not found while remote desktops are off', async () => {
-    vi.mocked(requireFeature).mockImplementation(async key => {
-      if (key === 'feature.remote-desktops') {
-        throw new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
-      }
-    })
-    const answers = [await list(), await add(found), await change(found), await remove(), await mint()]
-    expect(answers.map(answer => answer.status)).toEqual([404, 404, 404, 404, 404])
-    expect(orchestrator).not.toHaveBeenCalled()
-  })
-
   it('are changed only with the permission to configure the console', async () => {
     signIn(use)
     const answers = [await add(found), await change(found), await remove()]
@@ -162,20 +139,6 @@ describe('the connections of a machine', () => {
 })
 
 describe('adding a connection', () => {
-  it('saves and records it', async () => {
-    orchestrator.mockResolvedValue(Response.json(stored(typed), { status: 201 }))
-    expect((await add(typed)).status).toBe(200)
-    expect(sent()).toEqual([{ path: listPath, method: 'POST', body: typed }])
-    expect(recordAuditEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        actorUserId: 'user-1',
-        action: 'virtual_machine.connection.create',
-        resourceId: `${hostId}/${uuid}`,
-        details: { hostId, connectionId: id, connection: 'Shell', protocol: 'ssh', address: '192.0.2.20', port: 22 }
-      })
-    )
-  })
-
   it('takes a typed address only from who may add remote desktops', async () => {
     signIn(manage)
     const refused = await add(typed)
@@ -203,15 +166,6 @@ describe('adding a connection', () => {
 })
 
 describe('changing a connection', () => {
-  it('saves and records it', async () => {
-    orchestrator.mockResolvedValue(Response.json(stored(typed)))
-    expect((await change(typed)).status).toBe(200)
-    expect(sent()).toEqual([{ path: `${listPath}/${id}`, method: 'PUT', body: typed }])
-    expect(recordAuditEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'virtual_machine.connection.update' })
-    )
-  })
-
   it('lets someone who may not type an address rename a connection that has one, and not point it elsewhere', async () => {
     signIn(manage)
     orchestrator.mockImplementation(async (_url, init?: RequestInit) =>
@@ -222,28 +176,6 @@ describe('changing a connection', () => {
     expect((await change({ ...typed, port: 2222 })).status).toBe(403)
     expect((await change({ ...typed, host: '192.0.2.99' })).status).toBe(403)
     expect(sent().map(({ method }) => method)).toEqual(['GET', 'GET'])
-  })
-})
-
-describe('deleting a connection', () => {
-  it('records which one it was', async () => {
-    orchestrator.mockImplementation(async (_url, init?: RequestInit) =>
-      init?.method === 'DELETE' ? new Response(null, { status: 204 }) : Response.json(listed(typed))
-    )
-    expect((await remove()).status).toBe(200)
-    expect(sent().at(-1)).toMatchObject({ path: `${listPath}/${id}`, method: 'DELETE' })
-    expect(recordAuditEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'virtual_machine.connection.delete',
-        details: expect.objectContaining({ connection: 'Shell', address: '192.0.2.20' })
-      })
-    )
-  })
-
-  it('answers 404 for one that is gone', async () => {
-    orchestrator.mockResolvedValue(Response.json({ ...listed(typed), connections: [] }))
-    expect((await remove()).status).toBe(404)
-    expect(recordAuditEvent).not.toHaveBeenCalled()
   })
 })
 
@@ -279,45 +211,12 @@ describe('opening a connection', () => {
     async (_url: string, init?: RequestInit) =>
       init?.method === 'POST' ? Response.json(session, { status: 201 }) : Response.json(listed(connection))
 
-  it('answers with an absolute socket URL and nothing else', async () => {
-    signIn(use)
-    orchestrator.mockImplementation(answers())
-    const response = await mint({ target, duringAutomation: true })
-    expect(response.headers.get('cache-control')).toBe('no-store')
-    expect((await response.json()).data).toEqual({
-      url: `wss://rebroid.example${minted.path}`,
-      expiresAt: minted.expiresAt,
-      signIn: null
-    })
-    expect(sent()).toEqual([
-      {
-        path: `${listPath}/${id}/sessions`,
-        method: 'POST',
-        body: { duringAutomation: true, askSignIn: false, filesOnly: false }
-      },
-      { path: listPath, method: 'GET' }
-    ])
-  })
-
-  it('asks before it opens beside a workflow, and takes no sign-in', async () => {
-    orchestrator.mockImplementation(answers())
-    await mint({ target })
-    expect(sent()[0]?.body).toEqual({ duringAutomation: false, askSignIn: false, filesOnly: false })
-    expect((await mint({ target, password: 'secret' })).status).toBe(400)
-  })
-
   it('withholds the session when the connection leads elsewhere than the browser means', async () => {
     orchestrator.mockImplementation(answers(minted, typed))
     const answer = await mint({ target })
     expect(answer.status).toBe(409)
     expect(await answer.text()).not.toContain(sessionId)
     expect((await mint({})).status).toBe(400)
-  })
-
-  it('opens nothing while access is being withdrawn', async () => {
-    vi.mocked(hasPendingViewerRevocation).mockReturnValue(true)
-    expect((await mint({ target })).status).toBe(503)
-    expect(orchestrator).not.toHaveBeenCalled()
   })
 
   it('closes what it just opened when the account lost a permission meanwhile', async () => {

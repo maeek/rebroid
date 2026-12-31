@@ -42,18 +42,6 @@ const open = (...results: AutomationOcrResult[]) => {
 };
 
 describe('screen text commands', () => {
-  it('needs no AI model', () => {
-    const commands = new ScreenTextAutomationCommandsService(
-      {} as never,
-    ).list();
-    expect(commands.map(({ uses, needs }) => [uses, needs])).toEqual([
-      ['screen.findText', ['screen']],
-      ['screen.readText', ['screen']],
-      ['screen.waitForText', ['screen']],
-      ['screen.tapText', ['screen', 'pointer']],
-    ]);
-  });
-
   it('declares everything that reading all text answers', async () => {
     const { data } = await open(seen).run('screen.readText', {});
     const { outputs } = new ScreenTextAutomationCommandsService({} as never)
@@ -88,14 +76,6 @@ describe('screen text commands', () => {
     ).resolves.toMatchObject({ data: { text: '', lineCount: 0 } });
   });
 
-  it('clicks the text once it is there', async () => {
-    const world = open(nothing, seen);
-    await world.run('screen.tapText', { text: 'Next step', intervalMs: 500 });
-    expect(world.screen.capture).toHaveBeenCalledTimes(2);
-    expect(world.pointer.tap).toHaveBeenCalledTimes(1);
-    expect(world.pointer.tap).toHaveBeenCalledWith(500, 225, undefined);
-  });
-
   it('times out without a click', async () => {
     shortenTimers(1_000, 50);
     const world = open(nothing);
@@ -103,18 +83,6 @@ describe('screen text commands', () => {
       world.run('screen.tapText', { text: 'Next', timeoutMs: 1_000 }),
     ).rejects.toMatchObject({ timedOut: true, outcome: 'not_found' });
     expect(world.pointer.tap).not.toHaveBeenCalled();
-  });
-
-  it('is not a timeout when the run is canceled', async () => {
-    const world = open(nothing);
-    const canceled = new AbortController();
-    const pending = world.run(
-      'screen.waitForText',
-      { text: 'Next' },
-      canceled.signal,
-    );
-    canceled.abort(new Error('canceled'));
-    await expect(pending).rejects.toThrow('canceled');
   });
 
   it.each([

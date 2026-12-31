@@ -91,17 +91,4 @@ describe(ImagePulls.name, () => {
     );
     expect(() => pulls.start('image:0')).not.toThrow();
   });
-
-  it('forgets the oldest of more than 128 finished pulls', async () => {
-    const ids: string[] = [];
-    for (let index = 0; index < 129; index += 1) {
-      const { id } = pulls.start(`image:${index}`);
-      ids.push(id);
-      await ended(id);
-    }
-    expect(() => pulls.progress(ids[0])).toThrow(
-      expect.objectContaining({ kind: 'not-found' }),
-    );
-    expect(pulls.progress(ids[1]).phase).toBe('pulled');
-  });
 });

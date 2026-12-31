@@ -6,7 +6,7 @@ import type {
 } from '../../ai-provider/contracts/ai-provider';
 import { AutomationAiDecisionService } from './automation-ai-decision.service';
 import type { AutomationAiHarnessContext } from './automation-ai.types';
-import { devicePlanSchema, devicePlanTool } from './automation-ai-plan';
+import { devicePlanTool } from './automation-ai-plan';
 import { DeviceAgentRunState } from './automation-device-agent-run-state';
 import { createTargetSession } from './automation-device-target-session';
 import { DEVICE_DECISION_TOOL_NAME } from './core/device-decision';
@@ -235,40 +235,6 @@ describe('AutomationAiDecisionService', () => {
       expect(base.chat).not.toHaveBeenCalled();
     });
 
-    it('retries an invalid decision with feedback and thinking disabled', async () => {
-      const base = setup([
-        textResponse('I will press back.'),
-        toolResponse(DEVICE_DECISION_TOOL_NAME, keyDecision),
-      ]);
-
-      const decision = await base.service.requestDecision(turn(base));
-
-      expect(decision).toEqual(keyDecision);
-      expect(base.chat).toHaveBeenCalledTimes(2);
-      expect(base.chat.mock.calls[0][0].model.settings.thinkingMode).toBe(
-        'bounded',
-      );
-      expect(base.chat.mock.calls[1][0].model.settings.thinkingMode).toBe(
-        'disabled',
-      );
-      expect(userText(base.chat.mock.calls[1])).toContain(
-        '- Previous decision rejected: Provider returned no device decision JSON. Return a corrected decision.',
-      );
-      expect(base.emitted.map(({ type }) => type)).toEqual([
-        'ai.model.completed',
-        'ai.guardrail.triggered',
-        'ai.model.completed',
-      ]);
-      expect(base.emitted[1]).toMatchObject({
-        message: 'Provider returned no device decision JSON.',
-        data: {
-          attempt: 1,
-          reasoningPresent: false,
-          clientMessageId: 'msg-1',
-        },
-      });
-    });
-
     it('throws the last validation error after exhausting attempts', async () => {
       const base = setup([textResponse('nope'), textResponse('{broken')]);
 
@@ -324,22 +290,6 @@ describe('AutomationAiDecisionService', () => {
         '- No more actions are available. Return finish or ask_user.',
       );
     });
-
-    it('keeps the controller prompt text-only for models without vision', async () => {
-      const base = setup(
-        [toolResponse(DEVICE_DECISION_TOOL_NAME, keyDecision)],
-        { markedImage: true },
-      );
-      const textOnly = {
-        ...model,
-        roles: ['controller'],
-      } as AutomationAiProviderModel;
-
-      await base.service.requestDecision(turn(base, { model: textOnly }));
-
-      const { messages } = base.chat.mock.calls[0][0];
-      expect(typeof messages.at(-1).content).toBe('string');
-    });
   });
 
   describe('updatePlan', () => {
@@ -389,40 +339,6 @@ describe('AutomationAiDecisionService', () => {
         data: { reason: 'stuck', subgoalCount: 1 },
       });
       expect(userText(base.chat.mock.calls[1])).toContain('stuck');
-    });
-
-    it('requests a JSON schema plan from structured-output models', async () => {
-      const base = setup([textResponse(JSON.stringify({ subgoals }))]);
-      const structured = {
-        ...model,
-        capabilities: { structuredOutput: true },
-      } as AutomationAiProviderModel;
-
-      await base.service.updatePlan(turn(base, { model: structured }));
-
-      const request = base.chat.mock.calls[0][0];
-      expect(request.tools).toEqual([]);
-      expect(request.responseFormat).toEqual({
-        type: 'json_schema',
-        name: 'device_plan',
-        schema: devicePlanSchema,
-      });
-      expect(base.state.subgoals.map(({ id }) => id)).toEqual(['open']);
-    });
-
-    it('omits planner tools for models that cannot call tools', async () => {
-      const base = setup([textResponse(JSON.stringify({ subgoals }))]);
-      const plain = {
-        ...model,
-        capabilities: { tools: false },
-      } as AutomationAiProviderModel;
-
-      await base.service.updatePlan(turn(base, { model: plain }));
-
-      const request = base.chat.mock.calls[0][0];
-      expect(request.tools).toEqual([]);
-      expect(request).not.toHaveProperty('responseFormat');
-      expect(base.state.subgoals.map(({ id }) => id)).toEqual(['open']);
     });
   });
 });

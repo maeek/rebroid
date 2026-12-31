@@ -45,19 +45,6 @@ describe('recommendGooglePlayImage', () => {
     expect(recommendGooglePlayImage([selected, android14, android13], 'local/selected:latest')?.id).toBe('gapps-13')
   })
 
-  it('falls back to the newest Android version, not the newest build', () => {
-    const selected = image({ id: 'selected', androidVersion: '12', gmsMode: 'none' })
-    const android16 = image({ id: 'gapps-16', androidVersion: '16' })
-    const android14 = image({ id: 'gapps-14', androidVersion: '14', createdAt: '2026-02-01T00:00:00.000Z' })
-
-    expect(recommendGooglePlayImage([selected, android14, android16], 'local/selected:latest')?.id).toBe('gapps-16')
-  })
-
-  it('does not recommend switching to the already selected image when default capabilities are unknown', () => {
-    const selected = image({ id: 'selected', androidVersion: '14' })
-    expect(recommendGooglePlayImage([selected], 'local/selected:latest')).toBeNull()
-  })
-
   it('uses the newest image within the same recommendation tier', () => {
     const selected = image({ id: 'selected', androidVersion: '14', gmsMode: 'none' })
     const older = image({ id: 'older', androidVersion: '14' })

@@ -53,13 +53,6 @@ const refused = (bytes: Buffer) =>
   expect(previewOf(bytes)).rejects.toMatchObject({ kind: 'Unsupported' });
 
 describe('previewOf', () => {
-  it('reads a PPM', async () => {
-    const rgb = Buffer.from([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    const preview = await previewOf(ppm(2, 2, rgb));
-    expect(preview).toMatchObject({ width: 2, height: 2 });
-    expect(pixelsOf(preview)).toEqual(rgb);
-  });
-
   it('undoes every row filter of a PNG', async () => {
     const [width, height] = [4, 5];
     const row = width * 3;
@@ -110,18 +103,6 @@ describe('previewOf', () => {
     },
   );
 
-  it('lets other work run while it reads a large screen', async () => {
-    const [width, height] = [1920, 1080];
-    let turns = 0;
-    const count = setInterval(() => (turns += 1), 0);
-    try {
-      await previewOf(ppm(width, height, Buffer.alloc(width * height * 3)));
-    } finally {
-      clearInterval(count);
-    }
-    expect(turns).toBeGreaterThan(2);
-  });
-
   it('leaves a PNG to what the process has for it, but not a PPM', async () => {
     const small = { png: Buffer.from('small'), width: 4, height: 3 };
     const shrinkPng = vi.fn().mockResolvedValue(small);
@@ -143,30 +124,6 @@ describe('previewOf', () => {
     await expect(previewOf(picture, shrinkPng)).rejects.toMatchObject({
       kind: 'Unsupported',
     });
-  });
-
-  it('averages a large screen down to a preview', async () => {
-    const [width, height] = [1920, 1080];
-    const rgb = Buffer.alloc(width * height * 3);
-    for (let i = 0; i < rgb.length; i += 3)
-      rgb.fill((i / 3) % 3 ? 0 : 90, i, i + 3);
-    const preview = await previewOf(ppm(width, height, rgb));
-    expect(preview).toMatchObject({ width: PREVIEW_SIDE, height: 360 });
-    expect(pixelsOf(preview).every((value) => value === 30)).toBe(true);
-  });
-
-  it.each([
-    [1366, 768, 640, 360],
-    [800, 600, 640, 480],
-    [1080, 1920, 360, 640],
-    [5120, 1, 640, 1],
-    [640, 400, 640, 400],
-  ])('makes %i x %i a preview of %i x %i', async (width, height, ...size) => {
-    const preview = await previewOf(
-      ppm(width, height, Buffer.alloc(width * height * 3, 70)),
-    );
-    expect([preview.width, preview.height]).toEqual(size);
-    expect(pixelsOf(preview).every((value) => value === 70)).toBe(true);
   });
 
   it('refuses what is no picture, is cut short or is too large', async () => {

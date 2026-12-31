@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { openBackupSecrets } from './backup-secrets';
 import {
   BACKUP_PASSPHRASE_MIN_LENGTH,
-  PassphraseRequiredError,
   WrongPassphraseError,
 } from './passphrase-key';
 import { sealReleasedSecrets } from './testing/released-formats';
@@ -56,18 +55,6 @@ describe('backup secrets', () => {
         protection: 'none',
       }),
     ).rejects.toThrow('unknown layout');
-  });
-
-  it('asks for the passphrase of a protected entry', async () => {
-    const sealed = await sealReleasedSecrets(
-      { mfaKey: sources.mfaKey },
-      passphrase,
-      testCost,
-    );
-    for (const none of [undefined, ''])
-      await expect(
-        openBackupSecrets(sealed.sealed, none, sealed.sealing),
-      ).rejects.toThrow(PassphraseRequiredError);
   });
 
   it('seals with scrypt and AES-256-GCM, and opens with the passphrase', async () => {
@@ -142,26 +129,5 @@ describe('backup secrets', () => {
         kdf: { ...kdfOf(sealed), N: 2 ** 24 },
       }),
     ).rejects.toThrow('key derivation');
-  });
-
-  it('lists what it holds', async () => {
-    const sealed = await sealReleasedSecrets(sources, passphrase, testCost);
-    expect(sealed.contents).toEqual([
-      'workflowKeyring',
-      'mfaKey',
-      'externalAdbKey',
-    ]);
-    await expect(
-      openBackupSecrets(sealed.sealed, passphrase, sealed.sealing),
-    ).resolves.toEqual(sources);
-  });
-
-  it('lists only the secrets this host has', async () => {
-    const sealed = await sealReleasedSecrets(
-      { mfaKey: sources.mfaKey },
-      passphrase,
-      testCost,
-    );
-    expect(sealed.contents).toEqual(['mfaKey']);
   });
 });

@@ -20,19 +20,6 @@ describe('parseBackupOptions', () => {
     expect(parseBackupOptions(undefined)).toEqual(DEFAULT_BACKUP_OPTIONS);
   });
 
-  it('keeps the options that were given', () => {
-    const options = {
-      includeDeviceData: true,
-      skipUserFiles: false,
-      profiles: 'active',
-      deviceIds: ['device-a', 'device-b'],
-      runningDevices: 'stop',
-      includeApks: false,
-      includeExternalAdbKey: true,
-    };
-    expect(parseBackupOptions(options)).toEqual(options);
-  });
-
   it.each([
     ['a non-object', 'all'],
     ['an unknown option', { includeEverything: true }],

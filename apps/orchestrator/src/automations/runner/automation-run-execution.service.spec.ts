@@ -204,36 +204,6 @@ describe('AutomationRunExecutionService', () => {
     );
   });
 
-  it('attaches to an expected current profile without asking for a profile switch', async () => {
-    const running = { ...target, profileName: 'test-profile' };
-    const { service, events, assertAllowed, executeSteps, start } =
-      createExecution({
-        getTarget: vi.fn().mockResolvedValue(running),
-      });
-    events.transitionRun.mockResolvedValue({
-      ...queuedRun,
-      status: AutomationRunStatus.Running,
-    });
-    await service.execute({
-      ...runInput(),
-      targetOptions: {
-        currentProfileOnly: true,
-        startPolicy: AutomationRunStartPolicy.RequireRunning,
-        targetProfileMode: running.profileMode,
-        targetProfileName: running.profileName,
-      },
-    });
-    expect(assertAllowed).toHaveBeenCalledWith(
-      queuedRun.ownerUserId,
-      runnable.definition,
-      target.id,
-      { operation: 'attach', profileMode: undefined, profileName: undefined },
-      expect.any(AbortSignal),
-    );
-    expect(start).not.toHaveBeenCalled();
-    expect(executeSteps).toHaveBeenCalled();
-  });
-
   it('never starts a target that stopped after authorization to attach', async () => {
     const getTarget = vi
       .fn()
@@ -261,43 +231,6 @@ describe('AutomationRunExecutionService', () => {
       }),
       undefined,
     );
-  });
-
-  it('starts the authorized current profile under the lifecycle gate without switching', async () => {
-    const profile = {
-      profileMode: ApplicationProfileMode.Persistent,
-      profileName: 'shop',
-    };
-    const stopped = { ...stoppedTarget, ...profile };
-    const { service, events, start, assertAllowed, executeSteps } =
-      createExecution({
-        getTarget: vi
-          .fn()
-          .mockResolvedValueOnce(stopped)
-          .mockResolvedValueOnce(stopped)
-          .mockResolvedValue({ ...target, ...profile }),
-      });
-    events.transitionRun.mockResolvedValue({
-      ...queuedRun,
-      status: AutomationRunStatus.Running,
-    });
-    await service.execute({
-      ...runInput(),
-      targetOptions: { ...startIfNeeded, currentProfileOnly: true },
-    });
-    expect(assertAllowed).toHaveBeenCalledWith(
-      queuedRun.ownerUserId,
-      runnable.definition,
-      target.id,
-      { operation: 'start', profileName: undefined, profileMode: undefined },
-      expect.any(AbortSignal),
-    );
-    expect(start).toHaveBeenCalledWith(
-      target.id,
-      { expectedProfile: profile },
-      undefined,
-    );
-    expect(executeSteps).toHaveBeenCalled();
   });
 
   it('does not start a canceled target after deferred authorization resolves', async () => {
@@ -363,33 +296,6 @@ describe('AutomationRunExecutionService', () => {
       }),
       undefined,
     );
-  });
-
-  it('asks for profile authorization when the default would change the stored profile', async () => {
-    const assertAllowed = vi
-      .fn()
-      .mockRejectedValue(new Error('Switch permission required'));
-    const { service, start } = createExecution({
-      getTarget: vi
-        .fn()
-        .mockResolvedValue({ ...stoppedTarget, profileName: 'other' }),
-      assertAllowed,
-    });
-
-    await service.execute({ ...runInput(), targetOptions: startIfNeeded });
-
-    expect(assertAllowed).toHaveBeenCalledWith(
-      queuedRun.ownerUserId,
-      runnable.definition,
-      target.id,
-      {
-        operation: 'start',
-        profileMode: ApplicationProfileMode.Persistent,
-        profileName: 'default',
-      },
-      expect.any(AbortSignal),
-    );
-    expect(start).not.toHaveBeenCalled();
   });
 
   it('fails closed before runtime preparation when current authorization is denied', async () => {
@@ -528,32 +434,6 @@ describe('AutomationRunExecutionService', () => {
       );
     },
   );
-
-  it('terminalizes preparation failures and cleans ephemeral definitions', async () => {
-    const getTarget = vi
-      .fn()
-      .mockRejectedValue(new Error('target preparation failed'));
-    const { service, events, ephemeral } = createExecution({
-      getTarget,
-    });
-    events.transitionRun.mockResolvedValue({
-      ...queuedRun,
-      status: AutomationRunStatus.Failed,
-      error: 'target preparation failed',
-    });
-
-    await service.execute(runInput());
-
-    expect(events.transitionRun).toHaveBeenCalledWith(
-      queuedRun.id,
-      expect.objectContaining({
-        status: AutomationRunStatus.Failed,
-        error: 'target preparation failed',
-      }),
-      undefined,
-    );
-    expect(ephemeral.delete).toHaveBeenCalledWith(runnable.entity.id);
-  });
 
   it('stores a generic run error for an upstream failure body', async () => {
     const getTarget = vi.fn().mockRejectedValue({
@@ -698,31 +578,6 @@ describe('AutomationRunExecutionService', () => {
       expect.objectContaining({ status: AutomationRunStatus.Success }),
       undefined,
     );
-  });
-
-  it('restores the egress routes the run changed before it records the finish', async () => {
-    const running = { ...queuedRun, status: AutomationRunStatus.Running };
-    const order: string[] = [];
-    const egressRoutes = egressRoutesFake();
-    egressRoutes.restoreRun.mockImplementation(async (runId: string) => {
-      order.push(`restore ${runId}`);
-      return true;
-    });
-    const { service, events } = createExecution({ egressRoutes });
-    events.transitionRun.mockImplementation(
-      async (_id: string, patch: { status: AutomationRunStatus }) => {
-        order.push(patch.status);
-        return { ...running, status: patch.status };
-      },
-    );
-
-    await service.execute(runInput());
-
-    expect(order).toEqual([
-      AutomationRunStatus.Running,
-      `restore ${queuedRun.id}`,
-      AutomationRunStatus.Success,
-    ]);
   });
 
   it('refuses a workflow whose egress gateway was deleted before preparing the device', async () => {

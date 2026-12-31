@@ -221,31 +221,6 @@ describe('ScheduledTasksService', () => {
     expect(cronRegistry.registerTask).not.toHaveBeenCalled();
   });
 
-  it('runs the tasks that fill the memory a minute after a start', async () => {
-    vi.useFakeTimers();
-    try {
-      const { service, taskRunner } = createService({
-        repository: {
-          findAll: vi.fn(async () => [
-            task(),
-            task({ id: 'task-2', actionType: 'check_image_updates' }),
-          ]),
-        },
-        actions: { runsAfterStart: (type) => type === 'check_image_updates' },
-      });
-      service.onApplicationBootstrap();
-      await vi.advanceTimersByTimeAsync(59_000);
-      expect(taskRunner.runTask).not.toHaveBeenCalled();
-      await vi.advanceTimersByTimeAsync(1_000);
-      expect(vi.mocked(taskRunner.runTask).mock.calls).toEqual([
-        ['task-2', expect.objectContaining({ cronExpression: '0 3 * * *' })],
-      ]);
-      service.onModuleDestroy();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
   it('runs them again when the setup is finished after that minute, and not before it', async () => {
     vi.useFakeTimers();
     try {

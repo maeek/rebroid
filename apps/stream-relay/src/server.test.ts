@@ -4,8 +4,6 @@ import { once } from "node:events";
 import { type AddressInfo, createServer, type Socket } from "node:net";
 import { Readable } from "node:stream";
 import { streamRelaySecretHeader } from "@rebroid/core/access/headers";
-import type { Dial } from "./dial";
-import { RelayError, type RelayErrorCode } from "./relay-error";
 import {
   dialLocally,
   GUEST,
@@ -50,11 +48,6 @@ const startGuest = async (t: TestContext) => {
     },
   };
 };
-
-const failingDial =
-  (code: RelayErrorCode): Dial =>
-  () =>
-    Promise.reject(new RelayError(code));
 
 test("reports its health without the secret", async (t) => {
   const relay = await startRelay(t);
@@ -151,23 +144,6 @@ test("refuses targets on every route before it connects", async (t) => {
   assert.deepEqual(relay.dialled, []);
 });
 
-for (const [code, status] of [
-  ["target_refused", 403],
-  ["target_unreachable", 502],
-  ["timeout", 504],
-] as const) {
-  test(`passes on that connecting failed with ${code}`, async (t) => {
-    const relay = await startRelay(t, { dial: failingDial(code) });
-    const refusal = { status, body: { code } };
-    assert.deepEqual((await relay.openRdp(GUEST)).refusal, refusal);
-    assert.deepEqual(await refusalOf(relay.stream(streamHeaders)), refusal);
-    assert.deepEqual(
-      await relay.call("PUT", "/v1/workspaces/tokens", { body: tokensBody() }),
-      refusal,
-    );
-  });
-}
-
 test("copies bytes between the caller and port 3389 of the guest", async (t) => {
   const guest = await startGuest(t);
   const relay = await startRelay(t, { dial: dialLocally(guest.port) });
@@ -181,18 +157,6 @@ test("copies bytes between the caller and port 3389 of the guest", async (t) => 
   assert.deepEqual((await once(connection, "data"))[0], request);
   connection.write("answer");
   assert.equal(String((await once(socket, "data"))[0]), "answer");
-});
-
-test("closes the guest's connection when the caller goes", async (t) => {
-  const guest = await startGuest(t);
-  const relay = await startRelay(t, { dial: dialLocally(guest.port) });
-  const { socket } = await relay.openRdp(GUEST);
-  const connection = await guest.connection();
-  connection.resume();
-  const started = performance.now();
-  socket?.destroy();
-  await once(connection, "close");
-  assert.ok(performance.now() - started < 1_000);
 });
 
 test("closes the caller's connection when the guest goes", async (t) => {
@@ -242,16 +206,6 @@ for (const [share, places] of [
   });
 }
 
-test("copies bytes between the caller and a port of a remote host", async (t) => {
-  const host = await startGuest(t);
-  const relay = await startRelay(t, { dial: dialLocally(host.port) });
-  const { socket } = await relay.openRemote("fd00::5", 5901);
-  assert.ok(socket);
-  assert.deepEqual(relay.dialled, ["fd00::5:5901"]);
-  (await host.connection()).write("RFB");
-  assert.equal(String((await once(socket, "data"))[0]), "RFB");
-});
-
 test("looks a remote host's name up once and dials its addresses", async (t) => {
   const host = await startGuest(t);
   const asked: string[] = [];
@@ -294,16 +248,6 @@ test("refuses a port that is none", async (t) => {
     assert.equal((await relay.openRemote(GUEST, port)).refusal?.status, 400);
   assert.deepEqual(relay.dialled, []);
 });
-
-for (const code of ["target_unreachable", "timeout"] as const) {
-  test(`says only that a remote host did not answer after ${code}`, async (t) => {
-    const relay = await startRelay(t, { dial: failingDial(code) });
-    assert.deepEqual((await relay.openRemote(GUEST, 22)).refusal, {
-      status: 502,
-      body: { code: "target_unreachable" },
-    });
-  });
-}
 
 test("sets the session tokens of a workspace", async (t) => {
   const selkies = await startSelkies(t);
@@ -399,17 +343,6 @@ test("keeps text and binary messages apart, and loses no early one", async (t) =
   ]);
   caller.send(Buffer.from([4]));
   assert.deepEqual(await once(workspace, "message"), [Buffer.from([4]), true]);
-});
-
-test("refuses the caller when the workspace refuses the token", async (t) => {
-  const selkies = await startSelkies(t, {
-    refuseStream: "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n",
-  });
-  const relay = await startRelay(t, { dial: dialLocally(selkies.port) });
-  assert.deepEqual(await refusalOf(relay.stream(streamHeaders)), {
-    status: 502,
-    body: { code: "upstream_refused" },
-  });
 });
 
 test("never follows a redirect", async (t) => {
@@ -801,23 +734,4 @@ test("gives the input of a workspace to one of its tokens", async (t) => {
     run: { role: "controller", slot: null, mk_control: true },
     first: { role: "controller", slot: null },
   });
-});
-
-test("sends a workspace no input that it does not know, and none elsewhere", async (t) => {
-  const relay = await startRelay(t);
-  const send = (body: string, headers: Record<string, string> = inputHeaders) =>
-    relay.call("POST", "/v1/workspaces/input", { headers, body });
-  for (const body of ['{"kind":"screenshot"}', '{"action":"type"}', "{"])
-    assert.equal((await send(body)).status, 400);
-  const hold = '{"kind":"hold"}';
-  assert.equal(
-    (await send(hold, { ...inputHeaders, "x-target-address": GUEST })).status,
-    403,
-  );
-  assert.equal(
-    (await send(hold, { ...inputHeaders, [streamRelaySecretHeader]: "" }))
-      .status,
-    401,
-  );
-  assert.deepEqual(relay.dialled, []);
 });

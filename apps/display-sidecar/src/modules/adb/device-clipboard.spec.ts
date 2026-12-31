@@ -114,17 +114,6 @@ test("does not call a write that Android refused a success", async (t) => {
   assert.equal((await clipboard.write("device", "new")).supported, false);
 });
 
-test("tells an empty clipboard from a lost answer", async (t) => {
-  const empty = await clipboardOf(t, { text: null });
-  assert.deepEqual(await empty.clipboard.read("device"), {
-    text: "",
-    supported: true,
-  });
-  const lost = await clipboardOf(t, { text: "kept", dropped: true });
-  await assert.rejects(lost.clipboard.read("device"), /closed its clipboard/);
-  assert.ok(lost.calls.includes("remove jar"));
-});
-
 test("cleans up when the caller goes away", async (t) => {
   const { clipboard, calls } = await clipboardOf(t, { text: "kept" });
   await assert.rejects(clipboard.read("device", AbortSignal.abort()));

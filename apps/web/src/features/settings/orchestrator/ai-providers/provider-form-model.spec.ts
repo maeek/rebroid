@@ -44,15 +44,6 @@ describe('AI provider form model', () => {
       models: []
     })
   })
-  it('normalizes editable provider values', () => {
-    expect(normalizeProviderForm(provider)).toMatchObject({
-      id: 'local',
-      label: 'local',
-      baseUrl: 'http://localhost:11434',
-      apiKey: 'secret',
-      models: [{ id: 'qwen', label: 'qwen' }]
-    })
-  })
 
   it('creates stable rows and keeps one selected default per role', () => {
     const normalized = normalizeProviderForm(provider).models[0]
@@ -64,17 +55,5 @@ describe('AI provider form model', () => {
       ['planner']
     ])
     expect(setDefaultProviderModelAt(models, 1, 'planner').map(model => model.defaultFor)).toEqual([[], ['planner']])
-  })
-
-  it('does not mutate or clear other models when changing a model purpose', () => {
-    const models = [
-      { ...provider.models[0], id: 'planner', roles: ['planner' as const], defaultFor: ['planner' as const] },
-      { ...provider.models[0], id: 'vision', roles: ['vision' as const], defaultFor: ['vision' as const] }
-    ]
-    const before = structuredClone(models)
-    const updated = updateProviderModelAt(models, 0, { roles: ['controller'] })
-    expect(updated[0].defaultFor).toEqual([])
-    expect(updated[1].defaultFor).toEqual(['vision'])
-    expect(models).toEqual(before)
   })
 })

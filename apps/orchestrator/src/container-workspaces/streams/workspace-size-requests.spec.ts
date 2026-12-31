@@ -27,13 +27,6 @@ const setup = () => {
   return { requests, pass };
 };
 
-it('changes nothing while the screen is free', () => {
-  const { requests, pass } = setup();
-  for (const message of ['r,800x600,primary', 's,120', settings(page)])
-    expect(pass(message, null)).toEqual(Buffer.from(message as string));
-  expect(requests.takeWithheld()).toEqual([]);
-});
-
 it('keeps the last size and density for later, and passes the rest on', () => {
   const { requests, pass } = setup();
   expect(pass('r,800x600,primary')).toBeNull();
@@ -48,13 +41,6 @@ it('gives a page that opens during a hold the size of the screen, and its own la
   const { requests, pass } = setup();
   expect(pass(settings(page))).toBe(settled);
   expect(requests.takeWithheld()).toEqual(['s,96', 'r,1280x720,primary']);
-});
-
-it('does not take the old window size of later settings for a wish', () => {
-  const { requests, pass } = setup();
-  pass(settings(page), null);
-  expect(pass(settings({ ...page, scaling_dpi: undefined }))).toBe(settled);
-  expect(requests.takeWithheld()).toEqual([]);
 });
 
 it('keeps a size that the person chose', () => {

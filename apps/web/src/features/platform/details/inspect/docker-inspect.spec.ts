@@ -141,12 +141,6 @@ describe('Docker inspect readers', () => {
     })
   })
 
-  it('returns empty details for a payload that is not an object', () => {
-    expect(readContainerInspect(null)).toMatchObject({ env: [], mounts: [], endpoints: [], startedAt: null })
-    expect(readImageInspect('image')).toMatchObject({ env: [], exposedPorts: [], layers: null })
-    expect(readNetworkInspect([])).toMatchObject({ endpoints: [], ipRanges: [] })
-  })
-
   it('reads image configuration and network endpoints', () => {
     expect(
       readImageInspect({

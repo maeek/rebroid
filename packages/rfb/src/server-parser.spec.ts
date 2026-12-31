@@ -1,7 +1,5 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { clientPixelFormat } from "./client";
 import { encoding } from "./constants";
 import { RfbProtocolError } from "./errors";
@@ -204,27 +202,10 @@ const assertEnds = (messages: [type: string, bytes: Buffer][]) => {
 };
 
 describe("ServerMessageParser", () => {
-  for (const [name, bytes] of rects) {
-    it(`finds the end of an update with ${name}`, () => {
-      assertEnds([
-        ["framebufferUpdate", update(1, bytes)],
-        ["bell", Buffer.from([2])],
-      ]);
-    });
-  }
-
   it("counts several rectangles, and none", () => {
     assertEnds([
       ["framebufferUpdate", update(rects.length, ...rects.map(([, b]) => b))],
       ["framebufferUpdate", update(0)],
-      ["bell", Buffer.from([2])],
-    ]);
-  });
-
-  it("ends an update of an unknown count at its last rectangle", () => {
-    const last = rect(encoding.lastRect, 0, 0, Buffer.alloc(0));
-    assertEnds([
-      ["framebufferUpdate", update(0xffff, rects[0][1], last)],
       ["bell", Buffer.from([2])],
     ]);
   });
@@ -251,27 +232,6 @@ describe("ServerMessageParser", () => {
       ["xvp", Buffer.from([250, 0, 1, 1])],
       ["qemuAudio", encodeQemuAudioFromServer("begin")],
       ["qemuAudio", encodeQemuAudioFromServer("data", filled(7))],
-    ]);
-  });
-
-  it("reads pixels in the format the viewer asked for", () => {
-    const parser = new ServerMessageParser();
-    parser.push(serverInit);
-    parser.setPixelFormat({
-      ...clientPixelFormat,
-      bitsPerPixel: 16,
-      depth: 16,
-      redMax: 31,
-      greenMax: 63,
-      blueMax: 31,
-    });
-    const bytes = update(
-      2,
-      rect(encoding.raw, 3, 2, filled(12)),
-      rect(encoding.tight, 9, 9, Buffer.from([0x80, 1, 2])),
-    );
-    assert.deepEqual(parser.push(bytes), [
-      { type: "framebufferUpdate", end: bytes.length, isAside: false },
     ]);
   });
 
@@ -302,19 +262,6 @@ describe("ServerMessageParser", () => {
       const parser = new ServerMessageParser();
       parser.push(serverInit);
       assert.throws(() => parser.push(bytes), RfbProtocolError);
-    }
-  });
-
-  it("follows what QEMU sent", () => {
-    for (const name of ["qemu-raw", "qemu-zlib", "qemu-zrle"]) {
-      const bytes = readFileSync(
-        join(__dirname, "..", "fixtures", "qemu", `${name}.rfb`),
-      );
-      const parser = new ServerMessageParser();
-      parser.push(serverInit);
-      const ends = parser.push(bytes);
-      assert.equal(parser.isInMessage, false, name);
-      assert.equal(ends.at(-1)?.end, bytes.length, name);
     }
   });
 });

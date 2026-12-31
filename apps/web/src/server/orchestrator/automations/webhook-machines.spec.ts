@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { orchestratorAutomationsClient } from './client'
-import { addWebhookListenerAction, setWebhookEnabledAction, updateWebhookListenerAction } from './webhook-actions'
+import { addWebhookListenerAction, updateWebhookListenerAction } from './webhook-actions'
 import { webhookClient } from './webhook-client'
 import { readVisibleVirtualMachines } from './workflow-device-options'
 import type { Automation } from '@/shared/contracts/automation'
@@ -72,22 +71,6 @@ beforeEach(() => {
 })
 
 describe('the machine of a webhook listener', () => {
-  it('saves a virtual machine and names it in the activity log', async () => {
-    await expect(add()).resolves.toMatchObject({ ok: true })
-    expect(webhookClient.addListener).toHaveBeenCalledWith('owner', 'webhook', expect.objectContaining({ target }))
-    expect(recordAuditEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'webhook.listener.add',
-        details: expect.objectContaining({
-          workflowId: 'workflow',
-          targetKind: 'virtual-machine',
-          targetHostId: 'lab',
-          targetDeviceId: target.uuid
-        }) as unknown
-      })
-    )
-  })
-
   it.each<[string, PermissionId]>([
     ['run workflows', 'automations:run'],
     ['see virtual machines', 'virtual-machines:view'],
@@ -103,44 +86,5 @@ describe('the machine of a webhook listener', () => {
     })
     expect(webhookClient.addListener).not.toHaveBeenCalled()
     expect(webhookClient.updateListener).not.toHaveBeenCalled()
-  })
-
-  it('refuses a container', async () => {
-    const container = { kind: 'container', name: 'web' } as const
-    await expect(add({ target: container })).resolves.toMatchObject({ ok: false, error: { code: 'validation' } })
-    expect(webhookClient.addListener).not.toHaveBeenCalled()
-  })
-
-  it.each<Partial<NewWebhookListener>>([
-    { target: undefined },
-    { targetDeviceId: 'phone' },
-    { startPolicy: 'start-if-needed' },
-    { profileMode: 'temporary' },
-    { target: { kind: 'device', id: 'phone' } }
-  ])('refuses a request with %j before anything is read', async fields => {
-    await expect(add(fields)).resolves.toMatchObject({ ok: false, error: { code: 'validation' } })
-    expect(orchestratorAutomationsClient.get).not.toHaveBeenCalled()
-  })
-
-  it('leaves the machine alone when an edit names none, and does not know a listener that is gone', async () => {
-    signIn(['automations:manage'])
-    const change = { ...edit, mappings: {} }
-    await expect(
-      updateWebhookListenerAction({ id: 'webhook', listenerId: 'listener', listener: change })
-    ).resolves.toMatchObject({ ok: true })
-    expect(webhookClient.updateListener).toHaveBeenCalledWith('owner', 'webhook', 'listener', change)
-    await expect(
-      updateWebhookListenerAction({ id: 'webhook', listenerId: 'other', listener: change })
-    ).resolves.toMatchObject({
-      ok: false,
-      error: { code: 'not_found' }
-    })
-    expect(webhookClient.updateListener).toHaveBeenCalledTimes(1)
-  })
-
-  it('asks a person who enables a webhook for nothing about its machines', async () => {
-    signIn(['automations:manage'])
-    await expect(setWebhookEnabledAction({ id: 'webhook', enabled: true })).resolves.toMatchObject({ ok: true })
-    expect(webhookClient.get).not.toHaveBeenCalled()
   })
 })

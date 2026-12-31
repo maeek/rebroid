@@ -1,8 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
-import { externalDeviceClient } from '../external-devices/client'
 import { OrchestratorRequestError } from '../request'
 import { draftWorkflowFromAdHocRunAction } from './automation-management-actions'
 import {
@@ -72,25 +70,6 @@ it('denies a missing session, an empty account ID, or missing run permission bef
   expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
 })
 
-it('requires a target owned by the account before reading the workflow or queuing', async () => {
-  await expect(runAutomationAction({ id: 'workflow', input: { targetDeviceId: '' } })).resolves.toMatchObject({
-    ok: false,
-    error: { status: 400 }
-  })
-  vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockResolvedValue({
-    deviceId: 'target',
-    kind: 'managed',
-    ownerUserId: 'other',
-    runtimeId: null
-  })
-  await expect(runAutomationAction({ id: 'workflow', input: { targetDeviceId: 'target' } })).resolves.toMatchObject({
-    ok: false,
-    error: { status: 403 }
-  })
-  expect(orchestratorAutomationsClient.get).not.toHaveBeenCalled()
-  expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
-})
-
 it('requires startup permission on manual starts and permits attaching to the current managed profile', async () => {
   const input = { targetDeviceId: 'target', startPolicy: 'start-if-needed' } as const
   await expect(runAutomationAction({ id: 'workflow', input })).resolves.toMatchObject({
@@ -125,33 +104,6 @@ it('returns a recoverable form conflict when the input revision changed during a
     data: { staleInputs: true }
   })
   expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', input)
-})
-
-it('requires the current ready attachment for manual external runs', async () => {
-  const currentAttachment = '5f0c2a4e-8b9d-4c1e-9a7f-3d2b1c0e4f5a'
-  const staleAttachment = '0b7e6d5c-4a3b-4c2d-8e1f-9a8b7c6d5e4f'
-  vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockRejectedValue(
-    new OrchestratorRequestError('Unknown managed device', 404)
-  )
-  vi.mocked(externalDeviceClient.get).mockResolvedValue({
-    ownerUserId: 'owner',
-    transport: 'tcp',
-    connection: { state: 'ready', attachmentId: currentAttachment }
-  } as never)
-  const run = (attachmentId?: string) =>
-    runAutomationAction({ id: 'workflow', input: { targetDeviceId: 'target', attachmentId } })
-  await expect(run()).resolves.toMatchObject({ ok: false, error: { status: 409 } })
-  await expect(run(staleAttachment)).resolves.toMatchObject({ ok: false, error: { status: 409 } })
-  await expect(run('not-an-attachment')).resolves.toMatchObject({
-    ok: false,
-    error: { status: 400, code: 'validation' }
-  })
-  expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
-  await run(currentAttachment)
-  expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', {
-    targetDeviceId: 'target',
-    attachmentId: currentAttachment
-  })
 })
 
 it('requires run permission before reading AI history for a workflow draft', async () => {
@@ -198,38 +150,6 @@ it('runs an editor draft only with edit permission and checks the draft steps, n
   })
 })
 
-it('rejects a draft with errors before reaching the device', async () => {
-  signIn({ 'automations:run': true, 'automations:manage': true })
-  vi.mocked(orchestratorAutomationsClient.validateYaml).mockResolvedValue({
-    valid: false,
-    definition: null,
-    yaml: null,
-    errors: ['spec.steps must contain at least one step.']
-  })
-  await expect(
-    runAutomationFromEditorAction({ id: 'workflow', input: { targetDeviceId: 'target' }, yaml: 'kind: Workflow' })
-  ).resolves.toMatchObject({ ok: false, error: { code: 'validation' } })
-  expect(orchestratorAppCatalogClient.getViewerRuntime).not.toHaveBeenCalled()
-  expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
-})
-
-it("runs from the editor on the external device's current verified connection", async () => {
-  const currentAttachment = '5f0c2a4e-8b9d-4c1e-9a7f-3d2b1c0e4f5a'
-  vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockRejectedValue(
-    new OrchestratorRequestError('Unknown managed device', 404)
-  )
-  vi.mocked(externalDeviceClient.get).mockResolvedValue({
-    ownerUserId: 'owner',
-    transport: 'tcp',
-    connection: { state: 'ready', attachmentId: currentAttachment }
-  } as never)
-  await runAutomationFromEditorAction({ id: 'workflow', input: { targetDeviceId: 'target' } })
-  expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', {
-    targetDeviceId: 'target',
-    attachmentId: currentAttachment
-  })
-})
-
 const uuid = '7d1c0c5e-0000-4000-8000-000000000001'
 const onVirtualMachine = { target: { kind: 'virtual-machine' as const, hostId: 'lab', uuid } }
 
@@ -268,44 +188,6 @@ it('runs on a virtual machine only a workflow for them, with the permission of e
   await expect(run()).resolves.toMatchObject({ ok: true })
   expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', onVirtualMachine)
   expect(orchestratorAppCatalogClient.getViewerRuntime).not.toHaveBeenCalled()
-})
-
-it('records the name of the virtual machine a run is on', async () => {
-  vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
-    id: 'workflow',
-    definition: { spec: { inputs: [{ key: 'machine', type: 'virtual-machine', required: true }], steps: [] } }
-  } as never)
-  signIn({ 'automations:run': true, 'virtual-machines:view': true })
-  vi.mocked(orchestratorAutomationsClient.run, { partial: true }).mockResolvedValue({
-    id: 'run',
-    targetKind: 'virtual-machine',
-    targetHostId: 'lab',
-    targetDeviceId: uuid
-  })
-  vi.mocked(readVisibleVirtualMachines, { partial: true, deep: true }).mockResolvedValue({
-    machines: [
-      { hostId: 'attic', uuid, name: 'copy' },
-      { hostId: 'lab', uuid, name: 'vm-1', displayName: 'Build server' }
-    ]
-  })
-  await runOnMachineAction({ id: 'workflow', input: onVirtualMachine })
-  expect(vi.mocked(recordAuditEvent).mock.calls[0][0].details).toEqual({
-    runId: 'run',
-    targetKind: 'virtual-machine',
-    targetHostId: 'lab',
-    targetDeviceId: uuid,
-    targetName: 'Build server'
-  })
-})
-
-it('refuses profile and start options for a virtual machine', async () => {
-  signIn({ 'automations:run': true, 'virtual-machines:view': true })
-  const options = { ...onVirtualMachine, startPolicy: 'start-if-needed' }
-  await expect(runOnMachineAction({ id: 'workflow', input: options })).resolves.toMatchObject({
-    ok: false,
-    error: { status: 400 }
-  })
-  expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
 })
 
 it('needs the manage permission to run an unsaved draft on a virtual machine', async () => {

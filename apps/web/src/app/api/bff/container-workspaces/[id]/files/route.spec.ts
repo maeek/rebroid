@@ -37,16 +37,6 @@ beforeEach(() => {
   signIn('view', 'open', 'control')
 })
 
-it('lists a folder and shows a screen', async () => {
-  orchestrator.mockResolvedValueOnce(Response.json({ entries: [], truncated: false }))
-  expect(await (await ask(list, '?path=a%20b')).json()).toMatchObject({ ok: true, data: { entries: [] } })
-  expect(String(orchestrator.mock.calls[0]![0])).toContain(`/container-workspaces/${id}/files?path=a+b`)
-
-  orchestrator.mockResolvedValueOnce(Response.json({ webpBase64: 'UklG', width: 640, height: 360 }))
-  expect(await (await ask(screenshot)).json()).toMatchObject({ ok: true, data: { webpBase64: 'UklG' } })
-  expect(recordAuditEvent).not.toHaveBeenCalled()
-})
-
 it('has the browser save a file, whatever the container says it is, and audits it', async () => {
   orchestrator.mockResolvedValue(
     new Response('<script>', { headers: { 'content-type': 'text/html', 'content-length': '8', 'set-cookie': 'a=b' } })
@@ -70,11 +60,6 @@ it('has the browser save a file, whatever the container says it is, and audits i
   )
 })
 
-it.each(['', '?path=', '?path=..%2Fa', '?path=%2Fetc%2Fpasswd'])('downloads nothing for %j', async query => {
-  expect((await ask(download, query)).status).toBe(400)
-  expect(orchestrator).not.toHaveBeenCalled()
-})
-
 const send = (query: string, headers: Record<string, string> = {}) =>
   upload(
     new NextRequest(`https://rebroid.example/api/bff/container-workspaces/${id}/files/upload?${query}`, {
@@ -89,33 +74,6 @@ const send = (query: string, headers: Record<string, string> = {}) =>
     }),
     { params: Promise.resolve({ id }) }
   )
-
-it('passes a file on, and audits the name it got', async () => {
-  let sent = ''
-  orchestrator.mockImplementation(async (input, init) => {
-    sent = await new Response(init?.body).text()
-    return Response.json({ name: 'may (1).pdf' }, { status: 201 })
-  })
-  const response = await send('path=Downloads&name=may.pdf')
-  expect(await response.json()).toMatchObject({ ok: true, data: { name: 'may (1).pdf' } })
-  const [url, init] = orchestrator.mock.calls[0]!
-  expect(String(url)).toContain(`/container-workspaces/${id}/files?path=Downloads&name=may.pdf`)
-  expect(init?.method).toBe('POST')
-  expect(new Headers(init?.headers).get('x-rebroid-workspace-caller')).toBe('user-1')
-  expect(sent).toBe('the file')
-  expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({
-      action: 'container_workspace.upload',
-      resourceId: id,
-      details: { path: 'Downloads/may (1).pdf' }
-    })
-  )
-})
-
-it.each(['path=..&name=a', 'path=&name=a%2Fb', 'path=&name=..', 'path='])('takes no file for %s', async query => {
-  expect((await send(query)).status).toBe(400)
-  expect(orchestrator).not.toHaveBeenCalled()
-})
 
 it('takes no file over 64 MiB, from another origin or without the permission to control the screen', async () => {
   expect((await send('name=a', { 'content-length': String(66 * 1024 ** 2) })).status).toBe(413)

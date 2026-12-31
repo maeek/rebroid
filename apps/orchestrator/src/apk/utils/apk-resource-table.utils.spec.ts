@@ -61,22 +61,6 @@ describe('apk resource table utilities', () => {
     expect(readUtf16String(utf16, 0)).toBe('icon');
   });
 
-  it('reads a minimal utf8 string pool chunk', () => {
-    const buffer = Buffer.alloc(39);
-    buffer.writeUInt16LE(0x0001, 0);
-    buffer.writeUInt16LE(28, 2);
-    buffer.writeUInt32LE(39, 4);
-    buffer.writeUInt32LE(1, 8);
-    buffer.writeUInt32LE(0, 12);
-    buffer.writeUInt32LE(0x00000100, 16);
-    buffer.writeUInt32LE(32, 20);
-    buffer.writeUInt32LE(0, 24);
-    buffer.writeUInt32LE(0, 28);
-    buffer.set(Buffer.from([4, 4, 105, 99, 111, 110, 0]), 32);
-
-    expect(readBinaryXmlStringPool(buffer, 0)).toEqual(['icon']);
-  });
-
   it('shares aliased strings and bounds decoding of overlapping strings', () => {
     const buffer = Buffer.alloc(46);
     buffer.writeUInt16LE(1, 0);

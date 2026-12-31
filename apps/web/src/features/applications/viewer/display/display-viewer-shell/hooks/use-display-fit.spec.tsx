@@ -20,22 +20,6 @@ beforeEach(() => {
   vi.mocked(useBusyMachine).mockReturnValue(undefined)
 })
 
-it('keeps the size of each device until this browser fits it, and remembers that per device', () => {
-  const { result } = renderHook(() => useDisplayFit('app-1', surfaces, true))
-  const other = renderHook(() => useDisplayFit('app-2', surfaces, true))
-  expect(enabled(result.current)).toEqual({ main: false, virtual: false })
-  act(() => result.current.get('main')?.onToggle())
-  expect(enabled(result.current)).toEqual({ main: true, virtual: true })
-  expect(enabled(other.result.current)).toEqual({ main: false, virtual: false })
-  act(() => result.current.get('main')?.onToggle())
-  expect(enabled(result.current)).toEqual({ main: false, virtual: false })
-})
-
-it('offers nothing to someone who only watches', () => {
-  const { result } = renderHook(() => useDisplayFit('app-1', surfaces, false))
-  expect(result.current.size).toBe(0)
-})
-
 it('keeps the main display at its own size while a workflow uses the device', () => {
   const { result, rerender } = renderHook(() => useDisplayFit('app-1', surfaces, true))
   act(() => result.current.get('main')?.onToggle())

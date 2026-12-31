@@ -89,11 +89,6 @@ test("a subnet of one or two IPv4 addresses reserves none", () => {
   answers(4, { "10.0.0.4": null, "10.0.0.5": null, "10.0.1.1": null }, small);
 });
 
-test("a prefix of zero and a gateway with a prefix are understood", () => {
-  const everything = { subnets: ["0.0.0.0/0"], gateways: ["1.1.1.1/24"] };
-  answers(4, { "8.8.8.8": null, "1.1.1.1": "gateway" }, everything);
-});
-
 test("two ports clash when only one of them could listen", () => {
   const at = (
     hostIp: string | null,

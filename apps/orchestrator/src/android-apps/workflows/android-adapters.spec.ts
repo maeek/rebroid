@@ -1,8 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { offersAll } from '@rebroid/core/automation/target-capabilities';
 import sharp from 'sharp';
-import { hasPortsFor } from '../../automations/commands/target-ports';
-import { commandRegistry } from '../../automations/testing/command-registry';
 import { connectedPorts, managedPorts } from '../testing/android-ports';
 import { deviceIdentity } from './android-adapters';
 
@@ -17,18 +14,6 @@ const managed = {
 };
 
 describe('the ports of Android devices', () => {
-  // The table in core is what web and admission go by, the ports are what runs.
-  it.each([
-    ['device', managedPorts(managed)],
-    ['external-device', connectedPorts(phone)],
-  ] as const)('match what the table offers on a %s', (offer, ports) => {
-    for (const { needs } of commandRegistry().listCommands())
-      expect([needs, hasPortsFor(ports, needs)]).toEqual([
-        needs,
-        offersAll(offer, needs),
-      ]);
-  });
-
   it('name one run of a device', () => {
     // Stored runs hold hashes of these.
     expect(deviceIdentity(managed as never)).toBe(

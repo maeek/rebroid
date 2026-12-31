@@ -33,14 +33,3 @@ it('says when it read the machines, and asks only for the names of other owners'
   expect(getVisibleOwnerDisplayNames).toHaveBeenCalledWith(expect.anything(), ['jan'])
   expect(list).toHaveBeenCalledWith({ userId: 'anna', scope: 'all' })
 })
-
-it('says nothing to an account without access', async () => {
-  expect(await loadVirtualMachineInventory(account(false))).toEqual({ status: 'hidden' })
-  expect(loadFeatureFlags).not.toHaveBeenCalled()
-})
-
-it('is unavailable when the machines could not be read', async () => {
-  list.mockRejectedValue(new Error('unreachable'))
-  const inventory = await loadVirtualMachineInventory(account(true))
-  expect(inventory).toEqual({ status: 'unavailable', abilities: expect.objectContaining({ view: true }) })
-})

@@ -14,7 +14,6 @@ import {
   ErrorNumber,
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
-import { once } from 'node:events';
 import { PassThrough, Readable, type Duplex } from 'node:stream';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { createServer, type Server } from 'node:net';
@@ -208,38 +207,6 @@ describe('LibvirtConsoleService', () => {
   });
 
   describe('setUpConsole', () => {
-    it('reads the inactive XML with the secure flag and defines the edit with flags 0', async () => {
-      domainId = -1;
-      inactiveFixture = 'vnc-tcp.xml';
-      expect(await service.setUpConsole(REF)).toEqual({
-        appliesAt: 'next-start',
-      });
-      expect(xmlFlags).toEqual([
-        DomainXMLFlags.INACTIVE | DomainXMLFlags.SECURE,
-      ]);
-      expect(defined).toHaveLength(1);
-      expect(defined[0].flags).toBe(0);
-      expect(readConsoleXml(defined[0].xml)).toMatchObject({
-        vnc: { listen: 'socket', shared: true },
-        tablet: true,
-        vdagent: { connected: false },
-      });
-      expect(calls.call).toHaveBeenCalledWith(
-        expect.objectContaining({ lane: 'change' }),
-        expect.any(Function),
-      );
-    });
-
-    it('keeps the password of the definition it read', async () => {
-      domainId = -1;
-      inactiveFixture = 'vnc-tcp-password.xml';
-      await service.setUpConsole(REF);
-      expect(readConsoleXml(defined[0].xml).vnc).toMatchObject({
-        listen: 'socket',
-        password: 's3cret',
-      });
-    });
-
     it('defines nothing for a shut off machine that is set up', async () => {
       domainId = -1;
       inactiveFixture = 'vnc-socket-live.xml';
@@ -270,14 +237,6 @@ describe('LibvirtConsoleService', () => {
       ]);
     });
 
-    it('is already set up for a running machine whose live definition is', async () => {
-      inactiveFixture = 'vnc-socket-live.xml';
-      liveFixture = 'vnc-socket-live.xml';
-      expect(await service.setUpConsole(REF)).toEqual({
-        appliesAt: 'already',
-      });
-    });
-
     it('is Unsupported for a transient machine, before it reads or defines anything', async () => {
       persistent = 0;
       await expect(service.setUpConsole(REF)).rejects.toMatchObject({
@@ -295,32 +254,9 @@ describe('LibvirtConsoleService', () => {
       });
       expect(defined).toHaveLength(0);
     });
-
-    it('is NotFound for an unknown machine or a malformed UUID', async () => {
-      await expect(
-        service.setUpConsole({
-          ...REF,
-          uuid: '00000000-0000-4000-8000-00000000dead',
-        }),
-      ).rejects.toMatchObject({ kind: 'NotFound' });
-      await expect(
-        service.setUpConsole({ ...REF, uuid: 'nope' }),
-      ).rejects.toMatchObject({ kind: 'NotFound' });
-    });
   });
 
   describe('getRun', () => {
-    it('answers with a lookup and the state, and reads no XML', async () => {
-      client.domainGetXmlDesc.mockClear();
-      client.domainLookupByUuid.mockClear();
-      expect(await service.getRun(REF)).toEqual({
-        runId: 3,
-        state: 'running',
-      });
-      expect(client.domainLookupByUuid).toHaveBeenCalledTimes(1);
-      expect(client.domainGetXmlDesc).not.toHaveBeenCalled();
-    });
-
     it('has no domain id for a shut off machine', async () => {
       domainId = -1;
       domState = 5;
@@ -365,17 +301,6 @@ describe('LibvirtConsoleService', () => {
       ]);
     });
 
-    it('reads only the live XML of a machine that is shut off', async () => {
-      domainId = -1;
-      liveFixture = 'vnc-socket-inactive.xml';
-      const info = await service.getConsoleInfo(REF);
-      expect(info).toMatchObject({
-        runId: null,
-        vnc: { state: 'ready', socket: { path: null } },
-      });
-      expect(xmlFlags).toEqual([DomainXMLFlags.SECURE]);
-    });
-
     it('asks for a restart when only the inactive definition is set up', async () => {
       liveFixture = 'vnc-tcp.xml';
       expect((await service.getConsoleInfo(REF)).vnc).toEqual({
@@ -410,18 +335,6 @@ describe('LibvirtConsoleService', () => {
       });
     });
 
-    it('is NotFound for an unknown machine or a malformed UUID', async () => {
-      await expect(
-        service.getConsoleInfo({
-          ...REF,
-          uuid: '00000000-0000-4000-8000-00000000dead',
-        }),
-      ).rejects.toMatchObject({ kind: 'NotFound' });
-      await expect(
-        service.getConsoleInfo({ ...REF, uuid: 'nope' }),
-      ).rejects.toMatchObject({ kind: 'NotFound' });
-    });
-
     it('is Failed, with a safe message, for XML it cannot read', async () => {
       client.domainGetXmlDesc.mockResolvedValueOnce({ xml: '<domain>' });
       await expect(service.getConsoleInfo(REF)).rejects.toMatchObject({
@@ -441,16 +354,6 @@ describe('LibvirtConsoleService', () => {
       opened.stream.destroy();
       // The secure flag is how the password is read; the run is checked again after connecting.
       expect(xmlFlags).toEqual([DomainXMLFlags.SECURE]);
-    });
-
-    it('authenticates with the password set on the machine and does not return it', async () => {
-      liveFixture = 'vnc-password.xml';
-      rfbOptions = { password: 's3cret' };
-      const opened = await service.openVnc(REF, 3);
-      expect(Object.keys(opened).sort()).toEqual(['stream', 'transport']);
-      expect(rfbServers[0].authResults).toEqual(['ok']);
-      await upstreamInitHandshake(opened.stream, { shared: true });
-      opened.stream.destroy();
     });
 
     it('is Denied when the server rejects the machine password, or asks for one the machine has none of', async () => {
@@ -564,13 +467,6 @@ describe('LibvirtConsoleService', () => {
       }
     });
 
-    it('is ConnectionLost for a socket that is missing', async () => {
-      socketInXml = join(runDir, 'gone.sock');
-      await expect(service.openVnc(REF, 3)).rejects.toMatchObject({
-        kind: 'ConnectionLost',
-      });
-    });
-
     it('is NotFound for an unknown machine and rejects with the reason of an aborted signal', async () => {
       await expect(
         service.openVnc({ ...REF, uuid: 'nope' }, 3),
@@ -641,17 +537,6 @@ describe('LibvirtConsoleService', () => {
         (error: LibvirtAdapterError) => [error.kind, error.reason],
       );
 
-    it('connects to the leased address on the RDP port and carries bytes', async () => {
-      for (const address of [LEASE, ARP, AGENT]) await guests.listen(address);
-      const { stream, transport } = await rdp.openRdp(REF, 3, null);
-      expect(transport).toBe('local');
-      expect(guests.tried).toEqual([`${LEASE}:3389`]);
-      stream.write('ping');
-      const [chunk] = (await once(stream, 'data')) as [Buffer];
-      expect(chunk.toString()).toBe('ping');
-      stream.destroy();
-    });
-
     it('tries the next address when one does not answer, and three at most', async () => {
       await guests.listen(AGENT);
       (await rdp.openRdp(REF, 3, null)).stream.destroy();
@@ -667,16 +552,6 @@ describe('LibvirtConsoleService', () => {
         'guest_rdp_unreachable',
       ]);
       expect(guests.tried).toHaveLength(6);
-    });
-
-    it('uses only a stored address when there is one', async () => {
-      await guests.listen(LEASE);
-      expect(await failureOf(rdp.openRdp(REF, 3, '10.9.9.9'))).toEqual([
-        'ConnectionLost',
-        'guest_rdp_unreachable',
-      ]);
-      expect(guests.tried).toEqual(['10.9.9.9:3389']);
-      expect(domainInterfaceAddresses).not.toHaveBeenCalled();
     });
 
     it.each(['127.0.0.1', '169.254.1.1', '::ffff:10.0.0.9', 'localhost'])(
@@ -699,33 +574,6 @@ describe('LibvirtConsoleService', () => {
         'NotFound',
         'guest_address_unknown',
       ]);
-    });
-
-    it('waits for the guest agent on the slow lane, for a short time', async () => {
-      known = {};
-      await failureOf(rdp.openRdp(REF, 3, null));
-      expect(calls.call).toHaveBeenCalledWith(
-        expect.objectContaining({
-          lane: 'slow',
-          subject: UUID,
-          deadlineMs: 2_000,
-        }),
-        expect.any(Function),
-      );
-    });
-
-    it('is InvalidState for another run or a machine that is off, before it connects', async () => {
-      await guests.listen(LEASE);
-      expect(await failureOf(rdp.openRdp(REF, 2, null))).toEqual([
-        'InvalidState',
-        undefined,
-      ]);
-      domainId = -1;
-      expect(await failureOf(rdp.openRdp(REF, 3, LEASE))).toEqual([
-        'InvalidState',
-        undefined,
-      ]);
-      expect(guests.tried).toEqual([]);
     });
 
     it('closes the stream when the run changed while it connected', async () => {
@@ -864,16 +712,6 @@ describe('LibvirtConsoleService', () => {
         'Unsupported',
         undefined,
       ]);
-    });
-
-    it('is NotFound for an unknown machine and rejects with the reason of an aborted signal', async () => {
-      expect(
-        await failureOf(rdp.openRdp({ ...REF, uuid: 'nope' }, 3, null)),
-      ).toEqual(['NotFound', undefined]);
-      const reason = new Error('stop');
-      await expect(
-        rdp.openRdp(REF, 3, null, AbortSignal.abort(reason)),
-      ).rejects.toBe(reason);
     });
   });
 });

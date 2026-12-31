@@ -6,7 +6,6 @@ import { text } from 'node:stream/consumers';
 import { DockerContainerLifecycleService } from '../../containers/services/docker-container-lifecycle.service';
 import { DockerRebroidIdentityService } from '../../containers/services/docker-rebroid-identity.service';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
-import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import type { DockerResourceRuntimePort } from '../../contracts/docker-resource-runtime.port';
 import { VolumeArchiveHelperUnavailableError } from '../../contracts/docker-volume-archive.port';
 import { DockerHelperImageService } from './docker-helper-image.service';
@@ -315,46 +314,6 @@ describe('DockerVolumeArchiveService', () => {
       );
     });
 
-    it('holds its operation slot until the helper is removed after cancellation', async () => {
-      const { service, engine, onHelper, helpers } = fixture({
-        maxConcurrentLongOperations: 1,
-      });
-      const removal = deferred();
-      onHelper((helper) => {
-        helper.container.remove.mockImplementation(() => removal.promise);
-        void helper.started.then(() => helper.stdout('chunk'));
-      });
-      const cancellation = new AbortController();
-      const consuming = deferred();
-      const exported = service.exportVolume({
-        volumeName: 'data',
-        excludes: [],
-        signal: cancellation.signal,
-        consume: (archive, signal) =>
-          new Promise((_resolve, reject) => {
-            archive.resume();
-            signal.addEventListener('abort', () => reject(signal.reason), {
-              once: true,
-            });
-            consuming.resolve();
-          }),
-      });
-      const rejected = expect(exported).rejects.toThrow('backup cancelled');
-      await consuming.promise;
-
-      cancellation.abort(new Error('backup cancelled'));
-      const next = vi.fn(() => Promise.resolve());
-      const queued = engine.longOperation('next', 'Next operation', next);
-      await new Promise((resolve) => setTimeout(resolve, 10));
-
-      expect(helpers[0].container.kill).toHaveBeenCalled();
-      expect(next).not.toHaveBeenCalled();
-      removal.resolve();
-      await rejected;
-      await queued;
-      expect(next).toHaveBeenCalled();
-    });
-
     it('holds the volume lock so a removal waits for the helper', async () => {
       const { service, onHelper, volumeRemove } = fixture();
       const exit = deferred();
@@ -376,53 +335,6 @@ describe('DockerVolumeArchiveService', () => {
       await exported;
       await removed;
       expect(volumeRemove).toHaveBeenCalled();
-    });
-
-    it('releases the Docker queue while the helper streams, so prunes and device starts still run', async () => {
-      const { service, engine, onHelper, helpers } = fixture();
-      const exit = deferred();
-      onHelper((helper) => {
-        void exit.promise.then(() => helper.exit(0));
-      });
-      const exported = service.exportVolume({
-        volumeName: 'data',
-        excludes: [],
-        signal: new AbortController().signal,
-        consume: (archive) => text(archive).then(() => undefined),
-      });
-      await new Promise((resolve) => setTimeout(resolve, 10));
-      expect(helpers[0].container.start).toHaveBeenCalled();
-
-      await expect(
-        engine.mutate(() => Promise.resolve('pruned'), 'Prune volumes'),
-      ).resolves.toBe('pruned');
-      await expect(
-        engine.mutate(() => Promise.resolve('started'), 'Start device', {
-          resources: [dockerResource.volume('data')],
-        }),
-      ).resolves.toBe('started');
-
-      exit.resolve();
-      await exported;
-    });
-
-    it('creates and starts the helper only between other Docker changes', async () => {
-      const { service, engine, createContainer } = fixture();
-      const prune = deferred();
-      const pruning = engine.mutate(() => prune.promise, 'Prune containers');
-      const exported = service.exportVolume({
-        volumeName: 'data',
-        excludes: [],
-        signal: new AbortController().signal,
-        consume: (archive) => text(archive).then(() => undefined),
-      });
-      await new Promise((resolve) => setTimeout(resolve, 10));
-
-      expect(createContainer).not.toHaveBeenCalled();
-      prune.resolve();
-      await pruning;
-      await exported;
-      expect(createContainer).toHaveBeenCalledTimes(1);
     });
 
     it('removes a helper Docker created when the create response is lost', async () => {

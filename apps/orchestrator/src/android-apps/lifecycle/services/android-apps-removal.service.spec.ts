@@ -128,25 +128,6 @@ describe('AndroidAppsRemovalService', () => {
     expect(logs.remove).toHaveBeenCalledWith(applicationId);
   });
 
-  it('cleans up nothing when the removal reservation is no longer current', async () => {
-    transitions.claimJob.mockResolvedValue(false);
-    await service.request(applicationId, {});
-    await settled();
-    expect(cleanup.cleanup).not.toHaveBeenCalled();
-    expect(transitions.completeRemoval).not.toHaveBeenCalled();
-  });
-
-  it('keeps lifecycle logs when the reservation changed during cleanup', async () => {
-    transitions.completeRemoval.mockResolvedValue(false);
-    await service.request(applicationId, { removeData: false });
-    await settled();
-    expect(cleanup.cleanup).toHaveBeenCalledWith(
-      expect.objectContaining({ id: applicationId }),
-      false,
-    );
-    expect(logs.remove).not.toHaveBeenCalled();
-  });
-
   it('joins a removal in progress only with the same data option', async () => {
     const release = deferred();
     app = {

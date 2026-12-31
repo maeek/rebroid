@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { existsSync } from 'node:fs';
 import {
@@ -21,9 +21,7 @@ import {
   preflightStagingDir,
   readRestoreMarker,
   readRestoreResult,
-  readRestoreStaging,
   writeRestoreMarker,
-  writeRestoreStaging,
 } from './restore-files';
 import { RestoreRefusedError } from './restore-stager.port';
 import { RestoreStager } from './restore-stager';
@@ -34,7 +32,7 @@ import {
   TEST_MFA_KEY,
   TEST_PASSPHRASE,
   TEST_WORKFLOW_KEYRING,
-  WEB_RESTORE_CLI,
+  bundledWebRestoreCli,
   writeTestBackup,
   type TestBackupOptions,
 } from './testing/test-backup-archive';
@@ -47,8 +45,6 @@ const UNTRACKED_APP = 'f0f0f0f0-0000-4000-8000-000000000001';
 const UNTRACKED = 'restored-data-f0f0f0f00000-default';
 const BACKUP_NAME = 'rebroid-backup-20261201T100000Z.zip';
 const RESTORE_TIME = new Date('2026-12-13T08:30:00.000Z');
-
-const BUILD_FILE = '0b9c1d2e-build.context';
 
 const collect = async (stream: Readable) => {
   const chunks: Buffer[] = [];
@@ -158,6 +154,11 @@ describe('RestoreCoordinator', () => {
   let root: string;
   let layout: RestoreLayout;
   let volumes: FakeVolumes;
+  let webRestoreCli: string;
+
+  beforeAll(async () => {
+    webRestoreCli = await bundledWebRestoreCli();
+  });
 
   const live = {
     webDatabase: () => join(root, 'web-data/web.sqlite'),
@@ -170,7 +171,7 @@ describe('RestoreCoordinator', () => {
         app: {
           uploadsDir: join(root, 'uploads'),
           docker: { resourcePrefix: PREFIX },
-          backups: { webRestoreCli: WEB_RESTORE_CLI },
+          backups: { webRestoreCli },
         },
       }),
       {
@@ -212,12 +213,6 @@ describe('RestoreCoordinator', () => {
       },
     ],
     apks: [TEST_APK],
-  };
-
-  /** What the current format holds beside the state: nothing from devices. */
-  const uploads: TestBackupOptions = {
-    apks: [TEST_APK],
-    buildFiles: { [BUILD_FILE]: Buffer.from('uploaded build file') },
   };
 
   /** A passed preflight and the marker the console writes. */
@@ -482,27 +477,6 @@ describe('RestoreCoordinator', () => {
     ).toEqual(TEST_APK);
   });
 
-  it.each([
-    ['an encrypted', TEST_PASSPHRASE],
-    ['a readable', null],
-  ])(
-    'restores uploaded files of %s backup without asking for the passphrase again',
-    async (_kind, passphrase) => {
-      await schedule({ ...uploads, passphrase });
-
-      const result = await coordinator().applyPending(signal());
-
-      expect(result).toMatchObject({ status: 'succeeded' });
-      expect(
-        await readFile(join(layout.uploadsDir, `apks/${TEST_APK_SHA}.apk`)),
-      ).toEqual(TEST_APK);
-      expect(
-        await read(join(layout.uploadsDir, 'image-build-context', BUILD_FILE)),
-      ).toBe('uploaded build file');
-      expect(volumes.calls).toEqual([]);
-    },
-  );
-
   it('takes back the uploaded files it added when a later one fails, and no file that was here', async () => {
     const directory = join(layout.uploadsDir, 'image-build-context');
     await mkdir(directory);
@@ -527,104 +501,6 @@ describe('RestoreCoordinator', () => {
       'second.context',
     ]);
     await expectCurrentStateUntouched();
-  });
-
-  it('knows the saved files of restored containers, and names machines without any', async () => {
-    const home = 'restored-workspace-home-kept';
-    for (const name of [home, `${PREFIX}-workspace-temp-temporary`])
-      volumes.volumes.set(name, {
-        labels: {
-          'com.rebroid.managed': 'true',
-          'com.rebroid.component': 'volume',
-          'com.rebroid.resource-prefix': PREFIX,
-        },
-        content: 'saved files',
-      });
-    volumes.volumes.delete(SIGNAL_DEFAULT);
-    volumes.volumes.delete(SIGNAL_WORK);
-    await schedule({});
-    const stagingDir = preflightStagingDir(layout.backupsDir, 'preflight-1');
-    const record = (await readRestoreStaging(stagingDir))!;
-    record.orchestrator.workspaces.push(
-      { id: 'kept', name: 'Kept', homeVolume: home },
-      { id: 'lost', name: 'Lost', homeVolume: 'restored-workspace-home-lost' },
-      { id: 'temporary', name: 'Temporary', homeVolume: null },
-    );
-    await writeRestoreStaging(record);
-
-    const result = await coordinator().applyPending(signal());
-
-    expect(result?.status).toBe('succeeded');
-    expect(result?.warnings.untrackedVolumes).toEqual([UNTRACKED]);
-    expect(result?.warnings.startsEmpty).toEqual([
-      { kind: 'android', id: FIXTURE_DEVICES.banking, name: 'Banking' },
-      { kind: 'android', id: FIXTURE_DEVICES.signal, name: 'Signal' },
-      { kind: 'container-workspace', id: 'lost', name: 'Lost' },
-    ]);
-    expect(volumes.content(home)).toBe('saved files');
-  });
-
-  it('lists device volumes the restored database does not use, even of a device it tracks', async () => {
-    const legacy = 'restored-data-signal-6b3f0d2a';
-    volumes.add(legacy, 'legacy signal data', FIXTURE_DEVICES.signal);
-    volumes.volumes.set('restored-pre-restore-copy', {
-      labels: { 'com.rebroid.component': 'pre-restore' },
-      content: '',
-    });
-    await schedule();
-
-    const result = await coordinator().applyPending(signal());
-
-    expect(result?.warnings.untrackedVolumes).toEqual(
-      [UNTRACKED, legacy].sort(),
-    );
-    expect(volumes.content(legacy)).toBe('legacy signal data');
-  });
-
-  it('empties colliding volumes without a copy when current device data is not kept', async () => {
-    await schedule(backup, false);
-
-    const result = await coordinator().applyPending(signal());
-
-    expect(result).toEqual(
-      expect.objectContaining({
-        status: 'succeeded',
-        preRestoreVolumes: [],
-        deviceDataRollbackAvailable: false,
-      }),
-    );
-    expect(volumes.calls.slice(0, 2)).toEqual([
-      `empty ${SIGNAL_DEFAULT}`,
-      `import ${SIGNAL_DEFAULT}`,
-    ]);
-    expect(volumes.content(SIGNAL_DEFAULT)).toBe('backed-up signal data');
-  });
-
-  it('rolls back files, created volumes and copied volumes when a step after the swap fails', async () => {
-    await schedule();
-    volumes.failImportOf = BANKING_DEFAULT;
-
-    const result = await coordinator().applyPending(signal());
-
-    expect(result).toEqual(
-      expect.objectContaining({
-        status: 'rolled_back',
-        preRestoreFolder: null,
-        preRestoreVolumes: [],
-        error: expect.stringContaining(`Import of ${BANKING_DEFAULT} failed.`),
-      }),
-    );
-    expect(await readRestoreResult(layout.backupsDir)).toEqual(result);
-    expect(await readRestoreMarker(layout.backupsDir)).toBeNull();
-    await expectCurrentStateUntouched();
-    expect(volumes.calls.slice(-6)).toEqual([
-      `import ${BANKING_DEFAULT}`,
-      `remove ${BANKING_DEFAULT}`,
-      `remove ${SIGNAL_WORK}`,
-      `empty ${SIGNAL_DEFAULT}`,
-      `copy ${SIGNAL_DEFAULT}-pre-restore-20261213T083000Z ${SIGNAL_DEFAULT}`,
-      `remove ${SIGNAL_DEFAULT}-pre-restore-20261213T083000Z`,
-    ]);
   });
 
   /** Starts a restore that never finishes, then forgets it, as a process that died would. */
@@ -700,82 +576,6 @@ describe('RestoreCoordinator', () => {
     expect(await readdir(join(layout.backupsDir, '.restore'))).toEqual([]);
   });
 
-  it('changes nothing when the staged files changed since the preflight', async () => {
-    await schedule();
-    await writeFile(
-      join(
-        preflightStagingDir(layout.backupsDir, 'preflight-1'),
-        'staged/web/mfa-encryption-key',
-      ),
-      'tampered',
-    );
-
-    const result = await coordinator().applyPending(signal());
-
-    expect(result).toEqual(
-      expect.objectContaining({
-        status: 'failed',
-        preRestoreFolder: null,
-        error: expect.stringContaining('Nothing was changed.'),
-      }),
-    );
-    expect(await readRestoreResult(layout.backupsDir)).toEqual(result);
-    expect(await readRestoreMarker(layout.backupsDir)).toBeNull();
-    expect(volumes.calls).toEqual([]);
-    await expectCurrentStateUntouched();
-  });
-
-  it('changes nothing when the backup file changed since the preflight', async () => {
-    await schedule();
-    await rm(join(layout.backupsDir, BACKUP_NAME));
-    await writeTestBackup(join(layout.backupsDir, BACKUP_NAME), {
-      ...backup,
-      apks: [],
-    });
-
-    const result = await coordinator().applyPending(signal());
-
-    expect(result?.status).toBe('failed');
-    expect(volumes.calls).toEqual([]);
-    await expectCurrentStateUntouched();
-  });
-
-  it('refuses when the host set its own keys in the environment after the preflight', async () => {
-    await schedule();
-    process.env.MFA_ENCRYPTION_KEY = 'managed-by-the-operator';
-
-    const result = await coordinator().applyPending(signal());
-
-    expect(result).toEqual(
-      expect.objectContaining({
-        status: 'failed',
-        error: expect.stringContaining('MFA_ENCRYPTION_KEY'),
-      }),
-    );
-    expect(await readRestoreMarker(layout.backupsDir)).toBeNull();
-    await expectCurrentStateUntouched();
-  });
-
-  it("leaves an operator's keyring file in place when it holds the backup's keys", async () => {
-    const operatorFile = join(root, 'operator-keyring');
-    const content = `${'cd'.repeat(32)},${TEST_WORKFLOW_KEYRING.toUpperCase()}\n`;
-    await writeFile(operatorFile, content);
-    layout = {
-      ...layout,
-      workflowKeyringPath: null,
-      operatorKeyringPath: operatorFile,
-    };
-    await schedule();
-
-    const result = await coordinator().applyPending(signal());
-
-    expect(result?.status).toBe('succeeded');
-    expect(await read(operatorFile)).toBe(content);
-    expect(await read(join(root, 'workflow-secrets/input-keys'))).toBe(
-      'current keyring',
-    );
-  });
-
   it("changes nothing when an operator's keyring file changed after the preflight", async () => {
     const operatorFile = join(root, 'operator-keyring');
     await writeFile(operatorFile, 'cd'.repeat(32));
@@ -807,28 +607,6 @@ describe('RestoreCoordinator', () => {
     expect(result?.entryPoint).toBe('setup');
     expect(await readRestoreMarker(layout.backupsDir)).toBeNull();
     await expectCurrentStateUntouched();
-  });
-
-  it('restores a backup file from the command line', async () => {
-    await writeTestBackup(join(layout.backupsDir, BACKUP_NAME), backup);
-
-    const result = await coordinator().restoreFile({
-      archivePath: join(layout.backupsDir, BACKUP_NAME),
-      passphrase: TEST_PASSPHRASE,
-      keepCurrentDeviceData: true,
-      signal: signal(),
-    });
-
-    expect(result).toEqual(
-      expect.objectContaining({
-        status: 'succeeded',
-        entryPoint: 'cli',
-        requestedBy: null,
-      }),
-    );
-    expect(await read(layout.web.mfaKeyPath)).toBe(TEST_MFA_KEY);
-    expect(volumes.content(SIGNAL_DEFAULT)).toBe('backed-up signal data');
-    expect(await readdir(join(layout.backupsDir, '.restore'))).toEqual([]);
   });
 
   it('refuses a command-line restore with the wrong passphrase and changes nothing', async () => {

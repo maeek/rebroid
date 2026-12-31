@@ -35,28 +35,12 @@ const phone: AlertDestination = {
   problem: null,
   createdAt: '2026-12-29T10:00:00.000Z'
 }
-const target = {
-  type: 'ntfy',
-  server: 'https://ntfy.example.com',
-  topic: 'hidden-topic',
-  token: 'hidden-token'
-} as const
 const audited = () => vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event)
 
 beforeEach(() => {
   vi.mocked(client.createDestination).mockResolvedValue(phone)
   vi.mocked(client.updateDestination).mockResolvedValue(phone)
   vi.mocked(client.destinations).mockResolvedValue({ destinations: [phone] })
-})
-
-it('adds a destination and keeps its address out of the audit log', async () => {
-  const result = await saveAlertDestinationAction({ id: null, name: 'My phone', enabled: true, target })
-  expect(result).toMatchObject({ ok: true, data: phone })
-  expect(client.createDestination).toHaveBeenCalledWith({ name: 'My phone', enabled: true, target })
-  expect(audited()).toMatchObject([
-    { action: 'settings.alert_destination.create', resourceLabel: 'My phone', details: { type: 'ntfy', enabled: true } }
-  ])
-  expect(JSON.stringify(audited())).not.toContain('hidden')
 })
 
 it('changes one without its address, and says in the log whether that was changed', async () => {

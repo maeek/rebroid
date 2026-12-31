@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
 import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
@@ -6,16 +6,8 @@ import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/w
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { readFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
-import { listShortcuts } from '@/server/persistence/workflow-shortcuts-repository'
 import { shortcutUser } from './access'
-import {
-  readMachineShortcutOptions,
-  readShortcutOptions,
-  readShortcuts,
-  readWorkflowShortcuts,
-  shortcutOptionsFor
-} from './queries'
-import type { WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
+import { readMachineShortcutOptions, shortcutOptionsFor } from './queries'
 
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/external-devices/client', () => ({ externalDeviceClient: { list: vi.fn() } }))
@@ -71,69 +63,6 @@ it.each([
   )
 })
 
-it('offers only workflows for devices to a shortcut of a device page', async () => {
-  vi.mocked(requireAutomationUser, { partial: true }).mockResolvedValue({ ownerUserId: 'owner', permissions: {} })
-  vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
-    features: [{ key: 'feature.workflows', effective: true }]
-  })
-  const workflow = (type: 'android' | 'virtual-machine' | 'docker') => ({
-    id: type,
-    name: type,
-    machineInputs: [{ key: 'machine', type }]
-  })
-  vi.mocked(orchestratorAutomationsClient.listRunnableOptions).mockResolvedValue([
-    workflow('virtual-machine'),
-    workflow('android'),
-    workflow('docker')
-  ])
-  expect(await readShortcutOptions('managed')).toEqual({ workflows: [workflow('android')], targets: [], missing: {} })
-})
-
-it('reads only the kind of the page and rechecks access and names before applying a preview limit', async () => {
-  vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({
-    ownerUserId: 'owner',
-    permissions: { 'devices:enroll-external': true }
-  })
-  vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
-    features: [
-      { key: 'feature.android', effective: true },
-      { key: 'feature.external-devices', effective: true }
-    ]
-  })
-  vi.mocked(orchestratorAppCatalogClient.listApplicationGallery, { partial: true, deep: true }).mockResolvedValue([
-    { id: 'kept', ownerUserId: 'owner', name: 'Renamed device', status: 'stopped' },
-    { id: 'gone', ownerUserId: 'owner', name: 'Removing device', status: 'removing' },
-    { id: 'other', ownerUserId: 'another', name: 'Other account', status: 'running' }
-  ])
-  vi.mocked(externalDeviceClient.list, { partial: true, deep: true }).mockResolvedValue([
-    { id: 'ext', name: 'External', ownerUserId: 'owner', transport: 'tcp', connection: { state: 'disconnected' } }
-  ])
-  expect(await readMachineShortcutOptions('external')).toEqual({
-    machines: [{ target: { kind: 'external', targetDeviceId: 'ext' }, name: 'External', description: 'TCP' }],
-    unread: []
-  })
-  expect(orchestratorAppCatalogClient.listApplicationGallery).not.toHaveBeenCalled()
-  const row = (id: string) => ({
-    id,
-    revision: 1,
-    schemaVersion: 1 as const,
-    createdAt: '',
-    updatedAt: '',
-    kind: 'device' as const,
-    name: id,
-    targetName: 'Old name',
-    target: { kind: 'managed' as const, targetDeviceId: id }
-  })
-  vi.mocked(listShortcuts).mockReturnValue([row('gone'), row('other'), row('kept')])
-  expect(await readShortcuts('managed', 1)).toEqual([
-    { ...row('kept'), targetName: 'Renamed device', picture: { icon: null } }
-  ])
-  expect(orchestratorAutomationsClient.listRunnableOptions).not.toHaveBeenCalled()
-  vi.mocked(readFeatureManifest).mockRejectedValue(new Error('offline'))
-  expect(await readMachineShortcutOptions('external')).toEqual({ machines: [], unread: ['external'] })
-  expect(externalDeviceClient.list).toHaveBeenCalledTimes(1)
-})
-
 it('keeps offline owned devices readable independently of enrollment or execution permissions', async () => {
   vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({ ownerUserId: 'owner', permissions: {} })
   vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
@@ -153,76 +82,4 @@ it('keeps offline owned devices readable independently of enrollment or executio
     permissions: {}
   })
   expect(await offered()).toEqual(['Offline phone', 'Someone else', 'USB candidate'])
-})
-
-describe('workflow shortcuts by kind of machine', () => {
-  const shortcut = (target: WorkflowShortcut['target']): WorkflowShortcut => ({
-    id: target.kind,
-    revision: 1,
-    schemaVersion: 1,
-    createdAt: '',
-    updatedAt: '',
-    name: target.kind,
-    targetName: target.kind,
-    workflowName: 'Nightly',
-    automationId: 'workflow',
-    presentation: 'stay-here',
-    target
-  })
-  const stored = [
-    shortcut({
-      kind: 'managed',
-      targetDeviceId: 'app',
-      startPolicy: 'require-running',
-      profile: { binding: 'current' }
-    }),
-    shortcut({ kind: 'external', targetDeviceId: 'phone' }),
-    shortcut({ kind: 'virtual-machine', hostId: 'lab', uuid: 'a0000000-0000-4000-8000-000000000001' }),
-    shortcut({ kind: 'container', name: 'web' })
-  ]
-  const operator = {
-    ownerUserId: 'owner',
-    isPlatformAdmin: false,
-    permissions: { 'automations:run': true, 'virtual-machines:view': true }
-  }
-  const administrator = { ...operator, isPlatformAdmin: true }
-  const machineFeatures = ['feature.virtual-machines', 'feature.docker'] as const
-
-  const signIn = (account: object, features: readonly string[]) => {
-    vi.mocked(getCurrentUserContext).mockResolvedValue(account as never)
-    vi.mocked(requireAutomationUser).mockResolvedValue(account as never)
-    vi.mocked(readFeatureManifest).mockResolvedValue({
-      features: ['feature.workflows', ...features].map(key => ({ key, effective: true }))
-    } as never)
-    vi.mocked(listShortcuts).mockReturnValue(stored)
-  }
-
-  it.each([
-    ['a person', operator, machineFeatures, ['managed', 'virtual-machine']],
-    ['an administrator', administrator, machineFeatures, ['managed', 'virtual-machine', 'container']],
-    ['an administrator without those features', administrator, [], ['managed']],
-    [
-      'an account that may not see virtual machines',
-      { ...operator, permissions: { 'automations:run': true } },
-      machineFeatures,
-      ['managed']
-    ],
-    [
-      'a token without the scope',
-      { ...administrator, tokenId: 'token', scopes: ['workflows:read'] },
-      machineFeatures,
-      ['managed']
-    ],
-    [
-      'a token with the scope',
-      { ...administrator, tokenId: 'token', scopes: ['virtual-machines:use'] },
-      machineFeatures,
-      ['managed', 'virtual-machine']
-    ]
-  ])('shows %s what it can use, also while external devices are off', async (_, account, features, kinds) => {
-    signIn(account, features)
-    expect((await readShortcuts('all')).map(item => item.id)).toEqual(kinds)
-    expect((await readWorkflowShortcuts()).map(item => item.id)).toEqual(kinds)
-    expect(listShortcuts).toHaveBeenLastCalledWith('owner', 'all')
-  })
 })

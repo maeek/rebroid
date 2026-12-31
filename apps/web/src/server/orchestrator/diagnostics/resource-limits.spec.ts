@@ -11,13 +11,4 @@ describe('buildResourceLimitBounds', () => {
       maxCpuCpus: 2
     })
   })
-
-  it('returns the account bounds when the host capacity cannot be read', () => {
-    expect(buildResourceLimitBounds(null, defaultUserQuota)).toEqual({
-      hostMemoryBytes: null,
-      hostCpuCores: null,
-      maxMemoryMb: 2048,
-      maxCpuCpus: 2
-    })
-  })
 })

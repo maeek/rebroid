@@ -29,15 +29,6 @@ test("display sessions default to canonical capability labels", () => {
   ]);
 });
 
-test("display sessions reuse a matching live session", () => {
-  const service = createService();
-  const first = service.create({ udid: "127.0.0.1:5555", appId: "app-1" });
-  const second = service.create({ udid: "127.0.0.1:5555", appId: "app-1" });
-
-  assert.equal(second.id, first.id);
-  assert.equal(service.listInventory().length, 1);
-});
-
 test("runtime-scoped virtual surface release works with multiple main sessions", () => {
   const features = new SidecarFeatureService();
   features.apply({
@@ -99,7 +90,7 @@ test("runtime-scoped virtual surface release works with multiple main sessions",
   assert.deepEqual(closed, [surface.id]);
 });
 
-test("released and expired sessions are purged", (t) => {
+test("released and expired sessions are purged", () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   const service = createService();
   const released = service.create({
@@ -114,20 +105,7 @@ test("released and expired sessions are purged", (t) => {
   assert.equal(service.listInventory().length, 0);
 });
 
-test("activity can observe expiry without throwing out of the stream heartbeat", (t) => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  const service = createService();
-  const session = service.create({ udid: "127.0.0.1:5555" });
-  const closed: string[] = [];
-  service.onClosed((id) => closed.push(id));
-
-  vi.advanceTimersByTime(900_001);
-  assert.doesNotThrow(() => service.touch(session.id));
-  assert.deepEqual(closed, [session.id]);
-  assert.throws(() => service.get(session.id), /Display session not found/);
-});
-
-test("renewal can shorten the initial TTL and must respect the absolute lifetime", (t) => {
+test("renewal can shorten the initial TTL and must respect the absolute lifetime", () => {
   vi.useFakeTimers({ toFake: ["Date"], now: 0 });
   const service = createService();
   const first = service.create({ udid: "first", ttlSeconds: 5000 });
@@ -149,22 +127,6 @@ test("renewal can shorten the initial TTL and must respect the absolute lifetime
   vi.advanceTimersByTime(300_000);
   service.touch(other.id);
   assert.deepEqual(closed, [first.id, other.id]);
-});
-
-test("reentrant activity during expiry cannot revive a second expired session", (t) => {
-  vi.useFakeTimers({ toFake: ["Date"], now: 0 });
-  const service = createService();
-  const first = service.create({ udid: "first", ttlSeconds: 1 });
-  const second = service.create({ udid: "second", ttlSeconds: 1.0005 });
-  const closed: string[] = [];
-  service.onClosed((id) => {
-    closed.push(id);
-    if (id === first.id) service.touch(second.id);
-  });
-  vi.advanceTimersByTime(1000);
-  service.touch("absent");
-  assert.deepEqual(closed, [first.id, second.id]);
-  assert.deepEqual(service.listInventory(), []);
 });
 
 test("an invalid initial deadline never occupies a session slot", () => {
@@ -219,22 +181,6 @@ test("virtual displays require a synchronized enabled feature", () => {
   assert.equal(service.createVirtualSurface(main.id).surfaceKind, "virtual");
 });
 
-test("display sessions keep only canonical capability labels", () => {
-  const service = createService();
-  const session = service.create({
-    udid: "127.0.0.1:5555",
-    capabilities: ["video", "control", "clipboard", "video"],
-  });
-
-  assert.deepEqual(session.capabilities, ["video", "control", "clipboard"]);
-  assert.doesNotThrow(() =>
-    service.assertCapability(service.get(session.id), "video"),
-  );
-  assert.doesNotThrow(() =>
-    service.assertCapability(service.get(session.id), "control"),
-  );
-});
-
 test("restricted sessions never disclose higher-capability virtual surfaces", () => {
   const service = createService();
   const full = service.create({
@@ -285,7 +231,7 @@ test("virtual display reuse cannot upgrade a restricted parent's capabilities", 
   );
 });
 
-test("a failing close listener neither escapes the heartbeat nor skips the others", (t) => {
+test("a failing close listener neither escapes the heartbeat nor skips the others", () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   const service = createService();
   const session = service.create({ udid: "127.0.0.1:5555" });

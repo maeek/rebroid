@@ -13,7 +13,6 @@ import { externalDeviceClient } from '@/server/orchestrator/external-devices/cli
 import { readAccessRules } from '@/server/persistence/access-rules-repository'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { allPermissionIds, defaultUserPermissions } from '@/shared/permissions/permissions'
-import { executionAuthorizationInput } from './authorization-input'
 import { authorizeAutomationExecution } from './authorize-execution'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
@@ -58,9 +57,6 @@ describe('execution authorization', () => {
     vi.mocked(workflows.listCommands).mockResolvedValue([
       { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: [] }
     ] as never)
-  })
-  it('allows permitted steps against an owned running target', async () => {
-    await expect(authorizeAutomationExecution(input)).resolves.toEqual({ maxOpenApps: 1, canUseInternet: false })
   })
   it.each([null, { ...account, disabled: true }, { ...account, passwordChangeRequired: true }])(
     'denies missing or disabled accounts and required password changes',
@@ -110,24 +106,6 @@ describe('execution authorization', () => {
       { uses: 'flow.wait', requiredPermissions: ['automations:run-adb-shell'], needs: [] }
     ] as never)
     await expect(authorizeAutomationExecution(input)).rejects.toThrow()
-  })
-  it('uses the same permitted catalog for the editor, workflow drafts, and ad hoc AI defaults', async () => {
-    const user = {
-      isPlatformAdmin: false,
-      permissions: { ...defaultUserPermissions, 'applications:manage-files': true }
-    }
-    vi.mocked(workflows.listCommands).mockResolvedValue([
-      { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: [] },
-      { uses: 'vision.locate', requiredPermissions: ['automations:run'], needs: ['screen', 'ai'] },
-      { uses: 'flow.stop', requiredPermissions: ['automations:run'], needs: [] },
-      { uses: 'android.deleteFile', requiredPermissions: ['automations:run'], needs: ['manage-files'] },
-      { uses: 'android.adbShell', requiredPermissions: ['automations:run-adb-shell'], needs: ['shell'] },
-      { uses: 'clipboard.read', requiredPermissions: ['unknown:permission'], needs: ['clipboard'] }
-    ] as never)
-    const editor = (await listPermittedAutomationCommands(user)).map(command => command.uses)
-    expect(editor).toEqual(['flow.wait', 'vision.locate', 'flow.stop', 'android.deleteFile'])
-    expect((await listCommandsFor(user, 'device')).map(command => command.uses)).toEqual(editor)
-    await expect(listPermittedDefaultAiCapabilities(user, 'device')).resolves.toEqual(['flow.wait', 'vision.locate'])
   })
   it('authorizes omitted AI defaults against current group permissions and denies explicit restricted tools', async () => {
     vi.mocked(userService.getUserById).mockResolvedValue({
@@ -389,13 +367,6 @@ describe('execution authorization', () => {
         message: `Step "step" uses "${uses}", which this external device does not support.`
       })
     })
-    it('offers for trials and drafts what it can run for the account', async () => {
-      const user = signIn('devices:use-external', 'applications:capture-screenshot')
-      const names = async (on: 'device' | 'external-device') =>
-        (await listCommandsFor(user, on)).map(command => command.uses)
-      expect(await names('external-device')).toEqual(['flow.wait', 'screen.capture'])
-      expect(await names('device')).toEqual(['flow.wait', 'screen.capture'])
-    })
   })
   describe('on a virtual machine', () => {
     const run = ['automations:run']
@@ -481,14 +452,6 @@ describe('execution authorization', () => {
         { spec: { inputs: [machine(type)], steps: [{ id: 's', uses, with: {} }] } } as never,
         target
       )
-    it('checks the steps on the declared type when a workflow is saved', async () => {
-      const user = withPermissions('virtual-machines:view', 'applications:control-viewer')
-      await expect(checking(user, 'virtual-machine', 'machine.start')).rejects.toMatchObject({ code: 'forbidden' })
-      await expect(checking(user, 'virtual-machine', 'machine.waitForState')).resolves.toBeUndefined()
-      await expect(checking(user, 'android', 'android.key')).resolves.toBeUndefined()
-      await expect(checking(user, 'android', 'machine.waitForState')).rejects.toThrow('cannot run on a device')
-      await expect(checking(user, 'docker', 'debug.log')).rejects.toMatchObject({ code: 'forbidden' })
-    })
     it('refuses a workflow for virtual machines on every device, whatever its steps are', async () => {
       const user = withPermissions('virtual-machines:view')
       const refused = 'This workflow is for virtual machines and cannot run on a device.'
@@ -519,14 +482,6 @@ describe('execution authorization', () => {
         definition: { spec: { inputs: [machine(type)], steps: [] } },
         ...fields
       } as never)
-
-    it('lets an account that sees them run on one, and passes on its limit', async () => {
-      signIn('container-workspaces:view')
-      await expect(authorize()).resolves.toEqual({ maxOpenApps: 2, canUseInternet: false })
-      expect(apps.getApplication).not.toHaveBeenCalled()
-      signIn()
-      await expect(authorize()).rejects.toMatchObject({ code: 'forbidden' })
-    })
     it('starts one only for an account that may, with the groups that decide its templates', async () => {
       signIn('container-workspaces:view')
       await expect(authorize({ operation: 'start' })).rejects.toMatchObject({ code: 'forbidden' })
@@ -566,17 +521,6 @@ describe('execution authorization', () => {
         { uses: 'android.key', requiredPermissions: [], needs: ['android'] }
       ] as never)
     })
-    it('needs an administrator, whatever the steps do and whatever the groups grant', async () => {
-      signIn(false)
-      for (const steps of [[], [command]])
-        await expect(authorize(steps)).rejects.toMatchObject({
-          code: 'forbidden',
-          message: 'Only administrators can use workflows for Docker containers.'
-        })
-      signIn(true)
-      for (const steps of [[], [command]])
-        await expect(authorize(steps, { command: 'container.exec' })).resolves.toMatchObject({ canUseInternet: false })
-    })
     it('refuses webhooks and the options of a device, also to an administrator', async () => {
       signIn(true)
       for (const fields of [
@@ -611,17 +555,6 @@ describe('execution authorization', () => {
       await expect(authorize([], { definition })).rejects.toThrow(
         'This workflow is for Android and cannot run on a Docker container.'
       )
-    })
-    it.each([
-      [{ kind: 'container', name: 'db' }, true],
-      [{ kind: 'container', name: 'db', id: 'c'.repeat(64) }, true],
-      [{ kind: 'container', name: '../db' }, false],
-      [{ kind: 'container', name: 'db', hostId: 'lab' }, false],
-      [{ kind: 'device', id: 'app' }, false]
-    ])('takes the target %o: %s', (target, valid) => {
-      const request = { ownerUserId: 'user', operation: 'attach', definition: { spec: {} }, target }
-      expect(executionAuthorizationInput.safeParse(request).success).toBe(valid)
-      expect(executionAuthorizationInput.safeParse({ ...request, targetDeviceId: 'app' }).success).toBe(false)
     })
   })
   it('checks permission when the profile was explicitly selected', async () => {

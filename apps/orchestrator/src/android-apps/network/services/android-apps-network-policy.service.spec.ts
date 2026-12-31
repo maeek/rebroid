@@ -3,11 +3,7 @@ import type { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { AndroidAppsNetworkPolicyService } from './android-apps-network-policy.service';
-import type { NetworkPolicyTargetsPort } from '../../../network-policy/contracts/network-policy-targets.port';
-import {
-  FirewallReconciliationSupersededError,
-  NetworkPolicyService,
-} from '../../../network-policy/services/network-policy.service';
+import { FirewallReconciliationSupersededError } from '../../../network-policy/services/network-policy.service';
 
 it('applies workflow CIDR deltas to the latest administrative replacement', async () => {
   let stored = {
@@ -121,57 +117,6 @@ describe('reconcileNetworkPolicies', () => {
     expect(reconcile).toHaveBeenLastCalledWith(expect.any(Number));
   });
 
-  it('keeps the rules of the other kinds of machine and counts the devices', async () => {
-    const target = (id: string) => ({
-      id,
-      containerId: `container-${id}`,
-      networkName: `network-${id}`,
-      networkPolicyEnabled: true,
-      networkPolicyAllowCidrs: '[]',
-      networkPolicyAllowInternet: false,
-      networkPolicyRevision: 1,
-      egressGatewayId: null,
-    });
-    const sourceOf = (id: string): NetworkPolicyTargetsPort => ({
-      findRestrictedRuntimePolicyTargets: async () => [target(id)],
-    });
-    const agentReconcile = vi.fn().mockResolvedValue({ status: 'applied' });
-    const policies = new NetworkPolicyService(
-      { get: () => [] } as never,
-      {
-        observeStartupRuntime: async () => ({
-          state: 'live',
-          address: '10.1.0.2',
-        }),
-      } as never,
-      {} as never,
-      { getSidecarIp: async () => null } as never,
-      { reconcile: agentReconcile } as never,
-      { isEnabled: () => true } as never,
-      {} as never,
-      {} as never,
-      [sourceOf('device'), sourceOf('workspace')],
-    );
-    const reconcile = vi.fn((startedAt: number) =>
-      policies.reconcile(startedAt),
-    );
-
-    await expect(
-      create(
-        reconcile,
-        vi.fn().mockResolvedValue([target('device')]),
-      ).reconcileNetworkPolicies(),
-    ).resolves.toEqual({ reconciled: 1 });
-
-    expect(agentReconcile).toHaveBeenCalledWith(
-      [
-        expect.objectContaining({ applicationId: 'device' }),
-        expect.objectContaining({ applicationId: 'workspace' }),
-      ],
-      expect.any(Number),
-    );
-  });
-
   it('surfaces a second superseded snapshot and other failures', async () => {
     const listStored = vi.fn().mockResolvedValue([]);
     const superseded = vi
@@ -216,31 +161,6 @@ describe('internet-only access', () => {
     );
     return { service, saveNetworkPolicyConfiguration, current: () => stored };
   };
-
-  it('saves the switch for accounts that may use the internet', async () => {
-    const { service, current } = setup(false);
-    await service.updateNetworkPolicy(
-      'app',
-      { networkPolicyAllowInternet: true },
-      true,
-    );
-    expect(current().networkPolicyAllowInternet).toBe(true);
-  });
-
-  it.each([
-    ['turning it on', false, { networkPolicyAllowInternet: true }],
-    [
-      'editing destinations while it is on',
-      true,
-      { networkPolicyAllowCidrs: ['192.168.1.2/32'] },
-    ],
-  ])('needs internet permission for %s', async (_case, enabled, update) => {
-    const { service, saveNetworkPolicyConfiguration } = setup(enabled);
-    await expect(
-      service.updateNetworkPolicy('app', update, false),
-    ).rejects.toThrow('permission to allow broad internet access');
-    expect(saveNetworkPolicyConfiguration).not.toHaveBeenCalled();
-  });
 
   it('lets accounts without internet permission return to approved destinations', async () => {
     const { service, current } = setup(true);

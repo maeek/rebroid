@@ -42,7 +42,7 @@ import type {
 } from '@/shared/contracts/virtual-machines'
 
 /** How long a shutdown shows as in flight when the stream never reports the machine stopped. */
-export const shutdownInFlightTimeoutMs = 120_000
+const shutdownInFlightTimeoutMs = 120_000
 
 /** One runner serves a page: the in-flight shutdown and the busy requests are its state, so share it down the tree. */
 export type VirtualMachineActionRunner = ReturnType<typeof useVirtualMachineActionRunner>

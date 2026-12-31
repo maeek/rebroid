@@ -5,7 +5,7 @@ import { loadMessages } from '@/i18n/load-messages'
 import { createFormatters } from '@/lib/formatters'
 import { auditMessageLookup } from '@/shared/model/audit-event-presentation'
 import { previewAuditEvent } from '../activity-preview-data'
-import { activityEventDataFields, activityEventSummary, activityMachine } from './activity-event-presentation'
+import { activityEventDataFields, activityMachine } from './activity-event-presentation'
 import type { Locale } from '@/i18n/locales'
 
 const textFor = (locale: Locale) => {
@@ -19,34 +19,6 @@ const textFor = (locale: Locale) => {
 
 describe('activity event presentation', () => {
   const english = textFor('en')
-
-  it('summarizes events whose action ends in a known verb', () => {
-    expect(activityEventSummary(previewAuditEvent, english)).toBe('Alex Morgan updated Nightly inventory sync')
-    expect(activityEventSummary({ ...previewAuditEvent, outcome: 'failure' }, english)).toBe(
-      'Alex Morgan could not update Nightly inventory sync'
-    )
-    expect(activityEventSummary({ ...previewAuditEvent, action: 'auth.login.success' }, english)).toBeNull()
-  })
-
-  it('summarizes events in the active language', () => {
-    const polish = textFor('pl')
-    expect(activityEventSummary(previewAuditEvent, polish)).toBe('Alex Morgan: zaktualizowano Nightly inventory sync')
-    expect(activityEventSummary({ ...previewAuditEvent, outcome: 'failure' }, polish)).toBe(
-      'Alex Morgan: nie udało się zaktualizować Nightly inventory sync'
-    )
-    expect(
-      activityEventSummary(
-        {
-          ...previewAuditEvent,
-          action: 'application.start',
-          resourceLabel: null,
-          resourceType: null,
-          resourceId: null
-        },
-        polish
-      )
-    ).toBe('Alex Morgan: uruchomiono')
-  })
 
   it('lists recorded fields with readable durations and sizes', () => {
     expect(
@@ -67,15 +39,6 @@ describe('activity event presentation', () => {
       { key: 'name', value: 'nightly' },
       { key: 'schedule', value: '{"time":"03:00"}' }
     ])
-  })
-
-  it('formats recorded numbers in the active language', () => {
-    expect(activityEventDataFields({ waitMs: 1_500, reclaimedBytes: 1_288_490_188 }, textFor('pl').formatters)).toEqual(
-      [
-        { key: 'waitMs', value: '1500', hint: '1,5 s' },
-        { key: 'reclaimedBytes', value: '1288490188', hint: '1,20 GB' }
-      ]
-    )
   })
 })
 

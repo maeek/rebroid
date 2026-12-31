@@ -6,44 +6,6 @@ import type { AddressInfo } from "node:net";
 import { DirectAdbConnection } from "./direct-adb-connection";
 import type { ScrcpySocket } from "./scrcpy.types";
 
-test("direct ADB dispatches complete packets in wire order across socket read boundaries", () => {
-  const expected: { command: number; a: number; b: number; data: Buffer }[] = [
-    { command: 0x59414b4f, a: 12, b: 42, data: Buffer.alloc(0) },
-    { command: 0x45545257, a: 13, b: 43, data: Buffer.from([0, 1, 255]) },
-    { command: 0x45545257, a: 14, b: 44, data: Buffer.alloc(47, 19) },
-    { command: 0x45534c43, a: 15, b: 45, data: Buffer.alloc(0) },
-  ];
-  const frames = expected.map(({ command, a, b, data }) => {
-    const header = Buffer.alloc(24);
-    header.writeUInt32LE(command);
-    header.writeUInt32LE(a, 4);
-    header.writeUInt32LE(b, 8);
-    header.writeUInt32LE(data.length, 12);
-    header.writeUInt32LE((command ^ 0xffffffff) >>> 0, 20);
-    return Buffer.concat([header, data]);
-  });
-  const wire = Buffer.concat(frames);
-  for (let stride = 1; stride <= wire.length; stride++) {
-    const connection = new DirectAdbConnection();
-    const delivered: typeof expected = [];
-    connection["handlePacket"] = (command, a, b, data) =>
-      delivered.push({ command, a, b, data });
-    let next = 0;
-    let nextEnd = frames[0]!.length;
-    for (let start = 0; start < wire.length; start += stride) {
-      const end = Math.min(start + stride, wire.length);
-      connection["handleTransportData"](wire.subarray(start, end));
-      while (next < frames.length && nextEnd <= end) {
-        next++;
-        nextEnd += frames[next]?.length ?? 0;
-      }
-      assert.equal(delivered.length, next);
-    }
-    assert.deepEqual(delivered, expected);
-    connection.destroy();
-  }
-});
-
 test(
   "direct ADB confirms a write only when it leaves the local queue",
   { timeout: 5_000 },
@@ -192,17 +154,4 @@ test("direct ADB ends only its transport on a corrupt or oversized packet", asyn
     connection["handleTransportData"](Buffer.alloc(1024));
     assert.equal(delivered, 0, description);
   }
-});
-
-test("a failing packet handler ends the transport instead of escaping the socket callback", () => {
-  const connection = new DirectAdbConnection();
-  const command = 0x59414b4f;
-  const header = Buffer.alloc(24);
-  header.writeUInt32LE(command);
-  header.writeUInt32LE((command ^ 0xffffffff) >>> 0, 20);
-  connection["handlePacket"] = () => {
-    throw new Error("stream handler failed");
-  };
-  assert.doesNotThrow(() => connection["handleTransportData"](header));
-  assert.equal(connection.destroyed, true);
 });

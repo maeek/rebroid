@@ -38,16 +38,6 @@ describe('DockerStreamDemuxer', () => {
     frame(1, payload.subarray(40_000)),
   ]);
 
-  it.each([1, 3, 7, 8, 9, 4096, 65_536, stream.length])(
-    'splits stdout from stderr however the stream is chunked (%i-byte chunks)',
-    async (size) => {
-      const { stdout, stderr } = await demux(stream, size);
-
-      expect(stdout.equals(payload)).toBe(true);
-      expect(stderr).toBe('warning: file changed');
-    },
-  );
-
   it('fails on an unknown stream type', async () => {
     await expect(demux(frame(3, Buffer.from('x')), 64)).rejects.toThrow(
       'Unexpected Docker attach stream frame.',

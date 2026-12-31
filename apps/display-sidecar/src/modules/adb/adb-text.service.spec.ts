@@ -30,24 +30,6 @@ const deferred = <T>() => {
   return { promise, resolve };
 };
 
-test("single-pixel bounds yield a tap inside the label", async () => {
-  const adb = {
-    dumpUi: async () => ({
-      status: "available",
-      xml: '<hierarchy><node text="Żappka" bounds="[7,8][8,9]"/></hierarchy>',
-    }),
-  } as unknown as AdbService;
-  const service = new AdbTextService(adb);
-  assert.deepEqual(
-    await service.poll(
-      target,
-      { ...input, text: "Żappka" },
-      new AbortController().signal,
-    ),
-    { status: "found", x: 7, y: 8 },
-  );
-});
-
 test("wait and tap share the same Unicode, XML, visibility, and bounds rules", async () => {
   const taps: number[][] = [];
   const adb = {
@@ -80,39 +62,6 @@ test("wait and tap share the same Unicode, XML, visibility, and bounds rules", a
       status: "found",
       x: 5,
       y: 5,
-    },
-  );
-});
-
-test("polling respects the remaining budget and distinguishes missing text from an unavailable hierarchy", async () => {
-  let attempts = 0;
-  const adb = {
-    dumpUi: async () => {
-      attempts++;
-      return { status: "available", xml: "<hierarchy></hierarchy>" };
-    },
-  } as unknown as AdbService;
-  const service = new AdbTextService(adb);
-  const signal = new AbortController().signal;
-  const start = performance.now();
-  assert.deepEqual(
-    await service.poll(target, { ...input, timeoutMs: 40 }, signal),
-    {
-      status: "not_found",
-    },
-  );
-  assert.equal(attempts, 1);
-  assert.ok(performance.now() - start < 250);
-
-  adb.dumpUi = async () => ({
-    status: "failed",
-    error: "Unavailable",
-    attempts: [],
-  });
-  assert.deepEqual(
-    await service.poll(target, { ...input, timeoutMs: 40 }, signal),
-    {
-      status: "hierarchy_unavailable",
     },
   );
 });

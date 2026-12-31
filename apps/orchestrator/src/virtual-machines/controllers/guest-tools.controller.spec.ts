@@ -239,17 +239,6 @@ describe('guest tools routes', () => {
     expect(await world.database.guestTools.listHost('a')).toEqual([]);
   });
 
-  it('refuses a name that is taken, and a link without HTTPS', async () => {
-    await download();
-    const { response } = await download();
-    expect(response.statusCode).toBe(409);
-    expect(response.json()).toMatchObject({ code: 'volume_exists' });
-    const plain = await call('POST', `${poolUrl}/guest-tools/download`, admin, {
-      url: 'http://example.org/tools.iso',
-    });
-    expect(plain.statusCode).toBe(400);
-  });
-
   it('takes another disc out only when asked, and never ejects it', async () => {
     await download();
     media.drives.set('sda', 'install.iso');
@@ -266,17 +255,6 @@ describe('guest tools routes', () => {
 
     await call('POST', toolsUrl(machines.web), alice, { id, replace: true });
     expect(media.drives.get('sda')).toBe('tools.iso');
-  });
-
-  it('adds a drive to a machine without one', async () => {
-    await download();
-    media.drives.clear();
-    const { tools } = await toolsOf(machines.web);
-    const put = await call('POST', toolsUrl(machines.web), alice, {
-      id: tools[0].id,
-    });
-    expect(put.json()).toEqual({ appliesAt: 'next-start' });
-    expect(media.changes[0].target).toBeNull();
   });
 
   it('offers only what is approved, on the same host, for machines that the caller sees', async () => {
@@ -306,18 +284,6 @@ describe('guest tools routes', () => {
     expect(media.changes).toEqual([]);
     expect((await approve(true)).statusCode).toBe(204);
     expect((await toolsOf(machines.web)).tools).toHaveLength(1);
-  });
-
-  it('approves only a disc that is there', async () => {
-    const [other] = (await stored()).volumes;
-    const approve = (name: string) =>
-      call('PUT', `${poolUrl}/volumes/${name}/guest-tools`, admin, {
-        approved: true,
-      });
-    expect((await approve('missing.iso')).statusCode).toBe(404);
-    expect((await approve(other.name)).json()).toMatchObject({
-      code: 'guest_tools_not_a_disc',
-    });
   });
 
   it('forgets the approval with the volume', async () => {

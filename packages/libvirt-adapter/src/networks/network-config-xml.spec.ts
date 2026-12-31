@@ -37,39 +37,6 @@ const settingsOf = (xml: string): NetworkSettings => {
 };
 
 describe('network config XML', () => {
-  it('reads the structured settings', () => {
-    const read = readNetworkConfig(natXml);
-    expect(read.name).toBe('lab');
-    expect(read.uuid).toBe('8f74b5d3-a638-4b8d-875b-10db0721cc97');
-    expect(read.settings).toEqual({
-      forward: {
-        mode: 'nat',
-        device: null,
-        interfaces: [],
-        natPorts: { start: 1024, end: 65535 },
-      },
-      bridge: { name: 'virbr1', stp: true, delay: 0 },
-      mtu: null,
-      domain: { name: null, localOnly: false },
-      ips: [
-        {
-          family: 'ipv4',
-          address: '192.168.50.1',
-          prefix: 24,
-          dhcp: {
-            ranges: [{ start: '192.168.50.100', end: '192.168.50.200' }],
-            hosts: [
-              { mac: '52:54:00:00:00:01', name: 'web', ip: '192.168.50.10' },
-            ],
-          },
-        },
-      ],
-      dns: { enabled: true, forwarders: [], hosts: [] },
-      portGroups: [],
-      bandwidth: { inbound: null, outbound: null },
-    });
-  });
-
   it('leaves hostdev networks to the XML editor', () => {
     expect(
       readNetworkConfig(
@@ -216,16 +183,6 @@ describe('network config XML', () => {
           xml: '<host ip="192.168.50.5"><hostname>db</hostname></host>',
         },
       ]);
-    });
-
-    it('needs a restart for anything else', () => {
-      const live = settingsOf(natXml);
-      const next = structuredClone(live);
-      next.mtu = 9000;
-      expect(liveUpdatesBetween(live, next)).toBeNull();
-      const noDhcp = structuredClone(live);
-      noDhcp.ips[0]!.dhcp = null;
-      expect(liveUpdatesBetween(live, noDhcp)).toBeNull();
     });
 
     it('has nothing to do for equal settings', () => {

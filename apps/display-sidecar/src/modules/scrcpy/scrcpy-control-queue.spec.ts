@@ -33,7 +33,7 @@ test("a queued command resolves only after it is written", async () => {
   assert.equal(dispatched, true);
 });
 
-test("a command that expires before reconnect is never replayed", async (t) => {
+test("a command that expires before reconnect is never replayed", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   const queue = new ScrcpyControlQueue();
   const expired = assert.rejects(
@@ -48,7 +48,7 @@ test("a command that expires before reconnect is never replayed", async (t) => {
   );
 });
 
-test("reconnect hands off the original dispatch deadline", async (t) => {
+test("reconnect hands off the original dispatch deadline", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   const queue = new ScrcpyControlQueue();
   const deadline = Date.now() + 3_000;
@@ -62,7 +62,7 @@ test("reconnect hands off the original dispatch deadline", async (t) => {
   await queued;
 });
 
-test("a submitted write without timely confirmation reports an unknown outcome once", (t) => {
+test("a submitted write without timely confirmation reports an unknown outcome once", () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   let confirm!: () => void;
   const complete = vi.fn<(error?: Error | null) => void>();

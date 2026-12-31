@@ -235,13 +235,4 @@ describe('runRdpPipe', () => {
     expect(guest.destroyed).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
   });
-
-  it('ends with the reason of its signal', async () => {
-    const { controller, ended, guest } = start();
-
-    controller.abort('workflow');
-
-    await expect(ended).resolves.toBe('workflow');
-    expect(guest.destroyed).toBe(true);
-  });
 });

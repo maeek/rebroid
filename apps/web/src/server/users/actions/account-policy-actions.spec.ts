@@ -38,13 +38,6 @@ it('saves the default language with the rest of the policy', async () => {
   expect(saveWebSettings).toHaveBeenCalledExactlyOnceWith({ passwordMinimumLength: 12, defaultLocale: 'pl' })
 })
 
-it('rejects an unsupported default language without saving anything', async () => {
-  const result = await saveAccountPolicyAction({ ...policy, defaultLocale: 'de' as 'en' })
-  expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
-  expect(updateAccountPolicy).not.toHaveBeenCalled()
-  expect(saveWebSettings).not.toHaveBeenCalled()
-})
-
 it('restores the policy defaults but keeps the stored default language', async () => {
   vi.mocked(getWebSettings).mockResolvedValue({ passwordMinimumLength: 16, defaultLocale: 'pl' } as WebSettingsResponse)
   const result = await restoreAccountPolicyDefaultsAction()

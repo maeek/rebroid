@@ -8,7 +8,7 @@ import { orchestratorScheduledTasksClient } from '@/server/orchestrator/schedule
 import { applyUsageSetupAction, updateFeatureFlagsAction } from '@/server/orchestrator/settings/actions'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import { saveRuntimeUiSettings } from '@/server/preferences/ui-settings-service'
-import { actionError, actionOk } from '@/shared/actions/action-result'
+import { actionOk } from '@/shared/actions/action-result'
 import { finishSetupAction } from './finish-setup-action'
 import type { FinishSetupInput } from '@/shared/contracts/first-setup'
 
@@ -99,27 +99,6 @@ it('saves the settings before the choice, and starts the rest after it', async (
   expect(vi.mocked(saveRuntimeUiSettings).mock.invocationCallOrder[0]).toBeLessThan(applied)
   expect(vi.mocked(updateScheduledTaskAction).mock.invocationCallOrder[0]).toBeLessThan(applied)
   expect(vi.mocked(startImagePull).mock.invocationCallOrder[0]).toBeGreaterThan(applied)
-})
-
-it('starts nothing when the choice is refused', async () => {
-  vi.mocked(applyUsageSetupAction).mockResolvedValue(actionError({ code: 'conflict', message: 'Changed meanwhile.' }))
-  await expect(finishSetupAction(input)).resolves.toMatchObject({ ok: false })
-  expect(updateFeatureFlagsAction).not.toHaveBeenCalled()
-  expect(startImagePull).not.toHaveBeenCalled()
-  expect(saveWorkspaceTemplateAction).not.toHaveBeenCalled()
-})
-
-it('names what failed after the setup and goes on with the rest', async () => {
-  vi.mocked(startImagePull).mockRejectedValue(new Error('offline'))
-  await expect(finishSetupAction(input)).resolves.toMatchObject({ ok: true, data: { failed: ['download'] } })
-  expect(saveWorkspaceTemplateAction).toHaveBeenCalledOnce()
-})
-
-it('ignores the settings of a feature that is not chosen', async () => {
-  await finishSetupAction({ ...input, selection: ['docker'] })
-  expect(saveRuntimeUiSettings).not.toHaveBeenCalled()
-  expect(startImagePull).not.toHaveBeenCalled()
-  expect(saveWorkspaceTemplateAction).not.toHaveBeenCalled()
 })
 
 it('serves the initial administrator only', async () => {

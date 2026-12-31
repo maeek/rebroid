@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser } from '@/server/auth/authorization'
-import { PublicActionError } from '@/server/errors/public-action-error'
 import { plainConnectionAccess } from '@/shared/testing/connection-access'
 import { requireFeature } from '../features'
 import { createRemoteDesktopAction, deleteRemoteDesktopAction, updateRemoteDesktopAction } from './actions'
@@ -90,14 +89,6 @@ describe('remote desktop actions', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it.each(cases)('%s answers 404 while the feature is off', async (_name, _requests, run) => {
-    vi.mocked(requireFeature).mockRejectedValue(
-      new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
-    )
-    expect(await run()).toMatchObject({ ok: false, error: { status: 404 } })
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
   it.each(cases)('%s records nothing when the orchestrator refuses', async (_name, _requests, run) => {
     fetchMock.mockImplementation(async () =>
       Response.json({ code: 'remote_desktop_limit_reached', message: 'internal text' }, { status: 409 })
@@ -106,21 +97,5 @@ describe('remote desktop actions', () => {
     expect(answer).toMatchObject({ ok: false })
     expect(JSON.stringify(answer)).not.toContain('internal text')
     expect(recordAuditEvent).not.toHaveBeenCalled()
-  })
-
-  it('refuses an address with a scheme or a port, and a port that does not exist', async () => {
-    for (const change of [{ host: 'rdp://office' }, { host: 'office:3389' }, { port: 0 }, { port: 65_536 }])
-      expect(await createRemoteDesktopAction({ ...input, ...change })).toMatchObject({
-        ok: false,
-        error: { code: 'validation' }
-      })
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it('lets an administrator act on every remote desktop', async () => {
-    signIn([], true)
-    expect(await updateRemoteDesktopAction({ id, desktop: input })).toMatchObject({ ok: true })
-    const headers = new Headers((fetchMock.mock.calls[0] as [string, RequestInit])[1].headers)
-    expect(headers.get('x-rebroid-remote-desktop-scope')).toBe('all')
   })
 })

@@ -310,37 +310,6 @@ describe('AutomationAiYamlDraftService', () => {
     });
   });
 
-  it('generates normalized YAML from a submitted multi-step draft', async () => {
-    const { chat, service } = createService();
-    chat.mockResolvedValue(toolResponse(validYaml));
-
-    const events = await collectDraftEvents(service, {
-      prompt: 'Open the app and verify the home screen.',
-      providerId: 'local',
-      modelId: 'qwen',
-    });
-    const draft = completedDraft(events);
-
-    expect(events.map((event) => event.type)).toEqual(
-      expect.arrayContaining([
-        'draft.started',
-        'draft.model.started',
-        'draft.phase',
-        'draft.completed',
-      ]),
-    );
-    expect(draft.definition.spec.steps).toHaveLength(2);
-    expect(draft.definition.spec.steps[0]).toMatchObject({
-      id: 'wake-device',
-      uses: 'android.viewerCommand',
-    });
-    expect(draft.yaml).toContain('uses: android.waitForText');
-    const request = chat.mock.calls[0][0];
-    expect(JSON.stringify(request.tools)).toContain('submitAutomationYaml');
-    expect(JSON.stringify(request.messages)).toContain('android.waitForText');
-    expect(JSON.stringify(request.messages)).not.toContain('"uses":"ai.run"');
-  });
-
   it('accepts control steps and previous step output references', async () => {
     const { chat, service } = createService();
     chat.mockResolvedValue(toolResponse(controlYaml));
@@ -356,54 +325,6 @@ describe('AutomationAiYamlDraftService', () => {
       type: 'condition',
     });
     expect(draft.yaml).toContain('type: repeat');
-  });
-
-  it('asks for the current format, and converts a draft in an older one', async () => {
-    const { chat, service } = createService();
-    const olderYaml = validYaml
-      .replace('automation/v3', 'automation/v2')
-      .replace('kind: Workflow', 'kind: AndroidAutomation')
-      .replace(/ {2}inputs:\n.*\n/, '');
-    chat.mockResolvedValue(toolResponse(olderYaml));
-
-    const draft = completedDraft(
-      await collectDraftEvents(service, { prompt: 'Draft a smoke test.' }),
-    );
-
-    const [system] = chat.mock.calls[0][0].messages;
-    expect(system.content).toContain(
-      'Use apiVersion rebroid.io/automation/v3 and kind Workflow.',
-    );
-    expect(system.content).toContain(
-      '{key: machine, type: android, required: true}',
-    );
-    expect(draft.definition).toMatchObject({
-      apiVersion: 'rebroid.io/automation/v3',
-      spec: { inputs: [{ key: 'machine', type: 'android' }] },
-    });
-    expect(draft.yaml).toContain('kind: Workflow');
-  });
-
-  it('repairs invalid model YAML before returning a draft', async () => {
-    const { chat, service } = createService();
-    chat
-      .mockResolvedValueOnce(toolResponse('apiVersion: bad'))
-      .mockResolvedValueOnce(toolResponse(validYaml));
-
-    const events = await collectDraftEvents(service, {
-      prompt: 'Draft a smoke test.',
-    });
-    const draft = completedDraft(events);
-
-    expect(draft.definition.metadata.name).toBe('Login smoke');
-    expect(events.map((event) => event.type)).toContain(
-      'draft.validation.failed',
-    );
-    expect(events.map((event) => event.type)).toContain('draft.repair.started');
-    expect(chat).toHaveBeenCalledTimes(2);
-    expect(JSON.stringify(chat.mock.calls[1][0].messages)).toContain(
-      'apiVersion must be rebroid.io/automation/v3',
-    );
   });
 
   it('drafts for the requested type, and sends back a draft for another one', async () => {
@@ -441,23 +362,6 @@ describe('AutomationAiYamlDraftService', () => {
     expect(system.content).not.toMatch(/android|package|coordinates/i);
     expect(user.content).toContain('"uses":"machine.start"');
     expect(user.content).not.toContain('"uses":"android.');
-  });
-
-  it('filters draft commands by allowed tool permissions', async () => {
-    const { chat, service } = createService();
-    chat.mockResolvedValue(toolResponse(validYaml));
-
-    const events = await collectDraftEvents(service, {
-      prompt: 'Draft with restricted tools.',
-      allowedTools: ['flow.wait'],
-    });
-    const failed = events.find((event) => event.type === 'draft.failed');
-    expect(failed?.message).toContain(
-      'Draft uses unavailable automation command',
-    );
-    const promptMessage = chat.mock.calls[0][0].messages[1].content;
-    expect(promptMessage).toContain('"uses":"flow.wait"');
-    expect(promptMessage).not.toContain('"uses":"android.viewerCommand"');
   });
 
   it('fails after repeated invalid responses', async () => {

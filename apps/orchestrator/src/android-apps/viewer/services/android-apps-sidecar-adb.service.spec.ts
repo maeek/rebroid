@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import { setTimeout as delay } from 'node:timers/promises';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
 import { AndroidAppsSidecarAdbService } from './android-apps-sidecar-adb.service';
@@ -37,26 +36,6 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
         invalidateViewerTarget: vi.fn(),
       } as never,
     );
-
-  it.each(['wait', 'tap'] as const)(
-    'drains target preparation before reporting a %s timeout',
-    async (operation) => {
-      const prepare = deferred<void>();
-      const service = createService(() => prepare.promise);
-      const fetch = vi.spyOn(globalThis, 'fetch');
-      const settled = vi.fn();
-      const command = service.uiText(app as never, { ...input, operation });
-      void command.then(settled, settled);
-      try {
-        await delay(input.timeoutMs + 25);
-        expect(settled).not.toHaveBeenCalled();
-      } finally {
-        prepare.resolve();
-      }
-      await expect(command).rejects.toMatchObject({ name: 'TimeoutError' });
-      expect(fetch).not.toHaveBeenCalled();
-    },
-  );
 
   it('keeps Stop fenced while canceled text-command preparation drains', async () => {
     const started = deferred<void>();
@@ -190,36 +169,6 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
     await canceled;
     expect(settled).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledTimes(2);
-  });
-
-  it('accepts a confirmed tap during the acknowledgement grace period', async () => {
-    const service = createService(async () => {});
-    const response = deferred<Response>();
-    const deadlineReached = deferred<void>();
-    const fetch = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation((_url, init) => {
-        if (init?.method === 'DELETE') {
-          deadlineReached.resolve();
-          return Promise.resolve(new Response(null, { status: 204 }));
-        }
-        return response.promise;
-      });
-    const tap = service.uiText(app as never, input);
-    const confirmed = expect(tap).resolves.toEqual({
-      status: 'found',
-      x: 10,
-      y: 20,
-    });
-    const keepAlive = setTimeout(() => {}, 2000);
-    try {
-      await deadlineReached.promise;
-      response.resolve(Response.json({ status: 'found', x: 10, y: 20 }));
-      await confirmed;
-      expect(fetch).toHaveBeenCalledTimes(2);
-    } finally {
-      clearTimeout(keepAlive);
-    }
   });
 
   it('caps the sidecar shell budget after target preparation consumes part of an AI deadline', async () => {

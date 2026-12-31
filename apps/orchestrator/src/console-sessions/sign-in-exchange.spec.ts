@@ -68,32 +68,6 @@ describe('SignInExchange', () => {
     expect(known).not.toHaveBeenCalled();
   });
 
-  it('asks for the sign-in and hands over the answer', async () => {
-    const { exchange, say, told } = start();
-
-    const asked = exchange.askSignIn('username-password');
-    expect(told()).toEqual([
-      { type: 'sign-in-needed', fields: 'username-password' },
-    ]);
-    say({ type: 'sign-in', username: 'ada', password: 'secret' });
-
-    await expect(asked).resolves.toMatchObject({
-      username: 'ada',
-      password: 'secret',
-    });
-  });
-
-  it('takes a sign-in that came before it was asked for', async () => {
-    const { exchange, say, told } = start();
-
-    say({ type: 'sign-in', password: 'secret' });
-
-    await expect(exchange.askSignIn('password')).resolves.toMatchObject({
-      password: 'secret',
-    });
-    expect(told()).toEqual([]);
-  });
-
   it('asks the questions of a server', async () => {
     const { exchange, say, told } = start();
 

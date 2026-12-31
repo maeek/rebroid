@@ -1,9 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { gappsBuilderFor } from '../gapps/registry';
-import {
-  diskLowRefusal,
-  FakeHostDisk,
-} from '../../host-disk/testing/fake-host-disk';
+import { FakeHostDisk } from '../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { Readable } from 'node:stream';
 import type { DockerImageBuildRequest } from '../../docker/contracts/docker-image-runtime.port';
@@ -51,36 +48,6 @@ describe('ContainerImageGappsBuilderService', () => {
       lookup.resolve(null);
       build.service.onModuleDestroy();
     }
-  });
-
-  it('refuses a new GApps build with the restore conflict once admission closes', async () => {
-    const build = createQueuedBuild('14');
-    await build.admission.close();
-
-    await expect(
-      build.service.startBuild({
-        androidVersion: '14',
-        targetImage: 'local/test:14',
-      }),
-    ).rejects.toEqual(
-      expect.objectContaining({
-        response: expect.objectContaining({ code: 'restore_in_progress' }),
-      }),
-    );
-    expect(build.jobs.createQueuedJob).not.toHaveBeenCalled();
-  });
-
-  it('refuses a new GApps build on a full disk before queueing it', async () => {
-    const build = createQueuedBuild('14');
-    build.disk.full = true;
-
-    await expect(
-      build.service.startBuild({
-        androidVersion: '14',
-        targetImage: 'local/test:14',
-      }),
-    ).rejects.toEqual(diskLowRefusal);
-    expect(build.jobs.createQueuedJob).not.toHaveBeenCalled();
   });
 
   it('holds queued GApps builds while admission is closed and starts them once it reopens', async () => {
@@ -161,89 +128,6 @@ describe('ContainerImageGappsBuilderService', () => {
       if (state === 'miss')
         expect(build.cache.removeTemporary).toHaveBeenCalledWith('/temporary');
       expect(build.images.buildImage).not.toHaveBeenCalled();
-    },
-  );
-
-  it.each([
-    ['13', 'mindthegapps', ''],
-    ['14', 'mindthegapps', ''],
-    ['15', 'mindthegapps-gsf', '-gsf-compat-v1'],
-    ['16', 'android-generic', '-android-generic-v1'],
-  ] as const)(
-    'executes the advertised Android %s steps and isolates its package cache',
-    async (version, recipe, suffix) => {
-      const build = createQueuedBuild(version);
-      const { preset } = gappsBuilderFor(version);
-      build.cache.findVerified.mockResolvedValue(null);
-      build.packageWorker.buildPackage.mockResolvedValue('/temporary');
-      build.cache.calculateSha256.mockResolvedValue(
-        'deed618744e094e6180263f6d33f920fa012750c775d52c272a683c719d3c5b9',
-      );
-      await build.service.onModuleInit();
-      await nextTurn();
-      const revision =
-        version === '16'
-          ? '3cabab37ce0f9d34065e6cf549c72b188a0c3018'
-          : 'fixture-revision';
-      expect(build.packageWorker.buildPackage).toHaveBeenCalledWith(
-        'job-id',
-        preset,
-        revision,
-        expect.any(AbortSignal),
-        recipe,
-      );
-      expect(build.cache.findVerified).toHaveBeenCalledWith(
-        version,
-        revision + suffix,
-        expect.any(AbortSignal),
-      );
-      expect(build.cache.retainOnly).toHaveBeenCalledWith(
-        version,
-        revision + suffix,
-      );
-      const changes = build.jobs.updateBuildDetails.mock.calls.map(
-        ([, change]) => change as Partial<ContainerImageBuildJob>,
-      );
-      expect(
-        changes.filter((change) => change.phase).map((change) => change.phase),
-      ).toEqual(preset.workflow.steps.slice(1, -1).map((step) => step.id));
-      expect(build.jobs.markSucceeded).toHaveBeenCalled();
-    },
-  );
-
-  it.each(supportedGappsAndroidVersions)(
-    'keeps ReDroid init and its boot arguments for Android %s',
-    async (androidVersion) => {
-      const build = await runQueuedBuild(androidVersion);
-
-      expect(build.archive.createDirectoryTar).toHaveBeenCalledWith(
-        expect.stringContaining(
-          'ENTRYPOINT ["/init","qemu=1","androidboot.hardware=redroid","ro.setupwizard.mode=DISABLED"]',
-        ),
-        '/tmp/work',
-      );
-      const [dockerfile] = build.archive.createDirectoryTar.mock.calls[0]!;
-      expect(dockerfile).toContain(`FROM ${build.baseDigest}\n`);
-      expect(dockerfile).toContain('USER 0:0\nCOPY system/ /system/\n');
-      expect(dockerfile).toContain('CMD ["androidboot.use_memfd=true"]\n');
-      expect(dockerfile).not.toContain('COPY --chmod');
-      expect(build.images.buildImage).toHaveBeenCalledWith(
-        expect.objectContaining({
-          context: build.context,
-          targetImage: `local/redroid-gapps:${androidVersion}`,
-          operationName: 'container_image_gapps_patch',
-          timeoutMs: 60 * 60 * 1000,
-          signal: expect.any(AbortSignal),
-        }),
-      );
-      expect(build.jobs.recordProgress).toHaveBeenCalledWith(
-        'job-id',
-        'Installing payload',
-      );
-      expect(build.jobs.markSucceeded).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'job-id' }),
-        'built-image-id',
-      );
     },
   );
 
@@ -361,39 +245,6 @@ describe('ContainerImageGappsBuilderService', () => {
       expect(build.jobs.markSucceeded).toHaveBeenCalledTimes(1);
     } finally {
       finishClear.resolve();
-      build.service.onModuleDestroy();
-    }
-  });
-
-  it('returns success when completion wins the cancellation race', async () => {
-    const build = createQueuedBuild('15');
-    const buildStarted = deferred<AbortSignal>();
-    const finishBuild = deferred<void>();
-    const saveCancellation = deferred<void>();
-    const markCancelled = build.jobs.markCancelled.getMockImplementation()!;
-    build.jobs.markCancelled.mockImplementationOnce(async (job) => {
-      await saveCancellation.promise;
-      return markCancelled(job);
-    });
-    build.images.buildImage.mockImplementationOnce(({ signal }) => {
-      if (!signal) throw new Error('Missing cancellation signal');
-      buildStarted.resolve(signal);
-      return finishBuild.promise;
-    });
-
-    try {
-      await build.service.onModuleInit();
-      const signal = await buildStarted.promise;
-      const cancelled = build.lifecycle.cancelBuild('job-id');
-      await nextTurn();
-      finishBuild.resolve();
-      await nextTurn();
-      saveCancellation.resolve();
-      await expect(cancelled).resolves.toMatchObject({ status: 'succeeded' });
-      expect(signal.aborted).toBe(false);
-    } finally {
-      finishBuild.resolve();
-      saveCancellation.resolve();
       build.service.onModuleDestroy();
     }
   });

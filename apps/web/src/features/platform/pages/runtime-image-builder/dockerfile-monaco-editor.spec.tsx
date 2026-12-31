@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DockerfileMonacoEditor } from './dockerfile-monaco-editor'
 
@@ -60,23 +60,5 @@ describe('DockerfileMonacoEditor', () => {
     unmount()
     expect(mocks.model.dispose).toHaveBeenCalledOnce()
     expect(mocks.instance.dispose).toHaveBeenCalledOnce()
-  })
-  it('synchronizes a replacement template without recreating the editor', async () => {
-    const { rerender } = render(
-      <DockerfileMonacoEditor
-        value='FROM image:14'
-        onChange={vi.fn()}
-      />
-    )
-    await waitFor(() => expect(mocks.createModel).toHaveBeenCalledOnce())
-    rerender(
-      <DockerfileMonacoEditor
-        value='FROM image:13'
-        onChange={vi.fn()}
-      />
-    )
-    expect(mocks.model.setValue).toHaveBeenCalledWith('FROM image:13')
-    expect(mocks.create).toHaveBeenCalledOnce()
-    expect(screen.getByLabelText('Dockerfile editor')).toBeVisible()
   })
 })

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState, type RefObject } from 'react'
 
 /** Below this width the page content would be squeezed beside the viewer's 16rem minimum, so the viewer stacks on top. */
-export const sideViewerMinWidthRem = 48
+const sideViewerMinWidthRem = 48
 
 const remToPx = (rem: number) => rem * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
 

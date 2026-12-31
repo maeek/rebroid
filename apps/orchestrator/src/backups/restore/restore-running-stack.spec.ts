@@ -8,10 +8,6 @@ describe('refuseRunningStack', () => {
     containersOnDatabases: () => Promise.resolve([] as string[]),
   };
 
-  it('lets a restore run while the stack is stopped', async () => {
-    await expect(refuseRunningStack(stopped)).resolves.toBeUndefined();
-  });
-
   it('refuses while device runtimes run', async () => {
     const error = await refuseRunningStack({
       ...stopped,

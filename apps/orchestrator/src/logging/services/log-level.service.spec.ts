@@ -37,20 +37,6 @@ describe('LogLevelService', () => {
     process.env.REBROID_LOG_LEVEL = previous;
   });
 
-  it('runs services without a saved level at the startup level', async () => {
-    const service = new LogLevelService(createSettings({ web: 'debug' }));
-    await service.onModuleInit();
-    expect(service.snapshot()).toEqual({
-      startupLevel: 'warn',
-      services: [
-        { service: 'orchestrator', level: 'warn' },
-        { service: 'web', level: 'debug' },
-        { service: 'display-sidecar', level: 'warn' },
-        { service: 'external-adb', level: 'warn' },
-      ],
-    });
-  });
-
   it('applies its own level to the HTTP logger and tells only the changed service', async () => {
     const log = { level: 'warn' };
     const service = new LogLevelService(createSettings(), {

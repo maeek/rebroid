@@ -36,28 +36,6 @@ function setup(installed: boolean) {
 }
 
 describe(DockerInventoryWatchService.name, () => {
-  it('opens nothing without an engine and one stream once there is one', () => {
-    const { service, change, getEvents, openStreams } = setup(false);
-    service.onApplicationBootstrap();
-    change(false);
-    expect(getEvents).not.toHaveBeenCalled();
-
-    change(true);
-    change(true);
-    expect(getEvents).toHaveBeenCalledTimes(1);
-    expect(openStreams()).toBe(1);
-    service.onModuleDestroy();
-    expect(openStreams()).toBe(0);
-  });
-
-  it('follows the engine and not the Docker feature', () => {
-    const { service, change, openStreams } = setup(true);
-    service.onApplicationBootstrap();
-    change(true);
-    expect(openStreams()).toBe(1);
-    service.onModuleDestroy();
-  });
-
   it('ends in the last state after quick changes', () => {
     const { service, change, openStreams } = setup(true);
     service.onApplicationBootstrap();

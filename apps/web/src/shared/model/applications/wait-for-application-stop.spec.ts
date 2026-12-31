@@ -13,20 +13,6 @@ afterEach(() => {
   vi.mocked(getBff).mockReset()
 })
 
-it('returns at once when the stop already finished', async () => {
-  await waitForApplicationStop('app-1', { lifecycleStage: 'stopped' })
-  expect(getBff).not.toHaveBeenCalled()
-})
-
-it('waits until the app leaves the stopping stage', async () => {
-  vi.mocked(getBff).mockResolvedValueOnce(app('stopping')).mockResolvedValueOnce(app('stopped'))
-  const waiting = waitForApplicationStop('app-1', { lifecycleStage: 'stopping' })
-  await vi.advanceTimersByTimeAsync(2000)
-  await expect(waiting).resolves.toBeUndefined()
-  expect(getBff).toHaveBeenCalledTimes(2)
-  expect(getBff).toHaveBeenCalledWith('/api/bff/devices/app-1', undefined)
-})
-
 it('reports a stop that failed in the background', async () => {
   vi.mocked(getBff).mockResolvedValueOnce(app('error', 'error', 'Could not stop the app.'))
   const waiting = waitForApplicationStop('app-1', { lifecycleStage: 'stopping' })

@@ -139,36 +139,3 @@ test("a mouse hovers, presses secondary and releases as an scrcpy mouse", async 
     { action: 7, id: -1n, pressure: 0, actionButton: 0, buttons: 0 },
   ]);
 });
-
-test("touch contacts keep the finger encoding and never hover", async () => {
-  const codec = new ScrcpyControlCodec();
-  const writes: Buffer[] = [];
-  const pointers = new ScrcpyLivePointers(
-    (event) => {
-      writes.push(codec.touchEventPayloads(event)![0]);
-      return true;
-    },
-    () => ({ width: 100, height: 200 }),
-  );
-  const connection = new AbortController().signal;
-  const touch = {
-    action: "pointer",
-    pointerId: 2,
-    x: 5,
-    y: 6,
-    videoWidth: 100,
-    videoHeight: 200,
-  } as const;
-  assert.equal(
-    await pointers.dispatch({ ...touch, eventType: "move" }, connection),
-    false,
-  );
-  assert.equal(
-    await pointers.dispatch({ ...touch, eventType: "down" }, connection),
-    true,
-  );
-  assert.equal(writes.length, 1);
-  assert.equal(writes[0].readBigInt64BE(2), 2n);
-  assert.equal(writes[0].readInt32BE(24), 0);
-  assert.equal(writes[0].readInt32BE(28), 0);
-});

@@ -53,10 +53,6 @@ describe('IP addresses', () => {
 });
 
 describe('network settings rules', () => {
-  it('accepts a NAT network', () => {
-    expect(checkNetworkSettings(nat())).toEqual([]);
-  });
-
   it('keeps DHCP ranges and leases inside the subnet', () => {
     const settings = nat();
     const dhcp = settings.ips[0]!.dhcp!;

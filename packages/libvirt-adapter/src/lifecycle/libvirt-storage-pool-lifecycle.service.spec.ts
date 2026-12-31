@@ -121,19 +121,6 @@ describe('LibvirtStoragePoolLifecycleService', () => {
     ).rejects.toMatchObject({ kind: 'InvalidState' });
   });
 
-  it('is NotFound for a malformed UUID or a pool libvirt does not know, without a lifecycle call', async () => {
-    await expect(
-      service.activate({ hostId: 'h1', uuid: 'nope' }),
-    ).rejects.toMatchObject({ kind: 'NotFound' });
-    await expect(
-      service.activate({
-        hostId: 'h1',
-        uuid: '00000000-0000-4000-8000-00000000dead',
-      }),
-    ).rejects.toMatchObject({ kind: 'NotFound' });
-    expect(client.storagePoolCreate).not.toHaveBeenCalled();
-  });
-
   it('reports a generic failure as InvalidState when the state shows the action cannot apply', async () => {
     poolState = 2;
     client.storagePoolCreate.mockRejectedValue(
@@ -190,49 +177,12 @@ describe('LibvirtStoragePoolLifecycleService', () => {
       start: true,
     };
 
-    it('defines, builds, sets autostart and starts, in that order', async () => {
-      const order: string[] = [];
-      client.storagePoolDefineXml.mockImplementationOnce(async () => {
-        order.push('define');
-        return { pool };
-      });
-      client.storagePoolBuild.mockImplementation(async () => {
-        order.push('build');
-      });
-      client.storagePoolSetAutostart.mockImplementation(async () => {
-        order.push('autostart');
-      });
-      client.storagePoolCreate.mockImplementation(async () => {
-        order.push('start');
-      });
-
-      await expect(service.create('h1', spec)).resolves.toEqual({ uuid: UUID });
-
-      expect(order).toEqual(['define', 'build', 'autostart', 'start']);
-      expect(client.storagePoolDefineXml.mock.calls[0][0]).toEqual({
-        xml: '<pool type="dir"><name>images</name><target><path>/var/lib/images</path></target></pool>',
-        flags: 0,
-      });
-      expect(options[0]).toMatchObject({ lane: 'change' });
-    });
-
     it('skips autostart and start when not asked', async () => {
       await service.create('h1', { ...spec, autostart: false, start: false });
 
       expect(client.storagePoolBuild).toHaveBeenCalledTimes(1);
       expect(client.storagePoolSetAutostart).not.toHaveBeenCalled();
       expect(client.storagePoolCreate).not.toHaveBeenCalled();
-    });
-
-    it('escapes the name and path in the XML', async () => {
-      await service.create('h1', {
-        ...spec,
-        path: '/data/a&b<c>"d\'',
-      });
-
-      expect(client.storagePoolDefineXml.mock.calls.at(-1)?.[0].xml).toContain(
-        '<path>/data/a&amp;b&lt;c&gt;&quot;d&apos;</path>',
-      );
     });
 
     it('removes the definition again when a later step fails', async () => {

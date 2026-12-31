@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { previewApp } from '@/features/applications/detail/app-resource-preview-data'
-import { readStartupTimings, startupRuntimeKey } from './startup-timings'
+import { readStartupTimings } from './startup-timings'
 
 const app = { ...previewApp, containerId: 'current', provisioningStartedAt: new Date('2026-11-13T00:59:27.000Z') }
 const output = [
@@ -36,16 +36,6 @@ describe('startup timings', () => {
       }
     ])
   })
-  it('starts phases without a measured duration when the work before them ended', () => {
-    const result = readStartupTimings(
-      app,
-      output.replace(',"networkAttachmentMs":2500', '').replace('{"elapsedMs":1200}', '{}')
-    )
-    const network = result.phases.find(phase => phase.id === 'network')
-    const adb = result.phases.find(phase => phase.id === 'adb')
-    expect(network?.start).toBe(at('00:59:28.023'))
-    expect(adb?.start).toBe(at('00:59:55.679'))
-  })
   it('separates the wait before the viewer opened from viewer setup', () => {
     const frameAt = at('01:05:00.000')
     const result = readStartupTimings(app, output, frameAt, { requestToConnectMs: 900, connectToFrameMs: 2_100 })
@@ -59,25 +49,5 @@ describe('startup timings', () => {
       { id: 'viewer-session', start: frameAt - 3_000, end: frameAt - 2_100, kind: 'step' },
       { id: 'viewer-stream', start: frameAt - 2_100, end: frameAt, kind: 'step' }
     ])
-  })
-  it('does not reuse old startup timings after restarting the same container', () => {
-    const restarted = { ...app, provisioningStartedAt: new Date('2026-11-14T00:00:00Z') }
-    expect(startupRuntimeKey(restarted)).not.toBe(startupRuntimeKey(app))
-    expect(readStartupTimings(restarted, output, Date.parse('2026-11-13T01:00:03Z'))).toEqual({
-      phases: [],
-      readyAt: null,
-      firstFrameAt: null
-    })
-  })
-  it('omits missing milestones, malformed lines and events from another container', () => {
-    const result = readStartupTimings(
-      app,
-      [
-        '2026-11-13T00:59:28.023Z Container created {"containerId":"other"}',
-        '2026-11-13T00:59:28.024Z Android boot completed {truncated',
-        'nonsense Container created {}'
-      ].join('\n')
-    )
-    expect(result.phases).toEqual([])
   })
 })

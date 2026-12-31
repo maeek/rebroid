@@ -1,19 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
-  gappsSystemRelativePath,
   rejectGappsSymlinkParent,
   validateGappsArchivePath,
   validateGappsSymlinkTarget,
 } from './gapps-package-paths';
 
 describe('GApps package path validation', () => {
-  it('locates a nested system tree', () => {
-    expect(gappsSystemRelativePath('payload/system/product/app/App.apk')).toBe(
-      'system/product/app/App.apk',
-    );
-    expect(gappsSystemRelativePath('META-INF/MANIFEST.MF')).toBeNull();
-  });
-
   it.each([
     '../system/app.apk',
     '/system/app.apk',

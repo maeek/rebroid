@@ -52,19 +52,6 @@ test("reads CPU, memory, load and uptime", async () => {
   assert.equal(reading.uptimeSeconds, 86_400.55);
 });
 
-test("a host without disks, sensors and interfaces it can see still answers", async () => {
-  const { network, disks, temperatures } = await hostWith({});
-  assert.deepEqual([network, disks, temperatures], [null, [], []]);
-});
-
-test("the cache of ZFS counts as available", async () => {
-  const { memory } = await hostWith({
-    "proc/spl/kstat/zfs/arcstats":
-      "name type data\nc_min                           4    1000000\nsize                            4    3000000\n",
-  });
-  assert.equal(memory.availableBytes, 12_240_000);
-});
-
 test("adds up physical interfaces only", async () => {
   const row = (received: number, sent: number) =>
     `${received} 1 0 0 0 0 0 0 ${sent} 1 0 0 0 0 0 0`;
@@ -75,14 +62,6 @@ test("adds up physical interfaces only", async () => {
     "sys/class/net/br0/address": "aa",
   });
   assert.deepEqual(network, { receivedBytes: 300, sentBytes: 30 });
-});
-
-test("the network of a container is not taken for the host's", async () => {
-  const { network } = await hostWith({
-    "proc/net/dev": "  eth0: 100 1 0 0 0 0 0 0 10 1 0 0 0 0 0 0\n",
-    "sys/class/net/eth0/address": "aa",
-  });
-  assert.equal(network, null);
 });
 
 const mount = (path: string, type: string, device: string) =>

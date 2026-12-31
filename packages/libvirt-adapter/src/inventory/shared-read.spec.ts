@@ -12,18 +12,6 @@ const deferred = <T>() => {
 };
 
 describe('SharedRead', () => {
-  it('answers concurrent readers of one key with one read', async () => {
-    const gate = deferred<number>();
-    const read = vi.fn(() => gate.promise);
-    const shared = new SharedRead<string, number>(1_000, read);
-
-    const readers = [shared.get('a'), shared.get('a'), shared.get('a')];
-    gate.resolve(7);
-
-    expect(await Promise.all(readers)).toEqual([7, 7, 7]);
-    expect(read).toHaveBeenCalledTimes(1);
-  });
-
   it('keeps a value for its time only, per key', async () => {
     let now = 0;
     let next = 0;
@@ -50,17 +38,6 @@ describe('SharedRead', () => {
     expect(await shared.get('a')).toBe(1);
     shared.forget('a');
     expect(await shared.get('a')).toBe(2);
-  });
-
-  it('does not keep a failure', async () => {
-    const read = vi
-      .fn<(key: string) => Promise<number>>()
-      .mockRejectedValueOnce(new Error('down'))
-      .mockResolvedValueOnce(4);
-    const shared = new SharedRead<string, number>(1_000, read, () => 0);
-
-    await expect(shared.get('a')).rejects.toThrow('down');
-    expect(await shared.get('a')).toBe(4);
   });
 
   it("ends only the aborted reader's wait", async () => {

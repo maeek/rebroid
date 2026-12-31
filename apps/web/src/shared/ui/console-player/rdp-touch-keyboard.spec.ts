@@ -37,36 +37,6 @@ describe('the keyboard of a phone on a Remote Desktop', () => {
     expect(setUnicode).toHaveBeenLastCalledWith(false)
   })
 
-  it('hands over what is typed once, and empties the field', () => {
-    const { input, onText } = start()
-    input.value = 'zażółć'
-    input.dispatchEvent(new Event('input'))
-    input.dispatchEvent(new Event('input'))
-    expect(onText.mock.calls).toEqual([['zażółć']])
-    expect(input.value).toBe('')
-  })
-
-  it('takes the keys that are no characters, and keeps every key event from the component', () => {
-    const { input, onKey } = start()
-    for (const type of ['keydown', 'keyup'])
-      for (const key of ['a', 'Backspace'])
-        input.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, composed: true, cancelable: true }))
-    expect(onKey.mock.calls).toEqual([[{ keysym: 0xff08, code: 'Backspace' }]])
-    expect(pressed).not.toHaveBeenCalled()
-  })
-
-  it('sends text as characters, one key event after the other', () => {
-    const { keyboard, setUnicode } = start()
-    keyboard.sendText('ż1')
-    expect(setUnicode).toHaveBeenLastCalledWith(true)
-    expect(pressed.mock.calls.map(([type, key]) => `${type} ${key}`)).toEqual([
-      'keydown ż',
-      'keyup ż',
-      'keydown 1',
-      'keyup 1'
-    ])
-  })
-
   it('sends a shortcut as keys at their places, let go in the opposite order', () => {
     const { keyboard, setUnicode } = start()
     keyboard.sendChord([

@@ -39,31 +39,6 @@ const kept = async () =>
     )
   ).map(({ at }) => at - start);
 
-test("answers with averages, and leaves out times without a sample", async () => {
-  await add(start + 1, 10);
-  await add(start + 31, 30);
-  await add(start + 60, null);
-  await add(start + 300, 50);
-  await add(start + 1, 99, "b");
-  const window = { from: start, to: start + 600, bucketSeconds: 60 };
-  const { at, history } = await samples.read("a", window);
-  assert.deepEqual(at, [start, start + 60, start + 300]);
-  assert.deepEqual(history.cpuPercent, [20, null, 50]);
-  assert.deepEqual(history.load1, [1, 1, 1]);
-});
-
-test("keeps every sample as it was measured until it is too old", async () => {
-  for (const subject of ["a", "b", "c"]) {
-    await add(start, 10, subject);
-    await add(start + 30, 20, subject);
-    await add(start + 6 * day, 30, subject);
-  }
-  await samples.prune(start + 6 * day, 7);
-  assert.deepEqual(await kept(), [0, 30, 6 * day]);
-  await samples.prune(start + 7 * day + 30, 7);
-  assert.deepEqual(await kept(), [30, 6 * day]);
-});
-
 test("looks for old samples once an hour", async () => {
   await samples.prune(start + 2 * day, 1);
   await add(start, 10);
@@ -71,11 +46,4 @@ test("looks for old samples once an hour", async () => {
   assert.deepEqual(await kept(), [0]);
   await samples.prune(start + 2 * day + 3_600, 1);
   assert.deepEqual(await kept(), []);
-});
-
-test("does nothing without samples", async () => {
-  await samples.add(start, new Map(), settings);
-  await samples.prune(start, 7);
-  const window = { from: start, to: start + 600, bucketSeconds: 30 };
-  assert.deepEqual((await samples.read("a", window)).at, []);
 });

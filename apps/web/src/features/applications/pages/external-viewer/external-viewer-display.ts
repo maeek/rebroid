@@ -38,7 +38,7 @@ type DisplayCapabilities = Pick<ExternalDevice['connection'], 'desktopMode' | 'v
  * already runs on the only extra display a phone gets, so DeX phones are not
  * offered a plain second display as well.
  */
-export const externalViewerDisplayChoices = ({
+const externalViewerDisplayChoices = ({
   desktopMode,
   virtualDisplays
 }: DisplayCapabilities): ExternalViewerDisplay[] => {

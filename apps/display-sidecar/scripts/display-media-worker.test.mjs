@@ -580,7 +580,7 @@ test("media worker presents a short decoded burst in order and recovers locally 
 
   await import(
     new URL(
-      "../src/modules/display/viewer/src/display-media-worker.ts",
+      "../src/modules/display/viewer/src/display-media-worker.ts?main",
       import.meta.url,
     )
   );

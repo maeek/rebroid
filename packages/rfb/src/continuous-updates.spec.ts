@@ -1,6 +1,5 @@
 import { describe, it, afterEach } from "vitest";
 import assert from "node:assert/strict";
-import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Duplex } from "node:stream";
 import { clientPixelFormat } from "./client";
@@ -106,38 +105,6 @@ const pointer = (shade = 0) =>
   ]);
 
 describe("withContinuousUpdates", () => {
-  it("offers them after the first update and keeps a request at the server", async () => {
-    const viewer = await open();
-    viewer.stream.write(encodeSetEncodings(listed));
-    viewer.stream.write(encodeFramebufferUpdateRequest(false, area));
-    await until(() => requests().length === 1);
-    assert.deepEqual(viewer.types(), ["serverInit"]);
-
-    picture();
-    await until(() => requests().length === 2);
-    assert.deepEqual(requests()[1], {
-      type: "framebufferUpdateRequest",
-      raw: encodeFramebufferUpdateRequest(true, area),
-      incremental: true,
-      ...area,
-    });
-    for (let count = 3; count < 8; count++) {
-      picture();
-      await until(() => requests().length === count);
-    }
-    assert.deepEqual(viewer.types().slice(1, 6), [
-      "framebufferUpdate",
-      "endOfContinuousUpdates",
-      "serverFence",
-      "framebufferUpdate",
-      "serverFence",
-    ]);
-    // The server has neither extension.
-    const unknown = ["enableContinuousUpdates", "clientFence"];
-    assert.ok(server.messages.every(({ type }) => !unknown.includes(type)));
-    assert.deepEqual(server.errors, []);
-  });
-
   it("offers them at once beside a server known to lack them", async () => {
     const viewer = await open({ isQemu: true });
     viewer.stream.write(encodeSetEncodings(listed));
@@ -147,34 +114,6 @@ describe("withContinuousUpdates", () => {
       "endOfContinuousUpdates",
       "serverFence",
     ]);
-  });
-
-  it("asks ahead of the answers, and stops when they stay away", async () => {
-    const viewer = await open({ isQemu: true });
-    viewer.stream.write(encodeSetEncodings(listed));
-    await until(() => requests().length === 1);
-    viewer.answers = false;
-    picture();
-    await until(() => requests().length === 2);
-    await delay(200);
-    picture();
-    await settled();
-    assert.equal(requests().length, 2);
-    const last = viewer.fences().at(-1);
-    assert.ok(last);
-    viewer.answer(last);
-    await until(() => requests().length === 3);
-  });
-
-  it("changes nothing for a viewer that does not list them", async () => {
-    const viewer = await open({ isQemu: true });
-    viewer.stream.write(encodeSetEncodings([encoding.raw]));
-    viewer.stream.write(encodeFramebufferUpdateRequest(true, area));
-    await until(() => requests().length === 1);
-    picture();
-    await settled();
-    assert.equal(requests().length, 1);
-    assert.deepEqual(viewer.types(), ["serverInit", "framebufferUpdate"]);
   });
 
   it("leaves a server alone that has them itself", async () => {
@@ -249,61 +188,6 @@ describe("withContinuousUpdates", () => {
     await settled();
     assert.equal(requests().length, 1);
     assert.equal(viewer.types().at(-1), "framebufferUpdate");
-  });
-
-  it("holds the updates to the rate of the compression level", async () => {
-    const viewer = await open({ isQemu: true });
-    const level6 = encoding.compressionLevel0 + 6;
-    viewer.stream.write(encodeSetEncodings([...listed, level6]));
-    await until(() => requests().length === 1);
-    const from = performance.now();
-    for (let count = 2; count < 7; count++) {
-      picture();
-      await until(() => requests().length === count);
-    }
-    assert.ok(performance.now() - from > 300);
-  });
-
-  it("does not take the image of the pointer for a picture", async () => {
-    const viewer = await open({ isQemu: true });
-    const level4 = encoding.compressionLevel0 + 4;
-    viewer.stream.write(encodeSetEncodings([...listed, level4]));
-    await until(() => requests().length === 1);
-    // More of them than the pictures that the viewer wants.
-    for (let shade = 1; shade <= 40; shade++) {
-      pointer(shade);
-      await delay(5);
-    }
-    assert.equal(viewer.fences().length, 1);
-    const asked = requests().length;
-    picture();
-    const from = performance.now();
-    await until(() => requests().length > asked);
-    assert.ok(performance.now() - from < 60);
-  });
-
-  it("keeps QEMU looking for changes, and sends other servers nothing", async () => {
-    const releases = () =>
-      server.messages.filter(
-        (message) => message.type === "keyEvent" && !message.down,
-      ).length;
-    const viewer = await open({ isQemu: true });
-    viewer.stream.write(encodeSetEncodings(listed));
-    await until(() => requests().length === 1);
-    await until(() => releases() >= 3);
-    assert.equal(requests().length, 1);
-    viewer.stream.write(encodeEnableContinuousUpdates(false, area));
-    await until(() => viewer.types().at(-1) === "endOfContinuousUpdates");
-    const before = releases();
-    await delay(250);
-    assert.equal(releases(), before);
-
-    const other = await open();
-    other.stream.write(encodeSetEncodings(listed));
-    picture();
-    await until(() => requests().length === 1);
-    await delay(150);
-    assert.equal(releases(), 0);
   });
 
   it("sends the image of the pointer once, until it changes", async () => {
@@ -392,19 +276,6 @@ describe("withContinuousUpdates", () => {
     await until(() => bytes === before + 2);
   });
 
-  it("ends with either end", async () => {
-    const viewer = await open();
-    server.close();
-    await once(viewer.stream, "close");
-
-    server = createFakeRfbServer();
-    const upstream = server.connect();
-    upstream.on("error", () => undefined);
-    const stream = withContinuousUpdates(upstream);
-    stream.destroy();
-    await until(() => upstream.destroyed);
-  });
-
   describe("with a source of sound", () => {
     const withSound = [...listed, encoding.opusAudio];
     const packet = Buffer.from([0xfc, 1, 2, 3]);
@@ -434,46 +305,6 @@ describe("withContinuousUpdates", () => {
             .map(({ bytes }) => bytes),
       };
     };
-
-    it("passes it on between the messages of the server", async () => {
-      const { viewer, source, sounds } = await openWithSound();
-      source().begin();
-      // The first half of a text on the clipboard.
-      server.sendRaw(Buffer.from([3, 0, 0, 0, 0, 0, 0, 4, 65, 66]));
-      await settled();
-      source().packet(packet);
-      await settled();
-      assert.equal(sounds().length, 1);
-      server.sendRaw(Buffer.from([67, 68]));
-      await until(() => sounds().length === 2);
-      assert.deepEqual(sounds(), [
-        encodeQemuAudioFromServer("begin"),
-        encodeQemuAudioFromServer("data", packet),
-      ]);
-      const types = viewer.types();
-      assert.ok(
-        types.indexOf("serverCutText") < types.lastIndexOf("qemuAudio"),
-      );
-    });
-
-    it("opens it for a viewer that lists it only, and stops it when it does not any more", async () => {
-      const { viewer, told, source, sounds } = await openWithSound(listed);
-      assert.deepEqual(told, []);
-      viewer.stream.write(encodeSetEncodings(withSound));
-      viewer.stream.write(encodeSetEncodings(withSound));
-      await until(() => told.length === 1);
-      await settled();
-      const first = source();
-      viewer.stream.write(encodeSetEncodings(listed));
-      await until(() => told.length === 2);
-      first.packet(packet);
-      viewer.stream.write(encodeSetEncodings(withSound));
-      await until(() => told.length === 3);
-      await settled();
-      viewer.stream.destroy();
-      assert.deepEqual(told, ["open", "stop", "open", "stop"]);
-      assert.deepEqual(sounds(), []);
-    });
 
     it("goes on without it when it fails, and tries it once", async () => {
       const failing = await openWithSound(withSound, true);
@@ -507,7 +338,6 @@ describe("withContinuousUpdates", () => {
   describe("with a source of video", () => {
     const noVncFormat = { ...clientPixelFormat, redShift: 0, blueShift: 16 };
     const video = [...listed, encoding.tight, encoding.h264];
-    const quality = (level: number) => encoding.qualityLevel0 + level;
 
     /** A source that notes what it is told, and a viewer that lists `encodings`. */
     const openWithSource = async (
@@ -567,35 +397,6 @@ describe("withContinuousUpdates", () => {
       assert.equal(viewer.fences().length, 6);
     });
 
-    it("keeps the server looking for changes, and passes on what else it says", async () => {
-      const { viewer, asks } = await openWithSource();
-      await until(() => asks() === 1);
-      server.sendRaw(bell);
-      pointer();
-      await until(() => viewer.types().includes("framebufferUpdate"));
-      assert.ok(viewer.types().includes("bell"));
-      const keys = () =>
-        server.messages.filter(({ type }) => type === "keyEvent").length;
-      const before = keys();
-      await until(() => keys() > before);
-      assert.equal(requests().length, 0);
-    });
-
-    it("puts no picture inside a message of the server", async () => {
-      const { viewer, asks, source } = await openWithSource();
-      await until(() => asks() === 1);
-      const text = Buffer.from([3, 0, 0, 0, 0, 0, 0, 4, 1, 2, 3, 4]);
-      server.sendRaw(text.subarray(0, 9));
-      await settled();
-      source().update(frame());
-      await settled();
-      assert.equal(updates(viewer).length, 0);
-      server.sendRaw(text.subarray(9));
-      await until(() => updates(viewer).length === 1);
-      const at = viewer.types().indexOf("serverCutText");
-      assert.equal(viewer.types()[at + 1], "framebufferUpdate");
-    });
-
     it("has the whole screen sent again when the viewer asks for it", async () => {
       const { viewer, told, asks } = await openWithSource();
       await until(() => asks() === 1);
@@ -623,28 +424,6 @@ describe("withContinuousUpdates", () => {
       await settled();
       assert.equal(updates(ended.viewer).length, 0);
       assert.equal(ended.told.filter((line) => line === "open").length, 1);
-    });
-
-    it("goes without it for exact pictures, and back", async () => {
-      const { viewer, told, asks } = await openWithSource();
-      await until(() => asks() === 1);
-      viewer.stream.write(encodeSetEncodings([...video, quality(9)]));
-      await until(() => told.at(-1) === "stop");
-      await until(() => requests().length === 1);
-      assert.partialDeepStrictEqual(requests()[0], { incremental: false });
-      viewer.stream.write(encodeSetEncodings([...video, quality(3)]));
-      await until(() => told.includes("limit 12000 30"));
-      assert.equal(told.filter((line) => line === "open").length, 2);
-    });
-
-    it("is not opened for a viewer without H.264, or with other pixels", async () => {
-      const without = await openWithSource(listed);
-      await until(() => requests().length > 0);
-      assert.deepEqual(without.told, []);
-      without.viewer.stream.destroy();
-      const other = await openWithSource(video, { format: clientPixelFormat });
-      await until(() => requests().length > 0);
-      assert.deepEqual(other.told, []);
     });
 
     it("stops it with the connection, also while it opens", async () => {

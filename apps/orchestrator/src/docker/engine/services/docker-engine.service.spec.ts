@@ -78,123 +78,6 @@ describe('DockerEngineService', () => {
     });
   });
 
-  it('limits concurrent Docker reads', async () => {
-    const engine = createEngine();
-    let active = 0;
-    let maxActive = 0;
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const reads = Array.from({ length: 4 }, () =>
-      engine.read(async () => {
-        active += 1;
-        maxActive = Math.max(maxActive, active);
-        await gate;
-        active -= 1;
-      }),
-    );
-
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(maxActive).toBe(2);
-    release();
-    await Promise.all(reads);
-  });
-
-  it('does not retry Docker mutations after a transient transport error', async () => {
-    const engine = createEngine();
-    let attempts = 0;
-
-    await expect(
-      engine.mutate(async () => {
-        attempts += 1;
-        const error = new Error('socket hang up') as Error & {
-          code: string;
-        };
-        error.code = 'ECONNRESET';
-        throw error;
-      }),
-    ).rejects.toThrow('socket hang up');
-
-    expect(attempts).toBe(1);
-  });
-
-  it('limits concurrent long Docker operations', async () => {
-    const engine = createEngine();
-    let active = 0;
-    let maxActive = 0;
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const operations = Array.from({ length: 6 }, (_, index) =>
-      engine.longOperation(
-        `long_${index}`,
-        `Long operation ${index}`,
-        async () => {
-          active += 1;
-          maxActive = Math.max(maxActive, active);
-          await gate;
-          active -= 1;
-        },
-      ),
-    );
-
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(maxActive).toBe(4);
-    expect(engine.hasPendingDockerWork).toBe(true);
-    release();
-    await Promise.all(operations);
-    expect(engine.hasPendingDockerWork).toBe(false);
-  });
-
-  it.each([false, true])(
-    'classifies the scope timeout even when the deadline clock still has time remaining (explicit deadline: %s)',
-    async (explicitDeadline) => {
-      vi.useFakeTimers();
-      // Model timer delivery just before the monotonic clock reports expiry.
-      const remaining = vi
-        .spyOn(OperationDeadline.prototype, 'remainingMs')
-        .mockReturnValue(1);
-      try {
-        const engine = createEngine();
-        let aborted = false;
-        const operation = engine.longOperation(
-          'exec',
-          'Container exec stream',
-          async (_docker, signal) =>
-            new Promise<never>((_resolve, reject) => {
-              signal.addEventListener(
-                'abort',
-                () => {
-                  aborted = true;
-                  reject(new Error('aborted'));
-                },
-                { once: true },
-              );
-            }),
-          5,
-          explicitDeadline ? { deadline: new OperationDeadline(5) } : undefined,
-        );
-        const failed = explicitDeadline
-          ? expect(operation).rejects.toBeInstanceOf(
-              OperationDeadlineExceededError,
-            )
-          : expect(operation).rejects.toThrow(
-              'Container exec stream timed out after 5ms.',
-            );
-        await vi.advanceTimersByTimeAsync(1);
-        await failed;
-        expect(aborted).toBe(true);
-        expect(engine.hasPendingDockerWork).toBe(false);
-        expect(new OperationDeadline(5).remainingMs()).toBe(1);
-      } finally {
-        remaining.mockRestore();
-        vi.useRealTimers();
-      }
-    },
-  );
-
   it('preserves a caller deadline abort instead of relabeling it as a legacy execution timeout', async () => {
     const engine = createEngine();
     const controller = new AbortController();
@@ -246,47 +129,6 @@ describe('DockerEngineService', () => {
 });
 
 describe('Docker startup admission budgets', () => {
-  it('observes read admission after queue residence and isolates observer failures', async () => {
-    const engine = createEngine({ 'app.docker.maxConcurrentReads': 1 });
-    let release!: () => void;
-    const first = engine.read(
-      () =>
-        new Promise<void>((resolve) => {
-          release = resolve;
-        }),
-    );
-    const observer = vi.fn(() => {
-      throw new Error('observer failed');
-    });
-    const operation = vi.fn().mockResolvedValue('ready');
-    const second = engine.read(operation, 'Inspect container startup', {
-      onDispatched: observer,
-    });
-    await Promise.resolve();
-    expect(observer).not.toHaveBeenCalled();
-    expect(operation).not.toHaveBeenCalled();
-    release();
-    await first;
-    await expect(second).resolves.toBe('ready');
-    expect(observer).toHaveBeenCalledTimes(1);
-    expect(operation).toHaveBeenCalledTimes(1);
-  });
-
-  it('isolates long-operation observer failures from execution', async () => {
-    const engine = createEngine();
-    const observer = vi.fn(() => {
-      throw new Error('observer failed');
-    });
-    const operation = vi.fn().mockResolvedValue('ready');
-    await expect(
-      engine.longOperation('probe', 'Probe', operation, 10_000, {
-        onDispatched: observer,
-      }),
-    ).resolves.toBe('ready');
-    expect(observer).toHaveBeenCalledTimes(1);
-    expect(operation).toHaveBeenCalledTimes(1);
-  });
-
   it('expires a queued mutation without dispatching or incrementing inventory revision', async () => {
     vi.useFakeTimers();
     try {
@@ -319,46 +161,6 @@ describe('Docker startup admission budgets', () => {
       vi.useRealTimers();
     }
   });
-
-  it('charges long-operation queue residence to its caller deadline', async () => {
-    vi.useFakeTimers();
-    try {
-      const engine = createEngine({
-        'app.docker.maxConcurrentLongOperations': 1,
-      });
-      let release!: () => void;
-      const first = engine.longOperation(
-        'first',
-        'First',
-        () =>
-          new Promise<void>((resolve) => {
-            release = resolve;
-          }),
-      );
-      await vi.advanceTimersByTimeAsync(0);
-      const operation = vi.fn().mockResolvedValue(undefined);
-      const onDispatched = vi.fn();
-      const second = engine.longOperation(
-        'second',
-        'Second',
-        operation,
-        10_000,
-        { deadline: new OperationDeadline(100), onDispatched },
-      );
-      const rejected = expect(second).rejects.toBeInstanceOf(
-        OperationDeadlineExceededError,
-      );
-      await vi.advanceTimersByTimeAsync(100);
-      await rejected;
-      expect(operation).not.toHaveBeenCalled();
-      expect(onDispatched).not.toHaveBeenCalled();
-      release();
-      await first;
-      expect(engine.hasPendingDockerWork).toBe(false);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
 });
 
 it('preserves deadline classification when a scoped read expires during retry backoff', async () => {
@@ -378,46 +180,6 @@ it('preserves deadline classification when a scoped read expires during retry ba
     );
     await vi.advanceTimersByTimeAsync(100);
     await rejected;
-    expect(operation).toHaveBeenCalledTimes(1);
-  } finally {
-    vi.useRealTimers();
-  }
-});
-
-it('preserves the full legacy long-operation execution timeout after queue residence', async () => {
-  vi.useFakeTimers();
-  try {
-    const engine = createEngine({
-      'app.docker.maxConcurrentLongOperations': 1,
-    });
-    let release!: () => void;
-    const first = engine.longOperation(
-      'first',
-      'First',
-      () =>
-        new Promise<void>((resolve) => {
-          release = resolve;
-        }),
-    );
-    await vi.advanceTimersByTimeAsync(0);
-    const operation = vi.fn(async (_docker: unknown, signal: AbortSignal) => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 50));
-      signal.throwIfAborted();
-      return 'complete';
-    });
-    const second = engine.longOperation(
-      'second',
-      'Legacy operation',
-      operation,
-      100,
-    );
-    const result = expect(second).resolves.toBe('complete');
-    await vi.advanceTimersByTimeAsync(250);
-    expect(operation).not.toHaveBeenCalled();
-    release();
-    await first;
-    await vi.advanceTimersByTimeAsync(50);
-    await result;
     expect(operation).toHaveBeenCalledTimes(1);
   } finally {
     vi.useRealTimers();

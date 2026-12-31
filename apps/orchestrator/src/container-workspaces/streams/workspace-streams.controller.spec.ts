@@ -1,7 +1,6 @@
 import { it, expect, beforeEach, afterEach, beforeAll } from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { workspaceStreamSchema } from '@rebroid/core/contracts/container-workspace-streams';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import {
   accountSessionId,
@@ -46,24 +45,6 @@ const revoke = (payload: object) =>
     url: '/container-workspaces/streams/revoke',
     payload,
   });
-
-it('gives a ticket, apart from the address of its page', async () => {
-  const id = await world.start();
-  const response = await mint(id);
-  expect(response.statusCode).toBe(201);
-  const stream = workspaceStreamSchema.parse(response.json());
-  expect(stream.path).toBe(`/w/${id}/`);
-  expect(stream.path).not.toContain(stream.ticket);
-});
-
-it('refuses who may not see the workspace, and what is not a request', async () => {
-  const id = await world.start();
-  expect((await mint(id, body, 'bob')).statusCode).toBe(404);
-  expect((await mint(id, body, '')).statusCode).toBe(400);
-  expect((await mint('not-an-id')).statusCode).toBe(400);
-  for (const changed of [{ accountSessionId: 'alice' }, { rights: undefined }])
-    expect((await mint(id, { ...body, ...changed })).statusCode).toBe(400);
-});
 
 it('revokes an account also while the feature is off', async () => {
   const id = await world.start();

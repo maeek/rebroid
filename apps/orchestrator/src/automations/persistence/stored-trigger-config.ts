@@ -6,7 +6,7 @@ import {
 } from '../../common/stored-format';
 
 /** Trigger configs saved before formats were recorded have none and are format 1. */
-export const currentTriggerConfigFormat = 1;
+const currentTriggerConfigFormat = 1;
 
 /** Upgrades a saved trigger config from format N to N + 1. */
 const triggerConfigUpgrades: StoredFormatUpgrades = {};

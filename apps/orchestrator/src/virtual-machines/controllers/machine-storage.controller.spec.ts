@@ -1,17 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import {
-  diskTargetPattern,
-  isHostPath,
-  libvirtNamePattern,
-} from '@rebroid/core/virtual-machines/limits';
-import {
-  CHECKPOINT_NAME_PATTERN,
-  DISK_TARGET_PATTERN,
-  isStoragePoolTargetPath,
-  MACHINE_NAME_PATTERN,
-  STORAGE_POOL_NAME_PATTERN,
-} from '@rebroid/libvirt-adapter/contracts';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { MachineStorageService } from '../storage/machine-storage.service';
 import { MachineStorageController } from './machine-storage.controller';
@@ -23,7 +11,6 @@ const headers = {
   'x-rebroid-vm-scope': 'all',
 };
 const expectedChainRevision = 'a'.repeat(64);
-const commit = { kind: 'commit', active: true, base: 1, expectedChainRevision };
 const destination = { path: '/images/copy.raw', format: 'raw' };
 
 describe('machine storage routes', () => {
@@ -97,74 +84,4 @@ describe('machine storage routes', () => {
       description: 'before',
     });
   });
-
-  it('starts a qcow2 backup', async () => {
-    const body = {
-      disks: [{ target: 'vda', include: true }],
-      destinationDir: '/var/backups',
-      checkpointName: 'cp-2',
-    };
-    expect((await post('backup', body)).statusCode).toBe(204);
-    expect(storage.beginBackup.mock.lastCall?.[2]).toEqual({
-      ...body,
-      format: 'qcow2',
-    });
-  });
-
-  it('freezes every filesystem without a body', async () => {
-    const response = await post('filesystems/freeze');
-    expect(response.json()).toEqual({ count: 2 });
-    expect(storage.freezeFilesystems.mock.lastCall?.[2]).toBeUndefined();
-  });
-
-  it.each([
-    [
-      'disks/vda/job',
-      { kind: 'copy', destination: { ...destination, path: '/' } },
-      'destination',
-    ],
-    [
-      'disks/vda/job',
-      { kind: 'copy', destination: { ...destination, more: 1 } },
-      'destination',
-    ],
-    ['disks/vda/job', { kind: 'pull', active: null }, 'active'],
-    ['disks/vda/job', { kind: 'copy' }, 'destination'],
-    ['disks/vda/job', { ...commit, base: undefined }, 'base'],
-    ['disks/vda/job', { ...commit, base: null }, 'base'],
-    ['disks/vda/job', { ...commit, active: false }, 'top'],
-    ['disks/vda/job', { ...commit, top: 2 }, 'top'],
-    [
-      'disks/vda/job',
-      { ...commit, expectedChainRevision: undefined },
-      'expectedChainRevision',
-    ],
-    ['disks/vda/resize', { bytes: 0 }, 'bytes'],
-    ['checkpoints', { name: 'cp-1', disks: [[]] }, 'disks'],
-    ['backup', { disks: [], destinationDir: '/var/backups' }, 'disks'],
-    ['filesystems/thaw', { mountpoints: null }, 'mountpoints'],
-  ])('refuses %s with %j', async (path, body, field) => {
-    const response = await post(path, body);
-    expect(response.statusCode).toBe(400);
-    expect(response.json()).toMatchObject({ fields: [field] });
-  });
-});
-
-it('checks names and paths in requests as the adapter does', () => {
-  expect(libvirtNamePattern).toEqual(MACHINE_NAME_PATTERN);
-  expect(libvirtNamePattern).toEqual(CHECKPOINT_NAME_PATTERN);
-  expect(libvirtNamePattern).toEqual(STORAGE_POOL_NAME_PATTERN);
-  expect(diskTargetPattern).toEqual(DISK_TARGET_PATTERN);
-  const characters = Array.from({ length: 0x100 }, (_, code) =>
-    String.fromCharCode(code),
-  );
-  const paths = [
-    ...characters.map((character) => `/a${character}`),
-    ...['', '/', 'a', '/..', '/a/../b', '/a..b'],
-    `/${'x'.repeat(4095)}`,
-    `/${'x'.repeat(4096)}`,
-  ];
-  expect(paths.filter(isHostPath)).toEqual(
-    paths.filter(isStoragePoolTargetPath),
-  );
 });

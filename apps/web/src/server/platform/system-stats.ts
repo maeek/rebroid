@@ -77,7 +77,7 @@ function sampleCpuUsage() {
  * almost full. Available memory there is free + inactive + speculative +
  * purgeable pages. On Linux, os.freemem() already reports MemAvailable.
  */
-export function parseVmStat(output: string) {
+function parseVmStat(output: string) {
   const pageSize = Number(/page size of (\d+) bytes/.exec(output)?.[1])
   if (!Number.isFinite(pageSize) || pageSize <= 0) return undefined
   const pages = (label: string) => Number(new RegExp(`^Pages ${label}:\\s+(\\d+)`, 'm').exec(output)?.[1] ?? 0)

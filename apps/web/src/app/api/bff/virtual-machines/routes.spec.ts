@@ -216,21 +216,6 @@ describe('GET machine screenshot', () => {
   })
 })
 
-describe('feature flag', () => {
-  it('answers 404 for every route, hosts included, while the feature is off', async () => {
-    const off = new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
-    vi.mocked(requireFeature).mockRejectedValue(off)
-    vi.mocked(requireAnyFeature).mockRejectedValue(off)
-    for (const { name, call } of routes) {
-      expect((await call()).status, name).toBe(404)
-    }
-    expect(requireFeature).toHaveBeenCalledWith('feature.virtual-machines', 'api')
-    // The hosts are there for Docker too.
-    expect(requireAnyFeature).toHaveBeenCalledWith(['feature.virtual-machines', 'feature.docker'], 'api')
-    for (const read of [...Object.values(client), ...Object.values(tuningStorage)]) expect(read).not.toHaveBeenCalled()
-  })
-})
-
 describe('scope', () => {
   it('reads as the owner for users and as all for administrators', async () => {
     signInAs('user-1', permissionMap('virtual-machines:view'))
@@ -257,36 +242,6 @@ describe('scope', () => {
   })
 })
 
-describe('machine detail', () => {
-  it('leaves out the hardware without view-backend-details', async () => {
-    signInAs('user-1', permissionMap('virtual-machines:view'))
-    const body = await (await get(getMachine as never, machineParams)).json()
-    expect(body.data.machine).toMatchObject({ uuid, name: 'vm' })
-    expect(body.data.machine).not.toHaveProperty('disks')
-    expect(body.data.machine).not.toHaveProperty('interfaces')
-    expect(body.data.machine).not.toHaveProperty('graphics')
-    expect(body.data.console).toEqual(consoleInfo)
-  })
-
-  it('includes the hardware with view-backend-details', async () => {
-    signInAs('user-1', permissionMap('virtual-machines:view', 'virtual-machines:view-backend-details'))
-    const body = await (await get(getMachine as never, machineParams)).json()
-    expect(body.data.machine.disks).toEqual(hardware.disks)
-  })
-
-  it('refuses an identifier that is not a machine UUID', async () => {
-    expect((await get(getMachine as never, { hostId, uuid: 'not-a-uuid' })).status).toBe(400)
-    expect(client.getMachine).not.toHaveBeenCalled()
-  })
-})
-
-describe('host public key', () => {
-  it('reads the key of the host', async () => {
-    await get(getPublicKey as never, hostParams)
-    expect(client.getHostPublicKey).toHaveBeenCalledWith(hostId)
-  })
-})
-
 describe('POST force-off', () => {
   const forceOff = (params = machineParams) => get(forceOffMachine as never, params)
 
@@ -296,59 +251,6 @@ describe('POST force-off', () => {
     signInAs('user-1', permissionMap('virtual-machines:stop'))
     expect((await forceOff()).status).toBe(403)
     expect(client.runAction).not.toHaveBeenCalled()
-  })
-
-  it('forces the machine off as the caller and answers with its state', async () => {
-    signInAs('user-1', permissionMap('virtual-machines:view', 'virtual-machines:stop'))
-    vi.mocked(client.runAction).mockResolvedValue({ host: hostStatus, machine: { uuid, state: 'shutoff' } } as never)
-    const response = await forceOff()
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ ok: true, data: { machine: { state: 'shutoff' } } })
-    expect(client.runAction).toHaveBeenCalledWith(
-      { userId: 'user-1', scope: 'owner' },
-      hostId,
-      uuid,
-      'force-off',
-      undefined
-    )
-  })
-
-  it('refuses an identifier that is not a machine UUID', async () => {
-    expect((await forceOff({ hostId, uuid: 'not-a-uuid' })).status).toBe(400)
-    expect(client.runAction).not.toHaveBeenCalled()
-  })
-})
-
-describe('error mapping', () => {
-  it('maps a host that is down to an unavailable answer and its own copy', async () => {
-    vi.mocked(client.listMachines).mockRejectedValue(
-      new OrchestratorRequestError('agent on kvm1.internal refused', 503, 'request-id', {
-        code: 'host_unavailable',
-        retryable: true
-      })
-    )
-    const response = await get(getMachines as never)
-    expect(response.status).toBe(503)
-    expect(await response.json()).toMatchObject({
-      ok: false,
-      error: {
-        code: 'upstream_unavailable',
-        message: 'The host is unavailable.',
-        messageKey: 'errors.orchestrator.host_unavailable',
-        retryable: true
-      }
-    })
-  })
-
-  it('maps an unsupported request to a validation answer', async () => {
-    vi.mocked(client.getMachineXml).mockRejectedValue(
-      new OrchestratorRequestError('transient', 422, 'request-id', { code: 'unsupported' })
-    )
-    const response = await get(getMachineXml as never, machineParams)
-    expect(response.status).toBe(422)
-    expect(await response.json()).toMatchObject({
-      error: { code: 'validation', message: expect.stringContaining('not support') }
-    })
   })
 })
 

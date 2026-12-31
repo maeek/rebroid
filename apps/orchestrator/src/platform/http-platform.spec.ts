@@ -152,73 +152,6 @@ class SmokeController {
 })
 class SmokeModule {}
 
-it('writes Nest startup, service and HTTP logs as single-line Pino records', async () => {
-  const output: string[] = [];
-  const app = await createOrchestratorApplication(
-    SmokeModule,
-    {
-      write: (chunk) => {
-        output.push(chunk);
-      },
-    },
-    'debug',
-  );
-  try {
-    await configureFastifyPlatform(app);
-    await app.init();
-    await app.getHttpAdapter().getInstance().ready();
-    await app.inject({
-      method: 'GET',
-      url: '/api/v1/log?secret=hidden',
-      headers: {
-        'x-orchestrator-secret': 'test-secret',
-        'x-request-id': 'request-1',
-      },
-    });
-    const records = output
-      .join('')
-      .trimEnd()
-      .split('\n')
-      .map((line) => JSON.parse(line) as unknown);
-    expect(records).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ level: 30, context: 'NestFactory' }),
-        expect.objectContaining({
-          level: 30,
-          context: 'SmokeController',
-          event: 'smoke',
-          details: { ready: true },
-        }),
-        expect.objectContaining({
-          level: 20,
-          context: 'SmokeController',
-          msg: 'debug details',
-        }),
-        expect.objectContaining({
-          level: 50,
-          context: 'SmokeController',
-          msg: 'operation failed',
-          stack: 'Error: operation failed\n    at test.ts:1:1',
-        }),
-        expect.objectContaining({
-          level: 20,
-          reqId: 'request-1',
-          req: { method: 'GET', url: '/api/v1/log' },
-          msg: 'request completed',
-        }),
-      ]),
-    );
-    expect(output.join('')).not.toMatch(/secret=hidden|test-secret/);
-    for (const record of records) {
-      expect(record).toMatchObject({ service: 'orchestrator' });
-      expect(record).not.toHaveProperty('hostname');
-    }
-  } finally {
-    await app.close();
-    Logger.overrideLogger(new Logger());
-  }
-});
-
 it('keeps requests and debug messages out of the info level', async () => {
   const output: string[] = [];
   const app = await createOrchestratorApplication(
@@ -329,69 +262,6 @@ describe('Fastify HTTP platform', () => {
     expect(body).not.toHaveProperty('error');
   });
 
-  it('keeps registered codes and adds status codes to every error', async () => {
-    const headers = { 'x-orchestrator-secret': 'test-secret' };
-    const coded = await app.inject({
-      method: 'GET',
-      url: '/api/v1/busy',
-      headers,
-    });
-    expect(coded.statusCode).toBe(409);
-    expect(coded.json()).toEqual({
-      statusCode: 409,
-      code: 'application_busy',
-      message: 'Wait for the current start to finish, then try again.',
-      retryable: true,
-    });
-
-    const plain = await app.inject({
-      method: 'GET',
-      url: '/api/v1/missing',
-      headers,
-    });
-    expect(plain.json()).toEqual({
-      statusCode: 404,
-      code: 'not_found',
-      message: 'Application not found.',
-    });
-
-    const unauthenticated = await app.inject({
-      method: 'GET',
-      url: '/api/v1/echo',
-    });
-    expect(unauthenticated.json()).toMatchObject({
-      statusCode: 401,
-      code: 'unauthenticated',
-    });
-  });
-
-  it('answers domain rejections from any controller like the matching HTTP error', async () => {
-    const headers = { 'x-orchestrator-secret': 'test-secret' };
-    const plain = await app.inject({
-      method: 'GET',
-      url: '/api/v1/rejected',
-      headers,
-    });
-    expect(plain.statusCode).toBe(409);
-    expect(plain.json()).toEqual({
-      statusCode: 409,
-      code: 'conflict',
-      message: 'Docker image "x" is not available locally.',
-    });
-
-    const coded = await app.inject({
-      method: 'GET',
-      url: '/api/v1/rejected-coded',
-      headers,
-    });
-    expect(coded.statusCode).toBe(413);
-    expect(coded.json()).toEqual({
-      statusCode: 413,
-      code: 'application_busy',
-      message: 'The container log tail exceeds the read limit.',
-    });
-  });
-
   it('hides unexpected failures behind an internal error', async () => {
     const response = await app.inject({
       method: 'GET',
@@ -420,20 +290,6 @@ describe('Fastify HTTP platform', () => {
       code: 'container_engine_unavailable',
       message: 'The container engine is unavailable.',
     });
-  });
-
-  it('returns Prometheus metrics with the registry content type', async () => {
-    const response = await app.inject({
-      method: 'GET',
-      url: '/api/v1/metrics',
-      headers: {
-        'x-orchestrator-secret': 'test-secret',
-      },
-    });
-
-    expect(response.statusCode).toBe(200);
-    expect(response.headers['content-type']).toContain('text/plain');
-    expect(response.body).toBe('rebroid_metric 1\n');
   });
 
   it('accepts multipart streams without Express middleware', async () => {

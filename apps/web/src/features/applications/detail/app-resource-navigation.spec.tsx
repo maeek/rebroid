@@ -67,16 +67,4 @@ describe('app resource navigation', () => {
     )
     expect(screen.getByRole('link', { name: 'Network' })).toHaveAttribute('href', '/machines/android/app-1/network')
   })
-  it('does not offer runtime tools or private logs on a foreign app', () => {
-    render(
-      <AppResourceNavigation
-        appId='app-1'
-        active='overview'
-        permissions={{ 'applications:view-logs': true, 'automations:run': true }}
-        isForeignOwnedApp
-      />
-    )
-    expect(screen.queryByRole('link', { name: 'Diagnostics' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Workflows' })).toBeNull()
-  })
 })

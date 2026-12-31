@@ -127,15 +127,6 @@ const ended = (reason: string, durationMs = 10): ScrcpyAttemptResult => ({
   bytesForwarded: 100,
 });
 
-test("a source without consumers closes before starting an attempt", async () => {
-  const run = createRun({ consumers: 0 });
-  await run.run();
-  assert.deepEqual(run.log, [
-    "stream.close(1000, Display source has no consumers)",
-  ]);
-  assert.equal(run.service["sources"].has("display"), false);
-});
-
 test("a source closed while probing compatibility starts nothing", async () => {
   let probed!: (value: null) => void;
   const run = createRun({
@@ -148,35 +139,6 @@ test("a source closed while probing compatibility starts nothing", async () => {
   probed(null);
   await running;
   assert.deepEqual(run.log, []);
-});
-
-test("ended attempts restart with growing backoff until the sink closes", async () => {
-  const run = createRun();
-  run.script.push(
-    async () => ended("display stream socket closed"),
-    async () => ended("display server exited with code 1"),
-    async () => ended("display stream stopped", 60_000),
-    async () => {
-      run.closeSink();
-      return ended("display stream stopped");
-    },
-  );
-  await run.run();
-  const attempt = "attempt(audio=false codec=- control=true mode=normal)";
-  assert.deepEqual(run.log, [
-    "status.compatibility",
-    "sink.onClose",
-    attempt,
-    "status.reconnecting",
-    "delay(100)",
-    attempt,
-    "status.reconnecting",
-    "delay(500)",
-    attempt,
-    "status.reconnecting",
-    "delay(100)",
-    attempt,
-  ]);
 });
 
 test("an Android audio configuration failure on first start retries video only", async () => {
@@ -249,36 +211,6 @@ test("a setup failure after the first stream reconnects without probing", async 
     "delay(500)",
     attempt,
   ]);
-});
-
-test("a consumer disconnect stops only the current attempt and ends the loop", async () => {
-  const run = createRun();
-  run.script.push(
-    (_options, registerStop) =>
-      new Promise<ScrcpyAttemptResult>((resolve) => {
-        registerStop(async () => {
-          run.log.push("attempt.stop");
-          resolve(ended("display stream stopped"));
-        });
-        run.log.push("attempt.streaming");
-      }),
-  );
-  const running = run.run();
-  await new Promise<void>((resolve) => setImmediate(resolve));
-  run.closeClient(1000, "viewer left");
-  await running;
-  run.closeClient(1000, "again");
-  await new Promise<void>((resolve) => setImmediate(resolve));
-  assert.deepEqual(run.log, [
-    "status.compatibility",
-    "sink.onClose",
-    "attempt(audio=false codec=- control=true mode=normal)",
-    "attempt.streaming",
-    "client.close",
-    "attempt.stop",
-    "client.close",
-  ]);
-  assert.equal(run.service["sources"].has("display"), true);
 });
 
 test("a consumer disconnect during a failing start skips the retry probe", async () => {

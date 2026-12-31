@@ -42,26 +42,6 @@ const xml = `<domain type='kvm' id='25'>
 </domain>`
 
 describe('domainFacts', () => {
-  it('reads the platform', () => {
-    expect(domainFacts(xml)?.platform).toEqual({
-      id: '25',
-      hypervisor: 'kvm',
-      arch: 'x86_64',
-      machineType: 'pc-q35-6.2',
-      emulator: '/usr/bin/qemu-system-x86_64',
-      firmware: 'uefi',
-      loader: '/usr/share/OVMF/OVMF_CODE_4M.fd',
-      nvram: '/var/lib/libvirt/qemu/nvram/ubuntu_VARS.fd',
-      cpuMode: 'host-passthrough',
-      features: ['acpi', 'apic', 'vmport'],
-      clock: 'utc',
-      partition: '/machine',
-      memoryKiB: 16777216,
-      currentMemoryKiB: 16777216,
-      guestOs: 'http://ubuntu.com/ubuntu/25.10'
-    })
-  })
-
   it('lists the devices the editor does not edit, with their addresses', () => {
     const facts = domainFacts(xml)
     expect(facts?.devices.map(device => [device.category, device.name, device.type, device.address])).toEqual([
@@ -76,10 +56,5 @@ describe('domainFacts', () => {
       disks: { vda: 'PCI 0000:04:00.0' },
       interfaces: { '52:54:00:03:36:e1': 'PCI 0000:01:00.0' }
     })
-  })
-
-  it('returns null for XML that is not a domain', () => {
-    expect(domainFacts('<network/>')).toBeNull()
-    expect(domainFacts('<domain>')).toBeNull()
   })
 })

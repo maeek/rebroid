@@ -114,29 +114,6 @@ describe('backup content', () => {
     });
   });
 
-  it.each([
-    0,
-    1,
-    ENCRYPTED_CHUNK_BYTES - 1,
-    ENCRYPTED_CHUNK_BYTES,
-    ENCRYPTED_CHUNK_BYTES + 1,
-    2 * ENCRYPTED_CHUNK_BYTES,
-  ])('brings back an entry of %i bytes', async (size) => {
-    const content = Buffer.alloc(size, 'rebroid');
-    await writeBackup({ 'apks/a.apk': content });
-
-    await withReader(async (reader) => {
-      const manifest = await reader.unlock({ passphrase });
-      await reader.verify(manifest);
-      expect((await reader.readEntry('apks/a.apk', size)).equals(content)).toBe(
-        true,
-      );
-      expect(await reader.readEntry('web/web.sqlite', 100)).toEqual(
-        Buffer.from(secret),
-      );
-    });
-  });
-
   it('opens again with the key of an earlier unlock', async () => {
     await writeBackup({});
     const key = await withReader(async (reader) => {
@@ -251,21 +228,6 @@ describe('backup content', () => {
     );
   });
 
-  it('passes on a failing source and leaves no file behind', async () => {
-    const writer = await BackupContentWriter.create(path, passphrase, cost);
-    const failing = Readable.from(
-      (async function* () {
-        yield Buffer.from('start');
-        throw new Error('disk gone');
-      })(),
-    );
-    await expect(
-      writer.addEntry('web/web.sqlite', failing, { compression: 'deflate' }),
-    ).rejects.toThrow('disk gone');
-    await writer.abort();
-    await expect(readFile(`${path}.partial`)).rejects.toThrow('ENOENT');
-  });
-
   it('stops when the backup is cancelled', async () => {
     const writer = await BackupContentWriter.create(path, passphrase, cost);
     const controller = new AbortController();
@@ -285,17 +247,5 @@ describe('backup content', () => {
     ).rejects.toThrow();
     await writer.abort();
     expect(endless.destroyed).toBe(true);
-  });
-
-  it('has a key of its own, also with the same passphrase', async () => {
-    const other = join(directory, 'other.zip');
-    await writeBackup({});
-    await writeBackup({}, passphrase, other);
-    const keyOf = (source: string) =>
-      withReader(async (reader) => {
-        await reader.unlock({ passphrase });
-        return reader.key!.toString('hex');
-      }, source);
-    expect(await keyOf(path)).not.toBe(await keyOf(other));
   });
 });

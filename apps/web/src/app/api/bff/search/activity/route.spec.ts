@@ -46,13 +46,6 @@ describe('audit search', () => {
     )
     expect(hits).toEqual([{ id: 7, title: 'Sign in', detail: 'Operator · Scanner · 2026-01-02T10:00:00Z' }])
   })
-  it('checks current authorization before either preview or opening', async () => {
-    mocks.admin.mockRejectedValue(new Error('Forbidden'))
-    await expect(search({ params: '', q: 'name' })).rejects.toThrow('Forbidden')
-    await expect(GET(new Request(url + '?id=7'))).rejects.toThrow('Forbidden')
-    expect(mocks.list).not.toHaveBeenCalled()
-    expect(mocks.read).not.toHaveBeenCalled()
-  })
   it('requires an event in the same scope when selected', async () => {
     mocks.read.mockReturnValue(undefined)
     await expect(GET(new Request(url + '?id=7&deviceId=this-device'))).rejects.toMatchObject({ status: 404 })

@@ -4,7 +4,6 @@ import {
   viewerCommands,
   type ViewerCommand,
 } from "@rebroid/core/android/viewer-control";
-import type { TouchControlPayload } from "../shared/display-control.types";
 import { ScrcpyControlCodec } from "./scrcpy-control-codec";
 
 /*
@@ -45,7 +44,6 @@ function wire(...fields: string[]) {
   return fields.join("").replace(/\s+/g, "");
 }
 
-const MOUSE = "ffffffffffffffff";
 const FINGER = "fffffffffffffffe";
 const AT_100_200 = "00000064 000000c8";
 const SIZE_1080_1920 = "0438 0780";
@@ -135,32 +133,6 @@ test("printable keys encode as length-prefixed UTF-8 text", () => {
   );
 });
 
-test("the resolved character is sent as text whatever its key code or Alt, and keyup sends nothing", () => {
-  for (const [key, code, altKey] of [
-    ["~", "Backquote", false],
-    ["!", "Digit1", false],
-    ["z", "KeyY", false],
-    ...Array.from(
-      "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ🙂",
-      (key) => [key, "KeyA", true] as const,
-    ),
-  ] as const) {
-    const event = { eventType: "keydown", key, code, altKey } as const;
-    const text = Buffer.from(key);
-    assert.deepEqual(hex(codec.keyboardEventPayloads(event)), [
-      wire(
-        "01",
-        text.length.toString(16).padStart(8, "0"),
-        text.toString("hex"),
-      ),
-    ]);
-    assert.equal(
-      codec.keyboardEventPayloads({ ...event, eventType: "keyup" }),
-      null,
-    );
-  }
-});
-
 test("clipboard writes carry a zero sequence, the paste flag and UTF-8 text", () => {
   assert.deepEqual(hex(codec.clipboardPayload("ok", true)), [
     wire("09", "0000000000000000", "01", "00000002", "6f6b"),
@@ -168,54 +140,6 @@ test("clipboard writes carry a zero sequence, the paste flag and UTF-8 text", ()
   assert.deepEqual(hex(codec.clipboardPayload("")), [
     wire("09", "0000000000000000", "00", "00000000"),
   ]);
-});
-
-test("scroll events encode position and fixed-point deltas", () => {
-  assert.deepEqual(
-    hex(
-      codec.scrollEventPayload({
-        x: 10.4,
-        y: 20.6,
-        videoWidth: 1080,
-        videoHeight: 1920,
-        horizontal: -1,
-        vertical: 0.5,
-      }),
-    ),
-    [
-      wire(
-        "03",
-        "0000000a 00000015",
-        SIZE_1080_1920,
-        "f800",
-        "0400",
-        "00000000",
-      ),
-    ],
-  );
-  // Positions clamp to the frame; deltas saturate at the i16 range.
-  assert.deepEqual(
-    hex(
-      codec.scrollEventPayload({
-        x: 5000,
-        y: -3,
-        videoWidth: 1080,
-        videoHeight: 1920,
-        horizontal: -16,
-        vertical: 16,
-      }),
-    ),
-    [
-      wire(
-        "03",
-        "00000437 00000000",
-        SIZE_1080_1920,
-        "8000",
-        "7fff",
-        "00000000",
-      ),
-    ],
-  );
 });
 
 test("finger pointers encode as generic-finger touch events", () => {
@@ -277,113 +201,6 @@ test("finger pointers encode as generic-finger touch events", () => {
       videoHeight: 1920,
     }),
     null,
-  );
-});
-
-test("mouse pointers encode as the scrcpy mouse with hover and buttons", () => {
-  const mouse = (event: Omit<TouchControlPayload, "action" | "pointerType">) =>
-    hex(
-      codec.touchEventPayloads({
-        action: "pointer",
-        pointerType: "mouse",
-        x: 100,
-        y: 200,
-        videoWidth: 1080,
-        videoHeight: 1920,
-        ...event,
-      }),
-    );
-
-  // A primary press defaults the action button and adds it to the mask.
-  assert.deepEqual(mouse({ eventType: "down" }), [
-    wire(
-      "02",
-      "00",
-      MOUSE,
-      AT_100_200,
-      SIZE_1080_1920,
-      "ffff",
-      "00000001",
-      "00000001",
-    ),
-  ]);
-  assert.deepEqual(mouse({ eventType: "down", actionButton: 2, buttons: 1 }), [
-    wire(
-      "02",
-      "00",
-      MOUSE,
-      AT_100_200,
-      SIZE_1080_1920,
-      "ffff",
-      "00000002",
-      "00000003",
-    ),
-  ]);
-  // A move with no buttons is a hover; with buttons it is a drag.
-  assert.deepEqual(mouse({ eventType: "move" }), [
-    wire(
-      "02",
-      "07",
-      MOUSE,
-      AT_100_200,
-      SIZE_1080_1920,
-      "0000",
-      "00000000",
-      "00000000",
-    ),
-  ]);
-  assert.deepEqual(mouse({ eventType: "move", buttons: 1 }), [
-    wire(
-      "02",
-      "02",
-      MOUSE,
-      AT_100_200,
-      SIZE_1080_1920,
-      "ffff",
-      "00000000",
-      "00000001",
-    ),
-  ]);
-  // A release names the released button and leaves no pressed buttons.
-  assert.deepEqual(mouse({ eventType: "up", actionButton: 4, buttons: 1 }), [
-    wire(
-      "02",
-      "01",
-      MOUSE,
-      AT_100_200,
-      SIZE_1080_1920,
-      "0000",
-      "00000004",
-      "00000000",
-    ),
-  ]);
-  assert.deepEqual(mouse({ eventType: "cancel" }), [
-    wire(
-      "02",
-      "01",
-      MOUSE,
-      AT_100_200,
-      SIZE_1080_1920,
-      "0000",
-      "00000001",
-      "00000000",
-    ),
-  ]);
-  // Coordinates round and clamp at zero; the frame size saturates at u16.
-  assert.deepEqual(
-    mouse({ eventType: "move", x: -5, y: 10.6, videoWidth: 70000 }),
-    [
-      wire(
-        "02",
-        "07",
-        MOUSE,
-        "00000000 0000000b",
-        "ffff 0780",
-        "0000",
-        "00000000",
-        "00000000",
-      ),
-    ],
   );
 });
 

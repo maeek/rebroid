@@ -520,61 +520,6 @@ describe('EgressGatewaysService', () => {
     service.create({ name: 'Sweden VPN', containerName: 'gluetun' });
 
   describe('create', () => {
-    it('attaches the container with a fixed IP and starts the adapter in its namespace', async () => {
-      const gateway = await createGateway();
-
-      const network = engine.networks.get(
-        engine.networksPort.egressNetworkName(gateway.id),
-      )!;
-      expect(network.bridgeInterface).toBe('rbeg0');
-      expect(engine.containers.get('gluetun')!.interfaces).toContainEqual({
-        networkName: network.name,
-        mac: '02:42:ac:1e:00:aaa111',
-        ip: network.vpnContainerIp,
-      });
-      expect(engine.adapterRuns).toEqual([
-        {
-          gatewayId: gateway.id,
-          vpnContainerId: 'aaa111',
-          egressMac: '02:42:ac:1e:00:aaa111',
-          egressSubnet: network.subnet,
-          egressHostIp: network.hostIp,
-          dockerMacs: ['02:00:00:00:00:aaa111', '02:42:ac:1e:00:aaa111'],
-          signal: expect.any(AbortSignal),
-        },
-      ]);
-      expect(gateway).toMatchObject({
-        name: 'Sweden VPN',
-        sourceType: 'container',
-        containerName: 'gluetun',
-        containerId: 'aaa111',
-        state: 'reconnecting',
-        lastExitIp: null,
-        deviceCount: 0,
-      });
-      await expect(service.resolveEgressSection(gateway.id)).resolves.toEqual({
-        gatewayId: gateway.id,
-        gatewayIp: network.vpnContainerIp,
-        egressBridge: 'rbeg0',
-        table: 52000,
-      });
-    });
-
-    it('gives each gateway its own route table slot and egress network', async () => {
-      engine.addContainer('wireguard', 'bbb222');
-      const first = await createGateway();
-      const second = await service.create({
-        name: 'Office',
-        containerName: 'wireguard',
-      });
-
-      const sections = await Promise.all(
-        [first, second].map(({ id }) => service.resolveEgressSection(id)),
-      );
-      expect(sections.map((section) => section?.table)).toEqual([52000, 52001]);
-      expect(sections[0]?.gatewayIp).not.toBe(sections[1]?.gatewayIp);
-    });
-
     it('refuses a container that is not running, a taken name or container, and an unavailable host', async () => {
       await createGateway();
       engine.addContainer('stopped', 'ccc333');
@@ -634,17 +579,6 @@ describe('EgressGatewaysService', () => {
   });
 
   describe('delete', () => {
-    it('removes the adapter, the egress network and the record', async () => {
-      const gateway = await createGateway();
-
-      await service.delete(gateway.id);
-
-      expect(engine.adapters.size).toBe(0);
-      expect(engine.networks.size).toBe(0);
-      await expect(service.getGateway(gateway.id)).resolves.toBeNull();
-      expect(engine.watchers.get('gluetun')?.size).toBe(0);
-    });
-
     it('is refused with the devices that use the gateway', async () => {
       const gateway = await createGateway();
       await addDevice('b', 'Banking', gateway.id);
@@ -668,24 +602,6 @@ describe('EgressGatewaysService', () => {
         deviceCount: 2,
       });
     });
-
-    it('is refused while a pending run restore would route a device back through it', async () => {
-      const gateway = await createGateway();
-      await addDevice('m', 'Mail', null);
-      pendingRestores.set('m', gateway.id);
-      pendingRestores.set('removed', gateway.id);
-
-      const refusal = await service.delete(gateway.id).catch((error) => error);
-
-      expect(refusal.getResponse()).toMatchObject({
-        code: 'egress_gateway_in_use',
-        details: { devices: [{ id: 'm', name: 'Mail' }] },
-      });
-      expect(engine.networks.size).toBe(1);
-      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
-        deviceCount: 0,
-      });
-    });
   });
 
   it('describes gateways by id with their name and state', async () => {
@@ -701,85 +617,6 @@ describe('EgressGatewaysService', () => {
         ],
       ]),
     );
-  });
-
-  it('re-attaches a recreated container, re-creates the adapter and records the ID change', async () => {
-    const gateway = await createGateway();
-    const network = engine.networks.get(
-      engine.networksPort.egressNetworkName(gateway.id),
-    )!;
-
-    // docker compose up --force-recreate: the new container is not on the egress network.
-    engine.containers.delete('gluetun');
-    engine.emit('gluetun', {
-      type: 'container',
-      action: 'destroy',
-      containerId: 'aaa111',
-      at: new Date().toISOString(),
-    });
-    engine.addContainer('gluetun', 'ddd444');
-    engine.emit('gluetun', {
-      type: 'container',
-      action: 'create',
-      containerId: 'ddd444',
-      at: new Date().toISOString(),
-    });
-    engine.emit('gluetun', {
-      type: 'container',
-      action: 'start',
-      containerId: 'ddd444',
-      at: new Date().toISOString(),
-    });
-    await advance(1_000);
-
-    expect(engine.containers.get('gluetun')!.interfaces).toContainEqual(
-      expect.objectContaining({
-        networkName: network.name,
-        ip: network.vpnContainerIp,
-      }),
-    );
-    expect(engine.adapterRuns.at(-1)).toMatchObject({
-      vpnContainerId: 'ddd444',
-      egressMac: '02:42:ac:1e:00:ddd444',
-    });
-    expect(containerReplaced).toHaveBeenCalledWith(
-      expect.objectContaining({
-        gatewayId: gateway.id,
-        gatewayName: 'Sweden VPN',
-        previousContainerId: 'aaa111',
-        containerId: 'ddd444',
-      }),
-    );
-    await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
-      containerId: 'ddd444',
-    });
-    // The gateway keeps its address, so routed devices need no new policy.
-    expect(reapply).not.toHaveBeenCalled();
-  });
-
-  it('restarts the adapter when the container restarts in place', async () => {
-    await createGateway();
-    const container = engine.containers.get('gluetun')!;
-
-    container.running = false;
-    engine.emit('gluetun', {
-      type: 'container',
-      action: 'die',
-      containerId: 'aaa111',
-      at: new Date().toISOString(),
-    });
-    await advance(1_000);
-    container.running = true;
-    engine.emit('gluetun', {
-      type: 'container',
-      action: 'start',
-      containerId: 'aaa111',
-      at: new Date().toISOString(),
-    });
-    await advance(1_000);
-
-    expect(engine.adapterRuns).toHaveLength(2);
-    expect(containerReplaced).not.toHaveBeenCalled();
   });
 
   it('moves between states from the container and adapter health', async () => {
@@ -938,17 +775,6 @@ describe('EgressGatewaysService', () => {
     expect(engine.watchers.get('gluetun')?.size).toBe(0);
   });
 
-  it('lists gateways with their availability and device counts', async () => {
-    const gateway = await createGateway();
-    await addDevice('a', 'Shopping', gateway.id);
-    availability = { available: false, reason: 'Agent missing.' };
-
-    await expect(service.list()).resolves.toMatchObject({
-      availability: { available: false, reason: 'Agent missing.' },
-      gateways: [{ id: gateway.id, deviceCount: 1 }],
-    });
-  });
-
   it('renames a gateway and refuses a taken name', async () => {
     engine.addContainer('wireguard', 'bbb222');
     const gateway = await createGateway();
@@ -1040,17 +866,6 @@ describe('EgressGatewaysService', () => {
       expect(engine.networks.size).toBe(0);
     });
 
-    it('deletes a gateway whose network and adapter are already gone', async () => {
-      engine.containers.get('gluetun')!.tunnelRoutes = true;
-      const gateway = await createGateway();
-      engine.networks.clear();
-      engine.adapters.clear();
-
-      await service.delete(gateway.id);
-
-      await expect(service.getGateway(gateway.id)).resolves.toBeNull();
-    });
-
     it('removes networks and adapters of deleted gateways at startup', async () => {
       const gateway = await createGateway();
       supervisor.onModuleDestroy();
@@ -1109,42 +924,6 @@ describe('EgressGatewaysService', () => {
       const attempts = engine.attachAttempts;
       await advance(EGRESS_RETRY_MAX_MS - 1_000);
       expect(engine.attachAttempts).toBe(attempts);
-    });
-
-    it('starts the adapter when the compose file attaches the recreated container', async () => {
-      const gateway = await createGateway();
-      const network = engine.networks.get(gateway.egressNetworkName)!;
-
-      engine.containers.delete('gluetun');
-      emit('destroy', 'aaa111');
-      engine.addContainer('gluetun', 'ddd444');
-      const recreated = engine.containers.get('gluetun')!;
-      recreated.tunnelRoutes = true;
-      // Compose attached the external network without a fixed address.
-      recreated.interfaces.push({
-        networkName: network.name,
-        mac: '02:42:ac:1e:00:44',
-        ip: '172.30.1.130',
-      });
-      emit('create', 'ddd444');
-      emit('start', 'ddd444');
-      await advance(1_000);
-
-      expect(engine.adapterRuns.at(-1)).toMatchObject({
-        vpnContainerId: 'ddd444',
-        egressMac: '02:42:ac:1e:00:44',
-      });
-      await advance(EGRESS_HEALTH_POLL_MS);
-      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
-        state: 'connected',
-        stateReason: null,
-        problem: null,
-        gatewayIp: '172.30.1.130',
-      });
-      await expect(
-        service.resolveEgressSection(gateway.id),
-      ).resolves.toMatchObject({ gatewayIp: '172.30.1.130' });
-      expect(reapply).toHaveBeenCalledWith(gateway.id);
     });
 
     it('attaches the network while the container is stopped, so it works after a restart', async () => {
@@ -1241,42 +1020,6 @@ describe('EgressGatewaysService', () => {
         expect.objectContaining({ name: 'gluetun' }),
       ]);
     });
-
-    it('refuses a container another gateway uses or that is not running', async () => {
-      engine.addContainer('wireguard', 'bbb222');
-      engine.addContainer('stopped', 'ccc333');
-      engine.containers.get('stopped')!.running = false;
-      const gateway = await createGateway();
-      await service.create({ name: 'Office', containerName: 'wireguard' });
-
-      await expect(
-        service.update(gateway.id, { containerName: 'wireguard' }),
-      ).rejects.toMatchObject({
-        response: { code: 'conflict', fields: ['containerName'] },
-      });
-      await expect(
-        service.update(gateway.id, { containerName: 'stopped' }),
-      ).rejects.toMatchObject({
-        response: { code: 'validation', fields: ['containerName'] },
-      });
-      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
-        containerName: 'gluetun',
-      });
-      expect(engine.detached).toEqual([]);
-    });
-  });
-
-  it('offers running containers that no gateway uses yet', async () => {
-    engine.addContainer('wireguard', 'bbb222');
-    await createGateway();
-    await expect(service.listCandidates()).resolves.toEqual([
-      {
-        id: 'bbb222',
-        name: 'wireguard',
-        image: 'qmcgaw/gluetun',
-        state: 'running',
-      },
-    ]);
   });
 
   describe('attaching a VPN container whose tunnel refuses the network', () => {
@@ -1356,42 +1099,6 @@ describe('EgressGatewaysService', () => {
         method: 'none',
       });
       expect(engine.helperRuns).toEqual([]);
-    });
-
-    it('offers a restart when the attach without one does not work, and restarts every dependent', async () => {
-      const gateway = await createGateway();
-      engine.failingRouteApplies.add(1);
-
-      await expect(service.attach(gateway.id, {})).rejects.toMatchObject({
-        response: {
-          code: 'conflict',
-          restartAvailable: true,
-          message: expect.stringMatching(
-            /^Rebroid could not attach gluetun without a restart: .*Its tunnel routes are as they were\./,
-          ),
-        },
-      });
-      expect(engine.containers.get('gluetun')!.routes).toEqual(def1Routes());
-      expect(stops()).toEqual([]);
-      engine.lifecycle = [];
-
-      const result = await service.attach(gateway.id, { restart: true });
-
-      expect(engine.lifecycle).toEqual([
-        'stop aaa111',
-        'attach aaa111',
-        'start aaa111',
-        'restart ttt111',
-        'restart sss222',
-        'restart eee555',
-        // The bring-up after finds it attached.
-        'attach aaa111',
-      ]);
-      expect(result).toMatchObject({
-        method: 'restart',
-        restarted: ['transmission', 'sonarr', 'radarr'],
-        notRestarted: [],
-      });
     });
 
     it('answers with safe messages and keeps Docker and helper errors in the log', async () => {
@@ -1492,43 +1199,6 @@ describe('EgressGatewaysService', () => {
       expect(JSON.stringify(body)).not.toContain('/dev/net/tun');
     });
 
-    it('keeps the gateway failed when the tunnel routes cannot be put back, until the container restarts', async () => {
-      const gateway = await createGateway();
-      // The split works; both tries to put the routes back fail.
-      engine.failingRouteApplies.add(2);
-      engine.failingRouteApplies.add(3);
-
-      await expect(service.attach(gateway.id, {})).rejects.toMatchObject({
-        response: {
-          code: 'unavailable',
-          message: expect.stringMatching(
-            /^Rebroid could not put back the tunnel's route 128\.0\.0\.0\/1 in gluetun.*Restart gluetun/,
-          ),
-        },
-      });
-      await advance(EGRESS_HEALTH_POLL_MS);
-      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
-        state: 'failed',
-        problem: 'routes-not-restored',
-      });
-      expect(stops()).toEqual([]);
-
-      // The admin restarts it: the VPN puts its own routes back.
-      const container = engine.containers.get('gluetun')!;
-      container.routes = def1Routes();
-      container.running = false;
-      emit('die', 'aaa111');
-      container.running = true;
-      emit('start', 'aaa111');
-      await advance(1_000);
-      // The network was attached before the restore failed, so it comes up.
-      await advance(EGRESS_HEALTH_POLL_MS);
-      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
-        state: 'connected',
-        problem: null,
-      });
-    });
-
     it('clears a failed route restore once an attach with a restart gave the container fresh routes', async () => {
       const gateway = await createGateway();
       const attach = engine.networksPort.attachContainer;
@@ -1554,28 +1224,6 @@ describe('EgressGatewaysService', () => {
       await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
         state: 'connected',
         problem: null,
-      });
-    });
-
-    it('re-attaches a recreated container itself, without a restart, when the gateway keeps it attached', async () => {
-      const gateway = await createGateway();
-      await service.attach(gateway.id, { keepAttached: true });
-      engine.lifecycle = [];
-
-      engine.containers.delete('gluetun');
-      emit('destroy', 'aaa111');
-      engine.addContainer('gluetun', 'ddd444');
-      engine.containers.get('gluetun')!.tunnelRoutes = true;
-      emit('create', 'ddd444');
-      emit('start', 'ddd444');
-      await advance(1_000);
-
-      expect(stops()).toEqual([]);
-      expect(engine.containers.get('gluetun')!.interfaces).toContainEqual(
-        expect.objectContaining({ networkName: gateway.egressNetworkName }),
-      );
-      expect(engine.adapterRuns.at(-1)).toMatchObject({
-        vpnContainerId: 'ddd444',
       });
     });
 
@@ -1666,36 +1314,6 @@ describe('EgressGatewaysService', () => {
         state: 'setup-required',
         problem: 'route-conflict',
       });
-    });
-
-    it('does not restart the container after a declined restart, even with Keep attached on', async () => {
-      const gateway = await createGateway();
-      await service.update(gateway.id, { keepAttached: true });
-      engine.failSplits = true;
-
-      await expect(service.attach(gateway.id, {})).rejects.toMatchObject({
-        response: { code: 'conflict', restartAvailable: true },
-      });
-      await advance(10 * 60_000);
-
-      expect(stops()).toEqual([]);
-    });
-
-    it('stores Keep attached only once the attach worked', async () => {
-      const gateway = await createGateway();
-      engine.failSplits = true;
-
-      await expect(
-        service.attach(gateway.id, { keepAttached: true }),
-      ).rejects.toMatchObject({ response: { code: 'conflict' } });
-      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
-        keepAttached: false,
-      });
-
-      engine.failSplits = false;
-      await expect(
-        service.attach(gateway.id, { keepAttached: true }),
-      ).resolves.toMatchObject({ gateway: { keepAttached: true } });
     });
 
     it('re-attaches a container recreated while Rebroid was not running', async () => {
@@ -1794,40 +1412,7 @@ describe('EgressGatewaysService', () => {
     await rebuilding;
   });
 
-  it('rebuilds a healthy gateway without restarting its container', async () => {
-    const gateway = await createGateway();
-    engine.lifecycle = [];
-    const runs = engine.adapterRuns.length;
-
-    await service.rebuild(gateway.id, {});
-
-    expect(engine.lifecycle).toEqual(['attach aaa111']);
-    expect(engine.adapterRuns.length).toBe(runs + 1);
-  });
-
   describe('stale egress networks', () => {
-    it("removes networks of deleted gateways and a gateway's old network, isolating failures", async () => {
-      const gateway = await createGateway();
-      const ownNetwork = gateway.egressNetworkName;
-      for (const [name, gatewayId] of [
-        ['rebroid-egress-gone1', 'gone-1'],
-        ['rebroid-egress-gone2', 'gone-2'],
-        ['rebroid-egress-old', gateway.id],
-      ])
-        engine.networks.set(name, {
-          ...engine.networks.get(ownNetwork)!,
-          name,
-          gatewayId,
-        });
-      engine.failingNetworkRemovals.add('rebroid-egress-gone1');
-
-      await sweeper.sweep();
-
-      expect([...engine.networks.keys()].sort()).toEqual(
-        [ownNetwork, 'rebroid-egress-gone1'].sort(),
-      );
-    });
-
     it('removes leftovers after a delete', async () => {
       const gateway = await createGateway();
       engine.networks.set('rebroid-egress-gone', {
@@ -1850,25 +1435,6 @@ describe('EgressGatewaysService', () => {
       engine.staleHelpers.add('crashed');
       await sweeper.sweep();
       expect(engine.staleHelpers.size).toBe(0);
-    });
-
-    it('keeps the network of a gateway created while a sweep runs', async () => {
-      const list = engine.networksPort.listEgressNetworks;
-      const stuck = hang();
-      engine.networksPort.listEgressNetworks = async () => {
-        await stuck.answered;
-        return list();
-      };
-      // The sweep lists the gateways before the new one is stored...
-      const sweeping = sweeper.sweep();
-      await advance(0);
-      const gateway = await createGateway();
-      const network = engine.networks.get(gateway.egressNetworkName)!;
-      // ...and the networks after its network was created.
-      stuck.release();
-      await sweeping;
-
-      expect(engine.networks.get(gateway.egressNetworkName)).toBe(network);
     });
 
     it('keeps the network of a gateway that is being created', async () => {

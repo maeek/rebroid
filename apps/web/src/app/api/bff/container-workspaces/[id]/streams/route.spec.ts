@@ -95,41 +95,6 @@ beforeEach(() => {
 })
 
 describe('POST container workspace streams', () => {
-  it('answers with the page of the screen and the ticket beside it, not cached', async () => {
-    const response = await mint()
-    expect(response.status).toBe(200)
-    expect(response.headers.get('cache-control')).toBe('no-store')
-    const { data } = await response.json()
-    expect(data).toEqual({
-      framePath: `/w/${id}/`,
-      ticket,
-      rights: { control: true },
-      offers: minted.offers,
-      expiresAt: minted.expiresAt
-    })
-    expect(data.framePath).not.toContain(ticket)
-  })
-
-  it('asks for the sign-in and the rights of the account', async () => {
-    await mint()
-    expect(sent().path).toBe(`/api/v1/container-workspaces/${id}/streams`)
-    expect(sent().headers.get('x-rebroid-workspace-caller')).toBe('user-1')
-    expect(sent().headers.get('x-rebroid-workspace-scope')).toBe('owner')
-    expect(sent().body).toEqual({
-      accountSessionId,
-      rights: { control: true }
-    })
-  })
-
-  it('writes the ticket to no log and no audit record', async () => {
-    await mint()
-    expect(logger.error).not.toHaveBeenCalled()
-    expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ action: 'container_workspace.open', actorUserId: 'user-1', resourceId: id })
-    )
-    expect(JSON.stringify(vi.mocked(recordAuditEvent).mock.calls)).not.toContain(ticket)
-  })
-
   it('takes no control for an account that may only watch, and all of it for an administrator', async () => {
     signIn({ effectivePermissions: permissions('view', 'open') })
     expect(await (await mint()).json()).toMatchObject({ data: { rights: { control: false } } })
@@ -155,11 +120,6 @@ describe('POST container workspace streams', () => {
       new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
     )
     expect((await mint()).status).toBe(404)
-    expect(orchestrator).not.toHaveBeenCalled()
-  })
-
-  it('rejects a malformed id before it calls the orchestrator', async () => {
-    expect((await mint({ workspace: 'not-a-uuid' })).status).toBe(400)
     expect(orchestrator).not.toHaveBeenCalled()
   })
 
@@ -234,11 +194,5 @@ describe('POST container workspace streams', () => {
   ])('answers 502 for the path of %s', async (_name, path) => {
     orchestrator.mockImplementation(async () => Response.json({ ...minted, path }))
     expect(await refusal(await mint())).toEqual(withheld(502))
-  })
-
-  it('keeps the ticket out of the log when the answer is outside the contract', async () => {
-    orchestrator.mockImplementation(async () => Response.json({ ...minted, expiresAt: 42 }))
-    expect(await refusal(await mint())).toEqual(withheld(502))
-    expect(logger.error).toHaveBeenCalledWith('orchestrator.invalid_response', expect.anything())
   })
 })

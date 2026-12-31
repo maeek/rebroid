@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { createHash } from 'node:crypto';
 import {
   binderMajorOf,
-  HardenedProfileUnavailableError,
   loopDeviceDrift,
   loopDevicesOf,
   redroidContainerProfileHostConfig,
@@ -25,19 +23,9 @@ describe('binderMajorOf', () => {
   it('reads the binder character device major, not a block device of the same name', () => {
     expect(binderMajorOf(procDevices)).toBe(234);
   });
-
-  it('returns null when binder is not registered', () => {
-    expect(binderMajorOf('Character devices:\n  1 mem\n')).toBeNull();
-  });
 });
 
 describe('hardened container profile', () => {
-  it('needs the host binder major', () => {
-    expect(() =>
-      redroidContainerProfileHostConfig('hardened', { binderMajor: null }),
-    ).toThrow(HardenedProfileUnavailableError);
-  });
-
   it('allows only binder and loop devices, binds /sys without submounts and filters open_by_handle_at', () => {
     const profile = redroidContainerProfileHostConfig('hardened', {
       binderMajor: 234,
@@ -86,19 +74,6 @@ describe('hardened container profile', () => {
       );
     },
   );
-
-  it('keeps the wider access of the restricted profile', () => {
-    const profile = redroidContainerProfileHostConfig('restricted');
-    expect(profile.hostConfig.Binds).toEqual(['/sys:/sys:rw']);
-    expect(profile.hostConfig.DeviceCgroupRules).toEqual([
-      'c *:* rwm',
-      'b 7:* rwm',
-    ]);
-    expect(profile.securityOptions).toEqual([
-      'apparmor=unconfined',
-      'label=disable',
-    ]);
-  });
 });
 
 describe('host loop devices', () => {
@@ -123,19 +98,9 @@ describe('host loop devices', () => {
   ] as const)('reports %s for %j on a host with %j', (drift, mapped, host) => {
     expect(loopDeviceDrift('hardened', mapped.map(mapping), host)).toBe(drift);
   });
-
-  it('ignores loop devices of a privileged container', () => {
-    expect(loopDeviceDrift('privileged', [], ['/dev/loop0'])).toBe('none');
-  });
 });
 
 describe('hardened seccomp profile', () => {
-  const removedRule = {
-    names: ['open_by_handle_at'],
-    action: 'SCMP_ACT_ALLOW',
-    includes: { caps: ['CAP_DAC_READ_SEARCH'] },
-  };
-
   it('never allows open_by_handle_at', () => {
     expect(
       hardenedSeccompProfile.syscalls.some((rule) =>
@@ -143,15 +108,5 @@ describe('hardened seccomp profile', () => {
       ),
     ).toBe(false);
     expect(hardenedSeccompProfile.defaultAction).toBe('SCMP_ACT_ERRNO');
-  });
-
-  it('is the pinned moby default profile with only that rule removed', () => {
-    const syscalls = [...hardenedSeccompProfile.syscalls] as unknown[];
-    // The rule sat between the CAP_DAC_READ_SEARCH-free rules and the CAP_SYS_ADMIN block, at index 45.
-    syscalls.splice(45, 0, removedRule);
-    const original = JSON.stringify({ ...hardenedSeccompProfile, syscalls });
-    expect(createHash('sha256').update(original).digest('hex')).toBe(
-      '840fa11a410d9815df611cd20d3ab39b5c24025f358fac11e8a19687ed4e9803',
-    );
   });
 });

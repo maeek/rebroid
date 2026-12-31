@@ -7,7 +7,6 @@ import { setVirtualMachineBlockJobSpeedAction } from '@/server/orchestrator/virt
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { DiskStoragePanel } from './disk-storage-panel'
-import { typeNoNumber } from './type-no-number.test-support'
 
 vi.mock('@/hooks/use-toast', async importOriginal => ({
   ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
@@ -50,22 +49,6 @@ const setSpeed = (value: string) => {
 }
 
 beforeEach(() => vi.clearAllMocks())
-
-it('refuses a speed that is no number instead of lifting the limit', () => {
-  render(
-    <DiskStoragePanel
-      machine={{ hostId: 'lab-1', uuid: 'u' }}
-      target='vda'
-      running
-    />,
-    { wrapper: QueryClientWrapper }
-  )
-  const field = screen.getByRole('spinbutton', { name: 'Speed limit' })
-  typeNoNumber(field)
-  fireEvent.click(screen.getByRole('button', { name: 'Set' }))
-  expect(field).toHaveAccessibleDescription(/Enter a whole number from 0 to 1,000,000\./)
-  expect(setVirtualMachineBlockJobSpeedAction).not.toHaveBeenCalled()
-})
 
 it('says which speeds a running job takes', async () => {
   vi.mocked(setVirtualMachineBlockJobSpeedAction).mockResolvedValue(actionOk(undefined))

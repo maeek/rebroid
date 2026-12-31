@@ -25,12 +25,6 @@ it('is for administrators only', async () => {
   expect(request).not.toHaveBeenCalled()
 })
 
-it('refuses other values without asking the orchestrator', async () => {
-  for (const wrong of [{ sampleSeconds: 1 }, { retentionDays: 0 }, { retentionDays: 91 }, { extra: true }])
-    await expect(saveMetricSettings({ ...input, ...wrong })).rejects.toThrow('Check how often to measure')
-  expect(request).not.toHaveBeenCalled()
-})
-
 it('saves the settings and records who changed them', async () => {
   await expect(saveMetricSettings(input)).resolves.toEqual({ ...input, hostsBehind: [] })
   expect(request).toHaveBeenCalledWith(

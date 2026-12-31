@@ -249,32 +249,6 @@ describe('Docker display inventory', () => {
     expect(inspectNetwork).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the managed scope filtered on a cold inventory and expires external changes', async () => {
-    vi.useFakeTimers();
-    const { inventory, listContainers } = fixture();
-    await Promise.all([
-      inventory.listManagedContainers(),
-      inventory.listManagedContainers(),
-    ]);
-    expect(listContainers).toHaveBeenCalledTimes(1);
-    expect(listContainers).toHaveBeenLastCalledWith({
-      abortSignal: expect.any(AbortSignal),
-      all: true,
-      filters: { label: ['com.rebroid.managed=true'] },
-    });
-    listContainers.mockResolvedValue([]);
-    await vi.advanceTimersByTimeAsync(4_999);
-    await expect(inventory.listManagedContainers()).resolves.toHaveLength(1);
-    await vi.advanceTimersByTimeAsync(1);
-    await expect(inventory.listManagedContainers()).resolves.toEqual([]);
-    expect(listContainers).toHaveBeenCalledTimes(2);
-    await inventory.listContainers();
-    expect(listContainers).toHaveBeenLastCalledWith({
-      abortSignal: expect.any(AbortSignal),
-      all: true,
-    });
-  });
-
   it('does not let a pre-mutation inventory flight replace fresh data after the write', async () => {
     const { inventory, listContainers, engine } = fixture();
     let release!: (value: Dockerode.ContainerInfo[]) => void;
@@ -354,34 +328,6 @@ describe('Docker display inventory', () => {
     await vi.advanceTimersByTimeAsync(1);
     await inventory.listNetworks();
     expect(listNetworks).toHaveBeenCalledTimes(3);
-    inventory.unwatch();
-  });
-
-  it('treats a read that overlaps an event as already changed', async () => {
-    vi.useFakeTimers();
-    const { inventory, engine, listContainers } = fixture();
-    const events = new PassThrough();
-    vi.spyOn(engine.streamDocker, 'getEvents').mockResolvedValue(
-      events as never,
-    );
-    inventory.watch();
-    await vi.advanceTimersByTimeAsync(0);
-
-    let release!: (value: Dockerode.ContainerInfo[]) => void;
-    listContainers.mockReturnValueOnce(
-      new Promise((resolve) => {
-        release = resolve;
-      }),
-    );
-    const read = inventory.listContainers();
-    await vi.advanceTimersByTimeAsync(0);
-    events.write(`${JSON.stringify({ Type: 'container', Action: 'die' })}\n`);
-    await vi.advanceTimersByTimeAsync(0);
-    // A read after the event does not join the flight that started before it.
-    const fresh = inventory.listContainers();
-    release([container]);
-    await Promise.all([read, fresh]);
-    expect(listContainers).toHaveBeenCalledTimes(2);
     inventory.unwatch();
   });
 

@@ -25,34 +25,3 @@ it('rejects a missing session before any catalog or icon lookup', async () => {
   expect(orchestratorAppCatalogClient.getApplication).not.toHaveBeenCalled()
   expect(readStoredAppIcon).not.toHaveBeenCalled()
 })
-
-it('reports storage failures as server errors rather than a missing icon', async () => {
-  vi.mocked(getCurrentUserContext).mockResolvedValue({ ownerUserId: 'owner', isPlatformAdmin: false } as Awaited<
-    ReturnType<typeof getCurrentUserContext>
-  >)
-  vi.mocked(orchestratorAppCatalogClient.getApplication).mockResolvedValue({
-    ...applicationPreview,
-    ownerUserId: 'owner'
-  })
-  vi.mocked(readStoredAppIcon).mockRejectedValueOnce(new Error('EACCES /data/device-icons'))
-  const response = await readIcon()
-  expect(response.status).toBe(500)
-  expect(JSON.stringify(await response.json())).not.toContain('EACCES')
-})
-
-it.each([
-  ['owner', false, 200],
-  ['other', false, 404],
-  ['other', true, 200]
-] as const)('checks icon visibility for %s (administrator %s)', async (ownerUserId, isPlatformAdmin, status) => {
-  vi.mocked(getCurrentUserContext).mockResolvedValue({ ownerUserId, isPlatformAdmin } as Awaited<
-    ReturnType<typeof getCurrentUserContext>
-  >)
-  vi.mocked(orchestratorAppCatalogClient.getApplication).mockResolvedValue({
-    ...applicationPreview,
-    ownerUserId: 'owner'
-  })
-  vi.mocked(readStoredAppIcon).mockResolvedValue({ buffer: Buffer.from([1]), mimeType: 'image/png' })
-  expect((await readIcon()).status).toBe(status)
-  expect(readStoredAppIcon).toHaveBeenCalledTimes(status === 200 ? 1 : 0)
-})

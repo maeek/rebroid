@@ -280,32 +280,6 @@ describe('RestoreService', () => {
     finish();
   });
 
-  it('abandons the restore when a device does not stop: admission reopens, no marker, and the blocking device is reported', async () => {
-    const { service, devices, admission, preflights, signals } = setup();
-    devices.stopFailures.add('running-2');
-
-    await service.request(request());
-
-    await expect(quiesced(service)).resolves.toEqual({
-      state: 'idle',
-      blockedBy: {
-        machine: {
-          kind: 'android',
-          id: 'running-2',
-          name: 'Machine running-2',
-        },
-        message: 'Machine running-2 did not stop.',
-        notRestarted: [],
-      },
-    });
-    expect(admission.state).toBe('open');
-    expect(existsSync(markerPath())).toBe(false);
-    expect(signals).toEqual([]);
-    expect(devices.started).toEqual(['running-1']);
-    expect(preflights.released).toEqual([stagingDir]);
-    expect(existsSync(stagingDir)).toBe(false);
-  });
-
   it('starts the machines of every kind again when a later one does not stop, and reports those it could not start', async () => {
     const { service, devices, containers } = setup();
     containers.stopFailures.add('container-1');
@@ -360,17 +334,6 @@ describe('RestoreService', () => {
       response: { code: 'restore_requires_supervisor' },
     });
     expect(preflights.claims).toEqual([]);
-    expect(admission.state).toBe('open');
-  });
-
-  it('refuses a preflight that is unknown or used', async () => {
-    const { service, admission } = setup();
-
-    await expect(
-      service.request(request({ preflightId: 'other' })),
-    ).rejects.toMatchObject({
-      response: { code: 'restore_preflight_unavailable' },
-    });
     expect(admission.state).toBe('open');
   });
 

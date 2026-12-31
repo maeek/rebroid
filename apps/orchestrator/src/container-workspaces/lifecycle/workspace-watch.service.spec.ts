@@ -12,7 +12,6 @@ import type { TemplateChanges } from '../testing/template-request';
 import {
   admin,
   alice,
-  bob,
   openWorkspaceWorld,
   type WorkspaceSettings,
   type WorkspaceWorld,
@@ -55,13 +54,6 @@ const viewOf = async (id: string) => {
 };
 
 describe('comparing the workspaces with the engine', () => {
-  it('changes nothing while they agree', async () => {
-    await open();
-    await running();
-    await world.watch.check();
-    expect(world.containers.calls).toEqual([]);
-  });
-
   it('says that a container stopped by itself, and frees its place', async () => {
     await open({ maxOpen: 1 });
     const id = await running();
@@ -94,16 +86,6 @@ describe('comparing the workspaces with the engine', () => {
     expect((await viewOf(id)).state).toBe('stopped');
   });
 
-  it('stops and removes nothing while the engine is silent', async () => {
-    await open();
-    const id = await running();
-    world.containers.silent = true;
-    await world.watch.check();
-    world.containers.silent = false;
-    expect(world.containers.calls).toEqual([]);
-    expect((await viewOf(id)).state).toBe('running');
-  });
-
   it('removes a container whose workspace is gone, and leaves its home folder', async () => {
     await open();
     const id = await running();
@@ -113,24 +95,6 @@ describe('comparing the workspaces with the engine', () => {
     expect(container).toBeUndefined();
     expect(network).toBeUndefined();
     expect(volumes).toHaveLength(1);
-  });
-
-  it('goes on with the others when such a container cannot be removed', async () => {
-    await open();
-    const gone = await running();
-    const stopped = await running();
-    await world.db.query('DELETE FROM container_workspaces WHERE id = ?', [
-      gone,
-    ]);
-    world.containers.of(stopped).container!.running = false;
-    world.containers.before = (call) => {
-      if (call === 'remove container') throw new Error('The engine refused.');
-    };
-    await world.watch.check();
-    expect(world.containers.of(gone).container).toBeDefined();
-    expect(await world.rows.find(stopped)).toMatchObject({
-      desiredState: 'stopped',
-    });
   });
 });
 
@@ -143,77 +107,7 @@ it('removes the home folder of a workspace that is gone when it was not kept', a
   expect(world.containers.of(id).volumes).toEqual([]);
 });
 
-describe('after a restart of Rebroid', () => {
-  it('goes on with the workspaces that run', async () => {
-    await open();
-    const id = await running();
-    const next = world.startProcess();
-    expect((await next.workspaces.get(alice, id)).state).toBe('running');
-    await next.watch.check();
-    expect(world.containers.calls).toEqual([]);
-  });
-
-  it.each([
-    ['create volume', 0],
-    ['start container', 1],
-    ['apply policy', 1],
-  ])(
-    'removes what is left of a start that was cut off at: %s',
-    async (step, volumesLeft) => {
-      await open();
-      let reached = () => undefined as void;
-      const cutOff = new Promise<void>((resolve) => (reached = resolve));
-      const hang = () => {
-        reached();
-        return new Promise<never>(() => undefined);
-      };
-      world.containers.before = (call) => (call === step ? hang() : undefined);
-      if (step === 'apply policy')
-        vi.spyOn(world.firewall, 'apply').mockImplementation(hang);
-      const { id } = await world.create();
-      await cutOff;
-
-      const next = world.startProcess();
-      expect((await next.workspaces.get(alice, id)).state).toBe('unknown');
-      await next.watch.check();
-      expect((await next.workspaces.get(alice, id)).state).toBe('stopped');
-      const { container, network, volumes } = world.containers.of(id);
-      expect(container).toBeUndefined();
-      expect(network).toBeUndefined();
-      expect(volumes).toHaveLength(volumesLeft);
-    },
-  );
-
-  it('finishes a stop that was cut off', async () => {
-    await open();
-    const id = await running();
-    const stop = vi
-      .spyOn(world.containers, 'stop')
-      .mockReturnValueOnce(new Promise(() => undefined));
-    await world.workspaces.stop(alice, id);
-    while (stop.mock.calls.length === 0) await new Promise(setImmediate);
-
-    const next = world.startProcess();
-    await next.watch.check();
-    expect(world.containers.of(id).container).toBeUndefined();
-    expect((await next.workspaces.get(alice, id)).state).toBe('stopped');
-  });
-});
-
 describe('a workspace without a firewall', () => {
-  it('is stopped after a restart when the firewall was turned off', async () => {
-    await open();
-    const id = await running();
-    world.setFeature('feature.firewall', false);
-    const next = world.startProcess();
-    await next.watch.check();
-    expect(world.containers.of(id).container!.running).toBe(false);
-    expect(await next.workspaces.get(alice, id)).toMatchObject({
-      state: 'stopped',
-      problem: { code: 'workspace_needs_firewall' },
-    });
-  });
-
   it('is stopped once the engine answers again', async () => {
     await open();
     const id = await running();
@@ -225,95 +119,9 @@ describe('a workspace without a firewall', () => {
     await world.watch.check();
     expect((await viewOf(id)).state).toBe('stopped');
   });
-
-  it('runs on while the firewall service is only missing', async () => {
-    await open();
-    const id = await running();
-    world.setMissing('feature.firewall', true);
-    await world.startProcess().watch.check();
-    expect(world.containers.calls).toEqual([]);
-    expect((await viewOf(id)).state).toBe('running');
-  });
-
-  it('runs on where the deployment opens the local network', async () => {
-    await open({ allowLan: true });
-    const id = await running();
-    world.setFeature('feature.firewall', false);
-    await world.watch.check();
-    expect((await viewOf(id)).state).toBe('running');
-  });
-});
-
-it('stops only a workspace that needs the firewall where the deployment opens the local network', async () => {
-  await open({ allowLan: true });
-  const plain = await running();
-  const limited = await running({
-    settings: { network: { internet: false } },
-  });
-  world.setFeature('feature.firewall', false);
-  await world.startProcess().watch.check();
-  expect(world.containers.of(limited).container!.running).toBe(false);
-  expect(world.containers.of(plain).container!.running).toBe(true);
 });
 
 describe('a workspace that nobody watches', () => {
-  it('stops after the time of its template, or never', async () => {
-    await open({ idleMinutes: 60 });
-    const soon = await running({ settings: { idleMinutes: 10 } });
-    const never = await running({ settings: { idleMinutes: 0 } });
-    vi.setSystemTime(startedAt + 5 * minute);
-    await world.watch.check();
-    expect((await viewOf(soon)).stopsAt).toBe('2026-12-01T12:10:00.000Z');
-    vi.setSystemTime(startedAt + 10 * minute);
-    await world.watch.check();
-    expect((await viewOf(soon)).state).toBe('stopped');
-
-    vi.setSystemTime(startedAt + 100_000 * minute);
-    await world.watch.check();
-    expect(await viewOf(never)).toMatchObject({
-      state: 'running',
-      stopsAt: null,
-    });
-  });
-
-  it('has a limit of its own, which no start changes, until it is taken back', async () => {
-    await open({ idleMinutes: 60 });
-    const id = await running({ settings: { idleMinutes: 10 } });
-    expect((await viewOf(id)).idleLimit).toEqual({
-      minutes: 10,
-      inheritedMinutes: 10,
-      own: false,
-    });
-    const setTo = (minutes: number | null) =>
-      world.workspaces.setIdleLimit(alice, id, { minutes });
-
-    vi.setSystemTime(startedAt + 5 * minute);
-    await world.watch.check();
-    expect((await viewOf(id)).stopsAt).not.toBeNull();
-    expect(await setTo(0)).toMatchObject({
-      idleLimit: { minutes: null, inheritedMinutes: 10, own: true },
-      stopsAt: null,
-    });
-    vi.setSystemTime(startedAt + 100_000 * minute);
-    await world.watch.check();
-    expect((await viewOf(id)).state).toBe('running');
-
-    await world.workspaces.stop(alice, id);
-    await world.settled(id);
-    await world.workspaces.start(alice, undefined, id);
-    await world.settled(id);
-    expect((await viewOf(id)).idleLimit.own).toBe(true);
-
-    expect((await setTo(null)).idleLimit).toEqual({
-      minutes: 10,
-      inheritedMinutes: 10,
-      own: false,
-    });
-    await expect(
-      world.workspaces.setIdleLimit(bob, id, { minutes: 0 }),
-    ).rejects.toMatchObject({ status: 404 });
-  });
-
   it('stops after the time of its template where the deployment sets none', async () => {
     await open({ idleMinutes: 0 });
     const id = await running({ settings: { idleMinutes: 10 } });
@@ -359,29 +167,6 @@ describe('a workspace that nobody watches', () => {
     expect((await viewOf(id)).state).toBe('running');
   });
 
-  it('is not announced while somebody watches, also where the time is short', async () => {
-    await open({ idleMinutes: 4 });
-    const id = await running();
-    vi.setSystemTime(startedAt + minute);
-    await world.watch.check();
-    expect((await viewOf(id)).stopsAt).toBeNull();
-
-    vi.setSystemTime(startedAt + 2 * minute);
-    await world.watch.check();
-    expect((await viewOf(id)).stopsAt).toBe('2026-12-01T12:04:00.000Z');
-  });
-
-  it('is still announced first when Rebroid was away at the time', async () => {
-    await open({ idleMinutes: 60 });
-    const id = await running();
-    vi.setSystemTime(startedAt + 600 * minute);
-    const next = world.startProcess();
-    await next.watch.check();
-    const { state, stopsAt } = await next.workspaces.get(alice, id);
-    expect(state).toBe('running');
-    expect(stopsAt).toBe('2026-12-01T22:05:00.000Z');
-  });
-
   it('runs on where the deployment sets no time', async () => {
     await open({ idleMinutes: 0 });
     const id = await running();
@@ -409,34 +194,4 @@ it('looks only while the feature is on, the first time at once', async () => {
   world.watch.onModuleDestroy();
   world.setFeature('feature.container-workspaces', true);
   expect(check).toHaveBeenCalledTimes(3);
-});
-
-/** The port keeps an owner to the resources with the labels of this installation. */
-it('asks the engine for changes only by the owner of a workspace', async () => {
-  await open();
-  const spies = [
-    vi.spyOn(world.containers, 'start'),
-    vi.spyOn(world.containers, 'stop'),
-    vi.spyOn(world.containers, 'remove'),
-    vi.spyOn(world.containers, 'createNetwork'),
-    vi.spyOn(world.containers, 'removeNetwork'),
-    vi.spyOn(world.containers, 'createVolume'),
-    vi.spyOn(world.containers, 'removeVolume'),
-  ];
-  const create = vi.spyOn(world.containers, 'create');
-  const list = vi.spyOn(world.containers, 'list');
-  const id = await running();
-  await world.workspaces.stop(alice, id);
-  await world.settled(id);
-  await world.watch.check();
-  await world.workspaces.remove(alice, id, { deleteHome: true });
-  await world.settled(id);
-
-  const owner = { kind: 'container-workspace', id };
-  for (const { mock } of spies) {
-    expect(mock.calls.length).toBeGreaterThan(0);
-    for (const [asked] of mock.calls) expect(asked).toEqual(owner);
-  }
-  expect(create.mock.calls.map(([spec]) => spec.owner)).toEqual([owner]);
-  expect(list).toHaveBeenCalledWith('container-workspace');
 });

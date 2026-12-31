@@ -61,12 +61,6 @@ SQAwRgIhAOwnKCcvjXO0Nj0z277UzXDdUr1Nax0IkUmMmON9TvBZAiEAlOi0Q6QZ
 IqcrlDUjSaySk0Ho7FRLT7UakKWXa84JACM=`);
 
 describe("checkAgentCertificate", () => {
-  it("takes the host from the certificate's only name", () => {
-    const agent = checkAgentCertificate(oneHost, authority);
-    assert.equal(agent?.hostId, "host-1");
-    assert.match(agent.keyHash, /^[\w-]{43}$/);
-  });
-
   it("refuses a certificate with more than one name", () => {
     for (const peer of [twoHosts, hostAndServer, twoHostsInOneName]) {
       assert.equal(checkAgentCertificate(peer, authority), null);

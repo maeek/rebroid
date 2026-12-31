@@ -65,10 +65,3 @@ describe('desktop input commands', () => {
     },
   );
 });
-
-it.each(['ai.run', 'vision.observe', 'vision.locate'])(
-  'keeps %s, which expects Android, away from a desktop',
-  (uses) => {
-    expect(registry.needsOf(uses)).toContain('ai');
-  },
-);

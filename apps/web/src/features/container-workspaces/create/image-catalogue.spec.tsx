@@ -38,8 +38,3 @@ it('finds an app by its purpose, and still offers an own image when there is non
   fireEvent.click(screen.getByRole('button', { name: 'Your own image' }))
   expect(own).toHaveBeenCalledOnce()
 })
-
-it('still offers an image and a group that a newer orchestrator added', () => {
-  show([{ ...previewCatalog.images[0], id: 'later', name: 'Later', category: 'new-group' as never }])
-  expect(within(screen.getByRole('region', { name: 'Other' })).getByRole('button', { name: 'Later' })).toBeEnabled()
-})

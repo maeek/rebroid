@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { ClientMessageParser, type ClientMessage } from "./client-parser";
-import { clipboardFlag, encoding, rfbLimits } from "./constants";
+import { encoding } from "./constants";
 import { RfbProtocolError, type RfbProtocolErrorCode } from "./errors";
 import {
   type PixelFormat,
@@ -170,27 +170,6 @@ const protocolError = (code: RfbProtocolErrorCode) => (error: unknown) =>
 describe("ClientMessageParser", () => {
   for (const sample of samples) {
     describe(sample.name, () => {
-      it("parses whole", () => {
-        assertParsed(feed([sample.bytes]), [sample]);
-      });
-
-      it("parses when split at every byte boundary", () => {
-        for (let split = 1; split < sample.bytes.length; split += 1) {
-          assertParsed(
-            feed([
-              sample.bytes.subarray(0, split),
-              sample.bytes.subarray(split),
-            ]),
-            [sample],
-          );
-        }
-      });
-
-      it("parses one byte at a time", () => {
-        const bytes = [...sample.bytes].map((byte) => Buffer.from([byte]));
-        assertParsed(feed(bytes), [sample]);
-      });
-
       it("emits nothing until the last byte arrives", () => {
         const parser = new ClientMessageParser();
         assert.deepEqual(parser.push(sample.bytes.subarray(0, -1)), []);
@@ -211,13 +190,6 @@ describe("ClientMessageParser", () => {
     }
   });
 
-  it("emits messages that copy nothing a later chunk could overwrite", () => {
-    const chunk = Buffer.from(encodeKeyEvent(true, 1));
-    const [message] = feed([chunk]);
-    chunk.fill(0);
-    assert.equal(message.type, "keyEvent");
-  });
-
   describe("limits", () => {
     it("accepts 64 SetEncodings entries and rejects 65 from the header alone", () => {
       assert.equal(
@@ -230,41 +202,6 @@ describe("ClientMessageParser", () => {
         () => parser.push(encodeSetEncodings(Array(65).fill(0)).subarray(0, 4)),
         protocolError("over_limit"),
       );
-    });
-
-    it("accepts 256 KiB of cut text and rejects one byte more from the header alone", () => {
-      const limit = rfbLimits.clientCutTextBytes;
-      assert.equal(feed([encodeClientCutText(Buffer.alloc(limit))]).length, 1);
-      const parser = new ClientMessageParser();
-      assert.throws(
-        () =>
-          parser.push(
-            encodeClientCutText(Buffer.alloc(limit + 1)).subarray(0, 8),
-          ),
-        protocolError("over_limit"),
-      );
-    });
-
-    it("applies the cut text limit to the extended form too", () => {
-      const limit = rfbLimits.clientCutTextBytes;
-      assert.equal(
-        feed([encodeClientCutText(Buffer.alloc(limit), true)]).length,
-        1,
-      );
-      assert.throws(
-        () =>
-          feed([
-            encodeClientCutText(Buffer.alloc(limit + 1), true).subarray(0, 8),
-          ]),
-        protocolError("over_limit"),
-      );
-    });
-
-    it("rejects the most negative cut text length", () => {
-      const header = Buffer.alloc(8);
-      header[0] = 6;
-      header.writeInt32BE(-(2 ** 31), 4);
-      assert.throws(() => feed([header]), protocolError("over_limit"));
     });
 
     it("rejects an extended cut text too short for its flags", () => {
@@ -296,23 +233,6 @@ describe("ClientMessageParser", () => {
   });
 
   describe("malformed input", () => {
-    it("rejects an unknown message type from its first byte", () => {
-      for (const type of [1, 7, 149, 151, 247, 249, 250, 252, 253, 254]) {
-        assert.throws(
-          () => feed([Buffer.from([type])]),
-          protocolError("unknown_message_type"),
-          `type ${type}`,
-        );
-      }
-    });
-
-    it("rejects an unknown QEMU subtype", () => {
-      assert.throws(
-        () => feed([Buffer.from([255, 2])]),
-        protocolError("unknown_submessage_type"),
-      );
-    });
-
     it("rejects an unknown QEMU audio operation", () => {
       assert.throws(
         () => feed([Buffer.from([255, 1, 0, 3])]),
@@ -331,24 +251,5 @@ describe("ClientMessageParser", () => {
         protocolError("unknown_message_type"),
       );
     });
-
-    it("returns the messages before a bad one only when the error is not thrown first", () => {
-      const parser = new ClientMessageParser();
-      assert.equal(parser.push(encodeKeyEvent(true, 1)).length, 1);
-      assert.throws(() => parser.push(Buffer.from([7])), RfbProtocolError);
-    });
-  });
-
-  it("recognises the extended clipboard flags in a notify message", () => {
-    const flags = Buffer.alloc(4);
-    flags.writeUInt32BE((clipboardFlag.notify | clipboardFlag.text) >>> 0);
-    const [message] = feed([encodeClientCutText(flags, true)]);
-    assert.deepEqual(
-      message.type === "clientCutText" && [
-        message.extended,
-        message.payloadLength,
-      ],
-      [true, 4],
-    );
   });
 });

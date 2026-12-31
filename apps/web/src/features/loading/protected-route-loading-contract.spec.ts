@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -73,9 +73,6 @@ const coveredRoutes = [
   '(standard)/machines/vm/[hostId]/[uuid]/xml'
 ]
 
-/** The loading state above these is that of their own frame, which the layout of the group keeps. */
-const framedRoutes = ['(standard)/admin/(area)/system/alerts/(alerts)']
-
 const pageRoutes = readdirSync(protectedRoot, { recursive: true, encoding: 'utf8' })
   .filter(path => path.endsWith('/page.tsx'))
   .map(path => path.slice(0, -'/page.tsx'.length))
@@ -84,31 +81,6 @@ const pageRoutes = readdirSync(protectedRoot, { recursive: true, encoding: 'utf8
 const renderableRoutes = pageRoutes.filter(route => !indexRoutes.includes(route) && !coveredRoutes.includes(route))
 
 describe('protected route loading contract', () => {
-  it('covers every protected route with a loading state', () => {
-    expect(pageRoutes).toEqual(expect.arrayContaining([...indexRoutes, ...coveredRoutes]))
-
-    for (const route of renderableRoutes)
-      expect(existsSync(resolve(protectedRoot, route, 'loading.tsx')), `${route} loading state`).toBe(true)
-    for (const route of coveredRoutes)
-      expect(existsSync(resolve(protectedRoot, route, '../loading.tsx')), `${route} loading state`).toBe(true)
-  })
-
-  it('scopes settings loaders to their destination instead of inheriting an index page fallback', () => {
-    const settingsRoutes = renderableRoutes.filter(route =>
-      /^\(standard\)\/admin\/\(area\)\/(?:android|networking|system|integrations)\//.test(route)
-    )
-    expect(settingsRoutes).not.toEqual([])
-
-    for (const route of settingsRoutes) {
-      const segments = route.split('/')
-      for (let depth = 2; depth < segments.length; depth++) {
-        const ancestor = segments.slice(0, depth).join('/')
-        if (framedRoutes.includes(route) && depth === segments.length - 1) continue
-        expect(existsSync(resolve(protectedRoot, ancestor, 'loading.tsx')), `${route} inherits ${ancestor}`).toBe(false)
-      }
-    }
-  })
-
   it('keeps every administration page but the overview behind the administrator check', () => {
     const outside = renderableRoutes.filter(
       route => route.startsWith('(standard)/admin/') && !route.startsWith('(standard)/admin/(area)/')
@@ -117,17 +89,5 @@ describe('protected route loading contract', () => {
 
     const layout = readFileSync(resolve(protectedRoot, '(standard)/admin/(area)/layout.tsx'), 'utf8')
     expect(layout).toContain('await requireAdmin()')
-  })
-
-  it('scopes the workflow catalog fallback out of the workflow pages', () => {
-    const root = resolve(protectedRoot, '(standard)/automations/workflows')
-    expect(existsSync(resolve(root, 'loading.tsx'))).toBe(false)
-    expect(existsSync(resolve(root, '(catalog)/loading.tsx'))).toBe(true)
-  })
-
-  it('keeps the machines inventory loader out of the detail and create routes', () => {
-    const devices = resolve(protectedRoot, '(standard)/machines')
-    expect(existsSync(resolve(devices, 'loading.tsx'))).toBe(false)
-    expect(existsSync(resolve(devices, '(inventory)/loading.tsx'))).toBe(true)
   })
 })

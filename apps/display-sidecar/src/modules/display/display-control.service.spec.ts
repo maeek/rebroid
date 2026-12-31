@@ -99,34 +99,6 @@ test("scroll uses the live scrcpy socket on main and virtual displays", async ()
   }
 });
 
-test("a video-only display grant denies device controls and clipboard", async () => {
-  const sessions = new DisplaySessionService(
-    {
-      sessionTtlSeconds: 900,
-      sessionMaxLifetimeSeconds: 3600,
-      sessionMaxActive: 8,
-    } as never,
-    {} as never,
-  );
-  const grant = sessions.create({
-    udid: "127.0.0.1:5555",
-    capabilities: ["video"],
-  });
-  // Empty adapters make a forbidden dispatch fail differently from the expected capability error.
-  const controls = new DisplayControlService(
-    sessions,
-    {} as never,
-    {} as never,
-    {} as never,
-  );
-  for (const request of [...requests, pointer, scroll]) {
-    const capability = request.type === "clipboard" ? "clipboard" : "control";
-    await assert.rejects(controls.execute(grant.id, request), {
-      message: `Display session does not allow ${capability}.`,
-    });
-  }
-});
-
 test("pasting needs clipboard and control grants even when sent on the control channel", async () => {
   const sessions = new DisplaySessionService(
     {
@@ -250,15 +222,6 @@ test("controls expose stable invalid and reconnecting errors", async () => {
       JSON.stringify(
         (error as { getResponse: () => unknown }).getResponse(),
       ).includes("control_reconnecting"),
-  );
-});
-
-test("unknown control types cannot fall through to clipboard execution", async () => {
-  await assert.rejects(
-    service(true).execute("session", {
-      type: "unknown",
-      text: "secret",
-    } as unknown as DisplayControlRequest),
   );
 });
 

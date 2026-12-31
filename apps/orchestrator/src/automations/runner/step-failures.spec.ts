@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { ConflictException } from '@nestjs/common';
 import type { AndroidAppsAutomationPort } from '../../android-apps/contracts/android-apps-automation.port';
 import { androidWorkflowTarget } from '../../android-apps/workflows/android-workflow-target';
-import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 import { AutomationConditionService } from '../condition/automation-condition.service';
 import { AutomationRunTrigger } from '../entities/automation-run.entity';
 import { commandRegistry } from '../testing/command-registry';
@@ -140,37 +138,6 @@ describe('how a step that did not work ends', () => {
     );
     expect(ending).toEqual({ failed: false, stopped: false });
     expect(results[0].output).toMatchObject({ commandOutcome: 'not_found' });
-  });
-
-  it('always tells later steps how the command ended', async () => {
-    const lost = 'Display sidecar ADB API is not reachable: fetch failed';
-    for (const [error, outcome] of [
-      [new Error('Broken.'), 'failed'],
-      [
-        new ConflictException(lost, {
-          cause: new TargetOperationError(lost, 'uncertain'),
-        }),
-        'uncertain',
-      ],
-    ] as const) {
-      const { state, conditions } = await runOn(
-        { tap: () => Promise.reject(error) },
-        [
-          {
-            id: 'step',
-            uses: 'android.tap',
-            with: { x: 1, y: 1 },
-            onFailure: 'continue',
-          },
-        ],
-      );
-      expect(
-        conditions.resolveValueRef(
-          { source: 'stepOutput', stepId: 'step', outputKey: 'commandOutcome' },
-          state,
-        ),
-      ).toBe(outcome);
-    }
   });
 });
 

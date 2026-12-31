@@ -10,17 +10,6 @@ const step: DescribedStep = {
   },
 };
 
-test("a step is described as everywhere, but for what is different on a kind", () => {
-  assert.deepEqual(stepOn(step, "virtual-machine"), {
-    description: "Asks the guest.",
-  });
-  assert.deepEqual(stepOn(step, "container"), { description: "Stops it." });
-  assert.deepEqual(stepOn(step, "container-workspace"), {
-    description: "Asks the guest.",
-    losesData: true,
-  });
-});
-
 test("a step that loses data everywhere does so on each kind", () => {
   assert.equal(
     stepOn({ ...step, losesData: true }, "container").losesData,

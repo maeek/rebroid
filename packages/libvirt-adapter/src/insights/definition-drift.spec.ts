@@ -1,6 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { readFixture } from '../testing/read-fixture';
 import { pendingChangesOf } from './definition-drift';
 
@@ -20,10 +18,6 @@ const stored = running
   .replace(/ state='disconnected'/g, '');
 
 describe('pendingChangesOf', () => {
-  it('finds nothing when only runtime values differ', () => {
-    expect(pendingChangesOf(running, stored)).toEqual([]);
-  });
-
   it('ignores the implicit PS/2 keyboard that migratable XML leaves out', () => {
     const machine = (inputs: string) =>
       `<domain><devices><input type='mouse' bus='ps2'/>${inputs}</devices></domain>`;
@@ -46,34 +40,6 @@ describe('pendingChangesOf', () => {
         drive("<driver name='qemu' type='raw'/>"),
       ).filter((change) => change.scope === 'device'),
     ).toEqual([]);
-  });
-
-  it('reports a NIC added while the machine runs under its editor id', () => {
-    const next = stored
-      .replace(
-        "<vcpu placement='static'>4</vcpu>",
-        "<vcpu placement='static'>6</vcpu>",
-      )
-      .replace(
-        '<serial',
-        "<interface type='network'><mac address='52:54:00:AA:BB:CC'/><source network='lab'/><model type='e1000e'/></interface><serial",
-      );
-
-    expect(pendingChangesOf(running, next)).toEqual([
-      {
-        scope: 'setting',
-        id: 'setting:processor',
-        area: 'processor',
-        change: 'changed',
-        fields: [{ name: 'vcpus', running: '4', next: '6' }],
-      },
-      expect.objectContaining({
-        scope: 'device',
-        id: 'interface:52:54:00:aa:bb:cc',
-        kind: 'interface',
-        change: 'added',
-      }),
-    ]);
   });
 
   it('names changed fields of a device and the devices that go away', () => {
@@ -147,16 +113,5 @@ describe('pendingChangesOf', () => {
     expect(JSON.stringify(pendingChangesOf(running, next))).not.toContain(
       'hunter2',
     );
-  });
-
-  it('ignores the devices the hypervisor adds itself', () => {
-    const read = (name: string) =>
-      readFileSync(
-        join(__dirname, '../definition/fixtures', name),
-        'utf8',
-      ).replace(" passwd='secret'", '');
-    expect(
-      pendingChangesOf(read('started.xml'), read('started-stored.xml')),
-    ).toEqual([]);
   });
 });

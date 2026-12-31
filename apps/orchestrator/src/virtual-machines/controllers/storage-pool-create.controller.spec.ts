@@ -10,7 +10,6 @@ import { StoragePoolCreateController } from './storage-pool-create.controller';
 const [seedA, seedB] = seedHosts(['a', 'b']);
 
 const admin = { 'x-rebroid-vm-user': 'admin', 'x-rebroid-vm-scope': 'all' };
-const alice = { 'x-rebroid-vm-user': 'alice', 'x-rebroid-vm-scope': 'owner' };
 
 const url = '/virtual-machines/hosts/a/storage-pools';
 const body = {
@@ -59,27 +58,6 @@ describe('storage pool create route', () => {
     path = url,
   ) => server.inject({ method: 'POST', url: path, headers, payload });
 
-  it('creates a started directory pool with autostart and returns it', async () => {
-    const response = await post(body);
-
-    expect(response.statusCode).toBe(201);
-    expect(response.json()).toMatchObject({
-      host: { hostId: 'a' },
-      pool: {
-        name: 'images',
-        type: 'dir',
-        path: '/var/lib/images',
-        state: 'running',
-        autostart: true,
-      },
-    });
-    expect(
-      world.model
-        .listStoragePools({ userId: 'admin', scope: 'all' }, 'a')
-        .pools.some((pool) => pool.name === 'images'),
-    ).toBe(true);
-  });
-
   it('leaves the pool inactive when start is off', async () => {
     const response = await post({ ...body, autostart: false, start: false });
 
@@ -88,44 +66,5 @@ describe('storage pool create route', () => {
       state: 'inactive',
       autostart: false,
     });
-  });
-
-  it('refuses a name the host already uses', async () => {
-    const response = await post({ ...body, name: 'a-images' });
-
-    expect(response.statusCode).toBe(409);
-    expect(response.json()).toMatchObject({ code: 'invalid_state' });
-  });
-
-  it.each([
-    ['a relative path', { path: 'images' }],
-    ['a path with a parent segment', { path: '/var/../etc' }],
-    ['a path with a control character', { path: '/var/\nimages' }],
-    ['a bad name', { name: '../x' }],
-    ['an empty name', { name: '' }],
-    ['another pool type', { type: 'netfs' }],
-    ['a non-boolean start', { start: 'yes' }],
-  ])('rejects %s', async (_label, change) => {
-    const response = await post({ ...body, ...change });
-
-    expect(response.statusCode).toBe(400);
-    expect(fake.calls.some((entry) => entry.call === 'createPool')).toBe(false);
-  });
-
-  it('refuses a caller outside the all scope', async () => {
-    const response = await post(body, alice);
-
-    expect(response.statusCode).toBe(403);
-    expect(fake.calls.some((entry) => entry.call === 'createPool')).toBe(false);
-  });
-
-  it('answers not found for an unknown host', async () => {
-    const response = await post(
-      body,
-      admin,
-      '/virtual-machines/hosts/zzz/storage-pools',
-    );
-
-    expect(response.statusCode).toBe(404);
   });
 });

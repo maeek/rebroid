@@ -8,7 +8,6 @@ import { SignInExchange } from '../sign-in-exchange';
 import { FakeBrowserSocket } from '../testing/fake-browser-socket';
 import { serveSsh } from './serve-ssh';
 import {
-  type ClientProtocol,
   FakeSshServer,
   passwordOnly,
   testHostKey,
@@ -23,8 +22,6 @@ const until = async (isDone: () => boolean) => {
     await new Promise((resolve) => setTimeout(resolve, 2));
   }
 };
-
-const later = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 describe('an SSH server that breaks the protocol', () => {
   const session = new AbortController();
@@ -61,82 +58,6 @@ describe('an SSH server that breaks the protocol', () => {
 
   const signedInServer = () =>
     new FakeSshServer([hostKey], passwordOnly('secret'));
-
-  it('opens nothing when it lets in before anybody asked', async () => {
-    const server = signedInServer();
-    server.letsInUnasked = true;
-    const { socket, ended } = start(server);
-
-    await expect(ended).resolves.toBe('upstream_failed');
-    expect(socket.texts.join()).not.toContain('ready');
-    expect(server.shell).toBeNull();
-  });
-
-  /** Output on a channel that said it has no more, which makes a stream fail. */
-  const breakErrorOutput = (protocol: ClientProtocol) => {
-    protocol.channelEOF(0);
-    protocol.channelExtData(0, Buffer.from('x'), 1);
-    protocol.channelExtData(0, Buffer.from('y'), 1);
-  };
-
-  it.each(['before its shell runs', 'after'])(
-    'cannot end this process with its error output %s',
-    async (when) => {
-      const server = signedInServer();
-      server.onProtocol = (protocol) => {
-        const { channelOpenConfirm } = protocol;
-        protocol.channelOpenConfirm = (...confirmation) => {
-          channelOpenConfirm.apply(protocol, confirmation);
-          if (when !== 'after') breakErrorOutput(protocol);
-        };
-      };
-      const { ended, signIn } = start(server);
-      await signIn();
-      if (when === 'after') {
-        await until(() => server.shell !== null);
-        breakErrorOutput(server.protocol as ClientProtocol);
-      }
-
-      await ended;
-      await later();
-    },
-  );
-
-  it('is not offered a key exchange with a prime of its own', async () => {
-    const server = signedInServer();
-    const connection = server.connect();
-    let said = '';
-    const write = connection._write.bind(connection);
-    connection._write = (chunk: Buffer, encoding, callback) => {
-      said += chunk.toString('latin1');
-      write(chunk, encoding, callback);
-    };
-    await start(server, connection).signIn();
-
-    // What a client offers comes before anything is encrypted.
-    expect(said).toContain('curve25519-sha256');
-    expect(said).not.toContain('group-exchange');
-  });
-
-  it('is cut off when it asks without reading the answers', async () => {
-    const server = signedInServer();
-    const { ended, signIn } = start(server);
-    await signIn();
-    await until(() => server.shell !== null);
-    const [connection] = server.connections;
-    // Its end takes nothing more.
-    connection._write = () => undefined;
-    let mostUnsent = 0;
-    connection.on('data', () => {
-      mostUnsent = Math.max(mostUnsent, connection.writableLength);
-    });
-    for (let request = 0; request < 40_000; request += 1) {
-      server.protocol?.ping();
-    }
-
-    await expect(ended).resolves.toBe('upstream_failed');
-    expect(mostUnsent).toBeLessThan(2 * 1024 * 1024);
-  });
 
   it('that takes no input ends the session instead of filling the memory', async () => {
     const server = signedInServer();

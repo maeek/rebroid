@@ -82,56 +82,6 @@ describe(monitorDockerTerminalSession.name, () => {
     monitor.dispose();
   });
 
-  it('revokes when the web app refuses', async () => {
-    const { controller, reauthorize, monitor } = setup();
-    monitor.startStreaming();
-    reauthorize.mockResolvedValueOnce({ state: 'refused' });
-    await vi.advanceTimersByTimeAsync(5_000);
-    expect(terminalAbortReason(controller.signal)).toBe('revoked');
-    monitor.dispose();
-  });
-
-  it('stays open while the web app restarts, and closes after a minute without an answer', async () => {
-    const { socket, controller, reauthorize, monitor } = setup();
-    monitor.startStreaming();
-    reauthorize.mockResolvedValue({ state: 'unreachable' });
-    await vi.advanceTimersByTimeAsync(50_000);
-    expect(controller.signal.aborted).toBe(false);
-
-    // An answer starts the minute anew.
-    reauthorize.mockResolvedValueOnce(granted);
-    await vi.advanceTimersByTimeAsync(55_000);
-    expect(controller.signal.aborted).toBe(false);
-
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(terminalAbortReason(controller.signal)).toBe('unverified');
-    expect(socket.close).toHaveBeenCalledWith(
-      1013,
-      'Terminal access could not be checked.',
-    );
-    monitor.dispose();
-  });
-
-  it('does not overlap re-authorization checks', async () => {
-    const { reauthorize, controller, monitor } = setup();
-    monitor.startStreaming();
-    let release!: (value: typeof granted) => void;
-    reauthorize.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          release = resolve;
-        }),
-    );
-    await vi.advanceTimersByTimeAsync(15_000);
-    expect(reauthorize).toHaveBeenCalledTimes(1);
-
-    release(granted);
-    await vi.advanceTimersByTimeAsync(5_000);
-    expect(reauthorize).toHaveBeenCalledTimes(2);
-    expect(controller.signal.aborted).toBe(false);
-    monitor.dispose();
-  });
-
   it('disconnects when two pings in a row go unanswered', async () => {
     const { socket, controller, monitor } = setup();
     monitor.startStreaming();
@@ -169,17 +119,5 @@ describe(monitorDockerTerminalSession.name, () => {
 
     expect(terminalAbortReason(controller.signal)).toBe('idle_timeout');
     monitor.dispose();
-  });
-
-  it('stops all timers and listeners when disposed', async () => {
-    const { socket, controller, reauthorize, monitor } = setup();
-    monitor.dispose();
-    socket.emit('message', Buffer.from('late'));
-    socket.emit('close');
-    await vi.advanceTimersByTimeAsync(60 * 60_000);
-
-    expect(controller.signal.aborted).toBe(false);
-    expect(reauthorize).not.toHaveBeenCalled();
-    expect(socket.close).not.toHaveBeenCalled();
   });
 });

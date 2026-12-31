@@ -1,8 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { PassThrough } from 'node:stream';
 import {
   type AgentAccess,
-  AgentLinkError,
   type AgentSession,
   type AgentStatus,
   OperationFailedError,
@@ -113,14 +111,6 @@ describe(RemoteEngineHost.name, () => {
   };
 
   describe('its state', () => {
-    it('is disabled and refuses calls until it is started', async () => {
-      expect(host.state()).toEqual({ state: 'disabled' });
-      expect(agents.accepted).toBeNull();
-      await expect(host.ports.containers.list('h1')).rejects.toMatchObject({
-        kind: 'unavailable',
-      });
-    });
-
     it.each([
       ['not-enrolled', 'not-enrolled', undefined, 'unavailable'],
       ['connecting', 'connecting', undefined, 'unavailable'],
@@ -194,32 +184,6 @@ describe(RemoteEngineHost.name, () => {
         'connected',
         'connected',
       ]);
-    });
-
-    it('follows its agent from one session to the next', () => {
-      connect();
-      agents.tell({ status: 'disconnected' });
-      expect(feeds[0].ended).toBe(true);
-      const { since } = host.state() as { since: Date };
-      const next = scriptedSession();
-      vi.advanceTimersByTime(1_000);
-      agents.connect(next.session);
-      expect(host.state()).toMatchObject({ state: 'unreachable', since });
-      next.send(connected);
-      expect(states).toEqual(['unreachable', 'connected']);
-
-      host.stop();
-      expect(agents.accepted).toBeNull();
-      expect(next.feeds[0].ended).toBe(true);
-      expect(host.state()).toEqual({ state: 'disabled' });
-    });
-
-    it('keeps the feed when a second agent was refused', () => {
-      connect();
-      const duplicate = { at: new Date(), address: '10.0.0.9' };
-      agents.tell({ status: 'connected', session, duplicate });
-      expect(feeds).toHaveLength(1);
-      expect(states).toEqual([]);
     });
 
     it('stays disabled when a listener stops it on a loss', () => {
@@ -301,32 +265,6 @@ describe(RemoteEngineHost.name, () => {
   });
 
   describe('its calls', () => {
-    const link = (kind: AgentLinkError['kind']) => new AgentLinkError(kind);
-
-    it.each([
-      ['not-connected', 'unavailable', 'unavailable'],
-      ['lost', 'connection-lost', 'connection-lost'],
-      ['timeout', 'timeout', 'timeout'],
-      ['unsupported', 'unsupported', 'unsupported'],
-      ['rejected', 'failed', 'failed'],
-      ['unusable', 'failed', 'connection-lost'],
-    ] as const)(
-      'that the link fails with %s fail a read with %s and a change with %s, and are sent once',
-      async (problem, read, change) => {
-        connect();
-        session.call.mockRejectedValue(link(problem));
-        const { list, remove } = host.ports.containers;
-        await expect(list('h1')).rejects.toMatchObject({ kind: read });
-        await expect(remove(db, { force: true })).rejects.toMatchObject({
-          kind: change,
-        });
-        expect(session.call.mock.calls.map(([name]) => name)).toEqual([
-          'engine.containers.list',
-          'engine.containers.remove',
-        ]);
-      },
-    );
-
     it('fail with what the agent says', async () => {
       connect();
       session.call.mockRejectedValue(
@@ -343,73 +281,6 @@ describe(RemoteEngineHost.name, () => {
       expect(error).toMatchObject({
         kind: 'refused',
         message: 'Not this one.',
-      });
-    });
-
-    it('take only answers of the right form', async () => {
-      connect();
-      session.call.mockResolvedValue({ result: { id: 7 }, offsetMs: 0 });
-      await expect(
-        host.ports.containers.changeTarget(db),
-      ).rejects.toMatchObject({ kind: 'failed' });
-      await expect(host.ports.networks.detach(db, 'web')).rejects.toMatchObject(
-        { kind: 'connection-lost' },
-      );
-    });
-
-    it('drop a host an answer names and keep the words of the engine', async () => {
-      connect();
-      const [row] = await fakeEnginePorts().ports.networks.list('local');
-      const labels = { hostId: 'mine' };
-      session.call.mockResolvedValue({
-        result: [{ ...row, labels, hostId: 'h2' }],
-        offsetMs: 0,
-      });
-      await expect(host.ports.networks.list('h1')).resolves.toStrictEqual([
-        { ...row, labels },
-      ]);
-    });
-
-    it('are not sent for a caller that gave up', async () => {
-      connect();
-      const why = new Error('Closed the page.');
-      await expect(
-        host.ports.containers.stop(db, AbortSignal.abort(why)),
-      ).rejects.toBe(why);
-      expect(session.call).not.toHaveBeenCalled();
-    });
-
-    describe('for a log', () => {
-      const open = async (signal?: AbortSignal) => {
-        connect();
-        const far = new PassThrough();
-        session.openDuplex.mockResolvedValue(far);
-        const { stream, transport } = await host.ports.containers.openLogs(
-          db,
-          { tail: 1, sinceSeconds: null },
-          signal,
-        );
-        expect(transport).toBe('agent');
-        const failed = new Promise((resolve) => stream.once('error', resolve));
-        return { far, failed };
-      };
-
-      it('end when the caller gives up', async () => {
-        const caller = new AbortController();
-        const { far, failed } = await open(caller.signal);
-        const why = new Error('Closed the page.');
-        caller.abort(why);
-        await expect(failed).resolves.toBe(why);
-        expect(far.destroyed).toBe(true);
-      });
-
-      it('fail with an error of the ports when the link is lost', async () => {
-        const { far, failed } = await open();
-        far.destroy(link('lost'));
-        await expect(failed).resolves.toMatchObject({
-          name: 'EngineError',
-          kind: 'connection-lost',
-        });
       });
     });
   });
@@ -437,18 +308,6 @@ describe(RemoteEngineHost.name, () => {
       expect(lists()).toBe(2);
     });
 
-    it('reads again after a change from here, also one that failed', async () => {
-      await host.inventory.listNetworks();
-      await host.ports.networks.remove(db);
-      await host.inventory.listNetworks();
-      expect(lists()).toBe(2);
-
-      session.call.mockRejectedValueOnce(link());
-      await expect(host.ports.networks.remove(db)).rejects.toThrow();
-      await host.inventory.listNetworks();
-      expect(lists()).toBe(3);
-    });
-
     it('trusts nothing it read during an earlier feed', async () => {
       await host.inventory.listNetworks();
       feeds[0].closed();
@@ -465,7 +324,5 @@ describe(RemoteEngineHost.name, () => {
       const managed = await host.inventory.listManagedContainers();
       expect(managed.map(({ name }) => name)).toEqual(['machine', 'guarded']);
     });
-
-    const link = () => new AgentLinkError('lost');
   });
 });

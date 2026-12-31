@@ -4,6 +4,8 @@ import { cleanup, configure, type RenderHookOptions, type RenderOptions } from '
 import { afterEach, vi } from 'vitest'
 import 'whatwg-fetch'
 import { resetNavigationExpansionForTests } from '@/features/shell/components/navigation-expansion'
+import { resetToastsForTests } from '@/hooks/use-toast'
+import { resetNotificationInbox } from '@/shared/model/notifications/notification-inbox'
 
 // A find has to survive a busy machine, and still ends before the test itself does.
 configure({ asyncUtilTimeout: 3_000 })
@@ -22,8 +24,10 @@ vi.mock('@testing-library/react', async importOriginal => {
 })
 
 afterEach(cleanup)
-// The navigation keeps open groups for the page session, which would otherwise carry from one test to the next.
+// The page session keeps these, which would otherwise carry from one test to the next.
 afterEach(resetNavigationExpansionForTests)
+afterEach(resetToastsForTests)
+afterEach(resetNotificationInbox)
 // Lists keep their filters in the address.
 afterEach(() => {
   if (window.location.search) window.history.replaceState(null, '', window.location.pathname)

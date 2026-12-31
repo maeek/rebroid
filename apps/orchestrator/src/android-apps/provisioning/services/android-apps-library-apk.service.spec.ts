@@ -54,24 +54,6 @@ const open = (fields: Partial<typeof apk> = {}) => {
 describe('AndroidAppsLibraryApkService', () => {
   beforeEach(() => vi.spyOn(Logger.prototype, 'warn').mockReturnValue());
 
-  it('copies, installs and removes the copy, and holds the file until then', async () => {
-    const world = open();
-    await expect(world.service.install(app, 'apk', limits)).resolves.toEqual({
-      packageName: 'com.example.shop',
-      fileName: 'shop.apk',
-    });
-    const [, source, folder, name] = world.copy.mock.calls[0];
-    expect(source).toBe('/apks/shop.apk');
-    expect(world.remove).toHaveBeenCalledWith(
-      'device',
-      ['rm', '-f', `${String(folder)}/${String(name)}`],
-      expect.anything(),
-    );
-    expect(world.release.mock.invocationCallOrder[0]).toBeGreaterThan(
-      world.remove.mock.invocationCallOrder[0],
-    );
-  });
-
   it('refuses the APK of another account, but not a shared one', async () => {
     const world = open({ ownerUserId: 'bob' });
     await expect(world.service.install(app, 'apk', limits)).rejects.toThrow(

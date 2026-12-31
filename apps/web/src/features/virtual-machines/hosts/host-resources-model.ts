@@ -22,12 +22,8 @@ const cpuTotal = ({ userNs, kernelNs, idleNs, iowaitNs }: VirtualMachineHostReso
   userNs + kernelNs + idleNs + iowaitNs
 
 /** Memory programs use: what is neither free nor reclaimable buffers and cache. */
-export const hostMemoryUsedKib = ({
-  totalKib,
-  freeKib,
-  buffersKib,
-  cachedKib
-}: VirtualMachineHostResources['memory']) => Math.max(0, totalKib - freeKib - buffersKib - cachedKib)
+const hostMemoryUsedKib = ({ totalKib, freeKib, buffersKib, cachedKib }: VirtualMachineHostResources['memory']) =>
+  Math.max(0, totalKib - freeKib - buffersKib - cachedKib)
 
 /**
  * Adds one sample. The first sample has nothing to compare the CPU counters with, so it only becomes the baseline.

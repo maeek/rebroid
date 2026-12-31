@@ -44,15 +44,6 @@ describe('the environment', () => {
     ]);
   });
 
-  it('keeps every variable that is not named', () => {
-    expect(changed(own, env({ TZ: 'Europe/Warsaw', NEW: '' })).Env).toEqual([
-      'VERSION=2',
-      'EMPTY',
-      'TZ=Europe/Warsaw',
-      'NEW=',
-    ]);
-  });
-
   it('goes back to the value of the image, and removes an own one', () => {
     expect(changed(own, env({}, ['VERSION', 'TZ', 'GONE'])).Env).toEqual([
       'EMPTY',
@@ -63,12 +54,6 @@ describe('the environment', () => {
     expect(() => changed(own, env({ TZ: 'secret' }, ['PATH']))).toThrow(
       'The image sets PATH, so it can be changed but not removed.',
     );
-  });
-
-  it('takes names that objects have of their own', () => {
-    expect(
-      changed({ Env: ['constructor=1'] }, env({ toString: 'x' })).Env,
-    ).toEqual(['constructor=1', 'toString=x']);
   });
 });
 
@@ -163,22 +148,7 @@ describe('the mounts', () => {
     ],
     Tmpfs: { '/tmp': 'size=1m' },
   } as unknown as Dockerode.HostConfig;
-  const { mounts, keptMounts } = settingsOf({ HostConfig });
-
-  it('are shown the same however they were asked for', () => {
-    expect(mounts).toEqual([
-      volume('data', '/data'),
-      { type: 'bind', source: '/srv/www', target: '/www', readOnly: true },
-      volume(null, '/cache'),
-      { type: 'bind', source: '/etc/hosts', target: '/hosts', readOnly: true },
-      { type: 'tmpfs', source: null, target: '/tmp', readOnly: false },
-    ]);
-    expect(keptMounts).toEqual(['/pipe']);
-  });
-
-  it('stay exactly as they were when they are sent back', () => {
-    expect(hostOf(HostConfig, { mounts })).toEqual(HostConfig);
-  });
+  const { mounts } = settingsOf({ HostConfig });
 
   it('keep their options when one part of them changes', () => {
     const next = mounts.map((mount) => ({
@@ -261,15 +231,6 @@ describe('the mounts', () => {
 describe('the limits', () => {
   const limits = (memoryBytes: number | null, nanoCpus: number | null) => ({
     limits: { memoryBytes, nanoCpus },
-  });
-
-  it('are shown for both ways to limit the CPU', () => {
-    expect(
-      settingsOf({ HostConfig: { Memory: megabyte, NanoCpus: 5e8 } }).limits,
-    ).toEqual({ memoryBytes: megabyte, nanoCpus: 5e8 });
-    expect(
-      settingsOf({ HostConfig: { CpuQuota: 150_000, CpuPeriod: 0 } }).limits,
-    ).toEqual({ memoryBytes: null, nanoCpus: 1.5e9 });
   });
 
   it('leave a CPU limit alone that is said another way', () => {

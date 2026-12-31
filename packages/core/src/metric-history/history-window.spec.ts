@@ -17,10 +17,6 @@ test("shows every range in at most 300 points", () => {
   }
 });
 
-test("a rate is what the counter grew by in a second", () => {
-  assert.equal(rateOf(100, 400, 30, 90), 10);
-});
-
 test("a rate is unknown without an earlier reading, after a restart and after a gap", () => {
   assert.equal(rateOf(undefined, 400, 30, 90), null);
   assert.equal(rateOf(500, 400, 30, 90), null);

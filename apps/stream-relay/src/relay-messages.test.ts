@@ -68,7 +68,7 @@ for (const [code, passedOn] of [
   [1005, 1000],
   [1006, 1011],
 ]) {
-  test(`closes the other end with ${passedOn} after ${code}`, (t) => {
+  test(`closes the other end with ${passedOn} after ${code}`, () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const { caller, workspace, closed } = relayed();
 

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 
 /** The message an action returns when its input does not match the schema, unless it supplies its own. */
-export const invalidActionInputMessage = 'Check the request and try again.'
+const invalidActionInputMessage = 'Check the request and try again.'
 
 const rootField = 'input'
 const maxReportedFields = 20

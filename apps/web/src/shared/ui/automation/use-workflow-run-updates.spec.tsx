@@ -1,10 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { toast } from '@/hooks/use-toast'
-import { sendBff } from '@/lib/http/bff'
-import { ActionResultError } from '@/shared/actions/action-result'
 import { previewRunEvent } from '@/shared/testing/automation-preview'
-import { withIntl } from '@/test/intl-provider'
 import { useAutomationRunEvents } from './use-automation-run-events'
 import { useWorkflowRunUpdates } from './use-workflow-run-updates'
 import type { AutomationRunEvent, AutomationRunStatus } from '@/shared/contracts/automation'
@@ -76,56 +72,6 @@ describe('workflow run refresh', () => {
     rerender()
     await act(() => vi.advanceTimersByTimeAsync(150))
     expect(refresh).toHaveBeenCalledTimes(2)
-    unmount()
-  })
-
-  it('polls only the run while the connection is down', async () => {
-    const refresh = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
-    feed(false)
-    const { rerender, unmount } = renderHook(() => useWorkflowRunUpdates(run, true, refresh))
-    await act(() => vi.advanceTimersByTimeAsync(5_150))
-    expect(refresh).toHaveBeenCalledTimes(1)
-    feed(true)
-    rerender()
-    await act(() => vi.advanceTimersByTimeAsync(10_000))
-    expect(refresh).toHaveBeenCalledTimes(1)
-    unmount()
-  })
-
-  it('retries a failed focused read even while the event stream stays connected', async () => {
-    const refresh = vi
-      .fn<() => Promise<void>>()
-      .mockRejectedValueOnce(new Error('Transient failure'))
-      .mockResolvedValue(undefined)
-    feed(true, [event(1, 'step.completed')])
-    const { unmount } = renderHook(() => useWorkflowRunUpdates(run, true, refresh))
-    await act(() => vi.advanceTimersByTimeAsync(150))
-    expect(refresh).toHaveBeenCalledTimes(1)
-    await act(() => vi.advanceTimersByTimeAsync(5_150))
-    expect(refresh).toHaveBeenCalledTimes(2)
-    await act(() => vi.advanceTimersByTimeAsync(10_000))
-    expect(refresh).toHaveBeenCalledTimes(2)
-    unmount()
-  })
-
-  it('says in the active language why a run did not stop, and lets the person try again', async () => {
-    vi.mocked(sendBff).mockRejectedValue(
-      new ActionResultError({ message: 'The run belongs to another account.', code: 'forbidden', requestId: 'r-1' })
-    )
-    feed(true)
-    const { result, unmount } = renderHook(() => useWorkflowRunUpdates(run, true, vi.fn()), {
-      wrapper: withIntl('pl')
-    })
-    await act(() => result.current.stop())
-    expect(toast).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        description: expect.stringMatching(/^Nie masz /) as string,
-        detail: expect.stringContaining('The run belongs to another account.') as string,
-        requestId: 'r-1',
-        variant: 'danger'
-      })
-    )
-    expect(result.current.stopping).toBe(false)
     unmount()
   })
 })

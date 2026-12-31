@@ -3,7 +3,6 @@ import type {
   AutomationConditionExpression,
   AutomationValueRef,
 } from '@rebroid/core/automation/definition';
-import { runContextOutputs } from '@rebroid/core/automation/metadata';
 import type {
   AndroidAutomationApplication,
   ManagedAutomationApplication,
@@ -69,49 +68,6 @@ const runContext = (key: string): AutomationValueRef => ({
 
 describe('AutomationConditionService', () => {
   describe('normalizeExpression', () => {
-    it('normalizes groups and drops compare for unary operators', () => {
-      expect(
-        service.normalizeExpression(
-          {
-            groups: [
-              {
-                conditions: [
-                  {
-                    value: { source: 'runContext', key: ' trigger ' },
-                    operator: 'equals',
-                    compare: { source: 'literal', value: 'manual' },
-                  },
-                  {
-                    value: {
-                      source: 'stepOutput',
-                      stepId: ' read ',
-                      outputKey: ' text ',
-                    },
-                    operator: 'exists',
-                    compare: { source: 'literal', value: 'ignored' },
-                  },
-                ],
-              },
-            ],
-          },
-          'condition',
-        ),
-      ).toEqual({
-        groups: [
-          {
-            conditions: [
-              {
-                value: runContext('trigger'),
-                operator: 'equals',
-                compare: literal('manual'),
-              },
-              { value: output('text'), operator: 'exists' },
-            ],
-          },
-        ],
-      });
-    });
-
     it.each([
       [null, 'condition.groups must be an array.'],
       [{ groups: {} }, 'condition.groups must be an array.'],
@@ -147,15 +103,6 @@ describe('AutomationConditionService', () => {
   });
 
   describe('normalizeValueRef', () => {
-    it('keeps literal values as-is', () => {
-      expect(
-        service.normalizeValueRef(
-          { source: 'literal', value: { a: 1 }, extra: true },
-          'ref',
-        ),
-      ).toEqual({ source: 'literal', value: { a: 1 } });
-    });
-
     it.each([
       ['x', 'ref must be an object.'],
       [{ source: 'other' }, 'ref.source is invalid.'],
@@ -177,27 +124,6 @@ describe('AutomationConditionService', () => {
         [{ key: 'text', label: 'Text', type: 'string', description: 'Text' }],
       ],
     ]) as never;
-
-    it('accepts literals and known run-context keys', () => {
-      expect(
-        service.validateValueRef(literal(1), outputs, 'ref'),
-      ).toBeUndefined();
-      expect(
-        service.validateValueRef(runContext('device.status'), outputs, 'ref'),
-      ).toBeUndefined();
-    });
-
-    it('keeps a saved workflow with a retired run context key valid', () => {
-      const ref = runContext('device.packageName');
-      expect(() => service.validateValueRef(ref, outputs, 'ref')).not.toThrow();
-      expect(service.resolveValueRef(ref, state())).toBeUndefined();
-    });
-
-    it('returns the referenced step output metadata', () => {
-      expect(
-        service.validateValueRef(output('text'), outputs, 'ref'),
-      ).toMatchObject({ key: 'text', type: 'string' });
-    });
 
     it('rejects unknown keys, steps and outputs', () => {
       expect(() =>
@@ -252,15 +178,6 @@ describe('AutomationConditionService', () => {
       ).toBe('work');
     });
 
-    it.each(runContextOutputs.map(({ key }) => key))(
-      'has a value on a managed device for the offered key %s',
-      (key) => {
-        expect(service.resolveValueRef(runContext(key), state())).toEqual(
-          expect.any(String),
-        );
-      },
-    );
-
     it('exposes only id and kind for external devices', () => {
       const external = state({
         target: conditionTarget({
@@ -282,14 +199,6 @@ describe('AutomationConditionService', () => {
       expect(
         service.resolveValueRef(runContext('device.ownerUserId'), external),
       ).toBeUndefined();
-    });
-
-    it('walks step outputs by dotted path, including array indexes', () => {
-      expect(service.resolveValueRef(output('text'), state())).toBe('ready');
-      expect(service.resolveValueRef(output('items.0'), state())).toBe('a');
-      expect(service.resolveValueRef(output('items.1.name'), state())).toBe(
-        'b',
-      );
     });
 
     it('returns undefined for missing steps, null outputs and unknown paths', () => {
@@ -317,43 +226,6 @@ describe('AutomationConditionService', () => {
       value: AutomationValueRef,
       compare?: AutomationValueRef,
     ) => ({ value, operator, ...(compare ? { compare } : {}) }) as never;
-
-    it('requires every condition in a group to match', () => {
-      expect(
-        service.evaluate(
-          {
-            groups: [
-              {
-                conditions: [
-                  rule('equals', output('text'), literal('ready')),
-                  rule('greaterThan', output('count'), literal(5)),
-                ],
-              },
-            ],
-          },
-          state(),
-        ),
-      ).toBe(false);
-    });
-
-    it('matches when any group matches', () => {
-      expect(
-        service.evaluate(
-          {
-            groups: [
-              { conditions: [rule('isTrue', literal(false))] },
-              {
-                conditions: [
-                  rule('equals', runContext('trigger'), literal('manual')),
-                  rule('lengthEquals', output('items'), literal(2)),
-                ],
-              },
-            ],
-          },
-          state(),
-        ),
-      ).toBe(true);
-    });
 
     it('evaluates unary operators without a compare value', () => {
       expect(

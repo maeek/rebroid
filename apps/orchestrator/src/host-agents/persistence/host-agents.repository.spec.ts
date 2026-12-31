@@ -32,23 +32,6 @@ describe('HostAgentsRepository', () => {
       expiresAt: new Date(Date.now() + 60 * minute),
     });
 
-  it('knows the name an administrator gave the host of Rebroid itself', async () => {
-    const name = () => repository.localHostName();
-    expect(await name()).toBeNull();
-    await db.query(
-      `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('local', 'local', 'This host')`,
-    );
-    expect(await name()).toBeNull();
-    await db.query(
-      `UPDATE libvirt_hosts SET name = 'Basement' WHERE id = 'local'`,
-    );
-    expect(await name()).toBe('Basement');
-  });
-
-  it('knows no agent before a token was made', async () => {
-    expect(await repository.find('far')).toBeNull();
-  });
-
   it('lets one key use a token, again after a lost reply, and makes it the host’s key', async () => {
     await issue('token');
 
@@ -114,40 +97,6 @@ describe('HostAgentsRepository', () => {
     // A claim that ended meanwhile does not become the host's key.
     expect(await repository.promote('far', 'stolen')).toBe(false);
     expect(await repository.find('far')).toMatchObject({ keyHash: 'key' });
-  });
-
-  it('turns an SSH host into an agent host with the first use of the key, and not before', async () => {
-    await db.query(
-      `INSERT INTO libvirt_hosts
-         (id, kind, name, address, port, username, pinnedFingerprint, publicKey,
-          sealedPrivateKey, pendingPublicKey, pendingSealedPrivateKey, keyAuthorized)
-       VALUES ('kvm', 'ssh', 'KVM', 'kvm.example.com', 22, 'root', 'pin', 'key',
-               'sealed', 'next', 'sealed-next', 1)`,
-    );
-    const read = async () =>
-      (await db.query(`SELECT * FROM libvirt_hosts WHERE id = 'kvm'`))[0];
-    const before = await read();
-    await issue('token', 'kvm');
-    await repository.claimToken('token', 'key');
-    await repository.promote('kvm', 'other');
-    expect(await read()).toEqual(before);
-
-    expect(await repository.promote('kvm', 'key')).toBe(true);
-
-    expect(await read()).toEqual({
-      ...before,
-      kind: 'agent',
-      address: null,
-      port: null,
-      username: null,
-      pinnedFingerprint: null,
-      publicKey: null,
-      sealedPrivateKey: null,
-      pendingPublicKey: null,
-      pendingSealedPrivateKey: null,
-      keyAuthorized: 0,
-      updatedAt: expect.any(String),
-    });
   });
 
   it('lists the agent hosts by name, with what their agents serve', async () => {

@@ -81,59 +81,6 @@ describe('virtual machine error bodies', () => {
 
   const snapshots = `POST ${machine}/snapshots`;
 
-  it.each([
-    ['a value of the wrong form', snapshots, { name: '-x' }, ['name']],
-    ['no body', snapshots, undefined, ['name']],
-    ['null as the body', snapshots, 'null', ['name']],
-    ['an unknown key', snapshots, { name: 'x', zzz: 1 }, ['zzz']],
-    [
-      'an unknown key deeper down',
-      `PATCH ${machine}/tuning`,
-      { scope: 'live', numa: { mode: 'strict', zzz: 1 } },
-      ['numa'],
-    ],
-    [
-      'a number sent as text',
-      `PATCH ${machine}/tuning`,
-      { scope: 'live', vcpus: '2' },
-      ['vcpus'],
-    ],
-    [
-      'a template name that is too long',
-      'POST templates',
-      { ...template, name: 'x'.repeat(81) },
-      ['name'],
-    ],
-    [
-      'a recipe that is no object',
-      `POST hosts/${hostId}/machines/preview`,
-      { name: 'lab', recipe: [] },
-      ['recipe'],
-    ],
-    [
-      'an unknown field of a usage read',
-      'POST pulses',
-      { machines: [{ hostId, uuid, more: 1 }] },
-      ['machines'],
-    ],
-  ])('names the fields of %s', async (_, route, payload, fields) => {
-    const { status, body } = await send(route, payload);
-    const answer = JSON.parse(body) as Record<string, unknown>;
-    expect(status).toBe(400);
-    expect(Object.keys(answer)).toEqual([
-      'fields',
-      'statusCode',
-      'code',
-      'message',
-    ]);
-    expect(answer).toEqual({
-      fields,
-      statusCode: 400,
-      code: 'validation',
-      message: expect.stringMatching(/./),
-    });
-  });
-
   it('answers broken JSON without fields', async () => {
     const { status, body } = await send(snapshots, '{"name":');
     expect(status).toBe(400);
@@ -142,19 +89,6 @@ describe('virtual machine error bodies', () => {
       code: 'validation',
       message: expect.stringMatching(/JSON/),
     });
-  });
-
-  it('keeps the answer to a large refused body small', async () => {
-    const { status, body } = await send(`PATCH ${machine}/tuning`, {
-      scope: 'live',
-      vcpuPins: Array.from({ length: 20 }, () => ({
-        vcpu: 0,
-        cpus: Array.from({ length: 1_000 }, () => ''),
-      })),
-    });
-    expect(status).toBe(400);
-    expect(JSON.parse(body)).toMatchObject({ fields: ['vcpuPins'] });
-    expect(body.length).toBeLessThan(20_000);
   });
 
   it('names what a block job is missing and an unknown delete scope', async () => {

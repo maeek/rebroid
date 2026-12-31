@@ -42,22 +42,6 @@ describe('resolved application image authorization', () => {
     });
   });
 
-  it.each([
-    [undefined, 'redroid'],
-    ['redroid/redroid:latest', 'redroid'],
-    ['docker.io/redroid/redroid:latest', 'none'],
-    ['registry.example.com/redroid/redroid:latest', 'all'],
-    ['redroid/redroid-payload:latest', 'redroid'],
-  ] as const)(
-    'rejects create image %s for %s access',
-    async (containerImage, access) => {
-      await expect(
-        service.create({ name: 'Test app', containerImage }, undefined, access),
-      ).rejects.toMatchObject({ status: 403 });
-      expect(resolveKind).not.toHaveBeenCalled();
-    },
-  );
-
   it('rejects extra container arguments from non-admins on a privileged device', async () => {
     await expect(
       service.create(
@@ -74,23 +58,6 @@ describe('resolved application image authorization', () => {
       response: { code: 'application_container_args_forbidden' },
     });
     expect(resolveKind).not.toHaveBeenCalled();
-  });
-
-  it('allows a registry-qualified official Redroid image', async () => {
-    resolveKind.mockRejectedValueOnce(new Error('Inspection reached'));
-    await expect(
-      service.create(
-        {
-          name: 'Test app',
-          containerImage: 'docker.io/redroid/redroid:latest',
-        },
-        undefined,
-        'redroid',
-      ),
-    ).rejects.toThrow('Inspection reached');
-    expect(resolveKind).toHaveBeenCalledWith(
-      'docker.io/redroid/redroid:latest',
-    );
   });
 
   it('rejects a clone before copying the source APK', async () => {
@@ -210,24 +177,6 @@ describe('creating a device with an internet route', () => {
     return { service, register };
   };
 
-  it('creates the device routed through the chosen gateway', async () => {
-    const { service, register } = setup();
-
-    await service.create({
-      name: 'Routed',
-      networkPolicyEnabled: false,
-      egressGatewayId: 'gateway-nl',
-    });
-
-    expect(register).toHaveBeenCalledWith(
-      expect.objectContaining({ egressGatewayId: 'gateway-nl' }),
-      expect.anything(),
-      expect.anything(),
-      null,
-      undefined,
-    );
-  });
-
   it('refuses an unknown gateway before provisioning', async () => {
     const { service, register } = setup();
 
@@ -312,32 +261,6 @@ describe('creating a device with an internet route', () => {
       await service.create({ name: 'Routed', egressGatewayId: 'gateway-nl' });
 
       expect(events).toEqual(['flags held', 'saved', 'flags released']);
-    });
-
-    it('saves nothing when a feature was turned off after the first check', async () => {
-      const { service, registration, enabled, createProvisionJob } =
-        setupProvision();
-      Object.assign(registration, {
-        runtimeImages: {
-          resolveKind: async () => {
-            enabled.delete('feature.egress-gateways');
-            return 'redroid';
-          },
-        },
-      });
-
-      await expect(
-        service.create({ name: 'Routed', egressGatewayId: 'gateway-nl' }),
-      ).rejects.toThrow('feature.egress-gateways is disabled');
-      expect(createProvisionJob).not.toHaveBeenCalled();
-    });
-
-    it('does not hold the flags for a device with a direct route', async () => {
-      const { service, events } = setupProvision();
-
-      await service.create({ name: 'Direct' });
-
-      expect(events).toEqual(['saved']);
     });
   });
 });

@@ -78,7 +78,7 @@ export const callers = {
 type CallerHeaders = Record<string, string>;
 
 /** The sign-in of the only browser in these specs. */
-export const accountSessionId = '11111111-1111-4111-8111-111111111111';
+const accountSessionId = '11111111-1111-4111-8111-111111111111';
 
 export const until = async (isDone: () => boolean | Promise<boolean>) => {
   const deadline = performance.now() + 4_000;

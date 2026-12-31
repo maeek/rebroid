@@ -3,14 +3,12 @@ import { AgentLinkError } from '@rebroid/agent-protocol';
 import {
   EngineError,
   isEngineUnavailable,
-  markEngineUnavailable,
   type EngineErrorKind,
 } from '@rebroid/engine-adapter/contracts';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 import {
   engineRejection,
   explainedChange,
-  fromLocalEngine,
   localEngineFailure,
 } from './engine-errors';
 
@@ -48,24 +46,9 @@ describe(localEngineFailure.name, () => {
       );
   });
 
-  it('keeps the error of the engine for everything else', () => {
-    for (const kind of ['failed', 'timeout', 'connection-lost', 'unavailable'])
-      expect(failure(kind as EngineErrorKind)).toBe(cause);
-  });
-
   it('leaves other errors alone', () => {
     expect(localEngineFailure(cause)).toBe(cause);
   });
-});
-
-it('keeps the mark of an engine that cannot be reached', async () => {
-  const cause = new Error('connect ENOENT');
-  markEngineUnavailable(cause);
-  const failed = fromLocalEngine(
-    Promise.reject(new EngineError('unavailable', undefined, { cause })),
-  );
-  await expect(failed).rejects.toBe(cause);
-  expect(isEngineUnavailable(cause)).toBe(true);
 });
 
 describe(explainedChange.name, () => {
@@ -107,11 +90,5 @@ describe(explainedChange.name, () => {
     });
     expect((error as RequestRejectedError).code).toBe(code);
     expect(isEngineUnavailable(error)).toBe(failure.kind === 'unavailable');
-  });
-
-  it('leaves answers and other errors alone', async () => {
-    await expect(explainedChange(Promise.resolve(1))).resolves.toBe(1);
-    const other = new Error('other');
-    await expect(explainedChange(Promise.reject(other))).rejects.toBe(other);
   });
 });

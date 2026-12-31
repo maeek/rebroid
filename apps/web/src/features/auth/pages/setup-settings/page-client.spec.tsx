@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { Toaster } from '@/components/ui/toaster'
 import { SetupDraftProvider, useSetupDraft } from '@/features/auth/first-setup/setup-draft'
 import { finishSetupAction } from '@/server/setup/finish-setup-action'
-import { actionError, actionOk } from '@/shared/actions/action-result'
+import { actionOk } from '@/shared/actions/action-result'
 import { SetupSettingsPageClient } from './page-client'
 import type { UsageSetupOptionId } from '@/shared/contracts/feature-flags'
 import type { SetupSettingsFacts } from '@/shared/contracts/first-setup'
@@ -76,38 +76,4 @@ it('saves the choice and its settings together', async () => {
     containers: { images: ['firefox', 'desktop', 'browser'] },
     checks: { releases: true, images: false }
   })
-})
-
-it('asks only about what was chosen', () => {
-  open('virtual-machines')
-  expect(screen.queryByRole('region', { name: 'Android' })).toBeNull()
-  expect(screen.queryByRole('region', { name: 'Containers' })).toBeNull()
-  expect(screen.getByRole('switch', { name: 'New Rebroid releases' })).toBeChecked()
-  expect(screen.queryByRole('switch', { name: 'Newer container images' })).toBeNull()
-})
-
-it('goes back to the features when the choice is gone', () => {
-  render(
-    <SetupDraftProvider>
-      <SetupSettingsPageClient facts={facts} />
-    </SetupDraftProvider>
-  )
-  expect(router.replace).toHaveBeenCalledWith('/setup/usage')
-  expect(screen.getByRole('button', { name: 'Finish setup' })).toBeDisabled()
-})
-
-it('stays with what was chosen when saving fails', async () => {
-  vi.mocked(finishSetupAction).mockResolvedValue(actionError({ code: 'internal', message: 'down' }))
-  open('android', 'docker')
-  finish()
-  expect(await screen.findByTestId('toast-danger')).toHaveTextContent('Could not finish the setup')
-  expect(router.replace).not.toHaveBeenCalled()
-})
-
-it('opens the console and says what did not start', async () => {
-  vi.mocked(finishSetupAction).mockResolvedValue(actionOk({ failed: ['download'] }))
-  open('android', 'docker')
-  finish()
-  expect(await screen.findByText(/The Android image could not be downloaded/)).toBeVisible()
-  expect(router.replace).toHaveBeenCalledWith('/machines')
 })

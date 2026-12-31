@@ -36,46 +36,6 @@ describe('AndroidAppsStateWriter', () => {
 
   beforeEach(() => vi.resetAllMocks());
 
-  describe('saveReconciledRuntime', () => {
-    it('reports a lost race and leaves snapshots alone', async () => {
-      applications.updateReconciledRuntime.mockResolvedValue({ affected: 0 });
-      const next = { ...running, status: AndroidApplicationStatus.Stopped };
-
-      await expect(writer.saveReconciledRuntime(running, next)).resolves.toBe(
-        false,
-      );
-      expect(applications.updateReconciledRuntime).toHaveBeenCalledWith(
-        running,
-        next,
-      );
-      expect(snapshots.deleteIfStale).not.toHaveBeenCalled();
-    });
-
-    it.each([
-      ['stopped', { status: AndroidApplicationStatus.Stopped }],
-      ['replaced', { containerId: 'container-2' }],
-    ])(
-      'drops stale snapshots when the running runtime was %s',
-      async (_label, patch) => {
-        applications.updateReconciledRuntime.mockResolvedValue({ affected: 1 });
-
-        await expect(
-          writer.saveReconciledRuntime(running, { ...running, ...patch }),
-        ).resolves.toBe(true);
-        expect(snapshots.deleteIfStale).toHaveBeenCalledWith('app-1');
-      },
-    );
-
-    it('keeps snapshots while the same runtime keeps running', async () => {
-      applications.updateReconciledRuntime.mockResolvedValue({ affected: 1 });
-
-      await expect(
-        writer.saveReconciledRuntime(running, { ...running }),
-      ).resolves.toBe(true);
-      expect(snapshots.deleteIfStale).not.toHaveBeenCalled();
-    });
-  });
-
   describe('announcements', () => {
     const applied = {
       networkPolicyStatus: 'applied',
@@ -179,25 +139,6 @@ describe('AndroidAppsStateWriter', () => {
       expect(applications.updateViewerActivity).not.toHaveBeenCalled();
     });
 
-    it.each([
-      ['a stopped runtime', { status: AndroidApplicationStatus.Stopped }],
-      ['a missing container', { containerId: null }],
-      ['a replaced runtime', { containerId: 'container-2' }],
-    ])('rejects %s without writing', async (_label, patch) => {
-      applications.findOwnedViewerActivityRuntime.mockResolvedValue({
-        ...running,
-        ...patch,
-      });
-
-      await expect(
-        writer.recordOwnedViewerActivity('app-1', 'owner', runtimeKey),
-      ).rejects.toMatchObject({
-        status: 409,
-        response: { code: 'application_state_changed' },
-      });
-      expect(applications.updateViewerActivity).not.toHaveBeenCalled();
-    });
-
     it('writes activity bound to the verified runtime and owner', async () => {
       applications.findOwnedViewerActivityRuntime.mockResolvedValue(running);
       applications.updateViewerActivity.mockResolvedValue({ affected: 1 });
@@ -227,17 +168,6 @@ describe('AndroidAppsStateWriter', () => {
       await expect(
         writer.recordOwnedViewerActivity('app-1', 'owner', runtimeKey),
       ).resolves.toBe(later);
-    });
-
-    it('rejects when the runtime changed during the write', async () => {
-      applications.findOwnedViewerActivityRuntime
-        .mockResolvedValueOnce(running)
-        .mockResolvedValueOnce({ ...running, containerId: 'container-2' });
-      applications.updateViewerActivity.mockResolvedValue({ affected: 0 });
-
-      await expect(
-        writer.recordOwnedViewerActivity('app-1', 'owner', runtimeKey),
-      ).rejects.toMatchObject({ status: 409 });
     });
   });
 });

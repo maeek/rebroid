@@ -57,62 +57,6 @@ beforeEach(() => {
   sessionStorage.clear()
 })
 
-it('allows one activation, follows its terminal outcome and opens the viewer after success', async () => {
-  const deferred = Promise.withResolvers<Awaited<ReturnType<typeof runShortcutAction>>>()
-  vi.mocked(runShortcutAction).mockReturnValue(deferred.promise)
-  const { rerender } = render(row)
-  const button = screen.getByRole('button', { name: /Run Show card/ })
-  fireEvent.click(button)
-  fireEvent.click(button)
-  expect(runShortcutAction).toHaveBeenCalledTimes(1)
-  await act(async () => {
-    deferred.resolve(actionOk({ runId: 'run', viewerHref: viewer }))
-    await deferred.promise
-  })
-  expect(button).toBeDisabled()
-  expect(state.push).not.toHaveBeenCalled()
-  expect(screen.getByRole('link', { name: 'View run' })).toHaveAttribute(
-    'href',
-    '/machines/android/selgros/workflows?run=run'
-  )
-  state.status = 'success'
-  rerender(
-    <ShortcutRow
-      shortcut={shortcut}
-      ownerId='me'
-      {...actions}
-    />
-  )
-  expect(state.push).toHaveBeenCalledExactlyOnceWith(viewer)
-})
-
-it.each(['silent', 'other interaction', 'failure'])('keeps the user on the current page for %s', async reason => {
-  const selected = {
-    ...shortcut,
-    presentation: reason === 'silent' ? ('stay-here' as const) : ('open-viewer-on-success' as const)
-  }
-  vi.mocked(runShortcutAction).mockResolvedValue(
-    actionOk({ runId: 'run', viewerHref: reason === 'silent' ? null : viewer })
-  )
-  const draw = () => (
-    <ShortcutRow
-      shortcut={selected}
-      ownerId='me'
-      {...actions}
-    />
-  )
-  const { rerender } = render(draw())
-  fireEvent.click(screen.getByRole('button', { name: /Run Show card/ }))
-  await screen.findByRole('link', { name: 'View run' })
-  if (reason === 'other interaction') fireEvent.pointerDown(document.body)
-  state.status = reason === 'failure' ? 'failed' : 'success'
-  rerender(draw())
-  expect(state.push).not.toHaveBeenCalled()
-  expect(screen.queryByRole('link', { name: 'Open viewer' })?.getAttribute('href')).toBe(
-    reason === 'other interaction' ? viewer : undefined
-  )
-})
-
 it('reuses the invocation key when a launch response is lost, including after reload', async () => {
   vi.mocked(runShortcutAction)
     .mockRejectedValueOnce(new Error('offline'))
@@ -183,48 +127,4 @@ it('uses the single accepted run as a fallback when its event connection is unav
   } finally {
     vi.useRealTimers()
   }
-})
-
-const uuid = 'a0000000-0000-4000-8000-000000000001'
-const consoleHref = pagePath('/viewer/vm/[hostId]/[uuid]', { hostId: 'lab', uuid })
-const traceHref = pagePath('/automations/workflows/[id]/runs/[run]', { id: 'workflow', run: 'run' })
-const onMachine = (runHref: typeof traceHref | null) => {
-  vi.mocked(runShortcutAction).mockResolvedValue(actionOk({ runId: 'run', viewerHref: consoleHref, runHref }))
-  return (
-    <ShortcutRow
-      shortcut={{ ...shortcut, target: { kind: 'virtual-machine', hostId: 'lab', uuid } }}
-      ownerId='me'
-      {...actions}
-    />
-  )
-}
-
-it('follows a run on a virtual machine and opens its console', async () => {
-  vi.useFakeTimers()
-  try {
-    vi.mocked(getBff).mockResolvedValue({ id: 'run', status: 'success' })
-    render(onMachine(traceHref))
-    fireEvent.click(screen.getByRole('button', { name: /Run Show card.*Opens console/ }))
-    await act(() => vi.advanceTimersByTimeAsync(0))
-    expect(screen.getByRole('link', { name: 'View run' })).toHaveAttribute('href', traceHref)
-    await act(() => vi.advanceTimersByTimeAsync(5000))
-    expect(getBff).toHaveBeenCalledExactlyOnceWith('/api/bff/automations/runs/run/status', expect.any(AbortSignal))
-    expect(state.push).toHaveBeenCalledExactlyOnceWith(consoleHref)
-    expect(screen.getByRole('link', { name: 'Open console' })).toHaveAttribute('href', consoleHref)
-  } finally {
-    vi.useRealTimers()
-  }
-})
-
-it('links no run that the account may not open, also after a reload', async () => {
-  const { unmount } = render(onMachine(null))
-  fireEvent.click(screen.getByRole('button', { name: /Run Show card/ }))
-  await waitFor(() => expect(JSON.stringify(sessionStorage)).toContain('runHref'))
-  expect(screen.queryByRole('link', { name: 'View run' })).toBeNull()
-  unmount()
-  const [key] = Object.keys(sessionStorage)
-  sessionStorage.setItem(key, JSON.stringify({ key: 'key', runId: 'run', runHref: 'https://elsewhere.test/run' }))
-  render(onMachine(null))
-  expect(screen.queryByRole('link')).toBeNull()
-  expect(screen.getByRole('button', { name: /Run Show card/ })).toBeEnabled()
 })

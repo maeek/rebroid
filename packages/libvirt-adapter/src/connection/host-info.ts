@@ -7,7 +7,7 @@ export const MINIMUM_LIBVIRT_VERSION = 8_000_000;
 const MINIMUM_QEMU_VERSION = 6_002_000;
 
 /** libvirt packs a version as `major * 1_000_000 + minor * 1_000 + release`. */
-export const formatLibvirtVersion = (version: number): string =>
+const formatLibvirtVersion = (version: number): string =>
   `${Math.floor(version / 1_000_000)}.${Math.floor((version % 1_000_000) / 1_000)}.${version % 1_000}`;
 
 /** KVM is usable when the capabilities offer a `kvm` guest domain type. */

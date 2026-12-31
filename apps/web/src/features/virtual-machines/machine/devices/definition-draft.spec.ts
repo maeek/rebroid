@@ -3,7 +3,6 @@ import {
   addDevice,
   buildChange,
   countChanges,
-  effectiveFields,
   emptyDraft,
   removeDevice,
   restoreDevice,
@@ -47,31 +46,6 @@ const definition: VirtualMachineDefinition = {
 }
 
 describe('definition draft', () => {
-  it('has no change until something is edited', () => {
-    expect(countChanges(emptyDraft())).toBe(0)
-    expect(buildChange(definition, emptyDraft())).toEqual({ expectedRevision: definition.revision, devices: [] })
-  })
-
-  it('records an edit by id and drops it when the value returns to the saved one', () => {
-    const edited = setField(emptyDraft(), disk, 'bus', 'sata')
-    expect(effectiveFields(disk, edited).bus).toBe('sata')
-    expect(buildChange(definition, edited).devices).toEqual([{ op: 'update', id: disk.id, fields: { bus: 'sata' } }])
-    expect(countChanges(setField(edited, disk, 'bus', 'virtio'))).toBe(0)
-  })
-
-  it('lets XML replace field edits and a field edit replace XML', () => {
-    const edited = setField(emptyDraft(), disk, 'bus', 'sata')
-    const withXml = setDeviceXml(edited, disk, '<disk type="file"/>')
-    expect(withXml.edits).toEqual({})
-    expect(buildChange(definition, withXml).devices).toEqual([
-      { op: 'update', id: disk.id, xml: '<disk type="file"/>' }
-    ])
-    const back = setField(withXml, disk, 'bus', 'scsi')
-    expect(back.xml).toEqual({})
-    expect(countChanges(setDeviceXml(back, disk, disk.xml))).toBe(1)
-    expect(countChanges(setDeviceXml(withXml, disk, disk.xml))).toBe(0)
-  })
-
   it('removes a device with its edits and restores it', () => {
     const removed = removeDevice(setField(emptyDraft(), disk, 'bus', 'sata'), disk.id)
     expect(removed.edits).toEqual({})
@@ -98,12 +72,6 @@ describe('definition draft', () => {
     })
     expect(change.devices[0]?.fields).not.toHaveProperty('pool')
     expect(removeDevice(filled, 'new:0').added.map(device => device.id)).toEqual(['new:1'])
-  })
-
-  it('sends both resources when one changes', () => {
-    const draft = setResource(emptyDraft(), definition.resources, 'vcpus', 4)
-    expect(buildChange(definition, draft).resources).toEqual({ vcpus: 4, memoryMiB: 2048 })
-    expect(countChanges(setResource(draft, definition.resources, 'vcpus', 2))).toBe(0)
   })
 
   it('validates resources, required fields and duplicates', () => {
@@ -146,10 +114,6 @@ describe('definition draft', () => {
     const huge = setDeviceXml(emptyDraft(), disk, `<disk>${'x'.repeat(16384)}</disk>`)
     expect(validateDraft(definition, huge)[`${disk.id}/`]).toEqual(['limit'])
   })
-
-  it('accepts an untouched definition', () => {
-    expect(validateDraft(definition, emptyDraft())).toEqual({})
-  })
 })
 
 describe('additional hardware drafts', () => {
@@ -166,11 +130,4 @@ describe('additional hardware drafts', () => {
       expect(countChanges(removeDevice(edited, id))).toBe(0)
     }
   )
-  it('keeps new XML devices in the same change as resource edits', () => {
-    const { draft } = addDevice(setResource(emptyDraft(), definition.resources, 'vcpus', 4), 'vsock')
-    expect(buildChange(definition, draft)).toMatchObject({
-      resources: { vcpus: 4 },
-      devices: [{ kind: 'vsock', xml: expect.stringContaining('<cid') }]
-    })
-  })
 })

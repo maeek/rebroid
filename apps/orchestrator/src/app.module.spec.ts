@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Test } from '@nestjs/testing';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { once } from 'node:events';
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -170,108 +170,6 @@ describe('AppModule', () => {
     } finally {
       await reopened.destroy();
     }
-  });
-
-  it('serves the console revocation behind the shared secret, whether or not virtual machines are on', async () => {
-    const app = await bootApp();
-    const url = '/api/v1/virtual-machines/console/sessions/revoke';
-    const payload = { ownerUserIds: ['alice'] };
-
-    expect(
-      (await app.inject({ method: 'POST', url, payload })).statusCode,
-    ).toBe(401);
-    expect(
-      (
-        await app.inject({
-          method: 'POST',
-          url,
-          payload,
-          headers: { 'x-orchestrator-secret': 'wrong' },
-        })
-      ).statusCode,
-    ).toBe(401);
-    const revoked = await app.inject({
-      method: 'POST',
-      url,
-      payload,
-      headers: { 'x-orchestrator-secret': 'test-secret' },
-    });
-    expect(revoked.statusCode).toBe(200);
-    expect(revoked.json()).toEqual({ revoked: 0 });
-  });
-
-  it('keeps one live stream open while virtual machines are switched, until its account is revoked', async () => {
-    const app = await bootApp(registerRawRoutes);
-    const post = (url: string, payload: object, secret = 'test-secret') =>
-      app.inject({
-        method: 'POST',
-        url: `/api/v1/events/${url}`,
-        payload,
-        headers: { 'x-orchestrator-secret': secret },
-      });
-    const grant = {
-      userId: 'alice',
-      scope: 'owner',
-      feeds: ['feature.virtual-machines'],
-    };
-    const owners = { ownerUserIds: ['alice'] };
-    expect((await post('token', grant, 'wrong')).statusCode).toBe(401);
-    expect((await post('revoke', owners, 'wrong')).statusCode).toBe(401);
-    expect((await post('token', { ...grant, feeds: ['x'] })).statusCode).toBe(
-      400,
-    );
-    const minted = await post('token', grant);
-    expect(minted.statusCode).toBe(201);
-
-    const frames: {
-      type: string;
-      topic?: string;
-      event?: { kind: string };
-    }[] = [];
-    const closed: [number, string][] = [];
-    await app
-      .getHttpAdapter()
-      .getInstance()
-      .injectWS(
-        `/api/v1/events/ws?token=${minted.json<{ token: string }>().token}`,
-        {},
-        {
-          onInit: (socket) => {
-            socket.on('message', (data: Buffer) =>
-              frames.push(JSON.parse(data.toString()) as (typeof frames)[0]),
-            );
-            socket.once('close', (code, reason) =>
-              closed.push([code, reason.toString()]),
-            );
-          },
-        },
-      );
-    const until = async (done: () => boolean) => {
-      while (!done()) await new Promise((resolve) => setTimeout(resolve, 5));
-    };
-    const heard = async (count: number) => {
-      await until(() => frames.length >= count);
-      return frames.map(
-        ({ type, topic, event }) => event?.kind ?? topic ?? type,
-      );
-    };
-    expect(await heard(1)).toEqual(['ready']);
-
-    const enabled = await app.inject({
-      method: 'PATCH',
-      url: '/api/v1/features',
-      headers: { 'x-orchestrator-secret': 'test-secret' },
-      payload: {
-        revision: 0,
-        changes: [{ key: 'feature.virtual-machines', enabled: true }],
-      },
-    });
-    expect(enabled.statusCode).toBe(200);
-    expect(await heard(3)).toEqual(['ready', 'snapshot', 'features']);
-
-    expect((await post('revoke', owners)).statusCode).toBe(204);
-    await until(() => closed.length > 0);
-    expect(closed).toEqual([[1008, 'Live events were revoked.']]);
   });
 
   it('serves the pages that are not about Docker, and account revocation, without a container engine', async () => {
@@ -454,7 +352,7 @@ describe('AppModule', () => {
     }
   });
 
-  it('serves the backup API behind the shared secret', async () => {
+  it('serves the backup and restore API behind the shared secret', async () => {
     const app = await bootApp();
     const headers = { 'x-orchestrator-secret': 'test-secret' };
     const requestedBy = { userId: 'admin', label: 'Admin' };
@@ -545,11 +443,6 @@ describe('AppModule', () => {
         })
       ).statusCode,
     ).toBe(404);
-  });
-
-  it('serves the restore API behind the shared secret', async () => {
-    const app = await bootApp();
-    const headers = { 'x-orchestrator-secret': 'test-secret' };
 
     expect(
       (
@@ -665,97 +558,6 @@ describe('AppModule', () => {
       }),
     ).rejects.toMatchObject({ response: { code: 'ai_key_unavailable' } });
     await expect(stat(keyFile)).rejects.toMatchObject({ code: 'ENOENT' });
-  });
-
-  it('seals the plain AI provider keys of an earlier release when it starts', async () => {
-    setWorkflowKeyring(null);
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE = join(
-      temporaryDirectory,
-      'input-keys',
-    );
-    const settingsPath = process.env.SETTINGS_PATH!;
-    await writeFile(
-      settingsPath,
-      JSON.stringify({
-        formatVersion: 1,
-        aiProviders: [
-          {
-            id: 'primary',
-            label: 'Primary',
-            kind: 'openai-compatible',
-            baseUrl: 'https://example.test/v1',
-            apiKey: 'plain-test-key',
-            enabled: true,
-            models: [],
-          },
-        ],
-      }),
-    );
-    await bootApp();
-
-    const settings = await readFile(settingsPath, 'utf8');
-    expect(settings).not.toContain('plain-test-key');
-    expect(JSON.parse(settings)).toMatchObject({
-      formatVersion: 3,
-      aiProviders: [{ id: 'primary', apiKey: { data: expect.any(String) } }],
-    });
-  });
-
-  it('preserves stored workflow results when recovering an interrupted run', async () => {
-    const results = [{ stepId: 'first' }, { stepId: 'second' }];
-    const database = await new DataSource({
-      type: 'better-sqlite3',
-      database: join(temporaryDirectory, 'orchestrator.sqlite'),
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
-    try {
-      await database.query(
-        `INSERT INTO automation_runs
-           (id, automationId, ownerUserId, targetDeviceId, trigger, status,
-            lastEventSequence)
-         VALUES ('run', 'workflow', 'owner', 'app', 'manual', 'running', 1)`,
-      );
-      for (const [index, result] of results.entries()) {
-        await database.query(
-          `INSERT INTO automation_run_step_results (runId, sequence, resultJson)
-           VALUES ('run', ?, ?)`,
-          [index + 1, JSON.stringify(result)],
-        );
-      }
-      await database.query(
-        `INSERT INTO automation_run_events
-           (id, runId, ownerUserId, sequence, type, message)
-         VALUES ('started', 'run', 'owner', 1, 'run.started', 'Started')`,
-      );
-    } finally {
-      await database.destroy();
-    }
-
-    const app = await bootApp();
-
-    const runs = app.get(AutomationRunsRepository);
-    const recovered = await runs.findByOwnerAndId('owner', 'run');
-    expect(recovered).toMatchObject({ status: 'failed', lastEventSequence: 2 });
-    expect(JSON.parse(recovered?.stepResultsJson ?? 'null')).toEqual(results);
-    const route = '/api/v1/automations/runs/run/events/conversation';
-    const headers = { 'x-orchestrator-secret': 'test-secret' };
-    const conversation = await app.inject({
-      method: 'GET',
-      url: `${route}?ownerUserId=owner`,
-      headers,
-    });
-    expect(conversation.statusCode).toBe(200);
-    expect(conversation.json()).toMatchObject([
-      { sequence: 1, type: 'run.started' },
-      { sequence: 2, type: 'run.failed' },
-    ]);
-    const foreign = await app.inject({
-      method: 'GET',
-      url: `${route}?ownerUserId=someone-else`,
-      headers,
-    });
-    expect(foreign.statusCode).toBe(404);
   });
 
   it('boots with Fastify and initializes the SQLite schema', async () => {

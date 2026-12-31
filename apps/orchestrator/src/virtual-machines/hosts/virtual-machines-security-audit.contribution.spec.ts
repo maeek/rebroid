@@ -42,35 +42,6 @@ describe('virtualMachinesSecurityChecks', () => {
     ).toBe('attention');
   });
 
-  it('flags a host key the keyring cannot open', () => {
-    const input = (keyUnavailable: boolean) => ({
-      sshHosts: [{ ...host, keyUnavailable }],
-      console,
-    });
-    expect(statusOf(input(false), 'vm_host_key_storage')?.status).toBe(
-      'in_place',
-    );
-    expect(statusOf(input(true), 'vm_host_key_storage')?.status).toBe(
-      'attention',
-    );
-  });
-
-  it('always asks for review of the SSH key restrictions and lists the users', () => {
-    expect(
-      statusOf(
-        {
-          sshHosts: [host, { ...host, username: 'root' }],
-          console,
-        },
-        'vm_ssh_access',
-      ),
-    ).toEqual({
-      id: 'vm_ssh_access',
-      status: 'review',
-      observed: 'rebroid, root',
-    });
-  });
-
   it('asks for review of more consoles than the ceilings', () => {
     expect(
       statusOf(

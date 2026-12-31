@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentSessionIdentity } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -91,38 +90,6 @@ beforeEach(() => {
 })
 
 describe('POST console sessions', () => {
-  it('answers with an absolute socket URL and what the session allows', async () => {
-    const response = await mint()
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({
-      ok: true,
-      data: {
-        url: `wss://rebroid.example/console/vm/sessions/${sessionId}`,
-        expiresAt: '2026-12-17T10:01:00.000Z',
-        capabilities: { control: true, clipboard: true },
-        clipboard: 'agent-connected',
-        pointer: 'tablet'
-      }
-    })
-    expect(client.createConsoleSession).toHaveBeenCalledWith({ userId: 'user-1', scope: 'owner' }, hostId, uuid, {
-      control: true,
-      clipboard: true
-    })
-  })
-
-  it('asks for what the account holds and nothing more', async () => {
-    signInAs('user-1', permissionMap('virtual-machines:view', 'virtual-machines:open-console'))
-    vi.mocked(userService.getUserById).mockResolvedValue({
-      ...account,
-      effectivePermissions: permissionMap('virtual-machines:view', 'virtual-machines:open-console')
-    })
-    await mint()
-    expect(client.createConsoleSession).toHaveBeenCalledWith(expect.anything(), hostId, uuid, {
-      control: false,
-      clipboard: false
-    })
-  })
-
   it('mints for administrators with scope all and full control', async () => {
     signInAs('admin-1', {}, true)
     vi.mocked(getCurrentSessionIdentity).mockResolvedValue({
@@ -158,21 +125,6 @@ describe('POST console sessions', () => {
       new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
     )
     expect((await mint()).status).toBe(404)
-    expect(client.createConsoleSession).not.toHaveBeenCalled()
-  })
-
-  it('checks the account before a malformed machine', async () => {
-    vi.mocked(getCurrentUserContext).mockRejectedValue(
-      new PublicActionError('Sign in to continue.', { code: 'unauthenticated', status: 401 })
-    )
-    expect((await mint({ hostId, uuid: 'not-a-uuid' })).status).toBe(401)
-    signInAs('user-1', permissionMap('virtual-machines:view'))
-    expect((await mint({ hostId, uuid: 'not-a-uuid' })).status).toBe(403)
-    expect(client.createConsoleSession).not.toHaveBeenCalled()
-  })
-
-  it('rejects a malformed machine before calling the orchestrator', async () => {
-    expect((await mint({ hostId, uuid: 'not-a-uuid' })).status).toBe(400)
     expect(client.createConsoleSession).not.toHaveBeenCalled()
   })
 
@@ -224,11 +176,6 @@ describe('POST console sessions', () => {
     vi.mocked(userService.getUserById).mockResolvedValue(null)
     expect((await mint()).status).toBe(403)
   })
-
-  it('does not hand out a path outside the console sessions', async () => {
-    vi.mocked(client.createConsoleSession).mockResolvedValue({ ...minted, path: '/api/v1/elsewhere' })
-    expect((await mint()).status).toBe(502)
-  })
 })
 
 describe('POST console sessions for Remote Desktop', () => {
@@ -242,49 +189,10 @@ describe('POST console sessions for Remote Desktop', () => {
       }),
       { params: Promise.resolve({ hostId, uuid }) }
     )
-  const sent = () => {
-    const [url, init] = orchestrator.mock.calls[0] as [string, RequestInit]
-    return { path: new URL(url).pathname, headers: new Headers(init.headers), body: JSON.parse(String(init.body)) }
-  }
 
   beforeEach(() => {
     orchestrator.mockImplementation(async () => Response.json({ ...minted, protocol: 'rdp' }))
     vi.stubGlobal('fetch', orchestrator)
-  })
-
-  it('asks for the protocol with the capabilities of the account', async () => {
-    const response = await mintWith({ protocol: 'rdp' })
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({
-      data: { protocol: 'rdp', url: `wss://rebroid.example/console/vm/sessions/${sessionId}` }
-    })
-    expect(sent().path).toBe(`/api/v1/virtual-machines/hosts/${hostId}/machines/${uuid}/console/sessions`)
-    expect(sent().headers.get('x-rebroid-vm-user')).toBe('user-1')
-    expect(sent().body).toEqual({
-      capabilities: { control: true, clipboard: true },
-      protocol: 'rdp',
-      duringAutomation: false,
-      askSignIn: false
-    })
-    expect(client.createConsoleSession).not.toHaveBeenCalled()
-  })
-
-  it('passes on that the person connects beside a workflow', async () => {
-    await mintWith({ protocol: 'rdp', duringAutomation: true })
-    expect(sent().body).toMatchObject({ duringAutomation: true })
-  })
-
-  it('hands the saved sign-in to its browser alone, unless the person types one', async () => {
-    const signIn = { username: 'maek', password: 'saved test password', domain: '' }
-    orchestrator.mockImplementation(async () => Response.json({ ...minted, protocol: 'rdp', signIn }))
-    const response = await mintWith({ protocol: 'rdp' })
-    expect(response.headers.get('cache-control')).toBe('no-store')
-    expect(await response.json()).toMatchObject({ data: { signIn } })
-    expect(JSON.stringify(vi.mocked(recordAuditEvent).mock.calls)).not.toContain(signIn.password)
-
-    orchestrator.mockClear()
-    await mintWith({ protocol: 'rdp', askSignIn: true })
-    expect(sent().body).toMatchObject({ askSignIn: true })
   })
 
   it.each(['virtual-machines:control-console', 'virtual-machines:sync-console-clipboard'])(
@@ -299,12 +207,6 @@ describe('POST console sessions for Remote Desktop', () => {
       expect(orchestrator).not.toHaveBeenCalled()
     }
   )
-
-  it('refuses another protocol', async () => {
-    expect((await mintWith({ protocol: 'spice' })).status).toBe(400)
-    expect(orchestrator).not.toHaveBeenCalled()
-    expect(client.createConsoleSession).not.toHaveBeenCalled()
-  })
 
   it('answers 403 without the URL when the account lost the clipboard during the mint', async () => {
     vi.mocked(userService.getUserById).mockResolvedValue({

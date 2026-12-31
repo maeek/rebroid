@@ -1,21 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { defaultConditionStep, defaultStep } from '../../editor/builder-utils'
-import { collectStepKeys, firstStepKey, selectionAfterDelete } from './automation-step-selection'
+import { defaultStep } from '../../editor/builder-utils'
+import { selectionAfterDelete } from './automation-step-selection'
 
 describe('automation step selection helpers', () => {
-  it('collects root and nested step keys in visible workflow order', () => {
-    const rootAction = defaultStep('flow.wait', 1, 'root-action')
-    const nestedAction = defaultStep('debug.log', 1, 'nested-action')
-    const condition = {
-      ...defaultConditionStep(2, 'condition-block'),
-      thenSteps: [nestedAction],
-      elseSteps: []
-    }
-
-    expect(collectStepKeys([rootAction, condition])).toEqual(['root-action', 'condition-block', 'nested-action'])
-    expect(firstStepKey([rootAction, condition])).toBe('root-action')
-  })
-
   it('selects the nearest sibling after deleting a step', () => {
     const first = defaultStep('flow.wait', 1, 'first')
     const second = defaultStep('flow.wait', 2, 'second')

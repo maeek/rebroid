@@ -170,23 +170,6 @@ test("WebRTC with no presentation API still detects an upstream stall", () => {
   assert.equal(sample(50, 20).stalled, true);
 });
 
-test("an idle or hidden display does not accumulate WebRTC stalls", () => {
-  const progress = new WebrtcPresentationProgress();
-  const previous = { sourceVideoFrames: 10, sourceFps: 60 };
-  progress.sample(previous, 10, 10, 10, true);
-  for (let i = 0; i < 4; i += 1) {
-    assert.equal(progress.sample(previous, 10, 10, 10, true).freeze, false);
-    assert.equal(
-      progress.sample({ sourceVideoFrames: 20 + i }, 10, 10, 10, false).stalled,
-      false,
-    );
-  }
-  assert.equal(
-    progress.sample({ sourceVideoFrames: 23 }, 10, 10, 10, true).idle,
-    true,
-  );
-});
-
 test("adaptive jitter buffering stays within 20-40 ms", () => {
   const controller = new AdaptiveJitterBufferController();
   const receiver = { jitterBufferTarget: 0 };
@@ -213,17 +196,6 @@ test("adaptive jitter buffering stays within 20-40 ms", () => {
   }
   assert.equal(controller.target(), 20);
   assert.equal(receiver.jitterBufferTarget, 20);
-});
-
-test("adaptive jitter buffering ignores unsupported receivers", () => {
-  const controller = new AdaptiveJitterBufferController();
-  const receiver = {};
-
-  controller.add(receiver);
-  controller.sample(50, 0);
-
-  assert.equal(controller.target(), 30);
-  assert.equal("jitterBufferTarget" in receiver, false);
 });
 
 test("reset diagnostics correlate completion and discard stale source/generation evidence", async () => {

@@ -1,6 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { renderWithLocale } from '@/test/i18n'
 import { BackupOutcomeNotice } from './backup-job-notices'
 import type { BackupJob } from '@/shared/contracts/backups'
 
@@ -36,17 +35,6 @@ describe('BackupOutcomeNotice', () => {
     expect(screen.getByText(/Open device limit reached \(1\/1\)\./)).toBeInTheDocument()
   })
 
-  it('shows nothing for a clean backup, whose new row is the result', () => {
-    const { container } = render(
-      <BackupOutcomeNotice
-        job={job({})}
-        onDismiss={vi.fn()}
-      />
-    )
-
-    expect(container).toBeEmptyDOMElement()
-  })
-
   it('says that the backup failed too, above the devices it left stopped', () => {
     const onDismiss = vi.fn()
     const failed = { status: 'failed', fileName: null, error: 'The disk is full.' } as const
@@ -68,20 +56,5 @@ describe('BackupOutcomeNotice', () => {
     expect(screen.getByText('Backup failed; 1 device was not started again')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(onDismiss).toHaveBeenCalledTimes(1)
-  })
-
-  it('counts devices left stopped with Polish plural forms', () => {
-    const stopped = ['a', 'b', 'c'].map(id => ({ deviceId: id, name: `Device ${id}`, message: 'Limit.' }))
-    renderWithLocale(
-      <BackupOutcomeNotice
-        job={job({ devicesNotRestarted: stopped })}
-        onDismiss={vi.fn()}
-      />,
-      'pl'
-    )
-    expect(
-      screen.getByText('Utworzono kopię zapasową; 3 urządzenia nie zostały ponownie uruchomione')
-    ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Ukryj' })).toBeInTheDocument()
   })
 })

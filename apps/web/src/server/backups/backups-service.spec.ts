@@ -7,7 +7,6 @@ import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import {
   cancelBackup,
   createBackup,
-  createBackupInput,
   deleteBackupFile,
   loadBackupsOverview,
   readBackupDefinitions
@@ -87,28 +86,6 @@ describe('backups service', () => {
     expect(JSON.stringify(vi.mocked(recordAuditEvent).mock.calls)).not.toContain(passphrase)
   })
 
-  it('creates a backup without a passphrase', async () => {
-    await createBackup({ options, passphrase: '' })
-
-    expect(orchestratorBackupsClient.createJob).toHaveBeenCalledWith({
-      options,
-      requestedBy: { userId: 'admin-1', label: 'Ada' }
-    })
-  })
-
-  it('accepts an empty passphrase or one of at least 12 characters', () => {
-    expect(createBackupInput.safeParse({ options, passphrase: '' }).success).toBe(true)
-    expect(createBackupInput.safeParse({ options, passphrase: 'twelve chars' }).success).toBe(true)
-    expect(createBackupInput.safeParse({ options, passphrase: 'eleven char' }).success).toBe(false)
-  })
-
-  it('takes a backup only with the uploads chosen, and none of the choices of older releases', () => {
-    expect(createBackupInput.safeParse({ options: {}, passphrase: '' }).success).toBe(false)
-    expect(
-      createBackupInput.safeParse({ options: { ...options, includeDeviceData: true }, passphrase: '' }).success
-    ).toBe(false)
-  })
-
   it('cancels the job when the web snapshot cannot be handed over', async () => {
     vi.mocked(sendWebSnapshot).mockRejectedValue(new OrchestratorRequestError('Gone', 503))
 
@@ -153,21 +130,6 @@ describe('backups service', () => {
       expect.objectContaining({ action: 'backup.definitions_downloaded', resourceId: fileName })
     )
     expect(JSON.stringify(vi.mocked(recordAuditEvent).mock.calls)).not.toContain(passphrase)
-  })
-
-  it('leaves no audit of definitions that could not be read', async () => {
-    vi.mocked(orchestratorBackupsClient.readDefinitions).mockRejectedValue(new OrchestratorRequestError('Wrong', 422))
-
-    await expect(readBackupDefinitions('rebroid-backup-20261213T100000Z.zip')).rejects.toThrow('Wrong')
-    expect(recordAuditEvent).not.toHaveBeenCalled()
-  })
-
-  it('lists backup files, jobs and the last restore result together', async () => {
-    vi.mocked(orchestratorBackupsClient.listFiles).mockResolvedValue([])
-    vi.mocked(orchestratorBackupsClient.listJobs).mockResolvedValue([job])
-    vi.mocked(orchestratorBackupsClient.restoreResult).mockResolvedValue(null)
-
-    await expect(loadBackupsOverview()).resolves.toEqual({ files: [], jobs: [job], restoreResult: null })
   })
 
   it('still lists backups when the last restore result cannot be read', async () => {

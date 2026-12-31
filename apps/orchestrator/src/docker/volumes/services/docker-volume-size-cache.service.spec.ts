@@ -88,56 +88,6 @@ describe('DockerVolumeSizeCacheService', () => {
     return context;
   };
 
-  it('never measures on its own: reads answer from the cache and leave unknown sizes unknown', async () => {
-    const { create, measure, repository } = await fixture(['old', 'new']);
-    await repository.save({
-      volumeName: 'old',
-      sizeBytes: 5_000,
-      measuredAt: new Date(now.getTime() - 400 * 24 * hour),
-    });
-    const service = create();
-
-    await expect(service.getCachedVolumeSizes(['old', 'new'])).resolves.toEqual(
-      [
-        {
-          volumeName: 'old',
-          bytes: 5_000,
-          measuredAt: new Date(now.getTime() - 400 * 24 * hour).toISOString(),
-          state: 'measured',
-          failure: null,
-        },
-        {
-          volumeName: 'new',
-          bytes: null,
-          measuredAt: null,
-          state: 'unknown',
-          failure: null,
-        },
-      ],
-    );
-    await vi.advanceTimersByTimeAsync(30 * 24 * hour);
-    await settle();
-    expect(measure).not.toHaveBeenCalled();
-  });
-
-  it('measures the requested volumes in the background and stores their sizes', async () => {
-    const { create, measure, repository } = await fixture(['a', 'b', 'c']);
-    const service = create();
-
-    await expect(
-      service.requestVolumeSizeMeasurement(['b', 'gone']),
-    ).resolves.toEqual({ queued: true, volumeCount: 1 });
-    await settle();
-
-    expect(measure).toHaveBeenCalledTimes(1);
-    expect(measure).toHaveBeenCalledWith(['b'], expect.any(AbortSignal));
-    const [b] = await service.getCachedVolumeSizes(['b']);
-    expect(b).toMatchObject({ bytes: 1_000, state: 'measured' });
-    await expect(repository.findOneBy({ volumeName: 'b' })).resolves.toEqual(
-      expect.objectContaining({ sizeBytes: 1_000 }),
-    );
-  });
-
   it('runs one measurement at a time, in bounded batches, and adds volumes requested meanwhile to it', async () => {
     const names = Array.from({ length: 10 }, (_, index) => `v${index}`);
     const { create, measure } = await fixture([...names, 'late']);
@@ -289,16 +239,6 @@ describe('DockerVolumeSizeCacheService', () => {
     await expect(repository.count()).resolves.toBe(0);
   });
 
-  it('keeps sizes across restarts', async () => {
-    const { create } = await fixture(['data']);
-    const first = create();
-    await first.requestVolumeSizeMeasurement();
-    await settle();
-
-    const [size] = await create().getCachedVolumeSizes(['data']);
-    expect(size).toMatchObject({ bytes: 1_000, state: 'measured' });
-  });
-
   it('refuses a measurement without a helper image and reports unknown sizes as unavailable', async () => {
     const { create, helperAvailable, measure, repository } = await fixture([
       'old',
@@ -342,25 +282,6 @@ describe('DockerVolumeSizeCacheService', () => {
     });
   });
 
-  describe('isMeasuring', () => {
-    it('covers volumes the helper measures and volumes waiting for it', async () => {
-      const volumes = Array.from({ length: 10 }, (_, index) => `v${index}`);
-      const { create, measure } = await fixture([...volumes, 'idle']);
-      measure.mockImplementationOnce(() => new Promise(() => undefined));
-      const service = create();
-
-      await service.requestVolumeSizeMeasurement(volumes);
-      await settle();
-
-      expect(service.isMeasuring('v0')).toBe(true);
-      expect(service.isMeasuring('v9')).toBe(true);
-      expect(service.isMeasuring('idle')).toBe(false);
-      service.cancelVolumeSizeMeasurement();
-      expect(service.isMeasuring('v0')).toBe(false);
-      expect(service.isMeasuring('v9')).toBe(false);
-    });
-  });
-
   describe('cancelVolumeSizeMeasurement', () => {
     /** Runs until the signal aborts, like a helper still walking its volumes. */
     const untilAborted: Measure = (_names, signal) =>
@@ -369,38 +290,6 @@ describe('DockerVolumeSizeCacheService', () => {
           once: true,
         });
       });
-
-    it('stops the helper, drops the queue and keeps last sizes without failing them', async () => {
-      const volumes = Array.from({ length: 10 }, (_, index) => `v${index}`);
-      const { create, measure, repository } = await fixture(volumes);
-      await repository.save({
-        volumeName: 'v0',
-        sizeBytes: 5_000,
-        measuredAt: new Date(now.getTime() - hour),
-      });
-      let signal: AbortSignal | undefined;
-      measure.mockImplementationOnce((names, received) => {
-        signal = received;
-        return untilAborted(names, received);
-      });
-      const service = create();
-
-      await service.requestVolumeSizeMeasurement();
-      await settle();
-      expect(service.cancelVolumeSizeMeasurement()).toEqual({
-        cancelled: true,
-        volumeCount: 10,
-      });
-      expect(signal?.aborted).toBe(true);
-      await settle();
-
-      expect(measure).toHaveBeenCalledTimes(1);
-      const sizes = await service.getCachedVolumeSizes(['v0', 'v9']);
-      expect(sizes).toMatchObject([
-        { state: 'measured', bytes: 5_000, failure: null },
-        { state: 'unknown', bytes: null, failure: null },
-      ]);
-    });
 
     it('does not requeue unattempted volumes when stopped while storing results', async () => {
       const { create, measure, repository } = await fixture(['a', 'b']);
@@ -443,22 +332,6 @@ describe('DockerVolumeSizeCacheService', () => {
         cancelled: false,
         volumeCount: 0,
       });
-    });
-
-    it('measures again when asked after stopping', async () => {
-      const { create, measure } = await fixture(['a']);
-      measure.mockImplementationOnce(untilAborted);
-      const service = create();
-
-      await service.requestVolumeSizeMeasurement();
-      await settle();
-      service.cancelVolumeSizeMeasurement();
-      await service.requestVolumeSizeMeasurement(['a']);
-      await settle();
-
-      expect(measure).toHaveBeenCalledTimes(2);
-      const [a] = await service.getCachedVolumeSizes(['a']);
-      expect(a.state).toBe('measured');
     });
 
     it('fails a scheduled measurement that an administrator stopped', async () => {

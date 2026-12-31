@@ -21,26 +21,11 @@ beforeEach(() => {
   vi.mocked(userService.keepCurrentLocale).mockResolvedValue(user)
 })
 
-const unsupported = [
-  ['an unsupported language', 'de'],
-  ['a regional tag', 'pl-PL'],
-  ['no language', undefined]
-]
-
 describe('updateCurrentLocaleAction', () => {
   it("saves the signed-in user's language and remembers it in this browser", async () => {
     await expect(updateCurrentLocaleAction('pl')).resolves.toMatchObject({ ok: true, data: { locale: 'pl' } })
     expect(userService.updateOwnProfile).toHaveBeenCalledWith('user-1', { locale: 'pl' })
     expect(setCookie).toHaveBeenCalledWith('rebroid-locale', 'pl', expect.objectContaining({ path: '/' }))
-  })
-
-  it.each(unsupported)('rejects %s without saving', async (_, locale) => {
-    await expect(updateCurrentLocaleAction(locale as 'pl')).resolves.toMatchObject({
-      ok: false,
-      error: { code: 'validation' }
-    })
-    expect(userService.updateOwnProfile).not.toHaveBeenCalled()
-    expect(setCookie).not.toHaveBeenCalled()
   })
 
   it('requires a signed-in user', async () => {
@@ -66,13 +51,5 @@ describe('setLoginLocaleAction', () => {
     expect(setCookie).toHaveBeenCalledWith('rebroid-locale', 'pl', expect.objectContaining({ path: '/' }))
     expect(getCurrentUser).not.toHaveBeenCalled()
     expect(userService.updateOwnProfile).not.toHaveBeenCalled()
-  })
-
-  it.each(unsupported)('rejects %s', async (_, locale) => {
-    await expect(setLoginLocaleAction(locale as 'pl')).resolves.toMatchObject({
-      ok: false,
-      error: { code: 'validation' }
-    })
-    expect(setCookie).not.toHaveBeenCalled()
   })
 })

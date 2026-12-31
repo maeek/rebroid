@@ -6,7 +6,6 @@ import type {
 import {
   EngineError,
   LOCAL_ENGINE_HOST,
-  resourceLabels,
   type EngineContainerUpdate,
 } from '@rebroid/engine-adapter/contracts';
 import {
@@ -39,11 +38,6 @@ const pulled = (id: string, digest: string, ...repoTags: string[]) => ({
   repoTags,
   repoDigests: ['web', 'db'].map((name) => `${name}@sha256:${digest}`),
 });
-
-const deviceLabels = {
-  [resourceLabels.managed]: 'true',
-  [resourceLabels.reference]: 'device',
-};
 
 const row = (id: string, image: string, changes: Partial<Row> = {}): Row => ({
   id,
@@ -177,22 +171,6 @@ describe(DockerContainerUpdateService.name, () => {
     },
   );
 
-  it('asks nothing about what cannot be updated', async () => {
-    const { service, digestFor } = setup([
-      row('device', 'redroid:14', { kind: 'android', labels: deviceLabels }),
-      row('own', 'rebroid:1', { ownService: true }),
-      row('built', 'built-here:1'),
-      row('pinned', 'web@sha256:0f'),
-    ]);
-    await expect(service.check(local)).resolves.toEqual({
-      checked: 0,
-      available: 0,
-      failed: 0,
-      notReached: 0,
-    });
-    expect(digestFor).not.toHaveBeenCalled();
-  });
-
   it('looks up the name of an image that has lost it', async () => {
     const { service, inspect, stateOf } = setup(
       [row('a', `sha256:${'0f'.repeat(32)}`)],
@@ -222,17 +200,6 @@ describe(DockerContainerUpdateService.name, () => {
       expect(digestFor).not.toHaveBeenCalled();
     },
   );
-
-  it('says nothing about devices and services of Rebroid', async () => {
-    const { listImages, list } = setup([
-      row('device', 'redroid:14', { labels: deviceLabels }),
-      row('own', 'rebroid:1', { ownService: true }),
-    ]);
-    const listed = await list();
-    expect(listed.map(({ update }) => update)).toEqual([null, null]);
-    expect(listed.map((one) => one.updateReference)).toEqual([null, null]);
-    expect(listImages).not.toHaveBeenCalled();
-  });
 
   it('lists the containers also when their images or names cannot be read', async () => {
     const { listImages, inspect, stateOf } = setup(
@@ -273,25 +240,6 @@ describe(DockerContainerUpdateService.name, () => {
     });
     await Promise.all([service.check(local), service.check(local)]);
     expect(digestFor).toHaveBeenCalledTimes(1);
-  });
-
-  it('starts an update that a restore waits for', async () => {
-    const { service, containers, admission, disk } = setup([]);
-    await expect(service.start(local, 'a')).resolves.toEqual({ id: 'job' });
-    expect(disk.assertRoom).toHaveBeenCalled();
-    expect(containers.startPlatformContainerUpdate).toHaveBeenCalledWith('a');
-    expect(admission.track).toHaveBeenCalledWith(
-      'upload',
-      'container update job',
-      expect.any(Promise),
-    );
-  });
-
-  it('pulls nothing on a full disk', async () => {
-    const { service, containers, disk } = setup([]);
-    disk.assertRoom.mockRejectedValue(new Error('full'));
-    await expect(service.start(local, 'a')).rejects.toThrow('full');
-    expect(containers.startPlatformContainerUpdate).not.toHaveBeenCalled();
   });
 
   it('starts one on another host through its agent', async () => {

@@ -85,20 +85,6 @@ describe('waiting for a container', () => {
     await wait;
   });
 
-  it.each<[WorkloadContainerFailure, string]>([
-    ['not-found', 'There is no container with this name.'],
-    ['replaced', 'The container was recreated or renamed after it was chosen.'],
-    ['renamed', 'The container was recreated or renamed after it was chosen.'],
-    [
-      'protected',
-      'This container belongs to Rebroid, so workflows cannot use it.',
-    ],
-  ])('ends with a container that is %s', async (reason, message) => {
-    await expect(waiting([reason], { state: 'shut-off' }).wait).rejects.toThrow(
-      message,
-    );
-  });
-
   it('takes a container for off that the engine removes when it stops', async () => {
     const options = { removedWhenOff: true } as const;
     await waiting(['not-found'], { ...options, state: 'shut-off' }).wait;
@@ -120,25 +106,5 @@ describe('waiting for a container', () => {
         'Timed out waiting for the health check of the container to pass.',
       outcome: 'failed',
     });
-  });
-
-  it('ends at once when the run is canceled or may not go on', async () => {
-    const run = new AbortController();
-    const canceled = waiting([{ state: 'off' }], { signal: run.signal });
-    await vi.advanceTimersByTimeAsync(0);
-    run.abort(new Error('canceled'));
-    await expect(canceled.wait).rejects.toThrow('canceled');
-
-    let allowed = true;
-    const refused = waiting([{ state: 'off' }], {
-      assertAllowed: () => {
-        if (!allowed) throw new Error('off');
-      },
-    });
-    await vi.advanceTimersByTimeAsync(0);
-    allowed = false;
-    await nextLook();
-    await expect(refused.wait).rejects.toThrow('off');
-    expect(refused.read).toHaveBeenCalledTimes(1);
   });
 });

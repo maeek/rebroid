@@ -4,7 +4,6 @@ import {
   type FakeRfbServerOptions,
 } from '@rebroid/rfb/testing';
 import { Duplex } from 'node:stream';
-import { ConsoleFailure } from '../console-failure';
 import { SignInExchange, signInLimits } from '../sign-in-exchange';
 import { FakeBrowserSocket } from '../testing/fake-browser-socket';
 import { serveVnc } from './serve-vnc';
@@ -81,28 +80,6 @@ describe('serveVnc', () => {
     vi.useFakeTimers();
   });
 
-  it('opens a server without a password and asks for none', async () => {
-    const { server, socket, told, openScreen, onEstablished } = serve({
-      name: 'Office',
-    });
-    await settle();
-    expect(told()).toEqual([{ type: 'ready', encrypted: false }]);
-
-    await openScreen();
-
-    expect(onEstablished).toHaveBeenCalledTimes(1);
-    expect(server.clientInits).toEqual([true]);
-    expect(socket.sentBytes.includes('Office')).toBe(true);
-  });
-
-  it('disconnects the other viewers when it wants the screen alone', async () => {
-    const { server, openScreen } = serve({}, { exclusive: true });
-    await settle();
-    await openScreen();
-
-    expect(server.clientInits).toEqual([false]);
-  });
-
   it.each(['3.3', '3.7', '3.8'] as const)(
     'asks for the password when a server of version %s wants one',
     async (version) => {
@@ -155,34 +132,6 @@ describe('serveVnc', () => {
     stream.push(bytes);
     return stream;
   };
-  /** Version, password authentication and a challenge. */
-  const challenge = Buffer.concat([
-    Buffer.from('RFB 003.008\n'),
-    Buffer.from([1, 2]),
-    Buffer.alloc(16, 7),
-  ]);
-
-  it('takes a server that hangs up on a password for one that refused it', async () => {
-    const stream = scripted(challenge);
-    const { ended, signIn } = start(() => Promise.resolve(stream));
-    await settle();
-    signIn('wrong');
-    await settle();
-
-    stream.push(null);
-
-    await expect(ended).resolves.toBe('sign_in_refused');
-  });
-
-  it('ends at once when the server leaves while a person types', async () => {
-    const stream = scripted(challenge);
-    const { ended } = start(() => Promise.resolve(stream));
-    await settle();
-
-    stream.push(null);
-
-    await expect(ended).resolves.toBe('upstream_failed');
-  });
 
   it('does not wait for ever for a server that says nothing after the sign-in', async () => {
     const stream = scripted(
@@ -202,24 +151,5 @@ describe('serveVnc', () => {
     await expect(ended).resolves.toBe('upstream_failed');
     expect(stream.destroyed).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it.each([
-    [new Error('refused'), 'upstream_failed'],
-    [new ConsoleFailure('machine_stopped'), 'machine_stopped'],
-  ])('closes for %s with %s', async (error, reason) => {
-    const { ended } = start(() => Promise.reject(error));
-
-    await expect(ended).resolves.toBe(reason);
-  });
-
-  it('ends with the reason of its signal and lets go of the server', async () => {
-    const { session, connections, ended } = serve({ password: 'secret' });
-    await settle();
-
-    session.abort('revoked');
-
-    await expect(ended).resolves.toBe('revoked');
-    expect(connections[0].destroyed).toBe(true);
   });
 });

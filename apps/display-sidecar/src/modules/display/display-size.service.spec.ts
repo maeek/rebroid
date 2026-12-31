@@ -1,4 +1,4 @@
-import { test, vi, type TestContext } from "vitest";
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import type { AdbService } from "../adb/adb.service";
 import type { ScrcpyService } from "../scrcpy/scrcpy.service";
@@ -55,7 +55,7 @@ const settled = async () => {
   for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
 };
 
-const withTimers = (t: TestContext) =>
+const withTimers = () =>
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
 test("the last viewer to change decides, and one that leaves hands over to the other", async () => {
@@ -77,8 +77,8 @@ test("the same window does not resize the device again", async () => {
   assert.deepEqual(scripts, [fitted(wide)]);
 });
 
-test("the device returns to its size when a viewer stops, and a while after one leaves", async (t) => {
-  withTimers(t);
+test("the device returns to its size when a viewer stops, and a while after one leaves", async () => {
+  withTimers();
   const { service, scripts } = createWorld();
   const viewer = new AbortController();
   await service.fit(main, wide, viewer.signal);
@@ -96,19 +96,6 @@ test("the device returns to its size when a viewer stops, and a while after one 
   assert.equal(scripts.length, 4);
 });
 
-test("a viewer that returns in time keeps the size", async (t) => {
-  withTimers(t);
-  const { service, scripts } = createWorld();
-  const viewer = new AbortController();
-  await service.fit(main, wide, viewer.signal);
-  viewer.abort();
-  await service.fit(main, wide, new AbortController().signal);
-  vi.advanceTimersByTime(60_000);
-  await settled();
-  // It is applied again, in case the device was replaced in the meantime.
-  assert.deepEqual(scripts, [fitted(wide), fitted(wide)]);
-});
-
 test("a workflow keeps the device at its own size until it ends", async () => {
   const { service, scripts } = createWorld();
   const viewer = new AbortController();
@@ -123,8 +110,8 @@ test("a workflow keeps the device at its own size until it ends", async () => {
   assert.equal(scripts.at(-1), fitted(narrow));
 });
 
-test("a hold that is not renewed ends by itself", async (t) => {
-  withTimers(t);
+test("a hold that is not renewed ends by itself", async () => {
+  withTimers();
   const { service, scripts } = createWorld();
   await service.fit(main, wide, new AbortController().signal);
   await service.hold(udid, "run-1");

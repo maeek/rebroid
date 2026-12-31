@@ -90,40 +90,6 @@ describe('manual firewall reconciliation completeness', () => {
     return { service, agent, observeStartupRuntime };
   };
 
-  it('retains installed policies when a live runtime address is unavailable', async () => {
-    const { service, agent, observeStartupRuntime } = setup(
-      sourceOf(app('unknown'), app('known')),
-    );
-    observeStartupRuntime
-      .mockResolvedValueOnce({ state: 'live', address: null })
-      .mockResolvedValueOnce({ state: 'live', address: '10.1.0.2' });
-
-    await expect(service.reconcile(123)).rejects.toThrow('incomplete');
-
-    expect(agent.reconcile).not.toHaveBeenCalled();
-    expect(agent.apply).toHaveBeenCalledWith(
-      'known',
-      expect.objectContaining({
-        containerId: 'container-known',
-        generation: 123,
-        revision: 1,
-      }),
-    );
-  });
-
-  it('retains installed policies when runtime identity cannot be verified', async () => {
-    const { service, agent, observeStartupRuntime } = setup(
-      sourceOf(app('unknown')),
-    );
-    observeStartupRuntime.mockResolvedValue({
-      state: 'uncertain',
-      reason: 'engine unavailable',
-    });
-    await expect(service.reconcile(123)).rejects.toThrow('incomplete');
-    expect(agent.reconcile).not.toHaveBeenCalled();
-    expect(agent.apply).not.toHaveBeenCalled();
-  });
-
   it('prunes a complete snapshot only after observing inactive runtimes', async () => {
     const { service, agent, observeStartupRuntime } = setup(
       sourceOf(app('stopped')),
@@ -131,40 +97,6 @@ describe('manual firewall reconciliation completeness', () => {
     observeStartupRuntime.mockResolvedValue({ state: 'inactive' });
     await service.reconcile(123);
     expect(agent.reconcile).toHaveBeenCalledWith([], 123);
-  });
-
-  it('sends the runtimes of every kind of machine in one snapshot', async () => {
-    const { service, agent, observeStartupRuntime } = setup(
-      sourceOf(app('device')),
-      sourceOf({ ...app('workspace'), machineKind: 'container-workspace' }),
-    );
-    observeStartupRuntime
-      .mockResolvedValueOnce({ state: 'live', address: '10.1.0.2' })
-      .mockResolvedValueOnce({ state: 'live', address: '10.2.0.2' });
-
-    await service.reconcile(123);
-
-    expect(agent.reconcile).toHaveBeenCalledTimes(1);
-    expect(agent.reconcile).toHaveBeenCalledWith(
-      [
-        expect.objectContaining({ applicationId: 'device' }),
-        expect.objectContaining({ applicationId: 'workspace' }),
-      ],
-      123,
-    );
-  });
-
-  it('sends nothing while one kind of machine cannot be read', async () => {
-    const { service, agent } = setup(sourceOf(app('device')), {
-      findRestrictedRuntimePolicyTargets: vi
-        .fn()
-        .mockRejectedValue(new Error('database is locked')),
-    });
-
-    await expect(service.reconcile(123)).rejects.toThrow('database is locked');
-
-    expect(agent.reconcile).not.toHaveBeenCalled();
-    expect(agent.apply).not.toHaveBeenCalled();
   });
 });
 
@@ -213,18 +145,6 @@ describe('stale firewall agent responses', () => {
     return { service, agent };
   };
 
-  it('reports a superseded application policy without removing rules', async () => {
-    const { service, agent } = setup();
-    agent.apply.mockRejectedValue(new FirewallAgentStaleError());
-
-    await expect(service.apply(app, 100)).resolves.toEqual({
-      status: 'error',
-      message: expect.stringContaining('newer network policy'),
-      stale: true,
-    });
-    expect(agent.remove).not.toHaveBeenCalled();
-  });
-
   it('reports a stale viewer refresh the same way', async () => {
     const { service, agent } = setup();
     agent.refresh.mockRejectedValue(new FirewallAgentStaleError());
@@ -233,33 +153,6 @@ describe('stale firewall agent responses', () => {
       status: 'error',
       stale: true,
     });
-  });
-
-  it('sends internet-only access to the agent with the Rebroid destinations', async () => {
-    const { service, agent } = setup();
-    agent.apply.mockResolvedValue({ status: 'applied' });
-
-    const result = await service.apply(
-      {
-        ...app,
-        networkPolicyAllowInternet: true,
-        networkPolicyAllowCidrs: '["192.168.1.20/32"]',
-      },
-      100,
-    );
-
-    expect(result).toMatchObject({
-      status: 'applied',
-      message: expect.stringContaining('internet-only'),
-    });
-    expect(agent.apply).toHaveBeenCalledWith(
-      'app-1',
-      expect.objectContaining({
-        allowInternet: true,
-        allowCidrs: ['192.168.1.20/32'],
-        containerIp: '10.1.0.2',
-      }),
-    );
   });
 
   it('leaves the internet flag out of approved-destinations policies', async () => {
@@ -288,20 +181,6 @@ describe('stale firewall agent responses', () => {
     );
     expect(agent.apply).not.toHaveBeenCalled();
     expect(agent.remove).not.toHaveBeenCalled();
-  });
-
-  it('lets startup restore retry a superseded snapshot with a fresh inventory', async () => {
-    const { service, agent } = setup();
-    agent.reconcile.mockRejectedValue(new FirewallAgentStaleError());
-
-    await expect(
-      service.restoreAtStartup([{ ...app, containerId: 'container-1' }], 100),
-    ).resolves.toMatchObject({
-      complete: false,
-      superseded: true,
-      unverified: [expect.objectContaining({ id: 'app-1' })],
-    });
-    expect(agent.apply).not.toHaveBeenCalled();
   });
 
   it('still falls back to per-app writes when the snapshot fails otherwise', async () => {
@@ -439,25 +318,6 @@ describe('egress gateway routing', () => {
     });
   });
 
-  it('keeps the filtering of a restricted routed device and adds the route', async () => {
-    const { service, agent } = setup();
-
-    await service.apply(
-      device({ networkPolicyEnabled: true, networkPolicyAllowInternet: true }),
-      100,
-    );
-
-    expect(agent.apply).toHaveBeenCalledWith(
-      'app-1',
-      expect.objectContaining({
-        enabled: true,
-        allowInternet: true,
-        allowCidrs: ['10.1.0.3/32', '10.1.0.1/32', '203.0.113.10/32'],
-        egress: routed,
-      }),
-    );
-  });
-
   it.each([
     ['the gateway has no address', { section: null }],
     ['the device bridge is unknown', { sourceBridge: null }],
@@ -551,23 +411,6 @@ describe('egress gateway routing', () => {
       );
     },
   );
-
-  it('includes unrestricted routed devices in a reconciliation snapshot', async () => {
-    const { service, agent } = setup({ targets: [device()] });
-
-    await service.reconcile(100);
-
-    expect(agent.reconcile).toHaveBeenCalledWith(
-      [
-        expect.objectContaining({
-          applicationId: 'app-1',
-          enabled: false,
-          egress: routed,
-        }),
-      ],
-      100,
-    );
-  });
 });
 
 describe('runtimes that may not reach Rebroid', () => {

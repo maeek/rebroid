@@ -57,7 +57,7 @@ export const mergeRunEventsIntoTurns = (turns: ChatTurn[], runId: string, nextEv
     return { ...turn, status, run: { ...turn.run, status }, events }
   })
 
-export const findTerminalRunStatus = (events: AutomationRunEvent[]) => {
+const findTerminalRunStatus = (events: AutomationRunEvent[]) => {
   for (const event of events) {
     const status = terminalEventStatus(event)
     if (status) return status

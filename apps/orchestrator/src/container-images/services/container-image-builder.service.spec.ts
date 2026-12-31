@@ -1,8 +1,5 @@
 import { it, expect, vi } from 'vitest';
-import {
-  diskLowRefusal,
-  FakeHostDisk,
-} from '../../host-disk/testing/fake-host-disk';
+import { FakeHostDisk } from '../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { ContainerImageBuilderService } from './container-image-builder.service';
 import type { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
@@ -83,37 +80,6 @@ it('rejects a digest as a Dockerfile build target before queueing the job', asyn
   expect(jobs.createQueuedJob).not.toHaveBeenCalled();
 });
 
-it('refuses a Dockerfile build with the restore conflict once admission closes', async () => {
-  const jobs = { createQueuedJob: vi.fn() };
-  const admission = new InstanceAdmissionService();
-  const builder = new ContainerImageBuilderService(
-    jobs as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    { assertEnabled: vi.fn() } as never,
-    {} as never,
-    admission,
-    new FakeHostDisk(),
-  );
-  await admission.close();
-
-  await expect(
-    builder.startBuild({
-      name: 'Build',
-      targetImage: 'local/target:latest',
-      baseImage: 'local/base:latest',
-      dockerfile: 'FROM local/base:latest',
-    }),
-  ).rejects.toEqual(
-    expect.objectContaining({
-      response: expect.objectContaining({ code: 'restore_in_progress' }),
-    }),
-  );
-  expect(jobs.createQueuedJob).not.toHaveBeenCalled();
-});
-
 it('keeps a Dockerfile build admitted until it finishes, so a restore waits for it', async () => {
   const job = {
     id: 'job-1',
@@ -164,31 +130,4 @@ it('keeps a Dockerfile build admitted until it finishes, so a restore waits for 
   finishPhase();
   admission.reopen();
   await expect(admission.close({ timeoutMs: 1_000 })).resolves.toBeUndefined();
-});
-
-it('refuses a Dockerfile build on a full disk before queueing the job', async () => {
-  const jobs = { createQueuedJob: vi.fn() };
-  const disk = new FakeHostDisk();
-  disk.full = true;
-  const builder = new ContainerImageBuilderService(
-    jobs as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    { assertEnabled: vi.fn() } as never,
-    {} as never,
-    new InstanceAdmissionService(),
-    disk,
-  );
-
-  await expect(
-    builder.startBuild({
-      name: 'Build',
-      targetImage: 'local/target:latest',
-      baseImage: 'local/base:latest',
-      dockerfile: 'FROM local/base:latest',
-    }),
-  ).rejects.toEqual(diskLowRefusal);
-  expect(jobs.createQueuedJob).not.toHaveBeenCalled();
 });

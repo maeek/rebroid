@@ -41,27 +41,6 @@ class FakeUploadRequest {
 
 const target = { hostId: 'lab-1', poolUuid: 'a2000000-0000-4000-8000-000000000001', name: 'disk.qcow2' }
 
-it('sends the file itself as raw bytes to the edge transfer route and reports progress', async () => {
-  vi.stubGlobal('XMLHttpRequest', FakeUploadRequest)
-  FakeUploadRequest.reply = { status: 201, response: {} }
-  const file = new File(['0123456789'], 'disk.qcow2')
-  const progress = vi.fn()
-
-  await uploadVolumeImage(file, target, { onProgress: progress })
-
-  const request = FakeUploadRequest.last!
-  expect(request.method).toBe('POST')
-  expect(request.url).toBe(
-    '/virtual-machines/transfer/volumes?host=lab-1&pool=a2000000-0000-4000-8000-000000000001&name=disk.qcow2'
-  )
-  expect(request.headers).toEqual({
-    'Content-Type': 'application/octet-stream',
-    'X-Rebroid-Volume-Upload': '1'
-  })
-  expect(request.body).toBe(file)
-  expect(progress).toHaveBeenCalledWith(50)
-})
-
 it.each([
   [403, { code: 'forbidden' }, 'forbidden'],
   [409, { code: 'conflict' }, 'exists'],

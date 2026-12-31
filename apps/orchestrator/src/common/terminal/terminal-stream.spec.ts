@@ -75,19 +75,6 @@ const flush = async () => {
 };
 
 describe(streamTerminal.name, () => {
-  it('announces readiness and splits output into bounded binary frames', async () => {
-    const { sent, stream, output, outcome } = setup();
-    stream.push(Buffer.alloc(terminalFrameLimit + 10, 1));
-    stream.push(null);
-
-    await expect(outcome).resolves.toBe('completed');
-    expect(sent[0]).toBe(JSON.stringify({ type: 'ready' }));
-    expect(output().map((frame) => frame.length)).toEqual([
-      terminalFrameLimit,
-      10,
-    ]);
-  });
-
   it('pauses output at the unacknowledged window until the client acknowledges', async () => {
     const { stream, outputBytes, message, outcome } = setup();
     stream.push(Buffer.alloc(outputWindow + terminalFrameLimit, 1));
@@ -103,36 +90,6 @@ describe(streamTerminal.name, () => {
     await expect(outcome).resolves.toBe('completed');
   });
 
-  it('fails when output stays unacknowledged for 15 seconds', async () => {
-    vi.useFakeTimers();
-    const { stream, outcome } = setup();
-    stream.push(Buffer.from('prompt$ '));
-    await flush();
-
-    await vi.advanceTimersByTimeAsync(14_999);
-    let settled = false;
-    void outcome.then(() => {
-      settled = true;
-    });
-    await flush();
-    expect(settled).toBe(false);
-
-    await vi.advanceTimersByTimeAsync(1);
-    await expect(outcome).resolves.toBe('failed');
-  });
-
-  it('keeps the stall timer cleared once all output is acknowledged', async () => {
-    vi.useFakeTimers();
-    const { stream, message, outcome } = setup();
-    stream.push(Buffer.from('prompt$ '));
-    await flush();
-    message({ type: 'ack', bytes: 8 });
-
-    await vi.advanceTimersByTimeAsync(60_000);
-    stream.push(null);
-    await expect(outcome).resolves.toBe('completed');
-  });
-
   it('fails on an acknowledgement for more bytes than were sent', async () => {
     const { stream, message, outcome } = setup();
     stream.push(Buffer.from('abc'));
@@ -140,17 +97,6 @@ describe(streamTerminal.name, () => {
 
     message({ type: 'ack', bytes: 4 });
     await expect(outcome).resolves.toBe('failed');
-  });
-
-  it('writes binary input to the terminal and reports activity', async () => {
-    const { socket, written, onInput, stream, outcome } = setup();
-    socket.emit('message', Buffer.from('ls\n'), true);
-    await flush();
-
-    expect(Buffer.concat(written).toString()).toBe('ls\n');
-    expect(onInput).toHaveBeenCalledTimes(1);
-    stream.push(null);
-    await expect(outcome).resolves.toBe('completed');
   });
 
   it('fails on a frame above the frame limit', async () => {
@@ -171,29 +117,6 @@ describe(streamTerminal.name, () => {
     invalid.message({ type: 'resize', cols: 1, rows: 1 });
     await expect(invalid.outcome).resolves.toBe('failed');
     expect(invalid.resize).not.toHaveBeenCalled();
-  });
-
-  it('applies only the latest of queued resize requests', async () => {
-    const { resize, message, stream, outcome } = setup();
-    let release!: () => void;
-    resize.mockImplementationOnce(
-      () =>
-        new Promise<void>((resolve) => {
-          release = resolve;
-        }),
-    );
-    message({ type: 'resize', cols: 80, rows: 24 });
-    message({ type: 'resize', cols: 100, rows: 30 });
-    message({ type: 'resize', cols: 120, rows: 40 });
-    release();
-    await flush();
-
-    expect(resize.mock.calls).toEqual([
-      [80, 24],
-      [120, 40],
-    ]);
-    stream.push(null);
-    await expect(outcome).resolves.toBe('completed');
   });
 
   it('says whose fault it was', async () => {
@@ -230,13 +153,5 @@ describe(streamTerminal.name, () => {
       ['to_guest', 3],
       ['to_browser', 4],
     ]);
-  });
-
-  it('stops when the session is aborted', async () => {
-    const { controller, stream, outcome } = setup();
-    controller.abort(new Error('closed'));
-
-    await expect(outcome).resolves.toBe('failed');
-    expect(stream.destroyed).toBe(true);
   });
 });

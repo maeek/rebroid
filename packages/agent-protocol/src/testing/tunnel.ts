@@ -1,5 +1,4 @@
 import { once } from "node:events";
-import net, { type AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
 import tls from "node:tls";
 import { WebSocket } from "ws";
@@ -25,28 +24,3 @@ export const serveTls = (server: tls.Server) =>
       server.emit("connection", carrierOf(webSocket));
     },
   });
-
-/** A reverse proxy that ends TLS with a certificate of its own. */
-export const startProxy = async (
-  certificate: { certificate: string; privateKey: string },
-  target: { port: number; tls: boolean },
-) => {
-  const proxy = tls.createServer(
-    { cert: certificate.certificate, key: certificate.privateKey },
-    (near) => {
-      const far = target.tls
-        ? tls.connect({ port: target.port, rejectUnauthorized: false })
-        : net.connect(target.port, "127.0.0.1");
-      near.on("error", () => far.destroy());
-      far.on("error", () => near.destroy());
-      near.pipe(far).pipe(near);
-    },
-  );
-  proxy.listen(0, "127.0.0.1");
-  await once(proxy, "listening");
-  return {
-    port: (proxy.address() as AddressInfo).port,
-    tls: true,
-    close: () => void proxy.close(),
-  };
-};

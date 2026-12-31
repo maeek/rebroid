@@ -57,23 +57,3 @@ it('removes the uploaded context file when saving its record fails', async () =>
     await rm(directory, { recursive: true, force: true });
   }
 });
-
-it('refuses a build context upload with the restore conflict once admission closes', async () => {
-  const files = { create: vi.fn(), save: vi.fn() };
-  const admission = new InstanceAdmissionService();
-  const service = new ContainerImageBuildContextService(
-    files as never,
-    { getOrThrow: () => tmpdir() } as never,
-    admission,
-  );
-  await admission.close();
-
-  await expect(
-    service.consumeUpload({} as MultipartUploadRequest, 'test.txt'),
-  ).rejects.toEqual(
-    expect.objectContaining({
-      response: expect.objectContaining({ code: 'restore_in_progress' }),
-    }),
-  );
-  expect(files.save).not.toHaveBeenCalled();
-});

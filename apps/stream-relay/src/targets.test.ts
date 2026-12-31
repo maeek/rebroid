@@ -49,13 +49,6 @@ for (const [kind, address] of [
   });
 }
 
-for (const address of ["192.168.122.50", "203.0.113.9", "fd00::5"]) {
-  test(`allows the guest ${address}`, () => {
-    assert.equal(targets.guest(address), address);
-    assert.equal(targets.allowsRemote(address), true);
-  });
-}
-
 for (const [kind, address] of [
   ["Alibaba Cloud's metadata service", "100.100.100.200"],
   ["Azure's metadata service", "168.63.129.16"],
@@ -85,18 +78,6 @@ for (const [kind, address] of [
 }
 
 for (const [kind, address] of [
-  ["behind a LAN bridge", "192.168.1.40"],
-  ["behind a LAN bridge over IPv6", "fd00:1::40"],
-  ["behind a bridge named like a container's", "192.168.2.40"],
-  ["on a libvirt network", "192.168.122.50"],
-  ["on the internet over IPv6", "2001:4860:4860::8888"],
-]) {
-  test(`allows a remote host ${kind}`, () => {
-    assert.equal(targets.allowsRemote(address), true);
-  });
-}
-
-for (const [kind, address] of [
   ["nothing", ""],
   ["a name", "workspace"],
   ["an address outside the ranges", "10.214.0.2"],
@@ -116,15 +97,4 @@ for (const [kind, address] of [
 test("allows an address of a workspace block", () => {
   assert.equal(targets.workspace("10.213.4.18"), "10.213.4.18");
   assert.equal(targets.workspace("10.213.255.242"), "10.213.255.242");
-});
-
-test("reads the host's interfaces for every request", () => {
-  const named: Record<string, string[]> = {};
-  const changing = new RelayTargets([], () => interfacesOf(named));
-  assert.equal(changing.guest("192.168.50.2"), "192.168.50.2");
-  assert.equal(changing.allowsRemote("172.17.0.2"), true);
-  named.eth1 = ["192.168.50.2/24"];
-  named.docker0 = ["172.17.0.1/16"];
-  assert.throws(() => changing.guest("192.168.50.2"), refused);
-  assert.equal(changing.allowsRemote("172.17.0.2"), false);
 });

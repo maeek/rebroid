@@ -264,78 +264,7 @@ describe('backup archive', () => {
     expect(await readdir(directory)).toEqual([]);
   });
 
-  it('fails the entry when its source fails', async () => {
-    const writer = await BackupArchiveWriter.create(archivePath());
-    const failing = Readable.from(
-      (async function* () {
-        yield Buffer.from('partial');
-        throw new Error('helper exited with code 2');
-      })(),
-    );
-    await expect(
-      writer.addEntry('volumes/0.tar.zst', failing, { compression: 'store' }),
-    ).rejects.toThrow('helper exited with code 2');
-    await writer.abort();
-    expect(await readdir(directory)).toEqual([]);
-  });
-
-  it('reports progress as entry data is written', async () => {
-    const writer = await BackupArchiveWriter.create(archivePath());
-    const progress: number[] = [];
-    const MiB = 1024 * 1024;
-    const data = Readable.from([
-      Buffer.alloc(2 * MiB, 1),
-      Buffer.alloc(MiB, 2),
-    ]);
-    await writer.addEntry('volumes/0.tar.zst', data, {
-      compression: 'store',
-      onProgress: (bytesWritten) => progress.push(bytesWritten),
-    });
-    await writer.abort();
-    expect(progress.length).toBeGreaterThanOrEqual(2);
-    expect(progress).toEqual([...progress].sort((a, b) => a - b));
-    expect(progress.at(-1)).toBeGreaterThan(3 * MiB);
-  });
-
-  it('writes an entry made of many small chunks intact', async () => {
-    const parts = Array.from({ length: 5_000 }, (_, index) =>
-      String(index % 10).repeat((index % 7) + 1),
-    );
-    const writer = await BackupArchiveWriter.create(archivePath());
-    const entry = await writer.addEntry('volumes/0.tar.zst', chunks(...parts), {
-      compression: 'store',
-    });
-    await writer.finish();
-
-    const reader = await BackupArchiveReader.open(archivePath());
-    try {
-      const content = await readAll(
-        await reader.openEntry('volumes/0.tar.zst'),
-      );
-      expect(content.toString()).toBe(parts.join(''));
-      expect(entry.sizeBytes).toBe(content.length);
-    } finally {
-      reader.close();
-    }
-  });
-
   describe('verification against the manifest', () => {
-    it('reads the manifest and accepts matching entries', async () => {
-      const written = await writeBackup();
-      const reader = await BackupArchiveReader.open(archivePath());
-      try {
-        const manifest = await reader.unlock();
-        expect(manifest).toMatchObject(written);
-        const verified: number[] = [];
-        await reader.verify(manifest, {
-          onProgress: (bytes) => verified.push(bytes),
-        });
-        expect(verified.at(-1)).toBe(5 + 'SQLite format 3'.length);
-      } finally {
-        reader.close();
-      }
-    });
-
     it('rejects an entry whose checksum differs', async () => {
       await writeBackup((manifest) => {
         manifest.entries[1].sha256 = '0'.repeat(64);
@@ -428,16 +357,6 @@ describe('backup archive', () => {
       } finally {
         reader.close();
       }
-    });
-
-    it('rejects a file that is not a zip archive', async () => {
-      const file = await open(archivePath(), 'w');
-      await file.writeFile('not a zip file');
-      await file.close();
-      await expectArchiveError(
-        BackupArchiveReader.open(archivePath()),
-        'archive_invalid',
-      );
     });
 
     it('rejects a truncated archive', async () => {

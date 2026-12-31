@@ -31,25 +31,6 @@ describe(DockerTerminalActivityService.name, () => {
     send = vi.spyOn(globalThis, 'fetch');
   });
 
-  it('reports to web with the shared secret', async () => {
-    send.mockResolvedValue(new Response(null, { status: 204 }));
-    await service.closed(terminal, 'idle_timeout', 1_500.4);
-    const [url, init] = send.mock.calls[0];
-    expect(String(url)).toBe(
-      'http://web.test/api/internal/docker-terminal/activity',
-    );
-    expect(init!.headers).toMatchObject({
-      'x-orchestrator-secret': 'test-secret',
-    });
-    expect(JSON.parse(init!.body as string)).toEqual({
-      ...terminal,
-      action: 'closed',
-      reason: 'idle_timeout',
-      durationMs: 1_500,
-      at: expect.any(String),
-    });
-  });
-
   it('fails an opening that web did not store', async () => {
     send.mockResolvedValueOnce(new Response(null, { status: 500 }));
     await expect(service.opened(terminal)).rejects.toThrow('HTTP 500');

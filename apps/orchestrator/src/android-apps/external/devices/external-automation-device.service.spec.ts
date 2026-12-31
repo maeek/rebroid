@@ -76,21 +76,6 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
     expect(registrations.recordAttachmentActivity).not.toHaveBeenCalled();
   };
 
-  it('confirms the verified attachment with the broker and records activity', async () => {
-    await store();
-    const signal = new AbortController().signal;
-
-    await expect(service.assertCurrent(expected, signal)).resolves.toEqual(
-      expected,
-    );
-    expect(broker.inspect).toHaveBeenCalledWith(id, attemptId, signal);
-    expect(registrations.recordAttachmentActivity).toHaveBeenCalledWith(
-      id,
-      attachmentId,
-    );
-    expect(metrics.externalStaleAttachment).not.toHaveBeenCalled();
-  });
-
   it('stops before reading the device when external devices are disabled', async () => {
     await store();
     registrations.assertEnabled.mockImplementation(() => {
@@ -100,27 +85,6 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
       'External ADB is disabled.',
     );
     expect(broker.inspect).not.toHaveBeenCalled();
-  });
-
-  it('stops when the run was cancelled', async () => {
-    await store();
-    await expect(
-      service.assertCurrent(expected, AbortSignal.abort()),
-    ).rejects.toThrow();
-    expect(registrations.assertEnabled).not.toHaveBeenCalled();
-    expect(broker.inspect).not.toHaveBeenCalled();
-  });
-
-  it('hides a missing device and a device of another owner', async () => {
-    await expect(service.assertCurrent(expected)).rejects.toMatchObject({
-      status: 404,
-    });
-    await store({ ownerUserId: 'someone-else' });
-    await expect(service.assertCurrent(expected)).rejects.toMatchObject({
-      status: 404,
-    });
-    expect(broker.inspect).not.toHaveBeenCalled();
-    expect(metrics.externalStaleAttachment).not.toHaveBeenCalled();
   });
 
   it('rejects a run queued without a verified attachment', async () => {

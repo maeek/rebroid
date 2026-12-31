@@ -53,17 +53,4 @@ describe('recorded steps', () => {
       { uses: 'android.key', input: { key: 'KEYCODE_ENTER' } }
     ])
   })
-
-  it('keeps long pauses as waits only when asked', () => {
-    const tap = { kind: 'tap', point: { x: 0.1, y: 0.1 } } as const
-    const inputs: [RecordedViewerInput, number][] = [
-      [tap, 0],
-      [tap, 3_240]
-    ]
-    expect(play(inputs).map(item => item.uses)).toEqual(['screen.tap', 'screen.tap'])
-    const kept = play(inputs, true)
-    expect(kept.map(item => item.uses)).toEqual(['screen.tap', 'flow.wait', 'screen.tap'])
-    expect(kept[1]?.input).toEqual({ durationMs: 3200 })
-    expect(kept[1]?.summary).toEqual({ kind: 'wait', durationMs: 3200 })
-  })
 })

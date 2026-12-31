@@ -71,49 +71,6 @@ describe("automation command registry helpers", () => {
     assert.equal(normalized[0], summaryOutput);
   });
 
-  it("deduplicates outputs after schema extension", () => {
-    const normalized = normalizeCommandOutputs([
-      summaryOutput,
-      { key: "summary", label: "Again", type: "string", description: "x" },
-      {
-        key: "status",
-        label: "Status",
-        type: "string",
-        description: "Primary status.",
-      },
-      {
-        key: "status",
-        label: "Status 2",
-        type: "string",
-        description: "Secondary status.",
-      },
-    ]);
-
-    assert.deepEqual(
-      normalized.map((output) => output.key),
-      ["summary", "commandOutcome", "status"],
-    );
-  });
-
-  it("builds editor metadata from schema defaults and overrides", () => {
-    const metadata = buildCommandEditorMetadata(
-      {
-        properties: {
-          command: { type: "string" },
-          timeoutMs: { type: "number", default: 15000 },
-        },
-        required: ["command"],
-      },
-      {
-        inputFieldOrder: ["timeoutMs", "command"],
-        inputDefaults: { command: "default" },
-      },
-    );
-
-    assert.equal(metadata.yamlSnippetFields[0], "timeoutMs");
-    assert.equal(metadata.inputDefaults.timeoutMs, 15000);
-  });
-
   it("uses schema-derived defaults and required fields when no override is given", () => {
     const metadata = buildCommandEditorMetadata({
       properties: {

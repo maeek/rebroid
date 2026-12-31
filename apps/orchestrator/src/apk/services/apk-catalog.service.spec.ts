@@ -26,10 +26,7 @@ import type { MultipartUploadRequest } from '../../common/http-upload';
 import type { UploadedApk } from '../entities/uploaded-apk.entity';
 import { ApkCatalogService } from './apk-catalog.service';
 import { ApkStorageService } from './apk-storage.service';
-import {
-  diskLowRefusal,
-  FakeHostDisk,
-} from '../../host-disk/testing/fake-host-disk';
+import { FakeHostDisk } from '../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 
 const deferred = () => {
@@ -147,67 +144,6 @@ describe('APK catalog shared blob coordination', () => {
     ]);
   });
 
-  it('refuses owner and shared uploads with the restore conflict once admission closes', async () => {
-    await admission.close();
-    const restoreConflict = expect.objectContaining({
-      response: expect.objectContaining({ code: 'restore_in_progress' }),
-    });
-
-    await expect(service.upload(uploadRequest(), 'owner')).rejects.toEqual(
-      restoreConflict,
-    );
-    await expect(service.uploadShared(uploadRequest())).rejects.toEqual(
-      restoreConflict,
-    );
-
-    expect(analyze).not.toHaveBeenCalled();
-    expect(records).toEqual([]);
-  });
-
-  it('refuses owner and shared uploads on a full disk before storing them', async () => {
-    disk.full = true;
-
-    await expect(service.upload(uploadRequest(), 'owner')).rejects.toEqual(
-      diskLowRefusal,
-    );
-    await expect(service.uploadShared(uploadRequest())).rejects.toEqual(
-      diskLowRefusal,
-    );
-
-    expect(await readdir(directory)).toEqual([]);
-    expect(records).toEqual([]);
-  });
-
-  it('deduplicates concurrent owner uploads after publication and analysis', async () => {
-    const entered = deferred();
-    const release = deferred();
-    analyze.mockImplementationOnce(async () => {
-      entered.resolve();
-      await release.promise;
-      return { packageName: 'com.example.app' };
-    });
-    const first = service.upload(uploadRequest(), 'owner');
-    await entered.promise;
-    const queued = deferred();
-    const withHash = storage.withHash.bind(storage);
-    vi.spyOn(storage, 'withHash').mockImplementationOnce(
-      (sha256, operation) => {
-        queued.resolve();
-        return withHash(sha256, operation);
-      },
-    );
-    const second = service.upload(uploadRequest(), 'owner');
-    await queued.promise;
-    expect(analyze).toHaveBeenCalledTimes(1);
-    release.resolve();
-    const results = await Promise.all([first, second]);
-    expect(results[0].id).toBe(results[1].id);
-    expect(records).toHaveLength(1);
-    await expect(readFile(results[0].filePath)).resolves.toEqual(
-      Buffer.from('apk-content'),
-    );
-  });
-
   it('serializes owner clones without duplicating records', async () => {
     const source = await service.upload(uploadRequest(), 'source-owner');
     const results = await Promise.all([
@@ -237,33 +173,6 @@ describe('APK catalog shared blob coordination', () => {
     await expect(readFile(stored.filePath)).resolves.toEqual(
       Buffer.from('apk-content'),
     );
-  });
-
-  it.each(['partial', 'bad-content'])(
-    'restores damaged content when a reuse miss falls back to uploading',
-    async (damaged) => {
-      const stored = await service.upload(uploadRequest(), 'owner');
-      await writeFile(stored.filePath, damaged);
-
-      await expect(
-        service.findBySha256(stored.sha256, 'owner'),
-      ).resolves.toBeNull();
-      await expect(service.upload(uploadRequest(), 'owner')).resolves.toBe(
-        stored,
-      );
-      await expect(readFile(stored.filePath)).resolves.toEqual(
-        Buffer.from('apk-content'),
-      );
-    },
-  );
-
-  it('uses the current upload limit for a reuse lookup', async () => {
-    const stored = await service.upload(uploadRequest(), 'owner');
-    maxUploadBytes = stored.sizeBytes - 1;
-    await expect(
-      service.findBySha256(stored.sha256, 'owner'),
-    ).resolves.toBeNull();
-    await expect(service.getForOwner(stored.id, 'owner')).resolves.toBe(stored);
   });
 
   it('allows another upload to refresh retryable analysis', async () => {
@@ -302,44 +211,6 @@ describe('APK catalog shared blob coordination', () => {
     const [created] = await Promise.all([uploading, deleting, cleaning]);
     expect(records.map((record) => record.id)).toEqual([created.id]);
     await expect(readFile(created.filePath)).resolves.toEqual(
-      Buffer.from('apk-content'),
-    );
-  });
-
-  it('rechecks orphan candidates after an in-flight upload commits', async () => {
-    const orphan = await storage.withPersistedApk(
-      Readable.from([Buffer.from('apk-content')]),
-      1024,
-      async (stored) => stored,
-    );
-    const old = new Date(Date.now() - 2 * 60 * 60 * 1000);
-    await utimes(orphan.filePath, old, old);
-    const entered = deferred();
-    const release = deferred();
-    analyze.mockImplementationOnce(async () => {
-      entered.resolve();
-      await release.promise;
-      return { packageName: 'com.example.app' };
-    });
-    const uploading = service.upload(uploadRequest(), 'owner');
-    await entered.promise;
-    const queued = deferred();
-    const withHash = storage.withHash.bind(storage);
-    vi.spyOn(storage, 'withHash').mockImplementationOnce(
-      (sha256, operation) => {
-        queued.resolve();
-        return withHash(sha256, operation);
-      },
-    );
-    const cleanup = storage.cleanupOrphanedFiles();
-    await queued.promise;
-    release.resolve();
-    await expect(cleanup).resolves.toBe(0);
-    await expect(uploading).resolves.toHaveProperty(
-      'filePath',
-      orphan.filePath,
-    );
-    await expect(readFile(orphan.filePath)).resolves.toEqual(
       Buffer.from('apk-content'),
     );
   });

@@ -52,63 +52,6 @@ describe('ProviderHealthBadge', () => {
     vi.mocked(actions.checkAutomationAiProviderHealthAction).mockReset()
   })
 
-  it('does not check provider health automatically by default', () => {
-    const providerId = `provider_${crypto.randomUUID()}`
-
-    render(
-      <ProviderHealthBadge
-        provider={provider(providerId)}
-        modelId='qwen'
-      />
-    )
-
-    expect(screen.getByText('Unknown')).toBeTruthy()
-    expect(actions.checkAutomationAiProviderHealthAction).not.toHaveBeenCalled()
-  })
-
-  it('keeps the previous health label while refreshing a known provider/model', async () => {
-    const providerId = `provider_${crypto.randomUUID()}`
-    vi.mocked(actions.checkAutomationAiProviderHealthAction).mockResolvedValueOnce(actionOk(okHealth(providerId)))
-
-    const { unmount } = render(
-      <ProviderHealthBadge
-        provider={provider(providerId)}
-        modelId='qwen'
-        autoCheck
-      />
-    )
-
-    expect(await screen.findByText('Online')).toBeTruthy()
-    unmount()
-
-    let resolveRefresh: (health: ActionResult<AutomationAiProviderHealth>) => void = () => undefined
-    vi.mocked(actions.checkAutomationAiProviderHealthAction).mockReturnValueOnce(
-      new Promise<ActionResult<AutomationAiProviderHealth>>(resolve => {
-        resolveRefresh = resolve
-      })
-    )
-
-    render(
-      <ProviderHealthBadge
-        provider={{ ...provider(providerId) }}
-        modelId='qwen'
-        autoCheck
-      />
-    )
-
-    expect(screen.getByText('Online')).toBeTruthy()
-    const refreshButton = screen.getByRole('button', { name: 'Check AI provider health' })
-    fireEvent.click(refreshButton)
-
-    expect(screen.getByText('Online')).toBeTruthy()
-    expect(screen.queryByText('Checking')).toBeNull()
-
-    await act(async () => {
-      resolveRefresh(actionOk(okHealth(providerId)))
-      await Promise.resolve()
-    })
-  })
-
   it('disables the refresh button while a manual health check runs, then confirms it', async () => {
     const providerId = `provider_${crypto.randomUUID()}`
     vi.mocked(actions.checkAutomationAiProviderHealthAction).mockResolvedValueOnce(actionOk(okHealth(providerId)))

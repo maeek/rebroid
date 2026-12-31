@@ -66,7 +66,7 @@ export interface RedroidContainerHost {
   binderMajor: number | null;
 }
 
-export class HardenedProfileUnavailableError extends Error {
+class HardenedProfileUnavailableError extends Error {
   constructor() {
     super(
       'The hardened container profile needs the host binder device number, which Rebroid could not read from the host. Choose the restricted profile, or run the orchestrator on the same host as the container engine.',

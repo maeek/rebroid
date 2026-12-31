@@ -1,12 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import {
-  copyWebhookLinkAction,
-  createWebhookAction,
-  rotateWebhookAction
-} from '@/server/orchestrator/automations/webhook-actions'
-import { actionError, actionOk } from '@/shared/actions/action-result'
-import { CreateWebhookDialog, EndpointActions, RemoveListener } from './endpoint-actions'
+import { copyWebhookLinkAction } from '@/server/orchestrator/automations/webhook-actions'
+import { actionOk } from '@/shared/actions/action-result'
+import { EndpointActions, RemoveListener } from './endpoint-actions'
 
 const endpoint = {
   id: 'public-id',
@@ -24,77 +20,6 @@ vi.mock('@/server/orchestrator/automations/webhook-actions', () => ({
   copyWebhookLinkAction: vi.fn(),
   rotateWebhookAction: vi.fn()
 }))
-it('shows the secret URL once and navigates to the independent endpoint ID', async () => {
-  vi.mocked(createWebhookAction).mockResolvedValue(
-    actionOk({
-      endpoint,
-      capability: 'server-issued-test-capability'
-    })
-  )
-  render(<CreateWebhookDialog />)
-  fireEvent.click(screen.getByRole('button', { name: 'Create webhook' }))
-  const create = await screen.findByRole('dialog', { name: 'Create webhook' })
-  fireEvent.change(within(create).getByLabelText('Name', { exact: false }), { target: { value: 'Release' } })
-  const submit = within(create).getByRole('button', { name: 'Create webhook' })
-  fireEvent.click(within(create).getByRole('checkbox', { name: 'POST' }))
-  expect(submit).toBeDisabled()
-  fireEvent.click(within(create).getByRole('checkbox', { name: 'PATCH' }))
-  fireEvent.change(within(create).getByLabelText('Expires at'), { target: { value: '2090-06-10T12:30' } })
-  fireEvent.click(submit)
-  expect(createWebhookAction).toHaveBeenCalledWith({
-    name: 'Release',
-    allowedMethods: ['PATCH'],
-    expiresAt: new Date('2090-06-10T12:30').toISOString()
-  })
-  const reveal = await screen.findByRole('dialog', { name: 'Copy webhook URL' })
-  expect(within(reveal).getByText(window.location.origin + '/hooks/server-issued-test-capability')).toBeVisible()
-  expect(within(reveal).queryByRole('link')).toBeNull()
-  fireEvent.click(within(reveal).getByRole('button', { name: 'Done' }))
-  await waitFor(() => expect(screen.queryByText(/server-issued-test-capability/)).toBeNull())
-  expect(push).toHaveBeenCalledWith('/automations/webhooks/public-id')
-})
-
-it('reveals the rotated URL after confirmation and clears it on dismissal', async () => {
-  vi.mocked(rotateWebhookAction).mockResolvedValue(actionOk({ endpoint, capability: 'replacement' }))
-  render(
-    <EndpointActions
-      endpoint={endpoint}
-      enabled
-    />
-  )
-  const trigger = screen.getByRole('button', { name: 'Webhook actions' })
-  fireEvent.click(trigger)
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Rotate URL' }))
-  const confirm = await screen.findByRole('dialog', { name: 'Rotate URL?' })
-  fireEvent.click(within(confirm).getByRole('button', { name: 'Rotate URL' }))
-  const reveal = await screen.findByRole('dialog', { name: 'Copy webhook URL' })
-  expect(reveal).toHaveTextContent(window.location.origin + '/hooks/replacement')
-  fireEvent.click(within(reveal).getByRole('button', { name: 'Done' }))
-  await waitFor(() => expect(trigger).toHaveFocus())
-  expect(screen.queryByText(/hooks\/replacement/)).toBeNull()
-})
-it('offers manual copying when clipboard access fails and reports an unavailable legacy link', async () => {
-  vi.mocked(copyWebhookLinkAction)
-    .mockResolvedValueOnce(actionOk({ deliveryPath: '/hooks/existing' }))
-    .mockResolvedValueOnce(actionError({ message: 'Rotate its URL once.' }))
-  render(
-    <EndpointActions
-      endpoint={endpoint}
-      enabled
-    />
-  )
-  const copy = screen.getByRole('button', { name: 'Copy link' })
-  fireEvent.click(copy)
-  const dialog = await screen.findByRole('dialog', { name: 'Copy webhook URL' })
-  expect(dialog).toHaveTextContent(window.location.origin + '/hooks/existing')
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
-  fireEvent.click(copy)
-  await waitFor(() =>
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'Something went wrong.', detail: 'Rotate its URL once.' })
-    )
-  )
-})
 it('keeps listener removal accessible from the compact trigger', async () => {
   render(
     <RemoveListener

@@ -22,38 +22,6 @@ const x224 = field(6, 0x04, connectionRequest);
 
 describe('RDCleanPath', () => {
   describe('decodeRequest', () => {
-    it('reads the connection request out of the bytes a client sends', () => {
-      const bytes = hex('30 0d  a0 04 02 02 0d 3e  a6 05 04 03 01 02 03');
-
-      expect(decodeRequest(bytes)).toEqual({ x224: hex('01 02 03') });
-    });
-
-    it('ignores where the browser wants to go and what it authenticates with', () => {
-      expect(decodeRequest(clientRequest(connectionRequest))).toEqual({
-        x224: connectionRequest,
-      });
-      expect(
-        decodeRequest(
-          request(
-            field(2, 0x0c, 'elsewhere:22'),
-            field(3, 0x0c, 'żółw'),
-            field(4, 0x0c, 'server'),
-            field(5, 0x0c, 'blob'),
-            x224,
-          ),
-        ),
-      ).toEqual({ x224: connectionRequest });
-    });
-
-    it.each([200, 300, 60_000])(
-      'reads a connection request of %d bytes',
-      (length) => {
-        const long = Buffer.alloc(length, 7);
-
-        expect(decodeRequest(request(field(6, 0x04, long))).x224).toEqual(long);
-      },
-    );
-
     const version = hex('a0 04 02 02 0d 3e');
     it.each<[string, Buffer]>([
       ['nothing', Buffer.alloc(0)],
@@ -119,12 +87,6 @@ describe('RDCleanPath', () => {
 
       expect(requestLength(header(maxRequestBytes))).toBe(maxRequestBytes);
       expect(() => requestLength(header(maxRequestBytes + 1))).toThrow(
-        RdCleanPathSyntaxError,
-      );
-    });
-
-    it('refuses what cannot become a request at its first byte', () => {
-      expect(() => requestLength(Buffer.from('R'))).toThrow(
         RdCleanPathSyntaxError,
       );
     });

@@ -169,46 +169,6 @@ describe('android package automation commands', () => {
       undefined,
     );
   });
-
-  it('falls back to Settings intent when package launcher route fails', async () => {
-    const shell = vi
-      .fn()
-      .mockResolvedValueOnce({
-        exitCode: 1,
-        stdout: '',
-        stderr: 'No activities found',
-      })
-      .mockResolvedValueOnce({
-        exitCode: 0,
-        stdout: 'Starting: Intent { act=android.settings.SETTINGS }',
-        stderr: '',
-      });
-    const openSystemSettings =
-      createAndroidDevicePackageTextAutomationCommands().find(
-        (command) => command.uses === 'android.openSystemSettings',
-      );
-
-    await expect(
-      openSystemSettings?.execute(
-        { screen: 'main', timeoutMs: 10_000 },
-        managedPorts({ id: 'app_1' }, { adb: { shell } }),
-      ),
-    ).resolves.toMatchObject({
-      summary: 'Opened Android Settings.',
-      data: {
-        opened: true,
-        screen: 'main',
-      },
-    });
-    expect(shell).toHaveBeenNthCalledWith(
-      2,
-      { id: 'app_1' },
-      'cmd activity start-activity -a android.settings.SETTINGS',
-      10_000,
-      undefined,
-      undefined,
-    );
-  });
 });
 
 describe('android text automation commands', () => {

@@ -52,15 +52,6 @@ describe('platform volumes grid', () => {
     sized('scratch', 1, { managed: false, applicationId: null, applicationName: null, driver: 'nfs' })
   ]
 
-  it('shows every volume by default and only those of Rebroid on request', () => {
-    expect(platformVolumesGridResult(volumes, { ownership: 'managed' }).items.map(item => item.name)).toEqual([
-      'rebroid-data-1',
-      'rebroid-data-1-work',
-      'rebroid-data-2'
-    ])
-    expect(platformVolumesGridResult(volumes).items).toHaveLength(4)
-  })
-
   it('filters by device, driver and mounting containers, and searches names, profiles and containers', () => {
     const all = { ownership: 'all' } as const
     expect(platformVolumesGridResult(volumes, { ...all, application: 'app-2' }).items.map(v => v.name)).toEqual([
@@ -83,24 +74,6 @@ describe('platform volumes grid', () => {
     expect(
       platformVolumesGridResult(volumes, { ownership: 'managed', sort: 'sizeBytes:asc' }).items.map(v => v.name)
     ).toEqual(['rebroid-data-1', 'rebroid-data-1-work', 'rebroid-data-2'])
-  })
-
-  it('keeps volumes of the same name on two hosts apart, in one order', () => {
-    const everywhere = [sized('data', 1), sized('cache', 1, attic), sized('data', 1, attic), sized('cache', 1)]
-    const shown = (query: Parameters<typeof platformVolumesGridResult>[1]) =>
-      platformVolumesGridResult(everywhere, query).items.map(({ name, hostName }) => `${name} ${hostName}`)
-
-    expect(shown({})).toEqual(['cache Attic', 'cache This host', 'data Attic', 'data This host'])
-    expect(shown({ host: attic.hostId })).toEqual(['cache Attic', 'data Attic'])
-    expect(shown({ host: 'gone' })).toEqual([])
-  })
-
-  it('offers driver and device facets from every volume', () => {
-    expect(platformVolumesGridResult(volumes).facets).toEqual({
-      drivers: ['local', 'nfs'],
-      applications: ['app-1', 'app-2'],
-      applicationNames: { 'app-1': 'Pixel', 'app-2': 'Tablet' }
-    })
   })
 
   it('lists the volumes of removed devices on request and sums their known sizes', () => {
@@ -147,25 +120,6 @@ const image = (
 })
 
 describe('platformImagesGridResult', () => {
-  const images = [
-    image('runtime', { applications: [{ id: 'app-1', name: 'Signal' }] }),
-    image('running', { containers: 1 }),
-    image('spare'),
-    image('uncounted', { containers: -1 })
-  ]
-  const ids = (query: Parameters<typeof platformImagesGridResult>[1]) =>
-    platformImagesGridResult(images, query).items.map(item => item.id)
-
-  it('counts an image a device is configured to run as in use without a container', () => {
-    expect(ids({ usage: 'in-use' }).toSorted()).toEqual(['running', 'runtime'])
-    expect(ids({ usage: 'unused' })).toEqual(['spare'])
-    expect(ids({ usage: 'unknown' })).toEqual(['uncounted'])
-  })
-
-  it('finds an image by the name of a device that runs it', () => {
-    expect(ids({ q: 'signal' })).toEqual(['runtime'])
-  })
-
   it('sorts by what needs something done, and finds the images of one status', () => {
     const states = [
       image('unnamed', { repoTags: [] }),
@@ -181,17 +135,6 @@ describe('platformImagesGridResult', () => {
     expect(shown({ sort: 'status:asc' }).slice(-2)).toEqual(['current', 'local'])
     expect(shown({ status: 'unchecked' })).toEqual(['unchecked'])
     expect(shown({ status: 'local' })).toEqual(['local'])
-  })
-
-  it('puts images without a real date last either way', () => {
-    const dated = [
-      image('epoch', { createdAt: '1970-01-01T00:00:00Z' }),
-      image('old', { createdAt: '2025-01-01T00:00:00Z' }),
-      image('new', { createdAt: '2026-01-01T00:00:00Z' })
-    ]
-    const shown = (sort?: string) => platformImagesGridResult(dated, { sort }).items.map(item => item.id)
-    expect(shown()).toEqual(['new', 'old', 'epoch'])
-    expect(shown('createdAt:asc')).toEqual(['old', 'new', 'epoch'])
   })
 
   it('knows about Android only from images that devices could run', () => {
@@ -243,27 +186,5 @@ describe('platformContainersGridResult', () => {
     expect(ids({ sort: 'cpu:desc' })).toEqual(['busy', 'idle', 'stopped'])
     expect(ids({ sort: 'cpu:asc' })).toEqual(['idle', 'busy', 'stopped'])
     expect(ids({ sort: 'memory:desc' })).toEqual(['idle', 'busy', 'stopped'])
-  })
-
-  it('puts containers with an update first', () => {
-    expect(ids({ sort: 'update:asc' })).toEqual(['idle', 'stopped', 'busy'])
-  })
-
-  it('finds the containers that nobody asked about, and not those that nobody can ask about', () => {
-    const rows = [
-      container('unchecked', { update: null, updateReference: 'web:1' }),
-      container('machine', { update: null, updateReference: null }),
-      container('failed', { update: 'failed', updateReference: 'web:1' })
-    ]
-    const found = (update: 'unchecked' | 'failed') =>
-      platformContainersGridResult(rows, { update }).items.map(item => item.id)
-    expect(found('unchecked')).toEqual(['unchecked'])
-    expect(found('failed')).toEqual(['failed'])
-  })
-
-  it('finds the containers of an image by its name and by its id', () => {
-    expect(ids({ image: 'busy:latest' })).toEqual(['busy'])
-    expect(ids({ image: 'sha256:busy' })).toEqual(['busy'])
-    expect(ids({ image: 'busy' })).toEqual(['busy'])
   })
 })

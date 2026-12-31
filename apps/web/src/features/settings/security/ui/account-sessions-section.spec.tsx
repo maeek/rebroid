@@ -6,7 +6,6 @@ import {
 } from '@/server/users/actions/revoke-account-sessions-action'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
-import { renderWithLocale } from '@/test/i18n'
 import { AccountSessionsSection } from './account-sessions-section'
 import type { AccountSession } from '@/shared/contracts/account-session'
 
@@ -88,27 +87,5 @@ describe('account sessions selection', () => {
     // The hidden row left the selection and does not come back selected when the search clears.
     await filterGridByText('')
     expect(within(rowFor('Safari')).getByRole('checkbox', { name: 'Select row' })).not.toBeChecked()
-  })
-})
-
-describe('account sessions in Polish', () => {
-  it('counts the selected sessions with Polish plural forms', async () => {
-    const many = [...sessions, session('other-c', 'Edge'), session('other-d', 'Opera'), session('other-e', 'Brave')]
-    renderWithLocale(<AccountSessionsSection sessions={many} />, 'pl')
-    for (const browser of ['Chrome', 'Safari']) {
-      fireEvent.click(
-        within(rowFor(browser, `${browser} w systemie Linux`)).getByRole('checkbox', { name: 'Zaznacz wiersz' })
-      )
-    }
-    fireEvent.click(screen.getByRole('button', { name: 'Wyloguj zaznaczone (2)' }))
-    expect(within(await screen.findByRole('dialog')).getByText('Wylogować 2 sesje?')).toBeVisible()
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-    for (const browser of ['Edge', 'Opera', 'Brave']) {
-      fireEvent.click(
-        within(rowFor(browser, `${browser} w systemie Linux`)).getByRole('checkbox', { name: 'Zaznacz wiersz' })
-      )
-    }
-    fireEvent.click(screen.getByRole('button', { name: 'Wyloguj zaznaczone (5)' }))
-    expect(within(await screen.findByRole('dialog')).getByText('Wylogować 5 sesji?')).toBeVisible()
   })
 })

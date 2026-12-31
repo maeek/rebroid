@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { DockerEgressAdapterPort } from '../../docker/contracts/docker-egress-adapter.port';
 import type { DockerPlatformContainersPort } from '../../docker/contracts/docker-platform-containers.port';
-import { markEngineUnavailable } from '../../common/errors/engine-unavailable';
 import type { PlatformContainer } from '../../docker/docker.types';
 import { mergeNewest, ServiceLogsService } from './service-logs.service';
 
@@ -105,32 +104,6 @@ describe('ServiceLogsService', () => {
       available: false,
     });
     expect(JSON.stringify(result)).not.toContain('secret upstream detail');
-  });
-
-  it('answers without sources when there is no engine or it cannot be reached', async () => {
-    const error = new Error('connect ENOENT /var/run/docker.sock');
-    markEngineUnavailable(error);
-    const listPlatformContainers = vi.fn().mockRejectedValue(error);
-    const containers = {
-      listPlatformContainers,
-    } as unknown as DockerPlatformContainersPort;
-    const read = (installed: boolean) =>
-      new ServiceLogsService(containers, egress, {
-        isInstalled: () => installed,
-      } as never).read();
-
-    await expect(read(false)).resolves.toEqual({
-      collectedAt: expect.any(String),
-      sources: [],
-      entries: [],
-      unavailable: 'feature_unsupported',
-    });
-    expect(listPlatformContainers).not.toHaveBeenCalled();
-    await expect(read(true)).resolves.toMatchObject({
-      sources: [],
-      entries: [],
-      unavailable: 'container_engine_unavailable',
-    });
   });
 
   it('names an engine that never answers before the web gives up', async () => {

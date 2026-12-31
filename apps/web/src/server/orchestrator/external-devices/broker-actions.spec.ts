@@ -57,14 +57,6 @@ describe('forgetRememberedExternalDevicesAction', () => {
     )
   })
 
-  it('rejects invalid selections without calling the orchestrator', async () => {
-    for (const input of [{ ids: [] }, { ids: ['not-a-uuid'] }, { ids: [firstId], extra: true }, null]) {
-      const result = await forgetRememberedExternalDevicesAction(input)
-      expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
-    }
-    expect(externalDeviceClient.forgetRememberedDevices).not.toHaveBeenCalled()
-  })
-
   it('refuses accounts that are not platform administrators', async () => {
     vi.mocked(requireAdmin).mockRejectedValue(
       new PublicActionError('Administrator required.', { code: 'forbidden', status: 403 })

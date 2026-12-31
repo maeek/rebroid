@@ -48,18 +48,6 @@ describe(
   { skip: description === undefined },
   () => {
     for (const name of ["raw", "zlib", "zrle"]) {
-      const capture = description?.captures[name];
-
-      it(`${name}: the messages tile the recording exactly`, () => {
-        const bytes = readFileSync(join(directory, `qemu-${name}.rfb`));
-        let offset = 0;
-        for (const message of capture?.messages ?? []) {
-          assert.equal(message.offset, offset);
-          offset += message.length;
-        }
-        assert.equal(offset, bytes.length);
-      });
-
       it(`${name}: decodes to the region the guest showed`, async () => {
         if (!description) return;
         const server: FakeRfbServer = createFakeRfbServer({

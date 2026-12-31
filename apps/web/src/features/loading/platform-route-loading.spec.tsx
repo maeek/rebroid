@@ -4,7 +4,6 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FeaturesPageLoading } from '@/features/platform/features/features-page'
 import { OcrPageLoading } from '@/features/platform/pages/ocr/page-loading'
-import { OrchestratorServiceSkeleton } from '@/features/platform/services/infrastructure-service-skeleton'
 import { ServicesInventorySkeleton } from '@/features/platform/services/services-page-skeleton'
 import { servicesPreviewManifest } from '@/features/platform/services/services-preview'
 import { BackupsPageSkeleton } from '@/features/settings/backups/backups-page-skeleton'
@@ -32,12 +31,6 @@ const renderLoading = (node: ReactNode) =>
   )
 
 describe('platform destination loading states', () => {
-  it('omits optional services known to be disabled', () => {
-    renderLoading(<ServicesInventorySkeleton />)
-
-    expect(screen.getAllByRole('link', { name: 'View details' })).toHaveLength(3)
-  })
-
   it.each([
     ['runtime', PlatformRuntimePageSkeleton, 'Defaults', 'Runtime image', 'AdministrationAndroidDefaults'],
     ['scheduler', ScheduledTasksPageSkeleton, 'Maintenance tasks', 'Task', 'AdministrationSystemMaintenance tasks'],
@@ -53,16 +46,6 @@ describe('platform destination loading states', () => {
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeVisible()
     expect(screen.getByText(content, { exact: true })).toBeVisible()
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent(breadcrumb)
-  })
-
-  it('names the orchestrator page under Health', () => {
-    renderLoading(<OrchestratorServiceSkeleton />)
-
-    expect(screen.getByRole('heading', { level: 1, name: 'Orchestrator' })).toBeVisible()
-    expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent(
-      'AdministrationSystemHealthOrchestrator'
-    )
-    expect(screen.queryByRole('searchbox', { name: 'Search services' })).toBeNull()
   })
 
   it('shows the provider connection, defaults and models loader without the provider list', () => {

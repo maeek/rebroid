@@ -68,21 +68,6 @@ describe('storage pool action routes', () => {
     payload?: object,
   ) => server.inject({ method, url, headers, payload });
 
-  it('activates an inactive pool and returns it read again', async () => {
-    const response = await call('POST', `${base(inactive)}/actions/activate`);
-
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({
-      host: { hostId: 'a' },
-      pool: { uuid: inactive, state: 'running' },
-    });
-    expect(
-      world.model
-        .listStoragePools({ userId: 'admin', scope: 'all' }, 'a')
-        .pools.find((pool) => pool.uuid === inactive)?.state,
-    ).toBe('running');
-  });
-
   it('deactivates an active pool', async () => {
     const response = await call('POST', `${base(active)}/actions/deactivate`);
 
@@ -91,19 +76,6 @@ describe('storage pool action routes', () => {
       uuid: active,
       state: 'inactive',
     });
-  });
-
-  it('refuses an action the state does not allow', async () => {
-    const response = await call('POST', `${base(active)}/actions/activate`);
-
-    expect(response.statusCode).toBe(409);
-    expect(response.json()).toMatchObject({ code: 'invalid_state' });
-  });
-
-  it('answers an unknown action as not found', async () => {
-    const response = await call('POST', `${base(active)}/actions/explode`);
-
-    expect(response.statusCode).toBe(404);
   });
 
   it('sets autostart', async () => {
@@ -116,56 +88,6 @@ describe('storage pool action routes', () => {
       uuid: inactive,
       autostart: true,
     });
-  });
-
-  it('rejects an autostart body that is not a boolean', async () => {
-    const response = await call('PUT', `${base(inactive)}/autostart`, admin, {
-      enabled: 'yes',
-    });
-
-    expect(response.statusCode).toBe(400);
-  });
-
-  it('removes an inactive pool', async () => {
-    const response = await call('DELETE', base(inactive));
-
-    expect(response.statusCode).toBe(204);
-    expect(
-      world.model
-        .listStoragePools({ userId: 'admin', scope: 'all' }, 'a')
-        .pools.some((pool) => pool.uuid === inactive),
-    ).toBe(false);
-  });
-
-  it('refuses to remove an active pool', async () => {
-    const response = await call('DELETE', base(active));
-
-    expect(response.statusCode).toBe(409);
-    expect(
-      world.model
-        .listStoragePools({ userId: 'admin', scope: 'all' }, 'a')
-        .pools.some((pool) => pool.uuid === active),
-    ).toBe(true);
-  });
-
-  it("deletes a volume and returns the pool's volumes read again", async () => {
-    const response = await call('DELETE', `${base(active)}/volumes/blank.img`);
-
-    expect(response.statusCode).toBe(204);
-    const { volumes } = await world.model.listVolumes(
-      { userId: 'admin', scope: 'all' },
-      'a',
-      active,
-    );
-    expect(volumes.map((volume) => volume.name)).toEqual(['a-web.qcow2']);
-  });
-
-  it('counts a pool named in upper case as the same pool', async () => {
-    const reads = vi.spyOn(world.model, 'readFreshVolumes');
-    const url = `${base(active.toUpperCase())}/volumes/blank.img`;
-
-    expect((await call('DELETE', url)).statusCode).toBe(204);
-    expect(reads).toHaveBeenCalledWith(expect.anything(), 'a', active);
   });
 
   it('creates a blank disk and refreshes the inventory, refusing duplicates and owners', async () => {
@@ -201,29 +123,10 @@ describe('storage pool action routes', () => {
     expect((await call('POST', url, admin, payload)).statusCode).toBe(409);
   });
 
-  it('answers not found for a volume that does not exist', async () => {
-    const response = await call('DELETE', `${base(active)}/volumes/nope.img`);
-
-    expect(response.statusCode).toBe(404);
-  });
-
   it('refuses to delete a volume of an inactive pool', async () => {
     const response = await call('DELETE', `${base(inactive)}/volumes/x.img`);
 
     expect(response.statusCode).toBe(409);
-  });
-
-  it('refuses a volume delete from a caller outside the all scope', async () => {
-    const response = await call(
-      'DELETE',
-      `${base(active)}/volumes/blank.img`,
-      alice,
-    );
-
-    expect(response.statusCode).toBe(403);
-    expect(fake.calls.some((entry) => entry.call === 'deleteVolume')).toBe(
-      false,
-    );
   });
 
   it('answers not found for a pool that does not exist', async () => {

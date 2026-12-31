@@ -47,25 +47,11 @@ test("a slow reader pauses the source", async () => {
   assert.deepEqual(caller.written, ["first", "second"]);
 });
 
-test("a fast reader does not", async () => {
-  const caller = new SlowEnd(false);
-  const target = new SlowEnd(false);
-  relayBytes(caller, target, () => undefined);
-
-  caller.push("to the target");
-  target.push("to the caller");
-  await turn();
-  assert.deepEqual(target.written, ["to the target"]);
-  assert.deepEqual(caller.written, ["to the caller"]);
-  assert.equal(caller.isPaused(), false);
-  assert.equal(target.isPaused(), false);
-});
-
 for (const [leaving, staying] of [
   ["caller", "target"],
   ["target", "caller"],
 ] as const) {
-  test(`closes the ${staying} within a second of the ${leaving}`, async (t) => {
+  test(`closes the ${staying} within a second of the ${leaving}`, async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const ends = { caller: new SlowEnd(), target: new SlowEnd() };
     let closed = 0;

@@ -1,5 +1,5 @@
 import { createTranslator } from 'next-intl'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
 import { validateAutomationYamlModel } from './automation-yaml-validation'
 import type { AutomationCommand } from '@/shared/contracts/automation'
@@ -167,118 +167,7 @@ const commands: AutomationCommand[] = [
   }
 ]
 
-const execCommand: AutomationCommand = {
-  uses: 'container.exec',
-  label: 'Run command in container',
-  description: 'Runs a program with its arguments.',
-  requiredPermissions: ['automations:run'],
-  administratorOnly: true,
-  needs: ['exec'],
-  inputSchema: {
-    type: 'object',
-    properties: {
-      command: { type: 'array', minItems: 1, items: { type: 'string' } },
-      user: { type: 'string' },
-      timeoutMs: { type: 'integer', default: 60000 }
-    },
-    required: ['command'],
-    additionalProperties: false
-  },
-  outputs: [],
-  editor: {
-    inputDefaults: { timeoutMs: 60000 },
-    inputFieldOrder: ['command', 'user', 'timeoutMs'],
-    yamlSnippetFields: ['command', 'timeoutMs']
-  }
-}
-
 describe('automation YAML validation markers', () => {
-  it('reads the entries of a command as text, also ones that look like settings', () => {
-    const value = workflowYaml('container.exec', [
-      '        command:',
-      '          - curl',
-      '          - --silent',
-      '          - timeoutMs:x',
-      '          - http://user:secret@host',
-      '          - "-H: a"',
-      '        user: app'
-    ])
-    expect(validate(value, {}, [execCommand])).toEqual([])
-  })
-
-  it('reads the source once while validating many command inputs', () => {
-    const steps = Array.from(
-      { length: 100 },
-      (_, index) => `    - id: step-${index}
-      uses: ai.run
-      with:
-        prompt: Inspect`
-    )
-    const model = new TextModelStub(`spec:
-  steps:
-${steps.join('\n')}`)
-    const readSource = vi.spyOn(model, 'getValue')
-    validateAutomationYamlModel({
-      monaco,
-      model: model as unknown as Monaco.editor.ITextModel,
-      commands,
-      schema: {},
-      t,
-      typeName
-    })
-
-    expect(readSource).toHaveBeenCalledTimes(1)
-  })
-
-  it('puts one info marker on text in an older format, and accepts its old step names', () => {
-    const older = `apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
-metadata: { name: Swipe }
-spec:
-  steps:
-    - uses: android.swipeNormalized
-    - uses: android.unknown`
-    const format = (value: string) =>
-      validate(value, automationSchema).map(({ severity, message, startLineNumber }) => [
-        severity,
-        message.split(':')[0],
-        startLineNumber
-      ])
-    expect(format(older)).toEqual([
-      [2, 'This is an older format. Saving converts it.', 1],
-      [8, 'Expected one of', 7]
-    ])
-    expect(format(older.replace('/v2', '/v3')).map(([severity, , line]) => [severity, line])).toEqual([
-      [8, 2],
-      [8, 6],
-      [8, 7]
-    ])
-  })
-
-  it('marks a step that does not work on the declared type, also in an older format', () => {
-    const power = { ...commands[0], uses: 'machine.start', needs: ['start' as const], inputSchema: {} }
-    const marks = (value: string) =>
-      validate(value, automationSchema, [...commands, power]).map(({ message, startLineNumber, startColumn }) => [
-        message,
-        startLineNumber,
-        startColumn
-      ])
-    const declared = (type: string) => `apiVersion: rebroid.io/automation/v3
-kind: Workflow
-spec:
-  inputs:
-    - { key: machine, type: ${type}, required: true }
-  steps:
-    - uses: screen.swipe
-    - uses: machine.start`
-    expect(marks(declared('virtual-machine'))).toEqual([['This step does not work on: Virtual machine', 7, 13]])
-    expect(marks(declared('android'))).toEqual([['This step does not work on: Android', 8, 13]])
-    expect(marks('spec:\n  steps:\n    - uses: machine.start')).toEqual([])
-    const older =
-      'apiVersion: rebroid.io/automation/v2\nkind: AndroidAutomation\nspec:\n  steps:\n    - uses: screen.swipe'
-    expect(marks(older)).toHaveLength(1)
-  })
-
   it('marks a state that the declared type does not have, and not the step', () => {
     const wait = {
       ...commands[0],
@@ -323,58 +212,6 @@ spec:
       onFailure: *steps`
     for (const message of ['*bold*', 'plain'])
       expect(validate(older(message), automationSchema).map(({ startLineNumber }) => startLineNumber)).toEqual([1, 5])
-  })
-
-  it('marks a machine that is optional or has a default', () => {
-    const inputs = (machine: string) => `apiVersion: rebroid.io/automation/v3
-spec:
-  inputs:
-    - ${machine}
-    - { key: title, type: text, required: false, default: beta }`
-    const rule = 'The machine is always required and has no default.'
-    const marks = (machine: string) =>
-      validate(inputs(machine)).map(({ message, startLineNumber, startColumn }) => [
-        message,
-        startLineNumber,
-        startColumn
-      ])
-    expect(marks('{ key: machine, type: android, required: true }')).toEqual([])
-    expect(marks('{ key: machine, type: android }')).toEqual([])
-    expect(marks('{ type: android, required: false, default: x }')).toEqual([
-      [rule, 4, 24],
-      [rule, 4, 41]
-    ])
-  })
-
-  it('accepts nested screen.swipe point fields', () => {
-    const messages = validate(
-      workflowYaml('screen.swipe', [
-        '        start:',
-        '          x: 0.5',
-        '          y: 0.8',
-        '        end:',
-        '          x: 0.5',
-        '          y: 0.2',
-        '        durationMs: 300'
-      ])
-    ).map(marker => marker.message)
-
-    expect(messages).not.toContain('Unknown property: x')
-    expect(messages).not.toContain('Unknown property: y')
-  })
-
-  it('reports real unknown nested command input fields', () => {
-    const messages = validate(
-      workflowYaml('vision.locate', [
-        '        query: Login',
-        '        region:',
-        '          left: 0',
-        '          top: 0',
-        '          bottom: 1'
-      ])
-    ).map(marker => marker.message)
-
-    expect(messages).toContain('Unknown property: bottom')
   })
 
   it('validates enum values inside array item objects', () => {

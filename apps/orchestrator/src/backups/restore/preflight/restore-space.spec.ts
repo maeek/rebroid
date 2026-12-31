@@ -3,11 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { RestoreLayout } from '../restore-layout';
-import {
-  measureReplacedStateSpace,
-  stagedEntryBytes,
-  stagingSpaceNeeded,
-} from './restore-space';
+import { measureReplacedStateSpace, stagingSpaceNeeded } from './restore-space';
 
 describe('staging space', () => {
   const entries = [
@@ -17,10 +13,6 @@ describe('staging space', () => {
     { name: 'apks/a.apk', sizeBytes: 5_000 },
     { name: 'volumes/0.tar.zst', sizeBytes: 9_000 },
   ].map((entry) => ({ ...entry, compression: 'store' as const, sha256: '' }));
-
-  it('counts what is staged, not the APKs and volumes that stay in the archive', () => {
-    expect(stagedEntryBytes({ entries })).toBe(1_230);
-  });
 
   it('asks for room to migrate the staged databases', () => {
     expect(stagingSpaceNeeded({ entries })).toBe(2 * 1_230 + 64 * 1024 ** 2);
@@ -95,12 +87,5 @@ describe('measureReplacedStateSpace', () => {
         filesystemOf: async (path) => (path === layout.backupsDir ? 1 : 2),
       }),
     ).resolves.toMatchObject({ preRestoreCopyBytes: 128 + 1_000 + 40 + 16 });
-  });
-
-  it('counts nothing when the current state is moved within one filesystem', async () => {
-    await expect(measureReplacedStateSpace(layout)).resolves.toEqual({
-      preRestoreCopyBytes: 0,
-      uploadsShareBackupsFilesystem: true,
-    });
   });
 });

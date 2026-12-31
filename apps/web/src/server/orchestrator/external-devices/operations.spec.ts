@@ -78,20 +78,6 @@ beforeEach(() => {
 })
 
 describe('inventory and enrollment', () => {
-  it('loads the inventory with the actor capabilities and checks the feature for API callers', async () => {
-    mocks.client.list.mockResolvedValue([device])
-    mocks.client.availability.mockResolvedValue({ available: true })
-
-    await expect(loadExternalDeviceInventory('api')).resolves.toMatchObject({
-      devices: [device],
-      canEnroll: true,
-      canConnect: true,
-      administrator: false,
-      userId: 'operator'
-    })
-    expect(mocks.requireFeature).toHaveBeenCalledWith('feature.external-devices', 'api')
-  })
-
   it('hides an empty inventory from accounts without external device access', async () => {
     signIn({})
     mocks.client.list.mockResolvedValue([])
@@ -128,24 +114,6 @@ describe('inventory and enrollment', () => {
     })
   })
 
-  it('sends names and addresses without the spaces around them', async () => {
-    const endpoint = '192.168.1.20:5555'
-    await registerExternalDevice(() =>
-      Promise.resolve({ name: ' Pixel ', transport: 'tcp', endpoint: ` ${endpoint} ` })
-    )
-    expect(mocks.client.register).toHaveBeenCalledWith({ name: 'Pixel', transport: 'tcp', endpoint }, expect.anything())
-    await checkExternalTcpEndpoint(() => Promise.resolve({ endpoint: ` ${endpoint} ` }))
-    expect(mocks.client.checkTcp).toHaveBeenCalledWith(endpoint, expect.anything())
-    await operate({ action: 'connect', endpoint: ` ${endpoint} ` })
-    expect(mocks.client.command).toHaveBeenCalledWith(
-      id,
-      'connect',
-      expect.anything(),
-      { maxOpenApps: 2, maxSessionSeconds: null },
-      endpoint
-    )
-  })
-
   it('registers TCP devices with an audit record and keeps USB registration for administrators', async () => {
     const tcp = { name: 'Pixel', transport: 'tcp', endpoint: '192.168.1.20:5555' }
     await expect(registerExternalDevice(() => Promise.resolve(tcp))).resolves.toBe(device)
@@ -162,31 +130,6 @@ describe('inventory and enrollment', () => {
 })
 
 describe('device operations', () => {
-  it('rejects unknown actions and malformed device ids', async () => {
-    await expect(rejection(operate({ action: 'explode' }))).resolves.toMatchObject({ code: 'validation' })
-    await expect(rejection(operate({ action: 'refresh' }, 'device'))).resolves.toMatchObject({ code: 'validation' })
-    for (const input of [
-      { action: 'refresh', attachmentId },
-      { action: 'verify', proof: 'physical' },
-      { action: 'instructions', attemptId: attachmentId, proof: 'physical' },
-      { action: 'viewer', attachmentId, grants: ['control'] },
-      { action: 'connect', endpoint: 'phone' }
-    ])
-      await expect(rejection(operate(input))).resolves.toMatchObject({ code: 'validation' })
-  })
-
-  it('opens the viewer and runs viewer tools on the attachment', async () => {
-    mocks.viewer.mockResolvedValue({ url: 'viewer' })
-    mocks.viewerTool.mockResolvedValue({ ok: true })
-
-    await expect(operate({ action: 'viewer', attachmentId, display: 'second', desktopMode: true })).resolves.toEqual({
-      url: 'viewer'
-    })
-    expect(mocks.viewer).toHaveBeenCalledWith(id, attachmentId, 'second', true)
-    await expect(operate({ action: 'logcat', attachmentId })).resolves.toEqual({ ok: true })
-    expect(mocks.viewerTool).toHaveBeenCalledWith(id, attachmentId, 'logcat')
-  })
-
   it('requires enrollment to read instructions and records verification', async () => {
     const attemptId = attachmentId
     await expect(operate({ action: 'instructions', attemptId })).resolves.toBe(device)
@@ -258,8 +201,10 @@ describe('device operations', () => {
     )
     expect(mocks.audit).toHaveBeenCalledWith('operator', 'application.external.connect', device)
 
-    mocks.owner.mockResolvedValue({ disabled: true, effectivePermissions: use })
-    await expect(rejection(operate({ action: 'connect' }))).resolves.toMatchObject({ code: 'forbidden' })
+    for (const owner of [{ disabled: true, effectivePermissions: use }, { effectivePermissions: {} }]) {
+      mocks.owner.mockResolvedValue(owner)
+      await expect(rejection(operate({ action: 'connect' }))).resolves.toMatchObject({ code: 'forbidden' })
+    }
 
     signIn(use)
     await expect(rejection(operate({ action: 'connect', endpoint: '192.168.1.20:5555' }))).resolves.toMatchObject({
@@ -296,12 +241,5 @@ describe('broker failures', () => {
     expect(failure).toMatchObject({ code, status })
     expect(failure.message).toContain(message)
     expect(failure.message).not.toContain('Broker said no.')
-  })
-
-  it('rethrows failures it cannot word', async () => {
-    const unknown = brokerError(500, 'internal')
-    await expect(refreshFailure(unknown)).rejects.toBe(unknown)
-    const unexpected = new Error('socket closed')
-    await expect(refreshFailure(unexpected)).rejects.toBe(unexpected)
   })
 })

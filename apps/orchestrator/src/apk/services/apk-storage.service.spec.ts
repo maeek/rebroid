@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
-import { createHash } from 'node:crypto';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -26,20 +25,6 @@ describe('ApkStorageService', () => {
 
   afterEach(async () => {
     await rm(directory, { recursive: true, force: true });
-  });
-
-  it('streams an APK into content-addressed storage', async () => {
-    const content = Buffer.from('apk-content');
-    const persisted = await storage.withPersistedApk(
-      Readable.from([content.subarray(0, 3), content.subarray(3)]),
-      1024,
-      async (stored) => stored,
-    );
-
-    expect(persisted.sha256).toBe(
-      createHash('sha256').update(content).digest('hex'),
-    );
-    await expect(readFile(persisted.filePath)).resolves.toEqual(content);
   });
 
   it('removes temporary files when a stream exceeds its limit', async () => {

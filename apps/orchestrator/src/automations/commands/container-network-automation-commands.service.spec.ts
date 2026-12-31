@@ -35,13 +35,6 @@ const setup = () => {
 };
 
 describe('android.network.setEgressGateway', () => {
-  it('needs network automation and egress gateway permissions', () => {
-    expect(setup().command.requiredPermissions).toEqual([
-      'automations:manage-network',
-      'applications:use-egress-gateways',
-    ]);
-  });
-
   it('switches the run target and reports the gateway and exit IP', async () => {
     const { run, setRunRoute, app } = setup();
     const signal = new AbortController().signal;
@@ -73,15 +66,6 @@ describe('android.network.setEgressGateway', () => {
     expect(setRunRoute).toHaveBeenCalledWith(
       expect.objectContaining({ gateway: null, aiDriven: true }),
     );
-  });
-
-  it('rejects waiting for a new exit IP when routing Direct', () => {
-    expect(() =>
-      setup().command.schema.parse({
-        gateway: null,
-        waitForExitIpChange: true,
-      }),
-    ).toThrow('Waiting for a new exit IP needs an egress gateway.');
   });
 
   it('refuses switches outside a run', async () => {

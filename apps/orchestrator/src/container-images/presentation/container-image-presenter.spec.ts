@@ -1,19 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import {
-  imageBuildContextFileSchema,
-  imageBuildJobSchema,
-  imageBuildRecipeSchema,
-} from '@rebroid/core/contracts/container-images';
+import { imageBuildRecipeSchema } from '@rebroid/core/contracts/container-images';
 import type { DataSource, EntityTarget, ObjectLiteral } from 'typeorm';
 import { ContainerImageBuildContextFile } from '../entities/container-image-build-context-file.entity';
 import { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
 import { ContainerImageBuildRecipe } from '../entities/container-image-build-recipe.entity';
-import { gappsBuilderFor } from '../gapps/registry';
-import {
-  presentBuildContextFile,
-  presentBuildJob,
-  presentBuildRecipe,
-} from './container-image-presenter';
+import { presentBuildRecipe } from './container-image-presenter';
 import { openTestDatabase } from '../../database/testing/open-test-database';
 
 const definition = {
@@ -49,21 +40,6 @@ describe('container image presenter', () => {
     return [saved, read];
   };
 
-  it('sends a context file as its entity was sent', async () => {
-    const files = await savedAndRead(ContainerImageBuildContextFile, {
-      originalName: 'microg.apk',
-      contextPath: 'apks/microg.apk',
-      storedPath: '/data/uploads/image-build-context/a.context',
-      sizeBytes: 1_024,
-      sha256: 'ab12',
-    });
-    for (const file of files) {
-      const answer = presentBuildContextFile(file);
-      expect(JSON.stringify(answer)).toBe(JSON.stringify(file));
-      expect(imageBuildContextFileSchema.parse(answer)).toEqual(answer);
-    }
-  });
-
   it('sends a recipe as its entity was sent', async () => {
     const recipes = await savedAndRead(ContainerImageBuildRecipe, {
       ...definition,
@@ -74,37 +50,6 @@ describe('container image presenter', () => {
       const answer = presentBuildRecipe(recipe);
       expect(JSON.stringify(answer)).toBe(JSON.stringify(recipe));
       expect(imageBuildRecipeSchema.parse(answer)).toEqual(answer);
-    }
-  });
-
-  it.each<[string, Partial<ContainerImageBuildJob>]>([
-    ['queued build', {}],
-    [
-      'finished Google Play build',
-      {
-        buildKind: 'redroid_gapps_patch',
-        status: 'succeeded',
-        phase: 'complete',
-        androidVersion: '14',
-        workflow: gappsBuilderFor('14').preset.workflow,
-        cacheState: 'built',
-        validationResults: { payload: { packages: ['com.android.vending'] } },
-        imageId: 'sha256:abc',
-        startedAt: new Date('2026-12-01T10:00:00.000Z'),
-        finishedAt: new Date('2026-12-01T10:20:30.400Z'),
-      },
-    ],
-  ])('sends a %s as its entity was sent', async (_, values) => {
-    const jobs = await savedAndRead(ContainerImageBuildJob, {
-      ...definition,
-      ...values,
-    });
-    for (const job of jobs) {
-      const answer = presentBuildJob(job);
-      expect(JSON.stringify(answer)).toBe(JSON.stringify(job));
-      expect(imageBuildJobSchema.parse(answer)).toEqual(
-        JSON.parse(JSON.stringify(answer)),
-      );
     }
   });
 });

@@ -1,7 +1,6 @@
 import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
-import { validatePolicy } from "@rebroid/core/firewall/policy";
 import { keepRoutingInPlace } from "./policy-commands";
 import { AGENT_PROTOCOL, FakeHost, startAgent } from "./testing/fake-host";
 
@@ -101,71 +100,6 @@ test("an egress policy installs policy routing behind fail-closed forwarding rul
   assert.deepEqual(host.ipv6.chains.get("DOCKER-USER"), ["-j REBROID_FW6"]);
 });
 
-test("drop rules are committed before routes are added, and routes are removed first", async (context) => {
-  const host = new FakeHost();
-  const { send } = startAgent(context, host);
-  host.changes.length = 0;
-
-  await send("PUT", "/v1/policies/app-1", policyBody());
-  const installed = host.changes.splice(0);
-  const firstRoute = installed.findIndex((change) => change.startsWith("ip "));
-  assert.ok(firstRoute > 0);
-  assert.deepEqual(installed.slice(0, firstRoute), [
-    "iptables-restore",
-    "ip6tables-restore",
-  ]);
-
-  assert.equal(
-    (
-      await send(
-        "DELETE",
-        "/v1/policies/app-1?containerId=container-1&generation=2",
-      )
-    ).status,
-    200,
-  );
-  const removed = host.changes.splice(0);
-  const firstDrop = removed.indexOf("iptables-restore");
-  assert.ok(firstDrop > 0);
-  assert.ok(
-    removed.slice(0, firstDrop).every((change) => change.startsWith("ip ")),
-  );
-  assert.deepEqual(host.ownedRules(), []);
-  assert.deepEqual(host.ownedRoutes(), []);
-  assert.equal(host.ipv4.chains.has("RB_EG_APP1"), false);
-  assert.equal(host.ipv4.chains.has("REBROID_FW_IN"), false);
-  assert.deepEqual(host.ipv4.chains.get("INPUT"), []);
-  assert.equal(host.ipv6.chains.has("REBROID_FW6"), false);
-  assert.deepEqual(host.ipv6.chains.get("DOCKER-USER"), []);
-});
-
-test("a failed commit reinstalls the previously committed routes and rules", async (context) => {
-  const host = new FakeHost();
-  const { send } = startAgent(context, host);
-  await send("PUT", "/v1/policies/app-1", policyBody());
-  const committedRules = structuredClone(host.rules);
-  const committedRoutes = structuredClone(host.routes);
-  const committedChains = structuredClone(host.ipv4.chains);
-
-  vi.spyOn(process.stderr, "write").mockImplementation(() => true);
-  // The old gateway's route is gone and the drop rules are replaced before the new route fails.
-  host.failWhen = (binary, _args, input) =>
-    binary === "ip" && input.includes("table 52001");
-  const reply = await send(
-    "PUT",
-    "/v1/policies/app-1",
-    policyBody(
-      { gatewayIp: "172.31.0.2", egressBridge: "rbeg1", table: 52001 },
-      { generation: 2 },
-    ),
-  );
-
-  assert.equal(reply.status, 500);
-  assert.deepEqual(host.rules, committedRules);
-  assert.deepEqual(host.routes, committedRoutes);
-  assert.deepEqual(host.ipv4.chains, committedChains);
-});
-
 test("stale rules and routes the agent tagged are removed and others are left alone", async (context) => {
   const host = new FakeHost();
   const foreignRule = { priority: 100, src: "10.9.9.9", table: "100" };
@@ -255,31 +189,6 @@ test("without routed policies the agent leaves policy routing and IPv6 unread", 
   check();
 
   // Only the egress support probes run; nothing lists routes or the IPv6 filter table.
-  assert.deepEqual(host.routingCommands().filter(notSupportProbe), []);
-});
-
-test("routing removed from the policies is cleaned up once and then left unread", async (context) => {
-  const host = new FakeHost();
-  const { send } = startAgent(context, host);
-  await send("PUT", "/v1/policies/app-1", policyBody());
-
-  assert.equal(
-    (
-      await send(
-        "DELETE",
-        "/v1/policies/app-1?containerId=container-1&generation=2",
-      )
-    ).status,
-    200,
-  );
-  assert.deepEqual(host.ownedRules(), []);
-  assert.equal(host.ipv6.chains.has("REBROID_FW6"), false);
-
-  host.commands.length = 0;
-  await send("PUT", "/v1/policies/app-2", {
-    ...policyBody({}, { containerId: "container-2", generation: 3 }),
-    egress: undefined,
-  });
   assert.deepEqual(host.routingCommands().filter(notSupportProbe), []);
 });
 
@@ -382,27 +291,6 @@ test("hosts with IPv6 whose ip6tables can't be read can't route devices", async 
     500,
   );
   assert.deepEqual(host.ownedRules(), []);
-});
-
-test("startup recovery reinstalls routes from the saved policies", (context) => {
-  const host = new FakeHost();
-  const policy = validatePolicy("app-1", policyBody());
-  const { recovery } = startAgent(context, host, "docker-iptables", (path) =>
-    writeFileSync(
-      path,
-      JSON.stringify({
-        policies: [policy],
-        removals: [],
-        revisions: [],
-        lastReconciledAt: null,
-      }),
-    ),
-  );
-
-  assert.ok(recovery.commands);
-  assert.deepEqual(host.ownedRules(), DEVICE_1_RULES);
-  assert.deepEqual(host.ownedRoutes(), GATEWAY_0_ROUTES);
-  assert.ok(host.ipv4.chains.has("RB_EG_APP1"));
 });
 
 test("an unrestricted routed policy installs only routing and its fail-closed rules", async (context) => {

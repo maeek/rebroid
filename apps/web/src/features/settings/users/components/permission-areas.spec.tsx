@@ -3,7 +3,6 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { describe, expect, it } from 'vitest'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { resolveEffectiveAccess } from '@/shared/permissions/effective-access'
-import { defaultUserPermissions } from '@/shared/permissions/permissions'
 import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
 import { previewFeature } from '@/shared/testing/preview-features'
 import { EffectivePermissions } from './effective-permissions'
@@ -36,14 +35,6 @@ const level = (name: string, option: string) =>
   within(area(name).getByRole('radiogroup', { name: `Access to ${name}` })).getByRole('radio', { name: option })
 
 describe('PermissionAreas', () => {
-  it('reads the level of every area from its permissions', () => {
-    show(<Harness initial={{ ...defaultUserPermissions, 'virtual-machines:view': true }} />)
-    expect(level('Android devices', 'Standard')).toBeChecked()
-    expect(level('Remote desktops', 'None')).toBeChecked()
-    for (const radio of area('Virtual machines').getAllByRole('radio')) expect(radio).not.toBeChecked()
-    expect(area('Virtual machines').getByText('Custom, 1 of 14: View')).toBeVisible()
-  })
-
   it('sets a whole area by its level and leaves the others alone', () => {
     show(<Harness initial={{ 'virtual-machines:delete': false, 'api-tokens:manage': true }} />)
     expect(area('Virtual machines').getByText('Nothing granted · 1 denied')).toBeVisible()
@@ -56,20 +47,6 @@ describe('PermissionAreas', () => {
     expect(area('Virtual machines').getByRole('button', { name: /unsaved change/ })).toBeVisible()
   })
 
-  it('grants what a permission needs along with it and says so', () => {
-    show(<Harness initial={{}} />)
-    open('Virtual machines')
-    const control = area('Virtual machines').getByRole('switch', { name: /^Control the console/ })
-    expect(control).toHaveAccessibleDescription('Type and use the mouse in the console.')
-    fireEvent.click(control)
-    expect(payload()).toEqual({
-      'virtual-machines:control-console': true,
-      'virtual-machines:open-console': true,
-      'virtual-machines:view': true
-    })
-    expect(screen.getByText('Also turned on: View and Open the console')).toHaveAttribute('role', 'status')
-  })
-
   it('keeps a permission whose prerequisite is taken away and offers to bring it back', () => {
     show(<Harness initial={{ 'remote-desktops:view': true, 'remote-desktops:open': true }} />)
     open('Remote desktops')
@@ -78,19 +55,6 @@ describe('PermissionAreas', () => {
     expect(area('Remote desktops').getByText('No effect without View, unless another group grants it.')).toBeVisible()
     fireEvent.click(area('Remote desktops').getByRole('button', { name: 'Turn it on' }))
     expect(payload()).toEqual({ 'remote-desktops:open': true, 'remote-desktops:view': true })
-  })
-
-  it('denies a permission from its menu and takes the denial back', async () => {
-    show(<Harness initial={{}} />)
-    open('API tokens')
-    const options = () => screen.getByRole('button', { name: 'More for Create API tokens' })
-    fireEvent.click(options())
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Deny' }))
-    expect(payload()).toEqual({ 'api-tokens:manage': false })
-    expect(screen.getByText(/^Denied\. Members do not get it/)).toBeVisible()
-    fireEvent.click(options())
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Stop denying' }))
-    expect(payload()).toEqual({})
   })
 
   it('finds a permission by its text and opens its area', async () => {

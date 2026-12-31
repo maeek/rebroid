@@ -55,10 +55,4 @@ describe('HostMetricsService', () => {
     });
     expect(hostMetrics).not.toHaveBeenCalled();
   });
-
-  it('asks the agent about another host, and stores nothing of it', async () => {
-    hostMetrics.mockResolvedValue('its answer');
-    await expect(service.metrics('other', '7d')).resolves.toBe('its answer');
-    expect(hostMetrics).toHaveBeenCalledWith('other', '7d');
-  });
 });

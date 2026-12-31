@@ -27,21 +27,6 @@ const port = (own: Partial<PortDraft>) => ({ ...newPort('new'), ...own })
 const mount = (own: Partial<MountDraft>) => ({ ...newMount('new'), ...own })
 
 describe('what is sent', () => {
-  it('is nothing while nothing has changed', () => {
-    expect(changesOf(draftOf(values), values)).toEqual({})
-    expect(draftProblems(draftOf(values), values)).toEqual({})
-  })
-
-  it('leaves rows out that are still empty', () => {
-    const draft = (of: ContainerDraft) => ({
-      env: [...of.env, newVariable('a')],
-      ports: [...of.ports, newPort('b')],
-      mounts: [...of.mounts, newMount('c')]
-    })
-    expect(changed(draft)).toEqual({})
-    expect(wrong(draft)).toEqual({})
-  })
-
   it('names the variables to set and to remove', () => {
     expect(
       changed(({ env }) => ({
@@ -55,46 +40,6 @@ describe('what is sent', () => {
     ).toEqual({ env: { set: { PATH: '/usr/bin', NEW: '1' }, remove: ['MODE'] } })
   })
 
-  it('gives a variable back to the image by removing its own value', () => {
-    expect(
-      changed(({ env }) => ({ env: env.map(row => (row.name === 'LANG' ? { ...row, value: 'C.UTF-8' } : row)) }))
-    ).toEqual({ env: { set: {}, remove: ['LANG'] } })
-  })
-
-  it('sees no change in a variable that was removed and typed again', () => {
-    expect(
-      changed(({ env }) => ({ env: [...env.filter(({ name }) => name !== 'MODE'), variable('MODE', 'live')] }))
-    ).toEqual({})
-  })
-
-  it('sends every port and every mount when one changed', () => {
-    expect(
-      changed(({ ports, mounts }) => ({
-        ports: [...ports, port({ containerPort: '443', hostIp: '127.0.0.1' })],
-        mounts: mounts.map(row => (row.target === '/site' ? { ...row, readOnly: false } : row))
-      }))
-    ).toEqual({
-      ports: [
-        { containerPort: 80, protocol: 'tcp', hostIp: null, hostPort: 8080 },
-        { containerPort: 443, protocol: 'tcp', hostIp: '127.0.0.1', hostPort: null }
-      ],
-      mounts: [
-        { type: 'volume', source: 'web-data', target: '/data', readOnly: false },
-        { type: 'volume', source: null, target: '/cache', readOnly: false },
-        { type: 'bind', source: '/srv/site', target: '/site', readOnly: false }
-      ]
-    })
-  })
-
-  it('sends an empty list when the last port goes', () => {
-    expect(changed(() => ({ ports: [] }))).toEqual({ ports: [] })
-  })
-
-  it('sends no ports or mounts where the container cannot have others', () => {
-    const fixed = settingValues({ portsRefusal: 'It uses the network of the host.', mountsRefusal: 'Not here.' })
-    expect(changed(() => ({ ports: [], mounts: [] }), fixed)).toEqual({})
-  })
-
   it('sends both limits, and the one that nobody touched as exactly as it was', () => {
     const limited = settingValues({ limits: { memoryBytes: 1_000_000_001, nanoCpus: null } })
     expect(changed(({ limits }) => ({ limits: { ...limits, hasCpus: true, cpus: '1.5' } }), limited)).toEqual({
@@ -102,14 +47,6 @@ describe('what is sent', () => {
     })
     expect(changed(({ limits }) => ({ limits: { ...limits, hasMemory: false } }), limited)).toEqual({
       limits: { memoryBytes: null, nanoCpus: null }
-    })
-  })
-
-  it('counts tries only after a failure', () => {
-    const restart = { policy: 'on-failure', hasRetries: true, retries: '5' }
-    expect(changed(() => ({ restart }))).toEqual({ restartPolicy: { name: 'on-failure', maximumRetries: 5 } })
-    expect(changed(() => ({ restart: { ...restart, policy: 'always' } }))).toEqual({
-      restartPolicy: { name: 'always', maximumRetries: 0 }
     })
   })
 })

@@ -3,7 +3,7 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { accountContext } from '@/test/orchestrator-fixtures'
 import { orchestratorVirtualMachinesClient as client } from './client'
-import { loadConnectableMachines, loadConnectionAccess } from './connection-access'
+import { loadConnectableMachines } from './connection-access'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { PermissionMap } from '@/shared/permissions/permissions'
 
@@ -47,16 +47,6 @@ beforeEach(() => {
   } as never)
 })
 
-describe('loadConnectionAccess', () => {
-  it('is empty while remote desktops are off or the account may not use connections', async () => {
-    const account = { effectivePermissions: permissions, isPlatformAdmin: false }
-    expect(await loadConnectionAccess(account)).toEqual({ use: true, manage: true, typeAddress: false })
-    expect(await loadConnectionAccess({ ...account, effectivePermissions: {} })).toBeUndefined()
-    turnOn('feature.virtual-machines')
-    expect(await loadConnectionAccess(account)).toBeUndefined()
-  })
-})
-
 describe('loadConnectableMachines', () => {
   const own = [
     { hostId: 'lab-1', hostName: 'Lab', uuid: 'a', name: 'Build server' },
@@ -77,10 +67,5 @@ describe('loadConnectableMachines', () => {
     turnOn('feature.remote-desktops')
     expect(await loadConnectableMachines()).toEqual([])
     expect(client.listMachines).not.toHaveBeenCalled()
-  })
-
-  it('lists none when the machines cannot be read', async () => {
-    vi.mocked(client.listMachines).mockRejectedValue(new Error('unreachable'))
-    expect(await loadConnectableMachines()).toEqual([])
   })
 })

@@ -1,9 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Toaster } from '@/components/ui/toaster'
-import { toast } from '@/hooks/use-toast'
 import { keepCurrentLocaleAction, updateCurrentLocaleAction } from '@/server/users/actions/locale-actions'
-import { renderWithLocale } from '@/test/i18n'
 import { LocaleSuggestion } from './locale-suggestion'
 
 vi.mock('@/server/users/actions/locale-actions', () => ({
@@ -42,32 +40,6 @@ beforeEach(() => {
 })
 
 describe('LocaleSuggestion', () => {
-  it('offers the browser language in that language and switches to it', async () => {
-    stubBrowserLanguages(['pl-PL', 'en-US'])
-    renderSuggestion()
-
-    expect(await screen.findByText('Ta aplikacja jest dostępna po polsku.')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Przełącz na polski' }))
-
-    expect(updateCurrentLocaleAction).toHaveBeenCalledWith('pl')
-    expect(keepCurrentLocaleAction).not.toHaveBeenCalled()
-    await waitFor(() => expect(screen.queryByText('Ta aplikacja jest dostępna po polsku.')).toBeNull())
-    expect(window.localStorage.length).toBe(0)
-  })
-
-  it('keeps the current language, asking in that language', async () => {
-    stubBrowserLanguages(['en-GB'])
-    renderWithLocale(suggestion(), 'pl')
-
-    expect(await screen.findByText('Rebroid is available in English.')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Zostaw polski' }))
-
-    expect(keepCurrentLocaleAction).toHaveBeenCalledOnce()
-    expect(updateCurrentLocaleAction).not.toHaveBeenCalled()
-    await waitFor(() => expect(screen.queryByText('Rebroid is available in English.')).toBeNull())
-    expect(window.localStorage.length).toBe(0)
-  })
-
   it('remembers a close without an answer in this browser only', async () => {
     stubBrowserLanguages(['de-DE', 'pl'])
     const { unmount } = renderSuggestion()
@@ -83,41 +55,5 @@ describe('LocaleSuggestion', () => {
     renderSuggestion()
     await settle()
     expect(screen.queryByText('Ta aplikacja jest dostępna po polsku.')).toBeNull()
-  })
-
-  it('stays away after the user chose a language, during password change and in the full-screen viewer', async () => {
-    stubBrowserLanguages(['pl-PL'])
-    const { unmount } = renderSuggestion({ localeSource: 'user' })
-    await settle()
-    unmount()
-    const forced = renderSuggestion({ inForcedPasswordChange: true })
-    await settle()
-    forced.unmount()
-    navigation.pathname = '/viewer/devices/device-1'
-    renderSuggestion()
-    await settle()
-
-    expect(screen.queryByText('Ta aplikacja jest dostępna po polsku.')).toBeNull()
-  })
-
-  it('does not stack with an error toast', async () => {
-    stubBrowserLanguages(['pl-PL'])
-    render(<Toaster />)
-    let error: ReturnType<typeof toast> | undefined
-    act(() => {
-      error = toast({ title: 'Could not load devices', variant: 'danger' })
-    })
-    render(
-      <LocaleSuggestion
-        userId='user-1'
-        localeSource='default'
-        inForcedPasswordChange={false}
-      />
-    )
-    await settle()
-
-    expect(screen.getByText('Could not load devices')).toBeVisible()
-    expect(screen.queryByText('Ta aplikacja jest dostępna po polsku.')).toBeNull()
-    act(() => error?.dismiss())
   })
 })

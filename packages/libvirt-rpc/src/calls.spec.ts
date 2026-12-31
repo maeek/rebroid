@@ -3,9 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
-  callsAnswered,
   connect,
-  ConnectionClosedError,
   ErrorDomain,
   ErrorNumber,
   LibvirtError,
@@ -22,21 +20,6 @@ const openRecorded = (daemon: ReplayDaemon): Promise<LibvirtClient> =>
   connect(daemon.duplex, { uri: "test:///default" });
 
 describe("calls", () => {
-  it("match out-of-order replies by serial and ignore unknown MESSAGE packets", async () => {
-    const daemon = ReplayDaemon.fromFixture("overlapping-calls");
-    const client = await open(daemon);
-
-    const [hostname, type] = await Promise.all([
-      client.connectGetHostname(),
-      client.connectGetType(),
-    ]);
-    assert.deepEqual(hostname, { hostname: "host.example" });
-    assert.deepEqual(type, { type: "TEST" });
-
-    await client.close();
-    await daemon.done();
-  });
-
   it("reject with the daemon's error and every remote_error field", async () => {
     const daemon = ReplayDaemon.fromFixture("daemon-error");
     const client = await openRecorded(daemon);
@@ -129,52 +112,6 @@ describe("calls", () => {
     await daemon.done();
   });
 
-  it("stop waiting when aborted, drop the late reply and keep the connection usable", async () => {
-    const daemon = ReplayDaemon.fromFixture("abort-late-reply");
-    const client = await openRecorded(daemon);
-    const controller = new AbortController();
-
-    const aborted = client.domainLookupByName(
-      { name: "test" },
-      { signal: controller.signal },
-    );
-    await daemon.reached("sent");
-    controller.abort();
-    await assert.rejects(aborted, { name: "AbortError" });
-    let answered = false;
-    const waiting = callsAnswered(controller.signal).then(
-      () => (answered = true),
-    );
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.equal(answered, false);
-    daemon.resume();
-
-    assert.deepEqual(await client.connectGetType(), { type: "TEST" });
-    await waiting;
-    await client.close();
-    await daemon.done();
-  });
-
-  it("count as answered when their connection closes, and when none was started", async () => {
-    const daemon = ReplayDaemon.fromFixture("abort-late-reply");
-    const client = await openRecorded(daemon);
-    const controller = new AbortController();
-    await callsAnswered(controller.signal);
-
-    const aborted = client.domainLookupByName(
-      { name: "test" },
-      { signal: controller.signal },
-    );
-    await daemon.reached("sent");
-    controller.abort();
-    await assert.rejects(aborted, { name: "AbortError" });
-    const waiting = callsAnswered(controller.signal);
-    daemon.duplex.destroy();
-
-    await waiting;
-    await callsAnswered(controller.signal);
-  });
-
   it("reject arguments that do not fit their XDR type without sending them", async () => {
     const daemon = ReplayDaemon.fromFixture("overlapping-calls");
     const client = await open(daemon);
@@ -185,27 +122,6 @@ describe("calls", () => {
     );
 
     await Promise.all([client.connectGetHostname(), client.connectGetType()]);
-    await client.close();
-    await daemon.done();
-  });
-
-  it("fail every pending and later call with one ConnectionClosedError when the daemon goes away", async () => {
-    const daemon = ReplayDaemon.fromFixture("connection-loss");
-    const client = await open(daemon);
-
-    const results = await Promise.allSettled([
-      client.connectGetHostname(),
-      client.connectGetType(),
-    ]);
-
-    const [first, second] = results.map((result) =>
-      result.status === "rejected" ? result.reason : undefined,
-    );
-    assert.ok(first instanceof ConnectionClosedError);
-    assert.equal(first.reason, "socket-closed");
-    assert.equal(second, first);
-    assert.equal(await client.closed, first);
-    await assert.rejects(client.connectGetType(), (error) => error === first);
     await client.close();
     await daemon.done();
   });

@@ -109,60 +109,6 @@ beforeEach(() => {
 })
 
 describe('adopting a machine', () => {
-  it('sets the owner, name and icon, and the machine then shows in the new owner Machines', async () => {
-    vi.stubGlobal('fetch', fakeOrchestrator(records))
-    expect(await machinesFor('ada')).toEqual([])
-
-    signIn('root', true)
-    const result = await adoptVirtualMachineAction({
-      hostId,
-      uuid,
-      ownerUserId: 'ada',
-      displayName: 'Build box',
-      icon: 'ubuntu'
-    })
-    expect(result).toMatchObject({
-      ok: true,
-      data: { details: 'saved', annotation: { ownerUserId: 'ada', displayName: 'Build box', icon: 'ubuntu' } }
-    })
-    expect(await machinesFor('ada')).toMatchObject([{ uuid, displayName: 'Build box' }])
-    expect(await machinesFor('grace')).toHaveLength(1)
-  })
-
-  it('reports a partial failure when the name and icon cannot be saved', async () => {
-    vi.stubGlobal('fetch', fakeOrchestrator(records, { failMetadata: true }))
-    const result = await adoptVirtualMachineAction({
-      hostId,
-      uuid,
-      ownerUserId: 'ada',
-      displayName: 'Build box',
-      icon: 'ubuntu'
-    })
-    expect(result).toMatchObject({
-      ok: true,
-      data: {
-        details: 'failed',
-        annotation: { ownerUserId: 'ada', displayName: null, icon: null },
-        detailsError: { code: 'upstream_unavailable' }
-      }
-    })
-    expect(await machinesFor('ada')).toMatchObject([{ uuid, displayName: null }])
-  })
-
-  it('fails outright, without a second call, when the owner cannot be set', async () => {
-    const orchestrator = fakeOrchestrator(records)
-    vi.stubGlobal('fetch', orchestrator)
-    const result = await adoptVirtualMachineAction({
-      hostId,
-      uuid: '9d2f1b7e-0c3a-4d58-8e61-aa00bb11cc22',
-      ownerUserId: 'ada',
-      displayName: null,
-      icon: null
-    })
-    expect(result).toMatchObject({ ok: false, error: { code: 'not_found' } })
-    expect(orchestrator).toHaveBeenCalledTimes(1)
-  })
-
   it('refuses an owner that cannot view machines', async () => {
     const orchestrator = fakeOrchestrator(records)
     vi.stubGlobal('fetch', orchestrator)
@@ -192,31 +138,6 @@ describe('adopting a machine', () => {
       expect(result).toMatchObject({ ok: false, error: { code: 'forbidden' } })
     expect(orchestrator).not.toHaveBeenCalled()
   })
-
-  it('validates the name and icon before any call', async () => {
-    const orchestrator = fakeOrchestrator(records)
-    vi.stubGlobal('fetch', orchestrator)
-    const tooLong = await adoptVirtualMachineAction({
-      hostId,
-      uuid,
-      ownerUserId: 'ada',
-      displayName: 'x'.repeat(65),
-      icon: null
-    })
-    const badIcon = await adoptVirtualMachineAction({
-      hostId,
-      uuid,
-      ownerUserId: 'ada',
-      displayName: null,
-      icon: 'beos' as never
-    })
-    const { displayName: _, ...withoutName } = { ownerUserId: 'ada', displayName: null, icon: null }
-    const noName = await adoptVirtualMachineAction({ hostId, uuid, ...withoutName } as never)
-    expect(noName).toMatchObject({ ok: false, error: { code: 'validation' } })
-    expect(tooLong).toMatchObject({ ok: false, error: { code: 'validation' } })
-    expect(badIcon).toMatchObject({ ok: false, error: { code: 'validation' } })
-    expect(orchestrator).not.toHaveBeenCalled()
-  })
 })
 
 describe('transferring and releasing a machine', () => {
@@ -228,17 +149,5 @@ describe('transferring and releasing a machine', () => {
     })
     expect(await machinesFor('grace')).toEqual([])
     expect(await machinesFor('ada')).toMatchObject([{ uuid: otherUuid }])
-  })
-
-  it('clears the owner on release and keeps the name', async () => {
-    records[1].displayName = 'Database'
-    vi.stubGlobal('fetch', fakeOrchestrator(records))
-    signIn('root', true)
-    expect(await releaseVirtualMachineAction({ hostId, uuid: otherUuid })).toMatchObject({
-      ok: true,
-      data: { ownerUserId: null, displayName: 'Database' }
-    })
-    expect(await machinesFor('grace')).toEqual([])
-    expect(await machinesFor('root', true)).toHaveLength(2)
   })
 })

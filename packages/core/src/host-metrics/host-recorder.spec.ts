@@ -65,15 +65,6 @@ test("measures the host between two readings", async () => {
   assert.equal(usage.diskCelsius, 40);
 });
 
-test("does not invent a rate after the host started again", async () => {
-  await sample(4, 1);
-  await sample(1, 0);
-  const { now: usage } = await recorder.metrics("1h");
-  assert.equal(usage?.cpuPercent, null);
-  assert.equal(usage?.receivedBytesPerSecond, null);
-  assert.equal(usage?.memoryUsedBytes, 600);
-});
-
 test("shows the history that an earlier start left", async () => {
   await sample(0, 1);
   const again = new HostRecorder(

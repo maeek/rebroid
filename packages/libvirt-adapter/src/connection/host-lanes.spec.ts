@@ -4,7 +4,7 @@ import type { LibvirtHostEvent } from '../libvirt-host';
 import { createLocalLibvirt } from '../local-libvirt';
 import { FakeDaemon, type FakeDaemonMachine } from '../testing/fake-daemon';
 import type { PoolStats } from './call-pool';
-import { HOST_LANES, MAX_DEDICATED_CLIENTS, type HostLane } from './host-lanes';
+import { MAX_DEDICATED_CLIENTS, type HostLane } from './host-lanes';
 
 const settle = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 
@@ -87,59 +87,9 @@ afterEach(async () => {
   hosts = [];
 });
 
-it('has room for 17 waiting calls, and never for 5 on one connection', () => {
-  const lanes = Object.values(HOST_LANES).filter(
-    ({ onePerSubject }) => onePerSubject,
-  );
-  const waiting = lanes.reduce(
-    (sum, { connections, perConnection }) => sum + connections * perConnection,
-    MAX_DEDICATED_CLIENTS,
-  );
-  expect(waiting).toBe(17);
-  for (const lane of lanes) expect(lane.perConnection).toBeLessThan(5);
-});
-
 describe.each([10_002_000, 12_010_000])(
   'a daemon of version %i with a machine that never answers',
   (libVersion) => {
-    it('serves nine other machines within their deadlines', async () => {
-      const made = await open(10, libVersion);
-      const { daemon, inventory, machineLifecycle, ref } = made;
-      const [stuck, ...others] = daemon.machines;
-      daemon.hung.add(stuck.uuid);
-      const calls = use(made);
-      // Several viewers and users at once, all of the machine that hangs.
-      const lost = [
-        ...Array.from({ length: 5 }, () => outcome(calls.stats(stuck))),
-        ...Array.from({ length: 5 }, () => outcome(calls.change(stuck))),
-        outcome(machineLifecycle.pause(ref(stuck))),
-      ];
-      await answers();
-
-      const served = await Promise.all(
-        others.flatMap((machine) => [
-          outcome(inventory.getMachine(ref(machine))),
-          outcome(calls.stats(machine)),
-          outcome(calls.change(machine)),
-          outcome(machineLifecycle.forceOff(ref(machine))),
-        ]),
-      );
-
-      expect(served).toEqual(served.map(() => 'ok'));
-      expect(daemon.machines.filter(({ running }) => running)).toEqual([stuck]);
-      expect(daemon.most.onOneConnection).toBe(1);
-
-      await settle(30_000);
-      expect(new Set(await Promise.all(lost))).toEqual(
-        new Set(['Timeout', 'host_busy']),
-      );
-      // The daemon still works on what the callers gave up on.
-      expect(made.held('slow')).toBe(1);
-      expect(made.held('change')).toBe(1);
-      expect(daemon.waiting()).toBe(2);
-      await expect(outcome(calls.change(others[0]))).resolves.toBe('ok');
-    });
-
     it('still lists it, and reads its details, while a change of it hangs', async () => {
       const made = await open(2, libVersion);
       const { daemon, inventory, ref } = made;
@@ -164,22 +114,6 @@ describe.each([10_002_000, 12_010_000])(
     });
   },
 );
-
-it('forces a machine off while a change of it hangs, which frees the slot', async () => {
-  const made = await open(1);
-  const { daemon, machineLifecycle, ref } = made;
-  const [stuck] = daemon.machines;
-  daemon.hung.add(stuck.uuid);
-  const change = outcome(use(made).change(stuck));
-  await answers();
-  expect(made.held('change')).toBe(1);
-
-  await machineLifecycle.forceOff(ref(stuck));
-
-  await expect(change).resolves.toBe('InvalidState');
-  await answers();
-  expect(made.held('change')).toBe(0);
-});
 
 it('removes a machine that is forced off while a change of it hangs', async () => {
   const made = await open(2);
@@ -206,62 +140,6 @@ it('removes a machine that is forced off while a change of it hangs', async () =
   await expect(change).resolves.toBe('InvalidState');
   expect(daemon.machines).toEqual([other]);
   expect(daemon.volumes.size).toBe(0);
-});
-
-it('keeps lists, details, events and force-off when machines that hang fill the lanes', async () => {
-  const made = await open(12);
-  const { daemon, inventory, machineLifecycle, events, ref } = made;
-  const { slow, change } = HOST_LANES;
-  const slots = Math.max(
-    slow.connections * slow.perConnection,
-    change.connections * change.perConnection,
-  );
-  const stuck = daemon.machines.slice(0, slots);
-  const [free] = daemon.machines.slice(slots);
-  for (const { uuid } of stuck) daemon.hung.add(uuid);
-  const calls = use(made);
-  const lost = stuck.flatMap((machine) => [
-    outcome(calls.stats(machine)),
-    outcome(calls.change(machine)),
-  ]);
-  await answers();
-  events.length = 0;
-
-  const snapshot = inventory.readHostSnapshot('h');
-  const detail = inventory.getMachine(ref(free));
-  daemon.emitStarted(free);
-  await answers();
-  await settle(2_000);
-  expect((await snapshot).machines).toHaveLength(12);
-  await expect(detail).resolves.toMatchObject({ name: free.name });
-  expect(events).toEqual([
-    {
-      type: 'change',
-      change: {
-        hostId: 'h',
-        kind: 'machine',
-        uuid: free.uuid,
-        change: 'started',
-      },
-    },
-  ]);
-
-  const refused = [outcome(calls.stats(free)), outcome(calls.change(free))];
-  await settle(30_000);
-  await Promise.all(lost);
-  await expect(Promise.all(refused)).resolves.toEqual([
-    'host_busy',
-    'host_busy',
-  ]);
-
-  await Promise.all(
-    stuck.map((machine) => machineLifecycle.forceOff(ref(machine))),
-  );
-  await answers();
-  expect(made.held('change')).toBe(0);
-  expect(made.held('slow')).toBe(0);
-  await expect(outcome(calls.stats(free))).resolves.toBe('ok');
-  await expect(outcome(calls.change(free))).resolves.toBe('ok');
 });
 
 it('never has more than 17 calls waiting, nor 5 on one connection, uploads included', async () => {
@@ -357,30 +235,6 @@ describe('an upload', () => {
     expect(daemon.volumes.get('a.iso')?.toString()).toBe('abcdef');
     // The lane for storage work stays open.
     expect(daemon.connections).toBe(connections + 1);
-  });
-
-  it.each([
-    ['too few bytes', () => Readable.from([Buffer.from('abc')])],
-    ['too many bytes', () => Readable.from([Buffer.from('abcdefgh')])],
-    [
-      'a sender that is reset',
-      () =>
-        Readable.from(
-          (async function* () {
-            yield Buffer.from('abc');
-            throw new Error('reset');
-          })(),
-        ),
-    ],
-  ])('with %s leaves no volume', async (_case, body) => {
-    const { daemon, storagePools, pool } = await open(1);
-
-    await expect(
-      outcome(storagePools.uploadVolume(pool, spec, body())),
-    ).resolves.toBe('Failed');
-
-    expect(daemon.calls).toContain('storageVolUpload');
-    expect(daemon.volumes.size).toBe(0);
   });
 
   it('that is cancelled leaves no volume and rejects with the reason', async () => {

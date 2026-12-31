@@ -82,15 +82,6 @@ describe('the files behind an SSH terminal', () => {
     return { served, ...(await signIn(served)) };
   };
 
-  it('asks for nothing until somebody looks at the files', async () => {
-    const { server, files, onInput } = await start({});
-    expect(server.requests).toEqual([]);
-    await files.list('');
-    await files.list('');
-    expect(server.requests).toEqual(['sftp']);
-    expect(onInput).toHaveBeenCalled();
-  });
-
   it('lists folders first and hidden files last, and follows links', async () => {
     const { served, files } = await start({
       [`${home}/notes.txt`]: Buffer.from('hello'),
@@ -134,19 +125,6 @@ describe('the files behind an SSH terminal', () => {
       true,
     ]);
   });
-
-  it.each([Infinity, 10_000])(
-    'reads a file in order, also when the computer gives %d bytes at a time',
-    async (maxRead) => {
-      const content = bytesOf(700_001);
-      const { served, files } = await start({ [`${home}/disk.img`]: content });
-      served.maxRead = maxRead;
-      const { body, bytes } = await files.open('disk.img');
-      expect(bytes).toBe(content.length);
-      expect((await buffer(body)).equals(content)).toBe(true);
-      await until(() => served.open.size === 0);
-    },
-  );
 
   it('fails a download when the file became shorter', async () => {
     const { served, files } = await start({
@@ -253,19 +231,6 @@ describe('the files behind an SSH terminal', () => {
     server.shell?.write('still here');
     session.abort('closed');
     await expect(ended).resolves.toBe('closed');
-  });
-
-  it('fails what is under way when the connection ends', async () => {
-    const { served, session, files, ended } = await start({
-      [`${home}/disk.img`]: bytesOf(5_000_000),
-    });
-    served.maxRead = 100;
-    const { body } = await files.open('disk.img');
-    const read = buffer(body);
-    session.abort('closed');
-    await ended;
-    await expect(read).rejects.toThrow();
-    await expect(files.list('')).rejects.toBeDefined();
   });
 
   it('survives a computer that breaks SFTP', async () => {

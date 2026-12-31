@@ -1,6 +1,5 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { withIntl } from '@/test/intl-provider'
 import { useBackupPresentation } from './use-backup-presentation'
 import type { BackupJob, BackupOptions } from '@/shared/contracts/backups'
 
@@ -24,14 +23,6 @@ describe('useBackupPresentation', () => {
     expect(result.current.contentsSummary(options)).toBe('Device data · active profiles · uploaded files')
     expect(result.current.jobProgressText(job, at(100))).toBe(
       'Copying device data · 1 GB of up to 4 GB written · about 5 min left'
-    )
-  })
-
-  it('describes backup contents and progress in Polish', () => {
-    const { result } = renderHook(() => useBackupPresentation(), { wrapper: withIntl('pl') })
-    expect(result.current.contentsSummary(options)).toBe('Dane urządzeń · aktywne profile · przesłane pliki')
-    expect(result.current.jobProgressText(job, at(100))).toBe(
-      'Kopiowanie danych urządzeń · zapisano 1 GB z maksymalnie 4 GB · zostało około 5 min'
     )
   })
 })

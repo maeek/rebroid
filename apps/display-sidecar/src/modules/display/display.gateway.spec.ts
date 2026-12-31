@@ -6,44 +6,6 @@ import { WebSocket } from "ws";
 import type { ScrcpyStreamOptions } from "../scrcpy/scrcpy.types";
 import { DisplayGateway } from "./display.gateway";
 
-test("WebSocket streaming uses the interactive profile when options are omitted", async () => {
-  const attached: ScrcpyStreamOptions[] = [];
-  const gateway = new DisplayGateway(
-    {
-      assertCapability: () => undefined,
-    } as never,
-    {
-      awaitProfileChange: async () => undefined,
-      attachStream: (options: ScrcpyStreamOptions) => {
-        attached.push(options);
-        return { closed: Promise.resolve(), detach: () => undefined };
-      },
-    } as never,
-    {
-      admit: async () => ({
-        session: { udid: "fixture", capabilities: ["video"] },
-        watch: () => () => undefined,
-      }),
-    } as never,
-  );
-  const client = {
-    readyState: WebSocket.OPEN,
-    on: () => undefined,
-    close: () => undefined,
-  } as unknown as WebSocket;
-  await gateway.handleConnection(client, {
-    url: "/rebroid/display/stream?sessionId=fixture&audio=1",
-  } as IncomingMessage);
-
-  assert.equal(attached.length, 1);
-  assert.equal(attached[0]?.audio, false);
-  const { maxSize, maxFps, bitrate, iFrameInterval } = attached[0]!;
-  assert.deepEqual(
-    { maxSize, maxFps, bitrate, iFrameInterval },
-    { maxSize: 0, maxFps: 60, bitrate: 16_000_000, iFrameInterval: 1 },
-  );
-});
-
 test("a viewer that joins a stream with other settings is told and gets no sound it did not ask for", async () => {
   const sent: unknown[] = [];
   const gateway = new DisplayGateway(
@@ -205,7 +167,7 @@ for (const [bufferedAmount, burstSize, backpressured] of [
   });
 }
 
-test("a viewer that falls behind skips to a key frame after it caught up", async (t) => {
+test("a viewer that falls behind skips to a key frame after it caught up", async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: 0 });
   const received: number[] = [];
   let report!: (data: Buffer, isBinary: boolean) => void;

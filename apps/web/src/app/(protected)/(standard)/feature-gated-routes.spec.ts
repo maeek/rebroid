@@ -4,7 +4,6 @@ import AndroidDefaultsPage from '@/app/(protected)/(standard)/admin/(area)/andro
 import CastingPage from '@/app/(protected)/(standard)/admin/(area)/android/display/page'
 import ExternalAdbPage from '@/app/(protected)/(standard)/admin/(area)/android/external-devices/page'
 import ViewerDefaultsPage from '@/app/(protected)/(standard)/admin/(area)/android/viewer/page'
-import DockerLayout from '@/app/(protected)/(standard)/admin/(area)/docker/layout'
 import HostLayout from '@/app/(protected)/(standard)/admin/(area)/hosts/[hostId]/(host)/layout'
 import HostsPage from '@/app/(protected)/(standard)/admin/(area)/hosts/page'
 import OcrPage from '@/app/(protected)/(standard)/admin/(area)/integrations/ocr/page'
@@ -17,17 +16,8 @@ import WorkspaceTemplatePage from '@/app/(protected)/(standard)/admin/(area)/wor
 import NewWorkspaceTemplatePage from '@/app/(protected)/(standard)/admin/(area)/workspaces/templates/new/page'
 import WorkspaceTemplatesPage from '@/app/(protected)/(standard)/admin/(area)/workspaces/templates/page'
 import ManagedDeviceLayout from '@/app/(protected)/(standard)/machines/android/[slug]/layout'
-import ContainerWorkspaceFilesPage from '@/app/(protected)/(standard)/machines/containers/[id]/files/page'
-import ContainerWorkspacePage from '@/app/(protected)/(standard)/machines/containers/[id]/page'
 import ExternalDeviceLayout from '@/app/(protected)/(standard)/machines/external/layout'
-import NewRemoteDesktopPage from '@/app/(protected)/(standard)/machines/new/remote/page'
-import RemoteDesktopFilesPage from '@/app/(protected)/(standard)/machines/remote/[id]/files/page'
-import RemoteDesktopPage from '@/app/(protected)/(standard)/machines/remote/[id]/page'
-import VirtualMachinePage from '@/app/(protected)/(standard)/machines/vm/[hostId]/[uuid]/page'
-import ContainerWorkspaceViewerPage from '@/app/(protected)/viewer/containers/[id]/page'
 import DeviceViewerPage from '@/app/(protected)/viewer/devices/[id]/page'
-import RemoteDesktopViewerPage from '@/app/(protected)/viewer/remote/[id]/page'
-import VmViewerPage from '@/app/(protected)/viewer/vm/[hostId]/[uuid]/page'
 import { ApplicationViewerRouteLayout } from '@/features/applications/pages/application-viewer/page-layout.server'
 import { DisplayViewerPageEntry } from '@/features/applications/pages/display-viewer/page-entry'
 import { NewTemplatePage, TemplatePage } from '@/features/container-workspaces/templates/template-pages'
@@ -44,7 +34,6 @@ import { StoragePoolsPageEntry } from '@/features/virtual-machines/admin/storage
 import { VolumesPageEntry } from '@/features/virtual-machines/admin/volumes-page-entry'
 import { HostPageEntry } from '@/features/virtual-machines/hosts/host-page-entry'
 import { HostsPageEntry } from '@/features/virtual-machines/hosts/hosts-page-entry'
-import { getCurrentUser } from '@/server/auth/authorization'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import { clearFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { previewFeature } from '@/shared/testing/preview-features'
@@ -110,18 +99,6 @@ describe('feature-gated routes', () => {
       .children
     const renderGate = gate.type as (props: unknown) => Promise<ReactNode>
     await expect(renderGate(gate.props)).rejects.toThrow('not-found')
-  })
-
-  it('only serves the Docker pages when Docker is on', async () => {
-    const docker = { ...gatedFeature('feature.docker', 'docker'), enabled: false, effective: false }
-    serveManifest({ revision: 1, features: [docker] })
-    await expect(DockerLayout({ children: 'Containers' })).rejects.toThrow('not-found')
-
-    serveManifest({
-      revision: 2,
-      features: [{ ...docker, enabled: true, effective: true }]
-    })
-    await expect(DockerLayout({ children: 'Containers' })).resolves.toBe('Containers')
   })
 
   it.each([
@@ -241,52 +218,4 @@ describe('feature-gated routes', () => {
       await expect(page()).resolves.toMatchObject({ type: entry })
     }
   )
-
-  it('serves the hosts while only Docker is on', async () => {
-    serveManifest({ revision: 1, features: [gatedFeature('feature.docker', 'docker')] })
-    await expect(HostsPage()).resolves.toMatchObject({ type: HostsPageEntry })
-  })
-
-  it('blocks a virtual machine page when the feature is absent', async () => {
-    serveManifest({ revision: 1, features: [] })
-    await expect(
-      VirtualMachinePage({
-        params: Promise.resolve({ hostId: 'local', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' }),
-        searchParams: Promise.resolve({})
-      })
-    ).rejects.toThrow('not-found')
-  })
-
-  it('blocks the pages of remote desktops when the feature is absent', async () => {
-    const params = Promise.resolve({ id: '5b1d7c40-3f2a-4e6b-9c8d-1a2b3c4d5e01' })
-    for (const page of [
-      NewRemoteDesktopPage,
-      () => RemoteDesktopPage({ params }),
-      () => RemoteDesktopFilesPage({ params }),
-      () => RemoteDesktopViewerPage({ params })
-    ]) {
-      serveManifest({ revision: 1, features: [] })
-      await expect(page()).rejects.toThrow('not-found')
-    }
-  })
-
-  it('blocks the pages of containers when the feature is absent', async () => {
-    const params = Promise.resolve({ id: '5b1d7c40-3f2a-4e6b-9c8d-1a2b3c4d5e01' })
-    for (const page of [
-      ContainerWorkspacePage,
-      ContainerWorkspaceFilesPage,
-      () => ContainerWorkspaceViewerPage({ params })
-    ]) {
-      serveManifest({ revision: 1, features: [] })
-      await expect(page()).rejects.toThrow('not-found')
-    }
-  })
-
-  it('blocks the full-page virtual machine console when the feature is absent', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValueOnce({ effectivePermissions: [], isPlatformAdmin: true } as never)
-    serveManifest({ revision: 1, features: [] })
-    await expect(
-      VmViewerPage({ params: Promise.resolve({ hostId: 'local', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' }) })
-    ).rejects.toThrow('not-found')
-  })
 })

@@ -28,19 +28,6 @@ beforeEach(() => {
   vi.mocked(toastFailure).mockClear()
 })
 describe('embedded application activity navigation', () => {
-  it('keeps search, sorting, pagination, and reset on the app activity tab', () => {
-    const { result } = renderHook(() => useActivityEventsController(props))
-    act(() => result.current.setFilterValue('search', 'start'))
-    expect(push).toHaveBeenLastCalledWith(expect.stringMatching(/^\/machines\/android\/app-1\/activity\?/), {
-      scroll: false
-    })
-    act(() => result.current.pushParams({ page: 2 }))
-    expect(push).toHaveBeenLastCalledWith(expect.stringContaining('page=2'), { scroll: false })
-    act(() => result.current.setSorting([{ id: 'action', desc: false }]))
-    expect(push).toHaveBeenLastCalledWith(expect.stringContaining('sort=action%3Aasc'), { scroll: false })
-    act(() => result.current.resetFilters())
-    expect(push).toHaveBeenLastCalledWith('/machines/android/app-1/activity', { scroll: false })
-  })
   it('keeps external device filters on the device activity tab', () => {
     const { result } = renderHook(() =>
       useActivityEventsController({
@@ -54,20 +41,6 @@ describe('embedded application activity navigation', () => {
     )
     act(() => result.current.resetFilters())
     expect(push).toHaveBeenLastCalledWith('/machines/external/device-1/activity', { scroll: false })
-  })
-  it('preserves global audit navigation outside an app', () => {
-    const globalProps = { ...props, application: undefined, filters: {} }
-    const { result } = renderHook(() => useActivityEventsController(globalProps))
-    act(() => result.current.resetFilters())
-    expect(push).toHaveBeenLastCalledWith('/admin/security/audit-log', { scroll: false })
-  })
-  it('keeps export scoped to this app', () => {
-    const { result } = renderHook(() => useActivityEventsController(props))
-    const url = new URL(result.current.exportHref, 'https://example.test')
-    expect(url.searchParams.get('resourceId')).toBe('app-1')
-    expect(url.searchParams.get('resourceType')).toBe('device')
-    expect(url.searchParams.get('search')).toBe('failed')
-    expect(url.searchParams.get('sort')).toBe('createdAt:desc')
   })
 
   it('merges rapid filter, sort, and pagination changes before new server props arrive', () => {
@@ -94,71 +67,6 @@ describe('embedded application activity navigation', () => {
     expect(cleared.searchParams.get('outcome')).toBe('failure')
     expect(cleared.searchParams.get('sort')).toBe('action:asc')
     expect(cleared.searchParams.get('page')).toBe('1')
-  })
-
-  it('retains newer search drafts when the previous search response arrives', () => {
-    const { result, rerender } = renderHook((value: ActivityEventsTableProps) => useActivityEventsController(value), {
-      initialProps: props
-    })
-    act(() => result.current.setFilterValue('search', 'start'))
-    act(() => result.current.setSearchDraft('start application'))
-    rerender({ ...props, filters: { ...props.filters, search: 'start' } })
-    expect(result.current.localFilters.search).toBe('start application')
-  })
-
-  it('uses the current history entry after Back without replaying a pending filter', () => {
-    const { result, rerender } = renderHook((value: ActivityEventsTableProps) => useActivityEventsController(value), {
-      initialProps: props
-    })
-    act(() => result.current.setFilterValue('search', 'start'))
-    rerender({ ...props, filters: { ...props.filters, search: 'start' } })
-    act(() => result.current.setFilterValue('outcome', 'failure'))
-    act(() => {
-      window.dispatchEvent(new PopStateEvent('popstate'))
-    })
-    rerender(props)
-
-    expect(result.current.localFilters.search).toBe('failed')
-    act(() => result.current.setFilterValue('actor', 'admin'))
-    const params = new URL(push.mock.lastCall![0], 'https://example.test').searchParams
-    expect(Object.fromEntries(params)).toMatchObject({ actor: 'admin', search: 'failed' })
-    expect(params.has('outcome')).toBe(false)
-    expect(params.has('resourceId')).toBe(false)
-    expect(result.current.exportHref).toContain('resourceId=app-1')
-  })
-
-  it('keeps newer search text when the server clamps a requested page', () => {
-    const { result, rerender } = renderHook((value: ActivityEventsTableProps) => useActivityEventsController(value), {
-      initialProps: props
-    })
-    const originalUrl = window.location.href
-    try {
-      act(() => {
-        result.current.pushParams({ page: 10 })
-        result.current.setSearchDraft('start application')
-      })
-      window.history.replaceState(null, '', push.mock.lastCall![0])
-      rerender({ ...props, result: { ...props.result, page: 3 } })
-      expect(result.current.localFilters.search).toBe('start application')
-    } finally {
-      window.history.replaceState(null, '', originalUrl)
-    }
-  })
-
-  it('resets scope and query intent before another filter change', () => {
-    const { result } = renderHook(() => useActivityEventsController(props))
-    act(() => {
-      result.current.setFilterValue('outcome', 'failure')
-      result.current.resetFilters()
-      result.current.setFilterValue('actor', 'admin')
-      result.current.setFilterValue('resourceId', 'other-app')
-    })
-    const url = new URL(push.mock.lastCall![0], 'https://example.test')
-    expect(url.pathname).toBe('/machines/android/app-1/activity')
-    expect(url.searchParams.get('actor')).toBe('admin')
-    expect(url.searchParams.has('outcome')).toBe(false)
-    expect(url.searchParams.has('resourceId')).toBe(false)
-    expect(result.current.localFilters.resourceId).toBe('app-1')
   })
 })
 

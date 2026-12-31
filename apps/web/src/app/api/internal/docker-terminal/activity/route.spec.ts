@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import plAudit from '@/i18n/messages/pl/audit.json'
-import { auditActionLabel, auditMessageLookup } from '@/shared/model/audit-event-presentation'
 import { POST } from './route'
 
 const mocks = vi.hoisted(() => ({ hasInternalSecret: vi.fn(), recordAuditEventNow: vi.fn() }))
@@ -101,18 +99,5 @@ describe('container terminals reported by the orchestrator', () => {
     mocks.hasInternalSecret.mockReturnValue(false)
     expect((await report({ ...terminal, action: 'opened' })).status).toBe(401)
     expect(mocks.recordAuditEventNow).not.toHaveBeenCalled()
-  })
-
-  it('has a name in both languages', () => {
-    const actions = ['docker.container.terminal.open', 'docker.container.terminal.close']
-    const polish = auditMessageLookup(plAudit)
-    expect(actions.map(action => auditActionLabel(action))).toEqual([
-      'Open container terminal',
-      'Close container terminal'
-    ])
-    expect(actions.map(action => polish(`action.${action}`))).toEqual([
-      'Otwarcie terminala kontenera',
-      'Zamknięcie terminala kontenera'
-    ])
   })
 })

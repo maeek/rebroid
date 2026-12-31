@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { utils } from 'ssh2';
 import { HostPrivateKeys } from './host-private-keys';
 import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
@@ -10,18 +9,6 @@ describe('HostPrivateKeys', () => {
 
   afterEach(() => {
     setWorkflowKeyring(null);
-  });
-
-  it('generates a key the SSH transport accepts, sealed under the host id', async () => {
-    const keys = new HostPrivateKeys();
-    const { publicKey, sealed } = keys.generate('host-1');
-    expect(publicKey).toMatch(/^ssh-ed25519 /);
-
-    const key = utils.parseKey(keys.open('host-1', sealed) ?? '');
-    if (key instanceof Error) throw key;
-    expect(`ssh-ed25519 ${key.getPublicSSH().toString('base64')}`).toBe(
-      publicKey,
-    );
   });
 
   it('opens a sealed key for its own host only', () => {

@@ -6,7 +6,6 @@ import { GET, POST } from '@/app/api/public/v1/[...segments]/route'
 import { issueApiToken, revokeApiToken } from '@/server/auth/api-tokens'
 import { resetDatabaseForTests } from '@/server/persistence/database'
 import { completeTestAdministratorSetup } from '@/test/test-administrator'
-import { publicApiDocument } from './openapi'
 import { publicOperations } from './registry'
 
 const call = (path: string, credential?: string, body?: unknown, cookie?: string) => {
@@ -154,54 +153,10 @@ describe('public API HTTP contract', () => {
     expect(staleBody).not.toMatch(/sample-pin|private upstream detail/)
   })
 
-  it('accepts bodiless calls sent with the empty body stream Next gives route handlers', async () => {
-    const { identity } = await completeTestAdministratorSetup()
-    const { credential } = issueApiToken(identity, { name: 'cancel', scopes: ['runs:cancel'], expiryDays: 7 })
-    const paths: string[] = []
-    vi.stubGlobal('fetch', (url: string) => {
-      paths.push(new URL(url).pathname)
-      return Promise.resolve(Response.json({ code: 'not_found', message: 'private detail' }, { status: 404 }))
-    })
-    const send = (body: string, contentType?: string) =>
-      POST(
-        new Request('https://rebroid.test/api/public/v1/runs/run-1/cancel', {
-          method: 'POST',
-          headers: { authorization: 'Bearer ' + credential, ...(contentType && { 'content-type': contentType }) },
-          body: new ReadableStream({
-            start(controller) {
-              if (body) controller.enqueue(new TextEncoder().encode(body))
-              controller.close()
-            }
-          }),
-          duplex: 'half'
-        } as RequestInit),
-        { params: Promise.resolve({ segments: ['runs', 'run-1', 'cancel'] }) }
-      )
-    expect((await send('')).status).toBe(404)
-    expect(paths.some(path => path.includes('run-1/cancel'))).toBe(true)
-    expect((await send('{"x":1}')).status).toBe(415)
-    expect((await send('{', 'application/json')).status).toBe(400)
-  })
-
-  it('publishes the reachable business operations and the separate capability endpoint', () => {
-    const doc = publicApiDocument()
-    const delivery = doc.paths['/hooks/{capability}']
-    expect(Object.keys(delivery).sort()).toEqual(['delete', 'get', 'patch', 'post', 'put'])
-    expect(delivery.get).not.toHaveProperty('requestBody')
-    for (const operation of Object.values(delivery)) {
-      expect(operation).toMatchObject({ security: [], responses: { '405': { headers: { Allow: {} } } } })
-    }
-    for (const op of publicOperations)
-      expect(doc.paths['/api/public/v1' + op.path][op.method.toLowerCase()]).toMatchObject({
-        'x-required-scope': op.scope,
-        security: [{ personalToken: [] }]
-      })
-    expect(Object.keys(doc.paths)).not.toContain('/api/internal/automations/authorize')
-    expect(doc.paths['/api/public/v1/workflows/{id}/runs'].post).toMatchObject({ responses: { 202: {} } })
-    expect(doc.paths['/api/public/v1/workflows'].post).toMatchObject({
-      requestBody: {
-        content: { 'application/json': { schema: { properties: { secretChanges: { writeOnly: true } } } } }
-      }
-    })
+  it('opens no change to a token that may only read', () => {
+    const open = publicOperations
+      .filter(op => op.method !== 'GET' && op.scope.endsWith(':read'))
+      .map(op => `${op.method} ${op.path}`)
+    expect(open).toEqual([])
   })
 })

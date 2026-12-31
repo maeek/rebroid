@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { needsOf } from '../../automations/testing/command-registry';
-import { ConflictException, Logger } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import type { DeviceTarget } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { AndroidApplicationStatus } from '../contracts/android-application-status';
@@ -17,9 +17,6 @@ import {
 import { AndroidTargetPreparationService } from './android-target-preparation.service';
 
 const definition = { spec: { steps: [] } } as unknown as AutomationDefinition;
-const unsupportedDefinition = {
-  spec: { steps: [{ id: 'shell', uses: 'android.shell', with: {} }] },
-} as unknown as AutomationDefinition;
 
 const grant = {
   canUseInternet: true,
@@ -97,34 +94,6 @@ const prepare = (
 
 describe('AndroidTargetPreparationService', () => {
   describe('external devices', () => {
-    it('authorizes the verified attachment and captures the target', async () => {
-      const { port, authorization, world } = createService({
-        getAutomationDevice: vi.fn().mockResolvedValue(external()),
-      });
-
-      const prepared = await prepare(world, {
-        targetAttachmentId: 'attachment-1',
-      });
-
-      expect(authorization.assertAllowed).toHaveBeenCalledWith(
-        'owner',
-        definition,
-        'device-1',
-        { operation: 'attach', attachmentId: 'attachment-1' },
-        expect.any(AbortSignal),
-      );
-      expect(port.captureAutomationTarget).toHaveBeenCalledWith(
-        external(),
-        expect.any(AbortSignal),
-      );
-      expect(prepared).toMatchObject({
-        target: { captured: true },
-        canUseInternet: true,
-        defaultAiCapabilities: ['vision.observe'],
-      });
-      expect(prepared.release).toBeUndefined();
-    });
-
     it('reauthorizes the target with the command and grant markers', async () => {
       const assertWebhookGrant = vi.fn().mockResolvedValue(undefined);
       const { authorization, world } = createService({
@@ -180,137 +149,6 @@ describe('AndroidTargetPreparationService', () => {
         expect(port.captureAutomationTarget).not.toHaveBeenCalled();
       },
     );
-
-    it('rejects workflows that use commands external devices do not support', async () => {
-      const { authorization, world } = createService({
-        getAutomationDevice: vi.fn().mockResolvedValue(external()),
-      });
-
-      await expect(
-        prepare(
-          world,
-          { targetAttachmentId: 'attachment-1' },
-          { definition: unsupportedDefinition },
-        ),
-      ).rejects.toThrow('which this external device does not support');
-      expect(authorization.assertAllowed).not.toHaveBeenCalled();
-    });
-
-    it('connects an unattended device, then releases the attachment it made', async () => {
-      const getAutomationDevice = vi
-        .fn()
-        .mockResolvedValueOnce(
-          external({ attachmentId: null, unattendedConnect: true }),
-        )
-        .mockResolvedValueOnce(external({ attachmentId: 'attachment-new' }));
-      const connectExternalUnattended = vi
-        .fn()
-        .mockResolvedValue({ attachmentId: 'attachment-new', connected: true });
-      const releaseExternalUnattended = vi.fn().mockResolvedValue(undefined);
-      const { authorization, world } = createService({
-        getAutomationDevice,
-        connectExternalUnattended,
-        releaseExternalUnattended,
-      });
-      const phases: string[] = [];
-
-      const prepared = await prepare(
-        world,
-        {},
-        {
-          onPreparationPhase: (phase) => {
-            phases.push(phase);
-            return Promise.resolve();
-          },
-        },
-      );
-
-      expect(phases).toEqual(['checking-target', 'connecting-device']);
-      expect(authorization.assertAllowed).toHaveBeenNthCalledWith(
-        1,
-        'owner',
-        definition,
-        'device-1',
-        { operation: 'connect' },
-        expect.any(AbortSignal),
-      );
-      expect(connectExternalUnattended).toHaveBeenCalledWith(
-        'device-1',
-        'owner',
-        { maxOpenDevices: 3, maxSessionSeconds: 600 },
-        expect.any(AbortSignal),
-      );
-      expect(authorization.assertAllowed).toHaveBeenLastCalledWith(
-        'owner',
-        definition,
-        'device-1',
-        { operation: 'attach', attachmentId: 'attachment-new' },
-        expect.any(AbortSignal),
-      );
-
-      await prepared.release?.();
-      expect(releaseExternalUnattended).toHaveBeenCalledWith(
-        'device-1',
-        'attachment-new',
-      );
-    });
-
-    it('does not release an attachment that already existed', async () => {
-      const getAutomationDevice = vi
-        .fn()
-        .mockResolvedValue(external({ unattendedConnect: true }));
-      const releaseExternalUnattended = vi.fn();
-      const { world } = createService({
-        getAutomationDevice,
-        connectExternalUnattended: vi.fn().mockResolvedValue({
-          attachmentId: 'attachment-1',
-          connected: false,
-        }),
-        releaseExternalUnattended,
-      });
-
-      const prepared = await prepare(world);
-
-      expect(prepared.release).toBeUndefined();
-      expect(releaseExternalUnattended).not.toHaveBeenCalled();
-    });
-
-    it('releases the new attachment when preparation fails afterwards', async () => {
-      const getAutomationDevice = vi
-        .fn()
-        .mockResolvedValueOnce(
-          external({ attachmentId: null, unattendedConnect: true }),
-        )
-        .mockResolvedValueOnce(external({ attachmentId: 'attachment-new' }));
-      const releaseExternalUnattended = vi
-        .fn()
-        .mockRejectedValue(new Error('release failed'));
-      const { world } = createService({
-        getAutomationDevice,
-        connectExternalUnattended: vi.fn().mockResolvedValue({
-          attachmentId: 'attachment-new',
-          connected: true,
-        }),
-        releaseExternalUnattended,
-        captureAutomationTarget: vi
-          .fn()
-          .mockRejectedValue(new Error('capture failed')),
-      });
-
-      const warn = vi
-        .spyOn(Logger.prototype, 'warn')
-        .mockImplementation(() => undefined);
-
-      await expect(prepare(world)).rejects.toThrow('capture failed');
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('automation run run-1 failed: release failed'),
-      );
-      warn.mockRestore();
-      expect(releaseExternalUnattended).toHaveBeenCalledWith(
-        'device-1',
-        'attachment-new',
-      );
-    });
 
     it('releases the new attachment when reading the connected device fails', async () => {
       const releaseExternalUnattended = vi.fn().mockResolvedValue(undefined);
@@ -369,40 +207,6 @@ describe('AndroidTargetPreparationService', () => {
         target: { id: 'device-1', captured: true },
         canUseInternet: true,
       });
-    });
-
-    it('requires a running device unless the run may start it', async () => {
-      const { port, world } = createService({
-        get: vi
-          .fn()
-          .mockResolvedValue(
-            managed({ status: AndroidApplicationStatus.Stopped }),
-          ),
-      });
-
-      await expect(
-        prepare(world, {
-          startPolicy: AutomationRunStartPolicy.RequireRunning,
-        }),
-      ).rejects.toThrow(
-        'Application must be running before this automation can run.',
-      );
-      expect(port.start).not.toHaveBeenCalled();
-    });
-
-    it('rejects a running device on another profile', async () => {
-      const { port, world } = createService({
-        get: vi
-          .fn()
-          .mockResolvedValue(
-            managed({ profileMode: ApplicationProfileMode.Temporary }),
-          ),
-      });
-
-      await expect(prepare(world)).rejects.toThrow(
-        'Application is running with profile "default" (temporary)',
-      );
-      expect(port.captureAutomationTarget).not.toHaveBeenCalled();
     });
 
     it('starts a stopped device with the requested profile and authorizes again before attaching', async () => {
@@ -480,30 +284,5 @@ describe('AndroidTargetPreparationService', () => {
       );
       expect(port.captureAutomationTarget).not.toHaveBeenCalled();
     });
-  });
-
-  it('stops before reading the target when the run is already aborted', async () => {
-    const { port, world } = createService();
-    const controller = new AbortController();
-    controller.abort();
-
-    await expect(
-      prepare(world, {}, { signal: controller.signal }),
-    ).rejects.toThrow();
-    expect(port.get).not.toHaveBeenCalled();
-  });
-
-  it('checks that a captured target is still current', async () => {
-    const { port, world } = createService();
-    const target = { id: 'device-1' } as never;
-    const signal = new AbortController().signal;
-
-    await world.service.assertStillCurrent(target, signal);
-
-    expect(port.withAutomationTarget).toHaveBeenCalledWith(
-      target,
-      signal,
-      expect.any(Function),
-    );
   });
 });

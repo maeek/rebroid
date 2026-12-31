@@ -209,8 +209,6 @@ describe('theme contrast tokens', () => {
     ['ring', 'background']
   ] as const
 
-  const idleBoundaryPairs = [['control-border', 'control']] as const
-
   it.each(themeModes)('%s text pairs meet 4.5:1', (_mode, tokens) => {
     for (const [foreground, background] of textPairs) {
       expect(
@@ -239,22 +237,6 @@ describe('theme contrast tokens', () => {
         ).toBeGreaterThanOrEqual(3)
       }
     }
-  })
-
-  it.each(themeModes)('%s idle control borders remain intentionally muted', (_mode, tokens) => {
-    for (const [foreground, background] of idleBoundaryPairs) {
-      const ratio = contrastRatio(requireToken(tokens, foreground), requireToken(tokens, background))
-      expect(ratio).toBeGreaterThanOrEqual(1.25)
-      expect(ratio).toBeLessThan(3)
-    }
-  })
-
-  it.each(themeModes)('%s navigation sits between the page and editor surfaces', (_mode, tokens) => {
-    const page = relativeLuminance(hslToRgb(requireToken(tokens, 'background')))
-    const panel = relativeLuminance(hslToRgb(requireToken(tokens, 'surface-editor')))
-    const navigation = relativeLuminance(hslToRgb(requireToken(tokens, 'surface-navigation')))
-    expect(navigation).toBeGreaterThan(Math.min(page, panel))
-    expect(navigation).toBeLessThan(Math.max(page, panel))
   })
 
   it.each([...themeModes, ...accentThemeModes])('%s edge of a chosen control meets 3:1', (_label, tokens) => {

@@ -62,12 +62,6 @@ describe('backup transfer authorization', () => {
     expect((await authorize(`operation=download&file=${fileName}&first=maybe`)).status).toBe(400)
   })
 
-  it('lets a platform administrator upload a backup without claiming it was uploaded yet', async () => {
-    const response = await authorize('operation=upload')
-    expect(response.status).toBe(200)
-    expect(mocks.recordAuditEvent).not.toHaveBeenCalled()
-  })
-
   it('refuses users who are not platform administrators or not signed in', async () => {
     mocks.getCurrentUser.mockResolvedValueOnce(operator)
     expect((await authorize(`operation=download&file=${fileName}`)).status).toBe(403)

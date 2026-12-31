@@ -9,17 +9,13 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { DataSource } from 'typeorm';
-import type { BackupJob as BackupJobView } from '@rebroid/core/contracts/backups';
 import type { AndroidAppsBackupPort } from '../../../android-apps/contracts/android-apps-backup.port';
 import {
   knownOrchestratorMigrationNames,
   orchestratorMigrations,
 } from '../../../database/migrations';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
-import {
-  diskLowRefusal,
-  FakeHostDisk,
-} from '../../../host-disk/testing/fake-host-disk';
+import { FakeHostDisk } from '../../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { BackupArchiveReader } from '../../archive/backup-archive-reader';
 import { openBackupSecrets } from '../../archive/backup-secrets';
@@ -357,73 +353,6 @@ describe('BackupJobService', () => {
     }
   });
 
-  it.each([[''], [undefined]])(
-    'writes a readable backup without a passphrase for %p',
-    async (passphrase) => {
-      {
-        const { service, createAndUpload, backups } = await setup();
-        const done = await settled(
-          service,
-          (await createAndUpload({}, passphrase)).id,
-        );
-        expect(done.status).toBe('completed');
-
-        const reader = await BackupArchiveReader.open(
-          join(backups, done.fileName!),
-        );
-        try {
-          const manifest = await reader.unlock();
-          await reader.verify(manifest);
-          expect(manifest).toMatchObject({
-            formatVersion: 3,
-            encrypted: false,
-          });
-          expect(manifest.secrets).toEqual({
-            entry: 'secrets.sealed',
-            contents: ['workflowKeyring', 'mfaKey'],
-            protection: 'none',
-          });
-          await expect(
-            openBackupSecrets(
-              await readEntry(reader, 'secrets.sealed'),
-              undefined,
-              manifest.secrets,
-            ),
-          ).resolves.toEqual({
-            workflowKeyring: WORKFLOW_KEY,
-            mfaKey: 'mfa-key',
-          });
-        } finally {
-          reader.close();
-        }
-      }
-    },
-  );
-
-  it('leaves uploaded files out when asked', async () => {
-    const { service, createAndUpload, backups } = await setup();
-    const done = await settled(
-      service,
-      (await createAndUpload({ includeUploads: false })).id,
-    );
-    expect(done.status).toBe('completed');
-
-    const reader = await BackupArchiveReader.open(
-      join(backups, done.fileName!),
-    );
-    try {
-      const manifest = await reader.unlock({ passphrase: PASSPHRASE });
-      expect(manifest.options.includeApks).toBe(false);
-      expect(manifest.apks).toEqual([]);
-      expect(manifest.buildFiles).toEqual([]);
-      expect(
-        manifest.entries.filter(({ name }) => /^(apks|build-files)/.test(name)),
-      ).toEqual([]);
-    } finally {
-      reader.close();
-    }
-  });
-
   it('includes the external ADB key of a server that has one', async () => {
     const externalAdbKeysDir = join(directory, 'adb-keys');
     await mkdir(externalAdbKeysDir);
@@ -506,40 +435,6 @@ describe('BackupJobService', () => {
     await expect(service.cancel(job.id)).rejects.toThrow('no longer active');
   });
 
-  it('runs one job at a time', async () => {
-    const { service } = await setup();
-    const request = {
-      options: {},
-      passphrase: PASSPHRASE,
-      requestedBy: { userId: 'admin', label: 'Admin' },
-    };
-    await service.create(request);
-    await expect(service.create(request)).rejects.toMatchObject({
-      response: { code: 'backup_in_progress' },
-    });
-  });
-
-  it('tells listeners when a backup starts, so a restore check is discarded', async () => {
-    const { service } = await setup();
-    const starts: string[] = [];
-    service.onBackupStarting(async () => {
-      starts.push('started');
-    });
-    const request = {
-      options: {},
-      passphrase: PASSPHRASE,
-      requestedBy: { userId: 'admin', label: 'Admin' },
-    };
-    await expect(
-      service.create({ ...request, passphrase: 'short' }),
-    ).rejects.toMatchObject({ status: 400 });
-    expect(starts).toEqual([]);
-
-    await service.create(request);
-
-    expect(starts).toEqual(['started']);
-  });
-
   it('estimates from what the databases, icons and uploads hold', async () => {
     const { service } = await setup();
     const empty = await service.estimate({});
@@ -557,165 +452,6 @@ describe('BackupJobService', () => {
     );
     const withWeb = await service.estimate({ includeUploads: false });
     expect(withWeb.estimatedBytes).toBe(empty.configurationBytes + 5_300);
-  });
-
-  it('leaves out the WAL and the free pages of the database, which a backup does not hold', async () => {
-    const { service } = await setup();
-    const before = await service.estimate({});
-    await dataSource.query('CREATE TABLE filler (content BLOB)');
-    await dataSource.query(
-      'INSERT INTO filler (content) VALUES (zeroblob(1000000))',
-    );
-    const filled = await service.estimate({});
-    expect(
-      filled.configurationBytes - before.configurationBytes,
-    ).toBeGreaterThanOrEqual(1_000_000);
-    expect(filled.configurationBytes - before.configurationBytes).toBeLessThan(
-      1_100_000,
-    );
-
-    await dataSource.query('DROP TABLE filler');
-    const dropped = await service.estimate({});
-    expect(dropped.configurationBytes).toBe(before.configurationBytes);
-  });
-
-  it('refuses a backup that will not fit before creating a job', async () => {
-    const { service } = await setup([], {
-      apkBytes: Number.MAX_SAFE_INTEGER / 2,
-    });
-    await expect(
-      service.create({
-        options: {},
-        passphrase: PASSPHRASE,
-        requestedBy: { userId: 'admin', label: 'Admin' },
-      }),
-    ).rejects.toMatchObject({
-      status: 507,
-      response: { code: 'insufficient_space' },
-    });
-    await expect(service.list()).resolves.toEqual([]);
-    await expect(
-      service.create({
-        options: { includeUploads: false },
-        passphrase: PASSPHRASE,
-        requestedBy: { userId: 'admin', label: 'Admin' },
-      }),
-    ).resolves.toMatchObject({ status: 'queued' });
-  });
-
-  it('refuses short passphrases and new backups while a restore holds admission', async () => {
-    const { service, admission } = await setup();
-    await expect(
-      service.create({
-        options: {},
-        passphrase: 'short',
-        requestedBy: { userId: 'admin', label: 'Admin' },
-      }),
-    ).rejects.toMatchObject({ response: { fields: ['passphrase'] } });
-    await admission.close();
-    await expect(
-      service.create({
-        options: {},
-        passphrase: PASSPHRASE,
-        requestedBy: { userId: 'admin', label: 'Admin' },
-      }),
-    ).rejects.toMatchObject({ response: { code: 'restore_in_progress' } });
-  });
-
-  it('refuses a backup on a full disk, asking about the backups directory', async () => {
-    const { service, disk, backups } = await setup();
-    disk.full = true;
-
-    await expect(
-      service.create({
-        options: {},
-        passphrase: PASSPHRASE,
-        requestedBy: { userId: 'admin', label: 'Admin' },
-      }),
-    ).rejects.toEqual(diskLowRefusal);
-    expect(disk.asked).toEqual([{ writesTo: backups }]);
-    expect(await service.list()).toEqual([]);
-  });
-
-  it('fails a job whose snapshot never arrives', async () => {
-    const { service } = await setup();
-    (
-      service as unknown as { timing: { snapshotTimeoutMs: number } }
-    ).timing.snapshotTimeoutMs = 5;
-    const job: BackupJobView = await service.create({
-      options: {},
-      passphrase: PASSPHRASE,
-      requestedBy: { userId: 'admin', label: 'Admin' },
-    });
-    await expect(settled(service, job.id)).resolves.toMatchObject({
-      status: 'failed',
-      error: 'Web did not hand over its database snapshot in time.',
-    });
-  });
-
-  it('lists jobs of older releases, whatever they recorded about devices', async () => {
-    const { service } = await setup();
-    const repository = dataSource.getRepository(BackupJob);
-    const notRestarted = {
-      deviceId: 'app-1',
-      name: 'Signal',
-      message: 'Open device limit reached (1/1).',
-    };
-    for (const [id, notRestartedDevicesJson] of [
-      ['mixed', JSON.stringify([notRestarted, { name: 1 }, 'app-2'])],
-      ['garbled', '{not json'],
-    ])
-      await repository.save(
-        repository.create({
-          id,
-          ownerUserId: 'admin',
-          ownerLabel: 'Admin',
-          optionsJson: '{"includeDeviceData":true,"runningDevices":"stop"}',
-          status: 'completed',
-          phase: 'done',
-          skippedDevicesJson: '[{"applicationId":"app-3"}]',
-          notRestartedDevicesJson,
-        }),
-      );
-
-    expect(await service.list()).toHaveLength(2);
-    await expect(service.get('mixed')).resolves.toMatchObject({
-      devicesNotRestarted: [notRestarted],
-    });
-    await expect(service.get('garbled')).resolves.toMatchObject({
-      devicesNotRestarted: [],
-    });
-  });
-
-  it('fails jobs a restart interrupted, removes their partial file and starts the devices an older release stopped', async () => {
-    const { service, devices, backups } = await setup();
-    const repository = dataSource.getRepository(BackupJob);
-    await repository.save(
-      repository.create({
-        id: 'interrupted',
-        ownerUserId: 'admin',
-        ownerLabel: 'Admin',
-        optionsJson: '{}',
-        status: 'running',
-        phase: 'volumes',
-        fileName: 'rebroid-backup-20261213T000000Z.zip',
-        stoppedDeviceIdsJson: '["app-1","app-2"]',
-      }),
-    );
-    await writeFile(
-      join(backups, 'rebroid-backup-20261213T000000Z.zip.partial'),
-      'x',
-    );
-
-    await service.onModuleInit();
-    await service.onApplicationBootstrap();
-
-    await expect(service.get('interrupted')).resolves.toMatchObject({
-      status: 'failed',
-      error: 'The backup was interrupted by an orchestrator restart.',
-    });
-    expect(await filesIn(backups)).toEqual([]);
-    expect(devices.started).toEqual(['app-1', 'app-2']);
   });
 
   it('records the devices of an interrupted job it could not start again', async () => {

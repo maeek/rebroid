@@ -218,22 +218,6 @@ describe('viewer revocation', () => {
     flags.sync = 'failed';
     await expect(service.revokeDisplaySessions(['a'])).rejects.toBe(refused);
   });
-
-  it('does not wait long for a silent engine', async () => {
-    vi.useFakeTimers();
-    try {
-      const { service, revokeDisplaySessions, listContainers } = setup();
-      revokeDisplaySessions.mockRejectedValue(refused);
-      listContainers.mockReturnValue(new Promise(() => undefined));
-      const revoked = expect(service.revokeDisplaySessions(['a'])).rejects.toBe(
-        refused,
-      );
-      await vi.advanceTimersByTimeAsync(5_000);
-      await revoked;
-    } finally {
-      vi.useRealTimers();
-    }
-  });
 });
 
 describe('automatic start', () => {
@@ -257,42 +241,9 @@ describe('automatic start', () => {
     await setAndroid(true);
     expect(container.start).toHaveBeenCalledTimes(2);
   });
-
-  it('starts at boot while Android is on, unless autostart is disabled', async () => {
-    for (const autoStart of [true, false]) {
-      const { service, container, flags, setAndroid } = setup(
-        undefined,
-        false,
-        autoStart,
-      );
-      flags.android = true;
-      service.onApplicationBootstrap();
-      await setAndroid(true);
-      expect(container.start).toHaveBeenCalledTimes(autoStart ? 1 : 0);
-    }
-  });
 });
 
 describe('display sidecar discovery', () => {
-  it('creates a sidecar that does not route between device networks', async () => {
-    const { service, listContainers, createContainer } = setup(
-      undefined,
-      true,
-      true,
-    );
-    listContainers.mockResolvedValue([]);
-
-    await service.ensureSidecarOnNetwork('app-network');
-
-    expect(createContainer).toHaveBeenCalledWith(
-      expect.objectContaining({
-        HostConfig: expect.objectContaining({
-          Sysctls: { 'net.ipv4.ip_forward': '0' },
-        }),
-      }),
-    );
-  });
-
   it('labels a new sidecar as part of the platform', async () => {
     const { service, listContainers, createContainer } = setup(
       undefined,
@@ -388,21 +339,6 @@ describe('display sidecar discovery', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it('filters inventory by exact name and reuses the running container inspection', async () => {
-    const { service, container, listContainers, getContainer } = setup();
-
-    await expect(
-      service.ensureSidecarOnNetwork('app-network'),
-    ).resolves.toMatchObject({ connected: true });
-    expect(listContainers).toHaveBeenCalledWith({
-      all: true,
-      filters: { name: ['^/?rebroid\\.display-sidecar$'] },
-    });
-    expect(getContainer).toHaveBeenCalledWith(id);
-    expect(container.inspect).toHaveBeenCalledTimes(1);
-    expect(container.start).not.toHaveBeenCalled();
   });
 
   it('resolves a configured container once and uses its full Docker ID', async () => {

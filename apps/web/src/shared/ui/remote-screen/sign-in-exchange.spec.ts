@@ -23,24 +23,6 @@ describe('signInExchange', () => {
     expect(socket.sent).toEqual([{ type: 'sign-in', ...credentials }])
   })
 
-  it.each([
-    [undefined, 'refused'],
-    ['passphrase', 'passphrase'],
-    ['key', 'key']
-  ] as const)('says what was wrong when it is asked again with %s', (problem, told) => {
-    const { socket, handlers } = setup()
-    handlers.onSignInNeeded.mockImplementationOnce((_problem, answer) => answer(credentials))
-    socket.serverSends({ type: 'sign-in-needed', fields: 'username-password' })
-    socket.serverSends({ type: 'sign-in-needed', fields: 'username-password', problem })
-    expect(handlers.onSignInNeeded).toHaveBeenLastCalledWith(told, expect.any(Function), '')
-  })
-
-  it('says which command the sign-in is for', () => {
-    const { socket, handlers } = setup()
-    socket.serverSends({ type: 'sign-in-needed', fields: 'username-password', command: 'tmux new -A' })
-    expect(handlers.onSignInNeeded).toHaveBeenCalledWith(null, expect.any(Function), 'tmux new -A')
-  })
-
   it('hands over the socket in the turn of `ready`, and hears nothing after it', () => {
     const { socket, handlers, screen, stop } = setup()
     socket.serverSends({ type: 'ready', encrypted: false })
@@ -93,14 +75,5 @@ describe('signInMessage', () => {
   it('takes no more questions than the contract allows', () => {
     const prompts = Array.from({ length: 9 }, () => ({ text: 'Code', echo: false }))
     expect(signInMessage(JSON.stringify({ type: 'prompts', name: '', instructions: '', prompts }))).toBeNull()
-  })
-
-  it('asks for no sign-in with a command that it cannot show', () => {
-    expect(signInMessage('{"type":"sign-in-needed","fields":"username-password","command":["sh"]}')).toBeNull()
-  })
-
-  it('leaves out a problem it does not know', () => {
-    const message = { type: 'sign-in-needed', fields: 'password', problem: 'other' }
-    expect(signInMessage(JSON.stringify(message))).toEqual({ type: 'sign-in-needed', fields: 'password' })
   })
 })

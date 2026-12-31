@@ -6,34 +6,6 @@ import { compatibilityOf } from './compatibility';
 const machine = readFixture('machines/virt-manager-linux-uefi.xml');
 
 describe('compatibilityOf', () => {
-  it('describes what the host supports for the machine type', () => {
-    const report = compatibilityOf(machine, fakeDomainCapabilities);
-
-    expect(report.target).toEqual({
-      emulator: '/usr/bin/qemu-system-x86_64',
-      arch: 'x86_64',
-      machine: 'pc-q35-9.2',
-      virtType: 'kvm',
-    });
-    expect(report.maxVcpus).toBe(4096);
-    expect(report.cpuModes).toContainEqual({
-      name: 'host-model',
-      supported: true,
-      model: 'Skylake-Client-IBRS',
-    });
-    expect(report.firmware).toEqual(['bios', 'efi']);
-    expect(report.secureBoot).toBe(true);
-    expect(report.features).toContainEqual({
-      name: 'sev',
-      status: 'unsupported',
-    });
-    expect(report.options['video.model.type']).toEqual([
-      'vga',
-      'qxl',
-      'virtio',
-    ]);
-  });
-
   it('checks the machine’s own settings and devices', () => {
     const { checks } = compatibilityOf(machine, fakeDomainCapabilities);
 

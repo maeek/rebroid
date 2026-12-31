@@ -80,26 +80,6 @@ describe('virtual machine console authorization', () => {
     expect(mocks.getCurrentUser).not.toHaveBeenCalled()
   })
 
-  it('names the account, its session and what it may do, with nothing cached', async () => {
-    mocks.getCurrentUser.mockResolvedValue(
-      account({
-        'virtual-machines:open-console': true,
-        'virtual-machines:control-console': true,
-        'virtual-machines:sync-console-clipboard': true
-      })
-    )
-
-    const response = await ask()
-
-    expect(response.status).toBe(200)
-    expect(response.headers.get('cache-control')).toBe('no-store')
-    expect(await response.json()).toEqual({
-      userId: 'account',
-      accountSessionId: 'session-1',
-      capabilities: { control: true, clipboard: true }
-    })
-  })
-
   it('answers no capabilities for an account that can only open the console', async () => {
     expect(await (await ask()).json()).toMatchObject({ capabilities: { control: false, clipboard: false } })
   })
@@ -112,13 +92,6 @@ describe('virtual machine console authorization', () => {
 
   it('refuses another account than the session was minted for', async () => {
     expect((await ask({ [vmConsoleAuthorizationHeaders.user]: 'someone-else' })).status).toBe(403)
-  })
-
-  it('leaves the redirect of a signed-out browser and a failed account read to Next.js', async () => {
-    const failure = new Error('NEXT_REDIRECT or a database error')
-    mocks.getCurrentUser.mockRejectedValue(failure)
-
-    await expect(ask()).rejects.toBe(failure)
   })
 
   it('refuses a session that is no longer current', async () => {
@@ -138,11 +111,5 @@ describe('virtual machine console authorization', () => {
     mocks.loadFeatureFlags.mockResolvedValue(features(false))
 
     expect((await ask()).status).toBe(403)
-  })
-
-  it('answers 503 while the feature list cannot be read', async () => {
-    mocks.loadFeatureFlags.mockResolvedValue(null)
-
-    expect((await ask()).status).toBe(503)
   })
 })

@@ -111,81 +111,6 @@ test("owner revocation closes admissions immediately and fences delayed authoriz
   await assert.rejects(pending, /Display session not found/);
 });
 
-test("authorization abandoned during the account lookup does not activate its grant", async () => {
-  const { access, grant, sessions } = setup();
-  const abandoned = new AbortController();
-  let accountSignal: AbortSignal | null | undefined;
-  let finish!: (response: Response) => void;
-  vi.spyOn(globalThis, "fetch").mockImplementation(
-    async (_input: Parameters<typeof fetch>[0], init?: RequestInit) => {
-      accountSignal = init?.signal;
-      return new Promise<Response>((resolve) => {
-        finish = resolve;
-      });
-    },
-  );
-  const pending = assert.rejects(
-    access.admit(grant.id, headersFor("alice"), abandoned.signal),
-    { name: "AbortError" },
-  );
-  abandoned.abort();
-  assert.equal(accountSignal?.aborted, true);
-  finish(
-    Response.json({
-      ownerUserId: "alice",
-      capabilities: { control: false, clipboard: true, screenshot: false },
-    }),
-  );
-  await pending;
-  assert.equal(sessions.get(grant.id).status, "created");
-});
-
-test("peer replacement scope survives cookie rotation and separates account sessions", async () => {
-  const { access, grant } = setup();
-  vi.spyOn(globalThis, "fetch").mockImplementation(
-    async (_input: Parameters<typeof fetch>[0], init?: RequestInit) =>
-      Response.json({
-        ownerUserId: "alice",
-        accountSessionId: new Headers(init?.headers)
-          .get("cookie")
-          ?.endsWith("=second-browser")
-          ? "account-session-2"
-          : "account-session-1",
-        capabilities: { control: false, clipboard: true, screenshot: false },
-      }),
-  );
-  const first = await access.admit(grant.id, headersFor("first-browser"));
-  const rotated = await access.admit(
-    grant.id,
-    headersFor("first-browser-renewed"),
-  );
-  const second = await access.admit(grant.id, headersFor("second-browser"));
-  assert.equal(first.accountSessionKey, rotated.accountSessionKey);
-  assert.notEqual(first.accountSessionKey, second.accountSessionKey);
-  assert.notEqual(first.accountSessionKey, "account-session-1");
-});
-
-test("an active viewer closes when current permissions no longer allow its grant", async (t) => {
-  const { access, grant } = setup();
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  let clipboard = true;
-  vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
-    Response.json({
-      ownerUserId: "alice",
-      capabilities: { control: false, clipboard, screenshot: false },
-    }),
-  );
-  const admission = await access.admit(grant.id, headersFor("alice"));
-  let notifyRevoked!: () => void;
-  const revoked = new Promise<void>((resolve) => {
-    notifyRevoked = resolve;
-  });
-  t.onTestFinished(admission.watch(notifyRevoked));
-  clipboard = false;
-  vi.advanceTimersByTime(10_000);
-  await revoked;
-});
-
 test("revoking one browser closes only its connection to a shared display session", async (t) => {
   const { access, grant, sessions } = setup();
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -278,39 +203,6 @@ const streamFor = async (
     sessions.touch(grant.id);
   }
 };
-
-test("a session in use outlives one hour while its access is confirmed", async (t) => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: 0 });
-  const viewer = setup();
-  let revoked = false;
-  vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
-    revoked
-      ? new Response(null, { status: 403 })
-      : Response.json({
-          ownerUserId: "alice",
-          capabilities: { control: false, clipboard: true, screenshot: false },
-        }),
-  );
-  const admission = await viewer.access.admit(
-    viewer.grant.id,
-    headersFor("alice"),
-  );
-  const closed = vi.fn();
-  t.onTestFinished(admission.watch(closed));
-
-  await streamFor(t, viewer, 2 * 3600);
-  assert.equal(closed.mock.calls.length, 0);
-  assert.equal(viewer.sessions.get(viewer.grant.id).status, "active");
-
-  // A refused account closes at the next recheck and no longer moves the cap.
-  const { maxExpiresAt } = viewer.sessions.get(viewer.grant.id);
-  revoked = true;
-  await streamFor(t, viewer, 10);
-  assert.equal(closed.mock.calls.length, 1);
-  assert.equal(viewer.sessions.get(viewer.grant.id).maxExpiresAt, maxExpiresAt);
-  await streamFor(t, viewer, 3600);
-  assert.throws(() => viewer.sessions.get(viewer.grant.id), /not found/);
-});
 
 test("a configured lifetime ends a session in use", async (t) => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: 0 });

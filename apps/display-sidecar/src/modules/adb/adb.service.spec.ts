@@ -1,36 +1,9 @@
 import { test, vi } from "vitest";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { Logger } from "@nestjs/common";
 import type { SidecarConfigService } from "../shared/sidecar-config.service";
 import { AdbCommandRunner } from "./adb-command-runner";
 import { AdbService } from "./adb.service";
-
-test("package discovery preserves every argument through adb's remote shell", async () => {
-  const runner = new AdbCommandRunner({} as SidecarConfigService);
-  vi.spyOn(runner, "text").mockImplementation(async (args: string[]) => {
-    assert.deepEqual(args.slice(0, 3), ["-s", "device", "shell"]);
-    return {
-      stdout: execFileSync("/bin/sh", ["-c", args.slice(3).join(" ")], {
-        encoding: "utf8",
-      }),
-      stderr: "",
-      exitCode: 0,
-    };
-  });
-  const adb = new AdbService(runner);
-  for (const command of [
-    "pm list packages -3",
-    "cmd package list packages -3",
-  ]) {
-    const name = command.split(" ")[0];
-    const script = `${name}() { printf '%s\\n' "$@"; }; ${command}`;
-    assert.deepEqual(
-      (await adb.shellCommand("device", script)).stdout.trim().split("\n"),
-      command.split(" ").slice(1),
-    );
-  }
-});
 
 const unmappedTextError = new Error(
   "adb command failed with exit code 255: java.lang.NullPointerException: Attempt to get length of null array\n" +

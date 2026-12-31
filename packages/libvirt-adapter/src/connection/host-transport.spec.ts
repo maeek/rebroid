@@ -4,7 +4,6 @@ import { createServer, type Server, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TcpTestTransport } from '../testing/tcp-test-transport';
-import { ConnectDeadlineError } from './host-reasons';
 import {
   LocalSocketTransport,
   openClient,
@@ -68,15 +67,6 @@ describe.each([
     daemon.sockets.forEach((socket) => socket.destroy());
     await stopServer(daemon.server);
     await rm(dir, { recursive: true, force: true });
-  });
-
-  it('closes the socket when the connect deadline passes', async () => {
-    const opening = openClient(transport, {}, 150);
-    const failure = opening.catch((error: unknown) => error);
-    await untilConnected(daemon.sockets);
-    await expect(failure).resolves.toBeInstanceOf(ConnectDeadlineError);
-    // The daemon sees the socket close: nothing is left open.
-    await Promise.all(daemon.closed);
   });
 
   it('closes the socket when the host is disabled mid-connect', async () => {

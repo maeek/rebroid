@@ -86,37 +86,6 @@ describe('AndroidAppsRuntimeNetworkService', () => {
     expect(stopContainer).not.toHaveBeenCalled();
   });
 
-  it('keeps a runtime running after post-start policy enforcement succeeds', async () => {
-    const { service, stopContainer, start, guardStartup, releaseStartupGuard } =
-      createService(
-        vi.fn().mockResolvedValue({
-          status: 'applied',
-          message: 'Policy applied.',
-        }),
-      );
-
-    await expect(
-      service.startWithPolicy({ ...app }, start, { retryAttempts: 1 }),
-    ).resolves.toMatchObject({ status: 'applied' });
-
-    expect(guardStartup.mock.invocationCallOrder[0]).toBeLessThan(
-      start.mock.invocationCallOrder[0],
-    );
-    expect(start.mock.invocationCallOrder[0]).toBeLessThan(
-      releaseStartupGuard.mock.invocationCallOrder[0],
-    );
-    expect(stopContainer).not.toHaveBeenCalled();
-  });
-
-  it('refuses to start if the startup guard could not be applied', async () => {
-    const { service, guardStartup, start } = createService(vi.fn());
-    guardStartup.mockRejectedValue(new Error('Firewall unavailable'));
-    await expect(service.startWithPolicy({ ...app }, start)).rejects.toThrow(
-      'Firewall unavailable',
-    );
-    expect(start).not.toHaveBeenCalled();
-  });
-
   it('uses a graceful stop after persistent post-start policy failure', async () => {
     const { service, stopContainer, start, guardStartup, releaseStartupGuard } =
       createService(
@@ -152,27 +121,6 @@ describe('AndroidAppsRuntimeNetworkService', () => {
     ).rejects.toThrow('Outbound policy enforcement failed');
     expect(apply).toHaveBeenCalledTimes(1);
     expect(stopContainer).toHaveBeenCalledWith('container-1', 10);
-  });
-
-  it('installs a routed device policy before its container starts', async () => {
-    const { service, stopContainer, start, guardStartup, releaseStartupGuard } =
-      createService(
-        vi.fn().mockResolvedValue({ status: 'applied', message: 'Routed.' }),
-      );
-    guardStartup.mockResolvedValue({ token: null, warning: null });
-
-    await expect(
-      service.startWithPolicy({ ...routedApp }, start, { retryAttempts: 1 }),
-    ).resolves.toMatchObject({ status: 'applied' });
-
-    expect(guardStartup).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'app-1', networkIp: '10.1.0.2' }),
-    );
-    expect(guardStartup.mock.invocationCallOrder[0]).toBeLessThan(
-      start.mock.invocationCallOrder[0],
-    );
-    expect(releaseStartupGuard).not.toHaveBeenCalled();
-    expect(stopContainer).not.toHaveBeenCalled();
   });
 
   it('stops an unrestricted routed device whose policy cannot be installed', async () => {

@@ -1,7 +1,7 @@
 import type { ScreenPreview } from '@rebroid/core/contracts/shared-answers';
 
 /** Lists read a screen again every minute, so a picture is at most this much older than that. */
-export const previewFreshnessMs = 30_000;
+const previewFreshnessMs = 30_000;
 
 /**
  * Pictures of screens that lists show, by the machine. Everybody who asks while

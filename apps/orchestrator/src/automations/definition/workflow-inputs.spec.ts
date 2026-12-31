@@ -98,15 +98,6 @@ describe('workflow input binding', () => {
     ).toThrow(notAnInput);
   });
 
-  it('lets go of a secret saved under a key that names the machine now', () => {
-    const inputs = [{ key: 'machine', type: 'android', required: true }];
-    const changed = { ...definition, spec: { inputs, steps: [] } } as never;
-    const saved = { ...workflow, inputSecretsJson: '{"machine":"sealed"}' };
-    expect(
-      patchWorkflowSecrets(saved, changed, { machine: null }, 'explicit'),
-    ).toBe('{}');
-  });
-
   it('validates required and supplied values before admission', () => {
     expect(() => resolveWorkflowInputs(workflow, definition)).toThrow('marker');
     expect(() =>

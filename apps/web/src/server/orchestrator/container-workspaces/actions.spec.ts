@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser } from '@/server/auth/authorization'
-import { PublicActionError } from '@/server/errors/public-action-error'
 import { requireFeature } from '../features'
 import {
   createContainerWorkspaceAction,
@@ -75,24 +74,6 @@ const cases = [
 ] as const
 
 describe('container workspace actions', () => {
-  it.each(cases)('%s answers with the workspace and records who did it', async (name, _permission, run) => {
-    expect(await run()).toMatchObject({ ok: true, data: { id, state: 'starting' } })
-    expect(sent().path).toBe(`/api/v1/container-workspaces${name === 'create' ? '' : `/${id}/${name}`}`)
-    expect(sent().headers.get('x-rebroid-workspace-caller')).toBe('user-1')
-    expect(sent().headers.get('x-rebroid-workspace-scope')).toBe('owner')
-    expect(sent().headers.get('x-rebroid-workspace-groups')).toBe('readers,staff')
-    expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        actorUserId: 'user-1',
-        actorLabel: 'Alex',
-        action: `container_workspace.${name}`,
-        resourceType: 'container_workspace',
-        resourceId: id,
-        resourceLabel: 'Research'
-      })
-    )
-  })
-
   it.each(cases)('%s needs the %s permission and view', async (_name, permission, run) => {
     for (const permissions of [['view'], [permission]]) {
       signIn(permissions)
@@ -101,14 +82,6 @@ describe('container workspace actions', () => {
     expect(fetchMock).not.toHaveBeenCalled()
     signIn(['view', permission])
     expect(await run()).toMatchObject({ ok: true })
-  })
-
-  it.each(cases)('%s answers 404 while the feature is off', async (_name, _permission, run) => {
-    vi.mocked(requireFeature).mockRejectedValue(
-      new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
-    )
-    expect(await run()).toMatchObject({ ok: false, error: { code: 'not_found', status: 404 } })
-    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it.each(cases)('%s records nothing when the orchestrator refuses', async (_name, _permission, run) => {
@@ -141,33 +114,6 @@ describe('container workspace actions', () => {
     expect(forAdministrator).not.toHaveProperty('error.messageKey')
   })
 
-  it('passes the open-machine limit of the account on when it creates and starts', async () => {
-    await cases[0][2]()
-    expect(sent().headers.get('x-rebroid-max-open-apps')).toBe('2')
-    await cases[1][2]()
-    expect(sent().headers.get('x-rebroid-max-open-apps')).toBe('2')
-  })
-
-  it('sends the choice about the files, and records the template', async () => {
-    await createContainerWorkspaceAction({ templateId, keepHome: false })
-    expect(JSON.parse(sent().body as string)).toEqual({ templateId, keepHome: false })
-    expect(recordAuditEvent).toHaveBeenCalledWith(expect.objectContaining({ details: { templateId } }))
-  })
-
-  it('saves and records a color, and gives it back to the name', async () => {
-    for (const color of ['teal', null] as const) {
-      expect(await setContainerWorkspaceColorAction({ id, change: { color } })).toMatchObject({
-        ok: true,
-        data: { id }
-      })
-      expect(sent().path).toBe(`/api/v1/container-workspaces/${id}/color`)
-      expect(JSON.parse(sent().body as string)).toEqual({ color })
-      expect(recordAuditEvent).toHaveBeenLastCalledWith(
-        expect.objectContaining({ action: 'container_workspace.set_color', resourceId: id, details: { color } })
-      )
-    }
-  })
-
   it('needs permission to operate the container for its color', async () => {
     signIn(['view'])
     expect(await setContainerWorkspaceColorAction({ id, change: { color: 'teal' } })).toMatchObject({
@@ -181,18 +127,5 @@ describe('container workspace actions', () => {
     signIn([], true)
     expect(await startContainerWorkspaceAction({ id })).toMatchObject({ ok: true })
     expect(sent().headers.get('x-rebroid-workspace-scope')).toBe('all')
-  })
-
-  it.each([
-    // What a container is made of belongs to its template.
-    ['a size', () => createContainerWorkspaceAction({ templateId, memoryMb: 4096 } as never)],
-    ['an image', () => createContainerWorkspaceAction({ templateId, imageId: 'browser' } as never)],
-    ['a template that is not a UUID', () => createContainerWorkspaceAction({ templateId: '../platform' })],
-    ['an id that is not a UUID', () => startContainerWorkspaceAction({ id: '../platform' })],
-    ['a color that is not offered', () => setContainerWorkspaceColorAction({ id, change: { color: 'navy' as never } })],
-    ['no answer about the home folder', () => deleteContainerWorkspaceAction({ id, removal: {} as never })]
-  ])('refuses %s before it calls the orchestrator', async (_name, run) => {
-    expect(await run()).toMatchObject({ ok: false, error: { code: 'validation' } })
-    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

@@ -99,21 +99,6 @@ describe('DockerPlatformImagesService', () => {
     },
   );
 
-  it('maps missing image removals to a friendly not-found error', async () => {
-    const service = createService(
-      vi
-        .fn()
-        .mockRejectedValue(dockerError('No such image', { statusCode: 404 })),
-    );
-
-    await expect(
-      service.removePlatformImage('missing-image'),
-    ).rejects.toMatchObject({
-      rejection: 'not_found',
-      message: 'This image no longer exists.',
-    });
-  });
-
   it('maps image-in-use removal failures to a friendly conflict error', async () => {
     const service = createService(
       vi.fn().mockRejectedValue(

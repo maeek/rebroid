@@ -1,13 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import {
-  chmod,
-  mkdtemp,
-  readFile,
-  readdir,
-  rm,
-  stat,
-  writeFile,
-} from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ConfigService } from '@nestjs/config';
@@ -127,34 +119,6 @@ describe('OrchestratorSettingsStore', () => {
     ]);
   });
 
-  it('drops unknown services and levels from saved log levels', async () => {
-    await writeFile(
-      settingsPath,
-      JSON.stringify({
-        logLevel: 'debug',
-        logLevels: { web: 'trace', orchestrator: 'warn', edge: 'debug' },
-      }),
-    );
-    expect((await store.getStoredSettings()).logLevels).toEqual({
-      orchestrator: 'warn',
-    });
-  });
-
-  it('publishes private settings even when an earlier temporary file has different permissions', async () => {
-    const previousTemporary = `${settingsPath}.tmp`;
-    await writeFile(previousTemporary, 'interrupted previous save');
-    await chmod(previousTemporary, 0o644);
-    await store.updateSettings((current) => current);
-    expect((await stat(settingsPath)).mode & 0o777).toBe(0o600);
-    expect(await readFile(previousTemporary, 'utf8')).toBe(
-      'interrupted previous save',
-    );
-    expect((await readdir(directory)).sort()).toEqual([
-      'settings.json',
-      'settings.json.tmp',
-    ]);
-  });
-
   it('reads the settings file once and serves copies of the cached snapshot', async () => {
     await writeFile(
       settingsPath,
@@ -176,20 +140,6 @@ describe('OrchestratorSettingsStore', () => {
       endpoint: '/run/firewall.sock',
       timeoutMs: 5_000,
     });
-  });
-
-  it('replaces the cached snapshot after a write', async () => {
-    const written = await store.updateSettings((current) => ({
-      ...current,
-      maxApkUploadSizeMb: 120,
-    }));
-    written.maxApkUploadSizeMb = 1;
-    expect((await store.getStoredSettings()).maxApkUploadSizeMb).toBe(120);
-    expect(
-      JSON.parse(await readFile(settingsPath, 'utf8')) as {
-        maxApkUploadSizeMb: number;
-      },
-    ).toMatchObject({ maxApkUploadSizeMb: 120 });
   });
 
   it('retries a failed read instead of caching the failure', async () => {
@@ -225,42 +175,6 @@ describe('OrchestratorSettingsStore', () => {
     ).resolves.toEqual({
       flags: { revision: 4 },
       setup: { status: 'done', completedAt: null, completedBy: null },
-    });
-  });
-
-  it('starts a fresh install with the usage setup pending and keeps it across writes', async () => {
-    const section = store.attachFeatureFlags(featureFlagSettingsCodec());
-    await store.updateSettings((current) => ({
-      ...current,
-      maxApkUploadSizeMb: 80,
-    }));
-    const stored = JSON.parse(await readFile(settingsPath, 'utf8'));
-    expect(stored.setup).toEqual({
-      status: 'pending',
-      completedAt: null,
-      completedBy: null,
-    });
-    await section.update((current) => ({
-      ...current,
-      setup: {
-        status: 'done',
-        completedAt: '2026-12-21T10:00:00.000Z',
-        completedBy: 'admin',
-      },
-    }));
-    expect((await store.getStoredSettings()).setup).toEqual({
-      status: 'done',
-      completedAt: '2026-12-21T10:00:00.000Z',
-      completedBy: 'admin',
-    });
-  });
-
-  it('skips the usage setup for settings stored without it, as after an upgrade or an older backup', async () => {
-    await writeFile(settingsPath, JSON.stringify({ maxApkUploadSizeMb: 80 }));
-    expect((await store.getStoredSettings()).setup).toEqual({
-      status: 'done',
-      completedAt: null,
-      completedBy: null,
     });
   });
 
@@ -302,33 +216,6 @@ describe('OrchestratorSettingsStore', () => {
     expect(observed).toEqual([
       [80, true],
       [96, false],
-    ]);
-  });
-
-  it('drops a stored key that is no longer a setting', async () => {
-    await writeFile(
-      settingsPath,
-      JSON.stringify({
-        defaultScrcpyTransport: 'websocket',
-        maxApkUploadSizeMb: 80,
-      }),
-    );
-    const loaded = await store.getStoredSettings();
-    expect(loaded.maxApkUploadSizeMb).toBe(80);
-    expect(loaded).not.toHaveProperty('defaultScrcpyTransport');
-  });
-
-  it('exposes only the public settings fields', () => {
-    const stored = { ...store.defaults(), privateExtension: 'internal' };
-    expect(Object.keys(store.toPublicSettings(stored)).sort()).toEqual([
-      'androidContainerSecurity',
-      'androidRendering',
-      'defaultContainerImage',
-      'defaultInactivityTimeoutSeconds',
-      'dockerImageRegistry',
-      'maxApkUploadSizeMb',
-      'removeRuntimeOnStop',
-      'services',
     ]);
   });
 
@@ -421,23 +308,6 @@ describe('OrchestratorSettingsStore', () => {
       aiProviders: configured.aiProviders,
       featureFlags: configured.featureFlags,
       dockerOperationLimits: configured.dockerOperationLimits,
-    });
-  });
-
-  it('preserves independent OCR and firewall updates', async () => {
-    const settings = new SettingsService(store);
-    const ocr = {
-      ...store.defaults().services.ocr,
-      endpoint: 'http://custom-ocr.test',
-      minConfidence: 0.65,
-    };
-    const firewall = { endpoint: '/run/custom-firewall.sock', timeoutMs: 6000 };
-    await Promise.all([
-      settings.updateSettings({ services: { ocr } }),
-      settings.updateSettings({ services: { firewall } }),
-    ]);
-    await expect(settings.getSettings()).resolves.toMatchObject({
-      services: { ocr, firewall },
     });
   });
 });

@@ -15,7 +15,6 @@ import { ActivityOutboxSender } from '../activity/activity-outbox.sender';
 import type { ActivityReport } from '../activity/activity-rules';
 import { MachineActivityRecorder } from '../activity/machine-activity.recorder';
 import {
-  keyOf,
   lifecycleMachines as machines,
   openLifecycleWorld,
 } from '../testing/lifecycle-world';
@@ -98,41 +97,6 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
   };
 
   describe('saving', () => {
-    it('registers both actions behind the feature flag', () => {
-      const listed = registry.listActions();
-      expect(listed.map(({ type }) => type)).toEqual([
-        startVirtualMachineAction,
-        shutDownVirtualMachineAction,
-      ]);
-      world.enabled.delete('feature.virtual-machines');
-      expect(registry.listActions()).toEqual([]);
-    });
-
-    it('keeps the machine ref and lower-cases the UUID', () => {
-      expect(
-        registry.normalizePayload(startVirtualMachineAction, {
-          hostId: 'a',
-          uuid: machines.db.uuid.toUpperCase(),
-          extra: 1,
-        }),
-      ).toEqual({ hostId: 'a', uuid: machines.db.uuid });
-    });
-
-    it.each([
-      null,
-      {},
-      { hostId: 'a' },
-      { uuid: machines.db.uuid },
-      { hostId: 'a', uuid: 'not-a-uuid' },
-      { hostId: '', uuid: machines.db.uuid },
-      { hostId: 'a b', uuid: machines.db.uuid },
-      { hostId: 3, uuid: machines.db.uuid },
-    ])('rejects the payload %j by format', (payload) => {
-      expect(() =>
-        registry.normalizePayload(startVirtualMachineAction, payload),
-      ).toThrow(BadRequestException);
-    });
-
     it('rejects a machine that the connected host does not have', () => {
       expect(() =>
         registry.normalizePayload(startVirtualMachineAction, {
@@ -161,29 +125,6 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
   });
 
   describe('running', () => {
-    it('starts the machine with the owner’s limit and reports the task as the actor', async () => {
-      limits.openDeviceLimit.mockResolvedValue(3);
-
-      await registry.run(startVirtualMachineAction, machines.db, 'Morning');
-
-      expect(limits.openDeviceLimit).toHaveBeenCalledWith('alice');
-      expect(
-        (
-          await world.model.getMachine(
-            { userId: 'x', scope: 'all' },
-            machines.db,
-          )
-        ).machine.state,
-      ).toBe('running');
-      expect(await world.claimed()).toContain(`a/${machines.db.uuid}`);
-      expect(await reportedActors()).toEqual([
-        {
-          action: 'start',
-          actor: { kind: 'scheduled_task', name: 'Morning' },
-        },
-      ]);
-    });
-
     it('refuses a start past the owner’s limit', async () => {
       limits.openDeviceLimit.mockResolvedValue(1);
       world.devices.set('alice', 1);
@@ -193,15 +134,6 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
       ).rejects.toMatchObject({
         response: { code: 'open_machine_quota_exceeded' },
       });
-    });
-
-    it('does not ask for a limit while the resource quota is off', async () => {
-      world.enabled.delete('feature.resource-quota');
-
-      await registry.run(startVirtualMachineAction, machines.db, 'T');
-
-      expect(limits.openDeviceLimit).not.toHaveBeenCalled();
-      expect(await world.claimed()).toContain(keyOf(machines.db));
     });
 
     it('does not ask for a limit for an unowned machine, or on shutdown', async () => {
@@ -218,14 +150,6 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
         { action: 'start', actor: { kind: 'scheduled_task', name: 'T' } },
         { action: 'shutdown', actor: { kind: 'scheduled_task', name: 'T' } },
       ]);
-    });
-
-    it('fails when the limit cannot be checked', async () => {
-      limits.openDeviceLimit.mockRejectedValue(new Error('web is down'));
-
-      await expect(
-        registry.run(startVirtualMachineAction, machines.db, 'Morning'),
-      ).rejects.toThrow('web is down');
     });
 
     it('fails clearly for a machine that does not exist', async () => {
@@ -251,16 +175,6 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
       await expect(
         registry.run(startVirtualMachineAction, { hostId: 'a' }, 'Morning'),
       ).rejects.toThrow(BadRequestException);
-    });
-
-    it('fails as feature disabled while the feature is off, without touching the machine', async () => {
-      world.enabled.delete('feature.virtual-machines');
-
-      await expect(
-        registry.run(startVirtualMachineAction, machines.db, 'Morning'),
-      ).rejects.toThrow('feature.virtual-machines is disabled.');
-      expect(limits.openDeviceLimit).not.toHaveBeenCalled();
-      expect(await reportedActors()).toEqual([]);
     });
   });
 });

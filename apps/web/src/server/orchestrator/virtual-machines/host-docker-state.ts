@@ -8,7 +8,7 @@ import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 type HostState = VirtualMachineHost['state']
 
 /** What the agent and the Docker engine of a host say. An SSH host has neither, so it keeps its state. */
-export const dockerHostState = (host: VirtualMachineHost, engine: DockerHost | undefined): HostState => {
+const dockerHostState = (host: VirtualMachineHost, engine: DockerHost | undefined): HostState => {
   if (!host.enabled || host.kind === 'ssh') return host.state
   if (engine && (host.agent || host.kind === 'local'))
     return {

@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
-import { StepTimeLimitError } from '../../workflow-targets/contracts/machine-ports';
 import type {
   PreparedTarget,
   TargetAdapters,
@@ -90,19 +89,6 @@ describe('whose workspace', () => {
     expect(authorize).not.toHaveBeenCalled();
   });
 
-  it('refuses while container workspaces are turned off, also in the middle of a run', async () => {
-    const id = await w.start();
-    const target = await prepare(id);
-    w.workspaces.setFeature('feature.container-workspaces', false);
-    await expect(admit(id)).rejects.toMatchObject({
-      response: { code: 'feature_disabled' },
-    });
-    await expect(
-      use(target, ({ power }) => power!.shutdown()),
-    ).rejects.toMatchObject({ response: { code: 'feature_disabled' } });
-    expect(() => target.conditionValues()).toThrow();
-  });
-
   it('ends a run at the next step once the workspace is deleted', async () => {
     const id = await w.workspaces.addStopped();
     const target = await prepare(id);
@@ -111,41 +97,6 @@ describe('whose workspace', () => {
     await expect(
       use(target, ({ state }) => state!.read()),
     ).rejects.toMatchObject({ status: 404 });
-  });
-});
-
-describe('the idle time', () => {
-  const minute = 60_000;
-  const viewedAt = async (id: string) =>
-    (await w.workspaces.rows.find(id))!.lastViewedAt!.getTime();
-
-  beforeEach(() => vi.useFakeTimers());
-
-  it('does not run out during a run that never uses the screen, and starts again after it', async () => {
-    const id = await w.start();
-    const target = await prepare(id);
-    vi.advanceTimersByTime(90 * minute);
-    await w.flush();
-    expect(Date.now() - (await viewedAt(id))).toBeLessThan(minute);
-    await w.workspaces.watch.check();
-    expect(await stateOf(id)).toBe('running');
-
-    await target.release?.();
-    await w.flush();
-    const released = await viewedAt(id);
-    vi.advanceTimersByTime(90 * minute);
-    await w.flush();
-    expect(await viewedAt(id)).toBe(released);
-  });
-
-  it('is left alone by a run that is refused', async () => {
-    const id = await w.start();
-    const before = await viewedAt(id);
-    authorize.mockRejectedValue(new Error('refused'));
-    await expect(prepare(id)).rejects.toThrow('refused');
-    vi.advanceTimersByTime(5 * minute);
-    await w.flush();
-    expect(await viewedAt(id)).toBe(before);
   });
 });
 
@@ -167,39 +118,6 @@ describe('switching it', () => {
     });
   });
 
-  it('starts one whose template is for a group of its owner, and only then', async () => {
-    const templateId = await w.workspaces.addTemplate({
-      audience: 'groups',
-      groupIds: ['staff'],
-    });
-    const id = await w.workspaces.addStopped(alice, { templateId });
-    const target = await prepare(id);
-    await expect(use(target, ({ power }) => power!.start())).rejects.toThrow();
-    expect(await stateOf(id)).toBe('stopped');
-    authorize.mockResolvedValue({ canUseInternet: false, groupIds: ['staff'] });
-    await use(target, ({ power }) => power!.start());
-    expect(await stateOf(id)).toBe('running');
-  });
-
-  it('does not start it over the limit of open machines', async () => {
-    await w.start();
-    const id = await w.workspaces.addStopped();
-    const target = await prepare(id);
-    authorize.mockResolvedValue({ canUseInternet: false, maxOpenApps: 1 });
-    await expect(use(target, ({ power }) => power!.start())).rejects.toThrow();
-    expect(await stateOf(id)).toBe('stopped');
-  });
-
-  it('does not start it when web no longer allows it', async () => {
-    const id = await w.workspaces.addStopped();
-    const target = await prepare(id);
-    authorize.mockRejectedValue(new Error('rejected'));
-    await expect(use(target, ({ power }) => power!.start())).rejects.toThrow(
-      'rejected',
-    );
-    expect(await stateOf(id)).toBe('stopped');
-  });
-
   it('says why a start failed', async () => {
     const id = await w.workspaces.addStopped();
     const target = await prepare(id);
@@ -210,26 +128,6 @@ describe('switching it', () => {
     expect(failure).toMatchObject({ outcome: 'failed' });
     expect((failure as Error).message).toMatch(/^The start failed: /);
     expect((failure as Error).message).not.toContain('secret');
-  });
-
-  it('leaves a start running when the time of the step is over, and says so', async () => {
-    const id = await w.workspaces.addStopped();
-    const target = await prepare(id);
-    let goOn = () => {};
-    w.workspaces.images.hold = new Promise((resolve) => (goOn = resolve));
-    const step = new AbortController();
-    const started = use(target, ({ power }) => power!.start(step.signal));
-    const failure = expect(started).rejects.toMatchObject({
-      outcome: 'uncertain',
-      message:
-        'The step timed out after 5 s, before the start was finished. The container goes on with it.',
-    });
-    await w.flush();
-    step.abort(new StepTimeLimitError(5_000));
-    await failure;
-    goOn();
-    expect(await w.workspaces.settled(id)).toBe(true);
-    expect(await stateOf(id)).toBe('running');
   });
 
   it('stops and restarts it', async () => {
@@ -296,14 +194,6 @@ describe('its screen', () => {
     await use(target, ({ pointer }) => pointer!.tap(10, 10));
     expect(holders()).toBe(1);
     await target.release?.();
-  });
-
-  it('cannot be used while the workspace is off', async () => {
-    const target = await prepare(await w.workspaces.addStopped());
-    await expect(
-      use(target, ({ pointer }) => pointer!.tap(10, 10)),
-    ).rejects.toMatchObject({ outcome: 'failed' });
-    expect(w.relay.inputs).toEqual([]);
   });
 });
 

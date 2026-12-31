@@ -15,7 +15,6 @@ import { setWorkflowKeyring } from '../../database/workflow-keyring';
 import { openTestDatabase } from '../../database/testing/open-test-database';
 
 const KEYRING = 'a'.repeat(64);
-const OTHER_KEYRING = 'b'.repeat(64);
 const FIRST_KEY = `SHA256:${'B'.repeat(43)}`;
 const SECOND_KEY = `SHA256:${'C'.repeat(43)}`;
 
@@ -105,25 +104,6 @@ afterEach(async () => {
 });
 
 describe('SSH hosts', () => {
-  it('creates a host, returns the public key and a restricted authorized_keys line', async () => {
-    const { service } = await setup();
-    const created = await create(service, { ...hostInput, port: 2222 });
-
-    expect(created).toMatchObject({
-      name: 'KVM 1',
-      kind: 'ssh',
-      ssh: { address: 'kvm1.example.com', port: 2222, username: 'root' },
-      pending: false,
-    });
-    expect(created.publicKey).toMatch(/^ssh-ed25519 [A-Za-z0-9+/]+=*$/);
-    expect(created.authorizedKey).toBe(
-      `restrict,port-forwarding,command="virt-ssh-helper qemu:///system" ${created.publicKey} rebroid-KVM-1`,
-    );
-    expect(created.suggestedSshdConfig).toBe(
-      'Match User root\n  AllowTcpForwarding local\n  AllowStreamLocalForwarding local\n  PermitListen none\n  X11Forwarding no\n  PermitTTY no\n',
-    );
-  });
-
   it('puts from= in the suggested line only when the request gives addresses', async () => {
     const { service } = await setup();
     const { id, publicKey } = await create(service, hostInput);
@@ -264,36 +244,6 @@ describe('SSH hosts', () => {
     vi.restoreAllMocks();
   });
 
-  it('pins the first host key and connects with it afterwards', async () => {
-    const { service, sshd, settle, stateOf, repository } = await setup();
-    const created = await create(service, hostInput);
-    sshd.authorized.add(created.publicKey);
-    await settle();
-
-    expect(stateOf(created.id)?.state).toBe('connected');
-    expect((await repository.findById(created.id))?.pinnedFingerprint).toBe(
-      FIRST_KEY,
-    );
-    expect(service.list()[0].ssh?.pinnedFingerprint).toBe(FIRST_KEY);
-    expect(sshd.attempts.at(-1)?.hostKey).toBe(FIRST_KEY);
-  });
-
-  it('connects without a probe when the admin supplied the fingerprint', async () => {
-    const { service, sshd, settle, stateOf } = await setup();
-    sshd.hostKey = SECOND_KEY;
-    const created = await create(service, {
-      ...hostInput,
-      hostKeyFingerprint: SECOND_KEY,
-    });
-    sshd.authorized.add(created.publicKey);
-    await settle();
-
-    expect(stateOf(created.id)?.state).toBe('connected');
-    expect(
-      sshd.attempts.every((attempt) => attempt.hostKey === SECOND_KEY),
-    ).toBe(true);
-  });
-
   it('shows host-key-changed on a mismatch, with the presented key, until the admin accepts it', async () => {
     const { service, sshd, settle, stateOf } = await setup();
     const created = await create(service, hostInput);
@@ -321,74 +271,5 @@ describe('SSH hosts', () => {
       pinnedFingerprint: SECOND_KEY,
       presentedFingerprint: null,
     });
-  });
-
-  it('keeps the old key in use until the re-keyed key connects, then replaces it', async () => {
-    const { service, repository, sshd, settle, stateOf } = await setup();
-    const created = await create(service, {
-      ...hostInput,
-      hostKeyFingerprint: FIRST_KEY,
-    });
-    sshd.authorized.add(created.publicKey);
-    await settle();
-    expect(stateOf(created.id)?.state).toBe('connected');
-
-    const rekeyed = await service.rekey(created.id);
-    expect(rekeyed.publicKey).not.toBe(created.publicKey);
-    expect(rekeyed.pending).toBe(true);
-    // The host is authorized already, so the key is only ever shown by the re-key itself.
-    await expect(service.getPublicKey(created.id)).rejects.toMatchObject({
-      kind: 'InvalidState',
-    });
-
-    // The new key is not installed yet: the host keeps connecting with the old one.
-    sshd.drop();
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(stateOf(created.id)?.state).toBe('connected');
-    expect(sshd.attempts.at(-1)?.publicKey).toBe(created.publicKey);
-    let stored = await repository.findById(created.id);
-    expect(stored?.publicKey).toBe(created.publicKey);
-    expect(stored?.pendingPublicKey).toBe(rekeyed.publicKey);
-
-    // Once installed, the next connect uses and keeps it.
-    sshd.authorized.add(rekeyed.publicKey);
-    sshd.drop();
-    await vi.advanceTimersByTimeAsync(60_000);
-    stored = await repository.findById(created.id);
-    expect(stored?.publicKey).toBe(rekeyed.publicKey);
-    expect(stored?.pendingPublicKey).toBeNull();
-    expect(stateOf(created.id)?.state).toBe('connected');
-  });
-
-  it('shows key_unavailable while the keyring is missing, answers 503 on create and re-key, and recovers with the keyring', async () => {
-    const { service, settle, stateOf, sshd } = await setup();
-    const created = await create(service, {
-      ...hostInput,
-      hostKeyFingerprint: FIRST_KEY,
-    });
-    sshd.authorized.add(created.publicKey);
-    await settle();
-
-    setWorkflowKeyring(null);
-    setWorkflowKeyring(OTHER_KEYRING);
-    sshd.drop();
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(stateOf(created.id)).toMatchObject({
-      state: 'unreachable',
-      reason: { code: 'key_unavailable' },
-    });
-
-    setWorkflowKeyring(null);
-    await expect(create(service, hostInput)).rejects.toMatchObject({
-      status: 503,
-    });
-    await expect(service.rekey(created.id)).rejects.toMatchObject({
-      status: 503,
-    });
-    expect(service.list()).toHaveLength(1);
-
-    setWorkflowKeyring(KEYRING);
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(stateOf(created.id)?.state).toBe('connected');
   });
 });

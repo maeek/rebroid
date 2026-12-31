@@ -78,7 +78,7 @@ test("Firefox worker presents rotated fMP4 without replacing the socket or const
 
   await import(
     new URL(
-      "../src/modules/display/viewer/src/display-media-worker.ts",
+      "../src/modules/display/viewer/src/display-media-worker.ts?mse",
       import.meta.url,
     )
   );

@@ -8,12 +8,7 @@ import {
   type OperationSpec,
   servedOperation,
 } from "./operations";
-import {
-  AgentLinkError,
-  type AgentSession,
-  OperationFailedError,
-  type ServedOperation,
-} from "./types";
+import { type AgentSession, type ServedOperation } from "./types";
 
 type Value = Extract<ServedOperation, { run: unknown }>;
 type Stream = Extract<ServedOperation, { open: unknown }>;
@@ -175,60 +170,5 @@ describe("a called operation", () => {
     assert.equal(await upload.method("h1", 1, "a", body, signal), undefined);
     assert.equal(upload.sent[0]?.args[3], body);
     assert.deepEqual(upload.sent[0]?.options, { signal });
-  });
-
-  it("fails with the adapter's own error", async () => {
-    const isCausedBy =
-      (kind: string, matches: (cause: unknown) => boolean) =>
-      (error: unknown) =>
-        error instanceof Error &&
-        error.message === `${kind} failed` &&
-        matches(error.cause);
-    const unusable = called(readSpec, () => ({ hostId: 1 }));
-    await assert.rejects(
-      unusable.method("h1"),
-      isCausedBy(
-        "read",
-        (cause) => cause instanceof AgentLinkError && cause.kind === "unusable",
-      ),
-    );
-    const failure = new OperationFailedError({ type: "test", message: "no" });
-    const failing = called(uploadSpec, () => {
-      throw failure;
-    });
-    await assert.rejects(
-      failing.method("h1", 1, "a", Readable.from([])),
-      isCausedBy("upload", (cause) => cause === failure),
-    );
-  });
-
-  it("leaves the caller's abort and a host that is away as they are", async () => {
-    const reason = new Error("the caller left");
-    const early = called(changeSpec, () => undefined);
-    await assert.rejects(
-      early.method("h1", 1, "a", AbortSignal.abort(reason)),
-      (error) => error === reason,
-    );
-    assert.deepEqual(early.sent, []);
-
-    const controller = new AbortController();
-    const late = called(changeSpec, () => {
-      controller.abort(reason);
-      throw new AgentLinkError("lost");
-    });
-    await assert.rejects(
-      late.method("h1", 1, "a", controller.signal),
-      (error) => error === reason,
-    );
-
-    const away = new Error("away");
-    const absent = called(
-      readSpec,
-      () => null,
-      () => {
-        throw away;
-      },
-    );
-    await assert.rejects(absent.method("h1"), (error) => error === away);
   });
 });

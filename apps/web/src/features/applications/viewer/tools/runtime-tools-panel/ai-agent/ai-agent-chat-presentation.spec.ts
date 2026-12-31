@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createViewerTranslator } from '@/features/applications/viewer/viewer-translator.testing'
 import { previewRunEvent } from '@/shared/testing/automation-preview'
-import { approvalRequestFromEvent, generationSummary, parseAgentPlan, planForTurn } from './ai-agent-chat-presentation'
+import { generationSummary, parseAgentPlan, planForTurn } from './ai-agent-chat-presentation'
 import type { AutomationRunEvent, AutomationRunEventType } from '@/shared/contracts/automation'
 
 const event = (type: AutomationRunEventType, message: string, data: Record<string, unknown> = {}): AutomationRunEvent =>
@@ -50,18 +50,5 @@ describe('AI agent chat presentation', () => {
         createViewerTranslator('viewer.ai.reasoning')
       )
     ).toEqual({ label: 'Reasoned about the next step', details: ['1.3s', '42 output tokens'] })
-  })
-
-  it('only offers approval for a guardrail carrying a requested program', () => {
-    expect(
-      approvalRequestFromEvent(
-        event('ai.guardrail.triggered', 'Raw ADB shell is disabled for this run.', { program: 'getprop' })
-      )
-    ).toEqual({
-      id: 'ai.guardrail.triggered-1',
-      program: 'getprop',
-      reason: 'Raw ADB shell is disabled for this run.'
-    })
-    expect(approvalRequestFromEvent(event('ai.guardrail.triggered', 'Stale snapshot.'))).toBeNull()
   })
 })

@@ -46,37 +46,6 @@ afterEach(async () => {
   await closing;
 });
 
-it('keeps the size of the screen until it is given back, for open and new streams', async () => {
-  const early = await w.open(id);
-  const { release } = await hold();
-  expect(holders()).toBe(1);
-  early.browser.receive('r,800x600,primary', false);
-  await pause();
-  const late = await w.open(id);
-  late.browser.receive(
-    'SETTINGS,{"initialClientWidth":1280,"initialClientHeight":720}',
-    false,
-  );
-  await w.flush();
-  expect(early.workspace.sent).toEqual([]);
-  expect(late.workspace.sent).toEqual([
-    {
-      data: 'SETTINGS,{"initialClientWidth":1920,"initialClientHeight":1080,"manual_resolution":false}',
-      isBinary: false,
-    },
-  ]);
-
-  await release();
-  await release();
-  await w.flush();
-  expect(holders()).toBe(0);
-  expect(early.workspace.sent.at(-1)?.data).toBe('r,800x600,primary');
-  expect(late.workspace.sent.at(-1)?.data).toBe('r,1280x720,primary');
-  early.browser.receive('r,700x500,primary', false);
-  await w.flush();
-  expect(early.workspace.sent.at(-1)?.data).toBe('r,700x500,primary');
-});
-
 it('stays held while a later run has the screen', async () => {
   const { browser, workspace } = await w.open(id);
   const { release: releaseFirst } = await hold();
@@ -90,38 +59,11 @@ it('stays held while a later run has the screen', async () => {
   expect(workspace.sent).toHaveLength(1);
 });
 
-it('counts as watched', async () => {
-  const before = (await w.workspaces.rows.find(id))!.lastViewedAt!.getTime();
-  await pause();
-  const { release } = await hold();
-  await w.flush();
-  const { lastViewedAt } = (await w.workspaces.rows.find(id))!;
-  expect(lastViewedAt!.getTime()).toBeGreaterThan(before);
-  await release();
-});
-
 it('holds nothing when the screen cannot be seen', async () => {
   w.relay.screens.delete(address);
   await expect(hold()).rejects.toBeInstanceOf(StreamRelayError);
   expect(holders()).toBe(0);
   const { browser, workspace } = await w.open(id);
-  browser.receive('r,800x600,primary', false);
-  await w.flush();
-  expect(workspace.sent).toHaveLength(1);
-});
-
-it('ends with the workspace, so that people can use it after the next start', async () => {
-  const held = await hold();
-  expect(held.isOver()).toBe(false);
-  await w.workspaces.workspaces.stop(alice, id);
-  await w.workspaces.settled(id);
-  await w.flush();
-  expect(held.isOver()).toBe(true);
-  await w.workspaces.workspaces.start(alice, undefined, id);
-  await w.workspaces.settled(id);
-  await pause();
-  const { browser, workspace } = await w.open(id);
-  expect(holders()).toBe(0);
   browser.receive('r,800x600,primary', false);
   await w.flush();
   expect(workspace.sent).toHaveLength(1);

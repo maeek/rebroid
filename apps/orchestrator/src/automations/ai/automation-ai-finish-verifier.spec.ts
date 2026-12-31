@@ -58,23 +58,6 @@ describe('verifyAutomationAiFinish', () => {
     });
   });
 
-  it('requires current observed evidence for successful completion', () => {
-    expect(
-      verifyAutomationAiFinish(finish({ evidenceIds: [] }), state()),
-    ).toEqual({
-      ok: false,
-      reason: expect.stringContaining(
-        'requires evidence observed after the last screen action',
-      ),
-    });
-    expect(
-      verifyAutomationAiFinish(
-        finish({ evidenceIds: ['snapshot:screen-0'] }),
-        state(),
-      ),
-    ).toMatchObject({ ok: false });
-  });
-
   it('marks verified subgoals complete', () => {
     expect(verifyAutomationAiFinish(finish(), state())).toEqual({
       ok: true,

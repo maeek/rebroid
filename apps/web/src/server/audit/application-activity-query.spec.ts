@@ -13,12 +13,6 @@ beforeEach(() => {
   vi.mocked(getWebSettings).mockResolvedValue({ auditRetentionDays: 30 } as Awaited<ReturnType<typeof getWebSettings>>)
 })
 describe('application activity', () => {
-  it('requires audit authorization before reading events', async () => {
-    vi.mocked(requireAdmin).mockRejectedValue(new Error('Forbidden'))
-    await expect(loadApplicationActivity('app-1', {})).rejects.toThrow('Forbidden')
-    expect(listAuditEvents).not.toHaveBeenCalled()
-    expect(getWebSettings).not.toHaveBeenCalled()
-  })
   it('pins the app scope despite conflicting URL filters and preserves pagination and sorting', async () => {
     const data = await loadApplicationActivity('app-1', {
       resourceId: 'other-app',

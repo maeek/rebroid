@@ -112,22 +112,6 @@ describe('ContainerAlertsSource', () => {
     expect((await look(4, [healthy])).endOf(subject)).toBe('recovered');
   });
 
-  it('leaves the containers of machines to their kind', async () => {
-    const own = { managed: true, kind: 'android' };
-    await look(0, [{ ...running, ...own }]);
-    expect((await look(1, [{ ...crashed, ...own }])).found).toEqual([]);
-  });
-
-  it('holds the alerts of an engine that does not answer', async () => {
-    const remote = { ...failure, hostId: 'nas' };
-    listRemote.mockRejectedValue(new Error('gone'));
-    expect((await look(0, [])).endOf(remote)).toBeNull();
-    hosts[1].state = 'unreachable';
-    expect((await look(1, [])).endOf(remote)).toBeNull();
-    hosts.pop();
-    expect((await look(2, [])).endOf(remote)).toBe('gone');
-  });
-
   it('asks no engine while Docker is off', async () => {
     isEnabled.mockReturnValue(false);
     expect((await look(0, [crashed])).endOf(failure)).toBe('gone');

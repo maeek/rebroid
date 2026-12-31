@@ -3,10 +3,10 @@ import { consoleQualities, defaultConsoleQuality, type ConsoleQuality } from './
 import { scalingModes, type ConsoleScalingMode, type ConsoleScreenProtocol } from './console-session'
 import type { ConsoleProtocol } from '@rebroid/core/virtual-machines/console'
 
-export const consoleScalingKey = 'rebroid.console-player.scaling'
+const consoleScalingKey = 'rebroid.console-player.scaling'
 
-export const consoleQualityKey = 'rebroid.console-player.quality'
-export const consoleClipboardSyncKey = 'rebroid.console-player.clipboard-sync'
+const consoleQualityKey = 'rebroid.console-player.quality'
+const consoleClipboardSyncKey = 'rebroid.console-player.clipboard-sync'
 const remoteClipboardSyncKey = 'rebroid.console-player.remote-clipboard-sync'
 const remoteDesktopScalingKey = 'rebroid.console-player.rdp-scaling'
 /** Its name is from when only Remote Desktop had sound. */

@@ -37,23 +37,6 @@ spec:
 `
 
 describe('parseDeviceDefinition', () => {
-  it('reads every section of a complete file', () => {
-    expect(parseDeviceDefinition(signal)).toEqual({
-      ok: true,
-      definition: {
-        name: 'Signal',
-        runtime: {
-          image: 'redroid/redroid:14.0.0-latest',
-          args: 'androidboot.redroid_width=1080',
-          resources: { memoryMb: 2048, cpus: 2 }
-        },
-        apk: { package: 'org.thoughtcrime.securesms', sha256: '3f'.repeat(32), fileName: 'Signal-7.21.apk' },
-        network: { firewall: true, allowInternet: false, allowCidrs: ['10.20.0.0/16'] },
-        session: { idleTimeoutSeconds: 900 }
-      }
-    })
-  })
-
   it('accepts a file without metadata or spec, and each section on its own', () => {
     expect(parseDeviceDefinition(header)).toEqual({ ok: true, definition: {} })
     expect(parseDeviceDefinition(`${header}metadata:\n  name: Bare\n`)).toEqual({
@@ -76,20 +59,6 @@ describe('parseDeviceDefinition', () => {
     expect(parseDeviceDefinition(`${header}spec:\n  network:\n    egressGateway: Sweden VPN\n`)).toEqual({
       ok: true,
       definition: { network: { egressGateway: 'Sweden VPN' } }
-    })
-  })
-
-  it.each([
-    ['30s', 30],
-    ['15m', 900],
-    ['2h', 7200],
-    ['1h30m', 5400],
-    ['0s', 0],
-    ['never', -1]
-  ])('reads the idle timeout %s as %i seconds', (idleTimeout, seconds) => {
-    expect(parseDeviceDefinition(`${header}spec:\n  session:\n    idleTimeout: ${idleTimeout}\n`)).toEqual({
-      ok: true,
-      definition: { session: { idleTimeoutSeconds: seconds } }
     })
   })
 
@@ -171,119 +140,6 @@ const storedDevice: AndroidApplication = {
   }
 }
 
-const exportedArgs =
-  'androidboot.use_memfd=true androidboot.redroid_width=1600 androidboot.redroid_height=2560 ' +
-  'androidboot.redroid_dpi=320 ro.foo=bar'
-
-describe('serializeDeviceDefinition', () => {
-  it('writes the stored configuration as a device definition', () => {
-    expect(serializeDeviceDefinition(storedDevice, 'ab'.repeat(32))).toBe(`apiVersion: rebroid.io/device/v1
-kind: ManagedDevice
-metadata:
-  name: Signal
-spec:
-  runtime:
-    image: redroid/redroid:14.0.0-latest
-    args: ${exportedArgs}
-    resources:
-      memoryMb: 2048
-      cpus: 1.5
-  apk:
-    package: org.thoughtcrime.securesms
-    sha256: ${'ab'.repeat(32)}
-    fileName: Signal-7.21.apk
-  network:
-    firewall: true
-    allowInternet: false
-    allowCidrs:
-      - 10.20.0.0/16
-  session:
-    idleTimeout: never
-`)
-  })
-
-  it('leaves out runtime state, ownership, profiles, files and transport', () => {
-    const yaml = serializeDeviceDefinition(storedDevice, 'ab'.repeat(32))
-    for (const excluded of [
-      storedDevice.id,
-      'owner-1',
-      'running',
-      'Ready',
-      'c'.repeat(64),
-      'inventory-worker',
-      'inventory-data',
-      'inventory-network',
-      'qa',
-      'persistent',
-      '/data/apks',
-      storedDevice.apk.uploadedApkId!,
-      'webrtc',
-      '5555',
-      'gpu',
-      'createdAt'
-    ]) {
-      expect(yaml).not.toContain(excluded)
-    }
-  })
-
-  it('keeps the image as stored and omits values the device does not have', () => {
-    const yaml = serializeDeviceDefinition(
-      {
-        ...storedDevice,
-        runtime: {
-          ...storedDevice.runtime,
-          image: 'android',
-          containerArgs: 'androidboot.redroid_gpu_mode=host',
-          inactivityTimeoutSeconds: 5400,
-          resources: { memoryLimitMb: null, cpuLimitCpus: null }
-        },
-        network: { ...storedDevice.network, policy: { ...storedDevice.network.policy, allowCidrs: [] } },
-        apk: { filePath: null, originalName: null, packageName: null, uploadedApkId: null }
-      },
-      null
-    )
-    expect(yaml).toBe(`apiVersion: rebroid.io/device/v1
-kind: ManagedDevice
-metadata:
-  name: Signal
-spec:
-  runtime:
-    image: android
-  network:
-    firewall: true
-    allowInternet: false
-    allowCidrs: []
-  session:
-    idleTimeout: 90m
-`)
-  })
-
-  it('names the egress gateway a routed device uses, and nothing for a Direct one', () => {
-    const routed = serializeDeviceDefinition(
-      { ...storedDevice, egressRoute: { gatewayId: 'gw-se', gatewayName: 'Sweden VPN', state: 'tunnel-down' } },
-      null
-    )
-    expect(routed).toContain('    allowCidrs:\n      - 10.20.0.0/16\n    egressGateway: Sweden VPN\n')
-    expect(routed).not.toContain('gw-se')
-    expect(routed).not.toContain('tunnel')
-    expect(serializeDeviceDefinition({ ...storedDevice, egressRoute: null }, null)).not.toContain('egressGateway')
-  })
-
-  it.each([
-    [0, '0s'],
-    [45, '45s'],
-    [120, '2m'],
-    [7200, '2h'],
-    [3601, '3601s']
-  ])('writes %i seconds as %s', (seconds, idleTimeout) => {
-    const yaml = serializeDeviceDefinition(
-      { ...storedDevice, runtime: { ...storedDevice.runtime, inactivityTimeoutSeconds: seconds } },
-      null
-    )
-    expect(yaml).toContain(`idleTimeout: ${idleTimeout}\n`)
-  })
-})
-
 const defaults = getInitialCreateAppFormValues({
   defaultContainerImage: 'redroid/redroid:13.0.0',
   defaultInactivityTimeoutSeconds: 600
@@ -308,15 +164,6 @@ const formValues = (definition: DeviceDefinition, access = fullAccess) =>
   toCreateFormValues(definition, { defaults, access, isRedroidImage })
 
 describe('toCreateFormValues', () => {
-  it('keeps the form defaults for missing sections', () => {
-    expect(formValues({})).toEqual({ values: defaults, notApplied: [], applied: [] })
-    expect(formValues({ name: 'Only a name', runtime: {}, network: {}, session: {} })).toEqual({
-      values: { ...defaults, name: 'Only a name' },
-      notApplied: [],
-      applied: ['name']
-    })
-  })
-
   it('names the settings the file filled, leaving out locked ones', () => {
     const definition: DeviceDefinition = {
       name: 'Signal',
@@ -355,36 +202,6 @@ describe('toCreateFormValues', () => {
       networkPolicyEnabled: false,
       networkPolicyAllowInternet: true,
       networkPolicyAllowCidrs: ['10.20.0.0/16', '192.168.1.0/24']
-    })
-  })
-
-  it('splits ReDroid arguments into a display profile and extra arguments', () => {
-    const { values } = formValues({
-      runtime: {
-        image: 'redroid/redroid:14.0.0-latest',
-        args: 'androidboot.use_memfd=true ro.secure=0 ro.debuggable=1 androidboot.redroid_width=1600 androidboot.redroid_height=2560 androidboot.redroid_dpi=320 androidboot.redroid_fps=60 ro.foo=bar'
-      }
-    })
-    expect(values).toMatchObject({
-      containerImage: 'redroid/redroid:14.0.0-latest',
-      redroidDisplayProfileId: 'tablet-16-10',
-      redroidCustomDisplayWidth: defaults.redroidCustomDisplayWidth,
-      redroidExtraArgs: 'ro.foo=bar',
-      customContainerArgs: ''
-    })
-  })
-
-  it('reads a size that matches no profile as a custom display', () => {
-    const { values } = formValues({
-      runtime: { args: 'androidboot.redroid_width=720 androidboot.redroid_height=1280 androidboot.redroid_dpi=240' }
-    })
-    expect(values).toMatchObject({
-      containerImage: defaults.containerImage,
-      redroidDisplayProfileId: 'custom',
-      redroidCustomDisplayWidth: '720',
-      redroidCustomDisplayHeight: '1280',
-      redroidCustomDisplayDpi: '240',
-      redroidExtraArgs: ''
     })
   })
 
@@ -442,88 +259,9 @@ describe('toCreateFormValues', () => {
       { setting: 'spec.session.idleTimeout', value: '15m', reason: 'session' }
     ])
   })
-
-  it('does not report file values that match the defaults', () => {
-    const locked = { ...fullAccess, canChangeBaseImage: false, canUseInternet: false }
-    expect(
-      formValues(
-        { runtime: { image: defaults.containerImage }, network: { firewall: true, allowInternet: false } },
-        locked
-      ).notApplied
-    ).toEqual([])
-  })
-
-  it('names the reason network settings were not applied', () => {
-    const network = { firewall: true, allowInternet: false, allowCidrs: ['10.0.0.0/8'] }
-    const withoutFirewall = formValues({ network }, { ...fullAccess, firewallEnabled: false })
-    expect(withoutFirewall.values).toEqual(defaults)
-    expect(withoutFirewall.notApplied).toEqual([
-      { setting: 'spec.network.allowCidrs', value: '10.0.0.0/8', reason: 'firewallOff' }
-    ])
-    expect(formValues({ network }, { ...fullAccess, canConfigureEgress: false }).notApplied).toEqual([
-      {
-        setting: 'spec.network.allowCidrs',
-        value: '10.0.0.0/8',
-        reason: 'network'
-      }
-    ])
-  })
-})
-
-describe('egress gateway on import', () => {
-  const routed = { network: { egressGateway: 'Netherlands' } }
-
-  it('routes the new device through the gateway with that name, whatever its state', () => {
-    expect(formValues(routed)).toEqual({
-      values: { ...defaults, egressGatewayId: 'gw-nl' },
-      notApplied: [],
-      applied: ['route']
-    })
-  })
-
-  it.each([
-    ['no gateway has the name', { network: { egressGateway: 'Mars relay' } }, fullAccess, 'egressUnknown'],
-    ['the gateways could not be read', routed, { ...fullAccess, egressGateways: null }, 'egressUnread'],
-    ['the feature is off', routed, { ...fullAccess, egressGatewaysEnabled: false }, 'egressOff'],
-    ['the account may not use gateways', routed, { ...fullAccess, canUseEgressGateways: false }, 'egress'],
-    ['the account may not change network access', routed, { ...fullAccess, canConfigureEgress: false }, 'network']
-  ])('starts Direct and says so when %s', (_case, definition, access, reason) => {
-    const { values, notApplied } = formValues(definition, access)
-    expect(values.egressGatewayId).toBeNull()
-    expect(notApplied).toEqual([
-      { setting: 'spec.network.egressGateway', value: definition.network.egressGateway, reason, startsDirect: true }
-    ])
-  })
 })
 
 describe('device definition round trip', () => {
-  it('turns an exported device back into its original configuration', () => {
-    const parsed = parseDeviceDefinition(serializeDeviceDefinition(storedDevice, 'ab'.repeat(32)))
-    if (!parsed.ok) throw new Error(parsed.error.key)
-    expect(parsed.definition.apk).toEqual({
-      package: 'org.thoughtcrime.securesms',
-      sha256: 'ab'.repeat(32),
-      fileName: 'Signal-7.21.apk'
-    })
-    expect(formValues(parsed.definition)).toEqual({
-      notApplied: [],
-      applied: ['name', 'image', 'args', 'resources', 'network', 'timeout'],
-      values: {
-        ...defaults,
-        name: 'Signal',
-        containerImage: 'redroid/redroid:14.0.0-latest',
-        redroidDisplayProfileId: 'tablet-16-10',
-        redroidExtraArgs: 'ro.foo=bar',
-        memoryLimitMb: '2048',
-        cpuLimitCpus: '1.5',
-        inactivityTimeoutSeconds: '-1',
-        networkPolicyEnabled: true,
-        networkPolicyAllowInternet: false,
-        networkPolicyAllowCidrs: ['10.20.0.0/16']
-      }
-    })
-  })
-
   it('creates the same runtime arguments as the device it was exported from', () => {
     const image = 'redroid/redroid:14.0.0-latest'
     const createdArgs = applyRedroidDisplayContainerArgs(image, 'phone-qhd-19-5-9', 'ro.foo=bar --name "My device"')

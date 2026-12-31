@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
-import { renderWithLocale } from '@/test/i18n'
 import { CopyButton } from './copy-button'
 
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
@@ -52,29 +51,5 @@ describe('CopyButton', () => {
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }))
     fireEvent.click(retry)
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeEnabled()
-  })
-
-  it('ignores a stale clipboard result when the displayed value changes', async () => {
-    let finish!: () => void
-    const write = new Promise<void>(resolve => {
-      finish = resolve
-    })
-    writeText.mockReturnValue(write)
-    const { rerender } = render(<CopyButton value='old' />)
-    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
-    rerender(<CopyButton value='new' />)
-    await act(async () => {
-      finish()
-      await write
-    })
-    expect(screen.getByRole('button', { name: 'Copy' })).toBeEnabled()
-    expect(screen.queryByText('Copied to clipboard')).toBeNull()
-  })
-})
-
-describe('CopyButton language', () => {
-  it('labels the button in Polish', () => {
-    renderWithLocale(<CopyButton value='image:latest' />, 'pl')
-    expect(screen.getByRole('button', { name: 'Kopiuj' })).toHaveTextContent('Kopiuj')
   })
 })

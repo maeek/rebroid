@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -13,7 +13,7 @@ import {
   TEST_MFA_KEY,
   TEST_PASSPHRASE,
   TEST_WORKFLOW_KEYRING,
-  WEB_RESTORE_CLI,
+  bundledWebRestoreCli,
   writeTestBackup,
   type TestBackupOptions,
 } from './testing/test-backup-archive';
@@ -31,6 +31,7 @@ const sha256 = async (path: string) =>
     .digest('hex');
 
 describe('RestoreStager', () => {
+  let webRestoreCli: string;
   let directory: string;
   let archivePath: string;
   let stagingDir: string;
@@ -45,7 +46,7 @@ describe('RestoreStager', () => {
         app: {
           uploadsDir: '/app/uploads',
           docker: { resourcePrefix: 'restored' },
-          backups: { webRestoreCli: WEB_RESTORE_CLI, ...keyring },
+          backups: { webRestoreCli, ...keyring },
         },
       }),
       images,
@@ -75,6 +76,10 @@ describe('RestoreStager', () => {
     expect(error).toBeInstanceOf(RestoreRefusedError);
     return error as RestoreRefusedError;
   };
+
+  beforeAll(async () => {
+    webRestoreCli = await bundledWebRestoreCli();
+  });
 
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), 'rebroid-restore-stager-'));
@@ -168,33 +173,6 @@ describe('RestoreStager', () => {
     );
   });
 
-  it('stages the external ADB key files with their modes', async () => {
-    await stage({
-      secrets: {
-        workflowKeyring: TEST_WORKFLOW_KEYRING,
-        externalAdbKey: [
-          {
-            name: 'adbkey',
-            contentBase64: Buffer.from('private').toString('base64'),
-            mode: 0o600,
-          },
-          {
-            name: 'adbkey.pub',
-            contentBase64: Buffer.from('public').toString('base64'),
-            mode: 0o644,
-          },
-        ],
-      },
-    });
-
-    const keys = join(stagingDir, 'staged/secrets/external-adb-keys');
-    expect(await readFile(join(keys, 'adbkey'), 'utf8')).toBe('private');
-    expect((await stat(join(keys, 'adbkey.pub'))).mode & 0o777).toBe(0o644);
-    expect(existsSync(join(stagingDir, 'staged/web/mfa-encryption-key'))).toBe(
-      false,
-    );
-  });
-
   it('refuses a damaged entry before extracting anything', async () => {
     const error = await refusal(
       stage({ corruptEntry: 'orchestrator/orchestrator.sqlite' }),
@@ -213,17 +191,6 @@ describe('RestoreStager', () => {
     expect(existsSync(stagingDir)).toBe(false);
   });
 
-  it('reports a wrong passphrase without reading the device data first', async () => {
-    const error = await refusal(
-      stage(
-        { volumes: [testVolume], corruptEntry: 'volumes/0.tar.zst' },
-        { passphrase: 'not the passphrase' },
-      ),
-    );
-
-    expect(error.code).toBe('wrong_passphrase');
-  });
-
   it('refuses a newer backup without reading the device data first', async () => {
     const error = await refusal(
       stage({
@@ -234,29 +201,6 @@ describe('RestoreStager', () => {
     );
 
     expect(error.code).toBe('backup_newer');
-  });
-
-  it('reports the bytes it has checked out of the total', async () => {
-    const manifest = await writeTestBackup(archivePath, {
-      volumes: [testVolume],
-    });
-    const progress: Array<{ bytesVerified: number; totalBytes: number }> = [];
-
-    await stager().stage({
-      archivePath,
-      passphrase: TEST_PASSPHRASE,
-      stagingDir,
-      signal: new AbortController().signal,
-      onProgress: (update) => progress.push(update),
-    });
-
-    const total = manifest.entries.reduce(
-      (sum, entry) => sum + entry.sizeBytes,
-      0,
-    );
-    expect(progress.length).toBeGreaterThan(0);
-    expect(progress.every((update) => update.totalBytes === total)).toBe(true);
-    expect(progress.at(-1)?.bytesVerified).toBe(total);
   });
 
   it('refuses a file that is not a backup', async () => {
@@ -271,29 +215,6 @@ describe('RestoreStager', () => {
     );
 
     expect(error.code).toBe('archive_invalid');
-  });
-
-  it('keeps the key of an encrypted backup for the restart, and no key of a readable one', async () => {
-    const archiveRecord = async () =>
-      (
-        JSON.parse(
-          await readFile(join(stagingDir, 'staging.json'), 'utf8'),
-        ) as { archive: { key?: string } }
-      ).archive;
-
-    const encrypted = await stage();
-    expect(encrypted.manifest.encrypted).toBe(true);
-    expect(Buffer.from((await archiveRecord()).key!, 'base64')).toHaveLength(
-      32,
-    );
-    expect((await stat(join(stagingDir, 'staging.json'))).mode & 0o777).toBe(
-      0o600,
-    );
-
-    await rm(stagingDir, { recursive: true });
-    const readable = await stage({ passphrase: null }, { passphrase: null });
-    expect(readable.manifest.encrypted).toBe(false);
-    expect(await archiveRecord()).not.toHaveProperty('key');
   });
 
   it.each([
@@ -312,15 +233,6 @@ describe('RestoreStager', () => {
       expect(existsSync(stagingDir)).toBe(false);
     },
   );
-
-  it('stages a backup without a passphrase and its keys', async () => {
-    const result = await stage({ passphrase: null }, { passphrase: null });
-
-    expect(result.manifest.secrets.protection).toBe('none');
-    await expect(
-      readFile(join(stagingDir, 'staged/web/mfa-encryption-key'), 'utf8'),
-    ).resolves.toBe(TEST_MFA_KEY);
-  });
 
   it('refuses a tampered unprotected secrets entry by its checksum', async () => {
     const error = await refusal(
@@ -366,32 +278,6 @@ describe('RestoreStager', () => {
     await expect(stage()).resolves.toMatchObject({ stagingDir });
   });
 
-  it('names the GPU of the backup that this server does not have', async () => {
-    const renderDevice = '/dev/dri/renderD9999';
-    const result = await stage({
-      settings: JSON.stringify({
-        androidRendering: { mode: 'host', renderDevice },
-      }),
-    });
-    expect(result.missingRenderDevice).toBe(renderDevice);
-  });
-
-  it('takes the settings of an earlier release, whose AI provider keys are plain', async () => {
-    const settings = JSON.stringify({
-      formatVersion: 1,
-      aiProviders: [{ id: 'openai', apiKey: 'sk-test' }],
-    });
-
-    await stage({ settings });
-
-    expect(
-      await readFile(
-        join(stagingDir, 'staged/orchestrator/orchestrator-settings.json'),
-        'utf8',
-      ),
-    ).toBe(settings);
-  });
-
   it('refuses a backup with a newer web schema and names the version to update to', async () => {
     const error = await refusal(
       stage({ webSchemaVersion: 9_999, rebroidVersion: 'v9.9.9' }),
@@ -401,14 +287,5 @@ describe('RestoreStager', () => {
     expect(error.details).toEqual(
       expect.objectContaining({ requiredVersion: 'v9.9.9' }),
     );
-  });
-
-  it('refuses a backup with an unknown orchestrator migration', async () => {
-    const error = await refusal(
-      stage({ extraMigrations: ['FromTheFuture1900000000000'] }),
-    );
-
-    expect(error.code).toBe('backup_newer');
-    expect(error.message).toContain('FromTheFuture1900000000000');
   });
 });

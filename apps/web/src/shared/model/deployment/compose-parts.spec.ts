@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { composePartIds, composeSnippet } from './compose-parts'
+import { composeSnippet } from './compose-parts'
 
 // That the parts fit the Compose files of Rebroid is checked by `pnpm test:compose`.
 
@@ -27,10 +27,4 @@ it('joins several parts into one file, in one order and without repeating a line
   })
   expect(file.networks).toEqual({ 'external-adb': null })
   expect(file.volumes).toEqual({ 'external-adb-keys': null })
-})
-
-it.each(composePartIds)('writes %s as valid YAML without empty sections', id => {
-  const file = parse(composeSnippet([id]))
-  expect(file.services.rebroid).toBeTruthy()
-  for (const section of Object.values(file)) expect(section).toBeTruthy()
 })

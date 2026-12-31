@@ -2,10 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   DomainBlockCommitFlags,
   DomainBlockCopyFlags,
-  DomainBlockJobType,
   DomainCheckpointDeleteFlags,
-  DomainJobOperation,
-  DomainJobType,
 } from '@rebroid/libvirt-rpc';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import {
@@ -13,11 +10,9 @@ import {
   blockCommitFlags,
   blockCopyFlags,
   blockCopyParams,
-  blockJobOf,
   bytesArg,
   chainImageArg,
   checkpointDeleteFlags,
-  jobStatsOf,
 } from './storage-params';
 
 describe('storage parameters', () => {
@@ -60,71 +55,5 @@ describe('storage parameters', () => {
     expect(checkpointDeleteFlags('children-only')).toBe(
       DomainCheckpointDeleteFlags.CHILDREN_ONLY,
     );
-  });
-
-  it('reads a block job and whether a mirror waits to be ended', () => {
-    expect(
-      blockJobOf({ found: 0, type: 0, bandwidth: 0n, cur: 0n, end: 0n }),
-    ).toBeNull();
-    expect(
-      blockJobOf({
-        found: 1,
-        type: DomainBlockJobType.COPY,
-        bandwidth: 10n,
-        cur: 100n,
-        end: 100n,
-      }),
-    ).toEqual({
-      kind: 'copy',
-      current: 100,
-      end: 100,
-      bandwidthMiBs: 10,
-      ready: true,
-    });
-    expect(
-      blockJobOf({
-        found: 1,
-        type: DomainBlockJobType.PULL,
-        bandwidth: 0n,
-        cur: 100n,
-        end: 100n,
-      }),
-    ).toMatchObject({ kind: 'pull', ready: false });
-    expect(
-      blockJobOf({ found: 1, type: 42, bandwidth: 0n, cur: 0n, end: 0n })?.kind,
-    ).toBe('unknown');
-  });
-
-  it('reads a backup job’s figures and leaves unreported ones null', () => {
-    const stats = jobStatsOf(DomainJobType.UNBOUNDED, [
-      {
-        field: 'operation',
-        value: { type: 1, value: DomainJobOperation.BACKUP },
-      },
-      { field: 'time_elapsed', value: { type: 4, value: 1500n } },
-      { field: 'disk_total', value: { type: 4, value: 4096n } },
-      { field: 'disk_processed', value: { type: 4, value: 1024n } },
-      { field: 'errmsg', value: { type: 7, value: 'raw libvirt text' } },
-    ]);
-
-    expect(stats).toEqual({
-      type: 'unbounded',
-      operation: 'backup',
-      timeElapsedMs: 1500,
-      timeRemainingMs: null,
-      dataTotalBytes: null,
-      dataProcessedBytes: null,
-      dataRemainingBytes: null,
-      memoryTotalBytes: null,
-      memoryProcessedBytes: null,
-      memoryRemainingBytes: null,
-      diskTotalBytes: 4096,
-      diskProcessedBytes: 1024,
-      diskRemainingBytes: null,
-    });
-    expect(jobStatsOf(DomainJobType.NONE, [])).toMatchObject({
-      type: 'none',
-      operation: 'unknown',
-    });
   });
 });

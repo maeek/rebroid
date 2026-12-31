@@ -82,7 +82,3 @@ export function resolveDeviceScreenRatio(
   if (displaySize?.width && displaySize.height) return displaySize.width / displaySize.height
   return remembered
 }
-
-export function resetDeviceScreenRatios() {
-  cache = undefined
-}

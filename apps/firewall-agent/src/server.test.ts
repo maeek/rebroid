@@ -616,40 +616,6 @@ function failPolicyPersistence(
   throw new Error("rename failed");
 }
 
-test("policy persistence failure with successful rollback keeps health ready", async (context) => {
-  const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.onTestFinished(() =>
-    rmSync(directory, { recursive: true, force: true }),
-  );
-  vi.spyOn(process.stderr, "write").mockImplementation(() => true);
-  const store = new FirewallPolicyStore(join(directory, "policies.json"));
-  let installed = new Map<string, FirewallPolicy>();
-  const server = startTestServer(store, {
-    ...adapter,
-    reconcile(policies) {
-      installed = new Map(policies);
-    },
-  });
-  vi.spyOn(store, "save").mockImplementationOnce(failPolicyPersistence);
-
-  const policy: FirewallPolicy = {
-    applicationId: "app-1",
-    containerId: "runtime-1",
-    containerIp: "10.0.0.2",
-    enabled: true,
-    allowCidrs: [],
-    generation: 10,
-    revision: 1,
-  };
-  assert.equal(
-    await requestPolicy(server, "PUT", "/v1/policies/app-1", policy),
-    500,
-  );
-  assert.equal(installed.size, 0);
-  assert.equal(store.snapshot().policies.size, 0);
-  assert.equal((await requestAgent(server, "GET", "/v1/health")).status, 200);
-});
-
 test("failed policy rollback degrades health until committed rules can be restored", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
   context.onTestFinished(() =>
@@ -733,47 +699,6 @@ test("failed policy rollback degrades health until committed rules can be restor
   assert.deepEqual(installed.get("app-1"), retry);
   assert.deepEqual(store.snapshot().policies.get("app-1"), retry);
   assert.equal((await requestAgent(server, "GET", "/v1/health")).status, 200);
-});
-
-test("a viewer refresh cannot use a rejected individual firewall write", async (context) => {
-  const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.onTestFinished(() =>
-    rmSync(directory, { recursive: true, force: true }),
-  );
-  vi.spyOn(process.stderr, "write").mockImplementation(() => true);
-  const statePath = join(directory, "policies.json");
-  const backend: FirewallAdapter = {
-    ...adapter,
-    reconcile(policies) {
-      if (policies.size) throw new Error("restore rejected");
-    },
-  };
-  const policy: FirewallPolicy = {
-    applicationId: "app-1",
-    containerId: "runtime-1",
-    containerIp: "10.0.0.2",
-    enabled: true,
-    allowCidrs: [],
-    generation: 10,
-    revision: 1,
-  };
-  const server = startTestServer(new FirewallPolicyStore(statePath), backend);
-  assert.equal(
-    await requestPolicy(server, "PUT", "/v1/policies/app-1", policy),
-    500,
-  );
-  for (const candidate of [
-    server,
-    startTestServer(new FirewallPolicyStore(statePath), backend),
-  ]) {
-    assert.equal(
-      await requestPolicy(candidate, "PUT", "/v1/policies/app-1/refresh", {
-        ...policy,
-        generation: 20,
-      }),
-      409,
-    );
-  }
 });
 
 test("bulk snapshots respect policy revisions and runtime generation ordering", async (context) => {

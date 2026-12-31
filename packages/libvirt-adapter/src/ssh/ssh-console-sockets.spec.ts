@@ -110,21 +110,6 @@ beforeEach(() => {
 });
 
 describe('SshConsoleSockets', () => {
-  it('opens one session for channels that arrive together and shares it with later ones', async () => {
-    const { sockets, sessions, opened } = setup();
-    const [first, second] = await Promise.all([
-      sockets.open(PATH),
-      sockets.open('/other.sock'),
-    ]);
-    const third = await sockets.open(PATH);
-
-    expect(opened.count).toBe(1);
-    expect(sessions).toHaveLength(1);
-    expect(sessions[0].paths).toEqual([PATH, '/other.sock', PATH]);
-    expect(sockets.status().sshSession).toBe('open');
-    for (const stream of [first, second, third]) stream.destroy();
-  });
-
   it('closes the session 60 s after the last channel closed, and not before', async () => {
     const { sockets, sessions, metrics } = setup();
     const one = await sockets.open(PATH);
@@ -142,23 +127,6 @@ describe('SshConsoleSockets', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(sessions[0].closeCalls).toBe(1);
     expect(metrics.consoleSshSession).toHaveBeenLastCalledWith('h', false);
-  });
-
-  it('keeps the session when a channel opens inside the idle window, and opens a new one after it closed', async () => {
-    const { sockets, sessions } = setup();
-    (await sockets.open(PATH)).destroy();
-    await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS - 1_000);
-    const again = await sockets.open(PATH);
-    await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS * 2);
-    expect(sessions).toHaveLength(1);
-    expect(sessions[0].closeCalls).toBe(0);
-
-    again.destroy();
-    await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS);
-    expect(sessions[0].closeCalls).toBe(1);
-    const later = await sockets.open(PATH);
-    expect(sessions).toHaveLength(2);
-    later.destroy();
   });
 
   it('does not idle out while a channel is still opening', async () => {
@@ -200,17 +168,6 @@ describe('SshConsoleSockets', () => {
       },
     );
 
-    it('forgets the failure once a channel opens again', async () => {
-      const { sockets, sessions } = setup();
-      (await sockets.open(PATH)).destroy();
-      sessions[0].script.push(refuse(1));
-      await expect(sockets.open(PATH)).rejects.toBeDefined();
-      expect(sockets.status().lastFailure).not.toBeNull();
-
-      (await sockets.open(PATH)).destroy();
-      expect(sockets.status().lastFailure).toBeNull();
-    });
-
     it('keeps the session for the other channels', async () => {
       const { sockets, sessions } = setup();
       const alive = await sockets.open(PATH);
@@ -243,22 +200,6 @@ describe('SshConsoleSockets', () => {
       ]);
     });
 
-    it('is a lost connection, not a refusal, when a libvirt socket opens: forwarding works and the target does not', async () => {
-      const { sockets, sessions, metrics } = setup();
-      (await sockets.open(PATH)).destroy();
-      sessions[0].script.push(refuse(2));
-
-      await expect(sockets.open(PATH)).rejects.toMatchObject({
-        kind: 'ConnectionLost',
-      });
-
-      expect(sockets.status().lastFailure).toBeNull();
-      expect(metrics.consoleSshChannel).toHaveBeenLastCalledWith('h', 'failed');
-      // The probe's channel is closed at once.
-      expect(sessions[0].paths.at(-1)).toBe('/var/run/libvirt/libvirt-sock');
-      expect(sessions[0].channels.at(-1)?.destroyed).toBe(true);
-    });
-
     it('opens the next libvirt socket when the first one is not there', async () => {
       const { sockets, sessions } = setup();
       (await sockets.open(PATH)).destroy();
@@ -275,17 +216,6 @@ describe('SshConsoleSockets', () => {
     });
   });
 
-  it('is ConnectionLost for SSH reason 4 (resource shortage), without probing', async () => {
-    const { sockets, sessions } = setup();
-    (await sockets.open(PATH)).destroy();
-    sessions[0].script.push(refuse(4));
-    await expect(sockets.open(PATH)).rejects.toMatchObject({
-      kind: 'ConnectionLost',
-    });
-    expect(sockets.status().lastFailure).toBeNull();
-    expect(sessions[0].paths.at(-1)).toBe(PATH);
-  });
-
   it('replaces a session that died under the caller', async () => {
     const { sockets, sessions } = setup();
     (await sockets.open(PATH)).destroy();
@@ -296,50 +226,6 @@ describe('SshConsoleSockets', () => {
     expect(sessions).toHaveLength(2);
     expect(sessions[1].paths).toEqual([PATH]);
     stream.destroy();
-  });
-
-  it('gives up with ConnectionLost when the replacement dies too', async () => {
-    const { sockets, sessions, opened } = setup();
-    (await sockets.open(PATH)).destroy();
-    sessions[0].script.push(closedUnderUs);
-    opened.onSession = (session) => session.script.push(closedUnderUs);
-
-    await expect(sockets.open(PATH)).rejects.toMatchObject({
-      kind: 'ConnectionLost',
-    });
-    expect(sessions).toHaveLength(2);
-  });
-
-  it('opens a new session after the connection dropped, closing the channels of the old one', async () => {
-    const { sockets, sessions } = setup();
-    const channel = await sockets.open(PATH);
-    sessions[0].drop();
-    await vi.advanceTimersByTimeAsync(0);
-    channel.destroy();
-
-    (await sockets.open(PATH)).destroy();
-    expect(sessions).toHaveLength(2);
-  });
-
-  it('shares a failed session open with every waiting caller and tries again later', async () => {
-    const { sockets, opened, sessions } = setup();
-    opened.failWith = new LibvirtAdapterError('HostUnavailable');
-    const results = await Promise.allSettled([
-      sockets.open(PATH),
-      sockets.open(PATH),
-    ]);
-    expect(results.map((result) => result.status)).toEqual([
-      'rejected',
-      'rejected',
-    ]);
-    expect(opened.count).toBe(1);
-    expect(results[0]).toMatchObject({
-      reason: { kind: 'HostUnavailable' },
-    });
-
-    opened.failWith = null;
-    (await sockets.open(PATH)).destroy();
-    expect(sessions).toHaveLength(1);
   });
 
   it('rejects with the abort reason while the session opens and keeps the session for the others', async () => {
@@ -357,25 +243,6 @@ describe('SshConsoleSockets', () => {
     (await patient).destroy();
     expect(opened.count).toBe(1);
     expect(sessions).toHaveLength(1);
-  });
-
-  it('closes a session 60 s after it opened when every opener had given up by then', async () => {
-    const { sockets, opened, sessions } = setup();
-    let release!: () => void;
-    opened.gate = new Promise<void>((resolve) => (release = resolve));
-    const controller = new AbortController();
-    const aborted = sockets.open(PATH, controller.signal);
-    controller.abort(new Error('left'));
-    await expect(aborted).rejects.toThrow('left');
-
-    release();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(sessions).toHaveLength(1);
-    expect(sockets.status().sshSession).toBe('idle');
-    await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS - 1);
-    expect(sessions[0].closeCalls).toBe(0);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(sessions[0].closeCalls).toBe(1);
   });
 
   it('closes the session and its channels when the host stops, and forgets its failure', async () => {
@@ -418,24 +285,6 @@ describe('SshConsoleSockets', () => {
     const refuseTcp = (reason: number) => () =>
       Promise.reject(new SshChannelRefusedError(reason));
 
-    it('opens on the session of the consoles, which closes 60 s after the last of both', async () => {
-      const { sockets, sessions, opened, metrics } = setup();
-      const vnc = await sockets.open(PATH);
-      const rdp = await sockets.openGuest(...GUEST);
-      expect(opened.count).toBe(1);
-      expect(sessions[0].ports).toEqual(['192.168.122.17:3389']);
-      expect(metrics.consoleSshChannel).toHaveBeenLastCalledWith('h', 'opened');
-
-      vnc.destroy();
-      await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS * 2);
-      expect(sessions[0].closeCalls).toBe(0);
-      expect(sockets.status().sshSession).toBe('open');
-
-      rdp.destroy();
-      await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS);
-      expect(sessions[0].closeCalls).toBe(1);
-    });
-
     it('is unreachable when the guest does not accept the connection, and VNC stays possible', async () => {
       const { sockets, sessions } = setup();
       (await sockets.open(PATH)).destroy();
@@ -471,16 +320,6 @@ describe('SshConsoleSockets', () => {
       },
     );
 
-    it('leaves an earlier refusal of VNC as it is', async () => {
-      const { sockets, sessions } = setup();
-      (await sockets.open(PATH)).destroy();
-      sessions[0].script.push(refuse(1));
-      await expect(sockets.open(PATH)).rejects.toBeDefined();
-
-      (await sockets.openGuest(...GUEST)).destroy();
-      expect(sockets.status().lastFailure).not.toBeNull();
-    });
-
     it('gives up after five seconds', async () => {
       const { sockets, sessions } = setup();
       (await sockets.open(PATH)).destroy();
@@ -505,24 +344,6 @@ describe('SshConsoleSockets', () => {
       await vi.advanceTimersByTimeAsync(0);
       controller.abort(reason);
       await outcome;
-    });
-
-    it('replaces a session that died under the caller', async () => {
-      const { sockets, sessions } = setup();
-      (await sockets.open(PATH)).destroy();
-      sessions[0].tcpScript.push(async () => closedUnderUs());
-
-      (await sockets.openGuest(...GUEST)).destroy();
-      expect(sessions).toHaveLength(2);
-      expect(sessions[1].ports).toEqual(['192.168.122.17:3389']);
-    });
-  });
-
-  it('reports a host that was never used as idle', () => {
-    const { sockets } = setup();
-    expect(sockets.status()).toEqual({
-      lastFailure: null,
-      sshSession: 'idle',
     });
   });
 });

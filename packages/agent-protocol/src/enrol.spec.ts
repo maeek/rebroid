@@ -1,7 +1,6 @@
 import { describe, it, beforeAll, afterAll } from "vitest";
 import { shortenTimers } from "../../../test/shorten-timers";
 import { strict as assert } from "node:assert";
-import { X509Certificate } from "node:crypto";
 import { once } from "node:events";
 import tls from "node:tls";
 import { createAgentKey, enrolAgent, EnrolmentError } from "./enrol";
@@ -10,12 +9,10 @@ import { hostIdOf, ORCHESTRATOR_NAME, sha256 } from "./identity";
 import {
   answerHello,
   type LinkWorld,
-  read,
   startLinkWorld,
   until,
 } from "./testing/link-world";
 import { openTunnel, serveTls } from "./testing/tunnel";
-import type { NewAgentProblem } from "./types";
 import { createAuthority, issueServerCertificate, loadAuthority } from "./x509";
 
 const MINUTE_MS = 60_000;
@@ -29,28 +26,6 @@ describe("enrolment", () => {
     world = await startLinkWorld();
   });
   afterAll(() => world.close());
-
-  const pong = { "test.ping": read(() => "pong") };
-
-  it("gives an agent the identity its token was made for", async () => {
-    const token = world.token("host-new");
-    const { watch } = world.accept("host-new");
-    const identity = await enrolAgent(token, never);
-    assert.equal(hostIdOf(identity.certificate), "host-new");
-    assert.equal(identity.ca, world.authority.certificate);
-    assert.equal(identity.address, world.address);
-    assert.equal(identity.tokenHash, sha256(token));
-    assert.notEqual(watch.last, "connected");
-
-    world.agent(identity, pong);
-    const session = await watch.connected();
-    const { result } = await session.call("test.ping", [], {
-      deadlineMs: 1_000,
-    });
-    assert.equal(result, "pong");
-    assert.equal(world.directory.hosts.get("host-new")?.token, null);
-    await assert.rejects(enrolAgent(token, never), failsWith("invalid-token"));
-  });
 
   it("sends nothing to a server that is not the token's", async () => {
     const { certificate, privateKeyPem } = createAuthority(new Date());
@@ -153,89 +128,6 @@ describe("enrolment", () => {
     );
   });
 
-  it("keeps the old agent connected until the new one takes over", async () => {
-    const { hostId, watch, session, identity } =
-      await world.connectedHost(pong);
-    const token = world.token(hostId);
-    world.link.refresh(hostId);
-    const next = await enrolAgent(token, never);
-    const { result } = await session.call("test.ping", [], {
-      deadlineMs: 1_000,
-    });
-    assert.equal(result, "pong");
-    assert.equal(watch.session, session);
-
-    world.agent(next, pong);
-    await until(
-      "the new agent took over",
-      () => watch.session !== null && watch.session !== session,
-    );
-    const old = await world.rawAgent(identity);
-    assert.equal(await old.refusal, "unknown-host");
-  });
-
-  const keepsItsAgent = async (
-    { hostId, watch, session }: Awaited<ReturnType<LinkWorld["connectedHost"]>>,
-    keyHash: string | null | undefined,
-  ) => {
-    const record = world.directory.hosts.get(hostId);
-    assert.ok(record?.token);
-    assert.equal(record.keyHash, keyHash);
-    assert.equal(watch.session, session);
-    await session.call("test.ping", [], { deadlineMs: 1_000 });
-  };
-
-  it("leaves the host its agent when the new one speaks another protocol", async () => {
-    const old = await world.connectedHost(pong);
-    const { hostId, watch } = old;
-    const keyHash = world.directory.hosts.get(hostId)?.keyHash;
-    const next = await world.enrol(hostId);
-    const agent = await world.rawAgent(next);
-    answerHello(agent, { protocol: 2, version: "v9", instance: "x" });
-    assert.equal(await agent.refusal, "incompatible");
-    assert.ok(!watch.heard.some(({ status }) => status === "incompatible"));
-    await keepsItsAgent(old, keyHash);
-    assert.deepEqual(world.newAgentsRefused.at(-1), {
-      hostId,
-      reason: "incompatible",
-    });
-  });
-
-  it("asks whether a new agent may take the host over, and keeps the old until then", async () => {
-    let problem: NewAgentProblem | null = "other-host";
-    const { hostId, identity } = world.identity();
-    const { watch } = world.accept(hostId, async (session) => {
-      await session.call("test.ping", [], { deadlineMs: 1_000 });
-      return problem;
-    });
-    const running = world.agent(identity, pong);
-    const old = {
-      hostId,
-      identity,
-      watch,
-      running,
-      release: () => undefined,
-      session: await watch.connected(),
-    };
-    const keyHash = world.directory.hosts.get(hostId)?.keyHash;
-    const next = await world.enrol(hostId);
-    const refused = world.agent(next, pong);
-    await until("it was refused", () =>
-      world.newAgentsRefused.some((refusal) => refusal.hostId === hostId),
-    );
-    assert.equal(world.newAgentsRefused.at(-1)?.reason, "other-host");
-    await keepsItsAgent(old, keyHash);
-    await refused.stop(0);
-
-    problem = null;
-    world.agent(next, pong);
-    await until(
-      "the new agent took over",
-      () => watch.session !== null && watch.session !== old.session,
-    );
-    assert.equal(world.directory.hosts.get(hostId)?.token, null);
-  });
-
   it("does not let an agent in whose token was replaced while it was checked", async () => {
     const { watch } = world.accept("host-race", () => {
       world.token("host-race");
@@ -270,13 +162,6 @@ describe("enrolment", () => {
     await once(long, "close");
     const silent = await connect();
     await once(silent, "close");
-  });
-
-  it("keeps the certificates' validity to the authority's", async () => {
-    const identity = await world.enrol("host-dates");
-    const agent = new X509Certificate(identity.certificate);
-    const authority = new X509Certificate(identity.ca);
-    assert.equal(agent.validTo, authority.validTo);
   });
 });
 

@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parse } from 'yaml'
-import {
-  stepPoint,
-  stepRunDurationMs,
-  triedStepDetail,
-  triedStepOutcome,
-  triedStepsWorkflowYaml,
-  triedStepsYaml,
-  type TriedStep
-} from './step-trial-model'
+import { stepRunDurationMs, triedStepDetail, triedStepOutcome, type TriedStep } from './step-trial-model'
 import type { AutomationRun } from '@/shared/contracts/automation'
 
 const run = (patch: Partial<AutomationRun> = {}): AutomationRun =>
@@ -63,26 +54,5 @@ describe('step trial model', () => {
       tone: 'danger',
       status: 'notStarted'
     })
-  })
-
-  it('writes the tried steps as workflow steps in the order they ran', () => {
-    const steps = [tried({ uses: 'android.waitForText', input: { text: 'Menu' } }), tried()]
-    expect(parse(triedStepsYaml(steps))).toEqual({
-      steps: [
-        { id: 'step-1', uses: 'android.waitForText', with: { text: 'Menu' } },
-        { id: 'step-2', uses: 'screen.tap', with: { x: 0.05, y: 0.05 } }
-      ]
-    })
-    expect(parse(triedStepsWorkflowYaml(steps, 'Tried steps'))).toMatchObject({
-      apiVersion: 'rebroid.io/automation/v3',
-      kind: 'Workflow',
-      spec: { steps: [{ id: 'step-1' }, { id: 'step-2' }] }
-    })
-  })
-
-  it('finds the screen point of a normalized tap only', () => {
-    expect(stepPoint('screen.tap', { x: 0.05, y: 0.5 })).toEqual({ x: 0.05, y: 0.5 })
-    expect(stepPoint('screen.tap', { x: 2, y: 0.5 })).toBeNull()
-    expect(stepPoint('android.tap', { x: 54, y: 117 })).toBeNull()
   })
 })

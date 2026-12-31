@@ -19,7 +19,7 @@ type UploadApkWithFeedbackOptions = {
   t: ApkUploadTranslator
 }
 
-export const uploadApkWithFeedback = async ({
+const uploadApkWithFeedback = async ({
   errorTitle,
   file,
   maxApkUploadSizeMb,

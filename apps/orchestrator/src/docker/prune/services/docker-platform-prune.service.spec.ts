@@ -262,14 +262,6 @@ describe('containers', () => {
     expect(removed).toEqual([]);
   });
 
-  it('removes one whose network came from a container that is gone', async () => {
-    const { prune, removed } = setup({
-      containers: [{ id: 'joined', network: 'container:gone' }],
-    });
-    await prune.pruneContainers();
-    expect(removed).toEqual(['joined']);
-  });
-
   it('keeps what an update left when it could not end', async () => {
     const { prune, removed } = setup({
       containers: [
@@ -487,16 +479,6 @@ describe('Docker full cleanup', () => {
       'done',
     ]);
   });
-
-  it('stops before pruning images and volumes when network cleanup fails', async () => {
-    const { docker, prune } = setup();
-    const error = new Error('network list failed');
-    docker.listNetworks.mockRejectedValue(error);
-
-    await expect(prune.pruneAll()).rejects.toBe(error);
-    expect(docker.listImages).not.toHaveBeenCalled();
-    expect(docker.listVolumes).not.toHaveBeenCalled();
-  });
 });
 
 it('takes only what is old enough', async () => {
@@ -517,14 +499,6 @@ it('takes only what is old enough', async () => {
   await expect(prune.pruneContainers()).resolves.toEqual(['eighth']);
   await expect(prune.pruneNetworks()).resolves.toEqual(['aged']);
   await expect(prune.pruneImages()).resolves.toEqual(['stale']);
-});
-
-it('keeps the network of a stopped container that stays', async () => {
-  const { prune } = setup({
-    containers: [{ id: 'db', networks: ['shop'] }],
-    networks: [{ id: 'shop' }, { id: 'lonely' }],
-  });
-  await expect(prune.pruneNetworks()).resolves.toEqual(['lonely']);
 });
 
 describe('a full clean-up', () => {

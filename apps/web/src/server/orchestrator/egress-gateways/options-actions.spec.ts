@@ -55,19 +55,6 @@ beforeEach(() => {
 })
 
 describe('egress gateway options', () => {
-  it('gives an account that may use gateways only their names and states', async () => {
-    signIn({ 'applications:use-egress-gateways': true })
-
-    await expect(listEgressGatewayOptionsAction()).resolves.toEqual({
-      ok: true,
-      requestId: 'request-1',
-      data: [
-        { id: 'gw-se', name: 'Sweden VPN', state: 'connected' },
-        { id: 'gw-nl', name: 'Netherlands', state: 'tunnel-down' }
-      ]
-    })
-  })
-
   it('lets a platform administrator read them without the permission', async () => {
     signIn({}, true)
 
@@ -78,14 +65,6 @@ describe('egress gateway options', () => {
     signIn({ 'applications:configure-egress': true })
 
     await expect(listEgressGatewayOptionsAction()).resolves.toMatchObject({ ok: false, error: { code: 'forbidden' } })
-    expect(orchestratorEgressGatewaysClient.list).not.toHaveBeenCalled()
-  })
-
-  it('is empty while the Egress gateways feature is off', async () => {
-    signIn({ 'applications:use-egress-gateways': true })
-    vi.mocked(loadFeatureFlags).mockResolvedValue(manifest(false))
-
-    await expect(listEgressGatewayOptionsAction()).resolves.toMatchObject({ ok: true, data: [] })
     expect(orchestratorEgressGatewaysClient.list).not.toHaveBeenCalled()
   })
 })

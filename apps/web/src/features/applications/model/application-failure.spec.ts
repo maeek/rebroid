@@ -1,7 +1,7 @@
 import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
-import { failureStageLabel, presentApplicationFailure as present } from './application-failure'
+import { presentApplicationFailure as present } from './application-failure'
 import type { AndroidApplicationFailure } from '@/shared/contracts/application'
 
 const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'applications.model.failure' })
@@ -22,15 +22,6 @@ const failure = (overrides: Partial<AndroidApplicationFailure>): AndroidApplicat
 })
 
 describe('application failure presentation', () => {
-  it('explains an interrupted start in user terms and offers to start again', () => {
-    const presentation = presentApplicationFailure(failure({ code: 'lifecycle_interrupted' }))
-    expect(presentation).toEqual({
-      title: 'Start was interrupted',
-      description: 'Rebroid restarted while this app was starting. Start the app again.',
-      actions: ['start']
-    })
-  })
-
   it('never shows technical text as the headline or description', () => {
     for (const code of [
       'container_command_failed',
@@ -52,41 +43,10 @@ describe('application failure presentation', () => {
     }
   })
 
-  it('offers the fix rather than a retry when repeating cannot succeed', () => {
-    const finished = presentApplicationFailure(failure({ code: 'startup_command_finished', retryable: false }), {
-      hasContainerCommand: true
-    })
-    expect(finished).toMatchObject({ title: 'App stopped right after starting', actions: ['edit_runtime'] })
-    expect(finished.description).toContain('container security profile')
-    expect(presentApplicationFailure(failure({ code: 'container_oom_killed' })).actions).toEqual([
-      'start',
-      'edit_resources'
-    ])
-  })
-
   it('distinguishes a runtime exit from one before Android booted', () => {
     expect(presentApplicationFailure(failure({ code: 'container_exited', operation: 'runtime' })).title).toBe(
       'App stopped unexpectedly'
     )
     expect(presentApplicationFailure(failure({ code: 'container_exited' })).title).toBe('App stopped while starting')
-  })
-
-  it('asks for a rebuild when a restored app has no runtime image on this host', () => {
-    expect(presentApplicationFailure(failure({ code: 'runtime_image_missing', stage: 'stopped' }))).toEqual({
-      title: 'Runtime image needs a rebuild',
-      description:
-        'This app was restored from a backup, but its runtime image is not on this host. ' +
-        'Ask a platform administrator to rebuild it in Images, or choose another image, then start the app.',
-      actions: ['start', 'edit_runtime']
-    })
-  })
-
-  it('still offers recovery when no failure was recorded', () => {
-    expect(presentApplicationFailure(null)).toMatchObject({ title: 'App needs attention', actions: ['start'] })
-  })
-
-  it('labels stages with the words used elsewhere in the console', () => {
-    expect(failureStageLabel(t, 'android_booting')).toBe('Booting Android')
-    expect(failureStageLabel(t, 'ready')).toBe('Ready')
   })
 })

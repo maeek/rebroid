@@ -114,7 +114,7 @@ export const sameFlowEdge = (a: CanvasFlowEdge, b: CanvasFlowEdge) => {
 }
 
 /** The next list, with each item replaced by its previous object when `same` says nothing changed. */
-export const reuseUnchanged = <T extends { id: string }>(
+const reuseUnchanged = <T extends { id: string }>(
   previous: readonly T[],
   next: readonly T[],
   same: (before: T, after: T) => boolean

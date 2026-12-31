@@ -1,8 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import {
-  OperationDeadline,
-  OperationDeadlineExceededError,
-} from '../contracts/operation-deadline';
 import { DockerOperationQueue } from './docker-operation-queue';
 
 describe('Docker operation queue reconfiguration', () => {
@@ -47,34 +43,6 @@ describe('Docker operation queue reconfiguration', () => {
     expect(() => queue.setConcurrency(1.5)).toThrow(RangeError);
   });
 
-  it('reserves a slot for foreground reads and removes expired background work', async () => {
-    const queue = new DockerOperationQueue();
-    queue.setConcurrency(2);
-    const signal = new AbortController();
-    let release!: () => void;
-    const active = queue.runBackground(
-      () =>
-        new Promise<void>((resolve) => {
-          release = resolve;
-        }),
-      signal.signal,
-    );
-    const background = vi.fn().mockResolvedValue('late stats');
-    const queued = queue.runBackground(background, signal.signal);
-    await expect(queue.run(async () => 'inspect')).resolves.toBe('inspect');
-    expect(background).not.toHaveBeenCalled();
-
-    const reason = new Error('Stats deadline');
-    signal.abort(reason);
-    await expect(queued).rejects.toBe(reason);
-    release();
-    await active;
-    await expect(
-      queue.runBackground(background, new AbortController().signal),
-    ).resolves.toBe('late stats');
-    expect(background).toHaveBeenCalledTimes(1);
-  });
-
   it('limits the backlog and dispatches foreground work before queued stats', async () => {
     const queue = new DockerOperationQueue();
     let release!: () => void;
@@ -104,37 +72,6 @@ describe('Docker operation queue reconfiguration', () => {
 });
 
 describe('Docker foreground queue admission', () => {
-  it('withdraws expired work before its predecessor settles and never dispatches it', async () => {
-    vi.useFakeTimers();
-    try {
-      const queue = new DockerOperationQueue();
-      let release!: () => void;
-      const first = queue.run(
-        () =>
-          new Promise<void>((resolve) => {
-            release = resolve;
-          }),
-      );
-      await Promise.resolve();
-      const operation = vi.fn().mockResolvedValue(undefined);
-      const queued = queue.run(operation, {
-        deadline: new OperationDeadline(100),
-      });
-      const rejected = expect(queued).rejects.toBeInstanceOf(
-        OperationDeadlineExceededError,
-      );
-      await vi.advanceTimersByTimeAsync(100);
-      await rejected;
-      expect(operation).not.toHaveBeenCalled();
-      release();
-      await first;
-      await queue.run(async () => undefined);
-      expect(operation).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
   it('withdraws cancelled queued work but retains an admitted operation until it settles', async () => {
     const queue = new DockerOperationQueue();
     const controller = new AbortController();

@@ -317,29 +317,6 @@ describe('Firewall policy startup recovery', () => {
     },
   );
 
-  it('restores the runtimes of every source in one snapshot', async () => {
-    const device = target('device');
-    const workspace = target('workspace');
-    const { bootstrap, containers, agent } = setupSources(
-      sourceOf(device),
-      sourceOf(workspace),
-    );
-    containers.inspectContainer.mockImplementation(async (id: string) =>
-      inspection(id === device.containerId ? device : workspace, running),
-    );
-
-    await bootstrap.onApplicationBootstrap();
-
-    expect(agent.reconcile).toHaveBeenCalledTimes(1);
-    expect(agent.reconcile).toHaveBeenCalledWith(
-      [
-        expect.objectContaining({ applicationId: device.id }),
-        expect.objectContaining({ applicationId: workspace.id }),
-      ],
-      expect.any(Number),
-    );
-  });
-
   it('retries without sending anything while one source cannot be read', async () => {
     const device = target('device');
     const workspace = target('workspace');

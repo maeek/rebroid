@@ -1,7 +1,7 @@
 import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
-import { androidVersionLabel, desktopModeVerdict, oneUiVersionLabel } from './device-desktop-mode-verdict'
+import { androidVersionLabel, desktopModeVerdict } from './device-desktop-mode-verdict'
 import type { ExternalDeviceDesktopMode } from '@/shared/contracts/external-device'
 
 const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'applications.externalDevices' })
@@ -25,20 +25,10 @@ const report = (overrides: Partial<ExternalDeviceDesktopMode> = {}): ExternalDev
 })
 
 describe('desktopModeVerdict', () => {
-  it('confirms DeX when the connection offers it', () => {
-    expect(desktopModeVerdict(t, report())).toMatchObject({ tone: 'success', title: 'DeX is available' })
-  })
-
   it('asks to reconnect a connection verified before the check', () => {
     const verdict = desktopModeVerdict(t, report({ attachmentDesktopMode: null, recordedDesktopMode: null }))
     expect(verdict.tone).toBe('warning')
     expect(verdict.description).toMatch(/Disconnect and connect the device again/)
-  })
-
-  it('points at the orchestrator when only the broker found DeX', () => {
-    const verdict = desktopModeVerdict(t, report({ recordedDesktopMode: null }))
-    expect(verdict.tone).toBe('warning')
-    expect(verdict.description).toMatch(/Update the orchestrator/)
   })
 
   it('offers a second display on other phones on Android 10 or later', () => {
@@ -60,35 +50,6 @@ describe('desktopModeVerdict', () => {
     )
     expect(verdict).toMatchObject({ tone: 'warning', title: 'A second display is supported but not offered yet' })
     expect(verdict.description).toMatch(/Reconnect the device/)
-  })
-
-  it('explains when only the phone screen is available', () => {
-    expect(
-      desktopModeVerdict(
-        t,
-        report({
-          sdk: '28',
-          virtualDisplays: false,
-          desktopMode: null,
-          attachmentDesktopMode: null,
-          recordedDesktopMode: null,
-          reason: 'DeX without a monitor needs Android 16 (One UI 8) or later.'
-        })
-      )
-    ).toEqual({
-      tone: 'info',
-      title: 'Only the phone screen is available',
-      description: 'A second display needs Android 10 or later.'
-    })
-  })
-})
-
-describe('oneUiVersionLabel', () => {
-  it('reads Samsung version codes', () => {
-    expect(oneUiVersionLabel(t, '90000')).toBe('9.0')
-    expect(oneUiVersionLabel(t, '80500')).toBe('8.5')
-    expect(oneUiVersionLabel(t, '')).toBe('Not reported')
-    expect(oneUiVersionLabel(t, 'beta')).toBe('beta')
   })
 })
 

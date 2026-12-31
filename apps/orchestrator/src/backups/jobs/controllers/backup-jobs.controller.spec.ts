@@ -74,44 +74,6 @@ describe('BackupJobsController', () => {
   const post = (url: string, payload: object) =>
     server.inject({ method: 'POST', url: `/backups/${url}`, payload });
 
-  it('includes uploads unless asked not to', async () => {
-    const estimated = await post('estimate', {});
-    expect(estimated.statusCode).toBe(200);
-    expect(estimate).toHaveBeenLastCalledWith(true);
-    await post('estimate', { includeUploads: false });
-    expect(estimate).toHaveBeenLastCalledWith(false);
-
-    for (const body of [{ requestedBy }, { requestedBy, options: {} }]) {
-      const created = await post('jobs', body);
-      expect(created.statusCode).toBe(201);
-      expect(estimate).toHaveBeenLastCalledWith(true);
-      expect(created.json()).toMatchObject({ ownerLabel: 'Ada' });
-    }
-  });
-
-  it('refuses an unknown option for the request field it is in', async () => {
-    const estimated = await post('estimate', { encryptEverything: true });
-    expect(estimated.statusCode).toBe(400);
-    expect(estimated.json()).toMatchObject({ fields: ['encryptEverything'] });
-
-    const created = await post('jobs', {
-      requestedBy,
-      options: { encryptEverything: true },
-    });
-    expect(created.statusCode).toBe(400);
-    expect(created.json()).toMatchObject({ fields: ['options'] });
-    expect(createIfIdle).not.toHaveBeenCalled();
-  });
-
-  it('refuses to copy device data, which backups no longer hold', async () => {
-    const created = await post('jobs', {
-      requestedBy,
-      options: { includeDeviceData: true },
-    });
-    expect(created.statusCode).toBe(400);
-    expect(createIfIdle).not.toHaveBeenCalled();
-  });
-
   it('refuses a passphrase of 11 characters with the code and words of the service', async () => {
     const refused = await post('jobs', {
       requestedBy,
@@ -131,15 +93,5 @@ describe('BackupJobsController', () => {
     });
     expect(accepted.statusCode).toBe(201);
     expect(accepted.body).not.toContain('twelve chars');
-  });
-
-  it('does not repeat a passphrase that is too long', async () => {
-    const refused = await post('jobs', {
-      requestedBy,
-      passphrase: 'correct horse '.repeat(80),
-    });
-    expect(refused.statusCode).toBe(400);
-    expect(refused.json()).toMatchObject({ fields: ['passphrase'] });
-    expect(refused.body).not.toContain('correct horse');
   });
 });

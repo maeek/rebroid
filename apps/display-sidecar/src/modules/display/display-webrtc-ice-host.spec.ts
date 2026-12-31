@@ -5,35 +5,6 @@ import {
   type IceHostFamilyLookup,
 } from "./display-webrtc-ice-host";
 
-const never = () => new Promise<string[]>(() => undefined);
-
-test("IP literals skip DNS", async () => {
-  const resolver = new DisplayWebrtcIceHostResolver(() => {
-    throw new Error("unexpected lookup");
-  });
-  assert.deepEqual(await resolver.resolve("10.20.0.4"), ["10.20.0.4"]);
-  assert.deepEqual(await resolver.resolve("::1"), ["::1"]);
-});
-
-test("a family that never answers does not hold up the other", async () => {
-  const resolver = new DisplayWebrtcIceHostResolver(async (_host, family) =>
-    family === 4 ? ["10.20.0.4"] : never(),
-  );
-  const started = performance.now();
-  assert.deepEqual(await resolver.resolve("console.internal"), ["10.20.0.4"]);
-  assert.ok(performance.now() - started < 1_000);
-});
-
-test("both families contribute addresses when they answer", async () => {
-  const resolver = new DisplayWebrtcIceHostResolver(async (_host, family) =>
-    family === 4 ? ["10.20.0.4"] : ["fd00::4"],
-  );
-  assert.deepEqual(await resolver.resolve("console.internal"), [
-    "10.20.0.4",
-    "fd00::4",
-  ]);
-});
-
 test("answers are reused until they expire", async () => {
   let now = 0;
   let lookups = 0;

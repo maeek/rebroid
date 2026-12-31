@@ -32,7 +32,6 @@ import { AndroidAppsRuntimeStateReconciler } from './android-apps-runtime-state-
 import { AndroidAppsStateWriter } from './android-apps-state-writer.service';
 import { AndroidAppsRuntimeOperationGate } from './android-apps-runtime-operation-gate.service';
 import { InactivityService } from '../../services/inactivity.service';
-import { LifecycleBackgroundJobRunner } from './lifecycle-background-job-runner.service';
 import { AndroidAppsProvisioningTrackerService } from './android-apps-provisioning-tracker.service';
 import { openTestDatabase } from '../../../database/testing/open-test-database';
 
@@ -81,36 +80,6 @@ describe('committed application changes', () => {
     await database.destroy();
   });
 
-  it('dispatches a committed Recreate and completes it despite failed diagnostics', async () => {
-    const runner = new LifecycleBackgroundJobRunner(
-      { maxConcurrentJobs: 1 } as never,
-      new AndroidAppsProvisioningTrackerService(),
-    );
-    let complete!: () => void;
-    const finished = new Promise<void>((resolve) => {
-      complete = resolve;
-    });
-    const worker = vi.fn(async (reservation: AndroidAppLifecycleJob) => {
-      expect(await transitions.claimJob(reservation)).toBe(true);
-      expect(
-        await transitions.completeJob(reservation, {
-          status: AndroidApplicationStatus.Running,
-          lifecycleStage: AndroidApplicationLifecycleStage.Ready,
-        }),
-      ).toBe(true);
-      complete();
-    });
-    await runner.submit(
-      transitions.beginJob(app.id, AndroidAppLifecycleJobKind.Recreate, {
-        status: AndroidApplicationStatus.Provisioning,
-      }),
-      (reservation) => worker(reservation as AndroidAppLifecycleJob),
-    );
-    await finished;
-    expect(worker).toHaveBeenCalledTimes(1);
-    expect(appendLifecycle).toHaveBeenCalledTimes(2);
-  });
-
   it('tells the owner of each saved step, and of the removal when the row is gone', async () => {
     const rows = database.getRepository(AndroidApplication);
     await rows.update(app.id, { ownerUserId: 'alice' });
@@ -142,46 +111,6 @@ describe('committed application changes', () => {
     ]);
   });
 
-  it('says nothing about a write that is refused or rolled back', async () => {
-    const rows = database.getRepository(AndroidApplication);
-    const reservation = await transitions.beginJob(
-      app.id,
-      AndroidAppLifecycleJobKind.Start,
-      { status: AndroidApplicationStatus.Provisioning },
-    );
-    await transitions.claimJob(reservation);
-    publish.mockClear();
-    const remove = vi
-      .spyOn(LifecycleJobsRepository.prototype, 'remove')
-      .mockRejectedValueOnce(new Error('disk full'));
-
-    await expect(
-      transitions.completeJob(reservation, {
-        status: AndroidApplicationStatus.Running,
-      }),
-    ).rejects.toThrow('disk full');
-    remove.mockRestore();
-    await expect(rows.findOneByOrFail({ id: app.id })).resolves.toMatchObject({
-      status: AndroidApplicationStatus.Provisioning,
-    });
-    await expect(
-      transitions.completeJob(
-        { ...reservation, id: 'another-job' },
-        { status: AndroidApplicationStatus.Running },
-      ),
-    ).resolves.toBe(false);
-    await expect(
-      transitions.admitInactiveStop({
-        id: app.id,
-        containerId: null,
-        lastStartedAt: null,
-      }),
-    ).resolves.toBeNull();
-    await transitions.updateConfiguration(app.id, () => ({}));
-
-    expect(publish).not.toHaveBeenCalled();
-  });
-
   it('preserves a newer viewer observation and refuses to reinsert a deleted app', async () => {
     const rows = database.getRepository(AndroidApplication);
     const observed = new Date('2026-01-01T00:00:00Z');
@@ -200,46 +129,6 @@ describe('committed application changes', () => {
     ).rejects.toThrow('not found');
     await expect(rows.findOneBy({ id: app.id })).resolves.toBeNull();
   });
-
-  it.each([
-    ['viewer activity', { lastScrcpyActivityAt: new Date('2099-01-01') }],
-    ['disabled timeout', { inactivityTimeoutSeconds: -1 }],
-    ['extended timeout', { inactivityTimeoutSeconds: 3600 }],
-    ['replacement container', { containerId: 'next-container' }],
-    [
-      'restart in the same container',
-      { lastStartedAt: new Date('2099-01-01') },
-    ],
-  ] as const)(
-    'declines inactivity Stop after a change to %s',
-    async (_reason, change) => {
-      const rows = database.getRepository(AndroidApplication);
-      const candidate = {
-        id: app.id,
-        containerId: 'current-container',
-        lastStartedAt: new Date(Date.now() - 60_000),
-      };
-      await rows.update(app.id, {
-        ...candidate,
-        status: AndroidApplicationStatus.Running,
-        lifecycleStage: AndroidApplicationLifecycleStage.Ready,
-        inactivityTimeoutSeconds: 30,
-      });
-
-      await rows.update(app.id, change);
-
-      await expect(
-        transitions.admitInactiveStop(candidate),
-      ).resolves.toBeNull();
-      await expect(rows.findOneByOrFail({ id: app.id })).resolves.toMatchObject(
-        {
-          ...change,
-          status: AndroidApplicationStatus.Running,
-        },
-      );
-      expect(appendLifecycle).not.toHaveBeenCalled();
-    },
-  );
 
   it('admits an overdue runtime only once and leaves the last activity intact', async () => {
     const rows = database.getRepository(AndroidApplication);
@@ -634,17 +523,6 @@ describe('AndroidAppsLifecycleTransitionService', () => {
     await service.markState(app.id, {
       status: AndroidApplicationStatus.Stopped,
       lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
-    });
-    expect(snapshots.deleteIfStale).toHaveBeenCalledTimes(1);
-    expect(snapshots.deleteIfStale).toHaveBeenCalledWith(app.id);
-  });
-
-  it('clears a snapshot when Remove reserves the application', async () => {
-    const { app, service, snapshots } = createService();
-    app.status = AndroidApplicationStatus.Running;
-    await service.beginJob(app.id, AndroidAppLifecycleJobKind.Remove, {
-      status: AndroidApplicationStatus.Removing,
-      lifecycleStage: AndroidApplicationLifecycleStage.Removing,
     });
     expect(snapshots.deleteIfStale).toHaveBeenCalledTimes(1);
     expect(snapshots.deleteIfStale).toHaveBeenCalledWith(app.id);

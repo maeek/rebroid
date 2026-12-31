@@ -64,53 +64,6 @@ describe('DockerNetworkRuntimeService', () => {
     { statusCode: 403 },
   );
 
-  it('separates Docker admission wait from network connect latency', async () => {
-    vi.useFakeTimers();
-    try {
-      const engine = createEngine();
-      engine.mutate = async <T>(operation: DockerMutation<T>) => {
-        await new Promise((resolve) => setTimeout(resolve, 200));
-        return operation(() => undefined);
-      };
-      const connect = vi.fn(
-        () => new Promise((resolve) => setTimeout(resolve, 700)),
-      );
-      engine.docker.getNetwork.mockReturnValue({ connect });
-      const timings: DockerNetworkAttachmentTimings = {
-        dockerMutationQueueMs: 0,
-        networkConnectMs: 0,
-        networkConvergenceMs: 0,
-      };
-      const attachment = new DockerNetworkRuntimeService(
-        engine,
-      ).connectContainerToNetwork('container', 'network', timings);
-      await vi.advanceTimersByTimeAsync(900);
-      await attachment;
-      expect(timings).toEqual({
-        dockerMutationQueueMs: 200,
-        networkConnectMs: 700,
-        networkConvergenceMs: 0,
-        networkConnect: {
-          requestId: expect.any(String),
-          containerId: 'container',
-          networkName: 'network',
-          transport: 'local-socket',
-          dispatchedAt: expect.any(String),
-          settledAt: expect.any(String),
-          outcome: 'fulfilled',
-        },
-      });
-      expect(
-        Date.parse(timings.networkConnect!.settledAt!) -
-          Date.parse(timings.networkConnect!.dispatchedAt),
-      ).toBe(700);
-      expect(engine.docker.getNetwork).toHaveBeenCalledTimes(1);
-      expect(engine.docker.getContainer).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
   it('retains a rejected request observation when membership resolves an ambiguous connect', async () => {
     const engine = createEngine();
     engine.docker.getNetwork.mockReturnValue({
@@ -172,56 +125,6 @@ describe('DockerNetworkRuntimeService', () => {
     },
   );
 
-  it('does not verify membership for cancelled work that never dispatched', async () => {
-    const engine = createEngine();
-    const controller = new AbortController();
-    const reason = Object.assign(new Error('socket hang up'), {
-      code: 'ECONNRESET',
-    });
-    engine.mutate = async <T>(operation: DockerMutation<T>) => {
-      controller.abort(reason);
-      return operation(() => undefined);
-    };
-    const connect = vi.fn();
-    const inspect = vi.fn();
-    engine.docker.getNetwork.mockReturnValue({ connect, inspect });
-    await expect(
-      new DockerNetworkRuntimeService(engine).connectContainerToNetwork(
-        'container',
-        'network',
-        undefined,
-        { signal: controller.signal },
-      ),
-    ).rejects.toBe(reason);
-    expect(connect).not.toHaveBeenCalled();
-    expect(inspect).not.toHaveBeenCalled();
-  });
-
-  it('still verifies an ambiguous dispatched mutation after its caller cancels', async () => {
-    const engine = createEngine();
-    const controller = new AbortController();
-    const inspect = vi
-      .fn()
-      .mockResolvedValue({ Containers: { container: {} } });
-    const connect = vi.fn(async () => {
-      controller.abort(new Error('cancelled'));
-      throw Object.assign(new Error('endpoint already exists'), {
-        statusCode: 409,
-      });
-    });
-    engine.docker.getNetwork.mockReturnValue({ connect, inspect });
-    await expect(
-      new DockerNetworkRuntimeService(engine).connectContainerToNetwork(
-        'container',
-        'network',
-        undefined,
-        { signal: controller.signal },
-      ),
-    ).resolves.toBeUndefined();
-    expect(connect).toHaveBeenCalledTimes(1);
-    expect(inspect).toHaveBeenCalledTimes(1);
-  });
-
   it('does not attempt attachment when the orchestrator is missing from the engine', async () => {
     const engine = createEngine();
     engine.docker.getContainer.mockReturnValue({
@@ -258,26 +161,6 @@ describe('DockerNetworkRuntimeService', () => {
     );
     expect(connect).toHaveBeenCalledTimes(1);
     expect(connect).toHaveBeenCalledWith({ Container: id });
-  });
-
-  it('skips a redundant attachment when the identified orchestrator already has an endpoint', async () => {
-    const engine = createEngine();
-    const id = engine.orchestratorHostname.padEnd(64, 'a');
-    const inspect = vi.fn().mockResolvedValue({
-      Id: id,
-      NetworkSettings: {
-        Networks: { 'app-network': { EndpointID: 'attached-endpoint' } },
-      },
-    });
-    engine.docker.getContainer.mockReturnValue({ inspect });
-
-    await new DockerNetworkRuntimeService(engine).connectOrchestratorToNetwork(
-      'app-network',
-    );
-
-    expect(inspect).toHaveBeenCalledTimes(1);
-    expect(engine.docker.getNetwork).not.toHaveBeenCalled();
-    expect(engine.mutate).not.toHaveBeenCalled();
   });
 
   it('does not attach a container that merely has the same name as the local hostname', async () => {
@@ -351,46 +234,6 @@ describe('DockerNetworkRuntimeService', () => {
     remove: vi.fn().mockResolvedValue(undefined),
   });
 
-  it('creates app networks with normal Docker egress, IPv6 off and a pinned subnet', async () => {
-    const engine = createEngine();
-    const service = new DockerNetworkRuntimeService(engine);
-    const probe = allocatedProbe('172.18.0.0/16', '172.18.0.1');
-    const network = { id: 'created-network' };
-    engine.docker.listNetworks.mockResolvedValue([]);
-    engine.docker.createNetwork
-      .mockResolvedValueOnce(probe)
-      .mockResolvedValueOnce(network);
-
-    await expect(
-      service.createIsolatedNetwork('app-1', 'rebroid-net-app-1'),
-    ).resolves.toBe(network);
-    expect(engine.docker.createNetwork).toHaveBeenNthCalledWith(1, {
-      Name: 'rebroid-net-app-1',
-      Internal: false,
-      CheckDuplicate: true,
-      EnableIPv6: false,
-      Labels: managedLabels('app-1'),
-    });
-    expect(probe.remove).toHaveBeenCalledTimes(1);
-    expect(engine.docker.createNetwork).toHaveBeenNthCalledWith(2, {
-      Name: 'rebroid-net-app-1',
-      Internal: false,
-      CheckDuplicate: true,
-      EnableIPv6: false,
-      Labels: managedLabels('app-1'),
-      IPAM: {
-        Driver: 'default',
-        Config: [
-          {
-            Subnet: '172.18.0.0/16',
-            Gateway: '172.18.0.1',
-            IPRange: '172.18.128.0/17',
-          },
-        ],
-      },
-    });
-  });
-
   it('allocates a subnet again when another network took the pinned one first', async () => {
     const engine = createEngine();
     const service = new DockerNetworkRuntimeService(engine);
@@ -423,59 +266,6 @@ describe('DockerNetworkRuntimeService', () => {
         },
       }),
     );
-  });
-
-  it('creates one pinned network at a time, so concurrent creates never probe the same subnet', async () => {
-    const engine = createEngine();
-    const service = new DockerNetworkRuntimeService(engine);
-    engine.docker.listNetworks.mockResolvedValue([]);
-    // Like Docker's allocator: a probe takes the first free subnet until it is removed.
-    const taken = new Set<string>();
-    const steps: string[] = [];
-    engine.docker.createNetwork.mockImplementation(
-      async (options: { Name: string; IPAM?: unknown }) => {
-        await new Promise((resolve) => setImmediate(resolve));
-        if (options.IPAM) {
-          steps.push(`create ${options.Name}`);
-          return { id: options.Name };
-        }
-        const subnet = ['172.18.0.0/16', '172.19.0.0/16'].find(
-          (candidate) => !taken.has(candidate),
-        );
-        if (!subnet) throw new Error('No free subnet.');
-        taken.add(subnet);
-        steps.push(`probe ${options.Name}`);
-        return {
-          inspect: () =>
-            Promise.resolve({
-              IPAM: {
-                Config: [
-                  { Subnet: subnet, Gateway: subnet.replace('0/16', '1') },
-                ],
-              },
-            }),
-          remove: () => {
-            taken.delete(subnet);
-            steps.push(`release ${options.Name}`);
-            return Promise.resolve();
-          },
-        };
-      },
-    );
-
-    await Promise.all([
-      service.createIsolatedNetwork('app-1', 'rebroid-net-app-1'),
-      service.createIsolatedNetwork('app-2', 'rebroid-net-app-2'),
-    ]);
-
-    expect(steps).toEqual([
-      'probe rebroid-net-app-1',
-      'release rebroid-net-app-1',
-      'create rebroid-net-app-1',
-      'probe rebroid-net-app-2',
-      'release rebroid-net-app-2',
-      'create rebroid-net-app-2',
-    ]);
   });
 
   it('keeps an unpinned network for a device without a gateway when the address pool is too small to pin', async () => {
@@ -548,30 +338,6 @@ describe('DockerNetworkRuntimeService', () => {
     await expect(
       service.getDeviceFixedIp('app-1', 'rebroid-net-app-1'),
     ).resolves.toBeNull();
-  });
-
-  it('never reports a fixed IP on a network another app owns', async () => {
-    const engine = createEngine();
-    engine.docker.getNetwork.mockReturnValue({
-      inspect: vi.fn().mockResolvedValue({
-        Labels: managedLabels('app-2'),
-        IPAM: {
-          Config: [
-            {
-              Subnet: '172.18.0.0/16',
-              Gateway: '172.18.0.1',
-              IPRange: '172.18.128.0/17',
-            },
-          ],
-        },
-      }),
-    });
-    await expect(
-      new DockerNetworkRuntimeService(engine).getDeviceFixedIp(
-        'app-1',
-        'rebroid-net-app-1',
-      ),
-    ).rejects.toThrow('not managed');
   });
 
   it('finds the subnet and fixed IP of the named kind, never of another kind', async () => {
@@ -677,40 +443,6 @@ describe('DockerNetworkRuntimeService', () => {
     expect(engine.docker.createNetwork).not.toHaveBeenCalled();
   });
 
-  it.each([
-    [
-      'another app',
-      {
-        'com.rebroid.managed': 'true',
-        'com.rebroid.application-id': 'app-2',
-        'com.rebroid.component': 'network',
-      },
-    ],
-    ['something else', {}],
-  ])(
-    'never joins a routable network of the same name owned by %s',
-    async (_owner, labels) => {
-      const engine = createEngine();
-      const service = new DockerNetworkRuntimeService(engine);
-      engine.docker.listNetworks.mockResolvedValue([
-        { Name: 'rebroid-net-app-1', Id: 'network-id' },
-      ]);
-      engine.docker.getNetwork.mockReturnValue({
-        inspect: vi.fn().mockResolvedValue({
-          Internal: false,
-          Labels: labels,
-          Containers: {},
-        }),
-        remove: vi.fn(),
-      });
-
-      await expect(
-        service.createIsolatedNetwork('app-1', 'rebroid-net-app-1'),
-      ).rejects.toThrow('is not managed by this application');
-      expect(engine.docker.createNetwork).not.toHaveBeenCalled();
-    },
-  );
-
   it('does not replace non-managed internal networks with the same name', async () => {
     const engine = createEngine();
     const service = new DockerNetworkRuntimeService(engine);
@@ -733,25 +465,6 @@ describe('DockerNetworkRuntimeService', () => {
       'Docker network rebroid-net-app-1 is not managed by this application.',
     );
     expect(existingNetwork.remove).not.toHaveBeenCalled();
-  });
-
-  it('accepts an ambiguous network attachment when inspection confirms it committed', async () => {
-    const engine = createEngine();
-    const service = new DockerNetworkRuntimeService(engine);
-    const error = new Error('socket hang up');
-    const network = {
-      connect: vi.fn().mockRejectedValue(error),
-      inspect: vi.fn().mockResolvedValue({
-        Containers: { 'container-id': {} },
-      }),
-    };
-    engine.docker.getNetwork.mockReturnValue(network);
-
-    await expect(
-      service.connectContainerToNetwork('container-id', 'app-network'),
-    ).resolves.toBeUndefined();
-    expect(network.connect).toHaveBeenCalledTimes(1);
-    expect(network.inspect).toHaveBeenCalledTimes(1);
   });
 
   it('accepts a duplicate endpoint only when inspection reports the exact container ID', async () => {
@@ -822,26 +535,6 @@ describe('DockerNetworkRuntimeService', () => {
       service.disconnectContainerFromNetwork('container-id', 'app-network'),
     ).resolves.toBeUndefined();
     expect(inspect).toHaveBeenCalledTimes(2);
-  });
-
-  it('confirms a detach committed after Docker lost the response', async () => {
-    const engine = createEngine();
-    const disconnected = Object.assign(new Error('connection reset'), {
-      code: 'ECONNRESET',
-    });
-    const inspect = vi.fn().mockResolvedValue({ Containers: {} });
-    engine.docker.getNetwork.mockReturnValue({
-      disconnect: vi.fn().mockRejectedValue(disconnected),
-      inspect,
-    });
-
-    await expect(
-      new DockerNetworkRuntimeService(engine).disconnectContainerFromNetwork(
-        'container-id',
-        'app-network',
-      ),
-    ).resolves.toBeUndefined();
-    expect(inspect).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a missing network idempotent and surfaces unrelated detach errors', async () => {

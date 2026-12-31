@@ -12,7 +12,7 @@ export const patienceMs = 1_000;
  */
 export const pingTimeoutMs = 5_000;
 /** The pause between two pings while the engine does not answer. */
-export const recheckMs = 2_000;
+const recheckMs = 2_000;
 
 const noAnswer = 'The container engine does not answer.';
 

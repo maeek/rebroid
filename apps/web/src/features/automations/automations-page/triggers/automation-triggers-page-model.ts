@@ -20,7 +20,7 @@ export type ScheduleNaming = {
   untitled: string
 }
 
-export const defaultTriggerName = (
+const defaultTriggerName = (
   naming: ScheduleNaming,
   automation: AutomationOption | undefined,
   machine: ScheduleMachine | undefined

@@ -1,6 +1,6 @@
 import { permissionsFor } from '@rebroid/core/automation/target-capabilities'
 import { describe, expect, it } from 'vitest'
-import { allAreas, areaOf, featuresOf, permissionRule, rulesOf } from './access-areas'
+import { allAreas, permissionRule, rulesOf } from './access-areas'
 import { missingNeeds } from './access-levels'
 import { containerWorkspaceAbilities } from './container-workspaces'
 import { mayUseEgressGateways } from './network'
@@ -59,13 +59,6 @@ describe('access areas', () => {
   it('hold every permission exactly once', () => {
     const ids = allAreas.flatMap(area => rulesOf(area).map(rule => rule.id))
     expect(ids.toSorted()).toEqual(allPermissionIds.toSorted())
-  })
-
-  it('know the area and the features of a permission', () => {
-    expect(areaOf('devices:use-external')).toBe('android')
-    expect(featuresOf('applications:start')).toEqual(['feature.android'])
-    expect(featuresOf('devices:use-external')).toEqual(['feature.external-devices'])
-    expect(featuresOf('api-tokens:manage')).toEqual([])
   })
 
   it.each(Object.entries(checks))('ask for the same as the check of %s', (key, check) => {

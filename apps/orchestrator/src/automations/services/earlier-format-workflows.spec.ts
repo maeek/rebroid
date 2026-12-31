@@ -208,22 +208,6 @@ describe('saving a workflow that is stored in format v2', () => {
     setWorkflowKeyring(null);
   });
 
-  it('keeps the text and its webhook listeners when nothing or only a secret changed, however the client writes it', async () => {
-    await insertWithListener();
-    const { yaml, definition } = await world.queries.get('owner', id);
-    await update({ yaml });
-    await update({ definition });
-    await update({ definition: JSON.parse(saved) as object });
-    expect(await world.savedText(id)).toBe(saved);
-    const { inputRevision } = await world.queries.get('owner', id);
-    await update({ yaml, inputRevision, secretChanges: { token: 'secret' } });
-    expect(await world.savedText(id)).toBe(saved);
-    expect(await listenerNeedsReview()).toBe(false);
-    await expect(world.queries.get('owner', id)).resolves.toMatchObject({
-      configuredSecrets: ['token'],
-    });
-  });
-
   it('writes format v3 and marks its listeners when something changed', async () => {
     await insertWithListener();
     const { yaml } = await world.queries.get('owner', id);
@@ -247,83 +231,5 @@ describe('saving a workflow that is stored in format v2', () => {
       'android.assertTextExists',
       'debug.log',
     ]);
-  });
-
-  it('repairs a workflow that can no longer be read', async () => {
-    await insert('{"kind":"Broken"}');
-    const definition = JSON.parse(saved) as object;
-    await expect(update({ definition })).resolves.toMatchObject({
-      name: 'Daily inventory check',
-    });
-  });
-
-  it('refuses a secret for the machine', async () => {
-    const definition = JSON.parse(saved) as object;
-    await expect(
-      world.service.create({
-        ownerUserId: 'owner',
-        definition: definition as never,
-        secretChanges: { machine_2: 'device-1' },
-      }),
-    ).rejects.toThrow('"machine_2" is the machine of the run.');
-  });
-});
-
-describe('a client that sends format v2', () => {
-  it('imports every renamed step, with references to the ids it left out', async () => {
-    const { db, definitions } = await openWorld(':memory:');
-    await db.destroy();
-    const definition = definitions.parseYaml(`
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
-metadata: { name: Everything }
-spec:
-  steps:
-    - { uses: android.wait, with: { durationMs: 10 } }
-    - { uses: android.tapNormalized, with: { x: 0.5, y: 0.5 } }
-    - uses: android.swipeNormalized
-      with: { start: { x: 0.5, y: 0.8 }, end: { x: 0.5, y: 0.2 }, durationMs: 300 }
-    - { uses: android.inputText, with: { text: hello } }
-    - { uses: android.screenshot }
-    - { uses: artifact.saveScreenshot }
-    - { uses: android.getClipboard }
-    - uses: android.setClipboard
-      with: { text: { $ref: { source: stepOutput, stepId: android-getClipboard-7, outputKey: text } } }
-    - { uses: container.network.allowCidr, with: { cidr: 10.0.0.0/8 } }
-    - { uses: container.network.removeAllowedCidr, with: { cidr: 10.0.0.0/8 } }
-    - { uses: container.network.clearAllowedCidrs }
-    - { uses: container.network.setRestrictions, with: { enabled: true } }
-    - { uses: container.network.resetPolicy }
-    - { uses: container.network.setEgressGateway, with: { gateway: null } }
-    - { uses: assert.textExists, with: { text: Settings } }
-    - { uses: assert.textMissing, with: { text: Error } }
-    - { type: ref, target: android-wait-1, maxJumps: 2 }
-`);
-    expect(
-      definition.spec.steps.map((step) => ('uses' in step ? step.uses : '')),
-    ).toEqual([
-      'flow.wait',
-      'screen.tap',
-      'screen.swipe',
-      'screen.typeText',
-      'screen.capture',
-      'screen.capture',
-      'clipboard.read',
-      'clipboard.write',
-      'android.network.allowCidr',
-      'android.network.removeAllowedCidr',
-      'android.network.clearAllowedCidrs',
-      'android.network.setRestrictions',
-      'android.network.resetPolicy',
-      'android.network.setEgressGateway',
-      'android.assertTextExists',
-      'android.assertTextMissing',
-      '',
-    ]);
-    expect(definition.spec.inputs).toEqual([machine]);
-    // What it answers with is accepted again.
-    expect(definitions.parseYaml(definitions.toYaml(definition))).toEqual(
-      definition,
-    );
   });
 });

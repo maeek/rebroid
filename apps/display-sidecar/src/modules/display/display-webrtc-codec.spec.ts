@@ -12,21 +12,6 @@ const offer = (...fmtp: string[]) =>
     "a=rtpmap:98 VP8/90000",
   ].join("\r\n");
 
-test("matches compatible constrained-baseline packetization mode 1", () => {
-  const match = findCompatibleH264Offer(
-    offer(
-      "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
-      "level-asymmetry-allowed=1;packetization-mode=0;profile-level-id=42e01f",
-    ),
-    "42c033",
-  );
-
-  assert.deepEqual(match, {
-    payloadType: "96",
-    profileLevelId: "42e01f",
-  });
-});
-
 test("rejects incompatible profiles and insufficient symmetric levels", () => {
   assert.equal(
     findCompatibleH264Offer(

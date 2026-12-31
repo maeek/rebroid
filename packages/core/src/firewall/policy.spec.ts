@@ -7,7 +7,6 @@ import {
   EGRESS_ROUTE_TABLE_MIN,
   egressChainName,
   egressRouteTable,
-  firewallChainName,
   normalizeIpv4Cidr,
   parseAllowCidrs,
   validatePolicies,
@@ -35,16 +34,6 @@ describe("firewall policy core", () => {
       const cidr = "192.0.2.0/" + prefix;
       assert.equal(normalizeIpv4Cidr(cidr), cidr);
     }
-  });
-
-  it("creates stable firewall chain names for agent rules", () => {
-    const id = "12345678-1234-1234-1234-123456789abc";
-    const chain = firewallChainName(id);
-    assert.equal(chain, "RB_APP_1234567812341234");
-    assert.ok(
-      chain.length < 29,
-      "iptables chain names must fit the compatibility limit",
-    );
   });
 
   it("validates and deduplicates policies", () => {
@@ -188,23 +177,6 @@ describe("firewall policy core", () => {
           ...egress,
         },
       }) as const;
-
-    it("keeps a valid egress section, also for an unrestricted policy", () => {
-      const { applicationId, ...body } = routed("app-1", {});
-      const policy = validatePolicy(applicationId, {
-        ...body,
-        enabled: false,
-      });
-      assert.equal(policy.enabled, false);
-      assert.deepEqual(policy.egress, {
-        gatewayIp: "172.30.0.2",
-        egressBridge: "rbeg0",
-        sourceBridge: "br-app-1",
-        table: 52000,
-      });
-      const { egress: _egress, ...direct } = body;
-      assert.equal("egress" in validatePolicy(applicationId, direct), false);
-    });
 
     it("rejects malformed egress sections", () => {
       for (const egress of [

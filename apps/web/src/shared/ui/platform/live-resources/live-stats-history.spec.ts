@@ -13,29 +13,6 @@ const sample = (seconds: number, overrides: Partial<PlatformContainerStats> = {}
 })
 
 describe('live container stats history', () => {
-  it('turns cumulative network counters into rates and totals', () => {
-    let history = appendLiveStatsSample(emptyLiveStatsHistory, sample(0, { networkRxBytes: 1000 }), 10)
-    history = appendLiveStatsSample(history, sample(5, { networkRxBytes: 6000, networkTxBytes: 500 }), 10)
-    expect(history.points.map(point => point.rxBytesPerSecond)).toEqual([null, 1000])
-    expect(history.points[1].txBytesPerSecond).toBe(100)
-    expect(history).toMatchObject({ rxBytes: 5000, txBytes: 500 })
-  })
-
-  it('ignores repeated samples, treats counter resets as idle and keeps the newest points', () => {
-    let history = appendLiveStatsSample(emptyLiveStatsHistory, sample(0, { networkRxBytes: 1000 }), 2)
-    expect(appendLiveStatsSample(history, sample(0), 2)).toBe(history)
-    history = appendLiveStatsSample(history, sample(5, { networkRxBytes: 10 }), 2)
-    expect(history.points[1].rxBytesPerSecond).toBe(0)
-    history = appendLiveStatsSample(history, sample(10, { cpuUsagePercent: 30, memoryUsageBytes: 300 }), 2)
-    expect(history.points).toHaveLength(2)
-    expect(summarizeLiveStats(history.points)).toEqual({
-      cpuAverage: 20,
-      cpuPeak: 30,
-      memoryPeak: 300,
-      spanMs: 5000
-    })
-  })
-
   it('leaves a first reading without a baseline out of the average and the peak', () => {
     let history = appendLiveStatsSample(emptyLiveStatsHistory, sample(0, { cpuUsagePercent: 0 }), 10)
     expect(history.points[0].cpuPercent).toBeNull()

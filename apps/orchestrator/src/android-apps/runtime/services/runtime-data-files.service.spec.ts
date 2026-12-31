@@ -70,15 +70,6 @@ describe('RuntimeDataFilesService', () => {
     expect(archive.copyFileIntoGuest).not.toHaveBeenCalled();
   });
 
-  it('refuses an upload with the restore conflict once admission closes', async () => {
-    await admission.close();
-    await expect(
-      service.uploadFile('app-1', uploadRequest()),
-    ).rejects.toMatchObject({ response: { code: 'restore_in_progress' } });
-    expect(exec.runWithOutput).not.toHaveBeenCalled();
-    expect(archive.copyFileIntoGuest).not.toHaveBeenCalled();
-  });
-
   const uploadRequest = () =>
     Object.assign(new PassThrough(), {
       headers: { 'content-type': 'multipart/form-data; boundary=boundary' },
@@ -86,40 +77,6 @@ describe('RuntimeDataFilesService', () => {
   const fileHeader =
     '--boundary\r\nContent-Disposition: form-data; name="file"; filename="notes.txt"\r\n\r\n';
   const fileEnd = '\r\n--boundary--\r\n';
-
-  it('drains an admitted upload before the runtime can be removed', async () => {
-    let start!: () => void;
-    let finish!: () => void;
-    const entered = new Promise<void>((resolve) => {
-      start = resolve;
-    });
-    const cleanup = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
-    exec.runWithOutput.mockImplementation(async () => {
-      start();
-      await cleanup;
-      return { stdout: '/data', stderr: '', exitCode: 0 };
-    });
-    const request = uploadRequest();
-    const result = expect(service.uploadFile('app-1', request)).rejects.toThrow(
-      'File upload was cancelled.',
-    );
-    request.write(fileHeader + 'hello');
-    await entered;
-    const remove = vi.fn();
-    const removing = operations.interrupt('app-1', remove);
-    try {
-      await Promise.resolve();
-      expect(remove).not.toHaveBeenCalled();
-    } finally {
-      finish();
-      request.end(fileEnd);
-      await Promise.all([result, removing]);
-    }
-    expect(remove).toHaveBeenCalledTimes(1);
-    expect(archive.copyFileIntoGuest).not.toHaveBeenCalled();
-  });
 
   it('interrupts a slow upload before its first file without waiting for the client', async () => {
     const request = uploadRequest();

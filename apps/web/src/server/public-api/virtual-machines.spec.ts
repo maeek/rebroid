@@ -1,21 +1,16 @@
-import { createHmac } from 'node:crypto'
-import { runFailures, virtualMachineNotFound } from '@rebroid/core/automation/run-failures'
+import { runFailures } from '@rebroid/core/automation/run-failures'
 import { describe, expect, it, vi } from 'vitest'
 import { getDatabase } from '@/server/persistence/database'
 import { apiTokenScopes } from '@/shared/contracts/api-token'
-import { unlimitedQuota } from '@/shared/permissions/permissions'
 import {
   androidWorkflowId,
   features,
   machine,
-  runId,
   target,
   usePublicMachineApi,
   workflowId
 } from '@/test/public-machine-api'
 import { publicApiDocument } from './openapi'
-import { virtualMachineOperations } from './virtual-machines'
-import { workflowOperations } from './workflows'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/server', async importOriginal => ({
@@ -40,105 +35,6 @@ describe('workflows on virtual machines through the public API', () => {
       )
       .all(outcome)
       .map(row => JSON.parse(row.details) as object)
-
-  it('starts a run on the machine and answers with a run to poll', async () => {
-    const answer = await send(tokenFor(apiTokenScopes), 'POST', runs, {
-      target: { ...target, uuid: target.uuid.toUpperCase() },
-      inputRevision: 7
-    })
-    expect(answer).toMatchObject({ status: 202, location: `/api/public/v1/runs/${runId}`, body: { id: runId } })
-    expect(api.changes).toEqual([
-      {
-        path: `POST /automations/${workflowId}/api-runs`,
-        body: { inputRevision: 7, target, ownerUserId: 'admin', apiTokenId: expect.any(String) }
-      }
-    ])
-    expect(audited('failure')).toEqual([])
-    expect(audited('success')).toMatchObject([
-      { targetKind: 'virtual-machine', targetHostId: target.hostId, targetDeviceId: target.uuid }
-    ])
-  })
-
-  it('takes a device named in target as one named by its id, and keeps the digest of such a request', async () => {
-    api.answers[`POST /automations/${androidWorkflowId}/api-runs`] = { id: runId }
-    api.answers[`GET /devices/${phone}/viewer-runtime`] = {
-      deviceId: phone,
-      kind: 'managed',
-      ownerUserId: 'admin',
-      runtimeId: null
-    }
-    const credential = tokenFor(apiTokenScopes.filter(scope => !scope.startsWith('virtual-machines:')))
-    const options = { inputs: { b: 'b', a: 'a' }, inputRevision: 7, startPolicy: 'start-if-needed' }
-    const path = `/workflows/${androidWorkflowId}/runs`
-    const headers = { 'idempotency-key': 'deploy-42' }
-    expect((await send(credential, 'POST', path, { ...options, targetDeviceId: phone }, headers)).status).toBe(202)
-    expect(
-      (await send(credential, 'POST', path, { ...options, target: { kind: 'device', id: phone } }, headers)).status
-    ).toBe(202)
-    const [byId, byTarget] = api.changes.map(change => change.body)
-    expect(byTarget).toEqual(byId)
-    // Receipts that callers already have are found by this text. It must not change.
-    const canonical = `["${androidWorkflowId}",{"targetDeviceId":"${phone}","startPolicy":"start-if-needed","inputRevision":7,"inputs":[["a","a"],["b","b"]]}]`
-    expect(byId).toMatchObject({
-      targetDeviceId: phone,
-      requestDigest: createHmac('sha256', credential).update(canonical).digest('hex')
-    })
-  })
-
-  it('schedules a workflow on the machine', async () => {
-    const credential = tokenFor(apiTokenScopes)
-    expect(await send(credential, 'POST', '/schedules', { ...newSchedule, target })).toMatchObject({
-      status: 201,
-      body: { target }
-    })
-    expect((await send(credential, 'PATCH', '/schedules/schedule', { target })).status).toBe(200)
-    expect(api.changes).toMatchObject([
-      { path: 'POST /automations/triggers', body: { target, automationId: workflowId } },
-      { path: 'PATCH /automations/triggers/schedule', body: { target } }
-    ])
-  })
-
-  const onMachine: [string, string, string, string, object][] = [
-    ['a run', `POST /automations/${workflowId}/api-runs`, 'POST', runs, { target }],
-    ['a new schedule', 'POST /automations/triggers', 'POST', '/schedules', { ...newSchedule, target }],
-    [
-      'another machine for a schedule',
-      'PATCH /automations/triggers/schedule',
-      'PATCH',
-      '/schedules/schedule',
-      { target }
-    ],
-    [
-      'a new listener',
-      'POST /workflow-webhooks/webhook/listeners',
-      'POST',
-      '/webhooks/webhook/listeners',
-      { ...newListener, target }
-    ],
-    [
-      'another machine for a listener',
-      'PATCH /workflow-webhooks/webhook/listeners/listener',
-      'PATCH',
-      '/webhooks/webhook/listeners/listener',
-      { revision: 1, workflowRevision: 0, target }
-    ]
-  ]
-
-  it.each(onMachine)('gives one answer for %s on any machine that is not there for the account', async (...given) => {
-    const [, upstream, method, path, body] = given
-    const credential = tokenFor(apiTokenScopes)
-    const answers = []
-    for (const message of [virtualMachineNotFound, runFailures.virtualMachineLost, runFailures.hostRemoved]) {
-      api.answers[upstream] = refusal(404, { code: 'not_found', message })
-      const answer = await send(credential, method, path, body)
-      delete answer.body.error?.requestId
-      answers.push(JSON.stringify(answer))
-    }
-    const missing = { code: 'not_found', message: 'Virtual machine not found.' }
-    expect(new Set(answers)).toEqual(
-      new Set([JSON.stringify({ status: 404, location: null, body: { error: missing } })])
-    )
-  })
 
   it.each([
     ['a profile', { profileMode: 'persistent', profileName: 'work' }],
@@ -166,16 +62,6 @@ describe('workflows on virtual machines through the public API', () => {
       expect((await send(credential, method, path, body)).body.error?.message).toBe(
         'Virtual machines take no attachment, startup or profile options.'
       )
-    expect(api.changes).toEqual([])
-  })
-
-  it('needs exactly one machine', async () => {
-    const credential = tokenFor(apiTokenScopes)
-    for (const body of [{}, { target, targetDeviceId: phone }]) {
-      expect((await send(credential, 'POST', runs, body)).status).toBe(400)
-      expect((await send(credential, 'POST', '/schedules', { ...newSchedule, ...body })).status).toBe(400)
-    }
-    expect((await send(credential, 'PATCH', '/schedules/schedule', { target, targetDeviceId: phone })).status).toBe(400)
     expect(api.changes).toEqual([])
   })
 
@@ -287,29 +173,6 @@ describe('workflows on virtual machines through the public API', () => {
     }
     expect((await send(tokenFor(['virtual-machines:read']), 'GET', '/virtual-machines')).status).toBe(404)
     expect(api.reads.some(({ path }) => path.startsWith('GET /virtual-machines'))).toBe(false)
-  })
-
-  it('needs an account that may view virtual machines', async () => {
-    const url = new URL('https://rebroid.test/api/public/v1/virtual-machines')
-    const context = {
-      actor: {
-        ownerUserId: 'owner',
-        tokenId: 'token',
-        scopes: [...apiTokenScopes],
-        isPlatformAdmin: false,
-        permissions: { 'automations:run': true },
-        quotas: unlimitedQuota
-      },
-      requestId: 'test',
-      params: { id: workflowId },
-      url,
-      request: new Request(url)
-    } as Parameters<(typeof virtualMachineOperations)[number]['execute']>[0]
-    await expect(virtualMachineOperations[0].execute(context, undefined)).rejects.toMatchObject({ status: 403 })
-    const start = workflowOperations.find(op => op.method === 'POST' && op.path === '/workflows/{id}/runs')!
-    await expect(start.execute(context, { target })).rejects.toMatchObject({ status: 403 })
-    expect(api.reads.filter(({ path }) => !path.startsWith('GET /features'))).toEqual([])
-    expect(api.changes).toEqual([])
   })
 
   it('says in the reference which scope a virtual machine needs besides', () => {

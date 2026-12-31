@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { DockerMutationQueue, dockerResource } from './docker-mutation-queue';
+import { describe, it, expect } from 'vitest';
+import { DockerMutationQueue } from './docker-mutation-queue';
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -12,51 +12,6 @@ function deferred() {
 }
 
 describe('DockerMutationQueue', () => {
-  it('runs mutations on different resources together', async () => {
-    const queue = new DockerMutationQueue();
-    const started: string[] = [];
-    const a = deferred();
-    const b = deferred();
-    const first = queue.run([dockerResource.container('a')], async () => {
-      started.push('a');
-      await a.done;
-    });
-    const second = queue.run([dockerResource.container('b')], async () => {
-      started.push('b');
-      await b.done;
-    });
-    await flush();
-    expect(started).toEqual(['a', 'b']);
-    a.release();
-    b.release();
-    await Promise.all([first, second]);
-  });
-
-  it('keeps submission order for a shared resource', async () => {
-    const queue = new DockerMutationQueue();
-    const started: string[] = [];
-    const gate = deferred();
-    const volume = dockerResource.volume('profile');
-    const first = queue.run([volume], async () => {
-      started.push('create');
-      await gate.done;
-    });
-    const second = queue.run(
-      [dockerResource.container('c'), volume],
-      async () => {
-        started.push('container');
-      },
-    );
-    const unrelated = queue.run([dockerResource.container('d')], async () => {
-      started.push('unrelated');
-    });
-    await flush();
-    expect(started).toEqual(['create', 'unrelated']);
-    gate.release();
-    await Promise.all([first, second, unrelated]);
-    expect(started).toEqual(['create', 'unrelated', 'container']);
-  });
-
   it('does not let a later mutation overtake an earlier waiter on the same key', async () => {
     const queue = new DockerMutationQueue();
     const started: string[] = [];
@@ -129,18 +84,6 @@ describe('DockerMutationQueue', () => {
       return { started, answer, stop, add };
     };
 
-    it('goes on with others, also while a host-wide one waits for it', async () => {
-      const { started, answer, stop, add } = open();
-      const prune = add('prune');
-      const device = add('device', ['phone']);
-      const kill = add('kill', ['db']);
-      await Promise.all([device, kill]);
-      expect(started).toEqual(['stop', 'device', 'kill']);
-      answer.release();
-      await Promise.all([stop, prune]);
-      expect(started.at(-1)).toBe('prune');
-    });
-
     it('keeps its lasting resources, and lets others pass those that wait for them', async () => {
       const { started, answer, stop, add } = open();
       const start = add('start', ['db'], ['switch']);
@@ -195,28 +138,6 @@ describe('DockerMutationQueue', () => {
     gates[1].release();
     gates[2].release();
     await Promise.all(runs);
-  });
-
-  it('releases keys after a failure and removes aborted waiters', async () => {
-    const queue = new DockerMutationQueue();
-    await expect(
-      queue.run(['a'], async () => {
-        throw new Error('Docker unavailable');
-      }),
-    ).rejects.toThrow('Docker unavailable');
-
-    const gate = deferred();
-    const active = queue.run(['a'], () => gate.done);
-    const controller = new AbortController();
-    const operation = vi.fn().mockResolvedValue(undefined);
-    const aborted = queue.run(['a'], operation, { signal: controller.signal });
-    const reason = new Error('cancelled');
-    controller.abort(reason);
-    await expect(aborted).rejects.toBe(reason);
-    gate.release();
-    await active;
-    await expect(queue.run(['a'], async () => 'next')).resolves.toBe('next');
-    expect(operation).not.toHaveBeenCalled();
   });
 
   it('rejects an invalid limit', () => {

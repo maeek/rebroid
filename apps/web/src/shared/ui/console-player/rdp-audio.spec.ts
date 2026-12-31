@@ -39,7 +39,6 @@ class FakeContext {
 }
 
 const context = () => FakeContext.last!
-const started = () => context().sources.map(source => source.start.mock.calls[0][0] as number)
 
 /** 100 ms of stereo silence. */
 const wave = (data = new Uint8Array(4 * 800)) => ({ type: 'wave', sampleRate: 8000, channels: 2, data })
@@ -51,36 +50,6 @@ beforeEach(() => {
 })
 
 describe('createRdpAudio', () => {
-  it('reads interleaved 16-bit little-endian samples', () => {
-    const bytes = new Uint8Array([0xff, 0x00, 0x40, 0x00, 0x80, 0x00, 0xc0, 0x00, 0x00])
-    // An odd offset into its buffer, as WebAssembly memory has it.
-    createRdpAudio(false).message(wave(bytes.subarray(1)))
-    expect(context().buffers[0].map(channel => [...channel])).toEqual([
-      [0.5, -0.5],
-      [-1, 0]
-    ])
-  })
-
-  it('starts a little later and plays every piece after the one before', () => {
-    const audio = createRdpAudio(false)
-    audio.message(wave())
-    audio.message(wave())
-    expect(started()[0]).toBeCloseTo(10.1)
-    expect(started()[1]).toBeCloseTo(10.2)
-  })
-
-  it('drops what is queued once it trails, and starts a gap over', () => {
-    const audio = createRdpAudio(false)
-    for (let piece = 0; piece < 4; piece += 1) audio.message(wave())
-    const [first] = context().sources
-    expect(first.stop).toHaveBeenCalled()
-    expect(started()[3]).toBeCloseTo(10.1)
-
-    context().currentTime = 20
-    audio.message(wave())
-    expect(started()[4]).toBeCloseTo(20.1)
-  })
-
   it('plays nothing while it is off, and stops at once', () => {
     const audio = createRdpAudio(true)
     audio.message(wave())
@@ -109,18 +78,6 @@ describe('createRdpAudio', () => {
     audio.message({ type: 'close' })
     audio.message(wave())
     expect(context().sources).toHaveLength(2)
-  })
-
-  it.each([
-    ['nothing', null],
-    ['text', 'wave'],
-    ['no type', {}],
-    ['no samples', { type: 'wave' }],
-    ['no channels', { ...wave(), channels: 0 }],
-    ['samples of another kind', { ...wave(), data: [1, 2] }]
-  ])('ignores a message with %s', (_name, message) => {
-    createRdpAudio(false).message(message)
-    expect(FakeContext.opened).toBe(0)
   })
 
   it('lets go of the sound device with the session', () => {

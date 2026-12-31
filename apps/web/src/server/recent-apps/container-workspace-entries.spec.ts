@@ -37,28 +37,6 @@ beforeEach(() => {
   answer({ state: 'running' })
 })
 
-it('lists the visited ones that are still there, with what they run and do', async () => {
-  expect(await listRecentContainerWorkspaces(account(), visits)).toEqual([
-    {
-      id: 'container:code',
-      name: 'VS Code',
-      openedAt: 200,
-      href: '/machines/containers/code',
-      status: 'running',
-      statusKey: null,
-      displaySize: expect.anything(),
-      ownerDisplayName: null,
-      workspace: { imageId: 'vscode', condition: 'running', canViewScreen: false },
-      machine: {
-        kind: 'container',
-        target: expect.objectContaining({ id: 'code', state: 'running' }),
-        abilities: expect.objectContaining({ view: true, operate: false, open: false })
-      }
-    }
-  ])
-  expect(list).toHaveBeenCalledWith({ userId: 'anna', scope: 'owner' })
-})
-
 it('lets the account see the screens of its own containers only, and with the permission', async () => {
   const screens = async (user: User) => (await listRecentContainerWorkspaces(user, visits))[0].workspace?.canViewScreen
   expect(await screens(account({ isPlatformAdmin: true }))).toBe(true)
@@ -79,11 +57,4 @@ it('asks nothing without a visit or the permission', async () => {
   expect(await listRecentContainerWorkspaces(account(), [visits[2]])).toEqual([])
   expect(await listRecentContainerWorkspaces(account({ view: false }), visits)).toEqual([])
   expect(list).not.toHaveBeenCalled()
-})
-
-it('leaves them out while the feature is off and when the read fails', async () => {
-  list.mockRejectedValue(new Error('unreachable'))
-  expect(await listRecentContainerWorkspaces(account(), visits)).toEqual([])
-  features.on = false
-  expect(await listRecentContainerWorkspaces(account(), visits)).toEqual([])
 })

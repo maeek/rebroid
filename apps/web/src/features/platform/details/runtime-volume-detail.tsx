@@ -66,7 +66,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** The fields of Docker's volume inspect output the overview shows. */
-export const readVolumeInspect = (inspect: unknown) => {
+const readVolumeInspect = (inspect: unknown) => {
   const record = isRecord(inspect) ? inspect : {}
   const options = isRecord(record.Options) ? record.Options : {}
   return {

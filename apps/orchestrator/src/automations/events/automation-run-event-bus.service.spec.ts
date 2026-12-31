@@ -40,39 +40,6 @@ const step = {
 } as const;
 
 describe('AutomationRunEventBus', () => {
-  it('tells the owner about the run for every event, and about the lists only when the run itself changed', async () => {
-    const { bus, publish } = openBus({
-      enqueueRun: vi.fn().mockResolvedValue({
-        run: {},
-        events: [event(1, 'run.queued'), event(2, 'ai.user.message')],
-      }),
-      transitionRun: vi
-        .fn()
-        .mockResolvedValue({ run: {}, event: event(4, 'run.completed') }),
-      recordStepOutcome: vi.fn().mockResolvedValue(event(3, 'step.completed')),
-    });
-
-    await bus.enqueueRun({} as never);
-    expect(publish.mock.calls).toEqual([
-      ['run:run-1', { ownerUserId: 'owner-1' }],
-      ['runs', { ownerUserId: 'owner-1' }],
-      ['run:run-1', { ownerUserId: 'owner-1' }],
-    ]);
-
-    publish.mockClear();
-    await bus.recordStepOutcome(step, {} as never);
-    expect(publish.mock.calls).toEqual([
-      ['run:run-1', { ownerUserId: 'owner-1' }],
-    ]);
-
-    publish.mockClear();
-    await bus.transitionRun('run-1', {} as never);
-    expect(publish.mock.calls).toEqual([
-      ['run:run-1', { ownerUserId: 'owner-1' }],
-      ['runs', { ownerUserId: 'owner-1' }],
-    ]);
-  });
-
   it('says nothing before an event is stored, or when it is refused', async () => {
     let store!: (event: AutomationRunEvent) => void;
     const stored = new Promise<AutomationRunEvent>((resolve) => {

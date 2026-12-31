@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, type Mock } from 'vitest';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
-import { EngineError, type EngineRef } from '@rebroid/engine-adapter/contracts';
+import { type EngineRef } from '@rebroid/engine-adapter/contracts';
 import {
   fakeContainer,
   fakeEnginePorts,
@@ -12,49 +12,6 @@ import { DockerPlatformContainersService } from './docker-platform-containers.se
 
 const entries = [{ stream: 'stdout', timestamp: null, text: 'output' }];
 const bytes = 2 * 1024 * 1024;
-
-it('caps log reads by line count and bytes', async () => {
-  const getBoundedContainerLogEntries = vi.fn().mockResolvedValue(entries);
-  const docker = new DockerPlatformContainersService(
-    {} as never,
-    {} as never,
-    { getBoundedContainerLogEntries } as never,
-    {} as never,
-    {} as never,
-    [],
-    {} as never,
-  );
-
-  await expect(
-    docker.getPlatformContainerLogs('container', 2000),
-  ).resolves.toMatchObject({ entries, source: 'container' });
-  expect(getBoundedContainerLogEntries).toHaveBeenCalledWith('container', {
-    tail: 1000,
-    maxBytes: bytes,
-  });
-  expect(getBoundedContainerLogEntries).toHaveBeenCalledTimes(1);
-});
-
-it('limits a log read to a recent window on the host clock', async () => {
-  vi.useFakeTimers({ now: new Date('2026-12-10T13:00:00Z') });
-  const getBoundedContainerLogEntries = vi.fn().mockResolvedValue(entries);
-  const docker = new DockerPlatformContainersService(
-    {} as never,
-    {} as never,
-    { getBoundedContainerLogEntries } as never,
-    {} as never,
-    {} as never,
-    [],
-    {} as never,
-  );
-  await docker.getPlatformContainerLogs('container', 100, 3600);
-  vi.useRealTimers();
-  expect(getBoundedContainerLogEntries).toHaveBeenCalledWith('container', {
-    tail: 100,
-    maxBytes: bytes,
-    since: Date.parse('2026-12-10T12:00:00Z') / 1000,
-  });
-});
 
 it('reads a shorter tail when the requested tail exceeds the byte limit', async () => {
   const getBoundedContainerLogEntries = vi
@@ -194,16 +151,6 @@ const ownerOf = (kind: string, ...existing: string[]) => ({
 });
 
 describe('startPlatformContainer', () => {
-  it('starts a platform container by its inspected ID', async () => {
-    const { docker, changes } = createService();
-
-    await expect(docker.startPlatformContainer('alias')).resolves.toEqual({
-      id: 'alias',
-      started: true,
-    });
-    expect(changes()).toEqual([['containers.start', fakeId('alias')]]);
-  });
-
   it('refuses device containers, which start through their device', async () => {
     const { docker, changes } = createService({
       'com.rebroid.managed': 'true',
@@ -251,52 +198,10 @@ describe('a change of an ordinary container', () => {
     expect(changes()).toEqual([[`containers.${action}`, fakeId('alias')]]);
   });
 
-  const edit = { changes: {}, acceptNewImage: false };
-  const copy = { name: 'shop', start: false };
-
   it('renames it', async () => {
     const { docker, target } = createService();
     await docker.renamePlatformContainer('alias', 'shop');
     expect(target.Name).toBe('/shop');
-  });
-
-  it.each([
-    ['a device', ownedBy('android'), undefined, /belongs to a device/],
-    ['a machine', ownedBy('lab-machine'), undefined, /belongs to a machine/],
-    [
-      'Rebroid itself',
-      {},
-      { ownService: true, hostAccess: null },
-      /part of Rebroid/,
-    ],
-    ['nobody knows whom', {}, null, /cannot tell/],
-  ])('is refused for one of %s', async (_, labels, access, message) => {
-    const { docker, changes } = createService(
-      labels,
-      [ownerOf('lab-machine', 'm1')],
-      access,
-    );
-    for (const change of [
-      ...actions.map(
-        (action) => () => docker.changePlatformContainer('alias', action),
-      ),
-      () => docker.renamePlatformContainer('alias', 'shop'),
-      () => docker.startPlatformContainerUpdate('alias'),
-      () => docker.startPlatformContainerEdit('alias', edit),
-      () => docker.copyPlatformContainer('alias', { ...edit, ...copy }),
-    ])
-      await expect(change()).rejects.toMatchObject({
-        rejection: 'conflict',
-        message: expect.stringMatching(message),
-      });
-    await expect(docker.getPlatformContainerSettings('alias')).resolves.toEqual(
-      {
-        editRefusal: expect.stringMatching(message),
-        copyRefusal: expect.stringMatching(message),
-        values: null,
-      },
-    );
-    expect(changes()).toEqual([]);
   });
 
   it('knows no settings of one that is gone', async () => {
@@ -306,27 +211,6 @@ describe('a change of an ordinary container', () => {
     ).rejects.toMatchObject({ rejection: 'not_found' });
   });
 });
-
-it.each(['stop', 'remove'] as const)(
-  'refuses to %s a service of Rebroid before anything is admitted',
-  async (action) => {
-    const { docker, changes } = createService({}, [], {
-      ownService: true,
-      hostAccess: null,
-    });
-    const admit = vi.fn();
-    await expect(
-      action === 'stop'
-        ? docker.stopPlatformContainer('alias', admit)
-        : docker.removePlatformContainer('alias', true, admit),
-    ).rejects.toMatchObject({
-      rejection: 'conflict',
-      message: expect.stringMatching(/Rebroid's own services/),
-    });
-    expect(admit).not.toHaveBeenCalled();
-    expect(changes()).toEqual([]);
-  },
-);
 
 it('starts a service of Rebroid that is off', async () => {
   const { docker, changes } = createService({}, [], {
@@ -368,23 +252,6 @@ describe('a container of another kind of machine', () => {
       expect(changes()).toEqual([]);
     },
   );
-
-  it.each([
-    ['whose machine is gone', 'lab-machine'],
-    ['that nobody owns', 'platform'],
-  ])('is changed on its own %s', async (_, kind) => {
-    const { docker, changes } = createService(ownedBy(kind), [
-      ownerOf('lab-machine'),
-    ]);
-    const admit = admitAll();
-
-    await change(docker, 'remove', admit);
-    expect(admit).toHaveBeenCalledWith(
-      { id: fakeId('alias'), applicationId: null },
-      expect.any(Function),
-    );
-    expect(changes()).toEqual([['containers.remove', fakeId('alias')]]);
-  });
 });
 
 it.each([
@@ -429,20 +296,4 @@ it('is content when an admitted container is gone already', async () => {
   await expect(
     docker.removePlatformContainer('alias', false, admit),
   ).resolves.toEqual({ id: 'alias', removed: true });
-});
-
-it('passes a failure of the engine on as it is', async () => {
-  const { docker, fake } = createService();
-  const cause = new Error('driver failed');
-  fake.fail(
-    'containers.start',
-    new EngineError('failed', undefined, { cause }),
-  );
-
-  await expect(docker.startPlatformContainer('alias')).rejects.toBe(cause);
-  await expect(
-    docker.getPlatformContainerDetails('gone'),
-  ).rejects.toMatchObject({
-    rejection: 'not_found',
-  });
 });

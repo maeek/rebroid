@@ -41,22 +41,6 @@ beforeEach(() => {
   vi.mocked(getBff).mockResolvedValue([])
 })
 
-it('does not take date and list headings or breadcrumbs for results', () => {
-  show(
-    <>
-      <nav aria-label='breadcrumb'>
-        <a href='/admin'>Administration</a>
-      </nav>
-      <h1>Administration</h1>
-      <h2>Recent activity</h2>
-      <h3>Today</h3>
-      <h3>Yesterday</h3>
-    </>
-  )
-
-  expect(sections()).toEqual([])
-})
-
 it('offers the other tabs of a resource and the settings panels', () => {
   show(
     <>

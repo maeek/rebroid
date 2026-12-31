@@ -2,11 +2,11 @@ import { storeChoice, useStoredText } from '@/hooks/use-stored-choice'
 import { defaultStreamQuality, streamQualities, type StreamQuality } from './stream-quality'
 import { isStreamSize, type StreamSize } from './stream-size'
 
-export const streamQualityKey = 'rebroid.stream-frame.quality'
+const streamQualityKey = 'rebroid.stream-frame.quality'
 const streamSizeKey = 'rebroid.stream-frame.size'
 const streamSoundKey = 'rebroid.stream-frame.sound'
 const streamVolumeKey = 'rebroid.stream-frame.volume'
-export const streamClipboardKey = 'rebroid.stream-frame.clipboard'
+const streamClipboardKey = 'rebroid.stream-frame.clipboard'
 export const streamClipboardSendKey = 'rebroid.stream-frame.clipboard-send'
 
 /** The preferences belong to the browser, as its connection, its speakers and its clipboard do. */

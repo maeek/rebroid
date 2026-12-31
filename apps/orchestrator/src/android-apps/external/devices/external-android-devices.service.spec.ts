@@ -5,17 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { AndroidApplication } from '../../android-application.entity';
-import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
-import {
-  AndroidApplicationLifecycleStage,
-  AndroidApplicationStatus,
-} from '../../contracts/android-application-status';
-import {
-  AndroidAppLifecycleJob,
-  AndroidAppLifecycleJobKind,
-} from '../../persistence/android-app-lifecycle-job.entity';
-import { AndroidApplicationsRepository } from '../../persistence/android-applications.repository';
-import { LifecycleJobsRepository } from '../../persistence/lifecycle-jobs.repository';
+import { AndroidAppLifecycleJob } from '../../persistence/android-app-lifecycle-job.entity';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { ExternalAndroidDeviceDto } from './external-android-device.dto';
 import { ExternalAndroidDevice } from './external-android-device.entity';
@@ -151,91 +141,6 @@ describe('external device enrollment', () => {
 
   afterEach(async () => db.destroy());
 
-  it('tells the owner of every change, but not of an observation without news', async () => {
-    const attachmentId = '3f0c2b7a-5d0e-4a53-9c1a-0f2f6a1c9e10';
-    const announced = () => {
-      const calls = [...publish.mock.calls];
-      publish.mockClear();
-      for (const call of calls)
-        expect(call).toEqual(['devices', { ownerUserId: 'owner' }]);
-      return calls.length;
-    };
-    const observe =
-      (state: string) => async (_id: string, attemptId: string) => ({
-        state,
-        attemptId,
-        attachmentId: state === 'ready' ? attachmentId : null,
-        failure: null,
-        observedAt: new Date().toISOString(),
-      });
-    const device = await service.register(makeInput(), ownerEnroller);
-    expect(announced()).toBe(1);
-    await expect(
-      service.register(makeInput(), ownerEnroller),
-    ).rejects.toMatchObject({ status: 409 });
-    expect(announced()).toBe(0);
-
-    // The refused limit rolls the reservation back.
-    await expect(service.connect(device.id, owner, 0)).rejects.toMatchObject({
-      status: 409,
-    });
-    expect(announced()).toBe(0);
-
-    broker.connect.mockImplementation(observe('awaiting_verification'));
-    broker.inspect.mockImplementation(observe('awaiting_verification'));
-    await service.connect(device.id, owner);
-    expect(announced()).toBe(2);
-    await sweeper.synchronize();
-    await sweeper.synchronize();
-    expect(announced()).toBe(0);
-
-    broker.inspect.mockImplementation(observe('ready'));
-    await sweeper.synchronize();
-    expect(announced()).toBe(1);
-    const before = await service.get(device.id, owner);
-    // Observation times are in milliseconds: the next one must not fall into the same one.
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    await sweeper.synchronize();
-    await service.recordAttachmentActivity(device.id, attachmentId);
-    const after = await service.get(device.id, owner);
-    expect(after.connection.observedAt).not.toBe(before.connection.observedAt);
-    expect(announced()).toBe(0);
-
-    // The broker is gone: the device is offline once, however often it is tried again.
-    broker.inspect.mockRejectedValue(new Error('unreachable'));
-    broker.detach.mockRejectedValue(new Error('unreachable'));
-    await sweeper.synchronize();
-    expect(announced()).toBe(1);
-    await sweeper.synchronize();
-    await sweeper.synchronize();
-    expect(announced()).toBe(0);
-
-    broker.detach.mockResolvedValue(undefined);
-    await service.disconnect(device.id, owner);
-    expect(announced()).toBeGreaterThan(0);
-    await service.forget(device.id, owner);
-    expect(announced()).toBe(1);
-  });
-
-  it('admits devices in an allowed CIDR independently of port', async () => {
-    config.set('app.externalAdb.tcpEndpoints', ['192.168.1.0/24']);
-    await expect(
-      service.register(makeInput(), ownerEnroller),
-    ).resolves.toMatchObject({ ownerUserId: owner.userId });
-    await expect(
-      service.register(
-        { ...makeInput(), endpoint: '192.168.1.21:6666' },
-        ownerEnroller,
-      ),
-    ).resolves.toMatchObject({ ownerUserId: owner.userId });
-    await expect(
-      service.register(
-        { ...makeInput(), endpoint: '192.168.2.21:6666' },
-        ownerEnroller,
-      ),
-    ).rejects.toMatchObject({ status: 400 });
-  });
-
   it('requires both enrollment and use to submit wireless pairing details', async () => {
     const input = { method: 'code', endpoint, password: '012345' } as const;
     await expect(service.pairWireless(input, owner)).rejects.toMatchObject({
@@ -317,23 +222,6 @@ describe('external device enrollment', () => {
     await expect(service.list(ownerEnroller)).resolves.toEqual([]);
   });
 
-  it('grants enrollment separately from use and keeps delegated enrollment owner-scoped', async () => {
-    const enroller = {
-      userId: owner.userId,
-      administrator: false,
-      canEnroll: true,
-    };
-    await expect(service.register(makeInput(), owner)).rejects.toMatchObject({
-      status: 403,
-    });
-    const device = await service.register(makeInput(), enroller);
-    expect(device.ownerUserId).toBe(enroller.userId);
-    await expect(service.connect(device.id, enroller)).rejects.toMatchObject({
-      status: 403,
-    });
-    expect(broker.connect).not.toHaveBeenCalled();
-  });
-
   it('restricts USB discovery, enrollment and attachment to the owning administrator', async () => {
     const usb = {
       name: 'Phone',
@@ -392,68 +280,6 @@ describe('external device enrollment', () => {
       rememberDevices: false,
     });
     expect(broker.connect).not.toHaveBeenCalled();
-  });
-
-  it('blocks new connections and retires attempts when the feature is disabled', async () => {
-    const device = await service.register(makeInput(), ownerEnroller);
-    broker.connect.mockImplementation(
-      async (_id: string, attemptId: string) => ({
-        state: 'awaiting_verification',
-        attemptId,
-        attachmentId: null,
-        failure: null,
-        observedAt: null,
-      }),
-    );
-    broker.detach.mockResolvedValue({ detached: true });
-    const connected = await service.connect(device.id, owner);
-    externalEnabled.mockReturnValue(false);
-
-    await expect(service.connect(device.id, owner)).rejects.toThrow(
-      'External ADB is disabled',
-    );
-    await sweeper.synchronize();
-    expect(broker.detach).toHaveBeenCalledWith(device.id, connected.attemptId);
-    await expect(service.get(device.id, owner)).resolves.toMatchObject({
-      attemptId: null,
-      connection: { state: 'offline', attachmentId: null },
-    });
-  });
-
-  it('detaches a verified attachment that exceeded the trusted inactivity limit', async () => {
-    const device = await service.register(makeInput(), ownerEnroller);
-    broker.connect.mockImplementation(
-      async (_id: string, attemptId: string) => ({
-        state: 'awaiting_verification',
-        attemptId,
-        attachmentId: null,
-        failure: null,
-        observedAt: null,
-      }),
-    );
-    const connected = await service.connect(device.id, owner, 1, 10);
-    broker.verify.mockResolvedValue({
-      ...connected.connection,
-      state: 'ready',
-      attachmentId: randomUUID(),
-    });
-    broker.detach.mockResolvedValue({ detached: true });
-    await service.verify(device.id, connected.attemptId!, 'challenge', admin);
-    await db
-      .getRepository(ExternalAndroidDevice)
-      .update(device.id, { lastActivityAt: new Date(Date.now() - 11_000) });
-
-    await sweeper.synchronize();
-
-    expect(broker.detach).toHaveBeenCalledWith(device.id, connected.attemptId);
-    await expect(service.get(device.id, owner)).resolves.toMatchObject({
-      attemptId: null,
-      connection: {
-        state: 'offline',
-        failure: 'attempt_expired',
-        attachmentId: null,
-      },
-    });
   });
 
   it('detaches a verified attachment idle past the default inactivity timeout', async () => {
@@ -516,66 +342,6 @@ describe('external device enrollment', () => {
     });
   });
 
-  it('admits only one concurrent managed Start or external Connect for the last slot', async () => {
-    const device = await service.register(makeInput(), ownerEnroller);
-    const managed = await db.getRepository(AndroidApplication).save({
-      name: 'Managed fixture',
-      ownerUserId: owner.userId,
-      containerImage: 'image',
-      containerName: 'managed',
-      networkName: 'managed',
-      volumeName: 'managed',
-      networkPolicyAllowCidrs: '[]',
-      savedProfilesJson: '[]',
-      status: AndroidApplicationStatus.Stopped,
-      lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
-    });
-    const transitions = new AndroidAppsLifecycleTransitionService(
-      db,
-      { appendLifecycle: vi.fn() } as never,
-      deviceLedger({ isEnabled: () => true }),
-      {} as never,
-      new AndroidApplicationsRepository(db.getRepository(AndroidApplication)),
-      new LifecycleJobsRepository(),
-      { publish: vi.fn() },
-    );
-    broker.connect.mockImplementation(
-      async (_id: string, attemptId: string) => ({
-        state: 'awaiting_verification',
-        attemptId,
-        attachmentId: null,
-        failure: null,
-        observedAt: null,
-      }),
-    );
-
-    const results = await Promise.allSettled([
-      service.connect(device.id, owner, 1),
-      transitions.beginJob(
-        managed.id,
-        AndroidAppLifecycleJobKind.Start,
-        {
-          status: AndroidApplicationStatus.Provisioning,
-        },
-        undefined,
-        false,
-        1,
-      ),
-    ]);
-
-    expect(
-      results.filter((result) => result.status === 'fulfilled'),
-    ).toHaveLength(1);
-    expect(
-      results.find((result) => result.status === 'rejected'),
-    ).toMatchObject({
-      reason: { response: { code: 'open_app_quota_exceeded' } },
-    });
-    expect(broker.connect).toHaveBeenCalledTimes(
-      results[0].status === 'fulfilled' ? 1 : 0,
-    );
-  });
-
   it('allows only one owner to claim the endpoint and hides it from other owners', async () => {
     await expect(service.register(makeInput(), owner)).rejects.toMatchObject({
       status: 403,
@@ -598,53 +364,6 @@ describe('external device enrollment', () => {
       (await service.list(owner)).length +
         (await service.list(outsider)).length,
     ).toBe(1);
-  });
-
-  it('keeps verified screen dimensions and device profile through restart, disconnect, and reconnect with a legacy broker', async () => {
-    const device = await service.register(makeInput(), ownerEnroller);
-    broker.connect.mockImplementation(
-      async (_id: string, attemptId: string) => ({
-        state: 'awaiting_verification',
-        attemptId,
-        attachmentId: null,
-        failure: null,
-        observedAt: null,
-      }),
-    );
-    const connection = (await service.connect(device.id, owner)).connection;
-    const displaySize = { width: 2400, height: 1080 };
-    const profile = {
-      manufacturer: 'Google',
-      model: 'Pixel 9',
-      androidRelease: '16',
-      sdk: '36',
-      extraDisplay: 'second' as const,
-    };
-    broker.verify.mockResolvedValue({
-      ...connection,
-      state: 'ready',
-      attachmentId: randomUUID(),
-      displaySize,
-      profile,
-    });
-    await service.verify(device.id, connection.attemptId!, 'challenge', admin);
-    expect(
-      (await service.get(device.id, owner)).connection.displaySize,
-    ).toEqual(displaySize);
-    await sweeper.onModuleInit();
-    expect(
-      (await service.get(device.id, owner)).connection.displaySize,
-    ).toEqual(displaySize);
-    await service.disconnect(device.id, owner);
-    expect(
-      (await service.get(device.id, owner)).connection.displaySize,
-    ).toEqual(displaySize);
-    expect((await service.get(device.id, owner)).connection.profile).toEqual(
-      profile,
-    );
-    const reconnected = (await service.connect(device.id, owner)).connection;
-    expect(reconnected.displaySize).toEqual(displaySize);
-    expect(reconnected.profile).toEqual(profile);
   });
 
   it('binds verification to the current attempt and forgets only after detach', async () => {

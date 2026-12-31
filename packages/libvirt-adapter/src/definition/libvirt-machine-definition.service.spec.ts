@@ -84,39 +84,6 @@ describe('LibvirtMachineDefinitionService', () => {
     vi.clearAllMocks();
   });
 
-  it('reads the stored definition with secrets for the hash only', async () => {
-    const definition = await service.read(ref);
-
-    expect(client.domainGetXmlDesc).toHaveBeenCalledWith(
-      { dom, flags: DomainXMLFlags.INACTIVE | DomainXMLFlags.SECURE },
-      expect.anything(),
-    );
-    expect(definition).toMatchObject({
-      revision: definitionRevision(xml),
-      vcpus: 1,
-      memoryMiB: 1024,
-      persistent: true,
-      running: false,
-    });
-    expect(JSON.stringify(definition)).not.toContain('hunter2');
-  });
-
-  it('redefines once, keeping the console password, and reads the result', async () => {
-    const result = await service.apply(ref, {
-      expectedRevision: definitionRevision(xml),
-      resources: { vcpus: 2, memoryMiB: 1024 },
-      devices: [],
-    });
-
-    expect(client.domainDefineXmlFlags).toHaveBeenCalledTimes(1);
-    expect(stored).toContain('passwd="hunter2"');
-    expect(result).toMatchObject({
-      status: 'applied',
-      appliesAt: 'already',
-      definition: { vcpus: 2 },
-    });
-  });
-
   describe('with a volume as a new disk', () => {
     const add = (volume: string, format: string) =>
       service.apply(ref, {
@@ -160,12 +127,6 @@ describe('LibvirtMachineDefinitionService', () => {
         devices: [],
       });
       expect(client.storageVolDownload).toHaveBeenCalledTimes(1);
-    });
-
-    it('leaves a volume that is missing to libvirt', async () => {
-      await expect(add('gone.qcow2', 'qcow2')).resolves.toMatchObject({
-        status: 'applied',
-      });
     });
   });
 

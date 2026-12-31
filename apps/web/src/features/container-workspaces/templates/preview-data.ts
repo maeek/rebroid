@@ -19,7 +19,7 @@ export const previewOptionReads: TemplateOptionReads = {
   gateways: { value: previewOptions.gateways ?? null }
 }
 
-export const previewSettings: WorkspaceTemplateSettings = {
+const previewSettings: WorkspaceTemplateSettings = {
   memoryMb: 2048,
   cpus: 1,
   idleMinutes: null,

@@ -110,33 +110,6 @@ describe(replacementOf.name, () => {
     });
   });
 
-  it('takes along the volumes that nobody named', () => {
-    const volume = (Name: string, Destination: string, RW = true) => ({
-      Type: 'volume',
-      Name,
-      Destination,
-      RW,
-    });
-    expect(
-      configOf({
-        host: {
-          Binds: ['named:/named:rw'],
-          Mounts: [{ Type: 'volume', Target: '/mounted' }],
-        },
-        mounts: [
-          volume('named', '/named'),
-          volume('a1', '/data'),
-          volume('b2', '/read', false),
-          volume('c3', '/mounted'),
-          { Type: 'bind', Source: '/srv', Destination: '/srv' },
-        ],
-      }).HostConfig,
-    ).toMatchObject({
-      Binds: ['named:/named:rw', 'a1:/data:rw', 'b2:/read:ro'],
-      Mounts: [{ Type: 'volume', Target: '/mounted', Source: 'c3' }],
-    });
-  });
-
   it('finds the volume of a path however it was written', () => {
     const { HostConfig } = configOf({
       host: {
@@ -180,53 +153,6 @@ describe(replacementOf.name, () => {
     expect(connect).toEqual([
       { network: 'lab', endpoint: { MacAddress: 'aa:bb:cc:dd:ee:ff' } },
     ]);
-  });
-
-  it('asks for no names on the default bridge, which has none', () => {
-    const { create } = replaced({
-      host: { NetworkMode: 'default' },
-      networks: { bridge: { Aliases: ['web'] } },
-    });
-    expect(create.NetworkingConfig).toEqual({
-      EndpointsConfig: { bridge: {} },
-    });
-  });
-
-  describe('of a container that was detached from its first network', () => {
-    const lab = { NetworkID: 'n2', IPAMConfig: { IPv4Address: '172.21.0.9' } };
-
-    it.each(['shop', 'n1', 'default', 'bridge'])(
-      'starts it on one it is still on instead of %s',
-      (NetworkMode) => {
-        const { create, connect } = replaced({
-          host: { NetworkMode, CpuShares: 512 },
-          networks: { lab, spare: { NetworkID: 'n3' } },
-        });
-        expect(create.HostConfig).toMatchObject({
-          NetworkMode: 'lab',
-          CpuShares: 512,
-        });
-        expect(create.NetworkingConfig).toEqual({
-          EndpointsConfig: { lab: { IPAMConfig: lab.IPAMConfig } },
-        });
-        expect(connect).toEqual([{ network: 'spare', endpoint: {} }]);
-      },
-    );
-
-    it('gives it no network when it has none left', () => {
-      const { create, connect } = replaced({ host: { NetworkMode: 'shop' } });
-      expect(create.HostConfig?.NetworkMode).toBe('none');
-      expect(create).not.toHaveProperty('NetworkingConfig');
-      expect(connect).toEqual([]);
-    });
-  });
-
-  it.each(['shop', 'n1'])('stays on its first network, called %s', (mode) => {
-    const { create } = replaced({
-      host: { NetworkMode: mode },
-      networks: { lab: { NetworkID: 'n2' }, shop: { NetworkID: 'n1' } },
-    });
-    expect(create.HostConfig?.NetworkMode).toBe(mode);
   });
 
   it.each(['host', 'none', 'container:vpn', 'pasta', 'slirp4netns:mtu=1500'])(

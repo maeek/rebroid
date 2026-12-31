@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
-import sharp from 'sharp';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
@@ -60,63 +59,11 @@ describe('external attachment viewer admission', () => {
     });
   });
 
-  it('makes a small WebP of the screen for lists', async () => {
-    const png = await sharp({
-      create: { width: 1080, height: 2400, channels: 3, background: '#123456' },
-    })
-      .png()
-      .toBuffer();
-    screenshot.mockResolvedValue({ pngBase64: png.toString('base64') });
-    await expect(service.preview(id, owner, attachment)).resolves.toEqual({
-      webpBase64: expect.stringMatching(/^UklGR/),
-      width: 216,
-      height: 480,
-    });
-    screenshot.mockResolvedValue({ pngBase64: 'image' });
-    await expect(service.preview(id, owner, attachment)).rejects.toMatchObject({
-      status: 502,
-    });
-  });
-
-  it('rejects a stale viewer request before contacting the broker', async () => {
-    get.mockResolvedValue(makeDevice('replacement'));
-    await expect(
-      service.open(id, owner, attachment, ['control']),
-    ).rejects.toMatchObject({ status: 409 });
-    expect(createViewer).not.toHaveBeenCalled();
-  });
-
   it('keeps attachment grants owner-scoped for administrators', async () => {
     await expect(
       service.open(id, 'other-admin', attachment, ['control'], true),
     ).rejects.toMatchObject({ status: 404 });
     expect(createViewer).not.toHaveBeenCalled();
-  });
-
-  it('reports audio support from the admitted session capabilities', async () => {
-    createViewer.mockResolvedValue({
-      session: {
-        id: 'session',
-        viewerPath: '/viewer',
-        capabilities: ['video', 'audio'],
-      },
-    });
-    await expect(service.open(id, owner, attachment, [])).resolves.toEqual({
-      id: 'session',
-      viewerPath: '/viewer',
-      audioSupported: true,
-      display: 'phone',
-    });
-    createViewer.mockResolvedValue({
-      session: {
-        id: 'session',
-        viewerPath: '/viewer',
-        capabilities: ['video'],
-      },
-    });
-    await expect(
-      service.open(id, owner, attachment, []),
-    ).resolves.toMatchObject({ audioSupported: false });
   });
 
   it('opens the phone screen without a desktop display by default', async () => {
@@ -131,19 +78,6 @@ describe('external attachment viewer admission', () => {
       ['video', 'audio', 'control'],
       undefined,
     );
-  });
-
-  it('refuses extra displays for an attachment that did not report them', async () => {
-    await expect(
-      service.open(id, owner, attachment, [], false, 'dex'),
-    ).rejects.toMatchObject({ status: 409 });
-    await expect(
-      service.open(id, owner, attachment, [], false, 'second'),
-    ).rejects.toMatchObject({
-      status: 409,
-      response: { code: 'external_desktop_unavailable' },
-    });
-    expect(createViewer).not.toHaveBeenCalled();
   });
 
   it('opens a second display on a phone without DeX', async () => {

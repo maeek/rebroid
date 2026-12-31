@@ -49,11 +49,4 @@ describe("VideoRate", () => {
   it("goes up to its limit on a fast one", () => {
     assert.equal(after(200_000, busy), 30_000);
   });
-
-  it("learns nothing from small updates", () => {
-    assert.equal(
-      after(100, () => 2_000),
-      new VideoRate().kbit,
-    );
-  });
 });

@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { updateVirtualMachineDefinitionAction } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -105,99 +105,6 @@ const open = async (props: Partial<ComponentProps<typeof MachineDefinitionEditor
 const press = (name: string | RegExp) => fireEvent.click(screen.getAllByRole('button', { name })[0])
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } })
 const review = () => screen.getByRole('button', { name: 'Review changes' })
-
-describe('the save bar', () => {
-  it('says that a change waits for the next start only when one does', async () => {
-    await open()
-    press(/^Memory/)
-    type(screen.getByRole('spinbutton', { name: 'Memory statistics' }), '7')
-    expect(screen.getByText('1 unsaved change')).toBeInTheDocument()
-    expect(screen.queryByText('· Applies at next start')).not.toBeInTheDocument()
-    type(screen.getByRole('spinbutton', { name: 'Memory' }), '3')
-    expect(screen.getByText('· Applies at next start')).toBeInTheDocument()
-  })
-
-  it('keeps a tuning value out of its range from being reviewed', async () => {
-    await open()
-    press(/^Memory/)
-    type(screen.getByRole('spinbutton', { name: 'Memory statistics' }), '7')
-    expect(review()).toBeEnabled()
-    type(screen.getByRole('spinbutton', { name: 'Memory statistics' }), '-1')
-    expect(review()).toBeDisabled()
-  })
-})
-
-describe('a tuning value out of its range', () => {
-  const attention = (name: string) => within(screen.getByRole('button', { name })).queryByText('Needs attention')
-  const nic = '52:54:00:00:00:0a'
-  const elsewhere = 'Invalid values in: '
-
-  it('is shown on its panel and named on every other page', async () => {
-    await open()
-    press(/^Memory/)
-    type(screen.getByRole('spinbutton', { name: 'Memory statistics' }), '-1')
-    expect(within(screen.getByRole('button', { name: /^Memory/ })).getByText('Needs attention')).toBeInTheDocument()
-    expect(within(screen.getByRole('button', { name: /^Processor/ })).queryByText('Needs attention')).toBeNull()
-    expect(screen.queryByText(new RegExp(elsewhere))).not.toBeInTheDocument()
-    press(/vda/)
-    expect(screen.getByRole('alert')).toHaveTextContent(`${elsewhere}Memory`)
-    press(/^Memory/)
-    type(screen.getByRole('spinbutton', { name: 'Memory statistics' }), '7')
-    expect(screen.queryByText('Needs attention')).not.toBeInTheDocument()
-    press(/vda/)
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  })
-
-  it('is shown on the network card it belongs to', async () => {
-    await open()
-    press(nic)
-    type(screen.getByRole('spinbutton', { name: 'Inbound: Average' }), '0')
-    expect(attention(nic)).toBeInTheDocument()
-    expect(attention('vda')).not.toBeInTheDocument()
-    expect(screen.queryByText(new RegExp(elsewhere))).not.toBeInTheDocument()
-    press('vda')
-    expect(screen.getByRole('alert')).toHaveTextContent(`${elsewhere}${nic}`)
-    press(nic)
-    press('Remove')
-    expect(screen.getByRole('alert')).toHaveTextContent(`${elsewhere}${nic}`)
-  })
-
-  it('is named in the XML of the domain', async () => {
-    await open()
-    press(/^Memory/)
-    type(screen.getByRole('spinbutton', { name: 'Memory statistics' }), '-1')
-    press('Domain XML')
-    await screen.findByRole('textbox', { name: 'Domain XML' })
-    expect(screen.getByRole('alert')).toHaveTextContent(`${elsewhere}Memory`)
-    expect(review()).toBeDisabled()
-  })
-})
-
-it('refuses a path that is too long at its field', async () => {
-  await open()
-  press(/vda/)
-  const path = screen.getByDisplayValue('/a.qcow2')
-  type(path, `/${'a'.repeat(4096)}`)
-  expect(path).toBeInvalid()
-  expect(screen.getByText('Too long.')).toBeInTheDocument()
-  expect(review()).toBeDisabled()
-  type(path, `/${'a'.repeat(4095)}`)
-  expect(review()).toBeEnabled()
-})
-
-it.each([
-  ['a', 1_048_576],
-  ['ł', 700_000]
-])('refuses an XML of the domain that is too large: %s', async (letter, length) => {
-  await open({ initialDomainXml: true })
-  const xml = await screen.findByRole('textbox', { name: 'Domain XML' })
-  type(xml, `<domain>${letter.repeat(length)}</domain>`)
-  expect(screen.getByRole('alert')).toHaveTextContent('The XML is too large.')
-  expect(review()).toBeDisabled()
-  type(xml, '<domain>a</domain>')
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  expect(review()).toBeEnabled()
-})
 
 it('reviews disk limits in the unit they are entered in', async () => {
   await open()

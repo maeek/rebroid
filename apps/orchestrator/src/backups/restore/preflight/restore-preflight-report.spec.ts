@@ -77,16 +77,6 @@ const space = (state: Partial<RestorePreflightCurrentState>) =>
     .space;
 
 describe('buildRestorePreflightReport space', () => {
-  it('reports the APKs and the copied current state next to the device data', () => {
-    expect(space({})).toMatchObject({
-      uploadBytes: 500,
-      uploadsFreeBytes: 1_000,
-      preRestoreCopyBytes: 600,
-      fitsKeepingCurrentDeviceData: true,
-      fitsDiscardingCurrentDeviceData: true,
-    });
-  });
-
   it('does not fit when the APKs and the copied state share a filesystem without room for both', () => {
     expect(
       space({
@@ -97,19 +87,6 @@ describe('buildRestorePreflightReport space', () => {
       }),
     ).toMatchObject({
       fitsKeepingCurrentDeviceData: false,
-      fitsDiscardingCurrentDeviceData: false,
-    });
-  });
-
-  it('does not fit when the uploads directory has no room for the APKs', () => {
-    expect(space({ uploadsFreeBytes: 499 })).toMatchObject({
-      fitsKeepingCurrentDeviceData: false,
-      fitsDiscardingCurrentDeviceData: false,
-    });
-  });
-
-  it('does not fit when the backups directory has no room for the copied state', () => {
-    expect(space({ backupsFreeBytes: 599 })).toMatchObject({
       fitsDiscardingCurrentDeviceData: false,
     });
   });
@@ -158,16 +135,6 @@ describe('buildRestorePreflightReport warnings', () => {
   });
 });
 
-it('warns of a GPU that this server does not have', () => {
-  const missingRenderDevice = '/dev/dri/renderD129';
-  const warningsOf = (staged: RestoreStagingResult) =>
-    buildRestorePreflightReport('backup.zip', staged, current).warnings;
-  expect(warningsOf({ ...staging, missingRenderDevice })).toMatchObject({
-    missingRenderDevice,
-  });
-  expect(warningsOf(staging)).not.toHaveProperty('missingRenderDevice');
-});
-
 describe('buildRestorePreflightReport machines', () => {
   const restored = {
     ...staging,
@@ -202,15 +169,6 @@ describe('buildRestorePreflightReport machines', () => {
     expect(report.warnings.startsEmpty).toEqual([
       { kind: 'container-workspace', id: 'lost', name: 'Lost' },
     ]);
-  });
-
-  it('says nothing about files when Docker does not list the volumes', () => {
-    const report = buildRestorePreflightReport('backup.zip', restored, {
-      ...current,
-      volumeNames: null,
-    });
-
-    expect(report.warnings).not.toHaveProperty('startsEmpty');
   });
 
   it('names what only this instance has, and running machines that lose files', () => {

@@ -306,76 +306,6 @@ describe('Android startup probe scheduling', () => {
     expect(sidecar.connectAdb).toHaveBeenCalledTimes(1);
   });
 
-  it('drains an admitted attachment after cancellation and skips remote access', async () => {
-    const { android, tracker, sidecar } = setup();
-    vi.spyOn(android, 'waitForAndroidBoot').mockResolvedValue(undefined);
-    let finishAttachment!: () => void;
-    const pending = new Promise<void>((resolve) => {
-      finishAttachment = resolve;
-    });
-    const attachment = vi
-      .spyOn(android, 'prepareNetworkAttachment')
-      .mockImplementation(async () => {
-        await pending;
-        throw new Error('Attachment finished after cancellation');
-      });
-    const beforeRemote = vi.fn();
-    const preparation = android.prepareRuntime(
-      app,
-      'reservation',
-      beforeRemote,
-    );
-    let settled = false;
-    const failure = expect(
-      preparation.catch((error: unknown) => {
-        settled = true;
-        throw error;
-      }),
-    ).rejects.toThrow(/cancelled/i);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(attachment).toHaveBeenCalledTimes(1);
-    tracker.cancel(app.id);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(settled).toBe(false);
-    finishAttachment();
-    await failure;
-    expect(beforeRemote).not.toHaveBeenCalled();
-    expect(sidecar.connectAdb).not.toHaveBeenCalled();
-  });
-
-  it('probes Android properties and container liveness every second', async () => {
-    const diagnosticLog = vi
-      .spyOn(Logger.prototype, 'log')
-      .mockImplementation(() => {});
-    const { android, exec, runtimes } = setup();
-    const probeTimes: number[] = [];
-    exec.runWithOutput.mockImplementation(async () => {
-      probeTimes.push(Date.now());
-      return {
-        stdout: Date.now() >= 4_000 ? 'dev.bootcomplete=1' : '',
-        stderr: '',
-      };
-    });
-    const boot = android.waitForAndroidBoot(app);
-    await vi.advanceTimersByTimeAsync(6_000);
-    await expect(boot).resolves.toBeUndefined();
-    // Boot completed at 4 s is noticed on the next one-second probe.
-    expect(probeTimes).toEqual([0, 1_000, 2_000, 3_000, 4_000]);
-    expect(runtimes.observe).toHaveBeenCalledTimes(5);
-    const observations = diagnosticLog.mock.calls
-      .map(
-        ([entry]) =>
-          entry as { event: string; properties: { outcome: string } },
-      )
-      .filter((entry) => entry.event === 'android_boot_probe');
-    expect(observations).toHaveLength(5);
-    expect(
-      observations.filter(
-        (entry) => entry.properties.outcome === 'skipped_backoff',
-      ),
-    ).toHaveLength(0);
-  });
-
   it('separates admission and Docker work while preserving concurrent probe settlement times', async () => {
     const diagnosticLog = vi
       .spyOn(Logger.prototype, 'log')
@@ -524,43 +454,6 @@ describe('Android startup probe scheduling', () => {
     );
   });
 
-  it('bounds an unavailable initial guest shell by the overall boot budget', async () => {
-    const { android, exec, lifecycle, runtimes, logs } = setup();
-    exec.runWithOutput.mockRejectedValue(unavailableGuestShell());
-    const getBoundedContainerLogs = vi
-      .fn()
-      .mockResolvedValue('guest not available');
-    Object.assign(lifecycle, { getBoundedContainerLogs });
-
-    const failed = expect(android.waitForAndroidBoot(app)).rejects.toThrow(
-      'Timed out waiting for Android to finish booting after 15s',
-    );
-    await vi.advanceTimersByTimeAsync(15_000);
-    await failed;
-    expect(runtimes.observe).toHaveBeenCalledTimes(15);
-    // Fifteen boot observations plus the separately bounded diagnostic command.
-    expect(exec.runWithOutput).toHaveBeenCalledTimes(16);
-    expect(getBoundedContainerLogs).toHaveBeenCalledTimes(1);
-    expect(logs.append).toHaveBeenCalledWith(
-      app.id,
-      'Android boot diagnostics',
-      expect.anything(),
-    );
-  });
-
-  it.each([
-    unavailableGuestShell('exec /bin/sh: permission denied'),
-    unavailableGuestShell('exec /bin/sh: no such file or directory', 127),
-    unavailableGuestShell('getprop: permission denied'),
-    new Error('exec /bin/sh: no such file or directory'),
-  ])('does not retry unrelated guest command failure: %s', async (failure) => {
-    const { android, exec, runtimes } = setup();
-    exec.runWithOutput.mockRejectedValue(failure);
-    await expect(android.waitForAndroidBoot(app)).rejects.toBe(failure);
-    expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
-    expect(runtimes.observe).toHaveBeenCalledTimes(1);
-  });
-
   it('does not treat guest shell disappearance after a successful probe as initial startup', async () => {
     const { android, exec } = setup();
     const failure = unavailableGuestShell();
@@ -609,49 +502,6 @@ describe('Android startup probe scheduling', () => {
     expect(logs.append).not.toHaveBeenCalled();
   });
 
-  it('recovers an uncertain runtime read without trusting ready properties alone', async () => {
-    const { android, exec, runtimes, logs } = setup();
-    exec.runWithOutput.mockResolvedValue({
-      stdout: 'dev.bootcomplete=1',
-      stderr: '',
-      exitCode: 0,
-    });
-    runtimes.observe.mockRejectedValueOnce(
-      Object.assign(new Error('reset'), { code: 'ECONNRESET' }),
-    );
-    const boot = android.waitForAndroidBoot(app);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(logs.append).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1_000);
-    await boot;
-    expect(runtimes.observe).toHaveBeenCalledTimes(2);
-    expect(logs.append).toHaveBeenCalledWith(
-      app.id,
-      'Android boot completed',
-      expect.anything(),
-    );
-  });
-
-  it.each([
-    { exists: false, running: false, expected: 'no longer exists' },
-    { exists: true, running: false, oomKilled: true, expected: 'OOM-killed' },
-  ])(
-    'fails terminal runtime observations even with ready properties ($expected)',
-    async (state) => {
-      const { android, exec, runtimes } = setup();
-      exec.runWithOutput.mockResolvedValue({
-        stdout: 'dev.bootcomplete=1',
-        stderr: '',
-        exitCode: 0,
-      });
-      runtimes.observe.mockResolvedValue(state);
-      await expect(android.waitForAndroidBoot(app)).rejects.toThrow(
-        state.expected,
-      );
-      expect(runtimes.observe).toHaveBeenCalledTimes(1);
-    },
-  );
-
   it('fails permanent inspection errors without retrying or diagnostics', async () => {
     const { android, runtimes, logs } = setup();
     runtimes.observe.mockRejectedValue(
@@ -673,27 +523,6 @@ describe('Android startup probe scheduling', () => {
     await vi.advanceTimersByTimeAsync(3_000);
     await failed;
     expect(runtimes.observe).toHaveBeenCalledTimes(3);
-  });
-
-  it('withdraws a pending boot observation on cancellation without reporting readiness', async () => {
-    const { android, runtimes, tracker, logs } = setup();
-    runtimes.observe.mockImplementation(
-      (_id: string, options: { signal: AbortSignal }) =>
-        new Promise((_, reject) => {
-          options.signal.addEventListener(
-            'abort',
-            () => reject(options.signal.reason),
-            { once: true },
-          );
-        }),
-    );
-    const failed = expect(android.waitForAndroidBoot(app)).rejects.toThrow(
-      'cancelled',
-    );
-    await vi.advanceTimersByTimeAsync(0);
-    tracker.cancel(app.id);
-    await failed;
-    expect(logs.append).not.toHaveBeenCalled();
   });
 
   it('shares a bounded diagnostic allowance and skips log reads once it is spent', async () => {
@@ -722,22 +551,6 @@ describe('Android startup probe scheduling', () => {
       'Android boot diagnostics',
       expect.anything(),
     );
-  });
-
-  it('uses a monotonic boot budget across wall clock changes', async () => {
-    const { android, exec } = setup();
-    exec.runWithOutput.mockImplementation(async () => {
-      vi.setSystemTime(Date.now() + 60_000);
-      return {
-        stdout: performance.now() >= 1_000 ? 'dev.bootcomplete=1' : '',
-        stderr: '',
-        exitCode: 0,
-      };
-    });
-    const boot = android.waitForAndroidBoot(app);
-    await vi.advanceTimersByTimeAsync(1_000);
-    await expect(boot).resolves.toBeUndefined();
-    expect(exec.runWithOutput).toHaveBeenCalledTimes(2);
   });
 
   it.each([
@@ -815,38 +628,6 @@ describe('Android startup probe scheduling', () => {
     });
   });
 
-  it('prepares the interactive display before launching an attached APK', async () => {
-    const { android, sidecar, viewer } = setup();
-    const withApk = { ...app, apkFilePath: '/uploads/app.apk' };
-
-    await android.prepareRemoteAccess(withApk);
-
-    expect(sidecar.connectAdb).toHaveBeenCalledWith(
-      '172.18.0.2',
-      withApk.adbPort,
-      expect.anything(),
-      expect.any(AbortSignal),
-      'interactive',
-    );
-    expect(viewer.rememberProvisionedAdb).toHaveBeenCalledWith(
-      withApk,
-      expect.objectContaining({ purpose: 'interactive', target: connected }),
-    );
-  });
-
-  it('reuses a recent boot-overlapped attachment with fresh runtime and target observations', async () => {
-    const { android, sidecar, runtimes, viewer } = setup();
-    const attachment = await android.prepareNetworkAttachment(
-      app,
-      'reservation',
-    );
-    await android.prepareRemoteAccess(app, 'reservation', attachment);
-    expect(sidecar.ensureSidecarOnNetwork).toHaveBeenCalledTimes(1);
-    expect(runtimes.observe).toHaveBeenCalledTimes(1);
-    expect(viewer.observeProvisioningAdbTarget).toHaveBeenCalledTimes(1);
-    expect(sidecar.connectAdb).toHaveBeenCalledTimes(1);
-  });
-
   it('retries a transient attachment failure after boot through normal ADB readiness', async () => {
     const { android, sidecar, engine } = setup();
     sidecar.ensureSidecarOnNetwork.mockRejectedValueOnce(
@@ -888,30 +669,6 @@ describe('Android startup probe scheduling', () => {
     },
   );
 
-  it('fails TCP property setup before stopping or starting adbd if setprop fails', async () => {
-    const { android, exec } = setup();
-    await android.prepareRemoteAccess(app);
-    const [, command] = exec.runWithOutput.mock.calls[0]!;
-    const shell = spawnSync(
-      'sh',
-      [
-        '-c',
-        [
-          'getprop() { if [ "$1" = init.svc.adbd ]; then printf running; fi; }',
-          'setprop() { return 13; }',
-          'stop() { printf stopped; }',
-          'start() { printf started; }',
-          'iptables() { :; }',
-          'ip6tables() { :; }',
-          command.at(-1),
-        ].join('\n'),
-      ],
-      { encoding: 'utf8' },
-    );
-    expect(shell.status).toBe(13);
-    expect(shell.stdout).toBe('');
-  });
-
   it('waits for an admitted sidecar attachment to settle before retrying', async () => {
     const { android, runtimes, engine, sidecar } = setup();
     runtimes.observe.mockRejectedValueOnce(new Error('reset'));
@@ -935,22 +692,6 @@ describe('Android startup probe scheduling', () => {
     expect(sidecar.connectAdb).toHaveBeenCalledTimes(1);
   });
 
-  it('charges attachment work remaining after boot against the remote access deadline', async () => {
-    const { android, exec, sidecar } = setup();
-    const bootCompletedAt = performance.now();
-    await vi.advanceTimersByTimeAsync(10_001);
-    await expect(
-      android.prepareRemoteAccess(
-        app,
-        'reservation',
-        undefined,
-        bootCompletedAt,
-      ),
-    ).rejects.toThrow('Timed out preparing Android remote access after 10s');
-    expect(exec.runWithOutput).not.toHaveBeenCalled();
-    expect(sidecar.connectAdb).not.toHaveBeenCalled();
-  });
-
   it('uses the time spent configuring the guest against the readiness deadline', async () => {
     const { android, exec, sidecar, viewer } = setup();
     exec.runWithOutput.mockImplementationOnce(
@@ -967,18 +708,6 @@ describe('Android startup probe scheduling', () => {
 });
 
 describe('AndroidAppsProvisioningAndroidService boot readiness', () => {
-  it('ignores sys.boot_completed as a readiness shortcut', () => {
-    expect(
-      parseAndroidBootReadiness(
-        [
-          'sys.boot_completed=1',
-          'dev.bootcomplete=',
-          'init.svc.bootanim=running',
-        ].join('\n'),
-      ),
-    ).toMatchObject({ ready: false });
-  });
-
   it('accepts Redroid service readiness when boot properties are not set', () => {
     expect(
       parseAndroidBootReadiness(

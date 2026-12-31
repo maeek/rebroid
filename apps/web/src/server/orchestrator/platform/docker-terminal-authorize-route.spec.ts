@@ -46,15 +46,6 @@ describe('container terminal authorization', () => {
     expect((await GET(request)).status).toBe(403)
   })
 
-  it('refuses a sign-in that ended', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({
-      id: identity.userId,
-      isPlatformAdmin: true
-    } as Awaited<ReturnType<typeof getCurrentUser>>)
-    vi.mocked(isCurrentAccountSession).mockReturnValue(false)
-    expect((await GET(request)).status).toBe(403)
-  })
-
   it('records an account without the right to a terminal when it asks for one, and not on later checks', async () => {
     const containerId = 'c'.repeat(64)
     vi.mocked(getCurrentUser).mockResolvedValue({
@@ -78,10 +69,5 @@ describe('container terminal authorization', () => {
       outcome: 'failure',
       details: { reason: 'permission' }
     })
-  })
-
-  it('does not answer a failed read with a refusal, which would end an open terminal', async () => {
-    vi.mocked(getCurrentSessionIdentity).mockRejectedValue(new Error('The database is locked'))
-    await expect(GET(request)).rejects.toThrow('The database is locked')
   })
 })

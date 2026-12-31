@@ -34,7 +34,7 @@ const isLabelledStage = (stage: AndroidApplicationLifecycleStage): stage is Labe
   (labelledStages as readonly string[]).includes(stage)
 
 /** `appStatusLabel` names a provisioning stage; it defaults to the English state label. */
-export const failureStageLabel = (
+const failureStageLabel = (
   t: ApplicationFailureTranslator,
   stage: AndroidApplicationLifecycleStage,
   appStatusLabel: typeof getAppStatusLabel = getAppStatusLabel

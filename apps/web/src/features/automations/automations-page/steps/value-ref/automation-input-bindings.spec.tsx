@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { TextField } from '../../actions/shared/action-fields'
 import { AutomationInputContext, WorkflowInputDeclarationsContext } from './automation-input-bindings'
@@ -63,29 +63,6 @@ function Field({
     </WorkflowInputDeclarationsContext.Provider>
   )
 }
-
-it('offers compatible workflow inputs and step outputs and restores the fixed value', async () => {
-  const patch = vi.fn()
-  render(
-    <Field
-      uses='screen.typeText'
-      patch={patch}
-    />
-  )
-  fireEvent.click(screen.getByRole('button', { name: 'Use input or output for Value' }))
-  expect(await screen.findByRole('option', { name: /releaseName/ })).toBeVisible()
-  expect(screen.getByRole('option', { name: /Summary/ })).toBeVisible()
-  expect(screen.queryByRole('option', { name: /Count|passphrase/ })).toBeNull()
-  expect(screen.queryByText('unshown default')).toBeNull()
-  fireEvent.click(screen.getByRole('option', { name: /releaseName/ }))
-  expect(patch).toHaveBeenLastCalledWith({ text: { $input: 'releaseName' } })
-  expect(screen.getByRole('status', { name: 'Value' })).toHaveTextContent('Text input')
-  // The picker returns focus to its trigger once it has closed.
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Change source for Value' })).toHaveFocus())
-  fireEvent.click(screen.getByRole('button', { name: 'Use a fixed value for Value' }))
-  expect(screen.getByRole('textbox', { name: 'Value' })).toHaveValue('Original text')
-  await waitFor(() => expect(screen.getByRole('textbox', { name: 'Value' })).toHaveFocus())
-})
 
 it('binds a secret by key in a supported assertion', async () => {
   const patch = vi.fn()

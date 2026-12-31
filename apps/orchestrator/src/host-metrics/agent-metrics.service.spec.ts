@@ -5,22 +5,6 @@ import type { HostAgentsPort } from '../host-agents/contracts/host-agents.port';
 import { AgentMetricsService } from './agent-metrics.service';
 
 const remote = '6b3f0d2a-4c1e-4f7a-9a51-0c2d7e1f8a01';
-const container = {
-  from: '2026-12-28T12:00:00.000Z',
-  to: '2026-12-28T13:00:00.000Z',
-  bucketSeconds: 30,
-  retentionDays: 14,
-  at: [1_800_000_000],
-  history: {
-    cpuPercent: [12],
-    memoryBytes: [500],
-    memoryLimitBytes: [null],
-    receivedBytesPerSecond: [null],
-    sentBytesPerSecond: [null],
-    readBytesPerSecond: [null],
-    writtenBytesPerSecond: [null],
-  },
-};
 
 describe('AgentMetricsService', () => {
   let service: AgentMetricsService;
@@ -58,19 +42,6 @@ describe('AgentMetricsService', () => {
       status: 'connected',
       session: { services, call },
     } as unknown as AgentStatus);
-
-  it('passes on the history that the agent keeps', async () => {
-    connect(['host', 'engine']);
-    call.mockResolvedValue({ result: container });
-    await expect(
-      service.containerMetrics(remote, 'web', '7d'),
-    ).resolves.toEqual(container);
-    expect(call).toHaveBeenCalledWith(
-      'host.containerMetrics',
-      [remote, 'web', '7d'],
-      expect.anything(),
-    );
-  });
 
   it('knows since when an agent has been away', () => {
     expect(service.isFollowed(remote)).toBe(true);

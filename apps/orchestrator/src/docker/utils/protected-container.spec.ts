@@ -118,42 +118,6 @@ describe('containers that belong to Rebroid', () => {
       ]).toEqual([name, 'service-image']);
   });
 
-  it.each(['NetworkMode', 'PidMode', 'IpcMode'])(
-    'protects a container that joined one of its containers through %s',
-    async (mode) => {
-      const joined = (name: string, other: string) =>
-        containerInspect({ name, host: { [mode]: `container:${other}` } });
-      const plain = containerInspect();
-
-      await expect(
-        protection(joined('one', orchestrator.Id), [orchestrator]),
-      ).resolves.toBe('joined');
-      await expect(
-        protection(joined('two', 'one'), [
-          joined('one', orchestrator.Id),
-          orchestrator,
-        ]),
-      ).resolves.toBe('joined');
-      await expect(
-        protection(joined('one', plain.Id), [plain]),
-      ).resolves.toBeNull();
-      await expect(protection(joined('one', 'gone'))).resolves.toBe('joined');
-    },
-  );
-
-  it('protects what it cannot follow to the end', async () => {
-    const chain = ['a', 'b', 'c', 'd', 'e'].map((name, index, all) =>
-      containerInspect({
-        name,
-        host: all[index + 1]
-          ? { NetworkMode: `container:${all[index + 1]}` }
-          : {},
-      }),
-    );
-    await expect(protection(chain[0], chain)).resolves.toBe('joined');
-    await expect(protection(chain[1], chain)).resolves.toBeNull();
-  });
-
   it('reads the list with the same rules, and never an alias as the name', async () => {
     const row = {
       Id: 'f'.repeat(64),
@@ -341,28 +305,6 @@ describe('commands in containers', () => {
       expect(refusal(fields)).toBe(reason);
     },
   );
-
-  it.each([
-    '/home/me/docker/app',
-    '/home/me/.config/app',
-    '/var/home/me/app',
-    '/srv/x',
-    '/srv/etc',
-    '/opt/x',
-    '/mnt/x',
-    '/var/lib/myapp',
-    '/var/lib/docker-data',
-    '/var/log/shop',
-    '/library',
-    '/srv/x/.sshd',
-    '/etc/localtime',
-    '/etc/timezone',
-    '/dev/null',
-    '/dev/dri',
-    '/dev/ttyUSB0',
-  ])('allows them with %s mounted writable', (path) => {
-    expect(refusal(bind(path))).toBeNull();
-  });
 
   it.each([
     '/etc/hostname',

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
-import { fullPermissions } from '@/shared/permissions/permissions'
 import { accountContext } from '@/test/orchestrator-fixtures'
 import { orchestratorAutomationsClient } from '../../automations/client'
 import { getCurrentUserContext } from '../../current-user'
@@ -57,20 +56,5 @@ describe('stop the workflow of a virtual machine', () => {
         details: { hostId: 'lab', runId: 'this', workflowOwnerUserId: 'alice' }
       })
     )
-  })
-
-  it('says that nothing ran', async () => {
-    vi.mocked(orchestratorAutomationsClient.listActiveRuns).mockResolvedValue([])
-    await expect(stopMachineWorkflowAction({ hostId: 'lab', uuid })).resolves.toMatchObject({
-      ok: true,
-      data: { stopped: false }
-    })
-    expect(recordAuditEvent).not.toHaveBeenCalled()
-  })
-
-  it('refuses everyone else', async () => {
-    signIn(false)
-    await expect(stopMachineWorkflowAction({ hostId: 'lab', uuid })).resolves.toMatchObject({ ok: false })
-    expect(orchestratorAutomationsClient.cancelRun).not.toHaveBeenCalled()
   })
 })

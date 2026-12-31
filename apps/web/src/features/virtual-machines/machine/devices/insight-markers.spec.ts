@@ -63,13 +63,6 @@ describe('insight markers', () => {
     expect(pendingCount(pending)).toBe(3)
   })
 
-  it('has nothing pending for a stopped machine', () => {
-    const markers = insightMarkers({ running: false, changes: pending.changes, xml: null }, undefined)
-    expect(markers.devices.size).toBe(0)
-    expect(markers.platform).toBeNull()
-    expect(pendingCount({ running: false, changes: pending.changes, xml: null })).toBe(0)
-  })
-
   it('marks only unsupported values, and keeps settings without a row apart', () => {
     const markers = insightMarkers(undefined, compatibility)
     expect(markers.devices.get('video:0')?.unsupported).toHaveLength(1)

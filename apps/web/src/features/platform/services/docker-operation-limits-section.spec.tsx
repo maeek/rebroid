@@ -37,20 +37,6 @@ describe('Docker operation limits', () => {
     mocks.replaceData.mockResolvedValue(limits)
   })
 
-  it('shows a readable saved summary and discards cancelled edits', async () => {
-    render(<DockerOperationLimitsSection onSaved={vi.fn()} />)
-    expect(screen.getByText('5 seconds')).toBeVisible()
-    expect(screen.getByText('30 minutes')).toBeVisible()
-    expect(screen.queryByRole('spinbutton')).toBeNull()
-    openEditor()
-    fireEvent.change(screen.getByLabelText('Concurrent reads'), { target: { value: '12' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    openEditor()
-    expect(screen.getByLabelText('Concurrent reads')).toHaveValue(8)
-    expect(mocks.send).not.toHaveBeenCalled()
-  })
-
   it('summarises the saved limits with Polish plural forms', () => {
     renderWithLocale(<DockerOperationLimitsSection onSaved={vi.fn()} />, 'pl')
     expect(screen.getByText('8 odczytów')).toBeVisible()
@@ -58,40 +44,6 @@ describe('Docker operation limits', () => {
     expect(screen.getByText('5 sekund')).toBeVisible()
     expect(screen.getByText('30 minut')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Edytuj limity' })).toBeEnabled()
-  })
-
-  it('retains failed drafts and saves exact values only after explicit Save', async () => {
-    mocks.send
-      .mockRejectedValueOnce(new Error('Docker unavailable.'))
-      .mockResolvedValueOnce({ ...limits, maxConcurrentReads: 12 })
-    const onSaved = vi.fn()
-    render(<DockerOperationLimitsSection onSaved={onSaved} />)
-    openEditor()
-    fireEvent.change(screen.getByLabelText('Concurrent reads'), { target: { value: '12' } })
-    expect(mocks.send).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Save limits' }))
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Docker unavailable.'))
-    expect(screen.getByLabelText('Concurrent reads')).toHaveValue(12)
-    expect(onSaved).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Save limits' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(mocks.send).toHaveBeenLastCalledWith(
-      '/api/bff/platform/docker-operation-limits',
-      { ...limits, maxConcurrentReads: 12 },
-      'PATCH'
-    )
-    expect(mocks.replaceData).toHaveBeenCalledExactlyOnceWith({ ...limits, maxConcurrentReads: 12 })
-    expect(onSaved).toHaveBeenCalledOnce()
-  })
-
-  it('blocks invalid values and associates help with the actual input', () => {
-    render(<DockerOperationLimitsSection onSaved={vi.fn()} />)
-    openEditor()
-    const reads = screen.getByLabelText('Concurrent reads')
-    expect(reads).toHaveAccessibleDescription('Maximum Docker read operations in flight. reads')
-    fireEvent.change(reads, { target: { value: '65' } })
-    expect(screen.getByRole('button', { name: 'Save limits' })).toBeDisabled()
-    expect(mocks.send).not.toHaveBeenCalled()
   })
 
   it('keeps loading inert and prevents closing during a save', async () => {

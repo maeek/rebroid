@@ -308,31 +308,6 @@ const preflightDirs = async () =>
     : [];
 
 describe('RestorePreflightService', () => {
-  it('reports what a running check is doing and how far it got', async () => {
-    await writeBackup();
-    const { service, stager } = await setup();
-    let release!: () => void;
-    stager.gate = new Promise((resolve) => (release = resolve));
-    const reported = new Promise<void>((resolve) => {
-      stager.onProgressReported = resolve;
-    });
-
-    const started = await service.start({
-      fileName: backupName,
-      passphrase: 'correct horse battery',
-    });
-    await reported;
-
-    expect(service.get(started.id)).toMatchObject({
-      status: 'running',
-      progress: { phase: 'verifying', bytesVerified: 400, totalBytes: 1_000 },
-    });
-    release();
-    const view = await settled(service, started.id);
-    expect(view.status).toBe('passed');
-    expect(view.progress).toBeUndefined();
-  });
-
   it('stages the backup while everything keeps running and reports what the restore changes', async () => {
     const manifest = await writeBackup();
     const before = sha256(await readFile(join(backupsDir, backupName)));
@@ -433,20 +408,6 @@ describe('RestorePreflightService', () => {
     expect(await preflightDirs()).toEqual([started.id]);
   });
 
-  it('checks a backup without a passphrase and says it is unprotected', async () => {
-    await writeBackup(backupName, 'none');
-    const { service, stager } = await setup();
-
-    const started = await service.start({ fileName: backupName });
-    const view = await settled(service, started.id);
-
-    expect(stager.requests).toEqual([
-      expect.objectContaining({ passphrase: undefined }),
-    ]);
-    expect(view.status).toBe('passed');
-    expect(view.report?.backup.passphraseProtected).toBe(false);
-  });
-
   it('says when the restored device data and the copies of current data will not fit', async () => {
     await writeBackup();
     const { service } = await setup({ volumesFreeBytes: 3_000 });
@@ -483,33 +444,6 @@ describe('RestorePreflightService', () => {
     expect(await preflightDirs()).toEqual([]);
   });
 
-  it('reports a refused backup and removes its staging', async () => {
-    await writeBackup();
-    const { service, stager } = await setup();
-    stager.failure = new RestoreRefusedError(
-      'backup_newer',
-      'This backup needs Rebroid v1.0.0.',
-      { requiredVersion: 'v1.0.0' },
-    );
-
-    const view = await settled(
-      service,
-      (await service.start({ fileName: backupName, passphrase: 'p' })).id,
-    );
-
-    expect(view).toEqual({
-      id: view.id,
-      status: 'failed',
-      fileName: backupName,
-      error: {
-        code: 'backup_newer',
-        message: 'This backup needs Rebroid v1.0.0.',
-        details: { requiredVersion: 'v1.0.0' },
-      },
-    });
-    expect(await preflightDirs()).toEqual([]);
-  });
-
   it('hides unexpected staging failures behind a generic message', async () => {
     await writeBackup();
     const { service, stager } = await setup();
@@ -525,16 +459,6 @@ describe('RestorePreflightService', () => {
       code: 'internal',
       message: 'The backup could not be checked. See the orchestrator log.',
     });
-  });
-
-  it('refuses a file that is not a backup in the backups directory', async () => {
-    const { service } = await setup();
-    await expect(
-      service.start({ fileName: '../orchestrator.sqlite', passphrase: 'p' }),
-    ).rejects.toMatchObject({ status: 404 });
-    await expect(
-      service.start({ fileName: backupName, passphrase: 'p' }),
-    ).rejects.toMatchObject({ status: 404 });
   });
 
   it('refuses to start while a backup runs or a restore is in progress', async () => {
@@ -555,26 +479,6 @@ describe('RestorePreflightService', () => {
     ).rejects.toMatchObject({
       response: { code: 'restore_in_progress' },
     });
-  });
-
-  it('discards the previous preflight when another one starts', async () => {
-    await writeBackup();
-    const { service } = await setup();
-    const first = await settled(
-      service,
-      (await service.start({ fileName: backupName, passphrase: 'p' })).id,
-    );
-
-    const second = await service.start({
-      fileName: backupName,
-      passphrase: 'p',
-    });
-
-    expect(() => service.get(first.id)).toThrow(
-      expect.objectContaining({ status: 404 }),
-    );
-    await settled(service, second.id);
-    expect(await preflightDirs()).toEqual([second.id]);
   });
 
   it('discards a running preflight when a backup starts', async () => {

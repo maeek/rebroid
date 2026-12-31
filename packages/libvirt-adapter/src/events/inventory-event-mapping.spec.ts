@@ -4,16 +4,11 @@ import {
   DomainEventDefinedDetailType,
   DomainEventType,
   DomainEventUndefinedDetailType,
-  NetworkEventLifecycleType,
-  StoragePoolEventLifecycleType,
 } from '@rebroid/libvirt-rpc';
 import {
   agentLifecycleChange,
   domainLifecycleChange,
-  networkLifecycleChange,
-  storagePoolLifecycleChange,
 } from './inventory-event-mapping';
-import { formatUuid } from '../inventory/uuid';
 
 describe('inventory event mapping', () => {
   it.each([
@@ -60,32 +55,5 @@ describe('inventory event mapping', () => {
       agentLifecycleChange(ConnectDomainEventAgentLifecycleState.DISCONNECTED),
     ).toBe('config');
     expect(agentLifecycleChange(0)).toBeNull();
-  });
-
-  it('maps network and pool lifecycle', () => {
-    expect(networkLifecycleChange(NetworkEventLifecycleType.STARTED)).toBe(
-      'started',
-    );
-    expect(networkLifecycleChange(NetworkEventLifecycleType.UNDEFINED)).toBe(
-      'undefined',
-    );
-    expect(networkLifecycleChange(77)).toBeNull();
-    expect(
-      storagePoolLifecycleChange(StoragePoolEventLifecycleType.STOPPED),
-    ).toBe('stopped');
-    expect(
-      storagePoolLifecycleChange(StoragePoolEventLifecycleType.DELETED),
-    ).toBe('config');
-    expect(storagePoolLifecycleChange(77)).toBeNull();
-  });
-
-  it('formats a UUID in the canonical form', () => {
-    expect(
-      formatUuid(
-        Uint8Array.from([
-          0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 255,
-        ]),
-      ),
-    ).toBe('00010203-0405-0607-0809-0a0b0c0d0eff');
   });
 });

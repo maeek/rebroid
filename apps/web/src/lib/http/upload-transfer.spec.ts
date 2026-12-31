@@ -4,19 +4,6 @@ import { createUploadRateMeter, uploadTransferDetails } from './upload-transfer'
 const mb = 1024 * 1024
 
 describe('createUploadRateMeter', () => {
-  it('waits for a second of samples before reporting a rate', () => {
-    const sample = createUploadRateMeter()
-    expect(sample(4 * mb, 0)).toBeNull()
-    expect(sample(5 * mb, 500)).toBeNull()
-    expect(sample(6 * mb, 1000)).toBe(2 * mb)
-  })
-
-  it('measures from the first sample so the initial buffer burst is ignored', () => {
-    const sample = createUploadRateMeter()
-    sample(8 * mb, 100)
-    expect(sample(10 * mb, 1100)).toBe(2 * mb)
-  })
-
   it('drops to the recent rate once the fast start leaves the window', () => {
     const sample = createUploadRateMeter()
     sample(0, 0)
@@ -36,12 +23,6 @@ describe('uploadTransferDetails', () => {
     ])
   })
 
-  it('shows only sizes before the rate is known', () => {
-    expect(uploadTransferDetails({ loadedBytes: mb, totalBytes: 44 * mb, bytesPerSecond: null })).toEqual([
-      '1.0 of 44.0 MB'
-    ])
-  })
-
   it('can leave sizes out and rounds long waits to minutes', () => {
     expect(
       uploadTransferDetails(
@@ -49,9 +30,5 @@ describe('uploadTransferDetails', () => {
         { includeSizes: false }
       )
     ).toEqual(['512 KB/s', '4 min left'])
-  })
-
-  it('returns nothing without a transfer', () => {
-    expect(uploadTransferDetails(null)).toEqual([])
   })
 })

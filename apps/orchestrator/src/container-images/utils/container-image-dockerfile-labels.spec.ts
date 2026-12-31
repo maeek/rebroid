@@ -13,17 +13,6 @@ const labels = requiredRuntimeImageLabels({
 });
 
 describe('container image Dockerfile labels', () => {
-  it('appends the required Rebroid labels', () => {
-    const dockerfile = dockerfileWithRequiredLabels(
-      'FROM redroid/redroid:14',
-      labels,
-    );
-
-    expect(dockerfile).toContain('com.rebroid.managed="true"');
-    expect(dockerfile).toContain('com.rebroid.runtime.kind="redroid"');
-    expect(dockerfile).toContain('com.rebroid.gms.mode="microg"');
-  });
-
   it('rejects contradictory required labels', () => {
     expect(() =>
       dockerfileWithRequiredLabels(

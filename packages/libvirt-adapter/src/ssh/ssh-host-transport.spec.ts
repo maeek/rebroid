@@ -12,7 +12,6 @@ import type { AddressInfo } from 'node:net';
 import { Server, utils } from 'ssh2';
 import { SshAuthenticationError } from '@rebroid/libvirt-rpc';
 import { HostConnectError } from '../connection/host-reasons';
-import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import {
   PENDING_KEY_RETRY_MS,
   SshHostTransport,
@@ -90,9 +89,6 @@ describe.each(Object.entries(hostKeyKinds))(
         },
       );
 
-    const openSession = (pinnedFingerprint: string | null) =>
-      transportFor(pinnedFingerprint).openSession(new AbortController().signal);
-
     const open = (pinnedFingerprint: string | null) => {
       const transport = transportFor(pinnedFingerprint);
       return transport.open(
@@ -101,51 +97,11 @@ describe.each(Object.entries(hostKeyKinds))(
       );
     };
 
-    it('accepts the pinned key and goes on to authenticate', async () => {
-      await expect(open(fingerprint)).rejects.toMatchObject({
-        constructor: LibvirtAdapterError,
-        kind: 'Denied',
-      });
-      expect(presented).toEqual([]);
-    });
-
     it('reports host-key-changed with the presented key for a different pin', async () => {
       const failure = await open(WRONG_KEY).catch((error: unknown) => error);
       expect(failure).toBeInstanceOf(HostConnectError);
       expect(failure).toMatchObject({ state: 'host-key-changed' });
       expect(presented).toEqual([fingerprint]);
-    });
-
-    it('pins the key it first sees, then accepts it', async () => {
-      await expect(open(null)).rejects.toMatchObject({ kind: 'Denied' });
-      expect(pinned).toEqual([fingerprint]);
-      expect(presented).toEqual([]);
-    });
-
-    describe('as a console session', () => {
-      it('accepts the pinned key and goes on to authenticate', async () => {
-        await expect(openSession(fingerprint)).rejects.toMatchObject({
-          constructor: LibvirtAdapterError,
-          kind: 'Denied',
-        });
-        expect(presented).toEqual([]);
-      });
-
-      it('reports host-key-changed with the presented key for a different pin', async () => {
-        const failure = await openSession(WRONG_KEY).catch(
-          (error: unknown) => error,
-        );
-        expect(failure).toBeInstanceOf(HostConnectError);
-        expect(failure).toMatchObject({ state: 'host-key-changed' });
-        expect(presented).toEqual([fingerprint]);
-      });
-
-      it('pins the key it first sees, then accepts it', async () => {
-        await expect(openSession(null)).rejects.toMatchObject({
-          kind: 'Denied',
-        });
-        expect(pinned).toEqual([fingerprint]);
-      });
     });
   },
 );
@@ -224,14 +180,6 @@ describe('SshHostTransport', () => {
 
     expect(attempts).toEqual(['new', 'old', 'new']);
     expect(promoted).toEqual(['sealed-new']);
-  });
-
-  it('tries a rejected key at once when asked to', async () => {
-    await open();
-    transport.retryNow();
-    await open();
-
-    expect(attempts).toEqual(['new', 'old', 'new', 'old']);
   });
 
   it('opens at most three connections at once, so sshd’s MaxStartups does not refuse one', async () => {

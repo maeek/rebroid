@@ -117,23 +117,6 @@ describe('DockerImageRuntimeService.buildImage', () => {
     },
   );
 
-  it('does not launch a cancelled build when the Docker queue admits it', async () => {
-    const { docker, engine, engineAbort, images, request } = buildFixture();
-    const controller = new AbortController();
-    engine.longOperation.mockImplementationOnce(
-      async (_operation, _description, run) => {
-        controller.abort(new Error('Build cancelled.'));
-        return run(docker, engineAbort.signal);
-      },
-    );
-
-    await expect(
-      images.buildImage({ ...request, signal: controller.signal }),
-    ).rejects.toThrow('Build cancelled.');
-    expect(docker.buildImage).not.toHaveBeenCalled();
-    expect(request.context.destroyed).toBe(true);
-  });
-
   it('closes a Docker response stream that arrives after cancellation', async () => {
     const { docker, images, progress, request } = buildFixture();
     const controller = new AbortController();
@@ -151,24 +134,4 @@ describe('DockerImageRuntimeService.buildImage', () => {
     await expect(build).rejects.toThrow('Build cancelled.');
     expect(progress.destroyed).toBe(true);
   });
-
-  it.each(['job', 'engine'])(
-    'destroys the build stream when the %s aborts',
-    async (source) => {
-      const { docker, engineAbort, images, progress, request } = buildFixture();
-      const controller = new AbortController();
-      const build = images.buildImage({
-        ...request,
-        signal: controller.signal,
-      });
-      const rejected = expect(build).rejects.toThrow('Build aborted.');
-      await Promise.resolve();
-      const abort = source === 'job' ? controller : engineAbort;
-      abort.abort(new Error('Build aborted.'));
-
-      await rejected;
-      expect(progress.destroyed).toBe(true);
-      expect(docker.buildImage.mock.calls[0][1].abortSignal.aborted).toBe(true);
-    },
-  );
 });

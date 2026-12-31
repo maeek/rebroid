@@ -33,5 +33,4 @@ export const mergeFirewallApplications = (
   return applications.map(application => updatedById.get(application.id) ?? application)
 }
 
-export const firewallAccessLabel = (application: FirewallPolicyApplication) =>
-  outboundAccessLabel(application.network.policy)
+const firewallAccessLabel = (application: FirewallPolicyApplication) => outboundAccessLabel(application.network.policy)

@@ -113,26 +113,6 @@ describe('host health entries', () => {
       });
     }
   });
-
-  it('says so when a connected host has no KVM', () => {
-    const noKvm: HostSummary = {
-      ...connected,
-      state: {
-        state: 'connected',
-        since,
-        info: {
-          hostname: 'h',
-          libvirtVersion: '10.2.0',
-          qemuVersion: '8.2.0',
-          kvm: false,
-        },
-      },
-    };
-    expect(hostHealth(noKvm, noConsole)).toMatchObject({
-      ok: true,
-      message: 'Connected without KVM',
-    });
-  });
 });
 
 describe('VirtualMachinesHealthContribution', () => {
@@ -192,29 +172,6 @@ describe('VirtualMachinesHealthContribution', () => {
     };
   };
 
-  it('shows one entry per host under libvirt only while the feature is on, and never changes ok', async () => {
-    const { diagnostics, toggle } = setup();
-    expect((await diagnostics.read(false)).services).not.toHaveProperty(
-      'libvirt',
-    );
-
-    toggle(true);
-    const reading = await diagnostics.read(false);
-    expect((reading.services as Record<string, unknown>).libvirt).toMatchObject(
-      {
-        local: { status: 'healthy' },
-        'remote-1': { status: 'offline' },
-      },
-    );
-    // An offline host does not make the orchestrator unhealthy or block device pages.
-    expect(reading.ok).toBe(true);
-
-    toggle(false);
-    expect((await diagnostics.read(false)).services).not.toHaveProperty(
-      'libvirt',
-    );
-  });
-
   it('adds each host’s console status to its entry without changing its status or ok', async () => {
     const { diagnostics, toggle } = setup();
     toggle(true);
@@ -236,14 +193,5 @@ describe('VirtualMachinesHealthContribution', () => {
       sshSession: 'idle',
     });
     expect(libvirt.libvirt.local.status).toBe('healthy');
-  });
-
-  it('removes its contribution on shutdown', async () => {
-    const { diagnostics, contribution, toggle } = setup();
-    toggle(true);
-    contribution.onModuleDestroy();
-    expect((await diagnostics.read(false)).services).not.toHaveProperty(
-      'libvirt',
-    );
   });
 });

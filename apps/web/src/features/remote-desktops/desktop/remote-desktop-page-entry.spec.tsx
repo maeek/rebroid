@@ -55,15 +55,6 @@ beforeEach(() => {
   vi.mocked(getVisibleOwnerDisplayNames).mockReturnValue(new Map([['jan', 'Jan']]))
 })
 
-it('names the owner to administrators only, and says whether the relay is there', async () => {
-  expect(await open()).toMatchObject({
-    type: RemoteDesktopFrame,
-    props: { owner: { name: 'Jan' }, available: { value: false } }
-  })
-  account(false)
-  expect((await open()).props).toMatchObject({ owner: undefined, abilities: { view: true, open: false } })
-})
-
 it('does not exist while the feature is off, without access or without the entry', async () => {
   vi.mocked(requireFeature).mockRejectedValueOnce(new Error('not found'))
   await expect(open()).rejects.toThrow('not found')

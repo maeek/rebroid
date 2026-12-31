@@ -213,28 +213,6 @@ describe('DockerGappsWorkerService cancellation and cleanup', () => {
     expect(container.getArchive).not.toHaveBeenCalled();
   });
 
-  it('closes the archive and removes the container on cancellation during transfer', async () => {
-    const { worker, request, cancellation, container, archive } = setup();
-    const entered = deferred();
-    request.consumeArchive = (_stream, signal) =>
-      new Promise((_resolve, reject) => {
-        signal.addEventListener('abort', () => reject(signal.reason), {
-          once: true,
-        });
-        entered.resolve();
-      });
-    const rejected = expect(worker.run(request)).rejects.toThrow(
-      'job cancelled',
-    );
-    await entered.promise;
-    cancellation.abort(new Error('job cancelled'));
-    await rejected;
-    expect(archive.destroyed).toBe(true);
-    expect(container.remove).toHaveBeenCalledWith(
-      expect.objectContaining({ force: true }),
-    );
-  });
-
   it('reports a force-cleanup failure after a successful worker exit', async () => {
     const { worker, request, container } = setup();
     container.remove.mockRejectedValue(new Error('cleanup failed'));

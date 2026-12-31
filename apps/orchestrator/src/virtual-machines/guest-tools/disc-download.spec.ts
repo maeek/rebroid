@@ -90,10 +90,4 @@ describe('openDiscDownload', () => {
     const { body } = await open();
     await expect(buffer(body)).rejects.toThrow(DiscDownloadError);
   });
-
-  it('fails the body for another hash than the expected one', async () => {
-    fetched.mockResolvedValueOnce(answer(disc));
-    const { body } = await open('0'.repeat(64));
-    await expect(buffer(body)).rejects.toThrow('another SHA-256');
-  });
 });

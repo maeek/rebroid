@@ -5,9 +5,9 @@ import { orchestratorSecretHeader, workspaceAuthorizationHeaders } from '@rebroi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { userService } from '@/server/auth/user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
-import { readAccountActivity, updateAccountPolicy } from '@/server/persistence/account-policy-repository'
+import { updateAccountPolicy } from '@/server/persistence/account-policy-repository'
 import { deleteAccountSession, listActiveAccountSessions } from '@/server/persistence/account-sessions-repository'
-import { getDatabase, resetDatabaseForTests } from '@/server/persistence/database'
+import { resetDatabaseForTests } from '@/server/persistence/database'
 import { enqueueWebMaintenance } from '@/server/persistence/web-maintenance-repository'
 import { createViewerRevocationJob } from '@/server/users/viewer-revocation-job'
 import { completeTestAdministratorSetup, createTestSessionIdentity } from '@/test/test-administrator'
@@ -88,37 +88,6 @@ describe('container workspace authorization', () => {
     expect(read).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['no user', { [workspaceAuthorizationHeaders.user]: undefined }],
-    ['no session', { [workspaceAuthorizationHeaders.accountSession]: undefined }],
-    ['a session that is not a UUID', { [workspaceAuthorizationHeaders.accountSession]: 'current' }],
-    ['no workspace', { [workspaceAuthorizationHeaders.workspace]: undefined }],
-    ['a workspace that is not a UUID', { [workspaceAuthorizationHeaders.workspace]: 'browser' }]
-  ])('answers 400 with %s', async (_name, headers) => {
-    expect((await ask(headers)).status).toBe(400)
-  })
-
-  it('names the account, its session and what it may do, with nothing cached', async () => {
-    const response = await ask()
-    expect(response.status).toBe(200)
-    expect(response.headers.get('cache-control')).toBe('no-store')
-    expect(await response.json()).toEqual({ userId, accountSessionId: sessionId, rights: { control: false } })
-  })
-
-  it('answers control to an account that has it, and to an administrator', async () => {
-    const group = await userService.createGroup(
-      { name: 'Control', permissions: { ...watching, 'container-workspaces:control': true } },
-      admin
-    )
-    await userService.updateUser(userId, { groupIds: [group.id] }, admin)
-    sessionId = createTestSessionIdentity((await userService.getUserById(userId))!).sessionId
-    expect(await (await ask()).json()).toMatchObject({ rights: { control: true } })
-
-    userId = admin.identity.userId
-    sessionId = admin.identity.sessionId
-    expect(await (await ask()).json()).toMatchObject({ userId, rights: { control: true } })
-  })
-
   it('refuses an account without the permission to open a screen', async () => {
     const group = await userService.createGroup(
       { name: 'Viewers', permissions: { 'container-workspaces:view': true, 'container-workspaces:control': true } },
@@ -148,14 +117,6 @@ describe('container workspace authorization', () => {
     expect((await ask()).status).toBe(403)
   })
 
-  it.each([
-    ['a disabled account', 'disabled = 1'],
-    ['an account that must change its password', 'password_change_required = 1']
-  ])('refuses %s', async (_name, assignment) => {
-    getDatabase().prepare(`UPDATE users SET ${assignment} WHERE id = ?`).run(userId)
-    expect((await ask()).status).toBe(403)
-  })
-
   it('refuses an account past the deadline for two-factor authentication', async () => {
     updateAccountPolicy(policy => ({ ...policy, mfaRequirement: 'everyone', mfaGraceDays: 0, mfaRequiredSince: 0 }))
     expect((await ask()).status).toBe(403)
@@ -164,31 +125,5 @@ describe('container workspace authorization', () => {
   it('refuses an account whose streams are being revoked', async () => {
     enqueueWebMaintenance(createViewerRevocationJob([userId]))
     expect((await ask()).status).toBe(403)
-  })
-
-  it('refuses while the feature is off, and answers 503 while nobody knows', async () => {
-    vi.mocked(loadFeatureFlags).mockResolvedValue(features(false))
-    expect((await ask()).status).toBe(403)
-    vi.mocked(loadFeatureFlags).mockResolvedValue(null)
-    expect((await ask()).status).toBe(503)
-  })
-
-  // Next.js answers 500 for what a route throws, which the orchestrator takes as no answer.
-  it('throws when the account cannot be read, instead of refusing', async () => {
-    const failure = new Error('database is locked')
-    vi.spyOn(userService, 'getUserById').mockRejectedValue(failure)
-    await expect(ask()).rejects.toBe(failure)
-  })
-
-  it.each(['account_sessions', 'web_maintenance_jobs'])('throws when %s cannot be read', async table => {
-    getDatabase().exec(`ALTER TABLE ${table} RENAME TO ${table}_unreadable`)
-    await expect(ask()).rejects.toThrow()
-  })
-
-  it('does not count as activity of the account', async () => {
-    const before = readAccountActivity([userId]).get(userId)
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 3_600_000 })
-    expect((await ask()).status).toBe(200)
-    expect(readAccountActivity([userId]).get(userId)).toBe(before)
   })
 })

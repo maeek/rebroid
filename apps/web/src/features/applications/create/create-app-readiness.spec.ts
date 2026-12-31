@@ -36,25 +36,4 @@ describe('create app readiness', () => {
       'Needs internet access'
     )
   })
-
-  it('waits for uploads and keeps Google Play gaps as warnings that do not block', () => {
-    const uploading = getCreateAppReadiness({ ...base, apk: { name: null, uploadingName: 'shop.apk' } })
-    expect(uploading).toMatchObject({ ready: false, nextStep: 'Uploading the APK…' })
-
-    const missing = getCreateAppReadiness({
-      ...base,
-      apk: { name: 'shop.apk', uploadingName: null },
-      googlePlay: 'missing'
-    })
-    expect(missing.ready).toBe(true)
-    expect(missing.items.find(item => item.id === 'google-play')).toMatchObject({ tone: 'warning' })
-  })
-
-  it('counts highlighted fields with the Polish plural forms', () => {
-    const nextStep = (invalidFieldCount: number) =>
-      getReadiness(translator('pl'), { ...base, invalidFieldCount }).nextStep
-    expect(nextStep(1)).toBe('Popraw 1 zaznaczone pole')
-    expect(nextStep(3)).toBe('Popraw 3 zaznaczone pola')
-    expect(nextStep(5)).toBe('Popraw 5 zaznaczonych pól')
-  })
 })

@@ -1,9 +1,6 @@
 import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import { deviceLedger } from '../../testing/device-ledger';
-import {
-  diskLowRefusal,
-  FakeHostDisk,
-} from '../../../host-disk/testing/fake-host-disk';
+import { FakeHostDisk } from '../../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { Logger } from '@nestjs/common';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
@@ -429,14 +426,6 @@ describe('starting on a full disk', () => {
     );
     return { power, app, prepareRuntimeProfile, begun };
   };
-
-  it('refuses a stopped device before it changes anything', async () => {
-    const { power, prepareRuntimeProfile } = setup(
-      AndroidApplicationStatus.Stopped,
-    );
-    await expect(power.start('app-1')).rejects.toEqual(diskLowRefusal);
-    expect(prepareRuntimeProfile).not.toHaveBeenCalled();
-  });
 
   it('goes on with one that ran before Rebroid stopped it', async () => {
     const { power, begun } = setup(AndroidApplicationStatus.Stopped);

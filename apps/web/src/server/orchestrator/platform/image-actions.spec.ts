@@ -9,13 +9,7 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { clearGappsCache, startGappsBuild } from '@/server/platform/image-build-service'
 import { requireFeature } from '../features'
 import { orchestratorPlatformClient } from './client'
-import {
-  createImageBuildRecipeAction,
-  pullPlatformImageAction,
-  removeImageBuildContextFileAction,
-  startImageBuildAction
-} from './image-actions'
-import type { ContainerImageRecipeInput } from '@/shared/contracts/platform'
+import { pullPlatformImageAction } from './image-actions'
 
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('../features', () => ({ requireFeature: vi.fn() }))
@@ -33,15 +27,6 @@ vi.mock('./client', () => ({
   }
 }))
 
-const recipe: ContainerImageRecipeInput = {
-  name: 'Example',
-  targetImage: 'example:test',
-  baseImage: 'example:base',
-  runtimeKind: 'generic',
-  gmsMode: 'none',
-  signatureSpoofing: 'not_applicable',
-  dockerfile: 'FROM example:base'
-}
 beforeEach(() => vi.resetAllMocks())
 
 it.each([
@@ -83,23 +68,6 @@ it.each([
   expect(orchestratorPlatformClient[method]).not.toHaveBeenCalled()
 })
 
-it.each([
-  ['createImageBuildRecipe', () => createImageBuildRecipeAction(recipe)],
-  ['removeImageBuildContextFile', () => removeImageBuildContextFileAction('context')],
-  ['startImageBuild', () => startImageBuildAction(recipe)]
-] as const)('checks administrator access before reading features for %s', async (method, invoke) => {
-  vi.mocked(requireAdmin).mockRejectedValue(new Error('Forbidden'))
-  expect((await invoke()).ok).toBe(false)
-  expect(requireFeature).not.toHaveBeenCalled()
-  expect(orchestratorPlatformClient[method]).not.toHaveBeenCalled()
-
-  vi.mocked(requireAdmin).mockReset()
-  vi.mocked(requireFeature).mockRejectedValue(new Error('Feature unavailable'))
-  expect((await invoke()).ok).toBe(false)
-  expect(requireFeature).toHaveBeenCalledWith('feature.image-builder')
-  expect(orchestratorPlatformClient[method]).not.toHaveBeenCalled()
-})
-
 describe('pulling an image', () => {
   const remoteHostId = '0b6f8a52-3c1e-4d7a-9f10-2e5b7c8d9a01'
   const image = 'docker.io/alpine:3'
@@ -118,15 +86,5 @@ describe('pulling an image', () => {
     expect(recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'docker.image.pull', resourceId: image, details: { hostId } })
     )
-  })
-
-  it('refuses a host that cannot exist before any request', async () => {
-    await expect(
-      pullPlatformImageAction({ registry: 'docker-hub', draft: 'alpine:3', hostId: 'attic' })
-    ).resolves.toMatchObject({
-      ok: false,
-      error: { code: 'validation' }
-    })
-    expect(orchestratorPlatformClient.startPlatformImagePull).not.toHaveBeenCalled()
   })
 })

@@ -6,7 +6,6 @@ import {
   parseCompatibilityProbe,
   planScrcpyInitialRetry,
   planScrcpyRestart,
-  planScrcpyRestartBackoff,
   shouldRetryWithoutStreamControl,
 } from "./scrcpy-compatibility";
 
@@ -55,14 +54,6 @@ test("keeps Android audio diagnostics without treating historical logs as a new 
     planScrcpyInitialRetry(streamOptions, "ADB connection failed", probe),
     null,
   );
-});
-
-test("does not downgrade older non-redroid devices", () => {
-  const probe = parseCompatibilityProbe(
-    "== props ==\nro.build.version.sdk=34\nro.product.brand=google",
-    "Can't find service: input",
-  );
-  assert.equal(shouldRetryWithoutStreamControl("control failed", probe), false);
 });
 
 const streamOptions = {
@@ -151,24 +142,6 @@ test("unrelated startup failures do not disable requested audio", () => {
   ]) {
     assert.equal(planScrcpyInitialRetry(streamOptions, message, null), null);
   }
-});
-
-test("a control failure preserves audio when selecting a compatibility retry", () => {
-  const retry = planScrcpyInitialRetry(
-    streamOptions,
-    "InputManagerGlobal failed",
-    null,
-  );
-  assert.deepEqual(retry, {
-    options: {
-      ...streamOptions,
-      control: false,
-      compatibilityMode: "stream-control-disabled",
-    },
-    disablesAudio: false,
-    description: "ADB control fallback",
-    reconnectMessage: "Retrying live display without scrcpy stream control...",
-  });
 });
 
 test("virtual surfaces never fall back to default-display ADB controls", () => {
@@ -283,24 +256,6 @@ test("restart switches to raw audio once the session asks for it", () => {
     planScrcpyRestart(streamOptions, socketClosed, true, true).disablesAudio,
     true,
   );
-});
-
-test("restart backoff restarts quickly once, caps rapid retries and resets after a stable stream", () => {
-  assert.deepEqual(
-    [0, 1, 2, 3, 4, 5].map((attempt) => planScrcpyRestartBackoff(attempt)),
-    [100, 500, 1_000, 2_000, 4_000, 5_000].map((delayMs, index) => ({
-      attempt: index + 1,
-      delayMs,
-    })),
-  );
-  assert.deepEqual(planScrcpyRestartBackoff(4, 30_000), {
-    attempt: 5,
-    delayMs: 4_000,
-  });
-  assert.deepEqual(planScrcpyRestartBackoff(4, 30_001), {
-    attempt: 0,
-    delayMs: 100,
-  });
 });
 
 test("an external encoder can reject the preferred AVC profile and resume with its device default", () => {

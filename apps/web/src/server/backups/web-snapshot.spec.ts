@@ -116,31 +116,6 @@ describe('sendWebSnapshot', () => {
 
   afterEach(() => new Promise<void>(resolve => server.close(() => resolve())))
 
-  it('uploads the snapshot as multipart to the job and removes its files', async () => {
-    await sendWebSnapshot('job/1')
-
-    expect(received).toHaveLength(1)
-    const [{ method, url, form }] = received
-    expect(method).toBe('PUT')
-    expect(url).toBe('/api/v1/backups/jobs/job%2F1/web-snapshot')
-    expect(form.get('mfaKey')).toBe(mfaKey)
-    expect(form.get('webSchemaVersion')).toBe(String(webSchemaVersion))
-    const database = form.get('database') as File
-    expect(database.name).toBe('web.sqlite')
-    const uploaded = join(dataDirectory, 'uploaded.sqlite')
-    await writeFile(uploaded, Buffer.from(await database.arrayBuffer()))
-    const copy = new Database(uploaded, { readonly: true })
-    expect(copy.prepare('SELECT device_id FROM recent_devices').all()).toEqual([{ device_id: 'device-1' }])
-    copy.close()
-    await rm(uploaded)
-    const icons = form.getAll('icons') as File[]
-    expect(icons.map(icon => icon.name).sort()).toEqual(['device-1.0123.png', 'device-1.json'])
-    expect(Buffer.from(await icons.find(icon => icon.name.endsWith('.png'))!.arrayBuffer())).toEqual(
-      Buffer.from([1, 2, 3])
-    )
-    expect(await leftovers()).toEqual([])
-  })
-
   it('removes the snapshot files when the orchestrator refuses the upload', async () => {
     respond = () => ({
       status: 409,

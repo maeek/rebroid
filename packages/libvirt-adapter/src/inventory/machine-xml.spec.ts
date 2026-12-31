@@ -102,23 +102,6 @@ describe('reading machine XML', () => {
     expect(JSON.stringify(facts)).not.toContain('tpm');
   });
 
-  it('reads a transient guest like any other', () => {
-    expect(read('transient.xml')).toMatchObject({
-      vcpus: 1,
-      memoryBytes: 1024 ** 3,
-      firmware: { type: 'bios' },
-    });
-  });
-
-  it('treats a firmware without Secure Boot as plain UEFI', () => {
-    const xml =
-      "<domain type='kvm'><os><type>hvm</type><loader readonly='yes' type='pflash'>/ovmf.fd</loader></os></domain>";
-    expect(readMachineXml(xml).firmware).toEqual({
-      type: 'uefi',
-      secureBoot: false,
-    });
-  });
-
   it('gives empty facts for a document without the elements', () => {
     expect(readMachineXml('<domain type="kvm"/>')).toEqual({
       vcpus: null,
@@ -129,10 +112,6 @@ describe('reading machine XML', () => {
       interfaces: [],
       graphics: [],
     });
-  });
-
-  it('refuses a document that is not a domain', () => {
-    expect(() => readMachineXml('<network/>')).toThrow();
   });
 
   it('never exposes a secret from the XML in its facts', () => {

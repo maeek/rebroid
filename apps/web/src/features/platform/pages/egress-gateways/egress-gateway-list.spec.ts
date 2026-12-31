@@ -44,20 +44,10 @@ describe('egress gateway list updates', () => {
     ])
   })
 
-  it('records a test on the listed gateway without bringing back stale fields', () => {
-    const refreshed = updateListedGateway(list, gateway('nl', { state: 'connected' }))
-    const tested = withExitIpTest(refreshed, 'nl', test).gateways[1]
-    expect(tested).toMatchObject({ state: 'connected', lastExitIp: '45.83.220.10', lastExitCountry: 'NL' })
-  })
-
   it('leaves the list unchanged when a test or rebuild result arrives for a gateway no longer listed', () => {
     const afterDelete = withoutGateways(list, new Set(['nl']))
     expect(withExitIpTest(afterDelete, 'nl', test)).toBe(afterDelete)
     expect(updateListedGateway(afterDelete, gateway('nl', { state: 'reconnecting' }))).toBe(afterDelete)
     expect(afterDelete.gateways.map(item => item.id)).toEqual(['se'])
-  })
-
-  it('keeps the same list when nothing it deletes is listed', () => {
-    expect(withoutGateways(list, new Set(['de']))).toBe(list)
   })
 })

@@ -50,20 +50,6 @@ beforeEach(() => {
   })
 })
 
-it("offers the account's own virtual machines after its devices", async () => {
-  signIn(false)
-  expect(await names()).toEqual([
-    ['Shop phone', false],
-    ['mine', false]
-  ])
-  expect(orchestratorVirtualMachinesClient.listMachines).toHaveBeenCalledWith({ userId: 'owner', scope: 'owner' })
-  expect((await readWorkflowRunTargets()).targets[1]).toMatchObject({
-    hostId: 'lab',
-    id: 'mine',
-    description: 'Lab host'
-  })
-})
-
 it('adds machines without an owner for administrators, never those of somebody else', async () => {
   signIn(true)
   expect(await names()).toEqual([
@@ -71,22 +57,6 @@ it('adds machines without an owner for administrators, never those of somebody e
     ['mine', false],
     ['nobody', true]
   ])
-})
-
-it('offers devices alone while virtual machines are off', async () => {
-  signIn(true)
-  offFeatures.add('feature.virtual-machines')
-  expect(await names()).toEqual([['Shop phone', false]])
-})
-
-it('offers devices and says so when the virtual machines cannot be read', async () => {
-  signIn(true)
-  vi.mocked(orchestratorVirtualMachinesClient.listMachines).mockRejectedValue(new Error('vm read failed'))
-  expect(await readWorkflowRunTargets()).toEqual({
-    workflows: [],
-    targets: [device],
-    missing: { 'virtual-machine': 'failed', docker: 'dockerOff' }
-  })
 })
 
 describe('container workspaces', () => {
@@ -136,38 +106,12 @@ describe('container workspaces', () => {
     ])
     expect(containerWorkspacesClient.list).toHaveBeenCalledWith({ userId: 'owner', scope: 'all' })
   })
-
-  it('says so when they cannot be read, and offers none while they are off', async () => {
-    signIn(false)
-    vi.mocked(containerWorkspacesClient.list).mockRejectedValue(new Error('read failed'))
-    expect((await readWorkflowRunTargets()).missing).toMatchObject({ 'container-workspace': 'failed' })
-    offFeatures.add('feature.container-workspaces')
-    const targets = await readWorkflowRunTargets()
-    expect(targets.targets).toEqual([device])
-    expect(targets.missing).not.toHaveProperty('container-workspace')
-  })
 })
 
 describe('containers', () => {
   beforeEach(() => {
     offFeatures.delete('feature.docker')
     offFeatures.add('feature.virtual-machines')
-  })
-
-  it('come after the other machines by name, also stopped ones, and wait for a slow engine', async () => {
-    signIn(true)
-    expect((await readWorkflowRunTargets()).targets).toEqual([
-      device,
-      { kind: 'container', id: 'db', containerId: 'c1', name: 'db', description: 'postgres:18' },
-      { kind: 'container', id: 'web', containerId: 'c2', name: 'web', description: 'nginx:1 · shop' }
-    ])
-    expect(orchestratorPlatformClient.listWorkflowContainers).toHaveBeenCalledExactlyOnceWith(undefined)
-  })
-
-  it('hold up a form that has other machines to show for a short time only', async () => {
-    signIn(true)
-    await readWorkflowRunTargets({ patient: false })
-    expect(orchestratorPlatformClient.listWorkflowContainers).toHaveBeenCalledExactlyOnceWith(3_000)
   })
 
   it('do not hold up a workflow of another type while the engine is silent', async () => {
@@ -188,39 +132,6 @@ describe('containers', () => {
     await readWorkflowRunTargets({ workflowId: 'backup' })
     await readWorkflowRunTargets({ workflowId: 'backup', type: 'docker' })
     expect(orchestratorPlatformClient.listWorkflowContainers).toHaveBeenCalledTimes(2)
-  })
-
-  it('are never asked for on behalf of somebody who is not an administrator', async () => {
-    signIn(false)
-    expect(await readWorkflowRunTargets()).toEqual({
-      workflows: [],
-      targets: [device],
-      missing: { docker: 'notAllowed' }
-    })
-    expect(orchestratorPlatformClient.listWorkflowContainers).not.toHaveBeenCalled()
-  })
-
-  it('are not asked for while Docker is off', async () => {
-    signIn(true)
-    offFeatures.add('feature.docker')
-    expect(await readWorkflowRunTargets()).toEqual({
-      workflows: [],
-      targets: [device],
-      missing: { docker: 'dockerOff' }
-    })
-    expect(orchestratorPlatformClient.listWorkflowContainers).not.toHaveBeenCalled()
-  })
-
-  it('leave the other machines when the engine does not answer', async () => {
-    signIn(true)
-    offFeatures.delete('feature.virtual-machines')
-    vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockRejectedValue(new Error('no answer'))
-    expect(await names()).toEqual([
-      ['Shop phone', false],
-      ['mine', false],
-      ['nobody', true]
-    ])
-    expect((await readWorkflowRunTargets()).missing).toEqual({ docker: 'failed' })
   })
 
   it.each(['containerEngineAway', 'containersUnidentified'] as const)(

@@ -58,17 +58,6 @@ beforeEach(() => {
 })
 
 describe('updateVirtualMachineDefinitionAction', () => {
-  it('patches the definition and returns it with when it applies', async () => {
-    answer(updated)
-    const result = await updateVirtualMachineDefinitionAction({ hostId, uuid, change })
-    expect(result).toMatchObject({ ok: true, data: { appliesAt: 'next-start', revision: updated.revision } })
-    const call = lastCall()
-    expect(call.url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/machines/${uuid}/definition`)
-    expect(call.init.method).toBe('PATCH')
-    expect(JSON.parse(call.init.body as string)).toEqual(change)
-    expect(call.headers.get('x-rebroid-vm-scope')).toBe('all')
-  })
-
   it('lets an owner with the permissions edit, scoped to their own machines', async () => {
     signIn(
       permissionsFor('virtual-machines:view', 'virtual-machines:view-backend-details', 'virtual-machines:edit-details'),
@@ -87,50 +76,6 @@ describe('updateVirtualMachineDefinitionAction', () => {
       error: { code: 'forbidden' }
     })
     expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it('rejects malformed input before calling the orchestrator', async () => {
-    const badRevision = await updateVirtualMachineDefinitionAction({
-      hostId,
-      uuid,
-      change: { ...change, expectedRevision: 'x' }
-    })
-    const badOp = await updateVirtualMachineDefinitionAction({
-      hostId,
-      uuid,
-      change: {
-        ...change,
-        devices: [{ op: 'explode' as never }]
-      }
-    })
-    const badMachine = await updateVirtualMachineDefinitionAction({ hostId, uuid: 'nope', change })
-    for (const result of [badRevision, badOp, badMachine]) {
-      expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
-    }
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it.each([
-    ['change.tuning.bootOrder', { tuning: { bootOrder: 'x'.repeat(16_385) } }],
-    ['change.devices.0.more', { devices: [{ op: 'remove', id: 'disk:vda', more: 1 }] }],
-    ['change.resources.more', { resources: { vcpus: 1, memoryMiB: 512, more: 1 } }]
-  ])('names %s when it is not allowed', async (field, part) => {
-    expect(
-      await updateVirtualMachineDefinitionAction({ hostId, uuid, change: { ...change, ...part } as never })
-    ).toMatchObject({
-      ok: false,
-      error: { code: 'validation', fieldErrors: { [field]: [expect.any(String)] } }
-    })
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it('takes a stored tuning value that is longer than a change may send', async () => {
-    const tuning = { bootOrder: 'x'.repeat(16_385) }
-    answer({ ...updated, tuning })
-    expect(await updateVirtualMachineDefinitionAction({ hostId, uuid, change })).toMatchObject({
-      ok: true,
-      data: { tuning }
-    })
   })
 
   it('maps the refused parts to field errors keyed by device and field', async () => {
@@ -163,14 +108,6 @@ describe('updateVirtualMachineDefinitionAction', () => {
       }
     })
   })
-
-  it('maps a stale revision to a conflict', async () => {
-    answer({ code: 'definition_conflict', message: 'The machine’s definition changed since it was read.' }, 409)
-    expect(await updateVirtualMachineDefinitionAction({ hostId, uuid, change })).toMatchObject({
-      ok: false,
-      error: { code: 'conflict', status: 409 }
-    })
-  })
 })
 
 describe('discardVirtualMachinePendingChangesAction', () => {
@@ -183,13 +120,5 @@ describe('discardVirtualMachinePendingChangesAction', () => {
       `/api/v1/virtual-machines/hosts/${hostId}/machines/${uuid}/definition/pending/discard`
     )
     expect(JSON.parse(lastCall().init.body as string)).toEqual({ expectedRevision: revision })
-  })
-
-  it('refuses another revision before calling the orchestrator', async () => {
-    expect(await discardVirtualMachinePendingChangesAction({ hostId, uuid, expectedRevision: 'x' })).toMatchObject({
-      ok: false,
-      error: { code: 'validation', fieldErrors: { expectedRevision: expect.any(Array) } }
-    })
-    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

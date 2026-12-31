@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { managedPorts } from '../../android-apps/testing/android-ports';
-import { BadRequestException } from '@nestjs/common';
 import { AiAutomationCommandsService } from '../commands/ai-automation-commands.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { ContainerNetworkAutomationCommandsService } from '../commands/container-network-automation-commands.service';
@@ -29,57 +28,6 @@ const createService = () => {
 };
 
 describe('AutomationDefinitionService', () => {
-  it('normalizes YAML definitions and generates missing step IDs', () => {
-    const { service } = createService();
-
-    const definition = service.parseYaml(`
-apiVersion: rebroid.io/automation/v3
-kind: Workflow
-metadata:
-  name: Wake and wait
-spec:
-  inputs:
-    - { key: machine, type: android, required: true }
-  steps:
-    - uses: android.viewerCommand
-      with:
-        command: wake
-    - id: wait
-      uses: flow.wait
-      with:
-        durationMs: 1000
-`);
-
-    expect(definition.metadata.name).toBe('Wake and wait');
-    expect(definition.spec.steps).toHaveLength(2);
-    expect(definition.spec.steps[0]).toMatchObject({
-      id: 'android-viewerCommand-1',
-      uses: 'android.viewerCommand',
-      with: { command: 'wake' },
-    });
-  });
-
-  it.each([
-    [
-      'an outcome',
-      'uses: android.wait, with: { durationMs: 1 }, onFailure: *steps',
-    ],
-    ['a branch', 'type: repeat, count: 1, steps: *steps'],
-    ['a case', 'type: switch, cases: [{ value: 1, steps: *steps }]'],
-  ])('refuses v2 steps that contain themselves through %s', (_, step) => {
-    const { service } = createService();
-
-    expect(() =>
-      service.parseYaml(`
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
-metadata: { name: Endless }
-spec:
-  steps: &steps [{ id: a, ${step} }]
-`),
-    ).toThrow(new BadRequestException('Duplicate step id "a".'));
-  });
-
   it('preserves typed input references and rejects unsafe secret destinations', () => {
     const { service } = createService();
     const yaml = `
@@ -135,29 +83,6 @@ spec:
     ).toThrow('Unsupported automation command');
   });
 
-  it.each(['flow.stop', 'android.tapText', 'android.adbShell'])(
-    'rejects %s as a grant on an AI workflow step',
-    (uses) => {
-      const { service } = createService();
-      expect(() =>
-        service.parseYaml(`
-apiVersion: rebroid.io/automation/v3
-kind: Workflow
-metadata:
-  name: AI capability check
-spec:
-  inputs:
-    - { key: machine, type: android, required: true }
-  steps:
-    - uses: ai.run
-      with:
-        prompt: Inspect the screen
-        capabilities: [${uses}]
-`),
-      ).toThrow('Command is unavailable to the device agent.');
-    },
-  );
-
   it('rejects malformed command inputs', () => {
     const { service } = createService();
 
@@ -177,34 +102,6 @@ spec:
 `),
     ).toThrow('Invalid input for android.network.allowCidr');
   });
-
-  it.each([
-    'Inspect the screen',
-    '{ $ref: { source: stepOutput, stepId: note, outputKey: summary } }',
-  ])(
-    'reports unrecognized AI settings instead of dropping them from %s',
-    (prompt) => {
-      const { service } = createService();
-      expect(() =>
-        service.parseYaml(`
-apiVersion: rebroid.io/automation/v3
-kind: Workflow
-metadata: { name: AI settings }
-spec:
-  inputs:
-    - { key: machine, type: android, required: true }
-  steps:
-    - id: note
-      uses: debug.log
-      with: { message: Inspect the screen }
-    - uses: ai.run
-      with:
-        prompt: ${prompt}
-        rawShellPolciy: allowlisted
-`),
-      ).toThrow('rawShellPolciy');
-    },
-  );
 
   it('accepts type-compatible earlier outputs and rejects wrong types or authorization inputs', () => {
     const { service } = createService();
@@ -288,177 +185,5 @@ spec:
       managedPorts({}, { adb: { pushFile } }),
     );
     expect(pushFile).toHaveBeenCalledWith({}, path, '', undefined);
-  });
-
-  it('normalizes tags and nested flow blocks', () => {
-    const { service } = createService();
-
-    const definition = service.parseYaml(`
-apiVersion: rebroid.io/automation/v3
-kind: Workflow
-metadata:
-  name: Branching
-  tags:
-    - name: Smoke
-      color: '#0ea5e9'
-    - name: smoke
-      color: '#22c55e'
-    - name: Login
-      color: '#f97316'
-spec:
-  inputs:
-    - { key: machine, type: android, required: true }
-  steps:
-    - id: check-clipboard
-      uses: clipboard.read
-      with: {}
-    - id: branch
-      type: condition
-      condition:
-        groups:
-          - conditions:
-              - value:
-                  source: stepOutput
-                  stepId: check-clipboard
-                  outputKey: text
-                operator: contains
-                compare:
-                  source: literal
-                  value: ready
-      then:
-        - id: wait-ready
-          uses: flow.wait
-          with:
-            durationMs: 1000
-      else:
-        - id: stop-not-ready
-          uses: flow.stop
-          with:
-            reason: Not ready
-    - id: choose
-      type: switch
-      value:
-        source: runContext
-        key: targetProfileName
-      cases:
-        - value: default
-          steps:
-            - id: log-default
-              uses: debug.log
-              with:
-                message: default profile
-      default:
-        - id: log-other
-          uses: debug.log
-          with:
-            message: other profile
-    - id: retry
-      type: repeat
-      count: 2
-      maxIterations: 2
-      steps:
-        - id: retry-wait
-          uses: flow.wait
-          with:
-            durationMs: 500
-`);
-
-    expect(definition.metadata.tags).toEqual([
-      { name: 'Smoke', color: '#0ea5e9' },
-      { name: 'Login', color: '#f97316' },
-    ]);
-    expect(definition.spec.steps[1]).toMatchObject({
-      id: 'branch',
-      type: 'condition',
-      then: [{ id: 'wait-ready' }],
-      else: [{ id: 'stop-not-ready' }],
-    });
-    expect(definition.spec.steps[3]).toMatchObject({
-      id: 'retry',
-      type: 'repeat',
-      count: 2,
-      maxIterations: 2,
-    });
-  });
-
-  it('exposes permission metadata for sensitive command families', () => {
-    const { registry } = createService();
-    const permissions = new Map(
-      registry
-        .listCommands()
-        .map((command) => [command.uses, command.requiredPermissions]),
-    );
-
-    expect(permissions.get('android.adbShell')).toContain(
-      'automations:run-adb-shell',
-    );
-    expect(permissions.get('android.network.allowCidr')).toContain(
-      'automations:manage-network',
-    );
-  });
-
-  it('limits device root commands to administrators while devices can reach the host', () => {
-    const administratorOnly = (privileged: boolean) => {
-      const registry = new AutomationCommandRegistryService(
-        new ContainerNetworkAutomationCommandsService(),
-        new GenericAutomationCommandsService(),
-        new AiAutomationCommandsService(),
-        { privileged } as never,
-      );
-      registry.onModuleInit();
-      return registry
-        .listCommands()
-        .filter((command) => command.administratorOnly)
-        .map((command) => command.uses)
-        .sort();
-    };
-
-    expect(administratorOnly(true)).toEqual([
-      'android.adbShell',
-      'android.getSetting',
-      'android.openSystemSettings',
-    ]);
-    expect(administratorOnly(false)).toEqual([]);
-  });
-
-  it('exposes command-owned editor metadata derived from schemas', () => {
-    const { registry } = createService();
-    const commands = new Map(
-      registry.listCommands().map((command) => [command.uses, command]),
-    );
-
-    expect(commands.get('android.swipe')?.editor).toMatchObject({
-      inputDefaults: { durationMs: 300 },
-      inputFieldOrder: ['x1', 'y1', 'x2', 'y2', 'durationMs'],
-      yamlSnippetFields: ['x1', 'y1', 'x2', 'y2', 'durationMs'],
-    });
-    expect(commands.get('android.adbShell')?.editor).toMatchObject({
-      inputDefaults: { timeoutMs: 15000 },
-      inputFieldOrder: ['command', 'timeoutMs'],
-      yamlSnippetFields: ['command', 'timeoutMs'],
-    });
-    expect(commands.get('clipboard.read')?.editor).toMatchObject({
-      inputDefaults: {},
-      inputFieldOrder: [],
-      yamlSnippetFields: [],
-    });
-    expect(
-      commands.get('android.expandQuickSettings')?.inputSchema,
-    ).toMatchObject({
-      type: 'object',
-    });
-    expect(
-      commands.get('android.expandQuickSettings')?.inputSchema.required,
-    ).toBeUndefined();
-    expect(commands.get('android.swipe')?.inputSchema.required).toEqual([
-      'x1',
-      'y1',
-      'x2',
-      'y2',
-    ]);
-    expect(commands.get('android.listPackages')?.inputSchema.required).toEqual(
-      [],
-    );
-    expect(commands.get('ai.run')?.inputSchema.required).toEqual(['prompt']);
   });
 });

@@ -8,7 +8,7 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-export const pwaInstallDismissedKey = 'rebroid:pwa-install-dismissed'
+const pwaInstallDismissedKey = 'rebroid:pwa-install-dismissed'
 
 let deferredPrompt: BeforeInstallPromptEvent | null = null
 let installed = false

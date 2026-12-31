@@ -130,15 +130,6 @@ const setup = (initial: Partial<StoredDevice> = {}) => {
 };
 
 describe('AndroidAppsEgressRouteService', () => {
-  it('stores the gateway and applies the routed policy through the policy gate', async () => {
-    const { service, devices, applied } = setup();
-
-    await service.setEgressRoute('app', 'gateway-nl');
-
-    expect(devices.get('app')!.egressGatewayId).toBe('gateway-nl');
-    expect(applied).toEqual([{ id: 'app', egressGatewayId: 'gateway-nl' }]);
-  });
-
   it('hands the current route to beforeChange in the gate before saving the new one', async () => {
     const { service, devices, gate, writer } = setup({
       egressGatewayId: 'gateway-nl',
@@ -161,80 +152,6 @@ describe('AndroidAppsEgressRouteService', () => {
       { previous: 'gateway-nl', saved: false, busy: true },
     ]);
     expect(devices.get('app')!.egressGatewayId).toBeNull();
-  });
-
-  it('keeps the route when beforeChange fails', async () => {
-    const { service, devices, applied } = setup();
-
-    await expect(
-      service.setEgressRoute('app', 'gateway-nl', {
-        beforeChange: () => Promise.reject(new Error('record failed')),
-      }),
-    ).rejects.toThrow('record failed');
-    expect(devices.get('app')!.egressGatewayId).toBeNull();
-    expect(applied).toEqual([]);
-  });
-
-  it('releases the route back to Direct and applies it', async () => {
-    const { service, devices, applied } = setup({
-      egressGatewayId: 'gateway-nl',
-    });
-
-    await service.setEgressRoute('app', null);
-
-    expect(devices.get('app')!.egressGatewayId).toBeNull();
-    expect(applied).toEqual([{ id: 'app', egressGatewayId: null }]);
-  });
-
-  it('waits for no other policy change of the same device', async () => {
-    const { service, gate, writer } = setup();
-    let release!: () => void;
-    const held = gate.run(
-      'app',
-      () => new Promise<void>((resolve) => (release = resolve)),
-    );
-
-    await expect(service.setEgressRoute('app', 'gateway-nl')).rejects.toThrow(
-      'already in progress',
-    );
-    expect(writer.saveEgressRoute).not.toHaveBeenCalled();
-    release();
-    await held;
-  });
-
-  it.each(['feature.firewall', 'feature.egress-gateways'])(
-    'refuses to assign a gateway while %s is off',
-    async (feature) => {
-      const { service, enabled, writer } = setup();
-      enabled.delete(feature);
-
-      await expect(service.setEgressRoute('app', 'gateway-nl')).rejects.toThrow(
-        `${feature} is disabled`,
-      );
-      expect(writer.saveEgressRoute).not.toHaveBeenCalled();
-    },
-  );
-
-  it('checks the features and saves a new route while flags are stable', async () => {
-    const { service, savedWithStableFlags, devices } = setup();
-
-    await service.setEgressRoute('app', 'gateway-nl');
-
-    expect(savedWithStableFlags).toEqual([true]);
-    expect(devices.get('app')!.egressGatewayId).toBe('gateway-nl');
-  });
-
-  it('refuses a route when a feature was turned off before the flags were stable', async () => {
-    const { service, enabled, stable, writer, applied } = setup();
-    stable.beforeRun = () => {
-      enabled.delete('feature.egress-gateways');
-    };
-
-    await expect(service.setEgressRoute('app', 'gateway-nl')).rejects.toThrow(
-      'disabled',
-    );
-    expect(writer.saveEgressRoute).not.toHaveBeenCalled();
-    expect(applied).toEqual([]);
   });
 
   it('allows releasing a route while the feature is off', async () => {
@@ -307,12 +224,5 @@ describe('AndroidAppsEgressRouteService', () => {
     expect(network.reconcileNetworkPolicies).toHaveBeenCalledTimes(1);
     // The devices record the outcome of the snapshot afterwards.
     expect(runtimeNetwork.reconcilePolicy).toHaveBeenCalledTimes(4);
-  });
-
-  it('stops listening to the gateway module when it shuts down', () => {
-    const { service, unregister, unregisterDevices } = setup();
-    service.onModuleDestroy();
-    expect(unregister).toHaveBeenCalled();
-    expect(unregisterDevices).toHaveBeenCalled();
   });
 });

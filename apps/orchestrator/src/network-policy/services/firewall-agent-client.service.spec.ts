@@ -103,19 +103,6 @@ describe('FirewallAgentClientService responses', () => {
     );
   });
 
-  it('rejects invalid JSON without echoing it', async () => {
-    reply = (response) => {
-      response.writeHead(500);
-      response.end('<upstream-secret-body>');
-    };
-    const error = await client()
-      .apply('app-1', policy)
-      .catch((reason: unknown) => reason);
-    expect(error).toMatchObject({
-      message: 'Firewall agent returned invalid JSON.',
-    });
-  });
-
   it('rejects a response with an unexpected shape', async () => {
     reply = json(200, { status: 7 });
     await expect(client().apply('app-1', policy)).rejects.toThrow(

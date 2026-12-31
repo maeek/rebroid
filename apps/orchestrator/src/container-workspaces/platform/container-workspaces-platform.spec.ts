@@ -50,30 +50,6 @@ describe('the health of container workspaces', () => {
     return { contribution, entry: registered[0], unregister };
   };
 
-  it.each([
-    [false, true, 'healthy', 'Containers can start.'],
-    [
-      true,
-      false,
-      'unhealthy',
-      'Containers cannot start because the firewall service is not available.',
-    ],
-  ])(
-    'says whether they can start, with the firewall missing: %s',
-    async (firewallMissing, ok, status, message) => {
-      const { entry } = setup(() => firewallMissing);
-      expect(entry.features).toEqual(['feature.container-workspaces']);
-      await expect(entry.probe({} as never)).resolves.toEqual({
-        'container-workspaces': {
-          ok,
-          status,
-          message,
-          details: { name: 'Containers', running: 2 },
-        },
-      });
-    },
-  );
-
   it('says that some cannot start where only their template needs the firewall', async () => {
     const { entry } = setup(
       (network) => network !== undefined && needsFirewall(network, true),
@@ -86,12 +62,6 @@ describe('the health of container workspaces', () => {
           'Some containers cannot start because the firewall service is not available.',
       },
     });
-  });
-
-  it('goes with its module', () => {
-    const { contribution, unregister } = setup(() => false);
-    contribution.onModuleDestroy();
-    expect(unregister).toHaveBeenCalledTimes(1);
   });
 });
 

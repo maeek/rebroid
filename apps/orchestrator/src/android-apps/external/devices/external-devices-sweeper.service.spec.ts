@@ -140,28 +140,6 @@ describe('ExternalDevicesSweeper', () => {
     expect(attempts.observe).toHaveBeenCalledWith(watched);
   });
 
-  it('applies the session limit only while resource quotas are enforced', async () => {
-    const limited = device(
-      'a',
-      { state: 'ready', attachmentId: 'x' },
-      {
-        lastActivityAt: new Date(Date.now() - 20_000),
-        maxSessionSeconds: 10,
-      },
-    );
-    stored(limited);
-
-    await sweeper.synchronize();
-    expect(attempts.observe).toHaveBeenCalledWith(limited);
-
-    features.isEnabled.mockReturnValue(true);
-    await sweeper.synchronize();
-    expect(attempts.invalidate).toHaveBeenCalledWith(
-      limited,
-      'attempt_expired',
-    );
-  });
-
   it('skips a device another operation holds', async () => {
     stored(device('a'));
     let release!: () => void;

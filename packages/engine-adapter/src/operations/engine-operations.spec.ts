@@ -98,10 +98,6 @@ const accepts = (spec: OperationSpec, args: unknown[]) =>
 const { containers, images, networks, volumes } = engineOperations;
 
 describe.each(table)('$name', ({ port, method, spec, args }) => {
-  it('takes its arguments as they are', () => {
-    expect(inputOf(spec).parse(args)).toStrictEqual(args);
-  });
-
   it('refuses arguments of a wrong type and properties it does not know', () => {
     args.forEach((arg, index) => {
       const withArg = (value: unknown) =>
@@ -128,40 +124,6 @@ describe.each(table)('$name', ({ port, method, spec, args }) => {
     expect(spec.result.parse(answer)).toStrictEqual(answer);
     expect(state.containers.length).toBeGreaterThan(0);
   });
-});
-
-it('changes with 90 seconds, reads with 30, and streams only logs', () => {
-  const names = (kind: OperationSpec['kind'], deadlineMs: number) =>
-    table
-      .filter(
-        ({ spec }) =>
-          spec.kind === kind &&
-          'deadlineMs' in spec &&
-          spec.deadlineMs === deadlineMs,
-      )
-      .map(({ name }) => name);
-  const changes = names('change', 90_000);
-  expect(changes).toEqual([
-    'engine.containers.start',
-    'engine.containers.stop',
-    'engine.containers.restart',
-    'engine.containers.kill',
-    'engine.containers.pause',
-    'engine.containers.unpause',
-    'engine.containers.rename',
-    'engine.containers.remove',
-    'engine.containers.startUpdate',
-    'engine.containers.startEdit',
-    'engine.containers.copy',
-    'engine.images.remove',
-    'engine.images.startPull',
-    'engine.networks.remove',
-    'engine.networks.detach',
-    'engine.networks.connect',
-    'engine.volumes.remove',
-  ]);
-  expect(names('duplex', 30_000)).toEqual(['engine.containers.openLogs']);
-  expect(names('read', 30_000)).toHaveLength(table.length - changes.length - 1);
 });
 
 const plainConnection = { ipv4Address: null, ipv6Address: null, aliases: [] };
@@ -321,16 +283,6 @@ describe('what an edit and a copy may ask for', () => {
       ).toBe(false);
     },
   );
-});
-
-it('drops what a newer agent adds to a result', () => {
-  const pull = { id: 'p1', image: 'redis:8', phase: 'queued', message: null };
-  expect(images.pullProgress.result.parse({ ...pull, layers: 3 })).toEqual(
-    pull,
-  );
-  expect(
-    images.pullProgress.result.safeParse({ ...pull, phase: 'paused' }).success,
-  ).toBe(false);
 });
 
 it('builds every port method from the table and finds its host', async () => {

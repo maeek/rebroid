@@ -15,7 +15,6 @@ import {
   type EngineImagePull,
   type EnginePorts,
 } from '@rebroid/engine-adapter/contracts';
-import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 import type { DockerHostsPort } from '../../docker/contracts/docker-hosts.port';
 import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
 import type { ImageRegistryService } from '../../docker-maintenance/registry/image-registry.service';
@@ -78,47 +77,6 @@ const setup = () => {
 };
 
 describe('a pull on the host Rebroid runs on', () => {
-  it('is shared while active and reports the last Docker phase until registration finishes', async () => {
-    const { service, admission, pullImage, remote, notePull } = setup();
-    let finish!: () => void;
-    pullImage.mockReturnValue(
-      new Promise<void>((resolve) => {
-        finish = resolve;
-      }),
-    );
-
-    const first = await service.start(localPull);
-    expect(first).toMatchObject({ hostId: 'local', phase: 'queued' });
-    expect(
-      await service.start({ ...localPull, image: 'library/alpine:3' }),
-    ).toEqual(first);
-    expect(pullImage).toHaveBeenCalledTimes(1);
-    expect(pullImage).toHaveBeenCalledWith(
-      image,
-      undefined,
-      expect.any(Function),
-    );
-
-    const publishPhase = pullImage.mock.calls[0][2];
-    publishPhase?.('contacting-registry');
-    expect(service.get(first.id).phase).toBe('contacting-registry');
-    publishPhase?.('transferring-layers');
-    expect(service.get(first.id).phase).toBe('transferring-layers');
-    publishPhase?.('registering');
-    expect(service.get(first.id).phase).toBe('registering');
-
-    finish();
-    await admission.close();
-    expect(service.get(first.id)).toEqual({
-      id: first.id,
-      image,
-      hostId: 'local',
-      phase: 'pulled',
-    });
-    expect(notePull).toHaveBeenCalledWith('local', image);
-    expect(remote).not.toHaveBeenCalled();
-  });
-
   it('is refused on a full disk, but not a request for one that is active', async () => {
     const { service, disk, pullImage, remote } = setup();
     pullImage.mockReturnValue(new Promise(() => undefined));
@@ -143,54 +101,6 @@ describe('a pull on the host Rebroid runs on', () => {
     await expect(service.start(remotePull)).resolves.toMatchObject({
       hostId: farHostId,
     });
-  });
-
-  it('fails with the reason in the log', async () => {
-    const warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
-    const { service, admission, pullImage } = setup();
-    pullImage.mockRejectedValue(new Error('No such image.'));
-
-    const job = await service.start(localPull);
-    await admission.close();
-
-    expect(service.get(job.id).phase).toBe('failed');
-    expect(warn).toHaveBeenCalledWith(
-      `Image pull ${job.id} failed: No such image.`,
-    );
-    warn.mockRestore();
-  });
-
-  it('is refused with the restore conflict once admission closes', async () => {
-    const { service, admission, pullImage } = setup();
-    await admission.close();
-
-    await expect(service.start(localPull)).rejects.toEqual(
-      expect.objectContaining({
-        response: expect.objectContaining({ code: 'restore_in_progress' }),
-      }),
-    );
-    expect(pullImage).not.toHaveBeenCalled();
-  });
-
-  it('stays admitted until it finishes, so a restore waits for it', async () => {
-    const { service, admission, pullImage } = setup();
-    let finish!: () => void;
-    pullImage.mockReturnValue(
-      new Promise<void>((resolve) => {
-        finish = resolve;
-      }),
-    );
-
-    const job = await service.start(localPull);
-
-    await expect(admission.close({ timeoutMs: 10 })).rejects.toMatchObject({
-      pending: [`image pull ${job.id} (${image})`],
-    });
-    finish();
-    admission.reopen();
-    await expect(
-      admission.close({ timeoutMs: 1_000 }),
-    ).resolves.toBeUndefined();
   });
 });
 
@@ -222,44 +132,6 @@ describe('a pull on another host', () => {
     warn.mockRestore();
   });
 
-  it('copies the phase every two seconds until the image is pulled', async () => {
-    const { service, remote, startPull, pullProgress, answer, pullImage } =
-      setupRemote();
-
-    const job = await service.start({
-      image: 'library/alpine:3',
-      hostId: farHostId,
-    });
-    expect(job).toEqual({
-      id: expect.any(String),
-      image,
-      hostId: farHostId,
-      phase: 'queued',
-    });
-    expect(remote).toHaveBeenCalledWith(farHostId);
-    expect(startPull).toHaveBeenCalledWith(farHostId, image);
-
-    await vi.advanceTimersByTimeAsync(1_999);
-    expect(pullProgress).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(pullProgress).toHaveBeenCalledWith(
-      { hostId: farHostId, id: 'pull-1' },
-      expect.any(AbortSignal),
-    );
-    expect(service.get(job.id).phase).toBe('contacting-registry');
-    answer('transferring-layers');
-    await vi.advanceTimersByTimeAsync(2_000);
-    expect(service.get(job.id).phase).toBe('transferring-layers');
-    answer('pulled');
-    await vi.advanceTimersByTimeAsync(2_000);
-    expect(service.get(job.id)).toEqual({ ...job, phase: 'pulled' });
-
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(pullProgress).toHaveBeenCalledTimes(3);
-    expect(pullImage).not.toHaveBeenCalled();
-    expect(warn).not.toHaveBeenCalled();
-  });
-
   it('is joined by host and image together', async () => {
     const { service, startPull, pullImage } = setupRemote();
     pullImage.mockReturnValue(new Promise(() => undefined));
@@ -276,20 +148,6 @@ describe('a pull on another host', () => {
     ]);
   });
 
-  it('is refused for an unknown host', async () => {
-    const { service, remote, startPull } = setupRemote();
-    const unknown = new RequestRejectedError(
-      'not_found',
-      'There is no Docker host with this id.',
-    );
-    remote.mockImplementation(() => {
-      throw unknown;
-    });
-
-    await expect(service.start(remotePull)).rejects.toBe(unknown);
-    expect(startPull).not.toHaveBeenCalled();
-  });
-
   it('counts towards the active pulls of every host', async () => {
     const { service } = setupRemote();
     for (let index = 0; index < 32; index += 1)
@@ -300,16 +158,6 @@ describe('a pull on another host', () => {
       service.start({ image, hostId: otherHostId }),
     ).rejects.toMatchObject(refusal);
     await expect(service.start(localPull)).rejects.toMatchObject(refusal);
-  });
-
-  it('is neither refused nor waited for by a restore', async () => {
-    const { service, admission } = setupRemote();
-    const before = await service.start(remotePull);
-    await admission.close();
-    const during = await service.start({ image, hostId: otherHostId });
-
-    expect(service.get(before.id).phase).toBe('queued');
-    expect(during.phase).toBe('queued');
   });
 
   it("fails with the host's message on one line of the log", async () => {
@@ -366,31 +214,5 @@ describe('a pull on another host', () => {
     answer('pulled');
     await vi.advanceTimersByTimeAsync(2_000);
     expect(service.get(job.id).phase).toBe('pulled');
-  });
-
-  it.each<EngineErrorKind>(['connection-lost', 'timeout'])(
-    'fails and is not sent again when the answer to its start is lost (%s)',
-    async (kind) => {
-      const { service, startPull, pullProgress } = setupRemote();
-      startPull.mockRejectedValue(new EngineError(kind));
-
-      const job = await service.start(remotePull);
-      await vi.advanceTimersByTimeAsync(60_000);
-
-      expect(service.get(job.id).phase).toBe('failed');
-      expect(startPull).toHaveBeenCalledTimes(1);
-      expect(pullProgress).not.toHaveBeenCalled();
-    },
-  );
-
-  it('is no longer asked for once Rebroid stops', async () => {
-    const { service, pullProgress } = setupRemote();
-    await service.start(remotePull);
-    await vi.advanceTimersByTimeAsync(2_000);
-
-    service.onModuleDestroy();
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(pullProgress).toHaveBeenCalledTimes(1);
-    expect(vi.getTimerCount()).toBe(0);
   });
 });

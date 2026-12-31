@@ -194,7 +194,7 @@ const AppOverviewSkeleton = () => (
   </LoadingAppLayout>
 )
 
-export const AppManagePageSkeleton = () => {
+const AppManagePageSkeleton = () => {
   const t = useTranslations('applications.manage')
   const values = getInitialCreateAppFormValues(defaultOrchestratorUiSettings)
   return (

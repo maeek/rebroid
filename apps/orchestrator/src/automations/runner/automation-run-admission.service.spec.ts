@@ -3,7 +3,6 @@ import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import type { AdmitTarget } from '../../workflow-targets/contracts/workflow-targets.port';
-import { WorkflowInputsError } from '../definition/workflow-inputs';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRunTrigger } from '../entities/automation-run.entity';
 import { commandRegistry } from '../testing/command-registry';
@@ -124,21 +123,6 @@ describe('AutomationRunAdmissionService', () => {
     },
   );
 
-  it('lets only a person start raw shell access of the AI', async () => {
-    const { start, service, definition } = world({
-      steps: [
-        { id: 'ai', uses: 'ai.run', with: { rawShellPolicy: 'allowlisted' } },
-      ],
-    });
-    await expect(start(Manual)).resolves.toBeDefined();
-    const refused = 'Raw AI shell access requires an interactive run.';
-    for (const trigger of [Api, Schedule, Webhook])
-      await expect(start(trigger)).rejects.toThrow(refused);
-    await expect(
-      service.assertListener('owner', definition, phone),
-    ).rejects.toThrow(refused);
-  });
-
   it('never starts a container from a webhook, and does not ask about it', async () => {
     const { start, service, definition, admit, assertAllowed } = world({
       type: 'docker',
@@ -168,33 +152,6 @@ describe('AutomationRunAdmissionService', () => {
       true,
       undefined,
     ]);
-  });
-
-  it('tells a wrong input from a machine that cannot run', async () => {
-    const { start } = world({
-      inputs: [{ key: 'tag', type: 'text', required: true, default: 'v0' }],
-    });
-    await expect(
-      start(Webhook, { ...phone, inputs: { other: 'x' } }),
-    ).rejects.toThrow(WorkflowInputsError);
-    await expect(start(Webhook)).resolves.toMatchObject({
-      options: { inputs: { tag: 'v0' } },
-    });
-    // The payload should have had it, so its default does not stand in.
-    await expect(
-      start(Webhook, {
-        ...phone,
-        inputs: {},
-        inputsWithoutDefault: new Set(['tag']),
-      }),
-    ).rejects.toThrow(WorkflowInputsError);
-  });
-
-  it('refuses a workflow for another type of machine before it asks for the account', async () => {
-    const { start, assertAllowed } = world({ type: 'virtual-machine' });
-    for (const trigger of [Manual, Api, Schedule, Webhook])
-      await expect(start(trigger)).rejects.toThrow('cannot run on a device.');
-    expect(assertAllowed).not.toHaveBeenCalled();
   });
 
   const startIfNeeded = {

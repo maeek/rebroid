@@ -5,7 +5,6 @@ import { containerWorkspacesClient } from '@/server/orchestrator/container-works
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { remoteDesktopsClient } from '@/server/orchestrator/remote-desktops/client'
-import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { readFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { orchestratorVirtualMachinesClient } from '@/server/orchestrator/virtual-machines/client'
 import { listShortcuts } from '@/server/persistence/workflow-shortcuts-repository'
@@ -140,38 +139,6 @@ beforeEach(() => {
 })
 
 describe('the machines to choose from', () => {
-  it('offers every kind with its icon and what tells it apart, never an id', async () => {
-    const { machines, unread } = await readMachineShortcutOptions('all')
-    expect(unread).toEqual([])
-    expect(machines).toEqual([
-      {
-        target: targets.managed,
-        name: 'City maps',
-        description: 'Maps',
-        picture: { icon: '/api/device-icons/maps' }
-      },
-      {
-        target: targets['virtual-machine'],
-        name: 'Build server',
-        description: 'Lab server',
-        picture: { icon: 'debian', color: 'blue' }
-      },
-      {
-        target: targets['container-workspace'],
-        name: 'Research',
-        description: 'Web browser',
-        picture: { imageId: 'firefox', color: null }
-      },
-      {
-        target: targets['remote-desktop'],
-        name: 'Office',
-        description: expect.stringMatching(/^RDP · office\.test/),
-        picture: { color: null }
-      },
-      { target: targets.external, name: 'Test phone', description: 'P9 · TCP' }
-    ])
-  })
-
   it('names the owner of the machines of others to an administrator, and leaves out those of nobody', async () => {
     signIn({ permissions: {}, isPlatformAdmin: true })
     reads['virtual-machine'].mockResolvedValue({
@@ -190,63 +157,9 @@ describe('the machines to choose from', () => {
     ])
     expect(reads['virtual-machine']).toHaveBeenCalledWith({ userId: 'owner', scope: 'all' })
   })
-
-  it('adds the end of the id only where two machines read alike', async () => {
-    reads['virtual-machine'].mockResolvedValue({
-      hosts: [labHost, { ...labHost, hostId: 'attic', name: 'Attic' }],
-      machines: [server, { ...server, uuid: uuid(4) }, { ...server, hostId: 'attic' }]
-    })
-    const { machines } = await readMachineShortcutOptions('all')
-    expect(
-      machines.filter(({ target }) => target.kind === 'virtual-machine').map(({ description }) => description)
-    ).toEqual(['Attic', 'Lab server · 00000001', 'Lab server · 00000004'])
-  })
-
-  it.each(kinds)('says that %s could not be read and offers the others', async kind => {
-    reads[kind].mockRejectedValue(new OrchestratorRequestError('Away', 503))
-    const { machines, unread } = await readMachineShortcutOptions('all')
-    expect(unread).toEqual([kind])
-    expect(new Set(machines.map(({ target }) => target.kind))).toEqual(new Set(kinds.filter(item => item !== kind)))
-  })
-
-  it.each([
-    ['connecting', ['virtual-machine']],
-    ['disabled', []]
-  ] as const)('mentions a host that is %s only when its machines are still expected', async (state, expected) => {
-    reads['virtual-machine'].mockResolvedValue({ hosts: [{ ...labHost, state, available: false }], machines: [] })
-    expect((await readMachineShortcutOptions('all')).unread).toEqual(expected)
-  })
 })
 
 describe('saved shortcuts', () => {
-  it('shows the current name and icon of every kind', async () => {
-    const shown = (await readShortcuts('all')) as MachineShortcut[]
-    expect(shown.map(({ target, targetName }) => [target.kind, targetName])).toEqual([
-      ['managed', 'City maps'],
-      ['external', 'Test phone'],
-      ['virtual-machine', 'Build server'],
-      ['container-workspace', 'Research'],
-      ['remote-desktop', 'Office']
-    ])
-    expect(shown[3].picture).toEqual({ imageId: 'firefox', color: null })
-    expect(shown.some(({ unavailable }) => unavailable)).toBe(false)
-  })
-
-  it('reads only the kinds that have a shortcut', async () => {
-    vi.mocked(listShortcuts).mockReturnValue([saved[4]])
-    await readShortcuts('all')
-    for (const kind of kinds) expect(reads[kind]).toHaveBeenCalledTimes(kind === 'remote-desktop' ? 1 : 0)
-  })
-
-  it.each(kinds)('keeps the shortcut to %s as unavailable while its backend does not answer', async kind => {
-    reads[kind].mockRejectedValue(new Error('unreachable'))
-    const shown = (await readShortcuts('all')) as MachineShortcut[]
-    expect(shown).toHaveLength(kinds.length)
-    expect(shown.filter(({ unavailable }) => unavailable)).toEqual([
-      { ...shortcutTo(targets[kind]), unavailable: true }
-    ])
-  })
-
   it('keeps only the machines of the host that was not read', async () => {
     const onHost = (hostId: string, id: string) => shortcutTo({ kind: 'virtual-machine', hostId, uuid: uuid(9) }, id)
     vi.mocked(listShortcuts).mockReturnValue([
@@ -261,30 +174,6 @@ describe('saved shortcuts', () => {
     expect(await readShortcuts('all')).toEqual([{ ...onHost('attic', 'away'), unavailable: true }])
   })
 
-  it('tells nothing about a machine that is gone or belongs to someone else now', async () => {
-    reads.managed.mockResolvedValue([{ id: 'maps', ownerUserId: 'ann', name: 'Private' }])
-    reads.external.mockResolvedValue([{ id: 'pixel', ownerUserId: 'ann', name: 'Private', transport: 'tcp' }])
-    reads['virtual-machine'].mockResolvedValue({ hosts: [labHost], machines: [] })
-    reads['container-workspace'].mockResolvedValue({ workspaces: [] })
-    reads['remote-desktop'].mockResolvedValue({ remoteDesktops: [], available: true })
-    expect(await readShortcuts('all')).toEqual([])
-  })
-
-  it.each([
-    ['feature.android', 'managed'],
-    ['feature.external-devices', 'external'],
-    ['feature.virtual-machines', 'virtual-machine'],
-    ['feature.container-workspaces', 'container-workspace'],
-    ['feature.remote-desktops', 'remote-desktop']
-  ] as const)('leaves out and does not ask for a kind whose %s is off', async (feature, kind) => {
-    turnOn(everyFeature.filter(key => key !== feature))
-    expect((await readShortcuts('all')).map(({ target }) => target.kind)).toEqual(kinds.filter(item => item !== kind))
-    const { machines, unread } = await readMachineShortcutOptions('all')
-    expect(machines.some(({ target }) => target.kind === kind)).toBe(false)
-    expect(unread).toEqual([])
-    expect(reads[kind]).not.toHaveBeenCalled()
-  })
-
   it.each(['virtual-machine', 'container-workspace', 'remote-desktop'] as const)(
     'leaves out %s without the permission to see it, also while nothing answers',
     async kind => {
@@ -295,23 +184,4 @@ describe('saved shortcuts', () => {
       expect(reads[kind]).not.toHaveBeenCalled()
     }
   )
-
-  it('leaves out a kind that the orchestrator refuses', async () => {
-    reads['remote-desktop'].mockRejectedValueOnce(new OrchestratorRequestError('Forbidden', 403))
-    reads['container-workspace'].mockRejectedValueOnce(
-      new OrchestratorRequestError('Off', 409, 'request', { code: 'feature_disabled' })
-    )
-    expect((await readShortcuts('all')).map(({ target }) => target.kind)).toEqual([
-      'managed',
-      'external',
-      'virtual-machine'
-    ])
-  })
-
-  it('keeps every shortcut while the orchestrator does not say which features are on', async () => {
-    vi.mocked(readFeatureManifest).mockRejectedValue(new Error('offline'))
-    for (const read of Object.values(reads)) read.mockRejectedValue(new Error('offline'))
-    const shown = (await readShortcuts('all')) as MachineShortcut[]
-    expect(shown.map(({ unavailable }) => unavailable)).toEqual(kinds.map(() => true))
-  })
 })

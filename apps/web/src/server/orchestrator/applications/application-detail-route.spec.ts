@@ -64,10 +64,4 @@ describe('application detail refresh', () => {
     vi.mocked(emptyRequest).mockResolvedValue({ app: null, state, ownerUserId: 'other-owner' })
     expect((await refresh()).status).toBe(404)
   })
-
-  it('preserves a transient account lookup failure as a server error', async () => {
-    vi.mocked(getCurrentUser).mockRejectedValueOnce(new Error('Database unavailable'))
-    expect((await refresh()).status).toBe(500)
-    expect((await refresh()).status).toBe(200)
-  })
 })

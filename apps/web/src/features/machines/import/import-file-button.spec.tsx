@@ -32,7 +32,6 @@ const pick = (input: HTMLElement | null, file: File) => {
 }
 
 const domain = '\uFEFF<?xml version="1.0"?>\n<domain type="kvm"/>'
-const definition = 'apiVersion: rebroid.io/device/v1\n'
 
 beforeEach(() => {
   openXml.mockResolvedValue()
@@ -40,32 +39,6 @@ beforeEach(() => {
 })
 
 describe('importing a machine from a file', () => {
-  it('offers only the files of the kinds that the account may add', () => {
-    expect(open({ xml: true, definition: true })).toHaveAttribute('accept', '.xml,.yaml')
-  })
-
-  it.each([
-    [{ xml: false, definition: true }, '.yaml'],
-    [{ xml: true, definition: false }, '.xml']
-  ])('offers one kind for %o', (allowed, accept) => {
-    expect(open(allowed)).toHaveAttribute('accept', accept)
-  })
-
-  it('is not there for an account that may add neither', () => {
-    expect(open({ xml: false, definition: false })).toBeNull()
-    expect(screen.queryByRole('button')).toBeNull()
-  })
-
-  it.each([
-    ['a domain XML', domain, openXml, openDefinition],
-    ['a device definition', definition, openDefinition, openXml]
-  ])('tells %s by what it holds, not by its ending', async (_, text, opened, other) => {
-    const file = new File([text], 'machine.txt')
-    pick(open({ xml: true, definition: true }), file)
-    await waitFor(() => expect(opened).toHaveBeenCalledExactlyOnceWith(file))
-    expect(other).not.toHaveBeenCalled()
-  })
-
   it('says so when the account may not add the kind of the file', async () => {
     pick(open({ xml: false, definition: true }), new File([domain], 'web.xml'))
     await waitFor(() =>

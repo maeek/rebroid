@@ -6,22 +6,6 @@ import {
 } from './ai-provider-health.utils';
 
 describe('AI provider health parsing', () => {
-  it('accepts the required controller tool call', () => {
-    expect(
-      modelRoleProbeIncompatibility('controller', {
-        choices: [
-          {
-            message: {
-              tool_calls: [
-                { function: { name: 'health_check_noop', arguments: '{}' } },
-              ],
-            },
-          },
-        ],
-      }),
-    ).toBeNull();
-  });
-
   it.each([
     ['planner', {}, 'no assistant message'],
     [

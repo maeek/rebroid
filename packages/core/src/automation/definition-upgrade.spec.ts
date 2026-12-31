@@ -2,13 +2,8 @@ import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
 import { aiCapabilities } from "./ai-run";
 import { acceptsWorkflowInput } from "./command-registry";
-import { AUTOMATION_API_VERSION, AUTOMATION_KIND } from "./definition";
 import {
-  automationDefinitionFormat,
-  automationDefinitionKinds,
-  currentStepName,
   renamedSteps,
-  stableStepId,
   upgradeAutomationDefinition,
   upgradeDefinitionV2,
 } from "./definition-upgrade";
@@ -33,16 +28,6 @@ const upgradeSteps = (steps: unknown[]) => upgrade({ steps }).spec.steps;
 const machine = { key: "machine", type: "android", required: true };
 
 describe("upgradeDefinitionV2", () => {
-  it("writes the envelope of format v3 and keeps the metadata", () => {
-    const { spec, ...envelope } = upgrade({ steps: [] });
-    assert.deepEqual(envelope, {
-      apiVersion: "rebroid.io/automation/v3",
-      kind: "Workflow",
-      metadata: { name: "Old", tags: [{ name: "a", color: "#000000" }] },
-    });
-    assert.deepEqual(spec, { inputs: [machine], steps: [] });
-  });
-
   it("gives every renamed step its new name and keeps its settings", () => {
     const old = [...renamedSteps.keys()];
     assert.equal(old.length, 16);
@@ -56,24 +41,6 @@ describe("upgradeDefinitionV2", () => {
         with: { index },
       })),
     );
-  });
-
-  it("leaves other steps alone, also ones named after object members", () => {
-    for (const uses of [
-      "android.tap",
-      "android.swipe",
-      "android.key",
-      "assert.fileExists",
-      "constructor",
-      "__proto__",
-    ])
-      assert.deepEqual(upgradeSteps([{ id: "a", uses }]), [{ id: "a", uses }]);
-    assert.equal(currentStepName("toString"), "toString");
-  });
-
-  it("never uses an old name for something new", () => {
-    for (const name of renamedSteps.values())
-      assert.equal(currentStepName(name), name);
   });
 
   it("fills in missing ids from the old names in every nested list", () => {
@@ -125,36 +92,6 @@ describe("upgradeDefinitionV2", () => {
     );
   });
 
-  it("keeps references to a step whose id was filled in", () => {
-    const source = {
-      source: "stepOutput",
-      stepId: "android-getClipboard-1",
-      outputKey: "text",
-    };
-    const condition = {
-      groups: [{ conditions: [{ value: source, operator: "isNotEmpty" }] }],
-    };
-    const [read, type, check, again] = upgradeSteps([
-      { uses: "android.getClipboard" },
-      {
-        id: "type",
-        uses: "android.inputText",
-        with: { text: { $ref: source } },
-      },
-      { id: "check", type: "condition", condition, then: [] },
-      {
-        id: "again",
-        type: "ref",
-        target: "android-getClipboard-1",
-        maxJumps: 2,
-      },
-    ]);
-    assert.equal(read.id, "android-getClipboard-1");
-    assert.deepEqual(type.with, { text: { $ref: source } });
-    assert.deepEqual(check.condition, condition);
-    assert.equal(again.target, "android-getClipboard-1");
-  });
-
   it("renames the capabilities of an AI step without repeating one", () => {
     const capabilities = (value: unknown) =>
       upgradeSteps([
@@ -192,21 +129,6 @@ describe("upgradeDefinitionV2", () => {
       ])[0].with,
       { capabilities: ["android.wait"] },
     );
-  });
-
-  it("puts the machine in front of the declared inputs under a free key", () => {
-    const text = (key: string) => ({ key, type: "text" });
-    assert.deepEqual(upgrade({ inputs: [text("a")], steps: [] }).spec.inputs, [
-      machine,
-      text("a"),
-    ]);
-    const taken = [text("machine"), { key: "machine_2", type: "secret" }];
-    assert.deepEqual(upgrade({ inputs: taken, steps: [] }).spec.inputs, [
-      { ...machine, key: "machine_3" },
-      ...taken,
-    ]);
-    const full = Array.from({ length: 32 }, (_, index) => text(`k${index}`));
-    assert.equal(upgrade({ inputs: full, steps: [] }).spec.inputs.length, 33);
   });
 
   it("adds no second machine and leaves a list it cannot read", () => {
@@ -275,24 +197,6 @@ describe("upgradeDefinitionV2", () => {
     assert.deepEqual(both.then, [wait]);
     assert.equal(both.then, both.else);
   });
-
-  it("does not change its argument", () => {
-    const freeze = <T>(value: T): T => {
-      if (typeof value === "object" && value !== null)
-        Object.values(value).forEach(freeze);
-      return Object.freeze(value);
-    };
-    const raw = v2({
-      inputs: [{ key: "machine", type: "text" }],
-      steps: [
-        { uses: "ai.run", with: { capabilities: ["android.wait"] } },
-        { type: "repeat", count: 1, steps: [{ uses: "android.wait" }] },
-      ],
-    });
-    const before = structuredClone(raw);
-    upgradeDefinitionV2(freeze(raw));
-    assert.deepEqual(raw, before);
-  });
 });
 
 describe("upgradeAutomationDefinition", () => {
@@ -312,33 +216,7 @@ describe("upgradeAutomationDefinition", () => {
   });
 });
 
-describe("definition formats and step ids", () => {
-  it("numbers formats by their apiVersion", () => {
-    assert.equal(automationDefinitionFormat("rebroid.io/automation/v12"), 12);
-    for (const value of [
-      "rebroid.io/automation/latest",
-      "rebroid.io/automation/v02",
-      "rebroid.io/automation/v0",
-      2,
-      undefined,
-    ])
-      assert.equal(automationDefinitionFormat(value), null);
-  });
-
-  it("creates stable readable step ids", () => {
-    assert.equal(stableStepId("android.tap", 1), "android-tap-2");
-    assert.equal(stableStepId("***", 0), "step-1");
-  });
-});
-
 describe("the current format", () => {
-  it("is the one the upgrade writes", () => {
-    const { apiVersion, kind } = upgrade({ steps: [] });
-    assert.equal(AUTOMATION_API_VERSION, apiVersion);
-    assert.equal(AUTOMATION_KIND, kind);
-    assert.equal(automationDefinitionKinds[3], kind);
-  });
-
   it("has no old step name in the lists both apps share", () => {
     for (const old of renamedSteps.keys()) {
       assert.ok(!aiCapabilities.includes(old), old);

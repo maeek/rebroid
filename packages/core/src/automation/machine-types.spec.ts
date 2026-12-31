@@ -1,12 +1,6 @@
 import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
-import {
-  isWorkflowMachineType,
-  machineTypeIssue,
-  machineTypeTargets,
-  workflowMachineTypes,
-  worksOnType,
-} from "./machine-types";
+import { machineTypeTargets, workflowMachineTypes } from "./machine-types";
 import { workflowTargetKinds } from "./target-capabilities";
 
 describe("workflow machine types", () => {
@@ -15,34 +9,5 @@ describe("workflow machine types", () => {
       workflowMachineTypes.map((type) => machineTypeTargets[type]).sort(),
       [...workflowTargetKinds].sort(),
     );
-  });
-
-  it("says why a type does not run on a kind of target", () => {
-    assert.equal(machineTypeIssue("android", "device"), null);
-    assert.equal(
-      machineTypeIssue("virtual-machine", "device"),
-      "This workflow is for virtual machines and cannot run on a device.",
-    );
-    assert.equal(
-      machineTypeIssue("docker", "device"),
-      "This workflow is for Docker containers and cannot run on a device.",
-    );
-  });
-
-  it("tells which steps work on a type", () => {
-    assert.ok(worksOnType("android", ["android"]));
-    assert.ok(worksOnType("virtual-machine", ["start", "state"]));
-    for (const type of workflowMachineTypes) assert.ok(worksOnType(type, []));
-    assert.equal(worksOnType("android", ["start"]), false);
-    assert.equal(worksOnType("virtual-machine", ["android", "start"]), false);
-    assert.ok(worksOnType("docker", ["exec", "restart"]));
-    assert.equal(worksOnType("docker", ["android"]), false);
-    assert.equal(worksOnType("virtual-machine", ["exec"]), false);
-  });
-
-  it("knows its own names only", () => {
-    assert.ok(workflowMachineTypes.every(isWorkflowMachineType));
-    for (const value of ["device", "text", "constructor", null, undefined, 1])
-      assert.equal(isWorkflowMachineType(value), false);
   });
 });

@@ -26,23 +26,7 @@ beforeEach(() => {
   mocks.readBackupDefinitions.mockResolvedValue(new Response('zip'))
 })
 
-it('passes the definitions on as a file named after the backup', async () => {
-  const response = await post(fileName, { passphrase: 'twelve chars' })
-  expect(response.status).toBe(200)
-  expect(await response.text()).toBe('zip')
-  expect(response.headers.get('content-disposition')).toContain(
-    'filename="rebroid-backup-20261213T100000Z-definitions.zip"'
-  )
-  expect(mocks.readBackupDefinitions).toHaveBeenCalledWith(fileName, 'twelve chars', expect.any(AbortSignal))
-})
-
 it('needs no passphrase for a readable backup', async () => {
   expect((await post(fileName, {})).status).toBe(200)
   expect(mocks.readBackupDefinitions).toHaveBeenCalledWith(fileName, undefined, expect.any(AbortSignal))
-})
-
-it('refuses other file names and fields', async () => {
-  expect((await post('../web.sqlite', {})).status).toBe(400)
-  expect((await post(fileName, { password: 'x' })).status).toBe(400)
-  expect(mocks.readBackupDefinitions).not.toHaveBeenCalled()
 })

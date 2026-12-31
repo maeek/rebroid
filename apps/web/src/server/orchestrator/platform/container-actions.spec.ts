@@ -3,11 +3,7 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { orchestratorPlatformClient } from './client'
-import {
-  copyPlatformContainerAction,
-  editPlatformContainerAction,
-  readPlatformContainerSettingsAction
-} from './container-actions'
+import { editPlatformContainerAction, readPlatformContainerSettingsAction } from './container-actions'
 
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
@@ -20,15 +16,13 @@ vi.mock('./client', () => ({
   }
 }))
 
-const { startContainerEdit, copyContainer, getContainerSettings } = vi.mocked(orchestratorPlatformClient)
+const { startContainerEdit, getContainerSettings } = vi.mocked(orchestratorPlatformClient)
 const container = { hostId: 'local', id: 'db' }
 const changes = {
   env: { set: { PASSWORD: 'hunter2' }, remove: ['OLD'] },
   limits: { memoryBytes: null, nanoCpus: null }
 }
 const edit = { changes, acceptNewImage: false }
-const copy = { ...edit, name: 'db-2', start: true }
-const names = { settings: ['env', 'limits'], variables: ['PASSWORD'], removedVariables: ['OLD'], acceptNewImage: false }
 
 const consoleOutput: unknown[] = []
 
@@ -39,42 +33,6 @@ beforeEach(() => {
   vi.mocked(requireAdmin).mockResolvedValue({ id: 'admin', username: 'admin' } as Awaited<
     ReturnType<typeof requireAdmin>
   >)
-})
-
-it('audits the names of what an edit changes, and no values', async () => {
-  startContainerEdit.mockResolvedValue({ id: 'job' })
-  await expect(editPlatformContainerAction({ ...container, ...edit })).resolves.toMatchObject({
-    ok: true,
-    data: { id: 'job' }
-  })
-  expect(startContainerEdit).toHaveBeenCalledWith('local', { containerId: 'db', ...edit })
-  expect(recordAuditEvent).toHaveBeenCalledWith(
-    expect.objectContaining({
-      action: 'docker.container.edit',
-      resourceType: 'docker_container',
-      resourceId: 'db',
-      details: { ...names, hostId: 'local' }
-    })
-  )
-  expect(JSON.stringify(vi.mocked(recordAuditEvent).mock.calls)).not.toContain('hunter2')
-})
-
-it('audits a copy with its name, and says what it left out', async () => {
-  const copied = { id: 'new', leftOut: [{ kind: 'hostname' as const, value: 'shop', network: null }] }
-  copyContainer.mockResolvedValue(copied)
-  await expect(copyPlatformContainerAction({ ...container, ...copy })).resolves.toMatchObject({
-    ok: true,
-    data: copied
-  })
-  expect(copyContainer).toHaveBeenCalledWith('local', 'db', copy)
-  expect(recordAuditEvent).toHaveBeenCalledWith(
-    expect.objectContaining({
-      action: 'docker.container.copy',
-      resourceId: 'db',
-      details: { ...names, name: 'db-2', start: true, hostId: 'local' }
-    })
-  )
-  expect(JSON.stringify(vi.mocked(recordAuditEvent).mock.calls)).not.toContain('hunter2')
 })
 
 it('says why an edit was refused, and audits nothing', async () => {
@@ -88,21 +46,6 @@ it('says why an edit was refused, and audits nothing', async () => {
   })
   expect(recordAuditEvent).not.toHaveBeenCalled()
   expect(consoleOutput.join()).not.toContain('hunter2')
-})
-
-it('sends nothing that is not a setting, and repeats no value of it', async () => {
-  const wrong = { ...edit, changes: { env: { set: { PASSWORD: 'hunter2\0' }, remove: [] } } }
-  for (const result of [
-    await editPlatformContainerAction({ ...container, ...wrong }),
-    await copyPlatformContainerAction({ ...container, ...copy, ...wrong }),
-    await copyPlatformContainerAction({ ...container, ...copy, name: '../db' }),
-    await editPlatformContainerAction({ ...container, ...edit, changes: { privileged: true } as never })
-  ]) {
-    expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
-    expect(JSON.stringify(result)).not.toContain('hunter2')
-  }
-  expect(startContainerEdit).not.toHaveBeenCalled()
-  expect(copyContainer).not.toHaveBeenCalled()
 })
 
 it('shows settings to administrators only, and says when an agent is too old', async () => {

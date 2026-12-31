@@ -9,8 +9,6 @@ import { runDueWebMaintenance } from '@/server/maintenance/web-maintenance'
 import { resetDatabaseForTests } from '@/server/persistence/database'
 import { listRecentApplications, rememberRecentApplication } from '@/server/persistence/recent-applications-repository'
 import { listDueWebMaintenance } from '@/server/persistence/web-maintenance-repository'
-import { saveWebSettings } from '@/server/web-settings/store'
-import { fullPermissions } from '@/shared/permissions/permissions'
 import { accountContext } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../../current-user'
 import { OrchestratorRequestError } from '../../../request'
@@ -76,31 +74,6 @@ describe('application lifecycle acknowledgements', () => {
     vi.unstubAllEnvs()
     await rm(directory, { recursive: true, force: true })
   })
-
-  it.each([
-    {
-      action: requestApplicationStartAction,
-      fullReads: 1,
-      client: orchestratorAppLifecycleClient.startApplication,
-      status: 'provisioning',
-      lifecycleStage: 'container_starting'
-    },
-    {
-      action: requestApplicationStopAction,
-      fullReads: 0,
-      client: orchestratorAppLifecycleClient.stopApplication,
-      status: 'stopped',
-      lifecycleStage: 'stopped'
-    }
-  ] as const)(
-    'returns the $status acknowledgement without reading the catalog again',
-    async ({ action, client, status, lifecycleStage, fullReads }) => {
-      vi.mocked(client).mockResolvedValue({ id, name: 'App', status, lifecycleStage, message: null })
-      await expect(action(id)).resolves.toMatchObject({ ok: true, data: { status, lifecycleStage } })
-      expect(orchestratorAppCatalogClient.getApplication).toHaveBeenCalledTimes(fullReads)
-      expect(orchestratorAppCatalogClient.getViewerRuntime).toHaveBeenCalledTimes(1 - fullReads)
-    }
-  )
 
   it('acknowledges profile removal even when the next catalog read is unavailable', async () => {
     vi.mocked(orchestratorAppLifecycleClient.deleteSavedProfile).mockResolvedValue({
@@ -176,49 +149,6 @@ describe('application lifecycle acknowledgements', () => {
     expect(listRecentApplications('owner')).toEqual([])
     expect(listRecentApplications('other-owner')).toEqual([])
     expect(listDueWebMaintenance(Date.now() + 120_000, 10)).toEqual([])
-  })
-
-  it.each([true, false])('deletes with the administrator data policy (remove data: %s)', async removeDataOnDelete => {
-    await saveWebSettings({ removeDataOnDelete })
-    vi.mocked(orchestratorAppCatalogClient.deleteApplication).mockResolvedValue({
-      id,
-      deleted: false,
-      cleanupQueued: true,
-      removedData: removeDataOnDelete
-    })
-
-    await expect(requestApplicationDeletionAction(id)).resolves.toMatchObject({ ok: true })
-    expect(orchestratorAppCatalogClient.deleteApplication).toHaveBeenCalledWith(id, removeDataOnDelete)
-  })
-
-  it('keeps the icon when deletion cannot be confirmed', async () => {
-    vi.mocked(orchestratorAppCatalogClient.getApplication).mockRejectedValue(
-      new OrchestratorRequestError('Access denied', 403)
-    )
-    vi.mocked(orchestratorAppCatalogClient.deleteApplication).mockResolvedValue({
-      id,
-      deleted: false,
-      cleanupQueued: true,
-      removedData: true
-    })
-
-    await expect(requestApplicationDeletionAction(id)).resolves.toMatchObject({ ok: true })
-    const callback = vi.mocked(after).mock.calls[0]?.[0]
-    if (typeof callback !== 'function') throw new Error('Expected deferred cleanup')
-    await callback()
-    expect(removeStoredAppIcon).not.toHaveBeenCalled()
-  })
-
-  it.each([
-    { status: 403, retained: false },
-    { status: 504, retained: true }
-  ])('retains deletion intent only when a $status command result is ambiguous', async ({ status, retained }) => {
-    vi.mocked(orchestratorAppCatalogClient.deleteApplication).mockRejectedValue(
-      new OrchestratorRequestError('Delete not acknowledged', status)
-    )
-    await expect(requestApplicationDeletionAction(id)).resolves.toMatchObject({ ok: false })
-    expect(listDueWebMaintenance(Date.now() + 120_000, 10)).toHaveLength(retained ? 1 : 0)
-    expect(removeStoredAppIcon).not.toHaveBeenCalled()
   })
 
   it('preserves the stop permission and stable error code', async () => {

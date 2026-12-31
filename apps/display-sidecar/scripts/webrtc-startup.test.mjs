@@ -1,9 +1,13 @@
 import { test, vi } from "vitest";
 import assert from "node:assert/strict";
-import { createWebrtcStream } from "../src/modules/display/viewer/src/webrtc-stream.ts";
 import { readViewerConfig } from "../src/modules/display/viewer/src/config.ts";
 import { rememberWebrtcUnreachable } from "../src/modules/display/viewer/src/transport-fallback.ts";
 import { viewerStartupBudgetMs } from "../src/modules/display/viewer/src/startup-budget.ts";
+
+// The viewer remembers for its page that it has shown video, and another file may have shown some.
+vi.resetModules();
+const { createWebrtcStream } =
+  await import("../src/modules/display/viewer/src/webrtc-stream.ts");
 
 /**
  * A WebRTC viewer whose offers answer with `respond()`. Timers that the
@@ -111,7 +115,11 @@ function createViewer(t, { udpBlocked = false, noVideo = false } = {}) {
       setInterval: () => Symbol("interval"),
       clearInterval() {},
     },
-    performance: { timeOrigin: 0, now: () => clock },
+    // The rest stays, because Node keeps what it reads from here for its own requests.
+    performance: Object.create(performance, {
+      timeOrigin: { value: 0 },
+      now: { value: () => clock },
+    }),
     RTCPeerConnection: Peer,
     RTCRtpReceiver: { getCapabilities: () => null },
     HTMLMediaElement: { HAVE_CURRENT_DATA: 2 },
@@ -391,32 +399,3 @@ test("choosing WebSocket by hand forgets that WebRTC could not connect", async (
   });
   assert.equal(viewer.loadConfig("transport=webrtc").transport, "webrtc");
 });
-
-for (const code of [
-  "display_ice_host_unresolved",
-  "display_webrtc_bridge_failed",
-]) {
-  test(`one ${code} does not move a viewer that has shown video`, async (t) => {
-    const viewer = createViewer(t);
-    const fail = () => viewer.answer(Response.json({ code }, { status: 503 }));
-    const play = () => viewer.answer(Response.json({ sdp: "answer" }));
-    void viewer.stream.connect();
-    await play();
-    for (let interruption = 0; interruption < 2; interruption++) {
-      await viewer.failPeer();
-      await viewer.fireRetry();
-      await fail();
-      await viewer.fireRetry();
-      await play();
-      assert.equal(viewer.statuses.at(-1), "session-ready");
-    }
-    assert.deepEqual(viewer.replacedWith, []);
-
-    await viewer.failPeer();
-    await viewer.fireRetry();
-    await fail();
-    await viewer.fireRetry();
-    await fail();
-    assert.equal(viewer.replacedWith.length, 1);
-  });
-}

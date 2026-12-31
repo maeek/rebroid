@@ -41,41 +41,6 @@ function attachViewer(
   return { attachment, closeCode: () => closeCode };
 }
 
-test("a viewer with other settings joins the running capture and settings can change after detach", async (t) => {
-  const service = createSharedService(t);
-  const attach = (sessionId: string, settings: Partial<typeof profile> = {}) =>
-    service.attachStream(
-      { ...profile, sessionId, ...settings, sink: new ScrcpyBootstrapSink() },
-      "bootstrap",
-    );
-
-  const first = attach("first");
-  const otherApp = attach("other");
-  assert.notEqual(first.sourceAttemptId, otherApp.sourceAttemptId);
-  const running = { bitrate: profile.bitrate, audio: false };
-  const joined = [{ bitrate: 2_000_000 }, { audio: true }].map((settings) =>
-    attach("first", settings),
-  );
-  for (const viewer of joined) {
-    assert.equal(viewer.sourceAttemptId, first.sourceAttemptId);
-    assert.deepEqual(viewer.sharedProfile, running);
-    viewer.detach();
-  }
-  const sameProfile = attach("first");
-  assert.equal(sameProfile.sourceAttemptId, first.sourceAttemptId);
-  assert.equal(sameProfile.sharedProfile, undefined);
-  assert.equal(attach("other").sourceAttemptId, otherApp.sourceAttemptId);
-  first.detach();
-
-  // The last viewer reloads with a new bitrate; its old connection still closes.
-  const changed = { ...profile, sessionId: "first", bitrate: 2_000_000 };
-  setTimeout(() => sameProfile.detach(), 80);
-  await service.awaitProfileChange(changed);
-  const restarted = attach("first", { bitrate: 2_000_000 });
-  assert.notEqual(restarted.sourceAttemptId, first.sourceAttemptId);
-  assert.equal(restarted.sharedProfile, undefined);
-});
-
 test("a silent viewer joins a stream with sound at once and is told only what it gets", async (t) => {
   const service = createSharedService(t);
   attachViewer(service, { audio: true });

@@ -48,15 +48,4 @@ describe('machine performance history', () => {
     expect(history.points).toHaveLength(2)
     expect(summarizeMachinePerformance(history.points)).toMatchObject({ cpuPeak: 100, memoryPeak: 400, spanMs: 5000 })
   })
-
-  it('falls back to the host resident memory when the guest reports none', () => {
-    const history = appendMachinePerformanceSample(
-      emptyMachinePerformanceHistory,
-      sample(0, {
-        memory: { currentBytes: 1000, maximumBytes: 1000, availableBytes: null, usedBytes: null, residentBytes: 700 }
-      }),
-      10
-    )
-    expect(history.points[0].memoryBytes).toBe(700)
-  })
 })

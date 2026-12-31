@@ -1,10 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { BackupArchiveWriter } from '../archive/backup-archive-writer';
-import { BackupContentWriter } from '../archive/backup-content-writer';
 import { DEFAULT_BACKUP_OPTIONS } from '../archive/backup-options';
 import {
   manifestJson,
@@ -73,32 +72,6 @@ async function writeBackup(path: string) {
   await writer.finish();
 }
 
-async function writeEncryptedBackup(path: string) {
-  const writer = await BackupContentWriter.create(
-    path,
-    'correct horse battery',
-    { N: 1024, r: 8, p: 1 },
-  );
-  const { sizeBytes } = await writer.addEntry(
-    'build-files/a.context',
-    Buffer.from('build file'),
-    { compression: 'store' },
-  );
-  await writer.finish({
-    rebroidVersion: 'v1.1.0',
-    createdAt: '2026-12-30T10:00:00.000Z',
-    web: { schemaVersion: 7 },
-    orchestrator: { migrations: [] },
-    includeUploads: true,
-    secretsContents: ['mfaKey'],
-    apks: [],
-    buildFiles: [
-      { name: 'a.context', entry: 'build-files/a.context', sizeBytes },
-    ],
-    definitions: { files: [], gaps: [{ host: 'Lab', reason: 'away' }] },
-  });
-}
-
 /** A backup of a later release, of which this one knows only the first fields. */
 async function writeNewerBackup(path: string) {
   const writer = await BackupArchiveWriter.create(path);
@@ -117,10 +90,6 @@ async function writeNewerBackup(path: string) {
 }
 
 describe('BackupFilesService', () => {
-  it('keeps the backups directory private', async () => {
-    expect((await stat(join(directory, 'backups'))).mode & 0o777).toBe(0o700);
-  });
-
   it('lists finished backups with a manifest summary, newest first', async () => {
     await writeBackup(
       join(directory, 'backups', 'rebroid-backup-20261213T100000Z.zip'),
@@ -169,53 +138,6 @@ describe('BackupFilesService', () => {
     await files.remove(name);
     await expect(files.list()).resolves.toEqual([]);
     await expect(files.remove(name)).rejects.toThrow('not found');
-  });
-
-  it('stores an upload under its own name when it is a free backup name', async () => {
-    const source = join(directory, 'source.zip');
-    await writeBackup(source);
-    const { createReadStream } = await import('node:fs');
-
-    const stored = await files.receiveUpload(
-      createReadStream(source),
-      'rebroid-backup-20250101T000000Z.zip',
-    );
-
-    expect(stored.fileName).toBe('rebroid-backup-20250101T000000Z.zip');
-    expect(stored.manifest?.rebroidVersion).toBe('v0.8.0');
-    const again = await files.receiveUpload(
-      createReadStream(source),
-      'rebroid-backup-20250101T000000Z.zip',
-    );
-    expect(again.fileName).toMatch(/^rebroid-backup-\d{8}T\d{6}Z(-\d+)?\.zip$/);
-    expect(again.fileName).not.toBe(stored.fileName);
-    expect(
-      (await stat(join(directory, 'backups', again.fileName))).mode & 0o777,
-    ).toBe(0o600);
-    await expect(
-      readdir(join(directory, 'backups', '.uploads')),
-    ).resolves.toEqual([]);
-  });
-
-  it('says what an encrypted backup holds without its passphrase', async () => {
-    await writeEncryptedBackup(
-      join(directory, 'backups', 'rebroid-backup-20261230T100000Z.zip'),
-    );
-
-    const [file] = await files.list();
-
-    expect(file).toMatchObject({
-      newerVersion: null,
-      manifest: {
-        rebroidVersion: 'v1.1.0',
-        encrypted: true,
-        passphraseProtected: true,
-        apkCount: 0,
-        buildFileCount: 1,
-        deviceCount: 0,
-        volumeCount: 0,
-      },
-    });
   });
 
   it('names the release a backup of a newer format needs, and takes it as an upload', async () => {

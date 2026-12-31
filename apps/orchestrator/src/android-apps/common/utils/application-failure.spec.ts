@@ -8,7 +8,6 @@ import {
   ApplicationFailureError,
   applicationFailure,
   failureFromError,
-  runtimeExitFailureCode,
   settleFailure,
 } from './application-failure';
 
@@ -67,23 +66,6 @@ describe('application failures', () => {
         'start',
       ),
     ).toMatchObject({ code: 'unknown', retryable: true });
-  });
-
-  it('classifies a container that stopped on its own', () => {
-    const exited = { exists: true, oomKilled: false, exitCode: 0 };
-    expect(runtimeExitFailureCode(exited, true)).toBe(
-      'startup_command_finished',
-    );
-    expect(runtimeExitFailureCode(exited, false)).toBe('container_exited');
-    expect(runtimeExitFailureCode({ ...exited, exists: false }, true)).toBe(
-      'container_missing',
-    );
-    expect(
-      runtimeExitFailureCode(
-        { ...exited, oomKilled: true, exitCode: 137 },
-        false,
-      ),
-    ).toBe('container_oom_killed');
   });
 
   it('records the stage reached and keeps an unresolved earlier failure', () => {

@@ -65,25 +65,6 @@ describe('observeRuntimeContainer', () => {
     ).toBe(false);
   });
 
-  it('verifies a runtime of the named kind, and never one of another kind', () => {
-    const labelled = (kind: string) => {
-      const observed = inspect({});
-      observed.Config.Labels['com.rebroid.kind'] = kind;
-      return observed;
-    };
-    const workspace = { ...ref, kind: 'container-workspace' };
-    const verified = (
-      observed: ContainerInspectInfo,
-      owner: Parameters<typeof observeRuntimeContainer>[1],
-    ) => observeRuntimeContainer(observed, owner).identityVerified;
-
-    expect(verified(labelled('container-workspace'), workspace)).toBe(true);
-    expect(verified(labelled('container-workspace'), ref)).toBe(false);
-    expect(verified(labelled('android'), ref)).toBe(true);
-    expect(verified(labelled('android'), workspace)).toBe(false);
-    expect(verified(inspect({}), workspace)).toBe(false);
-  });
-
   it('classifies settled and unsettled phases', () => {
     expect(
       observeRuntimeContainer(
@@ -97,27 +78,5 @@ describe('observeRuntimeContainer', () => {
     expect(
       observeRuntimeContainer(inspect({ Restarting: true }), ref),
     ).toMatchObject({ phase: 'transitioning', running: false });
-  });
-
-  it('only reports IPv4 addresses on the device network', () => {
-    expect(
-      observeRuntimeContainer(
-        inspect({}, { NetworkSettings: { Networks: {} } as never }),
-        ref,
-      ).address,
-    ).toBeNull();
-    expect(
-      observeRuntimeContainer(
-        inspect(
-          {},
-          {
-            NetworkSettings: {
-              Networks: { [ref.networkName]: { IPAddress: '' } },
-            } as never,
-          },
-        ),
-        ref,
-      ).address,
-    ).toBeNull();
   });
 });

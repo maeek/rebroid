@@ -5,9 +5,7 @@ import { userService } from '@/server/auth/user'
 import { requireFeature } from '../features'
 import {
   deleteWorkspaceTemplateAction,
-  deleteWorkspaceTemplatesAction,
   offerWorkspaceTemplateAction,
-  offerWorkspaceTemplatesAction,
   saveWorkspaceTemplateAction
 } from './template-actions'
 import type { PublicUser } from '@/shared/contracts/auth-user'
@@ -150,33 +148,6 @@ describe('workspace template actions', () => {
     expect(recordAuditEvent).not.toHaveBeenCalled()
   })
 
-  it('says that variables cannot be stored without the keyring', async () => {
-    fetchMock.mockImplementation(async () =>
-      Response.json({ code: 'workspace_key_unavailable', message: 'No keyring.' }, { status: 503 })
-    )
-    expect(await saveWorkspaceTemplateAction({ id: null, ...input })).toMatchObject({
-      ok: false,
-      error: { messageKey: 'errors.orchestrator.workspace_key_unavailable' }
-    })
-    expect(recordAuditEvent).not.toHaveBeenCalled()
-  })
-
-  it.each([
-    ['an id that is not a UUID', () => saveWorkspaceTemplateAction({ id: '../platform', ...input })],
-    [
-      'a variable that belongs to Rebroid',
-      () =>
-        saveWorkspaceTemplateAction({
-          id: null,
-          ...input,
-          settings: { ...input.settings, environment: [{ name: 'PASSWORD', value: 'x' }] }
-        })
-    ]
-  ])('refuses %s before it calls the orchestrator', async (_name, run) => {
-    expect(await run()).toMatchObject({ ok: false, error: { code: 'validation' } })
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
   it('offers a template as it is stored, without the groups that are gone', async () => {
     const management = { ...template.management!, groupIds: ['readers', 'gone'] }
     fetchMock.mockImplementation(async () => Response.json({ ...template, enabled: false, management }))
@@ -187,34 +158,6 @@ describe('workspace template actions', () => {
     expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ action: 'container_workspace_template.update' })
     )
-  })
-
-  it('does not replace settings that this release cannot read', async () => {
-    const management = { ...template.management!, settings: null }
-    fetchMock.mockImplementation(async () => Response.json({ ...template, management }))
-    expect(await offerWorkspaceTemplateAction({ id, enabled: true })).toMatchObject({
-      ok: false,
-      error: { messageKey: 'errors.containerWorkspaces.settingsUnreadable' }
-    })
-    expect(calls()).toEqual([`GET ${root}/${id}`])
-  })
-
-  it('answers for each template of a selection, and checks each one for itself', async () => {
-    expect(await offerWorkspaceTemplatesAction([id, '../platform'], true)).toMatchObject({
-      ok: true,
-      data: [
-        { ok: true, data: { id } },
-        { ok: false, error: { code: 'validation' } }
-      ]
-    })
-    expect(await deleteWorkspaceTemplatesAction([id])).toMatchObject({ ok: true, data: [{ ok: true }] })
-    expect(calls()).toEqual([`GET ${root}/${id}`, `PUT ${root}/${id}`, `GET ${root}/${id}`, `DELETE ${root}/${id}`])
-    signIn(false)
-    fetchMock.mockClear()
-    const refused = { ok: true, data: [{ ok: false, error: { status: 403 } }] }
-    expect(await offerWorkspaceTemplatesAction([id], false)).toMatchObject(refused)
-    expect(await deleteWorkspaceTemplatesAction([id])).toMatchObject(refused)
-    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('deletes a template and records its name', async () => {

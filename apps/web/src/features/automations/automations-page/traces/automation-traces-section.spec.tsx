@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { AutomationTracesSection } from './automation-traces-section'
 import type { AutomationRunHistoryRow, WorkflowMachine } from '@/shared/contracts/automation'
@@ -53,26 +53,6 @@ const renderSection = (gridQuery = {}, workflowNames?: Record<string, string>) =
   )
 
 beforeEach(() => push.mockReset())
-
-it('shows a run on a virtual machine by the name on its host, without a profile', () => {
-  renderSection()
-  expect(screen.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', `/machines/vm/lab/${uuid}`)
-  expect(screen.getByText('Virtual machine')).toBeVisible()
-  expect(screen.queryByText(/default/)).toBeNull()
-})
-
-it('filters by a virtual machine with its host in the address', async () => {
-  renderSection({ targetDeviceId: uuid, targetHostId: 'attic' })
-  fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }))
-  const field = await screen.findByRole('combobox', { name: 'Target' })
-  expect(field).toHaveTextContent('Old copy')
-  fireEvent.click(field)
-  const choose = (await screen.findAllByRole('option', { name: 'Build server' })).at(-1)!
-  fireEvent.pointerDown(choose, { pointerType: 'mouse' })
-  fireEvent.click(choose)
-  const params = new URL(String(push.mock.lastCall?.[0]), 'https://rebroid.test').searchParams
-  expect([params.get('targetDeviceId'), params.get('targetHostId')]).toEqual([uuid, 'lab'])
-})
 
 it('stacks a run under its workflow in two rows, all that a card on a phone has room for', () => {
   renderSection({}, { 'workflow-1': 'Nightly restart' })

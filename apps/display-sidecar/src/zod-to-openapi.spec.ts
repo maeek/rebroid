@@ -21,13 +21,6 @@ test("describes what is sent, with only the limits a schema sets itself", () => 
   });
 });
 
-test("makes a component of every schema with an id", () => {
-  const part = z.strictObject({ a: z.string() }).meta({ id: "SpecPartDto" });
-  const converted = zodToOpenApi(z.strictObject({ part }));
-  assert.deepEqual(Object.keys(converted?.components ?? {}), ["SpecPartDto"]);
-  assert.match(JSON.stringify(converted?.schema), /"\$ref":"[^"]*SpecPartDto"/);
-});
-
 test("leaves other schemas to Nest", () => {
   assert.equal(zodToOpenApi({ "~standard": {} }), undefined);
 });

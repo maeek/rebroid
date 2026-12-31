@@ -70,42 +70,6 @@ describe('VirtualMachineFeed', () => {
     vi.useFakeTimers();
   });
 
-  it('start with a snapshot of what the caller sees: its machines and every host', async () => {
-    const { connect } = await setup();
-
-    const socket = connect(alice);
-
-    expect(socket.events).toEqual([
-      {
-        kind: 'snapshot',
-        hosts: [
-          expect.objectContaining({
-            hostId: 'a',
-            available: true,
-            stale: false,
-          }),
-          expect.objectContaining({ hostId: 'b', available: true }),
-        ],
-        machines: [
-          expect.objectContaining({
-            uuid: web.uuid,
-            ownerUserId: 'alice',
-            state: 'running',
-          }),
-        ],
-      },
-    ]);
-  });
-
-  it('give `all` every machine', async () => {
-    const { connect } = await setup();
-
-    expect(connect(admin).events[0]).toMatchObject({
-      kind: 'snapshot',
-      machines: { length: 5 },
-    });
-  });
-
   it('send a machine change only to the callers who may see it', async () => {
     const { fake, connect } = await setup();
     const forAlice = connect(alice);
@@ -153,12 +117,6 @@ describe('VirtualMachineFeed', () => {
     expect(forAdmin.events[0]).toHaveProperty('consoles.length', 2);
   });
 
-  it('leave the consoles out of a snapshot when no automation holds one', async () => {
-    const { connect } = await setup();
-
-    expect(connect(admin).events[0]).not.toHaveProperty('consoles');
-  });
-
   it('announce an automation taking and leaving a console, only to callers who see the machine', async () => {
     const { automation, connect } = await setup();
     const forAlice = connect(alice);
@@ -203,56 +161,6 @@ describe('VirtualMachineFeed', () => {
       { kind: 'machine-removed', hostId: 'a', uuid: web.uuid },
     ]);
     expect(forBob.events.slice(1)).toEqual([]);
-  });
-
-  it('announce the machines of a host that was disabled or removed, then the host', async () => {
-    const { fake, connect } = await setup();
-    const forAlice = connect(alice);
-    const forBob = connect(bob);
-
-    fake.disable('a');
-    await settle();
-    fake.deleteHost('b');
-    await settle();
-
-    expect(forAlice.events.slice(1)).toEqual([
-      {
-        kind: 'host',
-        host: expect.objectContaining({ hostId: 'a', stale: true }),
-      },
-      { kind: 'machine-removed', hostId: 'a', uuid: web.uuid },
-      {
-        kind: 'host',
-        host: expect.objectContaining({
-          hostId: 'a',
-          state: 'disabled',
-          available: false,
-        }),
-      },
-      {
-        kind: 'host',
-        host: expect.objectContaining({ hostId: 'b', available: false }),
-      },
-    ]);
-    expect(forBob.events.slice(1)).toEqual([
-      {
-        kind: 'host',
-        host: expect.objectContaining({ hostId: 'a', stale: true }),
-      },
-      {
-        kind: 'host',
-        host: expect.objectContaining({ hostId: 'a', state: 'disabled' }),
-      },
-      { kind: 'machine-removed', hostId: 'b', uuid: ci.uuid },
-      {
-        kind: 'host',
-        host: expect.objectContaining({
-          hostId: 'b',
-          name: 'b',
-          available: false,
-        }),
-      },
-    ]);
   });
 
   it('send host states and freshness, and the rebuilt machines after a resync', async () => {

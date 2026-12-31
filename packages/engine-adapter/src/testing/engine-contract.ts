@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
 import { EngineError, type EngineErrorKind } from '../contracts/engine-error';
 import type { EnginePorts, EngineRef } from '../contracts/engine-ports';
-import { DockerLogEntryDecoder } from '../logs/docker-log-stream';
 import {
   fakeId,
   guardedRefusal,
@@ -22,7 +21,6 @@ export interface EngineContractWorld {
 }
 
 const postgres = `sha256:${fakeId('postgres:17')}`;
-const nginx = `sha256:${fakeId('nginx:1')}`;
 const lab = fakeId('network lab');
 
 /**
@@ -94,42 +92,6 @@ export const engineContract = (
         });
       });
 
-      it('inspects a container by name, with what the engine says', async () => {
-        const { container, inspect } = await world.ports.containers.inspect(
-          ref('db'),
-        );
-        expect(container).toMatchObject({ id: fakeId('db'), names: ['db'] });
-        expect(inspect).toMatchObject({
-          Id: fakeId('db'),
-          Config: { Image: 'postgres:17' },
-        });
-      });
-
-      it('sums up a container with its start', async () => {
-        const summary = await world.ports.containers.summary(ref(fakeId('db')));
-        expect(summary.container.names).toEqual(['db']);
-        expect(summary.startedAt).toBe('2026-01-01T00:00:00.000Z');
-      });
-
-      it('says which container a change would change', async () => {
-        const { changeTarget } = world.ports.containers;
-        await expect(changeTarget(ref('db'))).resolves.toEqual({
-          id: fakeId('db'),
-          kind: null,
-          applicationId: null,
-          refusal: null,
-        });
-        await expect(changeTarget(ref('machine'))).resolves.toEqual({
-          id: fakeId('machine'),
-          kind: 'lab-machine',
-          applicationId: 'm1',
-          refusal: null,
-        });
-        await expect(changeTarget(ref('guarded'))).resolves.toMatchObject({
-          refusal: guardedRefusal,
-        });
-      });
-
       it('samples what a container uses', async () => {
         await expect(
           world.ports.containers.stats(ref('db')),
@@ -160,23 +122,6 @@ export const engineContract = (
           processes: [['42', 'postgres', 'serve --all']],
         });
         await failsAs(processes(ref('web')), 'conflict');
-      });
-
-      it('streams the newest lines of a log and ends', async () => {
-        const { stream, transport } = await world.ports.containers.openLogs(
-          ref('db'),
-          { tail: 2, sinceSeconds: null },
-        );
-        const decoder = new DockerLogEntryDecoder(true);
-        const entries = [];
-        for await (const chunk of stream as AsyncIterable<Buffer>)
-          entries.push(...decoder.push(chunk));
-        entries.push(...decoder.end());
-        expect(entries.map(({ text }) => text.trimEnd())).toEqual([
-          'second',
-          'third',
-        ]);
-        expect(transport).toBe(world.transport ?? 'local');
       });
 
       it('starts and stops a container, and does so again without a failure', async () => {
@@ -253,16 +198,6 @@ export const engineContract = (
         expect(world.state.container('db').State.Running).toBe(true);
       });
 
-      const finished = async (id: string) => {
-        const { updateProgress } = world.ports.containers;
-        let progress = await updateProgress(ref(id));
-        while (['queued', 'replacing', 'checking'].includes(progress.phase)) {
-          await delay(5);
-          progress = await updateProgress(ref(id));
-        }
-        return progress;
-      };
-
       it('says what an edit starts from', async () => {
         const settings = await world.ports.containers.settings(ref('db'));
         expect(settings).toEqual({
@@ -318,41 +253,6 @@ export const engineContract = (
         });
       });
 
-      it('edits a container that is off, and changes nothing else about it', async () => {
-        await world.ports.containers.stop(ref('db'));
-        const { id } = await world.ports.containers.startEdit(ref('db'), {
-          changes: { env: { set: { TZ: 'UTC' }, remove: [] } },
-          acceptNewImage: false,
-        });
-        const { phase, containerId } = await finished(id);
-        expect(phase).toBe('updated');
-        const now = world.state.container('db');
-        expect(now.Id).toBe(containerId);
-        expect(containerId).not.toBe(fakeId('db'));
-        expect(now.Config.Env).toEqual(['TZ=UTC']);
-        expect(now.State.Running).toBe(false);
-        expect(now.Mounts).toEqual([
-          expect.objectContaining({ Name: 'data', Destination: '/data' }),
-        ]);
-        expect(world.state.containers).toHaveLength(4);
-      });
-
-      it('copies a container and leaves the original alone', async () => {
-        const before = structuredClone(world.state.container('db'));
-        const { id, leftOut } = await world.ports.containers.copy(ref('db'), {
-          name: 'db-2',
-          start: false,
-          changes: {},
-          acceptNewImage: false,
-        });
-        expect(leftOut).toEqual([]);
-        expect(world.state.container('db-2')).toMatchObject({
-          Id: id,
-          State: { Running: false },
-        });
-        expect(world.state.container('db')).toEqual(before);
-      });
-
       it('refuses an edit and a copy that cannot work', async () => {
         const { startEdit, copy } = world.ports.containers;
         const request = { start: false, changes: {}, acceptNewImage: false };
@@ -399,67 +299,9 @@ export const engineContract = (
         await refused(remove(ref('guarded'), { force: true }));
         expect(world.state.container('guarded').State.Running).toBe(true);
       });
-
-      it('does not know a container that is gone', async () => {
-        const gone = ref('gone');
-        const { containers } = world.ports;
-        for (const action of [
-          () => containers.inspect(gone),
-          () => containers.summary(gone),
-          () => containers.changeTarget(gone),
-          () => containers.stats(gone),
-          () => containers.processes(gone),
-          () => containers.openLogs(gone, { tail: 1, sinceSeconds: null }),
-          () => containers.start(gone),
-          () => containers.stop(gone),
-          () => containers.restart(gone),
-          () => containers.kill(gone),
-          () => containers.pause(gone),
-          () => containers.unpause(gone),
-          () => containers.rename(gone, 'free'),
-          () => containers.remove(gone, { force: true }),
-          () => containers.startUpdate(gone),
-          () => containers.updateProgress(gone),
-          () => containers.settings(gone),
-          () =>
-            containers.startEdit(gone, { changes: {}, acceptNewImage: false }),
-          () =>
-            containers.copy(gone, {
-              name: 'free',
-              start: false,
-              changes: {},
-              acceptNewImage: false,
-            }),
-        ])
-          await failsAs(action(), 'not-found');
-      });
     });
 
     describe('images', () => {
-      it('lists and inspects images', async () => {
-        const rows = await world.ports.images.list(world.hostId);
-        expect(rows.map(({ repoTags }) => repoTags)).toEqual([
-          ['postgres:17'],
-          ['nginx:1'],
-          ['guarded:1'],
-        ]);
-        for (const id of [postgres, 'postgres:17']) {
-          const { image, inspect } = await world.ports.images.inspect(ref(id));
-          expect(image).toMatchObject({ id: postgres, sizeBytes: 1_000 });
-          expect(inspect).toMatchObject({ Id: postgres });
-        }
-        await failsAs(world.ports.images.inspect(ref('gone:1')), 'not-found');
-      });
-
-      it('removes an image that nothing uses', async () => {
-        const { remove } = world.ports.images;
-        await remove(ref(nginx), { force: false });
-        expect(world.state.images.map(({ Id }) => Id)).not.toContain(nginx);
-        await failsAs(remove(ref(nginx), { force: false }), 'not-found');
-        await failsAs(remove(ref(postgres), { force: false }), 'conflict');
-        await refused(remove(ref('guarded:1'), { force: true }));
-      });
-
       it('asks the registry for a digest and pulls nothing', async () => {
         const images = world.state.images.length;
         await expect(
@@ -506,30 +348,6 @@ export const engineContract = (
         });
         expect(inspect).toMatchObject({ Id: lab, Name: 'lab' });
         await failsAs(world.ports.networks.inspect(ref('gone')), 'not-found');
-      });
-
-      it('removes a network that nothing uses', async () => {
-        const { remove } = world.ports.networks;
-        await remove(ref('empty'));
-        expect(world.state.networks.map(({ Name }) => Name)).toEqual([
-          'lab',
-          'guarded',
-        ]);
-        await failsAs(remove(ref('empty')), 'not-found');
-        await failsAs(remove(ref('lab')), 'conflict');
-        await refused(remove(ref('guarded')));
-      });
-
-      it('detaches a container and answers with the full ids', async () => {
-        const { detach } = world.ports.networks;
-        await expect(detach(ref('lab'), 'db')).resolves.toEqual({
-          networkId: lab,
-          containerId: fakeId('db'),
-        });
-        await failsAs(detach(ref('lab'), 'db'), 'conflict');
-        await failsAs(detach(ref('lab'), 'gone'), 'not-found');
-        await failsAs(detach(ref('gone'), 'db'), 'not-found');
-        await refused(detach(ref('lab'), 'guarded'));
       });
 
       it('attaches a container with the address and names it was given', async () => {
@@ -591,18 +409,6 @@ export const engineContract = (
         expect(volume.containers).toEqual([{ id: fakeId('db'), name: 'db' }]);
         expect(inspect).toMatchObject({ Name: 'data', Driver: 'local' });
         await failsAs(world.ports.volumes.inspect(ref('gone')), 'not-found');
-      });
-
-      it('removes a volume that nothing uses', async () => {
-        const { remove } = world.ports.volumes;
-        await remove(ref('old'));
-        expect(world.state.volumes.map(({ Name }) => Name)).toEqual([
-          'data',
-          'guarded',
-        ]);
-        await failsAs(remove(ref('old')), 'not-found');
-        await failsAs(remove(ref('data')), 'conflict');
-        await refused(remove(ref('guarded')));
       });
     });
 

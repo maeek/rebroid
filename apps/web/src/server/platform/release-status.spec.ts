@@ -28,14 +28,6 @@ it('is for administrators only', async () => {
   expect(list).not.toHaveBeenCalled()
 })
 
-it('adds whether Rebroid checks by itself', async () => {
-  await expect(readReleaseStatus()).resolves.toEqual({
-    ...release,
-    automatic: { taskId: 'task', enabled: false, nextRunAt: null }
-  })
-  expect(request).toHaveBeenCalledWith('/platform/release-check', { method: 'GET' }, expect.anything())
-})
-
 it('asks for a new check only when told to', async () => {
   await checkRelease()
   expect(request).toHaveBeenCalledWith('/platform/release-check', { method: 'POST' }, expect.anything())

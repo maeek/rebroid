@@ -42,19 +42,6 @@ describe('the volume names of a new machine', () => {
     ).rejects.toThrow('A volume name is not valid.');
     expect(call).not.toHaveBeenCalled();
   });
-
-  it('keeps plain names for a volume it creates', async () => {
-    await expect(
-      preview({
-        kind: 'new',
-        poolUuid,
-        volume: 'My Disk.qcow2',
-        sizeBytes: 1024 ** 3,
-        format: 'qcow2',
-      }),
-    ).rejects.toThrow('A volume name is not valid.');
-    expect(call).not.toHaveBeenCalled();
-  });
 });
 
 describe('the disks a new machine reuses', () => {

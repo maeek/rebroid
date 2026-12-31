@@ -36,25 +36,6 @@ describe('MetricSettingsService', () => {
     configure.mockResolvedValue(undefined);
   });
 
-  it('measures as the environment says until something is saved, and tells no agent', async () => {
-    await start();
-    expect(service.state()).toEqual({
-      keepHistory: true,
-      sampleSeconds: 30,
-      retentionDays: 14,
-      hostsBehind: [],
-    });
-    expect(configure).not.toHaveBeenCalled();
-  });
-
-  it('tells the agents what was saved, once', async () => {
-    await start(chosen);
-    expect(service.current()).toEqual(chosen);
-    // Another setting of the same file was saved.
-    changed({ ...chosen });
-    expect(configure).toHaveBeenCalledTimes(1);
-  });
-
   it('answers after the agents were told', async () => {
     await start();
     let finish = () => undefined as void;

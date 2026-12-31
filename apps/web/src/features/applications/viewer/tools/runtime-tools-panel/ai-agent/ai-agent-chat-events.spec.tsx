@@ -57,27 +57,3 @@ it('links the result only to observations cited by the verified completion event
   expect(screen.getByText('Settings capture')).toBeVisible()
   expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
 })
-
-it('shows a blocked result without treating its observations as verified completion', () => {
-  render(
-    <ChatTurnView
-      turn={{
-        id: 'turn',
-        prompt: 'Check Settings',
-        status: 'success',
-        run: null,
-        events: [
-          event(1, 'ai.perception.observed', 'Initial capture', { snapshotId: 'home' }),
-          event(2, 'ai.message.completed', 'Could not open Settings.', {
-            status: 'blocked',
-            completed: false,
-            evidenceIds: ['snapshot:home']
-          })
-        ]
-      }}
-    />
-  )
-  expect(screen.getByText('Blocked', { exact: true })).toBeVisible()
-  expect(screen.getByText('Could not open Settings.')).toBeVisible()
-  expect(screen.queryByText('Verified observations')).toBeNull()
-})

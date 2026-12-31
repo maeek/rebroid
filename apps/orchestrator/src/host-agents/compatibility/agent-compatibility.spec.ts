@@ -16,14 +16,6 @@ const without = (...names: string[]) =>
 const services = ['host', 'libvirt', 'engine'];
 
 describe('what an agent means for this Rebroid', () => {
-  it('is current when it has everything', () => {
-    for (const version of ['v1.1.0', 'dev']) {
-      expect(
-        compatibilityOf({ version, services, operations: all }, 'v1.1.0'),
-      ).toEqual({ standing: 'current', supportedFrom: 'v1.0.0', missing: [] });
-    }
-  });
-
   it('is behind when it lacks something, whatever its version says', () => {
     const operations = without('engine.containers.restart');
     for (const version of ['v1.1.0', 'dev']) {

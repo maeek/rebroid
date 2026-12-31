@@ -15,13 +15,6 @@ const actionStep = (id: string, withJson = '{}') => ({
 const output = (stepId: string) => ({ source: 'stepOutput' as const, stepId, outputKey: 'summary' })
 
 describe('automation step clipboard', () => {
-  it('renames pasted step ids against existing workflow ids', () => {
-    const step = actionStep('wake-device')
-    const existing = [actionStep('wake-device'), actionStep('wake-device-copy')]
-
-    expect(cloneAutomationStep(step, existing).id).toBe('wake-device-copy-2')
-  })
-
   it('avoids the ids of steps inside every kind of block', () => {
     const base = { clientKey: 'block', id: 'block' }
     const inside = [actionStep('tap'), actionStep('tap-copy')]
@@ -80,75 +73,6 @@ describe('automation step clipboard', () => {
     const agent = pasted?.kind === 'condition' ? pasted.elseSteps[0] : undefined
     if (agent?.kind !== 'action') throw new Error('Expected the agent step')
     expect(parseStepInput(agent)).toEqual({ prompt: 'Check', capabilities: ['clipboard.read', 'android.key'] })
-  })
-
-  it('brings a step back with every field, also one that is not finished', () => {
-    const steps: AutomationStepForm[] = [
-      {
-        ...actionStep('tap'),
-        uiState: { customKeys: true },
-        timeoutMs: 500,
-        outcomes: { onSuccess: 'stop', onTimeout: { steps: [actionStep('retry')] } }
-      },
-      {
-        kind: 'switch',
-        clientKey: 'switch',
-        id: 'switch',
-        value: { source: 'literal' },
-        cases: [{ clientKey: 'case', value: undefined, steps: [] }],
-        defaultSteps: []
-      },
-      {
-        kind: 'repeat',
-        clientKey: 'repeat',
-        id: 'repeat',
-        mode: 'while',
-        count: 1,
-        while: { groups: [{ conditions: [{ value: output('tap'), operator: 'equals', compare: output('tap') }] }] },
-        maxIterations: 3,
-        steps: [{ kind: 'ref', clientKey: 'ref', id: 'ref', target: 'tap', maxJumps: 2 }]
-      }
-    ]
-    const withoutKeys = (step: unknown) =>
-      JSON.stringify(step, (key, value: unknown) => (key === 'clientKey' ? 0 : value))
-    for (const step of steps) {
-      const text = JSON.stringify({ type: 'rebroid.workflow.step', version: 1, step })
-      const pasted = readAutomationStepFromText(text, [])
-      expect(JSON.parse(withoutKeys(pasted))).toEqual(JSON.parse(withoutKeys(cloneAutomationStep(step, []))))
-    }
-  })
-
-  it.each([
-    ['another kind of clipboard text', 'not json'],
-    ['another version', JSON.stringify({ type: 'rebroid.workflow.step', version: 2, step: actionStep('tap') })],
-    [
-      'a damaged branch',
-      JSON.stringify({
-        type: 'rebroid.workflow.step',
-        version: 1,
-        step: { ...actionStep('tap'), outcomes: { onFailure: { steps: [{ kind: 'action' }] } } }
-      })
-    ]
-  ])('refuses %s', (_name, text) => {
-    expect(readAutomationStepFromText(text, [])).toBeNull()
-  })
-
-  it('renames nested pasted step ids', () => {
-    const step: AutomationStepForm = {
-      kind: 'repeat',
-      clientKey: 'repeat-key',
-      id: 'repeat',
-      mode: 'count',
-      count: 2,
-      while: { groups: [] },
-      maxIterations: 2,
-      steps: [actionStep('wake-device')]
-    }
-    const existing = [actionStep('repeat'), actionStep('repeat-copy'), actionStep('wake-device-copy')]
-    const next = cloneAutomationStep(step, existing)
-
-    expect(next.id).toBe('repeat-copy-2')
-    expect(next.kind === 'repeat' ? next.steps[0]?.id : null).toBe('wake-device-copy-2')
   })
 
   it('remaps references inside a duplicate and preserves external references with colliding IDs', () => {

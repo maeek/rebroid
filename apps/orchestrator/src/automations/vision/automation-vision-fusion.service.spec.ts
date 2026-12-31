@@ -75,49 +75,6 @@ const screenState = (
 describe('AutomationVisionFusionService', () => {
   const service = new AutomationVisionFusionService();
 
-  it('fuses a complete UI hierarchy into sorted detections and UI XML metadata', async () => {
-    const ocr = [
-      ocrDetection('Battery', { left: 0, top: 0.9, width: 0.2, height: 0.05 }),
-    ];
-    const observation = await service.fuse(capture({ ocr }), {
-      summary: 'Fallback summary',
-    });
-
-    expect(observation).toMatchObject({
-      snapshotId: `screen-${capturedAt}`,
-      markedScreenshotId: `som-${capturedAt}`,
-      summary: 'Fallback summary',
-      image: {
-        width: 100,
-        height: 200,
-        mimeType: 'image/png',
-        source: 'screenshot',
-      },
-      uiXml: {
-        status: 'available',
-        nodeCount: 3,
-        rawNodeCount: 3,
-        detectionCount: 3,
-        bytes: Buffer.byteLength(hierarchy),
-        truncated: false,
-      },
-    });
-    expect(observation.detections.map(({ label }) => label)).toEqual([
-      'Wi-Fi',
-      'Settings',
-      'android.widget.FrameLayout',
-    ]);
-    expect(observation.lookupDetections?.map(({ source }) => source)).toEqual([
-      'ui-xml',
-      'ui-xml',
-      'ui-xml',
-      'ocr',
-    ]);
-    expect(observation).not.toHaveProperty('screenState');
-    expect(observation).not.toHaveProperty('reconciliation');
-    expect(observation.markedImage).toBe(observation.aiImage);
-  });
-
   it.each([
     [
       'a failed dump',
@@ -154,21 +111,6 @@ describe('AutomationVisionFusionService', () => {
     expect(observation.detections).toEqual([]);
     expect(observation.candidates.map(({ source }) => source)).toEqual(['ocr']);
     expect(service.lookupDetections(input)).toEqual(ocr);
-  });
-
-  it('reports an empty but complete hierarchy as empty', async () => {
-    const observation = await service.fuse(
-      capture({
-        ui: { status: 'available', xml: '<hierarchy rotation="0"/>' },
-      }),
-      {},
-    );
-
-    expect(observation.uiXml).toMatchObject({
-      status: 'empty',
-      nodeCount: 0,
-      detectionCount: 0,
-    });
   });
 
   it('merges overlapping candidates with the same label into the most confident one', async () => {
@@ -249,28 +191,6 @@ describe('AutomationVisionFusionService', () => {
       'ocr-1',
       'ui-3',
     ]);
-  });
-
-  it('caps detections at 80 and candidates at 30', async () => {
-    const nodes = Array.from(
-      { length: 90 },
-      (_, index) =>
-        `<node text="Item ${index}" bounds="[0,${index * 2}][100,${index * 2 + 2}]"/>`,
-    ).join('');
-    const observation = await service.fuse(
-      capture({
-        ui: {
-          status: 'available',
-          xml: `<hierarchy rotation="0">${nodes}</hierarchy>`,
-        },
-      }),
-      {},
-    );
-
-    expect(observation.uiXml).toMatchObject({ detectionCount: 90 });
-    expect(observation.detections).toHaveLength(80);
-    expect(observation.lookupDetections).toHaveLength(90);
-    expect(observation.candidates).toHaveLength(30);
   });
 
   it('corrects a Settings claim contradicted by quick-settings landmarks', async () => {

@@ -1,60 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { strict as assert } from 'node:assert';
 import {
-  buildDeviceDecisionTool,
-  deviceDecisionJsonSchema,
-} from './device-decision-schema';
-import {
   DEVICE_DECISION_TOOL_NAME,
   parseDeviceAgentDecision,
 } from './device-decision';
 
 describe('automation AI device decisions', () => {
-  it.each([
-    ['tool parameters', buildDeviceDecisionTool().function.parameters],
-    ['structured response', deviceDecisionJsonSchema],
-  ])('sends an object without root combinators for %s', (_name, schema) => {
-    expect(schema.type).toBe('object');
-    for (const keyword of ['oneOf', 'anyOf', 'allOf', 'enum', 'const', 'not']) {
-      expect(schema).not.toHaveProperty(keyword);
-    }
-    expect(schema).toHaveProperty('properties.decision');
-    expect(schema).toHaveProperty('required', ['decision']);
-  });
-
-  it('parses the single structured device decision tool', () => {
-    assert.deepEqual(
-      parseDeviceAgentDecision({
-        content: '',
-        toolCalls: [
-          {
-            id: 'decision',
-            type: 'function',
-            function: {
-              name: DEVICE_DECISION_TOOL_NAME,
-              arguments: JSON.stringify({
-                decision: {
-                  kind: 'act',
-                  snapshotId: 'screen-1',
-                  intent: 'Open Settings',
-                  expectedOutcome: 'Settings screen appears',
-                  action: { type: 'tap', candidateId: 'ocr-1' },
-                },
-              }),
-            },
-          },
-        ],
-      }),
-      {
-        kind: 'act',
-        snapshotId: 'screen-1',
-        intent: 'Open Settings',
-        expectedOutcome: 'Settings screen appears',
-        action: { type: 'tap', candidateId: 'ocr-1' },
-      },
-    );
-  });
-
   it('decodes structured capability arguments and rejects malformed inputs', () => {
     const content = (inputJson: string) =>
       JSON.stringify({

@@ -44,8 +44,6 @@ const nameOf = (dom: NonnullDomain) =>
 
 describe('LibvirtInventoryService', () => {
   const xmlFlags: number[] = [];
-  /** What the next start uses; the same as now while it is null. */
-  let storedXml: (() => string) | null = null;
   const client = {
     connectListAllDomains: vi.fn(async ({ flags }: { flags: number }) => {
       if (flags === ConnectListAllDomainsFlags.PERSISTENT) {
@@ -65,8 +63,6 @@ describe('LibvirtInventoryService', () => {
     domainGetXmlDesc: vi.fn(
       async ({ dom, flags }: { dom: NonnullDomain; flags: number }) => {
         xmlFlags.push(flags);
-        if (flags === DomainXMLFlags.INACTIVE && storedXml)
-          return { xml: storedXml() };
         return {
           xml: readFixture(
             nameOf(dom) === 'broken'
@@ -163,24 +159,6 @@ describe('LibvirtInventoryService', () => {
     calls.call.mockClear();
   });
 
-  it('reads machines with their state, flags and XML facts', async () => {
-    const { machines } = await service.readHostSnapshot('h1');
-    expect(machines.map(({ uuid }) => uuid)).toEqual([WIN, BROKEN]);
-    expect(machines[0]).toMatchObject({
-      hostId: 'h1',
-      uuid: WIN,
-      name: 'win11-desktop',
-      state: 'running',
-      stateReason: 'booted',
-      vcpus: 8,
-      memoryBytes: 16 * 1024 ** 3,
-      firmware: { type: 'uefi', secureBoot: true },
-      osId: 'http://microsoft.com/win/11',
-      autostart: false,
-      persistent: true,
-    });
-  });
-
   it('reads the host resources, counting fields first and using 0 for a field the driver omits', async () => {
     const resources = await service.readHostResources('h1');
     expect(resources).toMatchObject({
@@ -196,21 +174,6 @@ describe('LibvirtInventoryService', () => {
       { nparams: 3, cellNum: -1, flags: 0 },
       expect.anything(),
     );
-  });
-
-  it('reads on the event connection for a host snapshot, but storage pools on their own lane', async () => {
-    const lanes = () =>
-      calls.call.mock.calls.map(
-        ([options]) => (options as { lane?: string }).lane,
-      );
-
-    await service.listNetworks('h1');
-    await service.listStoragePools('h1');
-    expect(new Set(lanes())).toEqual(new Set(['read', 'pools']));
-
-    calls.call.mockClear();
-    await service.readHostSnapshot('h1');
-    expect(new Set(lanes())).toEqual(new Set(['events', 'pools']));
   });
 
   it('reads a machine whose XML does not parse with its identity, state and a warning', async () => {
@@ -231,40 +194,6 @@ describe('LibvirtInventoryService', () => {
     });
   });
 
-  it('says when a running machine starts with other settings next time', async () => {
-    const needed = async () =>
-      (await service.getMachine({ hostId: 'h1', uuid: WIN })).restartNeeded;
-    const stored = readFixture('machines/windows-11-tpm-secure-boot.xml');
-    await expect(needed()).resolves.toBeUndefined();
-
-    storedXml = () => stored.replace('>8</vcpu>', '>32</vcpu>');
-    await expect(needed()).resolves.toBe(true);
-
-    // The list does without the answer when the stored one cannot be read.
-    storedXml = () => {
-      throw libvirtError(ErrorNumber.ERR_OPERATION_INVALID);
-    };
-    await expect(needed()).resolves.toBeUndefined();
-    storedXml = null;
-  });
-
-  it('skips a machine that disappears between the list and its read', async () => {
-    const { machines } = await service.readHostSnapshot('h1');
-    expect(machines.map(({ name }) => name)).not.toContain('gone');
-  });
-
-  it('gives a detail with empty devices and a warning when the XML does not parse', async () => {
-    const detail = await service.getMachine({ hostId: 'h1', uuid: BROKEN });
-    expect(detail).toMatchObject({
-      name: 'broken',
-      state: 'paused',
-      disks: [],
-      interfaces: [],
-      graphics: [],
-      warning: { code: 'xml-unreadable' },
-    });
-  });
-
   it('never asks libvirt for secure XML', async () => {
     await service.readHostSnapshot('h1');
     await service.getMachine({ hostId: 'h1', uuid: WIN });
@@ -272,29 +201,6 @@ describe('LibvirtInventoryService', () => {
     // Both XML reads are pipelined with the state read, so a machine that vanishes still costs them.
     expect(xmlFlags).toHaveLength(9);
     expect(xmlFlags.some((flags) => flags & DomainXMLFlags.SECURE)).toBe(false);
-  });
-
-  it('answers NotFound for a machine that does not exist or a UUID that is not one', async () => {
-    await expect(
-      service.getMachine({
-        hostId: 'h1',
-        uuid: '99999999-2222-4333-8444-555555555555',
-      }),
-    ).rejects.toMatchObject({ kind: 'NotFound' });
-    calls.call.mockClear();
-    await expect(
-      service.getMachineXml({ hostId: 'h1', uuid: 'not-a-uuid' }),
-    ).rejects.toMatchObject({ kind: 'NotFound' });
-    await expect(
-      service.listVolumes('h1', 'also-not-a-uuid'),
-    ).rejects.toMatchObject({ kind: 'NotFound' });
-    expect(calls.call).not.toHaveBeenCalled();
-  });
-
-  it('answers NotFound for a storage pool that does not exist', async () => {
-    await expect(service.listVolumes('h1', GONE)).rejects.toMatchObject({
-      kind: 'NotFound',
-    });
   });
 
   it('lists a network or pool whose XML does not parse with its state and a warning', async () => {

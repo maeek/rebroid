@@ -48,7 +48,7 @@ interface OpenStream {
 
 const tokenTtlMs = 60_000;
 const maxTokens = 10_000;
-export const maxStreamsPerAccount = 50;
+const maxStreamsPerAccount = 50;
 /** Enough for every stream of an account to open or renew at once. */
 export const maxTokensPerAccount = 2 * maxStreamsPerAccount;
 const maxPendingSocketBytes = 1024 * 1024;

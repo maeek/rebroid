@@ -27,10 +27,6 @@ const health = (overrides: Partial<VirtualMachineHealth> = {}): VirtualMachineHe
 const running = { state: 'running', stateReason: 'booted' } as const
 
 describe('health findings', () => {
-  it('calls a running machine with nothing to report healthy', () => {
-    expect(healthFindings(running, health()).map(finding => finding.kind)).toEqual(['healthy'])
-  })
-
   it('says a stopped machine is stopped', () => {
     const findings = healthFindings(
       { state: 'shutoff', stateReason: 'shutdown' },

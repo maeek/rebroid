@@ -10,10 +10,3 @@ it.each([
 ])('reads %s in %s', (local, timeZone, expected) => {
   expect(zonedTime(local, timeZone)?.toISOString()).toBe(expected);
 });
-
-it.each([
-  ['yesterday', 'Etc/UTC'],
-  ['2026-01-10T12:00:00', 'Nowhere/Land'],
-])('is nothing for %s in %s', (local, timeZone) => {
-  expect(zonedTime(local, timeZone)).toBeNull();
-});

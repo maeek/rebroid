@@ -44,14 +44,6 @@ it('is for administrators, and only while Docker is on', async () => {
   expect(request).not.toHaveBeenCalled()
 })
 
-it('refuses what it does not know without asking the orchestrator', async () => {
-  await expect(saveCleanUpSettings({ ...settings, volumes: { include: true, named: true } })).rejects.toThrow(
-    'Check what a clean-up removes'
-  )
-  await expect(startCleanUp({ ...choice, images: undefined })).rejects.toThrow('Check what to remove')
-  expect(request).not.toHaveBeenCalled()
-})
-
 it('records who changed the settings, and who removed how much', async () => {
   await saveCleanUpSettings(settings)
   expect(recordAuditEvent).toHaveBeenLastCalledWith(

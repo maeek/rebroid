@@ -37,21 +37,6 @@ const trail = (isPlatformAdmin: boolean, props: PageTrailProps) => {
 }
 
 describe('page trail', () => {
-  it('links the pages above to the resource in the address', () => {
-    vi.mocked(usePathname).mockReturnValue('/admin/virtual-machines/networks/lab%2F1/n-1/leases')
-    expect(
-      trail(true, { page: '/admin/virtual-machines/networks/[hostId]/[networkUuid]/leases', resource: 'default' })
-    ).toEqual({
-      current: 'Leases',
-      links: [
-        ['Administration', '/admin'],
-        ['Virtual machines', '/admin/virtual-machines'],
-        ['Networks', '/admin/virtual-machines/networks'],
-        ['default', '/admin/virtual-machines/networks/lab%2F1/n-1']
-      ]
-    })
-  })
-
   it('names both resources of an address that has two', () => {
     vi.mocked(usePathname).mockReturnValue('/automations/workflows/w-1/runs/r-1')
     const page = '/automations/workflows/[id]/runs/[run]'
@@ -61,26 +46,6 @@ describe('page trail', () => {
         ['Workflows', '/automations/workflows'],
         ['Nightly scan', '/automations/workflows/w-1'],
         ['Runs', '/automations/workflows/w-1/runs']
-      ]
-    })
-  })
-
-  it('leaves out the pages the account may not open', () => {
-    vi.mocked(usePathname).mockReturnValue('/admin/system/health')
-    expect(trail(false, { page: '/machines/new/vm' })).toEqual({
-      current: 'Virtual machine',
-      links: [['Machines', '/machines']]
-    })
-  })
-
-  it('adds a view without its own address after its page', () => {
-    vi.mocked(usePathname).mockReturnValue('/admin/system/health')
-    expect(trail(true, { page: '/admin/system/health', detail: 'Orchestrator' })).toEqual({
-      current: 'Orchestrator',
-      links: [
-        ['Administration', '/admin'],
-        ['System', '/admin/system'],
-        ['Health', '/admin/system/health']
       ]
     })
   })

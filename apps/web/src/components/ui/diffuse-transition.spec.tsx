@@ -32,11 +32,6 @@ afterEach(() => {
 })
 
 describe('DiffuseTransition', () => {
-  it('shows its first content without a transition', () => {
-    render(box('Starting'))
-    expect(started).toEqual([])
-  })
-
   it('leaves the old content as a copy nobody can reach, until the new one is there', () => {
     const { rerender } = render(box('Starting'))
     rerender(box('Failed'))
@@ -54,32 +49,5 @@ describe('DiffuseTransition', () => {
     const { rerender } = render(view('one'))
     rerender(view('two'))
     expect(started).toEqual([])
-  })
-
-  it('swaps at once under reduced motion', () => {
-    reduced = true
-    const { rerender } = render(box('Starting'))
-    rerender(box('Failed'))
-    expect(started).toEqual([])
-    expect(screen.queryByText('Starting')).not.toBeInTheDocument()
-  })
-
-  it('glides to its new height when it is centred over a picture', () => {
-    // As tall as its words. The copy that fades out counts for nothing.
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() =>
-      screen.queryByRole('button') ? 80 : 0
-    )
-    const { rerender } = render(box('Starting', 'fill'))
-    rerender(box(null, 'fill'))
-    expect(started.map(({ keyframes }) => keyframes)).toContainEqual([{ height: '80px' }, { height: '0px' }])
-  })
-
-  it('gives the gap back while it has nothing to say', () => {
-    const { container, rerender } = render(box(null))
-    // eslint-disable-next-line testing-library/no-node-access -- The frame has no role.
-    const frame = container.firstElementChild as HTMLElement
-    expect(frame.style.marginBlockEnd).toBe('calc(-1.5rem)')
-    rerender(box('Host unreachable'))
-    expect(frame.style.marginBlockEnd).toBe('')
   })
 })

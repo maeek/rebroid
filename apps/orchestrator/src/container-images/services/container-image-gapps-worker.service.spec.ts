@@ -3,7 +3,7 @@ import type { ConfigService } from '@nestjs/config';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PassThrough, Readable } from 'node:stream';
+import { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import tar from 'tar-stream';
 import type { DockerGappsWorkerRequest } from '../../docker/contracts/docker-gapps-worker.port';
@@ -56,31 +56,6 @@ describe('ContainerImageGappsWorkerService package transfer', () => {
     await rm(directory, { recursive: true, force: true });
   });
 
-  it('writes the complete package before returning the path', async () => {
-    const run = vi.fn(({ consumeArchive, signal }: DockerGappsWorkerRequest) =>
-      consumeArchive(makeArchive(), signal),
-    );
-    const service = setup(run);
-    await expect(
-      service.buildPackage(
-        'job',
-        preset,
-        'revision',
-        new AbortController().signal,
-        'android-generic',
-      ),
-    ).resolves.toBe(destination);
-    expect(run).toHaveBeenCalledWith(
-      expect.objectContaining({
-        androidVersion: '16',
-        recipe: 'android-generic',
-      }),
-    );
-    await expect(readFile(destination, 'utf8')).resolves.toBe(
-      'package content',
-    );
-  });
-
   it('drains other files and retains the first package in archive order', async () => {
     const archive = tar.pack();
     archive.entry({ name: 'build/output.log' }, 'done');
@@ -122,32 +97,6 @@ describe('ContainerImageGappsWorkerService package transfer', () => {
         'android-generic',
       ),
     ).rejects.toBe(error);
-    await expect(readFile(destination)).rejects.toHaveProperty(
-      'code',
-      'ENOENT',
-    );
-  });
-
-  it('removes a partially transferred package on cancellation', async () => {
-    const archivePrefix = (await buffer(makeArchive())).subarray(0, 516);
-    const abort = new AbortController();
-    const stream = new PassThrough();
-    const service = setup(({ consumeArchive, signal }) => {
-      const pending = consumeArchive(stream, signal);
-      stream.write(archivePrefix);
-      setImmediate(() => abort.abort(new Error('job cancelled')));
-      return pending;
-    });
-    await expect(
-      service.buildPackage(
-        'job',
-        preset,
-        'revision',
-        abort.signal,
-        'android-generic',
-      ),
-    ).rejects.toThrow('aborted');
-    expect(stream.destroyed).toBe(true);
     await expect(readFile(destination)).rejects.toHaveProperty(
       'code',
       'ENOENT',

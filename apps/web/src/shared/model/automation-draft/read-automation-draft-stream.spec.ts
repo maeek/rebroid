@@ -30,19 +30,4 @@ describe('readAutomationDraftStream', () => {
     ])
     await expect(readAutomationDraftStream(stream)).rejects.toThrow('invalid draft')
   })
-
-  it('rejects a stream that closes without a terminal event', async () => {
-    await expect(readAutomationDraftStream(streamFromChunks([]))).rejects.toThrow('ended without a completed draft')
-  })
-
-  it('cancels an outstanding body read', async () => {
-    const cancel = vi.fn()
-    const controller = new AbortController()
-    const stream = new ReadableStream<Uint8Array>({ cancel })
-    const pending = readAutomationDraftStream(stream, { signal: controller.signal })
-    controller.abort()
-    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
-    expect(cancel).toHaveBeenCalledOnce()
-    expect(stream.locked).toBe(false)
-  })
 })

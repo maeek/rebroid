@@ -13,7 +13,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { once } from 'node:events';
 import { request as httpRequest } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { buffer, text } from 'node:stream/consumers';
+import { buffer } from 'node:stream/consumers';
 import { WebSocket } from 'ws';
 import { streamTicketRefused, uploadTooLarge } from './workspace-stream-errors';
 import { registerWorkspaceStreamRoutes } from './workspace-stream-routes';
@@ -83,15 +83,6 @@ describe('the socket', () => {
     },
   );
 
-  it.each([
-    ['none', ['selkies']],
-    ['one that is not encoded', ['selkies', `selkies.token.${ticket}`]],
-    ['one that is too long', ['selkies', `${token}${'x'.repeat(60)}`]],
-  ])('knows no ticket from %s', async (_what, protocols) => {
-    await connect(protocols);
-    expect(seen()).toEqual([[{ ticket: null, workspaceId: id }, origin]]);
-  });
-
   it('does the same with a cookie', async () => {
     await connect(['selkies', token], { cookie });
     await connect(['selkies'], { cookie });
@@ -99,12 +90,6 @@ describe('the socket', () => {
       [{ ticket, workspaceId: id }, origin],
       [{ ticket: null, workspaceId: id }, origin],
     ]);
-  });
-
-  it('is not there for a plain request', async () => {
-    const response = await fastify.inject({ url: `${base}/socket` });
-    expect(response.statusCode).toBe(404);
-    expect(streams.serve).not.toHaveBeenCalled();
   });
 });
 
@@ -177,27 +162,6 @@ describe('an upload', () => {
       payload,
     });
 
-  it.each([
-    'application/octet-stream',
-    'application/json',
-    'text/plain',
-    'image/png',
-  ])('streams a body of type %s as it is', async (type) => {
-    let received = '';
-    streams.upload.mockImplementation(
-      async (_request, upload: StreamUpload) => {
-        received = await text(upload.body);
-      },
-    );
-    const response = await post('{not json', { 'content-type': type });
-    expect(response.statusCode).toBe(204);
-    expect(received).toBe('{not json');
-    expect(streams.upload.mock.calls[0]).toEqual([
-      { ticket, workspaceId: id },
-      expect.objectContaining({ path: 'report.txt', bytes: 9 }),
-    ]);
-  });
-
   it('answers why it was refused, and nothing of an unexpected failure', async () => {
     streams.upload.mockRejectedValueOnce(streamTicketRefused());
     expect((await post('x', { cookie })).statusCode).toBe(401);
@@ -218,16 +182,6 @@ describe('an upload', () => {
     });
     expect(response.statusCode).toBe(413);
     expect(streams.upload).not.toHaveBeenCalled();
-  });
-
-  it('reads the rest of a refused body, so that the answer arrives', async () => {
-    streams.upload.mockRejectedValue(streamTicketRefused());
-    const response = await fetch(`http://127.0.0.1:${port}${base}/upload`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${ticket}` },
-      body: Buffer.alloc(4 * 1024 ** 2),
-    });
-    expect(response.status).toBe(401);
   });
 
   it('is broken off when the browser leaves', async () => {

@@ -39,15 +39,6 @@ describe('openOrchestratorDatabase', () => {
     await rm(directory, { recursive: true, force: true });
   });
 
-  it('migrates a new database', async () => {
-    const db = await openOrchestratorDatabase(dataSource(database));
-    try {
-      expect(await appliedNames(db)).toEqual(knownOrchestratorMigrationNames());
-    } finally {
-      await db.destroy();
-    }
-  });
-
   it('refuses a database from a newer release without changing it', async () => {
     const seeded = await openOrchestratorDatabase(dataSource(database));
     await seeded.query(

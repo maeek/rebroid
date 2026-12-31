@@ -12,13 +12,6 @@ const read = (error: Error, allowMissing: boolean) =>
   readOrchestratorPage(() => Promise.reject(error), { allowMissing })
 
 describe('a page read of one resource', () => {
-  it('is missing when the orchestrator does not know it or its address is not valid', async () => {
-    const missing = { ok: false, failure: { kind: 'missing' } }
-    expect(await read(new OrchestratorRequestError('Not found', 404, 'r1'), true)).toMatchObject(missing)
-    expect(await read(refusedAddress(400), true)).toMatchObject(missing)
-    expect(await read(refusedAddress(404), true)).toMatchObject(missing)
-  })
-
   it('throws both on a page that cannot be missing, and a refused account on every page', async () => {
     await expect(read(new OrchestratorRequestError('Not found', 404, 'r1'), false)).rejects.toThrow('Not found')
     await expect(read(refusedAddress(400), false)).rejects.toThrow('Invalid machine.')

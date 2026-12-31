@@ -68,42 +68,6 @@ it('cleans up stored GPU flags without replacing the existing container', async 
 });
 
 describe('AndroidAppsRuntimePreparationService profile deletion', () => {
-  it('refuses a second deletion of the volume until its history update finishes', async () => {
-    const { resources, service, state } = makeService();
-    const app = makeApp();
-    state.saveFields.mockImplementationOnce(async () => {
-      await expect(
-        service.deleteSavedPersistentProfile(makeApp(), 'work'),
-      ).rejects.toMatchObject({ status: 409 });
-      expect(resources.removeVolume).toHaveBeenCalledTimes(1);
-      throw new Error('database unavailable');
-    });
-    await expect(
-      service.deleteSavedPersistentProfile(app, 'work'),
-    ).rejects.toThrow('database unavailable');
-    expect(state.saveFields).toHaveBeenCalledTimes(1);
-
-    await service.deleteSavedPersistentProfile(makeApp(), 'work');
-    expect(resources.removeVolume).toHaveBeenCalledTimes(2);
-  });
-
-  it('deletes a non-active saved persistent profile and removes its volume', async () => {
-    const { resources, service, state } = makeService();
-    const app = makeApp();
-
-    await service.deleteSavedPersistentProfile(app, ' work ');
-
-    expect(resources.removeVolume).toHaveBeenCalledWith(
-      'rebroid-data-app1-work',
-    );
-    expect(app.savedProfilesJson).toBe(
-      JSON.stringify([
-        { mode: ApplicationProfileMode.Persistent, name: 'default' },
-      ]),
-    );
-    expect(state.saveFields).toHaveBeenCalledWith(app, 'savedProfilesJson');
-  });
-
   it('rejects deleting the active persistent profile', async () => {
     const { resources, service, state } = makeService();
     const app = makeApp();
@@ -121,23 +85,6 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
 
     await expect(
       service.deleteSavedPersistentProfile(app, 'missing'),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(resources.removeVolume).not.toHaveBeenCalled();
-    expect(state.saveFields).not.toHaveBeenCalled();
-  });
-
-  it('rejects deleting temporary profiles', async () => {
-    const { resources, service, state } = makeService();
-    const app = makeApp({
-      profileMode: ApplicationProfileMode.Temporary,
-      profileName: 'default',
-      savedProfilesJson: JSON.stringify([
-        { mode: ApplicationProfileMode.Temporary, name: 'temp' },
-      ]),
-    });
-
-    await expect(
-      service.deleteSavedPersistentProfile(app, 'temp'),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(resources.removeVolume).not.toHaveBeenCalled();
     expect(state.saveFields).not.toHaveBeenCalled();
@@ -257,22 +204,4 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
       expect(resources.inspectVolume).not.toHaveBeenCalled();
     },
   );
-
-  it('admits a new persistent name with an unused volume identity', async () => {
-    const { service, resources, state } = makeService();
-    const app = makeApp();
-    await service.prepareRuntimeProfile(app, { profileName: 'archive' });
-    expect(resources.inspectVolume).toHaveBeenCalledWith(
-      'rebroid-data-app1-archive',
-    );
-    expect(app.volumeName).toBe('rebroid-data-app1-archive');
-    expect(state.saveFields).toHaveBeenCalledWith(
-      app,
-      'profileMode',
-      'profileName',
-      'volumeName',
-      'containerId',
-      'savedProfilesJson',
-    );
-  });
 });

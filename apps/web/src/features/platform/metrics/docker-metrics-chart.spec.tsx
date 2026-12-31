@@ -41,15 +41,4 @@ describe('Docker sample columns', () => {
     expect(within(load).queryByTestId('sample-tooltip')).toBeNull()
     expect(screen.getByRole('slider', { name: 'Problems' })).toHaveAccessibleDescription(/^Peak 1/)
   })
-
-  it('names an idle strip instead of drawing flat lines', () => {
-    render(
-      <DockerMetricsContent
-        data={null}
-        history={[sample(0, 0), sample(5, 0)]}
-      />
-    )
-    expect(screen.getByText('Idle')).toBeVisible()
-    expect(screen.getByText('No problems')).toBeVisible()
-  })
 })

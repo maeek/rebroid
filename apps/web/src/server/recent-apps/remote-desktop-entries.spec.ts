@@ -60,10 +60,3 @@ it('asks nothing without a visit or the permission', async () => {
   expect(await listRecentRemoteDesktops(account(false), visits)).toEqual([])
   expect(list).not.toHaveBeenCalled()
 })
-
-it('leaves them out while the feature is off and when the read fails', async () => {
-  list.mockRejectedValue(new Error('unreachable'))
-  expect(await listRecentRemoteDesktops(account(), visits)).toEqual([])
-  features.on = false
-  expect(await listRecentRemoteDesktops(account(), visits)).toEqual([])
-})

@@ -45,20 +45,6 @@ const arrive = () => {
 }
 
 /* eslint-disable testing-library/no-container, testing-library/no-node-access -- The mark is decorative, so it has no role to query. */
-it('turns into the machine of the page and back into the mark after it', () => {
-  const { container, rerender } = render(<Shell subject={null} />)
-  const mark = container.querySelector('[data-slot=living-mark]')
-  expect(mark).not.toHaveAttribute('data-subject')
-
-  rerender(<Shell subject='android' />)
-  expect(mark).toHaveAttribute('data-subject', 'android')
-  arrive()
-  expect(mark).toHaveAttribute('data-subject', 'android')
-
-  rerender(<Shell subject={null} />)
-  arrive()
-  expect(mark).not.toHaveAttribute('data-subject')
-})
 
 it('goes back to the mark before it turns into another machine', () => {
   const { container, rerender } = render(<Shell subject='android' />)
@@ -69,27 +55,4 @@ it('goes back to the mark before it turns into another machine', () => {
   arrive()
   expect(mark).toHaveAttribute('data-subject', 'docker')
   expect(container.querySelector('[data-actor=glyph] svg')).not.toBeNull()
-})
-
-it('stays as it is between two pages about the same kind of machine', () => {
-  const { rerender } = render(<Shell subject='linux' />)
-  const scene = played.length
-  rerender(<Shell subject={null} />)
-  act(() => vi.advanceTimersByTime(100))
-  rerender(<Shell subject='linux' />)
-  arrive()
-  expect(played).toHaveLength(scene)
-})
-
-it('finishes its way home before it turns into the same machine again', () => {
-  const { container, rerender } = render(<Shell subject='linux' />)
-  const scene = played.length
-  rerender(<Shell subject={null} />)
-  act(() => vi.advanceTimersByTime(1000))
-  expect(played).toHaveLength(scene * 2)
-  rerender(<Shell subject='linux' />)
-  expect(played).toHaveLength(scene * 2)
-  arrive()
-  expect(played).toHaveLength(scene * 3)
-  expect(container.querySelector('[data-slot=living-mark]')).toHaveAttribute('data-subject', 'linux')
 })

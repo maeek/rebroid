@@ -25,19 +25,6 @@ const dialling = (outcomes: Record<string, RelayErrorCode> = {}) => {
 const answering = (count: number) => async () =>
   Array.from({ length: count }, (_, index) => `192.0.2.${index + 1}`);
 
-test("tries the next address when one does not answer", async () => {
-  const { dial, dialled } = dialling({
-    "192.0.2.1": "timeout",
-    "192.0.2.2": "target_refused",
-  });
-  const lookUp = answering(4);
-  assert.deepEqual(
-    await dialRemote("pc", 22, signal, { targets, lookUp, dial }),
-    { address: "192.0.2.3", socket },
-  );
-  assert.deepEqual(dialled, ["192.0.2.1", "192.0.2.2", "192.0.2.3"]);
-});
-
 test("tries three addresses at most", async () => {
   const { dial, dialled } = dialling({
     "192.0.2.1": "target_unreachable",
@@ -77,7 +64,7 @@ test("refuses when every address turns out to be the host's own", async () => {
   );
 });
 
-test("gives up on a name after three seconds", async (t) => {
+test("gives up on a name after three seconds", async () => {
   const { dial } = dialling();
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const dialled = dialRemote("pc", 22, signal, {

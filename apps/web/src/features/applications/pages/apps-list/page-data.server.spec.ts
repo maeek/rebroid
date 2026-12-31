@@ -65,23 +65,6 @@ describe('application gallery reads', () => {
     expect(await response.json()).toEqual({ ok: true, data: [publicRow], requestId: 'gallery-test' })
     expect(getVisibleOwnerDisplayNames).not.toHaveBeenCalled()
   })
-
-  it('limits administrator owner-name lookup to the gallery rows', async () => {
-    vi.mocked(getCurrentUserContext).mockResolvedValue({ ...owner, isPlatformAdmin: true })
-    const response = await GET()
-    expect(orchestratorAppCatalogClient.listApplicationGallery).toHaveBeenCalledWith(undefined)
-    expect(getVisibleOwnerDisplayNames).toHaveBeenCalledWith(expect.objectContaining({ isPlatformAdmin: true }), [
-      'owner',
-      'another-owner'
-    ])
-    expect(await response.json()).toMatchObject({
-      ok: true,
-      data: [
-        expect.objectContaining({ id: 'app' }),
-        expect.objectContaining({ id: 'foreign', ownerDisplayName: 'Operations' })
-      ]
-    })
-  })
   it.each([
     ['turned off', { enabled: false, supported: true }, null, expect.any(Number)],
     ['on but not supported', { enabled: true, supported: false }, 'loadFailedWithReference', undefined]

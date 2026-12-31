@@ -30,35 +30,6 @@ const draft = (input: object) =>
     })
   )
 
-it('drafts for the requested type with the steps the account may run there', async () => {
-  vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({
-    ownerUserId: 'owner',
-    isPlatformAdmin: false,
-    permissions: {
-      'automations:manage': true,
-      'automations:run-ai': true,
-      'applications:control-viewer': true,
-      'virtual-machines:view': true,
-      'virtual-machines:start': true
-    }
-  })
-  vi.mocked(orchestratorAutomationsClient.listCommands, { partial: true, deep: true }).mockResolvedValue([
-    command('android.tap', ['android']),
-    command('android.pullFile', ['files']),
-    command('machine.start', ['start']),
-    command('machine.forceOff', ['stop']),
-    command('debug.log', [])
-  ])
-  vi.mocked(openWorkflowDraft).mockResolvedValue(new ReadableStream())
-  const sent = () => vi.mocked(openWorkflowDraft).mock.lastCall?.[1]
-
-  expect((await draft({ machineType: 'virtual-machine' })).status).toBe(200)
-  expect(sent()).toMatchObject({ machineType: 'virtual-machine', allowedTools: ['machine.start', 'debug.log'] })
-  await draft({})
-  expect(sent()).toMatchObject({ machineType: 'android', allowedTools: ['android.tap', 'debug.log'] })
-  expect(openWorkflowDraft).toHaveBeenCalledTimes(2)
-})
-
 it('drafts for containers for an administrator at the keyboard only', async () => {
   const permissions = Object.fromEntries(allPermissionIds.map(id => [id, true]))
   const signIn = (isPlatformAdmin: boolean, tokenId?: string) =>

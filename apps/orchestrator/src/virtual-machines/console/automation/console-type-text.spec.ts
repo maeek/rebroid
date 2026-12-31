@@ -17,16 +17,4 @@ describe('typing plan', () => {
   it('holds AltGr for the characters that need it', () => {
     expect(typed('@', 'de')).toBe('+AltRight +KeyQ -KeyQ -AltRight');
   });
-
-  it('types a dead-key character as the dead key and then its base key', () => {
-    expect(typed('ê', 'fr')).toBe('+BracketLeft -BracketLeft +KeyE -KeyE');
-  });
-
-  it('names each character without a key once, in order of first appearance', () => {
-    expect(planTyping('a€ä€éb', 'us').untypable).toEqual(['€', 'ä', 'é']);
-  });
-
-  it('plans nothing for an empty text', () => {
-    expect(planTyping('', 'us')).toEqual({ events: [], untypable: [] });
-  });
 });

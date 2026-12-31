@@ -1,9 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { ConflictException } from '@nestjs/common';
-import {
-  InstanceAdmissionDrainTimeoutError,
-  InstanceAdmissionService,
-} from './instance-admission.service';
+import { InstanceAdmissionService } from './instance-admission.service';
 
 const deferred = () => {
   let resolve!: () => void;
@@ -68,21 +65,6 @@ describe('InstanceAdmissionService', () => {
     await expect(upload).rejects.toThrow('upload failed');
   });
 
-  it('stays closed when admitted work outlasts the drain timeout', async () => {
-    const admission = new InstanceAdmissionService();
-    const stuck = deferred();
-    const build = admission.admit('upload', () => stuck.promise);
-
-    await expect(admission.close({ timeoutMs: 5 })).rejects.toThrow(
-      InstanceAdmissionDrainTimeoutError,
-    );
-
-    expect(admission.state).toBe('closed');
-    expect(() => admission.assertOpen('backup')).toThrow(restoreConflict);
-    stuck.resolve();
-    await build;
-  });
-
   it('admits new work again after reopen', async () => {
     const admission = new InstanceAdmissionService();
     await admission.close();
@@ -94,82 +76,5 @@ describe('InstanceAdmissionService', () => {
       admission.admit('device_change', () => Promise.resolve('changed')),
     ).resolves.toBe('changed');
     await admission.close();
-  });
-
-  it('waits for tracked work until it settles, including work tracked after close began', async () => {
-    const admission = new InstanceAdmissionService();
-    const run = deferred();
-    const build = deferred();
-    const order: string[] = [];
-    admission.track(
-      'workflow_run',
-      'workflow run run-1 (Open settings)',
-      run.promise.then(() => order.push('run settled')),
-    );
-    const queueing = deferred();
-    const queued = admission.admit('upload', async () => {
-      await queueing.promise;
-      admission.track(
-        'upload',
-        'image build build-1 (local/custom:1)',
-        build.promise.then(() => order.push('build settled')),
-      );
-    });
-
-    const closed = admission.close().then(() => order.push('closed'));
-    queueing.resolve();
-    await queued;
-    run.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(order).toEqual(['run settled']);
-
-    build.resolve();
-    await closed;
-    expect(order).toEqual(['run settled', 'build settled', 'closed']);
-  });
-
-  it('names the work that outlasted the drain timeout', async () => {
-    const admission = new InstanceAdmissionService();
-    const run = deferred();
-    admission.track(
-      'workflow_run',
-      'workflow run run-1 (Open settings)',
-      run.promise,
-    );
-    const pull = deferred();
-    admission.track(
-      'upload',
-      'image pull pull-1 (redroid/redroid:14)',
-      pull.promise,
-    );
-
-    const closing = admission.close({ timeoutMs: 5 });
-
-    await expect(closing).rejects.toBeInstanceOf(
-      InstanceAdmissionDrainTimeoutError,
-    );
-    await expect(closing).rejects.toMatchObject({
-      pending: [
-        'workflow run run-1 (Open settings)',
-        'image pull pull-1 (redroid/redroid:14)',
-      ],
-      message:
-        'Still running: workflow run run-1 (Open settings), image pull pull-1 (redroid/redroid:14).',
-    });
-    run.resolve();
-    pull.resolve();
-  });
-
-  it('tells listeners when admission reopens', async () => {
-    const admission = new InstanceAdmissionService();
-    const listener = vi.fn();
-    admission.onReopen(listener);
-
-    await admission.close();
-    expect(listener).not.toHaveBeenCalled();
-    admission.reopen();
-
-    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

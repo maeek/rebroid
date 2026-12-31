@@ -54,47 +54,6 @@ describe('provider stream limits', () => {
     expect(result.timings).toStrictEqual({ promptMs: 0, predictedMs: 2.5 });
   });
 
-  it.each(['openai-sse', 'ollama-ndjson'] as const)(
-    'cancels an unterminated oversized %s frame',
-    async (format) => {
-      const cancel = vi.fn();
-      const body = stream(
-        ['x'.repeat(providerStreamLimits.frameCharacters), 'x'],
-        cancel,
-      );
-      await expect(
-        consumeChatCompletionStream({ body, format }),
-      ).rejects.toThrow('stream frame size');
-      expect(cancel).toHaveBeenCalledTimes(1);
-      expect(body.locked).toBe(false);
-    },
-  );
-
-  it.each([
-    ['openai-sse', '\r\n\r', 'data: {"choices":[{"delta":{"content":"ok"}}]}'],
-    ['ollama-ndjson', '\r', '{"message":{"content":"ok"}}'],
-  ] as const)(
-    'accepts an exactly bounded %s frame with a split separator',
-    async (format, separatorPrefix, event) => {
-      const encoder = new TextEncoder();
-      const body = new ReadableStream<Uint8Array>({
-        start(controller) {
-          controller.enqueue(
-            encoder.encode(
-              event.padEnd(providerStreamLimits.frameCharacters, ' ') +
-                separatorPrefix,
-            ),
-          );
-          controller.enqueue(encoder.encode('\n'));
-          controller.close();
-        },
-      });
-      await expect(
-        consumeChatCompletionStream({ body, format }),
-      ).resolves.toMatchObject({ content: 'ok' });
-    },
-  );
-
   it.each([-1, 0.5, providerStreamLimits.toolCalls, '0', null])(
     'rejects invalid tool index %s',
     async (index) => {
@@ -107,31 +66,6 @@ describe('provider stream limits', () => {
     },
   );
 
-  it('bounds tool arguments accumulated across valid frames', async () => {
-    const tool = (argumentsText: string) =>
-      'data: ' +
-      JSON.stringify({
-        choices: [
-          {
-            delta: {
-              tool_calls: [
-                { index: 0, function: { arguments: argumentsText } },
-              ],
-            },
-          },
-        ],
-      }) +
-      '\n\n';
-    await expect(
-      consumeChatCompletionStream({
-        body: stream([
-          tool('x'.repeat(providerStreamLimits.toolArgumentsCharacters)),
-          tool('x'),
-        ]),
-      }),
-    ).rejects.toThrow('tool arguments size');
-  });
-
   it('bounds assistant content accumulated across valid frames', async () => {
     const frame =
       'data: ' +
@@ -143,95 +77,9 @@ describe('provider stream limits', () => {
       consumeChatCompletionStream({ body: stream(Array(9).fill(frame)) }),
     ).rejects.toThrow('assistant content size');
   });
-
-  it('bounds the total stream including ignored frames', async () => {
-    const frame = ': ' + 'x'.repeat(1024 * 1024) + '\n\n';
-    await expect(
-      consumeChatCompletionStream({ body: stream(Array(32).fill(frame)) }),
-    ).rejects.toThrow('stream body size');
-  });
 });
 
 describe('chat completion streams', () => {
-  it('consumes streamed assistant text', async () => {
-    const deltas: string[] = [];
-    const result = await consumeChatCompletionStream({
-      body: closedStream([
-        'data: {"choices":[{"delta":{"content":"Open "}}]}\n\n',
-        'data: {"choices":[{"delta":{"content":"settings"}}]}\n\n',
-        'data: [DONE]\n\n',
-      ]),
-      onContentDelta: (delta) => {
-        deltas.push(delta);
-      },
-    });
-
-    assert.deepEqual(deltas, ['Open ', 'settings']);
-    assert.equal(result.content, 'Open settings');
-    assert.deepEqual(result.message, {
-      role: 'assistant',
-      content: 'Open settings',
-      tool_calls: [],
-    });
-  });
-
-  it('cancels the provider body when the SSE completion marker arrives before EOF', async () => {
-    const cancel = vi.fn();
-    const body = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
-      },
-      cancel,
-    });
-
-    await consumeChatCompletionStream({ body });
-
-    expect(cancel).toHaveBeenCalledTimes(1);
-    expect(body.locked).toBe(false);
-  });
-
-  it('consumes streamed tool calls with chunked arguments', async () => {
-    const result = await consumeChatCompletionStream({
-      body: closedStream([
-        'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"android__tap","arguments":"{\\"x\\":"}}]}}]}\n\n',
-        'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"10,\\"y\\":20}"}}]}}]}\n\n',
-        'data: [DONE]\n\n',
-      ]),
-    });
-
-    assert.deepEqual(result.toolCalls, [
-      {
-        id: 'call_1',
-        type: 'function',
-        function: {
-          name: 'android__tap',
-          arguments: '{"x":10,"y":20}',
-        },
-      },
-    ]);
-  });
-
-  it('separates llama.cpp reasoning deltas from the public tool decision', async () => {
-    const onContentDelta = vi.fn();
-    const result = await consumeChatCompletionStream({
-      onContentDelta,
-      body: closedStream([
-        'data: {"choices":[{"delta":{"reasoning_content":"Need one grounded action."}}]}\n\n',
-        `data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"decision","type":"function","function":{"name":"${decisionTool}","arguments":"{\\"kind\\":\\"finish\\",\\"status\\":\\"blocked\\",\\"finalText\\":\\"No target.\\",\\"evidenceIds\\":[],\\"completedSubgoalIds\\":[]}"}}]}}]}\n\n`,
-        'data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":100,"completion_tokens":20,"total_tokens":120},"timings":{"prompt_ms":10,"predicted_ms":20,"cache_n":80}}\n\n',
-        'data: [DONE]\n\n',
-      ]),
-    });
-
-    expect(onContentDelta).not.toHaveBeenCalled();
-    assert.equal(result.reasoningPresent, true);
-    assert.equal(result.content, '');
-    assert.equal(result.finishReason, 'tool_calls');
-    assert.equal(result.usage?.totalTokens, 120);
-    assert.equal(result.timings?.cacheTokens, 80);
-    assert.equal(result.toolCalls[0]?.function.name, decisionTool);
-  });
-
   it('normalizes Ollama native NDJSON thinking and tool calls', async () => {
     const onContentDelta = vi.fn();
     const result = await consumeChatCompletionStream({

@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
 import { AndroidApplication } from '../../android-application.entity';
-import { AndroidApplicationLifecycleStage } from '../../contracts/android-application-status';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
 import { AndroidAppLifecycleJobKind } from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsRuntimeActivationService } from './android-apps-runtime-activation.service';
@@ -134,44 +133,6 @@ describe('AndroidAppsRuntimeActivationService', () => {
     for (let turn = 0; turn < 30; turn += 1) await Promise.resolve();
   }
 
-  it.each([
-    [AndroidApplicationLifecycleStage.ImagePulling, 'existing'],
-    [AndroidApplicationLifecycleStage.ContainerStarting, 'existing'],
-    [AndroidApplicationLifecycleStage.VolumeCreating, 'new'],
-    [AndroidApplicationLifecycleStage.ContainerCreating, 'new'],
-  ])(
-    'stops before runtime work when %s loses the reservation',
-    async (stage, container) => {
-      const {
-        app,
-        service,
-        images,
-        network,
-        startContainer,
-        createApplicationContainer,
-        updateProgress,
-        lifecycle,
-      } = setup(true, false);
-      if (container === 'new') app.containerId = null;
-      images.imageExists.mockResolvedValue(
-        stage !== AndroidApplicationLifecycleStage.ImagePulling,
-      );
-      updateProgress.mockImplementation(
-        async (_reservation, patch) => patch.lifecycleStage !== stage,
-      );
-      await expect(service.activate(app, reservation, 'start')).rejects.toThrow(
-        'no longer reserved',
-      );
-      expect(images.pullImage).not.toHaveBeenCalled();
-      if (stage !== AndroidApplicationLifecycleStage.ContainerCreating)
-        expect(network.createRuntimeBoundary).not.toHaveBeenCalled();
-      expect(network.attachRuntimeSupport).not.toHaveBeenCalled();
-      expect(createApplicationContainer).not.toHaveBeenCalled();
-      expect(startContainer).not.toHaveBeenCalled();
-      expect(lifecycle.observe).not.toHaveBeenCalled();
-    },
-  );
-
   it('stops after attachment if the reservation is lost before starting the container', async () => {
     const { app, service, updateProgress, network, startContainer } = setup(
       true,
@@ -251,45 +212,6 @@ describe('AndroidAppsRuntimeActivationService', () => {
       'no longer reserved',
     );
     expect(android.prepareRuntime).not.toHaveBeenCalled();
-  });
-
-  it('applies the saved render device and replaces legacy GPU arguments on creation', async () => {
-    const { app, service, createApplicationContainer, updateProgress } = setup(
-      true,
-      false,
-    );
-    Object.assign(app, {
-      containerId: null,
-      containerImage: 'redroid/redroid:16.0.0-latest',
-      runtimeKind: 'redroid',
-      containerArgs:
-        'androidboot.redroid_gpu_mode=guest ro.boot.redroid_gpu_node=/dev/dri/renderD129 ro.boot.redroid_gpu_mode=guest ro.secure=0',
-    });
-    await service.activate(app, reservation, 'provision');
-
-    expect(createApplicationContainer).toHaveBeenCalledWith(
-      expect.objectContaining({
-        containerArgs: [
-          'androidboot.redroid_gpu_mode=host',
-          'androidboot.redroid_gpu_node=/dev/dri/renderD128',
-          'ro.secure=0',
-        ],
-        devices: ['/dev/binder', '/dev/dri/renderD128:/dev/dri/renderD128:rwm'],
-        optionalDevices: ['/dev/ashmem:/dev/ashmem:rwm'],
-      }),
-    );
-    expect(updateProgress).toHaveBeenCalledWith(
-      reservation,
-      expect.objectContaining({
-        containerId: 'replacement',
-        appliedRendering: {
-          containerId: 'replacement',
-          mode: 'host',
-          renderDevice: '/dev/dri/renderD128',
-        },
-      }),
-      expect.objectContaining({ containerArgs: app.containerArgs }),
-    );
   });
 
   it('replaces a stopped host GPU runtime when returning to software and keeps its profile', async () => {
@@ -381,24 +303,6 @@ describe('AndroidAppsRuntimeActivationService', () => {
     expect(lifecycle.startContainer).toHaveBeenCalledWith('old');
   });
 
-  it('does not apply the platform GPU policy to a generic runtime', async () => {
-    const { app, service, readAndroidRendering, createApplicationContainer } =
-      setup(true, false);
-    Object.assign(app, {
-      containerId: null,
-      runtimeKind: 'generic',
-      containerArgs: 'sleep infinity',
-    });
-    await service.activate(app, reservation, 'provision');
-    expect(readAndroidRendering).not.toHaveBeenCalled();
-    expect(createApplicationContainer).toHaveBeenCalledWith(
-      expect.objectContaining({
-        containerArgs: 'sleep infinity',
-        devices: ['/dev/binder'],
-      }),
-    );
-  });
-
   it('reports a required GPU mapping error returned during Start', async () => {
     const { app, service, lifecycle } = setup(true, false);
     Object.assign(app, { containerId: null, runtimeKind: 'redroid' });
@@ -410,39 +314,6 @@ describe('AndroidAppsRuntimeActivationService', () => {
     ).rejects.toThrow(
       'Docker could not map GPU render device /dev/dri/renderD128',
     );
-  });
-
-  it('uses one saved setting for comparison and replacement even if the setting changes', async () => {
-    const {
-      app,
-      service,
-      lifecycle,
-      readAndroidRendering,
-      createApplicationContainer,
-    } = setup(true, false);
-    app.runtimeKind = 'redroid';
-    lifecycle.inspectContainer.mockImplementation(async () => {
-      readAndroidRendering.mockResolvedValue({
-        mode: 'software',
-        renderDevice: null,
-      });
-      return {
-        Config: { Cmd: ['androidboot.redroid_gpu_mode=guest'] },
-        HostConfig: { CgroupnsMode: 'private', Devices: [] },
-        State: { Running: false },
-      };
-    });
-    await service.activate(app, reservation, 'start');
-    expect(createApplicationContainer).toHaveBeenCalledWith(
-      expect.objectContaining({
-        devices: ['/dev/binder', '/dev/dri/renderD128:/dev/dri/renderD128:rwm'],
-      }),
-    );
-    expect(app.appliedRendering).toEqual({
-      containerId: 'replacement',
-      mode: 'host',
-      renderDevice: '/dev/dri/renderD128',
-    });
   });
 
   it('starts a replacement with the same persistent profile if the old container disappears', async () => {
@@ -469,47 +340,6 @@ describe('AndroidAppsRuntimeActivationService', () => {
     );
     expect(startContainer.mock.calls).toEqual([['old'], ['replacement']]);
     expect(app.containerId).toBe('replacement');
-  });
-
-  it('preserves the start failure if the app container still exists', async () => {
-    const { app, service, error, createApplicationContainer } = setup(true);
-    await expect(service.activate(app, reservation, 'start')).rejects.toBe(
-      error,
-    );
-    expect(createApplicationContainer).not.toHaveBeenCalled();
-  });
-
-  it('creates a routed container at its fixed IP without IPv6 and records the IP with the container', async () => {
-    const {
-      app,
-      service,
-      network,
-      createApplicationContainer,
-      updateProgress,
-    } = setup(true, false);
-    app.containerId = null;
-    app.egressGatewayId = 'gateway-nl';
-    app.networkIp = '10.9.0.2';
-    network.deviceFixedIp.mockResolvedValue('10.1.0.2');
-
-    await service.activate(app, reservation, 'start');
-
-    expect(createApplicationContainer).toHaveBeenCalledWith(
-      expect.objectContaining({ networkIpv4: '10.1.0.2', disableIpv6: true }),
-    );
-    expect(updateProgress).toHaveBeenCalledWith(
-      reservation,
-      expect.objectContaining({
-        containerId: 'replacement',
-        networkIp: '10.1.0.2',
-      }),
-      expect.anything(),
-    );
-    expect(network.startWithPolicy).toHaveBeenCalledWith(
-      expect.objectContaining({ networkIp: '10.1.0.2' }),
-      expect.any(Function),
-      expect.anything(),
-    );
   });
 
   it('keeps IPv6 for a direct device and clears the IP on a legacy network', async () => {

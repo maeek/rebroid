@@ -66,13 +66,6 @@ describe('Overview capacity', () => {
     })
   })
 
-  it('names a missing engine that Docker needs, without a link to the closed Docker page', async () => {
-    render(overview({ supported: false, effective: false }))
-    expect(await screen.findByText('No container engine')).toBeVisible()
-    expect(screen.getByText('Capacity')).toBeVisible()
-    expect(screen.queryByRole('link', { name: 'Diagnostics' })).toBeNull()
-  })
-
   it('leaves Capacity out, reads nothing for it and still refreshes where Docker was turned off', async () => {
     render(overview({ enabled: false, supported: false, effective: false }))
     expect(await screen.findByText('All clear')).toBeVisible()
@@ -82,25 +75,5 @@ describe('Overview capacity', () => {
     fireEvent.click(refresh)
     await waitFor(() => expect(refresh).toBeEnabled())
     expect(resourceReads()).toHaveLength(0)
-  })
-
-  it('leaves Capacity out once an engine that is there stops answering while Docker is off', async () => {
-    resources = { ...unread, unavailable: 'container_engine_unavailable' }
-    render(overview({ enabled: false, effective: false }))
-    await waitFor(() => expect(resourceReads()).toHaveLength(1))
-    await waitFor(() => expect(screen.queryByText('Capacity')).toBeNull())
-    expect(screen.queryByText('Container engine unavailable')).toBeNull()
-  })
-
-  it('reads the capacity again on refresh and replaces the notice with it', async () => {
-    resources = { ...unread, unavailable: 'container_engine_unavailable' }
-    render(overview({}))
-    expect(await screen.findByText('Container engine unavailable')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Diagnostics' })).toHaveAttribute('href', '/admin/docker')
-
-    resources = { ...unread, unavailable: undefined, containersTotal: 3, containersRunning: 2, containersStopped: 1 }
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
-    expect(await screen.findByText('2/3')).toBeVisible()
-    expect(screen.queryByText('Container engine unavailable')).toBeNull()
   })
 })

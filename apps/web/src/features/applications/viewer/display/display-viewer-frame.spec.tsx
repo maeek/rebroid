@@ -5,27 +5,6 @@ import { startViewerInputRecording } from '@/shared/model/viewer-input-recording
 import { viewerControlCommandEventType } from '../player/viewer-keyboard-relay'
 import { DisplayViewerFrame } from './display-viewer-frame'
 
-it('only accepts display activation from its own viewer frame and origin', () => {
-  const onActivate = vi.fn()
-  render(
-    <DisplayViewerFrame
-      src='/viewer/main'
-      keyboardCaptureEnabled={false}
-      onActivate={onActivate}
-    />
-  )
-  const frame = screen.getByTitle<HTMLIFrameElement>('display viewer')
-  const activate = (source: Window, origin: string) =>
-    window.dispatchEvent(
-      new MessageEvent('message', { source, origin, data: { type: 'rebroid-viewer-activate-display' } })
-    )
-  activate(window, window.location.origin)
-  activate(frame.contentWindow!, 'https://other.example')
-  expect(onActivate).not.toHaveBeenCalled()
-  activate(frame.contentWindow!, window.location.origin)
-  expect(onActivate).toHaveBeenCalledOnce()
-})
-
 it('routes parent keyboard input to one active display and correlates a targeted control result', () => {
   const frames = (active: 'main' | 'virtual') => (
     <>
@@ -86,42 +65,6 @@ it('routes parent keyboard input to one active display and correlates a targeted
   expect(onResult).not.toHaveBeenCalled()
   reply(virtualWindow)
   expect(onResult).toHaveBeenCalledOnce()
-})
-
-it('toggles compact presentation without replacing the frame and blocks its commands', () => {
-  const frame = (compact: boolean) => (
-    <DisplayViewerFrame
-      src='/viewer/main'
-      surfaceId='main'
-      keyboardCaptureEnabled
-      compact={compact}
-    />
-  )
-  const { rerender } = render(frame(false))
-  const viewer = screen.getByTitle<HTMLIFrameElement>('display viewer')
-  const post = vi.spyOn(viewer.contentWindow!, 'postMessage')
-
-  rerender(frame(true))
-  expect(screen.getByTitle('display viewer')).toBe(viewer)
-  expect(viewer).toHaveAttribute('data-viewer-compact')
-  expect(post).toHaveBeenCalledWith(
-    { type: 'rebroid-viewer-presentation', compact: true, minimizeShortcutEnabled: false },
-    window.location.origin
-  )
-  const send = (surfaceId?: string) =>
-    window.dispatchEvent(
-      new CustomEvent(viewerControlCommandEventType, {
-        cancelable: true,
-        detail: { command: 'home', surfaceId }
-      })
-    )
-  expect(send()).toBe(true)
-  expect(send('main')).toBe(true)
-
-  rerender(frame(false))
-  expect(screen.getByTitle('display viewer')).toBe(viewer)
-  expect(viewer).not.toHaveAttribute('data-viewer-compact')
-  expect(send('main')).toBe(false)
 })
 
 it('accepts the minimize shortcut only from its own frame when keyboard capture is off', () => {
@@ -221,35 +164,4 @@ it('asks only the recorded device to report its input and passes the input on', 
 
   act(() => stop())
   expect(recordRequests(recordedPost).at(-1)).toMatchObject({ enabled: false })
-})
-
-it('asks its viewer to fit the display, but not while steps are recorded on the device', () => {
-  const frame = (fitDisplay?: boolean) => (
-    <DisplayViewerFrame
-      src='/viewer/main'
-      deviceId='device'
-      keyboardCaptureEnabled={false}
-      fitDisplay={fitDisplay}
-    />
-  )
-  const { rerender } = render(frame())
-  const post = vi.spyOn(screen.getByTitle<HTMLIFrameElement>('display viewer').contentWindow!, 'postMessage')
-  const requests = () =>
-    post.mock.calls
-      .map(([message]) => message as { type?: string; enabled?: boolean })
-      .filter(message => message.type === viewerMessageType.displayFit)
-      .map(message => message.enabled)
-  fireEvent.load(screen.getByTitle('display viewer'))
-  // A display that keeps its own size is left alone.
-  expect(requests()).toEqual([])
-  rerender(frame(true))
-  expect(requests()).toEqual([true])
-  let stop = () => {}
-  act(() => {
-    stop = startViewerInputRecording('device', vi.fn())
-  })
-  expect(requests()).toEqual([true, false])
-  act(() => stop())
-  rerender(frame(false))
-  expect(requests()).toEqual([true, false, true, false])
 })

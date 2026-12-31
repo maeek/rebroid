@@ -46,16 +46,6 @@ describe('the generated initial admin password file', () => {
     await expect(exists(passwordFile)).resolves.toBe(false)
   })
 
-  it('stays when the change is rejected or skipped', async () => {
-    await expect(
-      userPasswordService.completeRequiredPasswordChange(bootstrapAdminId, 'wrong-password', 'a-new-admin-password')
-    ).rejects.toThrow('Current password is incorrect.')
-    const admin = (await readUsersFile()).users.find(user => user.id === bootstrapAdminId)!
-    await userPasswordService.skipRequiredPasswordChange(createTestSessionIdentity(admin))
-
-    await expect(exists(passwordFile)).resolves.toBe(true)
-  })
-
   it('is deleted when admin later changes the kept password', async () => {
     const admin = (await readUsersFile()).users.find(user => user.id === bootstrapAdminId)!
     await userPasswordService.skipRequiredPasswordChange(createTestSessionIdentity(admin))

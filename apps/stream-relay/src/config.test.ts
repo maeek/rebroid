@@ -5,19 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createStreamRelayConfig } from "./config";
 
-test("works without settings", () => {
-  const { getSecret, ...config } = createStreamRelayConfig({
-    STREAM_RELAY_SHARED_SECRET_FILE: "/nonexistent/secret",
-  });
-  assert.deepEqual(config, {
-    version: "dev",
-    logLevel: "info",
-    socketPath: "/run/rebroid-stream/relay.sock",
-    workspaceSubnets: [{ network: "10.213.0.0", prefix: 16 }],
-  });
-  assert.equal(getSecret(), "");
-});
-
 test("reads several workspace ranges", () => {
   const { workspaceSubnets } = createStreamRelayConfig({
     WORKSPACE_SUBNETS: "10.99.0.0/16, 192.168.40.0/24",

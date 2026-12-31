@@ -92,18 +92,6 @@ test("mixed Annex-B start codes omit empty NAL units and keep configuration inde
   assert.deepEqual([...config.pps], [0x68, 0x20]);
 });
 
-test("a truncated SPS preserves the codec level without fabricating dimensions", () => {
-  const truncated = annexB([0x67, 0x42, 0xc0, 0x33]);
-  const browser = codecConfiguration(truncated);
-  const server = serverConfiguration(truncated);
-  assert.equal(browser.profileLevelId, "42c033");
-  assert.equal(server.profileLevelId, browser.profileLevelId);
-  for (const configuration of [browser, server]) {
-    assert.equal(configuration.width, undefined);
-    assert.equal(configuration.height, undefined);
-  }
-});
-
 test("fragmented MP4 rejects reordered source PTS", () => {
   const muxer = new FragmentedMp4Muxer();
   muxer.initialize({

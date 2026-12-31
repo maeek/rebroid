@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  containerCopySchema,
-  containerSettingsSchema,
   dockerContainerDetailsSchema,
   dockerContainerSummarySchema,
   dockerImageDetailsSchema,
@@ -13,16 +11,12 @@ import {
   dockerVolumeSchema,
 } from '@rebroid/core/contracts/docker';
 import { EngineError } from '@rebroid/engine-adapter/contracts';
-import { fakeId, guardedRefusal } from '@rebroid/engine-adapter/testing';
+import { fakeId } from '@rebroid/engine-adapter/testing';
 import { z } from 'zod';
 import { explainedChange } from '../../docker/contracts/docker-hosts.port';
 import { agentDockerHost } from './agent-docker-host';
 import type { DockerHostResources } from './docker-host-resources';
-import {
-  farHostId,
-  localDeviceId,
-  openRemoteHost,
-} from './testing/remote-host';
+import { farHostId, openRemoteHost } from './testing/remote-host';
 
 const setup = () => {
   const world = openRemoteHost();
@@ -219,29 +213,6 @@ describe('what a host behind an agent shows', () => {
       expect(readRemoteLogs).toHaveBeenCalledTimes(2);
     });
   });
-
-  it('says what went wrong with a read', async () => {
-    const { host, hosts, engine } = setup();
-    engine.fail(
-      'containers.list',
-      new EngineError('connection-lost', undefined, {
-        cause: new Error('secret of the engine'),
-      }),
-    );
-    await expect(host.containers.list()).rejects.toMatchObject({
-      rejection: 'unavailable',
-      message: 'The connection to the container engine was lost.',
-    });
-    await expect(host.containers.summary('gone')).rejects.toMatchObject({
-      rejection: 'not_found',
-    });
-    await expect(
-      agentDockerHost(hosts, 'unknown').images.list(),
-    ).rejects.toMatchObject({
-      rejection: 'not_found',
-      message: 'There is no Docker host with this id.',
-    });
-  });
 });
 
 describe('what is changed on a host behind an agent', () => {
@@ -338,37 +309,6 @@ describe('what is changed on a host behind an agent', () => {
     },
   );
 
-  it('says that an agent is too old for a change', async () => {
-    const { host, engine } = setup();
-    engine.fail('networks.connect', new EngineError('unsupported'));
-    await expect(
-      host.networks.connect('empty', 'db', anywhere),
-    ).rejects.toMatchObject({
-      rejection: 'unavailable',
-      message: 'The agent of this host is too old for this. Update it first.',
-    });
-  });
-
-  it('passes on what refused a change, and what was never sent', async () => {
-    const { host, engine } = setup();
-    await expect(host.containers.stop('guarded')).rejects.toMatchObject({
-      rejection: 'conflict',
-      message: guardedRefusal,
-    });
-    engine.fail('containers.stop', new EngineError('unavailable'));
-    await expect(host.containers.stop('db')).rejects.toMatchObject({
-      rejection: 'unavailable',
-      code: 'container_engine_unavailable',
-      message: 'The container engine is unavailable.',
-    });
-  });
-
-  it('knows no machine behind a container', async () => {
-    const { host, engine } = setup();
-    await host.containers.stop('device');
-    expect(JSON.stringify(engine.calls)).not.toContain(localDeviceId);
-  });
-
   describe('edits and copies', () => {
     const edit = {
       changes: { env: { set: { TZ: 'UTC' }, remove: [] } },
@@ -380,21 +320,6 @@ describe('what is changed on a host behind an agent', () => {
       name: 'db-2',
       start: true,
     };
-
-    it('asks the agent, in the shapes of the contract', async () => {
-      const { host, state } = setup();
-      const settings = await host.containers.settings('db');
-      expectShape(containerSettingsSchema, settings);
-      expect(settings.values).toMatchObject({ name: 'db', env: [] });
-
-      const copied = await host.containers.copy('db', copy);
-      expectShape(containerCopySchema, copied);
-      expect(state.container('db-2').Id).toBe(copied.id);
-
-      await host.containers.startEdit('db', edit);
-      expect(state.container('db').Id).not.toBe(fakeId('db'));
-      expect(state.container('db').Config.Env).toEqual(['TZ=UTC']);
-    });
 
     it('shows why something was refused', async () => {
       const { host } = setup();

@@ -60,11 +60,6 @@ export const isOrchestratorErrorCode = (value: unknown): value is OrchestratorEr
 export const orchestratorErrorMessageKey = (code: unknown): MessageKey | null =>
   isOrchestratorErrorCode(code) && isWorded(code) ? `errors.orchestrator.${code}` : null
 
-/** Codes whose orchestrator message the console shows as written. */
-export const passthroughOrchestratorErrorCodes = Object.entries(rules).flatMap(([code, rule]) =>
-  rule === 'passthrough' ? [code] : []
-)
-
 /**
  * The English message to show for an orchestrator error, or null when the caller's
  * fallback should describe the outcome instead.

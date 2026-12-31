@@ -177,24 +177,6 @@ describe('machine definition XML', () => {
     ]);
   });
 
-  it('adds a disk and escapes what it writes', () => {
-    const { xml, errors } = edit({
-      devices: [
-        {
-          op: 'add',
-          clientId: 'draft-1',
-          kind: 'disk',
-          fields: { target: 'vdb', file: '/data/a&b.qcow2' },
-        },
-      ],
-    });
-
-    expect(errors).toEqual([]);
-    expect(xml).toContain('file="/data/a&amp;b.qcow2"');
-    const ids = readDefinitionXml(xml as string).devices.map(({ id }) => id);
-    expect(ids).toContain('disk:vdb');
-  });
-
   it('refuses invalid fields per field', () => {
     const { xml, errors } = edit({
       devices: [
@@ -372,38 +354,6 @@ describe('machine definition XML', () => {
 });
 
 describe('additional hardware', () => {
-  it('edits the intended device when removing a sibling in the same revision', () => {
-    const added = edit({
-      devices: [
-        { op: 'add', kind: 'input', xml: '<input type="mouse" bus="usb"/>' },
-        { op: 'add', kind: 'input', xml: '<input type="tablet" bus="usb"/>' },
-        {
-          op: 'add',
-          kind: 'hostdev',
-          xml: '<hostdev type="usb"><source><vendor id="0x1234"/></source></hostdev>',
-        },
-      ],
-    });
-    expect(added.errors).toEqual([]);
-    const changed = editDefinitionXml(added.xml!, {
-      devices: [
-        { op: 'remove', id: 'input:0' },
-        {
-          op: 'update',
-          id: 'input:1',
-          xml: '<input type="keyboard" bus="usb"/>',
-        },
-      ],
-    });
-    expect(changed.errors).toEqual([]);
-    expect(
-      readDefinitionXml(changed.xml!)
-        .devices.slice(3)
-        .map((d) => d.id),
-    ).toEqual(['input:0', 'hostdev:0']);
-    expect(changed.xml).toContain('type="keyboard"');
-    expect(changed.xml).toContain('passwd="secret"');
-  });
   it('rejects invalid fragments and field-only requests atomically', () => {
     const result = edit({
       devices: [

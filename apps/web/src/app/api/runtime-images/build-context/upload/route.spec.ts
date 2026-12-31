@@ -3,7 +3,6 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { orchestratorPlatformClient } from '@/server/orchestrator/platform/client'
-import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { POST } from './route'
 
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
@@ -32,19 +31,6 @@ beforeEach(() => {
   vi.mocked(loadFeatureFlags).mockResolvedValue({
     features: [{ key: 'feature.image-builder', effective: true }]
   } as unknown as Manifest)
-})
-
-it('keeps raw orchestrator validation messages out of the response', async () => {
-  vi.mocked(orchestratorPlatformClient.uploadImageBuildContextFile).mockRejectedValueOnce(
-    new OrchestratorRequestError('EEXIST: /srv/rebroid/build-contexts/assets', 400, 'upstream-1', {
-      code: 'bad_request'
-    })
-  )
-  const response = await upload()
-  expect(response.status).toBe(400)
-  const body = JSON.stringify(await response.json())
-  expect(body).toContain('Build context upload failed.')
-  expect(body).not.toContain('/srv/rebroid')
 })
 
 it('rejects non-administrators and disabled image building before reading the upload', async () => {

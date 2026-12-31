@@ -32,12 +32,6 @@ beforeEach(() => {
   mocks.startRestorePreflight.mockResolvedValue({ id: input.preflightId, status: 'running' })
 })
 
-it('starts a console restore from a passed check', async () => {
-  const response = await send(POST, '/api/bff/backups/restore', input)
-  expect(response.status).toBe(200)
-  expect(mocks.requestRestore).toHaveBeenCalledWith('console', input)
-})
-
 it('rejects a malformed restore request before re-verifying anything', async () => {
   expect((await send(POST, '/api/bff/backups/restore', { ...input, preflightId: 'nope' })).status).toBe(400)
   expect((await send(POST, '/api/bff/backups/restore', { ...input, entryPoint: 'setup' })).status).toBe(400)

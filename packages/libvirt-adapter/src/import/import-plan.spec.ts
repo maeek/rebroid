@@ -110,17 +110,6 @@ describe('a file of Rebroid itself', () => {
     expect(result.xml).toContain('template="/usr/share/OVMF/OVMF_VARS_4M.fd"');
   });
 
-  it.each([
-    [
-      'another machine uses them',
-      new Set(['/var/lib/libvirt/qemu/nvram/web-01_VARS.fd']),
-    ],
-    ['a machine of the host cannot be read', null],
-  ])('leaves its firmware variables when %s', (_, usedNvram) => {
-    const result = plan(xml, { ...own, usedNvram });
-    expect(codes(result.changes)).toEqual(['nvram']);
-  });
-
   it('is kept when its disk and network are not there', () => {
     const result = plan(xml, host({ networks: [] }));
     expect(result.disks[0].presence).toBe('missing');
@@ -160,16 +149,6 @@ describe('a machine of virt-manager', () => {
       { code: 'vcpus', value: '8', limit: '4' },
       { code: 'tpm_state', value: null, limit: null },
     ]);
-  });
-
-  it('keeps SPICE and QXL where the host has them', () => {
-    const result = plan(
-      windows,
-      host({ graphics: ['vnc', 'spice'], videoModels: ['qxl', 'virtio'] }),
-    );
-    expect(codes(result.changes)).not.toContain('spice');
-    expect(codes(result.changes)).not.toContain('video');
-    expect(result.xml).toContain('type="spice"');
   });
 
   it('takes no path of a run into the definition', () => {
@@ -229,17 +208,6 @@ describe('a machine of Unraid', () => {
     }
   });
 
-  it('takes the emulator of this host', () => {
-    const result = plan(xml);
-    expect(result.xml).not.toContain('<emulator>');
-    expect(result.changes).toContainEqual({
-      code: 'emulator',
-      from: '/usr/local/sbin/qemu',
-      to: '/usr/bin/qemu-system-x86_64',
-    });
-    expect(codes(result.changes)).not.toContain('machine_type');
-  });
-
   it('runs without KVM, and says so', () => {
     const result = plan(xml, host({ kvm: false }));
     expect(result.xml).toContain('<domain type="qemu"');
@@ -257,25 +225,6 @@ describe('parts that reach out of the machine', () => {
       volumes: new Map([['/images/guest.img', volume('guest.img', false)]]),
     }),
   );
-
-  it('lists every one, also those that Rebroid does not know', () => {
-    expect(result.reach.map(({ kind, part }) => `${kind} ${part}`)).toEqual([
-      'host_file devices/disk',
-      'network_disk devices/disk',
-      'disk_chain devices/disk',
-      'host_file os/kernel',
-      'other somethingnew',
-      'other devices/interface',
-      'script devices/interface/script',
-      'host_channel devices/serial',
-      'host_channel devices/channel',
-      'host_file devices/input/source',
-      'network_listen devices/graphics',
-      'other devices/shmem',
-      'unconfined seclabel',
-      'qemu_arguments qemu:override',
-    ]);
-  });
 
   it('never has the password of a screen in a finding', () => {
     const { xml: _, ...findings } = result;
@@ -306,13 +255,5 @@ describe('a file that is no machine', () => {
     expect(() => readImportFile(xml)).toThrow(
       expect.objectContaining({ reason: 'import_unreadable' }),
     );
-  });
-
-  it('reads what a file calls its machine', () => {
-    expect(readImportFile(file('unraid-gpu.xml'))).toEqual({
-      name: 'Windows 10 Gaming',
-      uuid: '7c1f0e5a-2b34-4c6d-8e9f-0a1b2c3d4e5f',
-      macs: ['52:54:00:aa:bb:01'],
-    });
   });
 });

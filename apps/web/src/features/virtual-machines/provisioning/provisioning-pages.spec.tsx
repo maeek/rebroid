@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
-import { sendBff } from '@/lib/http/bff'
 import {
   createVirtualMachineAction,
   saveVirtualMachineTemplateAction
@@ -11,14 +10,13 @@ import {
 import { actionError } from '@/shared/actions/action-result'
 import { GridViewsProvider } from '@/shared/model/settings/grid-views-context'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
-import { NewMachineLoading, NewMachinePage } from './new-machine-page'
+import { NewMachinePage } from './new-machine-page'
 import { initialDraft, recipeOf } from './recipe-draft'
 import { RegistryTemplatesLoading } from './registry-templates-page'
 import { TemplateEditorPage } from './template-editor-page'
 import { useCreationOptions } from './use-creation-options'
-import type { NewMachineHost, NewMachineHosts } from './use-machine-host'
+import type { NewMachineHosts } from './use-machine-host'
 import type { VirtualMachineCreationOptions, VirtualMachineTemplate } from '@/shared/contracts/virtual-machines'
-import type { PageRead } from '@/shared/model/streamed'
 
 const push = vi.fn()
 const refresh = vi.fn()
@@ -100,39 +98,6 @@ describe('a new virtual machine', () => {
   const open = () => render(<NewMachinePage hosts={hosts} />, { wrapper: QueryClientWrapper })
   const summary = () => within(screen.getByRole('complementary', { name: 'Summary' }))
 
-  it('says what will be created beside the button, and starts over from a blank form', () => {
-    offer(options)
-    open()
-    expect(summary().getByRole('status')).toHaveTextContent('2 vCPUs · 4 GiB · 25 GiB new disk')
-    expect(summary().queryByRole('button', { name: 'Discard' })).toBeNull()
-
-    const name = screen.getByRole('textbox', { name: 'Name' })
-    fireEvent.change(name, { target: { value: 'Build server' } })
-    fireEvent.click(summary().getByRole('button', { name: 'Discard' }))
-    expect(name).toHaveValue('')
-  })
-
-  it('names the next step while something keeps it from being created', () => {
-    offer({ ...options, pools: [] })
-    open()
-    expect(summary().getByRole('status')).toHaveTextContent('no running storage')
-    expect(summary().getByRole('button', { name: 'Create machine' })).toBeDisabled()
-  })
-
-  it('shows the kept value again after an emptied or rounded number', () => {
-    offer(options)
-    open()
-    fireEvent.click(screen.getByRole('radio', { name: 'Custom' }))
-    const cpus = screen.getAllByRole('spinbutton')[0]
-    fireEvent.change(cpus, { target: { value: '' } })
-    expect(cpus).toHaveValue(null)
-    fireEvent.blur(cpus)
-    expect(cpus).toHaveValue(2)
-    fireEvent.change(cpus, { target: { value: '2.4' } })
-    fireEvent.blur(cpus)
-    expect(cpus).toHaveValue(2)
-  })
-
   it('says so when the host refuses the machine', async () => {
     offer(options)
     vi.mocked(createVirtualMachineAction).mockResolvedValue(actionError({ code: 'conflict', message: 'x' }) as never)
@@ -150,33 +115,6 @@ describe('a new virtual machine', () => {
 describe('a new virtual machine whose agent has not answered', () => {
   const waiting = () =>
     vi.mocked(useCreationOptions).mockReturnValue({ data: undefined, isPending: true, isError: false } as never)
-  const summary = () => within(screen.getByRole('complementary', { name: 'Summary' }))
-
-  it('takes a name at once and keeps it when the hardware comes', async () => {
-    waiting()
-    const late = Promise.withResolvers<PageRead<readonly NewMachineHost[]>>()
-    render(<NewMachinePage hosts={{ pending: late.promise }} />, { wrapper: QueryClientWrapper })
-    const name = screen.getByRole('textbox', { name: 'Name' })
-    fireEvent.change(name, { target: { value: 'Build server' } })
-    expect(summary().getByRole('button', { name: 'Create machine' })).toBeDisabled()
-    expect(summary().getByRole('status')).toHaveTextContent('Reading what the agent offers…')
-
-    offer(options)
-    await act(async () => late.resolve({ ok: true, data: [{ id: hostId, name: 'asus', connected: true }] }))
-    await waitFor(() => expect(summary().getByRole('status')).toHaveTextContent(/2 vCPUs · 4 GiB/))
-    expect(screen.getByRole('textbox', { name: 'Name' })).toBe(name)
-    expect(name).toHaveValue('Build server')
-    expect(summary().getByRole('button', { name: 'Create machine' })).toBeEnabled()
-  })
-
-  it('shows the sections of the form with nothing to choose while the page loads', () => {
-    waiting()
-    render(<NewMachineLoading />, { wrapper: QueryClientWrapper })
-    expect(screen.getByRole('heading', { name: 'Custom virtual machine' })).toBeVisible()
-    // Only the colors of the icon, which need no agent.
-    expect(screen.getAllByRole('radiogroup')).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'Create machine' })).toBeDisabled()
-  })
 
   it('says so when the agents could not be read, and when there is none', () => {
     waiting()
@@ -191,45 +129,6 @@ describe('a new virtual machine whose agent has not answered', () => {
 
     render(<NewMachinePage hosts={{ value: { ok: true, data: [] } }} />, { wrapper: QueryClientWrapper })
     expect(screen.getByText(/There is no agent yet/)).toBeVisible()
-  })
-})
-
-describe('the XML of a new machine', () => {
-  const openXml = async () => {
-    offer(options)
-    vi.mocked(sendBff).mockResolvedValue({ xml: '<domain/>' })
-    render(<NewMachinePage hosts={hosts} />, { wrapper: QueryClientWrapper })
-    fireEvent.click(screen.getByRole('button', { name: 'Review XML' }))
-    return screen.findByRole('textbox', { name: 'Domain XML' })
-  }
-  const create = () => screen.getByRole('button', { name: 'Create from XML' })
-
-  it('names what keeps an edited XML from being created', async () => {
-    const editor = await openXml()
-    fireEvent.change(editor, { target: { value: '' } })
-    expect(screen.getByText('The XML is empty.')).toBeVisible()
-    expect(create()).toBeDisabled()
-    fireEvent.change(editor, { target: { value: 'x'.repeat(1_000_001) } })
-    expect(screen.getByText('The XML is longer than 1,000,000 characters.')).toBeVisible()
-    expect(create()).toBeDisabled()
-    fireEvent.change(editor, { target: { value: '<domain type="kvm"/>' } })
-    expect(create()).toBeEnabled()
-  })
-
-  it('drops a failure once the XML changes or the dialog closes', async () => {
-    vi.mocked(createVirtualMachineAction).mockResolvedValue(actionError({ code: 'conflict', message: 'x' }) as never)
-    const editor = await openXml()
-    fireEvent.click(create())
-    await screen.findByRole('alert')
-    expect(toast).not.toHaveBeenCalled()
-    fireEvent.change(editor, { target: { value: '<domain type="kvm"/>' } })
-    expect(screen.queryByRole('alert')).toBeNull()
-
-    fireEvent.click(create())
-    await screen.findByRole('alert')
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 

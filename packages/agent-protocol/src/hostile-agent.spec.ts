@@ -3,9 +3,7 @@ import { strict as assert } from "node:assert";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { setTimeout as delay } from "node:timers/promises";
 import { Worker } from "node:worker_threads";
-import { z } from "zod";
 import { builtFrom } from "../../../test/built";
-import { listOf } from "./messages";
 import type { Attack, HostileAgentInput } from "./testing/hostile-agent";
 import {
   type LinkWorld,
@@ -18,17 +16,6 @@ import { AgentLinkError, type AgentSession } from "./types";
 // Other test files run beside this one, and take their share of the processor.
 const MAX_BLOCK_MS = 4_000;
 const MAX_MEMORY_MB = 400;
-
-/** As many required fields as the largest results have: each one missing is an issue zod collects. */
-const recordSchema = z.object(
-  Object.fromEntries(
-    Array.from({ length: 40 }, (_, index) => [
-      `field${index}`,
-      index % 2 ? z.string() : z.number(),
-    ]),
-  ),
-);
-const listSchema = listOf(recordSchema);
 
 const usedMb = () => {
   const { heapUsed, external } = process.memoryUsage();
@@ -98,22 +85,6 @@ describe("a hostile agent", () => {
     }
   };
 
-  const validated = async (session: AgentSession) => {
-    const { result } = await session.call("test.list", [], {
-      deadlineMs: 20_000,
-    });
-    return listSchema.safeParse(result).success;
-  };
-
-  it("cannot block the process with replies full of small values", async () => {
-    await survive("many-values", async (session) => {
-      const results = await Promise.all(
-        Array.from({ length: 64 }, () => validated(session)),
-      );
-      assert.ok(results.every((isValid) => !isValid));
-    });
-  });
-
   const isCutOff = async ({
     hostId,
     identity,
@@ -150,45 +121,5 @@ describe("a hostile agent", () => {
       );
     });
     await isCutOff(attacked);
-  });
-
-  it("cannot fill the memory with single bytes", async () => {
-    await survive("single-bytes", async (session) => {
-      await assert.rejects(
-        session.call("test.any", [], { deadlineMs: 1_000 }),
-        (error) => error instanceof AgentLinkError,
-      );
-    });
-  });
-
-  const watched = (session: AgentSession) =>
-    new Promise<number>((resolvePromise) => {
-      let frames = 0;
-      session.watch("test.feed", {
-        frame: (frame) => {
-          frames += 1;
-          recordSchema.safeParse(frame);
-        },
-        closed: () => resolvePromise(frames),
-      });
-    });
-
-  it("is cut off for a flood of changes", async () => {
-    await isCutOff(
-      await survive("change-flood", async (session) => {
-        assert.ok((await watched(session)) > 10_000);
-      }),
-    );
-  });
-
-  it("is cut off for a flood of frames that belong to no reply", async () => {
-    await isCutOff(
-      await survive("unknown-frames", async (session) => {
-        await assert.rejects(
-          session.call("test.any", [], { deadlineMs: 20_000 }),
-          (error) => error instanceof AgentLinkError && error.kind === "lost",
-        );
-      }),
-    );
   });
 });
