@@ -388,9 +388,13 @@ export const createStreamRelayServer = ({
     freePlace: () => void,
   ) => {
     const parameters = new URLSearchParams(query);
+    const serverPort = parameters.get("serverPort");
     const { address, socket } = await dialRemote(
-      parameters.get("host") ?? "",
-      portOf(parameters.get("port")),
+      {
+        host: parameters.get("host") ?? "",
+        port: portOf(parameters.get("port")),
+        serverPort: serverPort === null ? null : portOf(serverPort),
+      },
       caller.signal,
       { targets, lookUp, dial },
     );

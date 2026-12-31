@@ -135,10 +135,18 @@ class FakeRelay {
   >();
   /** Every address it was asked for. */
   readonly dialled: string[] = [];
+  /** The protocol it was told each time, which decides about Rebroid's own server. */
+  readonly protocols: (string | undefined)[] = [];
 
-  async openRemote(host: string, port: number): Promise<Duplex> {
+  async openRemote(
+    host: string,
+    port: number,
+    _signal?: AbortSignal,
+    protocol?: string,
+  ): Promise<Duplex> {
     const address = `${host}:${port}`;
     this.dialled.push(address);
+    this.protocols.push(protocol);
     const computer = this.computers.get(address) ?? 'target_unreachable';
     if (typeof computer === 'string') throw new StreamRelayError(computer);
     if (computer instanceof StreamRelayError) throw computer;

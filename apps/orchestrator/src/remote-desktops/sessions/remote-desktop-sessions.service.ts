@@ -226,11 +226,11 @@ export class RemoteDesktopSessionsService
 
   /** Connects through the relay. Fails with a `ConsoleFailure` when it is known why. */
   private async openComputer(
-    { host, port }: RemoteDesktop,
+    { protocol, host, port }: RemoteDesktop,
     signal: AbortSignal,
   ) {
     try {
-      return await this.relay.openRemote(host, port, signal);
+      return await this.relay.openRemote(host, port, signal, protocol);
     } catch (error) {
       throw failureOf(error);
     }

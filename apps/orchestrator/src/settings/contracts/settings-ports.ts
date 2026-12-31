@@ -9,6 +9,7 @@ import type {
 } from '@rebroid/core/android/android-device';
 import type { DockerCleanUpSettings } from '@rebroid/core/contracts/docker-clean-up';
 import type { MetricSettings } from '@rebroid/core/contracts/metrics';
+import type { RemoteDesktopSettings } from '@rebroid/core/contracts/remote-desktops';
 import type { StorageSettings } from '@rebroid/core/contracts/storage';
 import type { DockerOperationLimits } from '../../docker/contracts/docker-operation-limits';
 import type {
@@ -152,6 +153,16 @@ export interface StorageSettingsStorage {
 }
 
 export const STORAGE_SETTINGS_STORAGE = Symbol('STORAGE_SETTINGS_STORAGE');
+
+/** What administrators decide for remote desktops. */
+export interface RemoteDesktopSettingsStorage {
+  readRemoteDesktopSettings(): Promise<RemoteDesktopSettings>;
+  updateRemoteDesktopSettings(
+    settings: RemoteDesktopSettings,
+  ): Promise<RemoteDesktopSettings>;
+}
+
+export const REMOTE_DESKTOP_SETTINGS = Symbol('REMOTE_DESKTOP_SETTINGS');
 
 /** What a clean-up of Docker removes. `undefined` until an administrator chooses. */
 export interface DockerCleanUpSettingsStorage {

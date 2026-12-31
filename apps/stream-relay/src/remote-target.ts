@@ -33,6 +33,13 @@ const addressesOf = async (host: string, lookUp: Lookup): Promise<string[]> => {
   }
 };
 
+export interface RemoteTarget {
+  host: string;
+  port: number;
+  /** The one port that may also be opened on this server itself, or null for none. */
+  serverPort: number | null;
+}
+
 interface RemoteDialOptions {
   targets: RelayTargets;
   lookUp: Lookup;
@@ -47,16 +54,16 @@ interface RemoteDialOptions {
  * and names no address.
  */
 export const dialRemote = async (
-  host: string,
-  port: number,
+  { host, port, serverPort }: RemoteTarget,
   signal: AbortSignal,
   { targets, lookUp, dial }: RemoteDialOptions,
 ): Promise<{ address: string; socket: Socket }> => {
   if (!isRemoteDesktopHost(host)) throw new RelayError("target_refused");
   let failure = new RelayError("target_refused", "name_unknown");
+  const isServerAllowed = port === serverPort;
   const allowed: string[] = [];
   for (const address of await addressesOf(host, lookUp)) {
-    const problem = targets.refusalOf(address);
+    const problem = targets.refusalOf(address, { isServerAllowed });
     if (problem) failure = new RelayError("target_refused", problem);
     else allowed.push(address);
   }
@@ -70,7 +77,11 @@ export const dialRemote = async (
       break;
     }
     try {
-      return { address, socket: await dial(address, port, within) };
+      const isServer = isServerAllowed && targets.isServer(address);
+      return {
+        address,
+        socket: await dial(address, port, within, isServer),
+      };
     } catch (error) {
       if (!(error instanceof RelayError)) throw error;
       // Dialling can still find out that an address is the host's own.

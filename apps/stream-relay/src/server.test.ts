@@ -244,10 +244,44 @@ test("refuses remote hosts before it connects, and says why", async (t) => {
   assert.deepEqual(relay.dialled, []);
 });
 
+test("opens one port of the server itself when it is told to", async (t) => {
+  const guest = await startGuest(t);
+  const relay = await startRelay(t, {
+    dial: dialLocally(guest.port),
+    lookUp: async () => ["127.0.0.1", "172.17.0.1", "192.168.122.1"],
+  });
+  assert.ok((await relay.openRemoteOrServer("192.168.122.1", 22, 22)).socket);
+  // A name may lead to loopback and to Docker's gateway too.
+  assert.ok((await relay.openRemoteOrServer("server", 22, 22)).socket);
+  const opened = ["192.168.122.1:22", "192.168.122.1:22"];
+  assert.deepEqual(relay.dialled, opened);
+
+  for (const [host, port, problem] of [
+    // Every other port, such as those of Rebroid, Docker and libvirt.
+    ["192.168.122.1", 2375, "own_address"],
+    ["192.168.122.1", 5900, "own_address"],
+    ["server", 8080, "own_address"],
+    ["127.0.0.1", 22, "own_address"],
+    ["::1", 22, "own_address"],
+    ["172.17.0.1", 22, "own_address"],
+    ["172.17.0.2", 22, "container_address"],
+    [WORKSPACE, 22, "container_address"],
+    ["169.254.169.254", 22, "reserved_address"],
+  ] as const)
+    assert.deepEqual((await relay.openRemoteOrServer(host, port, 22)).refusal, {
+      status: 403,
+      body: { code: "target_refused", problem },
+    });
+  assert.deepEqual(relay.dialled, opened);
+});
+
 test("refuses a port that is none", async (t) => {
   const relay = await startRelay(t);
-  for (const port of ["", "0", "65536", "022", "-1", "2.5", "ssh"])
+  for (const port of ["", "0", "65536", "022", "-1", "2.5", "ssh"]) {
     assert.equal((await relay.openRemote(GUEST, port)).refusal?.status, 400);
+    const { refusal } = await relay.openRemoteOrServer(GUEST, 22, port);
+    assert.equal(refusal?.status, 400);
+  }
   assert.deepEqual(relay.dialled, []);
 });
 

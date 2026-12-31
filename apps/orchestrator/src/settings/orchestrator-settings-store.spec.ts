@@ -87,6 +87,22 @@ describe('OrchestratorSettingsStore', () => {
     unsubscribe();
   });
 
+  it('refuses SSH to its own server until an administrator names a valid port', async () => {
+    const settings = new SettingsService(store);
+    const off = { serverSshPort: null };
+    await expect(settings.readRemoteDesktopSettings()).resolves.toEqual(off);
+    const allowed = { serverSshPort: 2222 };
+    await settings.updateRemoteDesktopSettings(allowed);
+    await expect(settings.readRemoteDesktopSettings()).resolves.toEqual(
+      allowed,
+    );
+    await store.updateSettings((current) => ({
+      ...current,
+      remoteDesktops: { serverSshPort: 0 },
+    }));
+    await expect(settings.readRemoteDesktopSettings()).resolves.toEqual(off);
+  });
+
   it('follows the deployment when it moves or removes a service, and keeps a chosen endpoint', async () => {
     await store.updateSettings((current) => ({
       ...current,

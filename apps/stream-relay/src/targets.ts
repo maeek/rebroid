@@ -101,19 +101,41 @@ export class RelayTargets {
   /**
    * Why no port that a user chose may be opened at `address`, or null when one
    * may: a guest's rules, and no cloud metadata, address in disguise or
-   * container of the engine.
+   * container of the engine. `isServerAllowed` lets this server itself
+   * through, and nothing else.
    */
-  refusalOf(address: string): RemoteDesktopProblem | null {
+  refusalOf(
+    address: string,
+    { isServerAllowed = false } = {},
+  ): RemoteDesktopProblem | null {
     if (isIP(address) === 0) return "reserved_address";
     const family = familyOf(address);
     if (this.isHost(address) || loopback.check(address, family))
-      return "own_address";
+      return isServerAllowed && this.isServer(address) ? null : "own_address";
     if (this.workspaces.check(address, family) || this.isContainer(address))
       return "container_address";
     const never = isIPv4(address) ? neverRemoteIpv4 : neverRemoteIpv6;
     return never.check(address, family) || !this.allowsGuest(address)
       ? "reserved_address"
       : null;
+  }
+
+  /**
+   * Whether other computers know this server by the address: one of its own,
+   * and neither loopback nor its side of a network of containers.
+   */
+  isServer(address: string): boolean {
+    if (isIP(address) === 0 || !this.isHost(address)) return false;
+    const isIpv4 = isIPv4(address);
+    const family = familyOf(address);
+    return (
+      ![
+        this.workspaces,
+        isIpv4 ? neverIpv4 : neverIpv6,
+        isIpv4 ? neverRemoteIpv4 : neverRemoteIpv6,
+      ].some((list) => list.check(address, family)) &&
+      !this.isContainer(address)
+    );
   }
 
   /** A container workspace: an address of a workspace block that a container can hold. */

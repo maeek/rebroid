@@ -1,4 +1,7 @@
-import type { RemoteDesktopProblem } from '@rebroid/core/contracts/remote-desktop-values';
+import type {
+  RemoteDesktopProblem,
+  RemoteDesktopProtocol,
+} from '@rebroid/core/contracts/remote-desktop-values';
 import type { WorkspaceInput } from '@rebroid/core/contracts/workspace-input';
 import type { Duplex, Readable } from 'node:stream';
 import type { WebSocket } from 'ws';
@@ -90,8 +93,15 @@ export interface StreamRelayPort {
    * address that a user chose. The relay looks the name up and checks every
    * address: `target_refused` when none is allowed or the name is unknown,
    * `target_unreachable` when none connected. The `problem` says which.
+   * With `ssh` as the protocol that a person chose for an address they typed,
+   * it may be Rebroid's own server, at the port that an administrator allows.
    */
-  openRemote(host: string, port: number, signal?: AbortSignal): Promise<Duplex>;
+  openRemote(
+    host: string,
+    port: number,
+    signal?: AbortSignal,
+    protocol?: RemoteDesktopProtocol,
+  ): Promise<Duplex>;
   /** Replaces all session tokens the workspace accepts. */
   setWorkspaceTokens(
     target: WorkspaceStreamTarget,

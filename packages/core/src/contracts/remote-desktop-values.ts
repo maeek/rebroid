@@ -57,8 +57,9 @@ export const isRemoteDesktopHost = (value: string): boolean =>
 export const remoteDesktopProblems = [
   /** The name server of Rebroid's host does not know the name. */
   "name_unknown",
-  /** Rebroid never connects to its own server, to the containers on it, or to link-local, metadata and other special addresses. */
+  /** Rebroid's own server, which only SSH may reach, and only while an administrator allows it. */
   "own_address",
+  /** Never allowed: the containers on that server, and link-local, metadata and other special addresses. */
   "container_address",
   "reserved_address",
   /** The computer is there, and nothing listens on the port or a firewall rejects it. */

@@ -507,7 +507,8 @@ It appears on **Machines** for you and for administrators.
 **Connect** on its page opens it.
 
 - **Address.** A host name or an IP address that the Rebroid server can reach, also on its local network.
-  Some are always refused, such as the server itself and its containers.
+  Some are always refused, such as the containers on the server.
+  The server itself is refused too, unless an administrator [allows SSH to it](deployment.md#ssh-to-the-rebroid-server).
 - **Sign-in.** Choose **Ask each time**, or save a new one: for SSH **New password** or **New key or certificate**, otherwise **New sign-in**.
   You can also turn on **Save this sign-in** when you are asked while connecting: it is saved once the computer accepts it.
   Answers to further questions, such as a one-time code, are never saved.

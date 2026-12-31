@@ -117,3 +117,30 @@ for (const [address, problem] of [
     assert.equal(targets.refusalOf(address), problem);
   });
 }
+
+for (const [address, problem] of [
+  ["192.168.1.2", null],
+  ["2001:db8::1", null],
+  ["fd00:1::2", null],
+  ["127.0.0.1", "own_address"],
+  ["::1", "own_address"],
+  ["0.0.0.0", "reserved_address"],
+  ["::ffff:192.168.1.2", "reserved_address"],
+  // This server too, at an address that only its containers use.
+  ["172.17.0.1", "own_address"],
+  ["172.18.0.1", "own_address"],
+  ["172.31.0.1", "own_address"],
+  ["10.89.0.1", "own_address"],
+  ["10.213.7.5", "own_address"],
+  ["fd00:20::1", "own_address"],
+  ["172.17.0.2", "container_address"],
+  ["10.213.4.18", "container_address"],
+  ["169.254.169.254", "reserved_address"],
+] as const) {
+  test(`with the server itself allowed, ${address} is refused for: ${problem}`, () => {
+    assert.equal(
+      targets.refusalOf(address, { isServerAllowed: true }),
+      problem,
+    );
+  });
+}

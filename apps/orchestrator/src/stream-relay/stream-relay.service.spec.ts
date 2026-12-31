@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { shortenTimers } from '../../../../test/shorten-timers';
 import { Logger } from '@nestjs/common';
+import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values';
 import { type EventEmitter, once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import {
@@ -47,15 +48,18 @@ let answer: (request: IncomingMessage, response: ServerResponse) => void;
 /** Answers a request to switch protocols. */
 let upgrade: (request: IncomingMessage, socket: Socket, head: Buffer) => void;
 let logged: unknown[];
+/** What an administrator allows on the server itself. */
+let serverSshPort: number | null;
 
 const serviceAt = (path: string) => {
   const values: Record<string, string> = {
     'app.streamRelay.socketPath': path,
     'app.streamRelay.sharedSecret': SECRET,
   };
-  return new StreamRelayService({
-    getOrThrow: (key: string) => values[key],
-  } as never);
+  return new StreamRelayService(
+    { getOrThrow: (key: string) => values[key] } as never,
+    { readRemoteDesktopSettings: async () => ({ serverSshPort }) },
+  );
 };
 
 const refuseWith = (status: number, body: string) => {
@@ -146,6 +150,7 @@ beforeEach(async () => {
   socketPath = join(directory, 'relay.sock');
   sockets = new Set();
   seen = [];
+  serverSshPort = null;
   const record = ({ method, url, headers }: IncomingMessage) =>
     seen.push({ route: `${method} ${url}`, headers });
   answer = (request, response) => {
@@ -183,6 +188,31 @@ afterEach(async () => {
   for (const socket of sockets) socket.destroy();
   await closed;
   await rm(directory, { recursive: true, force: true });
+});
+
+describe('the port of the server itself', () => {
+  const askedFor = async (protocol?: RemoteDesktopProtocol) => {
+    seen = [];
+    await serviceAt(socketPath)
+      .openRemote('server', 22, undefined, protocol)
+      .catch(() => undefined);
+    return seen.map(({ route }) => route);
+  };
+  const plain = 'GET /v1/remote/tcp?host=server&port=22';
+
+  it('is never named while no administrator allows one', async () => {
+    await expect(askedFor('ssh')).resolves.toEqual([plain]);
+  });
+
+  it('is named for SSH, and for nothing else', async () => {
+    serverSshPort = 2222;
+    await expect(askedFor('ssh')).resolves.toEqual([
+      `${plain}&serverPort=2222`,
+    ]);
+    // A VNC console of libvirt listens on the server too. Without a protocol it is a guest.
+    for (const protocol of ['vnc', 'rdp', undefined] as const)
+      await expect(askedFor(protocol)).resolves.toEqual([plain]);
+  });
 });
 
 describe('health', () => {

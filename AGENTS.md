@@ -201,6 +201,8 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
 - A user may enter any address (ADR-0012), so the relay's refusals are the boundary.
   Resolve and check a name in the relay, for each connection.
   Tell the browser why there is no connection, but never the address that a name led to.
+- Rebroid's own server is refused, except for SSH at the one port that an administrator allows (`serverSshPort`).
+  Never widen that to VNC, RDP, loopback or the networks of containers.
 - A typed address goes out only from Rebroid's own host.
   An agent or an SSH host connects only to an address it found for that guest.
 - What a person types to sign in travels on the session's WebSocket and is never stored, logged or sent through web.

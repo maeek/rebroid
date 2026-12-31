@@ -18,8 +18,15 @@ It comes in two forms:
 - **Any address.** Whoever has the permission to add one may enter any host name, address and port, also on the local network.
   The user decided this on 2026-12-25.
   An administrator chooses the groups; no group has the permission at first.
-- **What is always refused,** also for administrators: the server itself, link-local and cloud metadata addresses, the ranges of container workspaces, the networks of the container engine on that server, and special ranges.
+- **What is always refused,** also for administrators: link-local and cloud metadata addresses, the ranges of container workspaces, the networks of the container engine on that server, and special ranges.
   Rebroid's own services, Android devices and other containers are there.
+- **The server itself is refused,** unless an administrator allows SSH to it.
+  (Amended 2026-12-31: before, it was always refused, and nobody could open a terminal on it.
+  The user decided this.)
+  The setting is off at first and names one port.
+  The relay opens that port only, and only at an address that other computers know the server by: not at loopback, nor at its address in a network of containers.
+  It is for SSH only, because the VNC consoles of virtual machines listen on the server too, and whoever reached them there would pass by the access to the machine.
+  It applies to everyone who may use remote desktops and not only to administrators, because the server asks for an account of its own, as every other computer does.
 - **The stream relay connects** (ADR-0009), never the orchestrator.
   The orchestrator is on the networks of Android devices and of Rebroid's services, and Docker's DNS gives it their names.
   The relay is on the host's network, holds no secret and can do nothing else.
@@ -29,7 +36,7 @@ It comes in two forms:
   An address that only the guest's agent names counts once the host sees the machine there on its own network, because an agent can name any.
   So nobody can make another host connect to an address of their choice.
   A host reached over SSH offers only typed ones: Rebroid can't tell there that a guest claims an address of the host itself.
-- **The page says why a connection fails:** the name is unknown, the address is one of those that are always refused, nothing listens on the port, there is no route, nothing answered, or something else answered.
+- **The page says why a connection fails:** the name is unknown, the address is one of those that are refused, nothing listens on the port, there is no route, nothing answered, or something else answered.
   It never says which address a name led to.
   Attempts are limited for each account, and a check counts as one.
   (Amended 2026-12-31: before, there was one answer for a refused address and one for a silent one, so that nobody could scan ports with it.

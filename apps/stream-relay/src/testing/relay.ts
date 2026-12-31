@@ -82,10 +82,10 @@ export const startRelay = async (
       info: logAt("info"),
       error: logAt("error"),
     },
-    dial: (address, port, signal) => {
+    dial: (address, port, signal, isServer) => {
       dialled.push(`${address}:${port}`);
       if (!dial) throw new Error("Nothing to reach in this test.");
-      return dial(address, port, signal);
+      return dial(address, port, signal, isServer);
     },
   });
   server.listen(socketPath);
@@ -175,6 +175,16 @@ export const startRelay = async (
       openTcp(
         `/v1/remote/tcp?host=${encodeURIComponent(host)}&port=${port}`,
         headers,
+      ),
+
+    /** As `openRemote`, where `serverPort` may also be opened on the server itself. */
+    openRemoteOrServer: (
+      host: string,
+      port: number,
+      serverPort: number | string,
+    ) =>
+      openTcp(
+        `/v1/remote/tcp?host=${encodeURIComponent(host)}&port=${port}&serverPort=${serverPort}`,
       ),
 
     /** A WebSocket that is still connecting. */

@@ -7,6 +7,7 @@ const createSettings = (): StoredOrchestratorSettings => ({
   androidRendering: { mode: 'software', renderDevice: null },
   androidContainerSecurity: { profile: 'privileged', cgroupnsMode: 'private' },
   defaultContainerImage: 'redroid/redroid:latest',
+  remoteDesktops: { serverSshPort: null },
   externalDeviceTrustPolicy: { enabled: true, days: 30 },
   dockerImageRegistry: null,
   removeRuntimeOnStop: false,

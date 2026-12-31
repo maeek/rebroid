@@ -29,6 +29,8 @@ They read the host's interfaces for every request.
   Loopback, link-local and multicast addresses, those of the host itself and those in `WORKSPACE_SUBNETS` are refused.
 - **A remote host** follows the rules of a virtual machine.
   Also refused are cloud metadata services, IPv6 addresses that embed an IPv4 address, and the networks of the engine's containers.
+  With `serverPort=`, that one port of this host itself is allowed, at its addresses other than loopback and those in networks of containers.
+  The orchestrator sends it for SSH only, while an administrator allows it.
 
 A remote host may be a name.
 The relay looks it up itself, for at most 3 seconds, drops the refused addresses of the first eight and dials up to three of the others within 12 seconds.

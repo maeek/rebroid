@@ -15,14 +15,19 @@ const problems: Readonly<Record<string, RemoteDesktopProblem>> = {
   ETIMEDOUT: "timed_out",
 };
 
-/** Opens a connection to an address `RelayTargets` allowed. */
+/**
+ * Opens a connection to an address `RelayTargets` allowed. One that turns out
+ * to be this host's is refused, unless `isServer` says that it was allowed as
+ * that.
+ */
 export type Dial = (
   address: string,
   port: number,
   signal: AbortSignal,
+  isServer?: boolean,
 ) => Promise<Socket>;
 
-export const dial: Dial = (address, port, signal) =>
+export const dial: Dial = (address, port, signal, isServer = false) =>
   new Promise((resolve, reject) => {
     const socket = connect({
       host: address,
@@ -52,7 +57,7 @@ export const dial: Dial = (address, port, signal) =>
     socket.once("connect", () => {
       // The interface list leaves out bridges without a carrier. A connection
       // to such an address of the host comes from that same address.
-      if (socket.localAddress === socket.remoteAddress) {
+      if (!isServer && socket.localAddress === socket.remoteAddress) {
         fail(new RelayError("target_refused", "own_address"));
         return;
       }

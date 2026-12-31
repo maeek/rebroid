@@ -13,6 +13,7 @@ export const remoteDesktops: CapabilityPresentation<typeof capability.remoteDesk
       group: 'usage',
       docs: 'deployment#remote-desktops',
       deployment: ['stream-relay'],
+      destination: { label: 'remoteDesktops', href: pagePath('/admin/networking/remote-desktops') },
       backup: { holds: ['remoteDesktops'], keys: ['savedSignIns'] }
     }
   },

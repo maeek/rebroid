@@ -1,9 +1,12 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { IncomingMessage, OutgoingHttpHeaders } from 'node:http';
 import type { Duplex, Readable } from 'node:stream';
 import { streamRelaySecretHeader } from '@rebroid/core/access/headers';
-import { remoteDesktopProblems } from '@rebroid/core/contracts/remote-desktop-values';
+import {
+  remoteDesktopProblems,
+  type RemoteDesktopProtocol,
+} from '@rebroid/core/contracts/remote-desktop-values';
 import type { WorkspaceInput } from '@rebroid/core/contracts/workspace-input';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
@@ -12,6 +15,10 @@ import {
   readBoundedStream,
 } from '../common/bounded-json-response';
 import { ResponseBodyLimitError } from '../common/bounded-response-body';
+import {
+  REMOTE_DESKTOP_SETTINGS,
+  type RemoteDesktopSettingsStorage,
+} from '../settings/contracts/settings-ports';
 import {
   StreamRelayError,
   type StreamRelayHealth,
@@ -74,7 +81,14 @@ export class StreamRelayService implements StreamRelayPort {
   private readonly logger = new Logger(StreamRelayService.name);
   private readonly socketPath: string;
 
-  constructor(private readonly config: ConfigService) {
+  constructor(
+    private readonly config: ConfigService,
+    @Inject(REMOTE_DESKTOP_SETTINGS)
+    private readonly settings: Pick<
+      RemoteDesktopSettingsStorage,
+      'readRemoteDesktopSettings'
+    >,
+  ) {
     this.socketPath = config.getOrThrow<string>('app.streamRelay.socketPath');
   }
 
@@ -102,12 +116,23 @@ export class StreamRelayService implements StreamRelayPort {
     return this.openTcp('/v1/guests/rdp', { address }, signal);
   }
 
-  openRemote(
+  async openRemote(
     host: string,
     port: number,
     signal?: AbortSignal,
+    protocol?: RemoteDesktopProtocol,
   ): Promise<Duplex> {
-    return this.openTcp('/v1/remote/tcp', { host, port: `${port}` }, signal);
+    const { serverSshPort } =
+      protocol === 'ssh'
+        ? await this.settings.readRemoteDesktopSettings()
+        : { serverSshPort: null };
+    signal?.throwIfAborted();
+    const target = {
+      host,
+      port: `${port}`,
+      ...(serverSshPort !== null && { serverPort: `${serverSshPort}` }),
+    };
+    return this.openTcp('/v1/remote/tcp', target, signal);
   }
 
   async setWorkspaceTokens(

@@ -32,6 +32,7 @@ export { default as platformMetricSettings } from './platformMetricSettings.json
 export { default as platformStorage } from './platformStorage.json'
 export { default as platformMetrics } from './platformMetrics.json'
 export { default as platformPages } from './platformPages.json'
+export { default as platformRemoteDesktopSettings } from './platformRemoteDesktopSettings.json'
 export { default as platformSecurityAudit } from './platformSecurityAudit.json'
 export { default as platformServices } from './platformServices.json'
 export { default as platformSystem } from './platformSystem.json'

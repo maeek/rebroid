@@ -1,0 +1,16 @@
+{
+  "page": {
+    "description": "所有账户的远程桌面可以连接到哪里。",
+    "unavailableTitle": "远程桌面设置不可用",
+    "unavailableDescription": "Rebroid 无法加载远程桌面设置。",
+    "saveFailed": "无法保存远程桌面设置。"
+  },
+  "server": {
+    "title": "Rebroid 服务器",
+    "allow": "允许通过 SSH 连接 Rebroid 服务器",
+    "allowHelp": "所有可以使用远程桌面的用户都能通过 SSH 连接此服务器，但仍需使用服务器上的账户登录。RDP、VNC、localhost 和 Rebroid 的容器仍被阻止。关闭此选项不会断开已打开的会话。",
+    "port": "SSH 端口",
+    "portHelp": "远程桌面在此服务器上唯一可以访问的端口。",
+    "portInvalid": "请输入 1 到 65535 之间的端口。"
+  }
+}

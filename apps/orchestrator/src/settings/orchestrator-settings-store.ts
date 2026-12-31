@@ -25,6 +25,10 @@ import {
   type MetricSettings,
 } from '@rebroid/core/contracts/metrics';
 import {
+  updateRemoteDesktopSettingsSchema,
+  type RemoteDesktopSettings,
+} from '@rebroid/core/contracts/remote-desktops';
+import {
   updateStorageSettingsSchema,
   type StorageSettings,
 } from '@rebroid/core/contracts/storage';
@@ -75,6 +79,7 @@ export type StoredOrchestratorSettings = OrchestratorSettings & {
   metrics?: MetricSettings;
   /** Until an administrator saves it, the deployment decides. */
   storage?: StorageSettings;
+  remoteDesktops: RemoteDesktopSettings;
   /** Until an administrator saves it, a clean-up removes what it always did. */
   dockerCleanUp?: DockerCleanUpSettings;
   /** Each service's saved level; a service without one runs at its startup level. */
@@ -315,6 +320,7 @@ export class OrchestratorSettingsStore
       ...(this.featureFlagsCodec && {
         featureFlags: this.featureFlagsCodec.defaults(),
       }),
+      remoteDesktops: { serverSshPort: null },
       externalDeviceTrustPolicy: { ...defaultExternalDeviceTrustPolicy },
       setup: freshUsageSetup(),
     };
@@ -374,6 +380,10 @@ export class OrchestratorSettingsStore
       metrics: updateMetricSettingsSchema.strip().safeParse(value.metrics).data,
       storage: updateStorageSettingsSchema.strip().safeParse(value.storage)
         .data,
+      remoteDesktops:
+        updateRemoteDesktopSettingsSchema
+          .strip()
+          .safeParse(value.remoteDesktops).data ?? defaults.remoteDesktops,
       dockerCleanUp: updateDockerCleanUpSettingsSchema
         .strip()
         .safeParse(value.dockerCleanUp).data,

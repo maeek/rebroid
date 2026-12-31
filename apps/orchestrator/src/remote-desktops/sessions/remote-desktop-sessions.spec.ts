@@ -252,6 +252,7 @@ describe('an SSH session', () => {
     });
     expect(viewer.messages.at(-1)).toEqual({ type: 'exit', code: 0 });
     expect(world.relay.dialled).toEqual(['pc.test:22']);
+    expect(world.relay.protocols).toEqual(['ssh']);
     expect(
       await world.metric('rebroid_remote_desktop_sessions_open', labels),
     ).toBe(0);

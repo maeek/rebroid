@@ -21,6 +21,13 @@ test("refuses an address that turns out to be the host's own", async (t) => {
   });
 });
 
+test("connects to the host's own address when it was allowed as that", async (t) => {
+  const port = await listen(t);
+  const socket = await dial("127.0.0.1", port, signal, true);
+  assert.equal(socket.remotePort, port);
+  socket.destroy();
+});
+
 test("tells a port that nothing listens on", async () => {
   const server = createServer();
   server.listen(0, "127.0.0.1");

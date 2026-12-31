@@ -25,6 +25,14 @@ describe('RelayGuestSockets', () => {
     expect(openRemote).not.toHaveBeenCalled();
   });
 
+  it('names no protocol for another port, so that a guest cannot claim the address of Rebroid’s server', async () => {
+    const openRemote = vi.fn().mockResolvedValue(new PassThrough());
+    const sockets = new RelayGuestSockets({ openRdp: vi.fn(), openRemote });
+
+    await sockets.open('192.0.2.10', 22, signal);
+    expect(openRemote.mock.calls).toEqual([['192.0.2.10', 22, signal]]);
+  });
+
   it.each<StreamRelayErrorCode>([
     'target_refused',
     'target_unreachable',

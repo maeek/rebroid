@@ -814,6 +814,8 @@ Rebroid knows nothing of the computer behind one, so there is no state, no pictu
   Nor are the reasons that another attempt cannot change, such as `remote_own_address`: `unavailableClosures` in web lists them.
   The relay names the problem (`RemoteDesktopProblem` in core) and never the address, and the session closes with `remote_<problem>`.
   `remote_target_not_allowed` and `remote_target_unreachable` are for when nobody can say more.
+- **Rebroid's own server.** Callers of `openRemote` pass the protocol of an address that a person typed, and for SSH `StreamRelayService` sends the relay the port that an administrator allows.
+  An address that a guest reported comes without a protocol, so no guest can lead to the server.
 - **Diagnostics.** `checkRemoteComputer` goes as far as a sign-in would start, with the code that sessions use, and says at which step it stopped.
   It counts as an attempt.
   `RecentAttempts` keeps the last ten of each account and computer in memory only, with the ways to sign in that an SSH server offered.

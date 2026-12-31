@@ -617,10 +617,23 @@ Users can open computers that Rebroid does not manage, over RDP, VNC or SSH.
    No group has them at first.
 
 Whoever has the permission **Remote desktops: Add and change** can reach every computer that this host can reach, on any port, and learn whether it answers.
-Rebroid always refuses this host itself, its containers, cloud metadata addresses and special ranges.
+Rebroid always refuses its containers, cloud metadata addresses and special ranges.
+It refuses this host itself too, except for [SSH if you allow it](#ssh-to-the-rebroid-server).
 Containers on a network whose bridge you named yourself (`com.docker.network.bridge.name`) are not recognised.
 
 [Connections of a virtual machine](user-guide.md#more-ways-to-connect) use the same feature.
+
+### SSH to the Rebroid server
+
+To open a terminal on this host, turn on **Allow SSH to the Rebroid server** under **Administration → Networking → Remote desktops**, and check the port.
+It is off at first.
+
+- The host needs an SSH server that listens on that port.
+- As the address, enter one that other computers reach the host at, such as `192.168.1.10`, or its name.
+  `localhost` and addresses of container networks stay refused, and so does every other port of the host.
+- It applies to everyone who can use remote desktops.
+  They still sign in with an account of the host, so use strong passwords or only keys there.
+- Turning it off stops new connections, and open sessions stay open.
 
 ## Containers
 

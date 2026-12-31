@@ -56,7 +56,7 @@ describe('sessions of linked remote desktops', () => {
   let vnc: ReturnType<typeof createFakeRfbServer>;
   let rdp: FakeRdpGuest;
   /** Where typed addresses led to. */
-  let typed: [host: string, port: number][];
+  let typed: [host: string, port: number, protocol?: string][];
   /** Where the machine's host connected to. */
   let found: { address: string; port: number }[];
   let streams: Duplex[];
@@ -186,8 +186,8 @@ describe('sessions of linked remote desktops', () => {
       streams.push(stream);
       return stream;
     };
-    w.relay.openRemote = (host, port) => {
-      typed.push([host, port]);
+    w.relay.openRemote = (host, port, _signal, protocol) => {
+      typed.push([host, port, protocol]);
       return Promise.resolve(keep(ssh.connect()));
     };
     w.fake.useGuestEndpoints(({ address, port }) => {
@@ -321,6 +321,7 @@ describe('sessions of linked remote desktops', () => {
 
       expect(await files()).toEqual([200, expect.stringContaining('"a.txt"')]);
       expect(ssh.requests).toEqual(['sftp']);
+      expect(typed).toEqual([[typedHost, 22, 'ssh']]);
       expect([ssh.shell, ssh.command, ssh.terminal]).toEqual([
         null,
         null,

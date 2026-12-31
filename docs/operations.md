@@ -188,7 +188,9 @@ Open the **Diagnostics** tab of the remote desktop and choose **Run check**.
 It shows at which step the connection fails:
 
 - **Look up the host name**: the Rebroid server cannot resolve the name.
-- **Check that Rebroid is allowed to connect**: the address belongs to the Rebroid server itself, its containers or a special range, which are always refused.
+- **Check that Rebroid is allowed to connect**: the address belongs to the Rebroid server, its containers or a special range.
+  For the server itself, an administrator can [allow SSH](deployment.md#ssh-to-the-rebroid-server).
+  The others are always refused.
 - **Connect to the port**: check that the computer is on, that its RDP, VNC or SSH server runs, and that its firewall allows the port from the Rebroid server, not from your browser.
 - **Get an answer over** the protocol: something else listens on this port, or an SSH server offers only encryption that Rebroid does not support.
 

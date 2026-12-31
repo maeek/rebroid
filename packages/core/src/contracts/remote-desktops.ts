@@ -31,6 +31,27 @@ export const remoteDesktopHostField = z
     example: "192.168.1.20",
   });
 
+const settingsShape = {
+  serverSshPort: z.number().int().min(1).max(65_535).nullable().meta({
+    description:
+      "The port that SSH connections may open on Rebroid's own server, at an address that other computers reach it at. Null refuses the server itself.",
+    example: 22,
+  }),
+};
+
+/** What administrators decide for the remote desktops of everybody. */
+export const updateRemoteDesktopSettingsSchema = request(
+  "UpdateRemoteDesktopSettingsDto",
+  settingsShape,
+);
+export const remoteDesktopSettingsSchema = named(
+  "RemoteDesktopSettingsDto",
+  settingsShape,
+);
+export type RemoteDesktopSettings = z.output<
+  typeof remoteDesktopSettingsSchema
+>;
+
 const optionFields = {
   command: z
     .string()

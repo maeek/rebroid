@@ -1699,7 +1699,7 @@
       "remote_target_not_allowed": "Rebroid is not allowed to connect to this address.",
       "remote_target_unreachable": "Nothing answered at this address.",
       "remote_name_unknown": "The host name could not be found. Check its spelling and the DNS server that Rebroid uses.",
-      "remote_own_address": "This is an address of the Rebroid server itself. Rebroid does not connect to its own server.",
+      "remote_own_address": "This address belongs to the Rebroid server. An administrator can allow SSH to the server’s network address under Administration → Networking → Remote desktops. Everything else on it, including localhost, stays blocked.",
       "remote_container_address": "This address is in a network of Rebroid’s containers, which remote desktops cannot reach.",
       "remote_reserved_address": "This address is reserved, for example link-local or multicast, and Rebroid does not connect to it.",
       "remote_connection_refused": "The computer is reachable, but nothing accepts connections on this port. Check the port and that the service is running.",

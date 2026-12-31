@@ -13,6 +13,7 @@ import {
   LOG_LEVEL_SETTINGS,
   METRIC_SETTINGS_STORAGE,
   OCR_SERVICE_SETTINGS,
+  REMOTE_DESKTOP_SETTINGS,
   STORAGE_SETTINGS_STORAGE,
 } from './contracts/settings-ports';
 import { OrchestratorSettingsStore } from './orchestrator-settings-store';
@@ -36,6 +37,7 @@ import { MetricsModule } from '../metrics/metrics.module';
     { provide: DOCKER_OPERATION_LIMIT_SETTINGS, useExisting: SettingsService },
     { provide: LOG_LEVEL_SETTINGS, useExisting: SettingsService },
     { provide: METRIC_SETTINGS_STORAGE, useExisting: SettingsService },
+    { provide: REMOTE_DESKTOP_SETTINGS, useExisting: SettingsService },
     { provide: STORAGE_SETTINGS_STORAGE, useExisting: SettingsService },
     {
       provide: DOCKER_CLEAN_UP_SETTINGS_STORAGE,
@@ -60,6 +62,7 @@ import { MetricsModule } from '../metrics/metrics.module';
     FIREWALL_SERVICE_SETTINGS,
     LOG_LEVEL_SETTINGS,
     METRIC_SETTINGS_STORAGE,
+    REMOTE_DESKTOP_SETTINGS,
     STORAGE_SETTINGS_STORAGE,
     OCR_SERVICE_SETTINGS,
     SettingsService,

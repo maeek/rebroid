@@ -2,6 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import type { ExternalDeviceTrustPolicy } from '@rebroid/core/android/android-device';
 import type { DockerCleanUpSettings } from '@rebroid/core/contracts/docker-clean-up';
 import type { MetricSettings } from '@rebroid/core/contracts/metrics';
+import type { RemoteDesktopSettings } from '@rebroid/core/contracts/remote-desktops';
 import type { StorageSettings } from '@rebroid/core/contracts/storage';
 import type {
   OrchestratorSettings,
@@ -104,6 +105,18 @@ export class SettingsService {
     return this.store.subscribeWithCurrent((settings) =>
       listener(settings.dockerCleanUp),
     );
+  }
+
+  async readRemoteDesktopSettings() {
+    return (await this.store.getStoredSettings()).remoteDesktops;
+  }
+
+  async updateRemoteDesktopSettings(remoteDesktops: RemoteDesktopSettings) {
+    const updated = await this.store.updateSettings((current) => ({
+      ...current,
+      remoteDesktops,
+    }));
+    return updated.remoteDesktops;
   }
 
   async updateStorageSettings(storage: StorageSettings) {

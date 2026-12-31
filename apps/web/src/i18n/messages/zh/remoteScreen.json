@@ -30,7 +30,7 @@
     "remote_target_not_allowed": "Rebroid 不允许连接到此地址。",
     "remote_target_unreachable": "计算机没有响应。",
     "remote_name_unknown": "找不到该主机名。请检查拼写以及 Rebroid 使用的 DNS 服务器。",
-    "remote_own_address": "这是 Rebroid 服务器自身的地址。Rebroid 不会连接到自己的服务器。",
+    "remote_own_address": "此地址属于 Rebroid 服务器。管理员可以在「管理 → 网络 → 远程桌面」中允许通过 SSH 连接服务器的网络地址。服务器上的其他服务（包括 localhost）仍被阻止。",
     "remote_container_address": "此地址位于 Rebroid 的容器网络中，远程桌面无法访问。",
     "remote_reserved_address": "此地址为保留地址（例如链路本地或多播地址），Rebroid 不会连接到它。",
     "remote_connection_refused": "计算机可以访问，但该端口没有接受连接。请检查端口以及服务是否正在运行。",

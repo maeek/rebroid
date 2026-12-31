@@ -341,12 +341,12 @@ export class MachineConnectionsService {
   async open(
     ref: MachineRef,
     runId: number,
-    { host, port }: ConnectionTarget,
+    { protocol, host, port }: ConnectionTarget,
     signal: AbortSignal,
   ): Promise<Duplex> {
     try {
       if (host !== null) {
-        return await this.relay.openRemote(host, port, signal);
+        return await this.relay.openRemote(host, port, signal, protocol);
       }
       const { stream } = await this.consoles.openGuest(
         ref,

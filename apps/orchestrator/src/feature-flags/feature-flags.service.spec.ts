@@ -91,6 +91,7 @@ const settings = (
   androidRendering: { mode: 'software', renderDevice: null },
   androidContainerSecurity: { profile: 'privileged', cgroupnsMode: 'private' },
   defaultContainerImage: 'rebroid:test',
+  remoteDesktops: { serverSshPort: null },
   externalDeviceTrustPolicy: { enabled: true, days: 30 },
   dockerImageRegistry: null,
   removeRuntimeOnStop: false,

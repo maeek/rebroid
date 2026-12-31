@@ -14,10 +14,12 @@ import {
   SETUP_STATE,
   type SetupState,
 } from '../setup-state/contracts/setup-state.port';
+import { SettingsModule } from '../settings/settings.module';
 import { SetupStateModule } from '../setup-state/setup-state.module';
 import { StreamRelayModule } from '../stream-relay/stream-relay.module';
 import { RemoteDesktopAccountsController } from './controllers/remote-desktop-accounts.controller';
 import { RemoteDesktopFilesController } from './controllers/remote-desktop-files.controller';
+import { RemoteDesktopSettingsController } from './controllers/remote-desktop-settings.controller';
 import { RemoteDesktopsController } from './controllers/remote-desktops.controller';
 import { RemoteDesktopIdentities } from './desktops/remote-desktop-identities';
 import { RemoteDesktopsService } from './desktops/remote-desktops.service';
@@ -36,12 +38,14 @@ import { RemoteDesktopSessionsService } from './sessions/remote-desktop-sessions
     MetricsModule,
     RawRoutesModule,
     SavedSignInsModule,
+    SettingsModule,
     SetupStateModule,
     StreamRelayModule,
     TypeOrmModule.forFeature([RemoteDesktop]),
   ],
   controllers: [
     RemoteDesktopFilesController,
+    RemoteDesktopSettingsController,
     RemoteDesktopsController,
     RemoteDesktopAccountsController,
   ],
