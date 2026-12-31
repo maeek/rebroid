@@ -98,7 +98,7 @@ it('preserves explicit profile clears and audits only fields sent to the orchest
   )
 })
 
-it('rejects malformed schedules before authorizing, reading the workflow or saving', async () => {
+it('rejects malformed schedules before reading the workflow or saving', async () => {
   const input = {
     name: 'Daily',
     automationId: 'workflow',
@@ -119,7 +119,6 @@ it('rejects malformed schedules before authorizing, reading the workflow or savi
   await expect(
     updateAutomationTriggerAction({ id: 'trigger', input: { triggerConfig: { cronExpression: 'x'.repeat(121) } } })
   ).resolves.toMatchObject({ ok: false, error: { code: 'validation' } })
-  expect(getCurrentUserContext).not.toHaveBeenCalled()
   expect(orchestratorAutomationsClient.getTrigger).not.toHaveBeenCalled()
   expect(orchestratorAutomationsClient.createTrigger).not.toHaveBeenCalled()
   expect(orchestratorAutomationsClient.updateTrigger).not.toHaveBeenCalled()
@@ -301,7 +300,9 @@ describe('on a virtual machine', () => {
     await expect(
       updateAutomationTriggerAction({ id: 'trigger', input: { target, targetDeviceId: 'app' } })
     ).resolves.toMatchObject(refused)
-    expect(getCurrentUserContext).not.toHaveBeenCalled()
+    expect(orchestratorAutomationsClient.getTrigger).not.toHaveBeenCalled()
+    expect(orchestratorAutomationsClient.createTrigger).not.toHaveBeenCalled()
+    expect(orchestratorAutomationsClient.updateTrigger).not.toHaveBeenCalled()
   })
 
   it('keeps a schedule editable after its workflow changed type, but not on another host or workflow', async () => {
