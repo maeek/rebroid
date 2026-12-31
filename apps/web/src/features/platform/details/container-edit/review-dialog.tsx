@@ -39,7 +39,8 @@ const ReviewBody = ({ container, values, draft, onClose, onStarted }: ReviewProp
 
   const apply = () =>
     run(async () => {
-      const result = await editPlatformContainerAction(container, {
+      const result = await editPlatformContainerAction({
+        ...container,
         changes: changesOf(draft, values),
         acceptNewImage: hasMoved && accepted
       })

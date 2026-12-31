@@ -105,10 +105,12 @@ const ConnectForm = ({ target, onConnected }: { target: ConnectTarget; onConnect
     }
     void run(async () => {
       unwrapActionResult(
-        await connectPlatformNetworkContainerAction(
-          { hostId: target.hostId, id: ends.network.id },
-          { containerId: ends.container.id, ...connection.input }
-        )
+        await connectPlatformNetworkContainerAction({
+          hostId: target.hostId,
+          id: ends.network.id,
+          containerId: ends.container.id,
+          ...connection.input
+        })
       )
       toast({
         title: t('done', { container: ends.container.name, network: ends.network.name }),

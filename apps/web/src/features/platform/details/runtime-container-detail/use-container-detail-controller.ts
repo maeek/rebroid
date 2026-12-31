@@ -52,7 +52,7 @@ export const useContainerDetailController = (hostId: string, container: Platform
     } satisfies ContainerActionHandlers,
     job: updates.running.find(job => isThis(job.target)),
     renameTo: async (wanted: string) => {
-      unwrapActionResult(await renamePlatformContainerAction(target, wanted))
+      unwrapActionResult(await renamePlatformContainerAction({ ...target, name: wanted }))
       router.refresh()
     }
   }

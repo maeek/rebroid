@@ -1,7 +1,7 @@
 'use server'
 
 import { runBulk } from '@/server/actions/run-bulk'
-import { runSafeAction } from '@/server/actions/safe-action'
+import { serverAction } from '@/server/actions/server-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
 import {
@@ -11,125 +11,93 @@ import {
   platformRenameInput,
   platformResourceTarget
 } from './action-input'
-import { orchestratorPlatformClient, type ContainerChange } from './client'
+import { orchestratorPlatformClient as client } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
 import { askDockerHost } from './docker-hosts'
-import { runAuditedDockerHostAction } from './platform-audit'
+import { dockerHostAction } from './platform-audit'
 import type { DockerResourceRef } from '@/shared/contracts/platform'
-import type { ContainerChanges, CopyContainer, StartContainerEdit } from '@rebroid/core/contracts/docker'
+import type { ContainerChanges } from '@rebroid/core/contracts/docker'
 
 export const getPlatformContainerAction = async (container: DockerResourceRef) => {
   const { hostId, id } = parseActionInput(platformResourceTarget, container)
   await requireAdmin()
-  const details = await orchestratorPlatformClient.getPlatformContainer(hostId, id)
+  const details = await client.getPlatformContainer(hostId, id)
   const [named] = await resolveContainerApplicationNames(hostId, [details.container])
   return { ...details, container: named ?? details.container }
 }
 
-export const startPlatformContainerAction = async (container: DockerResourceRef) =>
-  runSafeAction(
-    () => {
-      const { hostId, id } = parseActionInput(platformResourceTarget, container)
-      return runAuditedDockerHostAction({
-        action: 'docker.container.start',
-        operation: () => orchestratorPlatformClient.startPlatformContainer(hostId, id),
-        resourceType: 'docker_container',
-        target: { hostId, id }
-      })
-    },
-    { fallbackMessage: 'Could not start container.', logLabel: 'startPlatformContainerAction failed' }
-  )
+export const startPlatformContainerAction = dockerHostAction({
+  input: platformResourceTarget,
+  failure: 'Could not start container.',
+  action: 'docker.container.start',
+  resourceType: 'docker_container',
+  operation: ({ hostId, id }) => client.startPlatformContainer(hostId, id)
+})
 
-export const stopPlatformContainerAction = async (container: DockerResourceRef) =>
-  runSafeAction(
-    () => {
-      const { hostId, id } = parseActionInput(platformResourceTarget, container)
-      return runAuditedDockerHostAction({
-        action: 'docker.container.stop',
-        operation: () => orchestratorPlatformClient.stopPlatformContainer(hostId, id),
-        resourceType: 'docker_container',
-        target: { hostId, id }
-      })
-    },
-    { fallbackMessage: 'Could not stop container.', logLabel: 'stopPlatformContainerAction failed' }
-  )
+export const stopPlatformContainerAction = dockerHostAction({
+  input: platformResourceTarget,
+  failure: 'Could not stop container.',
+  action: 'docker.container.stop',
+  resourceType: 'docker_container',
+  operation: ({ hostId, id }) => client.stopPlatformContainer(hostId, id)
+})
 
-const changeContainer = (container: DockerResourceRef, change: ContainerChange) => {
-  const { hostId, id } = parseActionInput(platformResourceTarget, container)
-  return runAuditedDockerHostAction({
-    action: `docker.container.${change}`,
-    operation: () => orchestratorPlatformClient.changePlatformContainer(hostId, id, change),
-    resourceType: 'docker_container',
-    target: { hostId, id }
-  })
-}
+export const restartPlatformContainerAction = dockerHostAction({
+  input: platformResourceTarget,
+  failure: 'Could not restart container.',
+  action: 'docker.container.restart',
+  resourceType: 'docker_container',
+  operation: ({ hostId, id }) => client.changePlatformContainer(hostId, id, 'restart')
+})
 
-export const restartPlatformContainerAction = async (container: DockerResourceRef) =>
-  runSafeAction(() => changeContainer(container, 'restart'), {
-    fallbackMessage: 'Could not restart container.',
-    logLabel: 'restartPlatformContainerAction failed'
-  })
+export const killPlatformContainerAction = dockerHostAction({
+  input: platformResourceTarget,
+  failure: 'Could not kill container.',
+  action: 'docker.container.kill',
+  resourceType: 'docker_container',
+  operation: ({ hostId, id }) => client.changePlatformContainer(hostId, id, 'kill')
+})
 
-export const killPlatformContainerAction = async (container: DockerResourceRef) =>
-  runSafeAction(() => changeContainer(container, 'kill'), {
-    fallbackMessage: 'Could not kill container.',
-    logLabel: 'killPlatformContainerAction failed'
-  })
+export const pausePlatformContainerAction = dockerHostAction({
+  input: platformResourceTarget,
+  failure: 'Could not pause container.',
+  action: 'docker.container.pause',
+  resourceType: 'docker_container',
+  operation: ({ hostId, id }) => client.changePlatformContainer(hostId, id, 'pause')
+})
 
-export const pausePlatformContainerAction = async (container: DockerResourceRef) =>
-  runSafeAction(() => changeContainer(container, 'pause'), {
-    fallbackMessage: 'Could not pause container.',
-    logLabel: 'pausePlatformContainerAction failed'
-  })
+export const unpausePlatformContainerAction = dockerHostAction({
+  input: platformResourceTarget,
+  failure: 'Could not resume container.',
+  action: 'docker.container.unpause',
+  resourceType: 'docker_container',
+  operation: ({ hostId, id }) => client.changePlatformContainer(hostId, id, 'unpause')
+})
 
-export const unpausePlatformContainerAction = async (container: DockerResourceRef) =>
-  runSafeAction(() => changeContainer(container, 'unpause'), {
-    fallbackMessage: 'Could not resume container.',
-    logLabel: 'unpausePlatformContainerAction failed'
-  })
+export const renamePlatformContainerAction = dockerHostAction({
+  input: platformRenameInput,
+  failure: 'Could not rename container.',
+  action: 'docker.container.rename',
+  resourceType: 'docker_container',
+  details: ({ name }) => ({ name }),
+  operation: ({ hostId, id, name }) => client.renamePlatformContainer(hostId, id, name)
+})
 
-export const renamePlatformContainerAction = async (container: DockerResourceRef, requestedName: string) =>
-  runSafeAction(
-    () => {
-      const { hostId, id, name } = parseActionInput(platformRenameInput, { ...container, name: requestedName })
-      return runAuditedDockerHostAction({
-        action: 'docker.container.rename',
-        details: { name },
-        operation: () => orchestratorPlatformClient.renamePlatformContainer(hostId, id, name),
-        resourceType: 'docker_container',
-        target: { hostId, id }
-      })
-    },
-    { fallbackMessage: 'Could not rename container.', logLabel: 'renamePlatformContainerAction failed' }
-  )
-
-const startPlatformContainerUpdateAction = async (container: DockerResourceRef) =>
-  runSafeAction(
-    () => {
-      const { hostId, id } = parseActionInput(platformResourceTarget, container)
-      return runAuditedDockerHostAction({
-        action: 'docker.container.update',
-        operation: adminId => orchestratorPlatformClient.startContainerUpdate(hostId, id, adminId),
-        resourceType: 'docker_container',
-        target: { hostId, id }
-      })
-    },
-    { fallbackMessage: 'Could not update container.', logLabel: 'startPlatformContainerUpdateAction failed' }
-  )
+const startPlatformContainerUpdateAction = dockerHostAction({
+  input: platformResourceTarget,
+  failure: 'Could not update container.',
+  action: 'docker.container.update',
+  resourceType: 'docker_container',
+  operation: ({ hostId, id }, adminId) => client.startContainerUpdate(hostId, id, adminId)
+})
 
 /** Reads what an edit or a copy of a container starts from. */
-export const readPlatformContainerSettingsAction = async (container: DockerResourceRef) =>
-  runSafeAction(
-    async () => {
-      const { hostId, id } = parseActionInput(platformResourceTarget, container)
-      await requireAdmin()
-      return askDockerHost(hostId, () => orchestratorPlatformClient.getContainerSettings(hostId, id))
-    },
-    {
-      fallbackMessage: 'Could not read the container settings.',
-      logLabel: 'readPlatformContainerSettingsAction failed'
-    }
-  )
+export const readPlatformContainerSettingsAction = serverAction({
+  access: () => requireAdmin(),
+  input: platformResourceTarget,
+  failure: 'Could not read the container settings.',
+  run: ({ hostId, id }) => askDockerHost(hostId, () => client.getContainerSettings(hostId, id))
+})
 
 /** Only names, because the values of variables are often secrets. */
 const changedNames = ({ env, ...others }: ContainerChanges) => ({
@@ -138,57 +106,37 @@ const changedNames = ({ env, ...others }: ContainerChanges) => ({
 })
 
 /** Starts an edit, whose progress is read like that of an update. */
-export const editPlatformContainerAction = async (
-  container: DockerResourceRef,
-  requested: Omit<StartContainerEdit, 'containerId'>
-) =>
-  runSafeAction(
-    () => {
-      const { hostId, id, ...edit } = parseActionInput(platformContainerEditInput, { ...requested, ...container })
-      return runAuditedDockerHostAction({
-        action: 'docker.container.edit',
-        details: { ...changedNames(edit.changes), acceptNewImage: edit.acceptNewImage },
-        operation: () => orchestratorPlatformClient.startContainerEdit(hostId, { containerId: id, ...edit }),
-        resourceType: 'docker_container',
-        target: { hostId, id }
-      })
-    },
-    { fallbackMessage: 'Could not edit container.', logLabel: 'editPlatformContainerAction failed' }
-  )
+export const editPlatformContainerAction = dockerHostAction({
+  input: platformContainerEditInput,
+  failure: 'Could not edit container.',
+  action: 'docker.container.edit',
+  resourceType: 'docker_container',
+  details: ({ changes, acceptNewImage }) => ({ ...changedNames(changes), acceptNewImage }),
+  operation: ({ hostId, id, ...edit }) => client.startContainerEdit(hostId, { containerId: id, ...edit })
+})
 
-export const copyPlatformContainerAction = async (container: DockerResourceRef, requested: CopyContainer) =>
-  runSafeAction(
-    () => {
-      const { hostId, id, ...copy } = parseActionInput(platformContainerCopyInput, { ...requested, ...container })
-      const { name, start, changes, acceptNewImage } = copy
-      return runAuditedDockerHostAction({
-        action: 'docker.container.copy',
-        details: { name, start, ...changedNames(changes), acceptNewImage },
-        operation: () => orchestratorPlatformClient.copyContainer(hostId, id, copy),
-        resourceType: 'docker_container',
-        target: { hostId, id }
-      })
-    },
-    { fallbackMessage: 'Could not copy container.', logLabel: 'copyPlatformContainerAction failed' }
-  )
+export const copyPlatformContainerAction = dockerHostAction({
+  input: platformContainerCopyInput,
+  failure: 'Could not copy container.',
+  action: 'docker.container.copy',
+  resourceType: 'docker_container',
+  details: ({ name, start, changes, acceptNewImage }) => ({
+    name,
+    start,
+    ...changedNames(changes),
+    acceptNewImage
+  }),
+  operation: ({ hostId, id, ...copy }) => client.copyContainer(hostId, id, copy)
+})
 
-export const removePlatformContainerAction = async (container: DockerResourceRef, requestedForce = false) =>
-  runSafeAction(
-    () => {
-      const { hostId, id, force } = parseActionInput(platformRemoveInput, {
-        ...container,
-        force: requestedForce
-      })
-      return runAuditedDockerHostAction({
-        action: 'docker.container.remove',
-        details: { force },
-        operation: () => orchestratorPlatformClient.removePlatformContainer(hostId, id, force),
-        resourceType: 'docker_container',
-        target: { hostId, id }
-      })
-    },
-    { fallbackMessage: 'Could not remove container.', logLabel: 'removePlatformContainerAction failed' }
-  )
+export const removePlatformContainerAction = dockerHostAction({
+  input: platformRemoveInput,
+  failure: 'Could not remove container.',
+  action: 'docker.container.remove',
+  resourceType: 'docker_container',
+  details: ({ force }) => ({ force }),
+  operation: ({ hostId, id, force }) => client.removePlatformContainer(hostId, id, force)
+})
 
 export const startPlatformContainersAction = async (containers: DockerResourceRef[]) =>
   runBulk(containers, startPlatformContainerAction)
@@ -203,4 +151,4 @@ export const startPlatformContainerUpdatesAction = async (containers: DockerReso
   runBulk(containers, startPlatformContainerUpdateAction)
 
 export const removePlatformContainersAction = async (containers: DockerResourceRef[]) =>
-  runBulk(containers, container => removePlatformContainerAction(container))
+  runBulk(containers, removePlatformContainerAction)

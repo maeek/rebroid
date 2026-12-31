@@ -95,10 +95,13 @@ it('connects the container to a network with an address and another name', async
   submit()
 
   await waitFor(() => expect(refresh).toHaveBeenCalledOnce())
-  expect(connect).toHaveBeenCalledExactlyOnceWith(
-    { hostId: 'local', id: 'shop-id' },
-    { containerId: 'web-id', ipv4Address: '172.20.0.9', aliases: ['store'] }
-  )
+  expect(connect).toHaveBeenCalledExactlyOnceWith({
+    hostId: 'local',
+    id: 'shop-id',
+    containerId: 'web-id',
+    ipv4Address: '172.20.0.9',
+    aliases: ['store']
+  })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
@@ -141,9 +144,7 @@ it('connects a container from the page of the network', async () => {
   await choose('Container', /^web/)
   expect(screen.queryByRole('option', { name: /^db/ })).toBeNull()
   submit()
-  await waitFor(() =>
-    expect(connect).toHaveBeenCalledWith({ hostId: 'local', id: 'shop-id' }, { containerId: 'web-id' })
-  )
+  await waitFor(() => expect(connect).toHaveBeenCalledWith({ hostId: 'local', id: 'shop-id', containerId: 'web-id' }))
   expect(getBff).toHaveBeenCalledWith('/api/bff/platform/hosts/local/network-candidates', expect.any(AbortSignal))
 })
 

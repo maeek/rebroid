@@ -3,38 +3,29 @@
 import { measureVolumeSizesSchema } from '@rebroid/core/contracts/docker'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
-import { parseActionInput } from '@/server/actions/validated-action'
+import { serverAction } from '@/server/actions/server-action'
 import { requireAdmin } from '@/server/auth/authorization'
 import { platformResourceTarget } from './action-input'
-import { orchestratorPlatformClient } from './client'
-import { runAuditedDockerHostAction } from './platform-audit'
+import { orchestratorPlatformClient as client } from './client'
+import { dockerHostAction } from './platform-audit'
 import type { DockerResourceRef } from '@/shared/contracts/platform'
 
 /** Starts measuring the named volumes of Rebroid's own host, or all of them, and returns before it is done. */
-export const measurePlatformVolumeSizesAction = async (volumeNames?: string[]) =>
-  runSafeAction(
-    async () => {
-      const names = parseActionInput(measureVolumeSizesSchema.shape.volumeNames, volumeNames)
-      await requireAdmin()
-      return orchestratorPlatformClient.measurePlatformVolumeSizes(names)
-    },
-    { fallbackMessage: 'Could not start measuring volume sizes.', logLabel: 'measurePlatformVolumeSizesAction failed' }
-  )
+export const measurePlatformVolumeSizesAction = serverAction({
+  access: () => requireAdmin(),
+  input: measureVolumeSizesSchema.shape.volumeNames,
+  failure: 'Could not start measuring volume sizes.',
+  run: volumeNames => client.measurePlatformVolumeSizes(volumeNames)
+})
 
 /** Removes a volume and its data. The orchestrator refuses one in use or holding an existing device's data. */
-export const removePlatformVolumeAction = async (volume: DockerResourceRef) =>
-  runSafeAction(
-    () => {
-      const { hostId, id } = parseActionInput(platformResourceTarget, volume)
-      return runAuditedDockerHostAction({
-        action: 'docker.volume.remove',
-        operation: () => orchestratorPlatformClient.removePlatformVolume(hostId, id),
-        resourceType: 'docker_volume',
-        target: { hostId, id }
-      })
-    },
-    { fallbackMessage: 'Could not remove volume.', logLabel: 'removePlatformVolumeAction failed' }
-  )
+export const removePlatformVolumeAction = dockerHostAction({
+  input: platformResourceTarget,
+  failure: 'Could not remove volume.',
+  action: 'docker.volume.remove',
+  resourceType: 'docker_volume',
+  operation: ({ hostId, id }) => client.removePlatformVolume(hostId, id)
+})
 
 export const removePlatformVolumesAction = async (volumes: DockerResourceRef[]) =>
   runBulk(volumes, removePlatformVolumeAction)
@@ -44,10 +35,7 @@ export const cancelPlatformVolumeSizeMeasurementAction = async () =>
   runSafeAction(
     async () => {
       await requireAdmin()
-      return orchestratorPlatformClient.cancelPlatformVolumeSizeMeasurement()
+      return client.cancelPlatformVolumeSizeMeasurement()
     },
-    {
-      fallbackMessage: 'Could not stop measuring volume sizes.',
-      logLabel: 'cancelPlatformVolumeSizeMeasurementAction failed'
-    }
+    { fallbackMessage: 'Could not stop measuring volume sizes.' }
   )

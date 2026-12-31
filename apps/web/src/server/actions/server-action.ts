@@ -14,8 +14,7 @@ export const serverAction =
     input,
     invalid,
     run,
-    failure,
-    logLabel
+    failure
   }: {
     /** Refuses with an error. Its answer, such as the account, is handed to `run`. */
     access: () => Promise<Access>
@@ -23,9 +22,8 @@ export const serverAction =
     /** What a refusal of the input says. */
     invalid?: ActionInputOptions
     run: (input: z.output<Input>, access: Access, requestId: string) => Promise<Result>
-    /** What the person reads when an error has no text for them. */
+    /** What the person reads when an error has no text for them, and the label of the failure in the log. */
     failure: string
-    logLabel?: string
   }) =>
   async (value: z.input<Input>): Promise<ActionResult<Result>> =>
     runSafeAction(
@@ -33,5 +31,5 @@ export const serverAction =
         const allowed = await access()
         return run(parseActionInput(input, value, invalid), allowed, requestId)
       },
-      { fallbackMessage: failure, ...(logLabel && { logLabel }) }
+      { fallbackMessage: failure, logLabel: failure }
     )

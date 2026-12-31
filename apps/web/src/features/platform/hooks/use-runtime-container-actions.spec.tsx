@@ -203,7 +203,11 @@ describe('containers of another host', () => {
     )
     act(() => result.current.askContainerAction('remove', remote))
     await act(() => result.current.runContainerAction())
-    expect(removePlatformContainerAction).toHaveBeenCalledExactlyOnceWith({ hostId: 'host-2', id: 'same' }, false)
+    expect(removePlatformContainerAction).toHaveBeenCalledExactlyOnceWith({
+      hostId: 'host-2',
+      id: 'same',
+      force: false
+    })
   })
 
   it('removes only the selected one of two containers with the same id', async () => {

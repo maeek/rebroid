@@ -49,7 +49,7 @@ export const performContainerAction = async (
 ) => {
   const target = { hostId, id }
   if (action === 'restartDevice') await restartDevice(applicationId)
-  else if (action === 'remove') unwrapActionResult(await removePlatformContainerAction(target, force))
+  else if (action === 'remove') unwrapActionResult(await removePlatformContainerAction({ ...target, force }))
   else if (action === 'stop') unwrapActionResult(await stopPlatformContainerAction(target))
   else if (action === 'restart') unwrapActionResult(await restartPlatformContainerAction(target))
   else unwrapActionResult(await killPlatformContainerAction(target))

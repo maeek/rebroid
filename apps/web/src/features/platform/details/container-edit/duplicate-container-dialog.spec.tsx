@@ -48,7 +48,8 @@ it('makes a copy on free ports, and leads to it', async () => {
   open()
   await submit()
   await waitFor(() =>
-    expect(copyPlatformContainerAction).toHaveBeenCalledWith(container, {
+    expect(copyPlatformContainerAction).toHaveBeenCalledWith({
+      ...container,
       name: 'web-copy',
       start: true,
       changes: { ports: [{ containerPort: 80, protocol: 'tcp', hostIp: null, hostPort: null }] },
@@ -69,7 +70,8 @@ it('sends the chosen name, port and that it stays stopped', async () => {
   fireEvent.click(screen.getByRole('switch', { name: 'Start it now' }))
   await submit()
   await waitFor(() =>
-    expect(copyPlatformContainerAction).toHaveBeenCalledWith(container, {
+    expect(copyPlatformContainerAction).toHaveBeenCalledWith({
+      ...container,
       name: 'web-two',
       start: false,
       changes: { ports: [{ containerPort: 80, protocol: 'tcp', hostIp: null, hostPort: 9090 }] },
@@ -115,8 +117,7 @@ it('asks before the copy gets another image', async () => {
   await submit()
   await waitFor(() =>
     expect(copyPlatformContainerAction).toHaveBeenCalledWith(
-      container,
-      expect.objectContaining({ acceptNewImage: true })
+      expect.objectContaining({ ...container, acceptNewImage: true })
     )
   )
 })

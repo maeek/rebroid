@@ -134,7 +134,11 @@ describe('runtime resource header actions', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Pull again' }))
-    expect(pullPlatformImageAction).toHaveBeenCalledWith('from-reference', reference, 'local')
+    expect(pullPlatformImageAction).toHaveBeenCalledWith({
+      registry: 'from-reference',
+      draft: reference,
+      hostId: 'local'
+    })
     const pending = screen.getByRole('button', { name: 'Pulling…' })
     expect(screen.getByRole('status')).toHaveTextContent('Requesting download…')
     expect(pending).toHaveAttribute('aria-busy', 'true')
@@ -219,7 +223,11 @@ describe('runtime resource header actions', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Pull again' }))
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' })))
-    expect(pullPlatformImageAction).toHaveBeenLastCalledWith('from-reference', 'redroid/redroid:14', hostId)
+    expect(pullPlatformImageAction).toHaveBeenLastCalledWith({
+      registry: 'from-reference',
+      draft: 'redroid/redroid:14',
+      hostId
+    })
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove image' }))
@@ -260,7 +268,11 @@ describe('runtime resource header actions', () => {
     )
     const facts = within(screen.getByRole('region', { name: 'Details' }))
     fireEvent.click(facts.getByRole('button', { name: 'Update available. Pull shop:stable again' }))
-    expect(pullPlatformImageAction).toHaveBeenLastCalledWith('from-reference', 'shop:stable', 'local')
+    expect(pullPlatformImageAction).toHaveBeenLastCalledWith({
+      registry: 'from-reference',
+      draft: 'shop:stable',
+      hostId: 'local'
+    })
     expect(facts.getByText('Starting…')).toBeVisible()
     await waitFor(() =>
       expect(toast).toHaveBeenLastCalledWith(
@@ -377,10 +389,11 @@ describe('runtime resource header actions', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Detach' }))
     await waitFor(() =>
-      expect(detachPlatformNetworkContainerAction).toHaveBeenCalledWith(
-        { hostId: 'host-2', id: 'network-id' },
-        'container-id'
-      )
+      expect(detachPlatformNetworkContainerAction).toHaveBeenCalledWith({
+        hostId: 'host-2',
+        id: 'network-id',
+        containerId: 'container-id'
+      })
     )
     await waitFor(() => expect(refresh).toHaveBeenCalled())
   })

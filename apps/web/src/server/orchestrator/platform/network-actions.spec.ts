@@ -26,7 +26,7 @@ it('connects a container and audits it with the network and the host', async () 
   connect.mockResolvedValue(connected)
   const input = { containerId: 'web', ipv4Address: '172.20.0.9', aliases: ['store'] }
 
-  await expect(connectPlatformNetworkContainerAction(network, input)).resolves.toMatchObject({
+  await expect(connectPlatformNetworkContainerAction({ ...network, ...input })).resolves.toMatchObject({
     ok: true,
     data: connected
   })
@@ -49,12 +49,12 @@ it('says why it was refused, and audits nothing', async () => {
     connect.mockRejectedValueOnce(new OrchestratorRequestError(message, 409, 'request-1', { code }))
   const input = { containerId: 'web', ipv4Address: '172.20.0.1' }
   refuse('docker_change_failed')
-  await expect(connectPlatformNetworkContainerAction(network, input)).resolves.toMatchObject({
+  await expect(connectPlatformNetworkContainerAction({ ...network, ...input })).resolves.toMatchObject({
     ok: false,
     error: { message }
   })
   refuse('agent_outdated')
-  await expect(connectPlatformNetworkContainerAction(network, input)).resolves.toMatchObject({
+  await expect(connectPlatformNetworkContainerAction({ ...network, ...input })).resolves.toMatchObject({
     ok: false,
     error: { messageKey: 'errors.orchestrator.agent_outdated' }
   })
@@ -63,11 +63,11 @@ it('says why it was refused, and audits nothing', async () => {
 
 it('sends nothing without an administrator, or with an address that is none', async () => {
   vi.mocked(requireAdmin).mockRejectedValueOnce(new Error('Forbidden'))
-  await expect(connectPlatformNetworkContainerAction(network, { containerId: 'web' })).resolves.toMatchObject({
+  await expect(connectPlatformNetworkContainerAction({ ...network, containerId: 'web' })).resolves.toMatchObject({
     ok: false
   })
   await expect(
-    connectPlatformNetworkContainerAction(network, { containerId: 'web', ipv4Address: '172.20.0' })
+    connectPlatformNetworkContainerAction({ ...network, containerId: 'web', ipv4Address: '172.20.0' })
   ).resolves.toMatchObject({ ok: false })
   expect(connect).not.toHaveBeenCalled()
 })

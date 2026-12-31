@@ -148,7 +148,8 @@ const DuplicateForm = ({ target, onCreated }: { target: DuplicateTarget; onCreat
   const duplicate = () =>
     run(async () => {
       const { id, leftOut } = unwrapActionResult(
-        await copyPlatformContainerAction(refOf(target), {
+        await copyPlatformContainerAction({
+          ...refOf(target),
           name: wanted,
           start,
           changes: ports.length > 0 ? { ports: portInputs(ports) } : {},

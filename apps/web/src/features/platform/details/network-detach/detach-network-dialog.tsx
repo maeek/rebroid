@@ -42,10 +42,11 @@ export const DetachNetworkDialog = ({
     await run(
       async () => {
         unwrapActionResult(
-          await detachPlatformNetworkContainerAction(
-            { hostId: target.hostId, id: target.network.id },
-            target.container.id
-          )
+          await detachPlatformNetworkContainerAction({
+            hostId: target.hostId,
+            id: target.network.id,
+            containerId: target.container.id
+          })
         )
         toast({ title: t('done', { container: containerName, network: target.network.name }) })
         onOpenChange(false)

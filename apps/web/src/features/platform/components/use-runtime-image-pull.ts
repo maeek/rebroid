@@ -201,7 +201,11 @@ export const useRuntimeImagePulls = (onPulled: () => void, hosts: DockerHostsRea
     inFlight.current.add(pull.key)
     let failure = unconfirmedImagePull
     try {
-      const result = await pullPlatformImageAction(wanted.registry, wanted.image, wanted.hostId)
+      const result = await pullPlatformImageAction({
+        registry: wanted.registry,
+        draft: wanted.image,
+        hostId: wanted.hostId
+      })
       if (result.ok) {
         const { id, phase, replacesId } = result.data
         // One that has ended already is announced by the first read, which knows what it replaced.

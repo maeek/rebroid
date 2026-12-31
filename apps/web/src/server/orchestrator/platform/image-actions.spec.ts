@@ -96,7 +96,7 @@ it.each([
   vi.mocked(requireAdmin).mockReset()
   vi.mocked(requireFeature).mockRejectedValue(new Error('Feature unavailable'))
   expect((await invoke()).ok).toBe(false)
-  expect(requireFeature).toHaveBeenCalledWith('feature.image-builder', undefined)
+  expect(requireFeature).toHaveBeenCalledWith('feature.image-builder')
   expect(orchestratorPlatformClient[method]).not.toHaveBeenCalled()
 })
 
@@ -111,7 +111,9 @@ describe('pulling an image', () => {
   })
 
   it.each(['local', remoteHostId])('pulls it on host %s', async hostId => {
-    await expect(pullPlatformImageAction('docker-hub', 'alpine:3', hostId)).resolves.toMatchObject({ ok: true })
+    await expect(pullPlatformImageAction({ registry: 'docker-hub', draft: 'alpine:3', hostId })).resolves.toMatchObject(
+      { ok: true }
+    )
     expect(orchestratorPlatformClient.startPlatformImagePull).toHaveBeenCalledExactlyOnceWith(hostId, image, 'admin')
     expect(recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'docker.image.pull', resourceId: image, details: { hostId } })
@@ -119,7 +121,9 @@ describe('pulling an image', () => {
   })
 
   it('refuses a host that cannot exist before any request', async () => {
-    await expect(pullPlatformImageAction('docker-hub', 'alpine:3', 'attic')).resolves.toMatchObject({
+    await expect(
+      pullPlatformImageAction({ registry: 'docker-hub', draft: 'alpine:3', hostId: 'attic' })
+    ).resolves.toMatchObject({
       ok: false,
       error: { code: 'validation' }
     })

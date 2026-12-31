@@ -104,7 +104,7 @@ const containerSettingsTimeoutMs = 35_000
 const containerCopyTimeoutMs = 100_000
 
 /** What changes a container that is not a machine, besides its start and stop. */
-export type ContainerChange = 'restart' | 'kill' | 'pause' | 'unpause'
+type ContainerChange = 'restart' | 'kill' | 'pause' | 'unpause'
 
 export const orchestratorPlatformClient = {
   /** The hosts with a container engine, Rebroid's own first, also while one is away. */

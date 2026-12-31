@@ -39,7 +39,7 @@ it('renames the container and closes', async () => {
   type(' web-old ')
   fireEvent.click(submit())
   await waitFor(() => expect(onRenamed).toHaveBeenCalledOnce())
-  expect(renamePlatformContainerAction).toHaveBeenCalledWith({ hostId: 'local', id: 'c1' }, 'web-old')
+  expect(renamePlatformContainerAction).toHaveBeenCalledWith({ hostId: 'local', id: 'c1', name: 'web-old' })
   expect(onClose).toHaveBeenCalledOnce()
 })
 

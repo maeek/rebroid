@@ -89,7 +89,8 @@ it('lists only what changed, and sends only that', async () => {
   expect(screen.getByRole('dialog')).not.toHaveTextContent('/data')
   apply()
   await waitFor(() =>
-    expect(edit).toHaveBeenCalledWith(container, {
+    expect(edit).toHaveBeenCalledWith({
+      ...container,
       changes: { ports: [{ containerPort: 80, protocol: 'tcp', hostIp: null, hostPort: 9090 }] },
       acceptNewImage: false
     })
@@ -128,7 +129,9 @@ it('asks before the container gets another image', async () => {
   expect(screen.getByRole('button', { name: 'Apply changes' })).toBeDisabled()
   fireEvent.click(screen.getByRole('checkbox', { name: 'Use the other image' }))
   apply()
-  await waitFor(() => expect(edit).toHaveBeenCalledWith(container, expect.objectContaining({ acceptNewImage: true })))
+  await waitFor(() =>
+    expect(edit).toHaveBeenCalledWith(expect.objectContaining({ ...container, acceptNewImage: true }))
+  )
 })
 
 it('asks about the image when it moved while the form was open', async () => {

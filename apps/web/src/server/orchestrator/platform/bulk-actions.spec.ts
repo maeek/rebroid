@@ -94,7 +94,6 @@ it.each(actions)('refuses an id without its host before %s asks anyone', async (
     ]
   })
   expect(orchestratorPlatformClient[method]).not.toHaveBeenCalled()
-  expect(requireAdmin).not.toHaveBeenCalled()
 })
 
 it.each(actions)('refuses a host that cannot exist before %s asks anyone', async (method, action) => {
@@ -110,7 +109,6 @@ it.each(actions)('refuses a host that cannot exist before %s asks anyone', async
     ]
   })
   expect(orchestratorPlatformClient[method]).not.toHaveBeenCalled()
-  expect(requireAdmin).not.toHaveBeenCalled()
 })
 
 it('says that a change on another host may have been made when its answer was lost', async () => {

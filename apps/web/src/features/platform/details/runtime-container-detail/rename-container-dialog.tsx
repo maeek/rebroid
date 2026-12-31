@@ -30,7 +30,9 @@ const RenameForm = ({ target, onRenamed }: { target: RenameTarget; onRenamed: ()
       failureTitle={t('errorTitle')}
       onSubmit={() =>
         void run(async () => {
-          unwrapActionResult(await renamePlatformContainerAction({ hostId: target.hostId, id: target.id }, wanted))
+          unwrapActionResult(
+            await renamePlatformContainerAction({ hostId: target.hostId, id: target.id, name: wanted })
+          )
           toast({ title: t('done'), variant: 'success' })
           onRenamed()
         })

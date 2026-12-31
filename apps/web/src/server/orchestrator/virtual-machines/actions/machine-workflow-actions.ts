@@ -38,6 +38,5 @@ export const stopMachineWorkflowAction = serverAction({
     })
     return { stopped: true }
   },
-  failure: 'The workflow could not be stopped.',
-  logLabel: 'Stop workflow of a virtual machine failed'
+  failure: 'The workflow could not be stopped.'
 })

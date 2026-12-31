@@ -22,7 +22,7 @@ export const platformResourceTarget = z.object({
   hostId: dockerHostId,
   id: actionId
 }) satisfies z.ZodType<DockerResourceRef>
-export const platformRemoveInput = platformResourceTarget.extend({ force: z.boolean() })
+export const platformRemoveInput = platformResourceTarget.extend({ force: z.boolean().default(false) })
 export const platformRenameInput = platformResourceTarget.extend(renameDockerContainerSchema.shape)
 export const platformContainerEditInput = platformResourceTarget.extend(
   startContainerEditSchema.omit({ containerId: true }).shape
@@ -33,8 +33,6 @@ export const platformNetworkConnectInput = platformResourceTarget.extend({
   ...connectNetworkContainerSchema.shape,
   containerId: actionId
 })
-
-export const buildContextFileTarget = z.object({ id: actionId })
 
 export const containerLogsInput = platformResourceTarget.extend({
   tail: z.int().min(1).max(1000),

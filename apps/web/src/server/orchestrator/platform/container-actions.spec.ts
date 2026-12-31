@@ -43,7 +43,10 @@ beforeEach(() => {
 
 it('audits the names of what an edit changes, and no values', async () => {
   startContainerEdit.mockResolvedValue({ id: 'job' })
-  await expect(editPlatformContainerAction(container, edit)).resolves.toMatchObject({ ok: true, data: { id: 'job' } })
+  await expect(editPlatformContainerAction({ ...container, ...edit })).resolves.toMatchObject({
+    ok: true,
+    data: { id: 'job' }
+  })
   expect(startContainerEdit).toHaveBeenCalledWith('local', { containerId: 'db', ...edit })
   expect(recordAuditEvent).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -59,7 +62,10 @@ it('audits the names of what an edit changes, and no values', async () => {
 it('audits a copy with its name, and says what it left out', async () => {
   const copied = { id: 'new', leftOut: [{ kind: 'hostname' as const, value: 'shop', network: null }] }
   copyContainer.mockResolvedValue(copied)
-  await expect(copyPlatformContainerAction(container, copy)).resolves.toMatchObject({ ok: true, data: copied })
+  await expect(copyPlatformContainerAction({ ...container, ...copy })).resolves.toMatchObject({
+    ok: true,
+    data: copied
+  })
   expect(copyContainer).toHaveBeenCalledWith('local', 'db', copy)
   expect(recordAuditEvent).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -76,7 +82,10 @@ it('says why an edit was refused, and audits nothing', async () => {
   startContainerEdit.mockRejectedValue(
     new OrchestratorRequestError(message, 409, 'request-1', { code: 'docker_change_failed' })
   )
-  await expect(editPlatformContainerAction(container, edit)).resolves.toMatchObject({ ok: false, error: { message } })
+  await expect(editPlatformContainerAction({ ...container, ...edit })).resolves.toMatchObject({
+    ok: false,
+    error: { message }
+  })
   expect(recordAuditEvent).not.toHaveBeenCalled()
   expect(consoleOutput.join()).not.toContain('hunter2')
 })
@@ -84,10 +93,10 @@ it('says why an edit was refused, and audits nothing', async () => {
 it('sends nothing that is not a setting, and repeats no value of it', async () => {
   const wrong = { ...edit, changes: { env: { set: { PASSWORD: 'hunter2\0' }, remove: [] } } }
   for (const result of [
-    await editPlatformContainerAction(container, wrong),
-    await copyPlatformContainerAction(container, { ...copy, ...wrong }),
-    await copyPlatformContainerAction(container, { ...copy, name: '../db' }),
-    await editPlatformContainerAction(container, { ...edit, changes: { privileged: true } as never })
+    await editPlatformContainerAction({ ...container, ...wrong }),
+    await copyPlatformContainerAction({ ...container, ...copy, ...wrong }),
+    await copyPlatformContainerAction({ ...container, ...copy, name: '../db' }),
+    await editPlatformContainerAction({ ...container, ...edit, changes: { privileged: true } as never })
   ]) {
     expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
     expect(JSON.stringify(result)).not.toContain('hunter2')
