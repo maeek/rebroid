@@ -25,7 +25,7 @@ export class VirtualMachinesScheduledTaskActions {
       type: cleanOrphanedMachineMetadataAction,
       label: 'Clean orphaned virtual machine records',
       description:
-        'Delete the owner, tags, note and linked remote desktops of virtual machines that no host has shown for the grace period. Time while a host is unreachable or removed does not count.',
+        'Delete the owner, tags, note and linked remote desktops of virtual machines that no host has shown for the grace period. Time during which a host is unreachable or removed does not count.',
       capability: VIRTUAL_MACHINES_FEATURE,
       featureFlag: VIRTUAL_MACHINES_FEATURE,
       run: async () => {

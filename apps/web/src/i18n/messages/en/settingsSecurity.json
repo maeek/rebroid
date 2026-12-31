@@ -12,7 +12,7 @@
     "submit": "Change password",
     "pending": "Changing password…",
     "changedTitle": "Password changed",
-    "changedDescription": "Log in again with your new password.",
+    "changedDescription": "Sign in again with your new password.",
     "failed": "Could not change password"
   },
   "mfa": {
@@ -24,7 +24,7 @@
     "disable": "Disable MFA",
     "disabling": "Disabling…",
     "disabledTitle": "Multi-factor authentication disabled",
-    "disabledDescription": "Log in again to continue.",
+    "disabledDescription": "Sign in again to continue.",
     "disableFailed": "Could not disable MFA",
     "setUp": "Set up MFA",
     "status": {
@@ -40,7 +40,7 @@
     "created": "Created <time></time>",
     "expires": "Expires <time></time>",
     "lastUsed": "Last used <time></time>",
-    "neverUsed": "Last used never",
+    "neverUsed": "Never used",
     "revoke": "Revoke",
     "revokeLabel": "Revoke {name}",
     "revokeTitle": "Revoke {name}?",
@@ -80,7 +80,7 @@
         },
         "monitoring": {
           "name": "View only",
-          "description": "See machines, workflows and runs, and change nothing."
+          "description": "Read-only access to machines, workflows and runs."
         }
       },
       "groups": {
@@ -145,7 +145,7 @@
         },
         "groups": {
           "name": "Groups",
-          "description": "What members may do."
+          "description": "What group members can do."
         },
         "audit": {
           "name": "Audit log",
@@ -207,7 +207,7 @@
     },
     "actions": {
       "title": "Allowed actions",
-      "description": "The most that any assistant may do, whatever its token allows. Looking, clicking, typing and waiting are always part of using a machine. No assistant can create or delete a machine, or change the settings of Rebroid.",
+      "description": "The most any assistant can do, whatever its token allows. Viewing, clicking, typing and waiting are always part of using a machine. No assistant can create or delete a machine, or change Rebroid’s settings.",
       "groups": {
         "machines": "Machines",
         "android": "Android devices",
@@ -223,15 +223,15 @@
       },
       "takeSnapshots": {
         "name": "Take snapshots",
-        "description": "Of virtual machines."
+        "description": "Snapshots of virtual machines."
       },
       "restoreSnapshots": {
         "name": "Restore and delete snapshots",
-        "description": "Going back loses what came after."
+        "description": "Reverting loses all changes made since the snapshot."
       },
       "changeApps": {
         "name": "Install and remove apps",
-        "description": "Also clear the data of an app."
+        "description": "Also clear an app's data."
       },
       "useFiles": {
         "name": "Read and change files",
@@ -247,7 +247,7 @@
       },
       "saveWorkflows": {
         "name": "Save and delete workflows",
-        "description": "Those of the token’s owner."
+        "description": "Only workflows that belong to the token’s owner."
       },
       "useAiProviders": {
         "name": "Use AI providers",
@@ -256,7 +256,7 @@
     },
     "shell": {
       "title": "Shell commands of AI assistants",
-      "description": "For every token with access to AI assistants, also in the workflows it runs. The token itself needs “Control and shell”.",
+      "description": "Applies to every token with access to AI assistants, including in the workflows it runs. The token itself needs “Control and shell”.",
       "allowed": "Allowed commands",
       "options": {
         "off": "None",
@@ -265,8 +265,8 @@
       },
       "hints": {
         "off": "No assistant can run a shell command.",
-        "listed": "Only commands that begin with one of those below.",
-        "any": "Any command the owner of the token may run, also one that deletes data."
+        "listed": "Only commands that begin with one of those listed below.",
+        "any": "Any command the token’s owner can run, including one that deletes data."
       },
       "androidCommands": "On Android devices",
       "androidCommandsHint": "Type a command to see whether it is allowed, or to add it.",
@@ -283,8 +283,8 @@
       "saving": "Saving…",
       "saveFailed": "Could not save the commands",
       "more": "+{count, number} more",
-      "empty": "Nothing is listed, so no command may run.",
-      "dialogDescription": "An assistant may run a command that begins with one of these, with anything after it.",
+      "empty": "Nothing is listed, so no command can run.",
+      "dialogDescription": "An assistant can run a command that begins with one of these, with anything after it.",
       "androidCommandsTitle": "Commands on Android devices",
       "containerCommandsTitle": "Commands in containers",
       "androidCommandsExample": "pm list packages",
@@ -295,9 +295,9 @@
     },
     "machines": {
       "title": "Machines",
-      "description": "Tokens reach the devices, virtual machines, and apps and desktops of their owner.",
+      "description": "Tokens can access their owner’s devices, virtual machines, apps and desktops.",
       "dockerContainers": "Other Docker containers",
-      "dockerContainersHint": "Lets tokens of administrators use containers that Rebroid did not create. Such a token needs access to Docker containers too. Rebroid’s own containers are always refused."
+      "dockerContainersHint": "Lets administrators’ tokens use containers that Rebroid did not create. Such a token also needs access to Docker containers. Rebroid’s own containers are always refused."
     }
   },
   "mcp": {
@@ -307,8 +307,8 @@
       "address": "Address",
       "copyAddress": "Copy address",
       "token": "API token",
-      "tokenHint": "The assistant signs in with it. Your tokens are listed under <link>Security</link>.",
-      "tokenReady": "Included in the setup below until you leave this page. It cannot be shown again later.",
+      "tokenHint": "The assistant authenticates with this token. Your tokens are listed under <link>Security</link>.",
+      "tokenReady": "The token is included in the setup below until you leave this page. It cannot be shown again later.",
       "copyToken": "Copy token"
     },
     "setup": {
@@ -323,7 +323,7 @@
       "details": {
         "claudeCode": "One command in the terminal.",
         "codex": "A few lines in its settings file.",
-        "other": "Any other tool with MCP. Some name the keys differently."
+        "other": "Any other tool that supports MCP. Some tools name the keys differently."
       },
       "places": {
         "claudeCode": "Terminal",

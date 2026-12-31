@@ -106,7 +106,7 @@
       "missingContextFiles": "Missing build context files: {paths}.",
       "unsupportedSources": "Unsupported Dockerfile context sources: {paths}.",
       "directoryUploads": "Directory references will upload {count, plural, one {# local file} other {# local files}}.",
-      "signatureSpoofingRequired": "Signature spoofing must already be present in the base image; Dockerfile layering cannot patch it.",
+      "signatureSpoofingRequired": "Signature spoofing must already be present in the base image. Dockerfile layers cannot add it.",
       "stockBaseSpoofing": "Stock Redroid bases are marked as requiring external signature spoofing."
     }
   },
@@ -126,7 +126,7 @@
     "targetImageDescription": "Local image name and tag to create.",
     "baseImage": "Base image",
     "baseImageDescription": "Keep the Dockerfile FROM instruction aligned with this metadata.",
-    "baseImagesFailed": "The images could not be read. You can still use the one selected here.",
+    "baseImagesFailed": "The base images could not be read. You can still use the image selected here.",
     "androidVersion": "Android version",
     "architecture": "Architecture",
     "signatureSpoofing": "Signature spoofing",

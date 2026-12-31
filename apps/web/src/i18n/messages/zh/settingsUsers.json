@@ -589,10 +589,10 @@
     },
     "deleteConfirm": {
       "titleOne": "删除 {name}？",
-      "descriptionOne": "Rebroid 会移除该账户并保留其现有的部署。",
+      "descriptionOne": "Rebroid 会删除该账户并保留其机器。",
       "actionOne": "删除用户",
       "titleMany": "删除所选的 {count, number} 个用户？",
-      "descriptionMany": "Rebroid 会移除所选账户并保留其现有的部署。",
+      "descriptionMany": "Rebroid 会删除所选账户并保留其机器。",
       "actionMany": "删除用户",
       "pending": "正在删除…"
     },

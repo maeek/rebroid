@@ -65,7 +65,7 @@
         "privileged": "Android containers start with --privileged. A process that gains root in Android has full access to the host.",
         "restricted": "Android containers start without --privileged, but keep SYS_ADMIN without AppArmor confinement, access to every character device Android creates and the host's loop devices, and the host's /sys with the cgroup, BPF, debugfs and tracefs mounts beneath it. Root in Android can mount a devtmpfs and open any host device.",
         "hardened": "Android containers start without --privileged, with only binder's character devices and the host's loop devices, the host's /sys without the mounts beneath it, and a seccomp filter that blocks opening files by handle. They still keep SYS_ADMIN without AppArmor confinement, root in Android can read and change files the host has mounted through loop devices, and Android's init still changes kernel settings that apply to the whole host.",
-        "unprivileged": "Android containers start without --privileged or added capabilities, set by the legacy REDROID_PRIVILEGED=false."
+        "unprivileged": "Android containers start without --privileged or added capabilities. The legacy REDROID_PRIVILEGED=false selects this profile."
       },
       "change": "Choose Hardened under Container security in Android defaults, then stop and start a device. If Android does not finish booting, choose the previous profile."
     },
@@ -144,7 +144,7 @@
     "vm_host_key_storage": {
       "title": "Sealed host credentials",
       "attention": "The private key of an SSH host cannot be opened with the orchestrator keyring, so Rebroid cannot connect to it.",
-      "in_place": "The private keys of SSH hosts are kept sealed with the orchestrator keyring and open for every host.",
+      "in_place": "The private key of every SSH host is sealed with the orchestrator keyring and can be opened.",
       "change": "Restore the keyring the orchestrator started with, or re-key the host and install the new public key on it."
     },
     "vm_ssh_access": {
@@ -154,14 +154,14 @@
     },
     "vm_console_limits": {
       "title": "Console limits",
-      "review": "Many machine consoles may be open at once, which leaves more sessions to a machine.",
+      "review": "The limits allow many machine consoles to be open at once, which leaves more open sessions to machines.",
       "in_place": "Open machine consoles are capped per user and per machine.",
       "change": "Lower VM_CONSOLE_MAX_PER_USER or VM_CONSOLE_MAX_PER_VM in the orchestrator environment and restart it."
     },
     "workspace_lan_access": {
       "title": "Access to the local network",
-      "attention": "Containers can open connections to the local network, because a workspace allows addresses on it, because CONTAINER_WORKSPACE_ALLOW_LAN is true, or because they still run after the firewall was turned off.",
-      "in_place": "Containers cannot open connections to the local network, and none that needs the firewall starts without it.",
+      "attention": "Containers can open connections to the local network. This happens when a workspace allows local addresses, when CONTAINER_WORKSPACE_ALLOW_LAN is true, or when containers still run after the firewall was turned off.",
+      "in_place": "Containers cannot open connections to the local network, and no container that needs the firewall starts without it.",
       "change": "Remove the local addresses under Administration → Apps and desktops → Workspaces. Set CONTAINER_WORKSPACE_ALLOW_LAN to false in the orchestrator environment and restart it. Turn on Firewall enforcement, then stop and start each container."
     }
   },

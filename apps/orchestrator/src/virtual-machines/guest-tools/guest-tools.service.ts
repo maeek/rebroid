@@ -93,7 +93,7 @@ export class GuestToolsService {
       throw new BadRequestException(
         errorBody(
           'guest_tools_not_a_disc',
-          'Only an ISO image can be guest tools.',
+          'Guest tools must be an ISO image.',
         ),
       );
     }

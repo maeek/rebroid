@@ -59,7 +59,7 @@
     "placeholder": "Choose a machine",
     "workflowFirst": "Choose a workflow first",
     "emptyTitle": "{type, select, android {No devices available} docker {No containers available} workspace {No apps or desktops available} other {No virtual machines available}}",
-    "emptyDescription": "{type, select, docker {Containers that belong to Rebroid are not listed.} workspace {A workflow runs on an app or desktop that you started and still have, also while it is stopped.} other {A workflow runs on a machine you own.}}",
+    "emptyDescription": "{type, select, docker {Containers that belong to Rebroid are not listed.} workspace {A workflow runs on an app or desktop that you started and have not deleted, even while it is stopped.} other {A workflow runs on a machine you own.}}",
     "openMachines": "Open Machines",
     "openContainers": "Open Containers",
     "noOwner": "This machine has no owner",

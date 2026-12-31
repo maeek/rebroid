@@ -78,8 +78,8 @@ describe('a run on a virtual machine', () => {
   }
 
   it.each([
-    ['virtual-machine' as const, /may not use this machine/],
-    ['container-workspace' as const, /may not use this machine/],
+    ['virtual-machine' as const, /is not allowed to use this machine/],
+    ['container-workspace' as const, /is not allowed to use this machine/],
     ['container' as const, /Only administrators/],
     ['managed' as const, /Check your access to the app, the selected profile/]
   ])('explains denied access to a %s in the summary and in the events', async (targetKind, text) => {

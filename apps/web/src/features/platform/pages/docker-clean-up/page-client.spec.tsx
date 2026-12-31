@@ -69,7 +69,7 @@ beforeEach(() => {
 it('keeps the settings when nobody can tell what is unused', async () => {
   preview = () => Promise.reject(new Error('unavailable'))
   open()
-  expect(await screen.findByText('Could not look for what is unused')).toBeVisible()
+  expect(await screen.findByText('Could not check what is unused')).toBeVisible()
   expect(cleanUp()).toBeDisabled()
   preview = () => Promise.resolve(found)
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))

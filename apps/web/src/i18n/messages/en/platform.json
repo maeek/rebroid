@@ -92,7 +92,7 @@
     "anyHost": "Any agent",
     "containers": {
       "title": "Filter containers",
-      "description": "Narrow the Docker inventory by lifecycle and resource relationships.",
+      "description": "Filter containers by state and related resources.",
       "state": "State",
       "anyState": "Any state",
       "application": "Machine",
@@ -131,7 +131,7 @@
     },
     "networks": {
       "title": "Filter networks",
-      "description": "Narrow networks by Docker properties and attached resources.",
+      "description": "Filter networks by Docker properties and attached resources.",
       "driver": "Driver",
       "anyDriver": "Any driver",
       "dockerScope": "Docker scope",
@@ -242,7 +242,7 @@
       "bulkRestartDescription": "Restarts the running containers in the selection. Devices and Rebroid’s own containers are left out.",
       "bulkRestartConfirm": "Restart containers",
       "bulkUpdateTitle": "Update {count, plural, one {# container} other {# containers}}?",
-      "bulkUpdateDescription": "Replaces the containers in the selection that have an update. Each is unavailable for a moment, and files saved inside it but outside its volumes are lost. One that does not work with its new image is put back.",
+      "bulkUpdateDescription": "Replaces the selected containers that have an update. Each is unavailable for a moment, and files saved inside it but outside its volumes are lost. A container that does not work with its new image is rolled back.",
       "bulkUpdateConfirm": "Update containers"
     },
     "toast": {
@@ -278,21 +278,21 @@
       "starting": "Starting…",
       "phase": "{phase, select, queued {Waiting…} pulling {Downloading…} replacing {Replacing…} checking {Checking…} other {Updating…}}",
       "phaseTitle": "{phase, select, queued {Update is waiting…} pulling {Downloading image…} replacing {Replacing container…} checking {Checking new container…} other {Updating…}}",
-      "runningDescription": "The update goes on when you leave this page.",
+      "runningDescription": "The update continues when you leave this page.",
       "updated": "“{name}” updated",
       "updatedMany": "{count, plural, one {# container updated} other {# containers updated}}",
       "unchanged": "“{name}” already has the newest image",
-      "restored": "“{name}” was not updated, the old container is back",
+      "restored": "“{name}” was not updated, and the old container was restored",
       "failed": "Could not update “{name}”",
-      "leftover": "“{name}” updated, with something left to do",
-      "lost": "The update of “{name}” could not be followed",
-      "lostDescription": "Refresh the list to see what became of it.",
+      "leftover": "“{name}” updated, but needs follow-up",
+      "lost": "Could not follow the update of “{name}”",
+      "lostDescription": "Refresh the list to see how the update ended.",
       "updateSelected": "Update",
       "updateSelectedCount": "Update selected ({count, number})",
       "noneFound": "No update found",
       "notChecked": "Not checked",
       "updateNamed": "Update {name}",
-      "checkNotReached": "{count, plural, one {# image is left to check. Check again.} other {# images are left to check. Check again.}}"
+      "checkNotReached": "{count, plural, one {# image was not checked. Check again.} other {# images were not checked. Check again.}}"
     }
   },
   "images": {
@@ -325,7 +325,7 @@
     "usageDevices": "{count, plural, one {# device} other {# devices}}",
     "usageContainers": "{count, plural, one {# container} other {# containers}}",
     "usageContainersUnknown": "Containers unknown",
-    "createdUnknown": "The image does not say when it was built",
+    "createdUnknown": "The image has no build date",
     "updates": {
       "checked": "{count, plural, =0 {Every image is up to date} one {# image has an update} other {# images have an update}}",
       "nothingToCheck": "No image to check",
@@ -410,7 +410,7 @@
       "containers": "Containers"
     },
     "copyId": "Copy network ID",
-    "removeDescription": "Permanently remove these network settings from Docker. Docker requires you to detach any containers first."
+    "removeDescription": "Permanently remove this network from Docker. Docker requires you to detach any containers from it first."
   },
   "volumes": {
     "details": {
@@ -449,8 +449,8 @@
       "failedReasonFallback": "The size helper could not read this volume."
     },
     "blocker": {
-      "deviceData": "It holds data of an existing machine. Remove the machine or its profile instead.",
-      "mounted": "{count, plural, one {A container mounts it.} other {# containers mount it.}} Remove them first."
+      "deviceData": "This volume holds data of an existing machine. Remove the machine or its profile instead.",
+      "mounted": "{count, plural, one {A container mounts this volume.} other {# containers mount this volume.}} Remove those containers first."
     },
     "measure": {
       "measuring": "Measuring {count, plural, one {# volume} other {# volumes}}",
@@ -469,7 +469,7 @@
       "starting": "Starting the measurement…",
       "left": "{count, plural, one {# volume left} other {# volumes left}}. Sizes fill in as each batch finishes, and you can leave this page.",
       "unavailableTitle": "Volume sizes are unavailable",
-      "unavailableDescription": "Sizes are measured by a helper container, and this orchestrator has no image for it. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du and restart it.",
+      "unavailableDescription": "Sizes are measured by a helper container, but this orchestrator has no image for the helper. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du and restart the orchestrator.",
       "measureSelected": "Measure selected",
       "measureSelectedCount": "Measure selected ({count, number})",
       "measureSizes": "Measure sizes",
@@ -479,7 +479,7 @@
     },
     "orphans": {
       "title": "{count, plural, one {# volume belongs to a removed machine} other {# volumes belong to removed machines}}",
-      "filteredDescription": "Their data was kept{hasSize, select, true { ({size})} other {}}. Select the ones you don't need and choose <strong>Remove selected</strong>, or change <link>Android defaults</link> to delete data with devices.",
+      "filteredDescription": "Their data was kept{hasSize, select, true { ({size})} other {}}. Select the ones you don't need and choose <strong>Remove selected</strong>, or change <link>Android defaults</link> so their data is deleted along with the devices.",
       "description": "Their data was kept{hasSize, select, true { ({size})} other {}}. Review them to free space.",
       "showAll": "Show all volumes",
       "showOnly": "Show only these"

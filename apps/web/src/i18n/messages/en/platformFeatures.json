@@ -105,7 +105,7 @@
   },
   "routedDevices": {
     "title": "Egress gateways are still in use",
-    "description": "Turning this off would send this traffic out directly. Set each device to Direct on its Network tab and stop each container first.",
+    "description": "Turning this off would send the traffic of those devices and containers out directly. Set each device to Direct on its Network tab, and stop each container first.",
     "listLabel": "Devices and containers using egress gateways"
   },
   "update": {
@@ -118,7 +118,7 @@
     "alsoOff": "Also turns off: {features}.",
     "managedDevices": "{count, plural, one {Stops # device and removes its container and network.} other {Stops # devices and removes their containers and networks.}}",
     "externalDevices": "{count, plural, one {Detaches # external device.} other {Detaches # external devices.}}",
-    "containerWorkspaces": "{count, plural, one {Stops # container.} other {Stops # containers.}} Files stay in those that keep them and are deleted in the others.",
+    "containerWorkspaces": "{count, plural, one {Stops # container.} other {Stops # containers.}} Files stay in containers that keep them and are deleted in the others.",
     "remoteDesktops": "{count, plural, one {Closes # open remote desktop.} other {Closes # open remote desktops.}}",
     "confirm": "Turn off",
     "confirmPending": "Turning off…"

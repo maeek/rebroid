@@ -1,6 +1,6 @@
 {
   "title": "Alerts",
-  "description": "What needs attention on your agents and in their containers, and who is told.",
+  "description": "Problems on your agents and their containers that need attention, and who is notified about them.",
   "sections": "Alert sections",
   "views": {
     "overview": "Overview",
@@ -22,7 +22,7 @@
   },
   "nothingSent": {
     "title": "Alerts are only shown here",
-    "description": "Add a destination to get them on your phone or in a chat too.",
+    "description": "Add a destination to receive alerts on your phone or in a chat as well.",
     "open": "Destinations"
   },
   "columns": {
@@ -62,19 +62,19 @@
       "host": {
         "cpu": {
           "label": "CPU",
-          "description": "The CPU of a host stays busy."
+          "description": "A host’s CPU stays busy."
         },
         "memory": {
           "label": "Memory",
-          "description": "The memory of a host stays nearly full."
+          "description": "A host’s memory stays nearly full."
         },
         "disk": {
           "label": "Disk",
-          "description": "A disk is nearly full. Each disk is checked by itself."
+          "description": "A disk is nearly full. Each disk is checked separately."
         },
         "temperature": {
           "label": "Temperature",
-          "description": "The CPU of a host stays hot. Hosts without a sensor are left out."
+          "description": "A host’s CPU stays hot. Hosts without a sensor are left out."
         },
         "away": {
           "label": "Lost connection",
@@ -84,11 +84,11 @@
       "container": {
         "failed": {
           "label": "Stopped or restarting",
-          "description": "A container stopped with an error or keeps restarting. One that was stopped on purpose is no alert."
+          "description": "A container stopped with an error or keeps restarting. A container that was stopped on purpose does not raise an alert."
         },
         "unhealthy": {
           "label": "Unhealthy",
-          "description": "The health check of a container keeps failing."
+          "description": "A container’s health check keeps failing."
         }
       }
     }
@@ -115,7 +115,7 @@
       "unreachable": "{server} could not be reached.",
       "refused": "{server} refused the message.",
       "refusedWith": "{server} refused the message with status {status}. Check the address and the token.",
-      "locked": "The saved address cannot be opened with the current encryption keyring. Enter it again."
+      "locked": "The saved address cannot be read with the current encryption keys. Enter it again."
     },
     "empty": {
       "title": "No destinations",
@@ -134,7 +134,7 @@
     },
     "remove": {
       "title": "Remove {name}?",
-      "description": "Alerts are no longer sent there, and messages that are still waiting are dropped.",
+      "description": "Alerts are no longer sent to this destination, and messages still waiting to be sent are discarded.",
       "confirm": "Remove",
       "pending": "Removing…",
       "done": "{name} removed"
@@ -153,10 +153,10 @@
       "replace": "Change address",
       "optional": "{field} (optional)",
       "help": {
-        "ntfy": "Push messages on a phone. Choose a topic that is hard to guess: anyone who knows it can read it.",
-        "discord": "In the settings of a channel, open Integrations and create a webhook.",
-        "slack": "Create an app with incoming webhooks and copy the webhook of the channel.",
-        "telegram": "Create a bot with @BotFather and write to it once, or add it to a group.",
+        "ntfy": "Sends push messages to a phone. Choose a topic that is hard to guess, because anyone who knows it can read the messages.",
+        "discord": "In the channel settings, open Integrations and create a webhook.",
+        "slack": "Create an app with incoming webhooks, and copy the webhook for the channel.",
+        "telegram": "Create a bot with @BotFather, then send it a message once or add it to a group.",
         "webhook": "Rebroid sends the alerts as JSON in a POST request."
       },
       "fields": {
@@ -174,7 +174,7 @@
         "token": "Enter the token.",
         "url": "Enter the whole address, beginning with https://.",
         "botToken": "Enter the token that BotFather gave you.",
-        "chatId": "Enter the number of the chat, or @ and the name of a public channel.",
+        "chatId": "Enter the chat ID, or @ followed by the name of a public channel.",
         "authorization": "Use plain letters, digits and signs."
       }
     }

@@ -70,7 +70,7 @@ describe('PermissionAreas', () => {
     show(<Harness initial={{}} />, { version: 1, features: [remote] } as unknown as FeatureFlagManifest)
     expect(area('Remote desktops').getByText('Feature is off')).toBeVisible()
     open('Remote desktops')
-    expect(area('Remote desktops').getByText('This counts once Remote desktops is on.')).toBeVisible()
+    expect(area('Remote desktops').getByText('Takes effect once Remote desktops is on.')).toBeVisible()
     expect(area('Remote desktops').getByRole('link', { name: 'Open Features' })).toHaveAttribute(
       'href',
       '/admin/system/features'

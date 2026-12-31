@@ -17,7 +17,7 @@ export class ContainerWorkspacesScheduledTaskActions {
       type: 'clean_workspace_images',
       label: 'Clean old container images',
       description:
-        'Remove images of the built-in apps and desktops that an earlier release of Rebroid downloaded and no container or workspace uses. Images from added registries and of your own are kept.',
+        'Remove images of the built-in apps and desktops that an earlier release of Rebroid downloaded and no container or workspace uses. Images from added registries and your own images are kept.',
       capability: CONTAINER_WORKSPACES_FEATURE,
       featureFlag: CONTAINER_WORKSPACES_FEATURE,
       run: () => images.removeOld(),
@@ -35,7 +35,7 @@ export class ContainerWorkspacesScheduledTaskActions {
       type: 'download_workspace_images',
       label: 'Download container images',
       description:
-        'Download the images of the offered workspaces that this server does not have yet, so that the first start does not wait for them. Each can take a few GB of the disk. An image that is already here is not updated.',
+        'Download the images of available workspaces that this server does not have yet, so that the first start does not wait for them. Each can take a few GB of disk space. Images already on this server are not updated.',
       capability: CONTAINER_WORKSPACES_FEATURE,
       featureFlag: CONTAINER_WORKSPACES_FEATURE,
       run: () => images.downloadMissing(),

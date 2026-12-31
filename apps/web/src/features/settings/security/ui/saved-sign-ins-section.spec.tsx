@@ -56,7 +56,7 @@ describe('the saved sign-ins of an account', () => {
     fireEvent.change(within(dialog).getByLabelText(/^Password/, { selector: 'input[type=password]' }), {
       target: { value: 'test-password' }
     })
-    type(dialog, /^Name of the sign-in/, 'Lab screens')
+    type(dialog, /^Sign-in name/, 'Lab screens')
     save(dialog)
     await waitFor(() =>
       expect(sendBff).toHaveBeenCalledExactlyOnceWith(url, {

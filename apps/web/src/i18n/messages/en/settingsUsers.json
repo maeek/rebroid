@@ -62,7 +62,7 @@
       "title": "Sessions",
       "description": "Users see and end their own sessions in <link>Security</link> in the account menu.",
       "lifetime": "Session lifetime",
-      "lifetimeHint": "Each visit extends the session to this long. Applies to new sign-ins and the next visit.",
+      "lifetimeHint": "Each visit renews the session for this long. Applies to new sign-ins and the next visit.",
       "idle": "Sign out when idle",
       "idleHint": "Ends sessions with no page loads or actions for this long.",
       "perUser": "Sessions per user",
@@ -165,14 +165,14 @@
       "summary": {
         "none": "No access to the library",
         "standard": "Upload apps to their own library",
-        "full": "Also see, delete and block the APKs of everyone"
+        "full": "Also see, delete and block everyone’s APKs"
       }
     },
     "workflows": {
       "name": "Workflows and AI",
       "summary": {
         "none": "No workflows",
-        "standard": "Write and run workflows, also with AI",
+        "standard": "Write and run workflows, including with AI",
         "full": "Also shell and network steps"
       }
     },
@@ -239,7 +239,7 @@
     },
     "applications:start": {
       "name": "Start",
-      "description": "Start their devices. Opening the screen of an own device needs no permission."
+      "description": "Start their devices. Opening the screen of a device they own needs no permission."
     },
     "applications:stop": {
       "name": "Stop",
@@ -271,7 +271,7 @@
     },
     "applications:change-base-image": {
       "name": "Choose the image",
-      "description": "Choose another image than the default one for a new device."
+      "description": "Choose an image other than the default for a new device."
     },
     "applications:use-redroid-images": {
       "name": "Use Redroid images",
@@ -279,7 +279,7 @@
     },
     "applications:use-custom-images": {
       "name": "Use other images",
-      "description": "Run images other than redroid/redroid. While devices can reach the host, only administrators can."
+      "description": "Run images other than redroid/redroid. If devices can reach the host, only administrators can."
     },
     "applications:change-resources": {
       "name": "Set CPU and memory",
@@ -291,7 +291,7 @@
     },
     "applications:change-container-args": {
       "name": "Set container arguments",
-      "description": "Change how the container of a device starts. While devices can reach the host, only administrators can change more than the display settings."
+      "description": "Change how the container of a device starts. If devices can reach the host, only administrators can change more than the display settings."
     },
     "applications:configure-egress": {
       "name": "Change network access",
@@ -299,7 +299,7 @@
     },
     "applications:use-internet": {
       "name": "Allow the whole internet",
-      "description": "Let a device reach any address, also on the local network. Without the firewall, creating a device needs this."
+      "description": "Let a device reach any address, including on the local network. Without the firewall, creating a device requires this permission."
     },
     "applications:use-egress-gateways": {
       "name": "Use egress gateways",
@@ -315,7 +315,7 @@
     },
     "applications:transfer-files": {
       "name": "Transfer files",
-      "description": "Browse, upload and download files. While devices can reach the host, only administrators can change files outside shared storage."
+      "description": "Browse, upload and download files. If devices can reach the host, only administrators can change files outside shared storage."
     },
     "applications:manage-files": {
       "name": "Change and delete files",
@@ -343,11 +343,11 @@
     },
     "automations:run": {
       "name": "Run",
-      "description": "Run their workflows on their machines. A step also needs the permission for what it does, such as the one to transfer files."
+      "description": "Run their workflows on their machines. A step also needs the permission for what it does, such as transferring files."
     },
     "automations:run-adb-shell": {
       "name": "Run shell steps",
-      "description": "Run commands in the root shell of a device. While devices can reach the host, only administrators can, because this shell can reach it too."
+      "description": "Run commands in the root shell of a device. If devices can reach the host, only administrators can, because this shell can reach the host too."
     },
     "automations:manage-network": {
       "name": "Change network access in steps",
@@ -375,7 +375,7 @@
     },
     "virtual-machines:change-autostart": {
       "name": "Set autostart",
-      "description": "Choose whether a machine starts together with its host."
+      "description": "Choose whether a machine autostarts with its host."
     },
     "virtual-machines:edit-details": {
       "name": "Change hardware and details",
@@ -391,15 +391,15 @@
     },
     "virtual-machines:manage-snapshots": {
       "name": "Use snapshots",
-      "description": "See, take, revert and delete snapshots. Reverting discards what happened since the snapshot."
+      "description": "See, take, revert and delete snapshots. Reverting discards all changes made since the snapshot."
     },
     "virtual-machines:create": {
       "name": "Create from templates",
-      "description": "Create machines from the templates that administrators offer. A template can limit how many one user has."
+      "description": "Create machines from the templates that administrators offer. A template can limit how many machines one user can have."
     },
     "virtual-machines:delete": {
       "name": "Delete",
-      "description": "Delete machines and the disks only they use. They cannot be brought back."
+      "description": "Delete machines and the disks that only they use. Neither can be brought back."
     },
     "virtual-machines:open-console": {
       "name": "Open the console",
@@ -435,7 +435,7 @@
     },
     "container-workspaces:change-idle-limit": {
       "name": "Set when unused ones stop",
-      "description": "Set how long a container runs while its screen is closed, or keep it running."
+      "description": "Set how long a container keeps running after its screen closes, or let it run indefinitely."
     },
     "remote-desktops:view": {
       "name": "View",
@@ -481,7 +481,7 @@
       "reach": "Reaches further"
     },
     "featureOff": "Feature is off",
-    "featureOffHint": "This counts once {features} is on.",
+    "featureOffHint": "Takes effect once {features} is on.",
     "openFeatures": "Open Features",
     "state": {
       "allowed": "Allowed",
@@ -489,7 +489,7 @@
       "notAllowed": "Not allowed",
       "ineffective": "No effect"
     },
-    "deniedHere": "Denied. Members do not get it from a group earlier in their order.",
+    "deniedHere": "Denied. This overrides a grant from a group earlier in a member’s order.",
     "missing": "No effect without {names}.",
     "missingInGroup": "No effect without {names}, unless another group grants it.",
     "turnOn": "Turn it on",
@@ -499,8 +499,8 @@
     "alsoOn": "Also turned on: {names}",
     "from": "From {group}",
     "fromMany": "From {groups}",
-    "overruledGrant": "{group} denies it, {overruled} granted it.",
-    "overruledDeny": "{group} grants it, {overruled} denied it.",
+    "overruledGrant": "{group} denies it, overriding the grant from {overruled}.",
+    "overruledDeny": "{group} grants it, overriding the denial from {overruled}.",
     "noGroupGrants": "No group grants it.",
     "administrator": {
       "title": "Full access",
@@ -515,7 +515,7 @@
       "open": "Review",
       "title": "Review permissions",
       "description": "{count, plural, one {# permission changes} other {# permissions change}}. {members, plural, =0 {The group has no members yet.} one {# member is affected as soon as you save.} other {# members are affected as soon as you save.}}",
-      "screens": "Open screens of the members close and have to be opened again.",
+      "screens": "Members’ open screens close and have to be reopened.",
       "close": "Keep editing",
       "granted": "Granted",
       "denied": "Denied",
@@ -582,17 +582,17 @@
     "disableConfirm": {
       "titleOne": "Disable {name}?",
       "titleMany": "Disable {count, number} users?",
-      "description": "Disabling access signs users out and prevents new sign-ins. You can enable them again later.",
+      "description": "Disabled users are signed out and cannot sign in. You can enable them again later.",
       "showUsernames": "{count, plural, one {Show username} other {Show usernames}}",
       "action": "{count, plural, one {Disable user} other {Disable users}}",
       "pending": "Disabling…"
     },
     "deleteConfirm": {
       "titleOne": "Delete {name}?",
-      "descriptionOne": "Rebroid removes the account and keeps its existing deployments.",
+      "descriptionOne": "Rebroid deletes the account and keeps its machines.",
       "actionOne": "Delete user",
       "titleMany": "Delete {count, number} selected users?",
-      "descriptionMany": "Rebroid removes the selected accounts and keeps their existing deployments.",
+      "descriptionMany": "Rebroid deletes the selected accounts and keeps their machines.",
       "actionMany": "Delete users",
       "pending": "Deleting…"
     },
@@ -619,7 +619,7 @@
     "title": "Reset the password of {name}",
     "description": "The user is signed out everywhere as soon as you reset it.",
     "password": "Temporary password",
-    "passwordHint": "Pass it on to the user. They must choose their own at the next sign-in.",
+    "passwordHint": "Pass it on to the user. They must choose a new password at the next sign-in.",
     "own": "This is your own account, so you are signed out too.",
     "submit": "Reset password",
     "pending": "Resetting…",
@@ -628,7 +628,7 @@
   },
   "limits": {
     "title": "Limits",
-    "description": "What each member may use at most. They apply to members whose last group is this one.",
+    "description": "The most each member can use. These limits apply to members whose last group is this one.",
     "unlimited": "Unlimited",
     "outOfRange": "Enter a number from {min, number} to {max, number}.",
     "outOfRangeWhole": "Enter a whole number from {min, number} to {max, number}.",
@@ -640,18 +640,18 @@
     },
     "maxSessionSeconds": {
       "label": "Idle time",
-      "description": "The longest time without use after which a member may let a device stop.",
+      "description": "The longest idle timeout a member can set for a device.",
       "unit": "{count, plural, one {minute} other {minutes}}",
       "value": "{value, plural, one {# minute} other {# minutes}}"
     },
     "maxMemoryMb": {
       "label": "Memory per device",
-      "description": "The most memory that a member may give one Android device.",
+      "description": "The most memory a member can assign to one Android device.",
       "unit": "GiB"
     },
     "maxCpuCpus": {
       "label": "CPU per device",
-      "description": "The most CPU that a member may give one Android device.",
+      "description": "The most CPU a member can assign to one Android device.",
       "unit": "{count, plural, one {core} other {cores}}",
       "value": "{value, plural, one {# core} other {# cores}}"
     }
@@ -687,20 +687,20 @@
     "delete": {
       "section": "Danger zone",
       "title": "Delete user",
-      "description": "Removes the account. Its machines stay.",
+      "description": "Deletes the account. Its machines are kept.",
       "action": "Delete user"
     },
     "groups": {
       "title": "Groups",
-      "description": "What a user may do comes from their groups. Administrators always have full access.",
+      "description": "A user’s permissions come from their groups. Administrators always have full access.",
       "label": "Member of",
-      "none": "Without a group this user may do nothing.",
+      "none": "Without a group, this user has no permissions.",
       "order": "Order",
       "orderHint": "Where groups disagree about a permission, the later one decides. The limits are those of the last group.",
       "moveEarlier": "Move {name} earlier",
       "moveLater": "Move {name} later",
       "remove": "Remove {name}",
-      "screens": "closes the open screens of this user",
+      "screens": "closes this user’s open screens",
       "leave": {
         "title": "Leave Administrators?",
         "description": "This is your account. Once you save, you can no longer open Administration, and only another administrator can add you again.",
@@ -716,7 +716,7 @@
     },
     "permissions": {
       "title": "Permissions",
-      "description": "What the groups above come to, also before you save."
+      "description": "The combined result of the groups above, including unsaved changes."
     },
     "ownSessions": {
       "title": "Your own sessions",
@@ -755,13 +755,13 @@
     },
     "permissions": {
       "title": "Permissions",
-      "description": "What members may do with the machines they own. A permission that is off can still come from another group."
+      "description": "What members can do with the machines they own. A permission that is off can still come from another group."
     }
   },
   "newGroup": {
     "created": "Created {name}",
     "createFailed": "Could not create group",
-    "description": "Set what members may do and how much they may use.",
+    "description": "Set the permissions and limits of its members.",
     "summary": "New group summary",
     "unnamed": "Unnamed group",
     "correct": "Correct the marked fields",

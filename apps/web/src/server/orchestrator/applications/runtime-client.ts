@@ -31,7 +31,7 @@ const throwRuntimeFileScopeError = (error: unknown): never => {
     error.details?.code === 'runtime_file_scope'
   ) {
     throw new PublicActionError(
-      'Only administrators can change files outside shared storage (/data/media/0) while devices can reach the host.',
+      'Only administrators can change files outside shared storage (/data/media/0) when devices can reach the host.',
       { code: 'forbidden', status: 403 }
     )
   }

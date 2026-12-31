@@ -59,15 +59,15 @@ export const createMachineAutomationCommands =
       uses: 'machine.start',
       label: 'Start machine',
       description:
-        'Starts the machine. Succeeds at once when it already runs. The guest may still be starting afterwards.',
+        'Starts the machine. Succeeds immediately if it is already running. The guest may still be starting afterwards.',
       on: {
         container: {
           description:
-            'Starts the container. Succeeds at once when it already runs.',
+            'Starts the container. Succeeds immediately if it is already running.',
         },
         'container-workspace': {
           description:
-            'Starts the container and waits until it runs. The first start may download its image. Succeeds at once when it already runs.',
+            'Starts the container and waits until it is running. The first start may download its image. Succeeds immediately if it is already running.',
         },
       },
       requiredPermissions: ['automations:run'],
@@ -99,7 +99,7 @@ export const createMachineAutomationCommands =
       on: {
         container: {
           description:
-            'Stops the container. The engine ends it by force when its stop time runs out. A container that is set to be removed when it is off is deleted.',
+            'Stops the container. The engine kills it when its stop timeout runs out. A container set to be removed when it stops is deleted.',
           losesData: true,
         },
         'container-workspace': {
@@ -119,15 +119,15 @@ export const createMachineAutomationCommands =
       uses: 'machine.forceOff',
       label: 'Force off machine',
       description:
-        'Turns the machine off at once, without a shutdown of the guest.',
+        'Powers off the machine immediately, without shutting down the guest.',
       on: {
         container: {
           description:
-            'Ends the container at once. A container that is set to be removed when it is off is deleted.',
+            'Kills the container immediately. A container set to be removed when it stops is deleted.',
         },
         'container-workspace': {
           description:
-            'Stops the container, as the step that shuts it down does. Files that its workspace does not keep are deleted.',
+            'Stops the container, the same way as the shutdown step. Files that its workspace does not keep are deleted.',
         },
       },
       requiredPermissions: ['automations:run'],
@@ -170,7 +170,7 @@ export const createMachineAutomationCommands =
       uses: 'machine.pause',
       label: 'Pause machine',
       description:
-        'Freezes the machine and keeps its memory. Succeeds at once when it is already paused.',
+        'Freezes the machine and keeps its memory. Succeeds immediately if it is already paused.',
       on: {
         container: {
           description:
@@ -202,11 +202,11 @@ export const createMachineAutomationCommands =
       uses: 'machine.resume',
       label: 'Resume machine',
       description:
-        'Lets a paused machine go on. Succeeds at once when it already runs.',
+        'Resumes a paused machine. Succeeds immediately if it is already running.',
       on: {
         container: {
           description:
-            'Lets a paused container go on. Fails when the container is off.',
+            'Resumes a paused container. Fails when the container is off.',
         },
       },
       requiredPermissions: ['automations:run'],
@@ -234,7 +234,7 @@ export const createMachineAutomationCommands =
       uses: 'machine.reset',
       label: 'Reset machine',
       description:
-        'Restarts the machine at once, without a shutdown of the guest. Data that the guest has not saved is lost.',
+        'Resets the machine immediately, without shutting down the guest. Unsaved data in the guest is lost.',
       requiredPermissions: ['automations:run'],
       losesData: true,
       needs: ['reset'],
@@ -248,15 +248,15 @@ export const createMachineAutomationCommands =
       uses: 'machine.readState',
       label: 'Read machine state',
       description:
-        'Reads whether the machine runs, is paused or is off, so that later steps can decide by it.',
+        'Reads whether the machine is running, paused or off, so that later steps can branch on it.',
       on: {
         container: {
           description:
-            'Reads whether the container runs, is paused or is off, and what its health check says.',
+            'Reads whether the container is running, paused or off, and its health status.',
         },
         'container-workspace': {
           description:
-            'Reads whether the container runs or is off, so that later steps can decide by it.',
+            'Reads whether the container is running or off, so that later steps can branch on it.',
         },
       },
       requiredPermissions: ['automations:run'],

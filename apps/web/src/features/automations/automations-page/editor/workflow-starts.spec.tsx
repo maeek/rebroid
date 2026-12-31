@@ -93,5 +93,5 @@ it('names the virtual machine of a webhook listener and says why its last delive
     deliveries: [{ id: 'delivery', endpointId: 'hook', endpointName: 'Release', createdAt, outcomes: [outcome] }]
   })
   expect(screen.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/lab/uuid')
-  expect(screen.getByText('The host of the virtual machine was not connected.')).toBeVisible()
+  expect(screen.getByText('The virtual machine’s host was not connected.')).toBeVisible()
 })

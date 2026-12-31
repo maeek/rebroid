@@ -105,7 +105,7 @@
         },
         "storage": {
           "title": "Docker storage is low",
-          "detail": "{free} free. Devices, image pulls and backups fail when it runs out."
+          "detail": "{free} free. Devices, image pulls and backups fail when the space runs out."
         }
       },
       "backup": {
@@ -118,7 +118,7 @@
         }
       },
       "ai": {
-        "detail": "AI steps and agents that use this provider fail until it is resolved.",
+        "detail": "AI steps and agents that use this provider fail until the problem is resolved.",
         "issue": {
           "credit_balance_exhausted": "OpenAI credits exhausted",
           "organization_spend_limit_exceeded": "OpenAI organization spend limit reached",

@@ -131,7 +131,7 @@ describe('restoreResultWarnings', () => {
         warnings: { ...result.warnings, agentHosts: [{ id: 'lab-1', name: 'Lab server' }] }
       })
     ).toEqual([
-      'Host Lab server returns with the agent it had at the time of the backup. An agent enrolled later needs a new command.'
+      'Host Lab server returns with the agent it had at the time of the backup. If its agent was enrolled later, it needs a new enrolment command.'
     ])
   })
 })

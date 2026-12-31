@@ -20,7 +20,7 @@ export type MetricRangeQuery = z.output<typeof metricRangeQuerySchema>;
 const metricSettingsShape = {
   keepHistory: z.boolean().meta({
     description:
-      "Whether measurements are stored. Without it the values of now are still there, but no graphs and no alerts about lasting use.",
+      "Whether measurements are stored. When off, current values are still available, but there are no graphs and no alerts about sustained use.",
   }),
   sampleSeconds: z.literal(metricSampleSeconds).meta({
     description: "How many seconds lie between two measurements.",

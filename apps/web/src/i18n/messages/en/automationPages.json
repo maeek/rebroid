@@ -185,7 +185,7 @@
       "add": "Add listener",
       "addDescription": "Choose what runs when this endpoint receives an event.",
       "editTitle": "Edit listener",
-      "editDescription": "Machine and inputs of {workflow} for future deliveries.",
+      "editDescription": "Machine and inputs used by {workflow} for future deliveries.",
       "reviewInputs": "Review inputs",
       "reviewBindings": "Review bindings",
       "workflow": "Workflow",

@@ -147,8 +147,8 @@
     "keys": "Keys",
     "custom": "Other keys",
     "customLabel": "Key names",
-    "customDescription": "Names with a plus sign between them. All but the last are held down.",
-    "invalid": "Write keys with a plus sign between them, such as Ctrl+Alt+Delete, Win or F5.",
+    "customDescription": "Key names joined by plus signs. All but the last are held down.",
+    "invalid": "Join keys with plus signs, such as Ctrl+Alt+Delete, or enter a single key, such as Win or F5.",
     "repeat": "Repeat",
     "times": "Presses",
     "timesDescription": "How often the last key is pressed.",
@@ -330,7 +330,7 @@
     "guestAgent": "Has a guest agent that answers",
     "healthy": "Passes its health check",
     "runningDescription": "{machine, select, container {The program in the container may still be starting.} other {The guest system may still be starting.}}",
-    "shutOffDescription": "{machine, select, container {A container that ended by itself counts as shut off.} other {A crashed machine counts as shut off.}}",
+    "shutOffDescription": "{machine, select, container {A container that stopped by itself counts as shut off.} other {A crashed machine counts as shut off.}}",
     "guestAgentDescription": "The guest system has started and its agent is reachable.",
     "healthyDescription": "The step fails when the container has no health check.",
     "waitUpTo": "Wait up to",
@@ -361,7 +361,7 @@
     "summaryEmpty": "Enter a snapshot name",
     "revertSummary": "{name}, discards the current state",
     "deleteTitle": "A deleted snapshot cannot be brought back",
-    "deleteWarning": "The workflow will not ask for confirmation. The machine and its current state stay as they are."
+    "deleteWarning": "The workflow will not ask for confirmation. The machine and its current state are not affected."
   },
   "readLogs": {
     "lines": "Newest lines to read",
@@ -369,7 +369,7 @@
   },
   "screenText": {
     "text": "Text on the screen",
-    "textDescription": "Upper and lower case count as the same. If the text is there more than once, the step takes the one nearest to the top.",
+    "textDescription": "Upper and lower case are treated as the same. If the text appears more than once, the step uses the match nearest the top.",
     "match": "Match",
     "contains": "Part of a line",
     "exact": "A whole line",
@@ -383,7 +383,7 @@
   },
   "installApk": {
     "apk": "APK",
-    "description": "From your APK library and the shared one.",
+    "description": "From your APK library and the shared library.",
     "choose": "Choose an APK",
     "loading": "Loading the APK library…",
     "loadFailed": "Could not load the APK library.",

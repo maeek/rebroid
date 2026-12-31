@@ -30,7 +30,7 @@
       "capacity": "Container counts, CPU and memory are not known.",
       "health": "Docker storage and device container stats are not known.",
       "logs": "The engine keeps the service logs, so there are none to show.",
-      "olderLogs": "Showing the entries read before."
+      "olderLogs": "Showing the entries read earlier."
     }
   },
   "vitals": {

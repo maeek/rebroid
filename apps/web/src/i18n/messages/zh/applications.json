@@ -1166,7 +1166,7 @@
       "outboundTraffic": "出站流量",
       "outboundApprovedOnly": "仅允许的目标。",
       "trafficUnrestricted": "不受限制。任何目标，包括你的本地网络。",
-      "trafficInternet": "{count, plural, =0 {仅互联网。你的本地网络已被屏蔽。} other {仅互联网。你的本地网络已被屏蔽，另加 # 个本地目标。}}",
+      "trafficInternet": "{count, plural, =0 {仅互联网。你的本地网络已被屏蔽。} other {仅互联网，另加 # 个本地目标。本地网络的其余部分已被屏蔽。}}",
       "trafficApproved": "{count, plural, =0 {仅允许的目标。} other {仅允许的目标，另加 # 个额外目标。}}",
       "network": "网络",
       "runtimeArguments": "运行时参数",

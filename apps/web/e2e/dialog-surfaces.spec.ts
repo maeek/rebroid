@@ -115,7 +115,7 @@ test('confirmation keeps the safe action focused and the footer reachable in a s
   const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true })
   const confirm = dialog.getByRole('button', { name: 'Disable user', exact: true })
   await expect(cancel).toBeFocused()
-  await expect(dialog).toHaveAccessibleDescription(/signs users out and prevents new sign-ins/)
+  await expect(dialog).toHaveAccessibleDescription(/Disabled users are signed out and cannot sign in/)
   await expectActionsSideBySide(cancel, confirm)
   const disclosure = dialog.locator('summary')
   await expect(dialog.getByText('ada', { exact: true })).toBeHidden()

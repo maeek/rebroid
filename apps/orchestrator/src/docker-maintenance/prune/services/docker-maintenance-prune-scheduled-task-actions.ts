@@ -28,7 +28,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
       type: pruneImagesAction,
       label: 'Prune images',
       description:
-        'Remove unused Docker images, as the clean-up settings say. Images that Rebroid built or its machines start from are kept.',
+        'Remove unused Docker images, following the clean-up settings. Images that Rebroid built or its machines start from are kept.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
       run: (_payload, { job }) => prune.pruneImages(cleanUpReport(job)),
@@ -46,7 +46,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
       type: pruneContainersAction,
       label: 'Prune containers',
       description:
-        'Remove stopped Docker containers outside Rebroid, as the clean-up settings say.',
+        'Remove stopped Docker containers outside Rebroid, following the clean-up settings.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
       run: (_payload, { job }) => prune.pruneContainers(cleanUpReport(job)),
@@ -64,7 +64,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
       type: pruneNetworksAction,
       label: 'Prune networks',
       description:
-        'Remove unused Docker networks outside Rebroid, as the clean-up settings say.',
+        'Remove unused Docker networks outside Rebroid, following the clean-up settings.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
       run: (_payload, { job }) => prune.pruneNetworks(cleanUpReport(job)),
@@ -81,7 +81,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
     registry.register({
       type: pruneVolumesAction,
       label: 'Prune volumes',
-      description: 'Remove unused unnamed Docker volumes outside Rebroid.',
+      description: 'Remove unused anonymous Docker volumes outside Rebroid.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
       run: (_payload, { job }) => prune.pruneVolumes(cleanUpReport(job)),
@@ -99,7 +99,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
       type: pruneBuildCacheAction,
       label: 'Prune build cache',
       description:
-        'Remove the cache of image builds, as the clean-up settings say. The next builds take longer.',
+        'Remove the image build cache, following the clean-up settings. The next builds take longer.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
       run: async (_payload, { job }) =>

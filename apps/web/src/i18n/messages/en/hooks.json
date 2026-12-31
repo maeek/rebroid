@@ -11,7 +11,7 @@
     "summary": {
       "temporary-lost": "{count, plural, one {# app will lose temporary profile data.} other {# apps will lose temporary profile data.}}",
       "persistent-kept": "{count, plural, one {# app will keep persistent profile data and lose runtime-only data.} other {# apps will keep persistent profile data and lose runtime-only data.}}",
-      "runtime-kept": "{count, plural, one {# app will keep their current data.} other {# apps will keep their current data.}}",
+      "runtime-kept": "{count, plural, one {# app will keep its current data.} other {# apps will keep their current data.}}",
       "unknown": "{count, plural, one {# app could lose temporary data because the impact is unknown.} other {# apps could lose temporary data because the impact is unknown.}}"
     },
     "detail": "{names} — {impact}",

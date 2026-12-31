@@ -71,10 +71,10 @@
     "runTitle": "Run “{name}” now?",
     "runTitleGeneric": "Run task now?",
     "runConfirmation": {
-      "prune_volumes": "Permanently delete unnamed Docker volumes outside Rebroid that no container uses. They can still hold saved app data. Named volumes and the volumes of Rebroid are kept.",
-      "prune_containers": "Remove the stopped containers outside Rebroid from the Docker host, as the Clean-up page says. This deletes their writable data. The containers of Rebroid and its machines are kept.",
+      "prune_volumes": "Permanently delete anonymous Docker volumes outside Rebroid that no container uses. They can still hold saved app data. Named volumes and Rebroid's own volumes are kept.",
+      "prune_containers": "Remove the stopped containers outside Rebroid from the Docker host, following the rules on the Clean-up page. This deletes their writable data. Rebroid's own containers and those of its machines are kept.",
       "prune_all": "Remove everything unused that the Clean-up page includes. Data in removed containers and volumes is lost. Named volumes and everything that belongs to Rebroid are kept.",
-      "prune_images": "Remove unused Docker images, as the Clean-up page says. An image that was only built here cannot be pulled again. Images that Rebroid or its machines need are kept."
+      "prune_images": "Remove unused Docker images, following the rules on the Clean-up page. An image that was only built here cannot be pulled again. Images that Rebroid or its machines need are kept."
     },
     "deleteTitleOne": "Delete “{name}”?",
     "deleteTitleMany": "Delete {count, plural, one {# scheduled task} other {# scheduled tasks}}?",
@@ -103,7 +103,7 @@
     "actionPlaceholder": "Search action",
     "enabled": "Enabled",
     "enabledDescription": "Run automatically on this schedule.",
-    "cleanUpRules": "What counts as unused is set once for all clean-ups.",
+    "cleanUpRules": "The rules for what counts as unused are shared by all clean-ups.",
     "cleanUpLink": "Clean-up settings",
     "retention": {
       "clean_runtime_logs": "Remove logs older than",
@@ -134,7 +134,7 @@
     "alreadyRunningError": "{name} is already running.",
     "alreadyRunning": "Already running",
     "stillRunning": "Still running",
-    "stillRunningDescription": "{name} takes longer than this page waits. Its result appears here when it is done.",
+    "stillRunningDescription": "{name} is still running. Its result appears here when it finishes.",
     "stillRunningError": "{name} is still running.",
     "runReportedFailure": "The task reported a failed run. Check its last result.",
     "completed": "Scheduled task completed",

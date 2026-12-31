@@ -52,7 +52,7 @@
       },
       "stop": {
         "title": "Stop “{name}”?",
-        "description": "The Docker container stops and remains available to start again.",
+        "description": "The container stops and can be started again.",
         "confirm": "Stop container",
         "pending": "Stopping…",
         "done": "Container stopped",
@@ -68,13 +68,13 @@
       },
       "forceRemove": {
         "label": "Force removal",
-        "description": "Use if normal removal fails or Docker is stuck removing the container.",
+        "description": "Use this if normal removal fails or Docker gets stuck removing the container.",
         "confirm": "Force remove container",
         "done": "Container force-removed"
       },
       "restartDevice": {
         "title": "Restart “{name}”?",
-        "description": "The device stops and starts again through its own lifecycle, with its active profile. Viewers briefly disconnect.",
+        "description": "Rebroid stops the device and starts it again with its active profile. Viewers briefly disconnect.",
         "confirm": "Restart device",
         "pending": "Restarting…",
         "done": "Device restarted",
@@ -82,7 +82,7 @@
       },
       "restart": {
         "title": "Restart “{name}”?",
-        "description": "The container stops and starts again. What it serves is unavailable in the meantime.",
+        "description": "The container stops and starts again. Whatever it serves is unavailable until it is back.",
         "confirm": "Restart container",
         "pending": "Restarting…",
         "done": "Container restarted",
@@ -90,7 +90,7 @@
       },
       "kill": {
         "title": "Force off “{name}”?",
-        "description": "The container ends at once, without time to save its work. Use Stop unless it no longer responds.",
+        "description": "The container ends immediately, without time to save its work. Use Stop unless it no longer responds.",
         "confirm": "Force off",
         "pending": "Ending…",
         "done": "Container forced off",
@@ -106,7 +106,7 @@
       },
       "update": {
         "title": "Update “{name}”?",
-        "description": "Downloads the newest image of the same name and replaces the container, with the same settings, networks and volumes. It is unavailable for a moment. Files saved inside it but outside its volumes are lost. If the new container does not work, the old one is put back.",
+        "description": "Pulls the newest image with the same name and recreates the container, keeping its settings, networks and volumes. The container is unavailable for a moment. Files saved inside it, but outside its volumes, are lost. If the new container does not work, the old one is restored.",
         "confirm": "Update container",
         "pending": "Starting…",
         "errorTitle": "Could not update container"
@@ -182,7 +182,7 @@
         },
         "starting": {
           "title": "Starting",
-          "description": "Docker waits for the first check that passes."
+          "description": "Docker is waiting for the first check to pass."
         },
         "healthy": {
           "title": "Healthy",
@@ -215,8 +215,8 @@
     "networks": {
       "connections": "Connections",
       "noneAttached": "Not connected to a network.",
-      "hostMode": "It uses the network of its host directly, so it cannot join another one.",
-      "noneMode": "It was created without a network, so it cannot join one.",
+      "hostMode": "This container uses the host's network directly, so it cannot join another network.",
+      "noneMode": "This container was created without a network, so it cannot join one.",
       "connectionsLabel": "Network connections of {name}",
       "sharedWith": "Uses the network of the container <link></link>.",
       "detachFrom": "Detach from {network}",
@@ -267,7 +267,7 @@
       },
       "rights": {
         "title": "Privileges",
-        "ordinary": "Those of an ordinary container.",
+        "ordinary": "The same as an ordinary container.",
         "privileged": "Privileged",
         "privilegedValue": "Yes, full host device access",
         "files": "Files",
@@ -355,15 +355,15 @@
     "addressHint": "Inside {subnets}. Leave it empty and Docker chooses one.",
     "problems": {
       "not-an-address": "This is not a complete address.",
-      "no-subnet": "This network has no such addresses.",
+      "no-subnet": "This network has no subnet for this type of address.",
       "outside-subnets": "This address is outside the subnet.",
       "reserved": "The first and last address of a subnet are reserved.",
       "gateway": "This is the address of the gateway."
     },
     "aliases": "Other names",
-    "aliasesHint": "Containers on this network can also reach it by these names.",
-    "aliasesInvalid": "Up to 32 names of letters, digits, dots, dashes and underscores. Each starts with a letter or digit.",
-    "defaultBridge": "Docker chooses the address on this network, and its containers do not find each other by name.",
+    "aliasesHint": "Containers on this network can also reach this container by these names.",
+    "aliasesInvalid": "Use up to 32 names made of letters, digits, dots, dashes and underscores. Each name starts with a letter or digit.",
+    "defaultBridge": "Docker chooses the address on this network. Containers on this network do not find each other by name.",
     "submit": "Connect",
     "pending": "Connecting…",
     "done": "Connected {container} to {network}",
@@ -401,16 +401,16 @@
     "openEgressGateways": "Open egress gateways",
     "openDevice": "Open machine",
     "blocked": {
-      "networkMode": "Containers on the {network} network use it as their network mode, so Docker cannot detach them. Recreate the container with another network instead.",
+      "networkMode": "Containers use the {network} network as their network mode, so Docker cannot detach them. Recreate the container with another network instead.",
       "egressNetwork": "An egress gateway uses this network for device traffic. Delete the gateway to remove the network.",
       "managedNetwork": "Rebroid manages this network and removes it together with its containers when they are no longer needed.",
-      "device": "Rebroid manages this network and firewall for {device}. Change the device's network settings or remove the device instead.",
+      "device": "Rebroid manages this network and its firewall for {device}. Change the device's network settings or remove the device instead.",
       "unnamedDevice": "Rebroid manages this device's network and firewall. Change its network settings or remove the device instead.",
       "managedContainer": "Rebroid manages this container and its networks, so it cannot be detached here.",
       "rebroidService": "This is one of Rebroid's own service containers, and detaching it would break Rebroid. Change its networks in the deployment's Compose file instead."
     },
     "warnings": {
-      "running": "Its connections through this network drop now. Processes inside keep running.",
+      "running": "Its connections through this network drop immediately. Processes inside keep running.",
       "stopped": "It will not rejoin this network when it starts again.",
       "onlyNetwork": "This is its only network, so it will have no network access until it is attached to one again.",
       "compose": "Docker Compose attaches it again the next time its project recreates the container.",
@@ -532,7 +532,7 @@
     "usedBy": "Used by",
     "devices": "Devices",
     "devicesDescription": "Devices configured to use this image will use it the next time their containers are created.",
-    "removeBlocked": "Remove is blocked until these containers are removed.",
+    "removeBlocked": "Removal is blocked until these containers are removed.",
     "unused": "Nothing uses this image.",
     "inUse": "In use · {summary}",
     "references": "Tags and digests",
@@ -542,7 +542,7 @@
     "config": {
       "title": "Default container config",
       "summary": "What a new container starts with",
-      "description": "What a new container starts with unless it overrides these.",
+      "description": "A new container starts with these unless it overrides them.",
       "entrypoint": "Entrypoint",
       "workingDir": "Working directory",
       "user": "User",
@@ -592,7 +592,7 @@
     "notReported": "Not reported",
     "mountedBy": "Mounted by",
     "noContainers": "No container mounts this volume.",
-    "deviceRemounts": "Its machine mounts it again when the machine starts.",
+    "deviceRemounts": "Its machine remounts this volume when the machine starts.",
     "mountingCount": "{count, plural, one {# container mounting it} other {# containers mounting it}}",
     "size": {
       "title": "Size",
@@ -609,7 +609,7 @@
       "failedDescription": "{reason} Check that its storage is available, then choose Measure again.",
       "failedReasonFallback": "The size helper could not read this volume.",
       "unavailableTitle": "Volume sizes are unavailable",
-      "unavailableDescription": "Sizes are measured by a helper container, and this orchestrator has no image for it. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du and restart it.",
+      "unavailableDescription": "Sizes are measured by a helper container, but this orchestrator has no image for the helper. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du and restart the orchestrator.",
       "unmeasured": "Measuring scans every file. Choose Measure, or schedule <task>Measure Docker volume sizes</task> in <link>Maintenance tasks</link>.",
       "lastMeasured": "Last measured size",
       "measured": "Measured",
@@ -647,7 +647,7 @@
       "notRunning": "Container must be running to open a terminal.",
       "ownService": "This is one of Rebroid’s own services, which have no terminal.",
       "workspace": "Open a container workspace from its own page. Its settings can hold secrets that a terminal would show.",
-      "unknownIdentity": "Rebroid cannot tell which containers are its own, so it opens no terminal in this one."
+      "unknownIdentity": "Rebroid cannot tell whether this container is its own, so it opens no terminal."
     },
     "status": {
       "idle": "Not connected",
@@ -693,13 +693,13 @@
     "hostAccess": {
       "title": "A shell here can reach the host",
       "privileged": "The container is privileged, so its root user has almost the same rights as root on the host.",
-      "process-namespace": "The container shares the processes of the host.",
-      "ipc-namespace": "The container shares memory between processes with the host.",
-      "capability": "The container has extra kernel rights that can lead to the host.",
-      "device": "The container can use devices of the host.",
-      "engine-socket": "The container can control Docker itself, and through it the host.",
-      "host-path": "System folders of the host are mounted in the container.",
-      "rebroid-data": "Data of Rebroid is mounted in the container."
+      "process-namespace": "The container shares the host's process namespace.",
+      "ipc-namespace": "The container shares the host's IPC namespace.",
+      "capability": "The container has extra kernel capabilities that can give access to the host.",
+      "device": "The container has access to host devices.",
+      "engine-socket": "The container can control Docker, and through it the host.",
+      "host-path": "System directories of the host are mounted in the container.",
+      "rebroid-data": "Rebroid's data is mounted in the container."
     }
   },
   "processes": {

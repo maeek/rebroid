@@ -92,7 +92,7 @@ export class ScreenTextAutomationCommandsService {
         uses: 'screen.findText',
         label: 'Find text in picture',
         description:
-          'Reads the text in a picture of the screen, without an AI model, and tells where a text is. The step does not fail when the text is not there: its outcome is then not_found.',
+          'Finds text on the screen with OCR, without an AI model, and returns its position. The step does not fail when the text is not there: its outcome is then not_found.',
         requiredPermissions: ['automations:run'],
         feature: 'feature.ocr',
         needs: ['screen'],
@@ -113,7 +113,7 @@ export class ScreenTextAutomationCommandsService {
         uses: 'screen.readText',
         label: 'Read all text in picture',
         description:
-          'Reads all text in a picture of the screen, without an AI model, line by line from top to bottom, with where each line is.',
+          'Reads all text on the screen with OCR, without an AI model, line by line from top to bottom, with the position of each line.',
         requiredPermissions: ['automations:run'],
         feature: 'feature.ocr',
         needs: ['screen'],
@@ -159,7 +159,7 @@ export class ScreenTextAutomationCommandsService {
         uses: 'screen.waitForText',
         label: 'Wait for text in picture',
         description:
-          'Reads the text in pictures of the screen, without an AI model, until a text is there.',
+          'Reads the screen with OCR, without an AI model, until the text appears.',
         requiredPermissions: ['automations:run'],
         feature: 'feature.ocr',
         needs: ['screen'],
@@ -175,7 +175,7 @@ export class ScreenTextAutomationCommandsService {
         uses: 'screen.tapText',
         label: 'Click text in picture',
         description:
-          'Reads the text in pictures of the screen, without an AI model, until a text is there, then taps or clicks it.',
+          'Reads the screen with OCR, without an AI model, until the text appears, then taps or clicks it.',
         requiredPermissions: ['automations:run'],
         feature: 'feature.ocr',
         needs: ['screen', 'pointer'],

@@ -532,7 +532,7 @@ If the host's SSH key changes, Rebroid stops connecting until an administrator c
 
 Rebroid encodes the consoles of virtual machines as H.264 video, so that they stay smooth over slow connections.
 It does so on this host and on hosts with an agent, by itself.
-The picture is exact as soon as it rests.
+The picture becomes exact once it stops moving.
 You need:
 
 - A browser that decodes H.264, as current versions of Chrome, Edge, Firefox and Safari do.

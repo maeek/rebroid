@@ -112,7 +112,7 @@ export const createContainerAutomationCommands =
       uses: 'container.readLogs',
       label: 'Read container log',
       description:
-        'Reads the newest lines that the container wrote to its log, also when it is off. The lines are saved in the run.',
+        'Reads the newest lines that the container wrote to its log, even when it is off. The lines are saved in the run.',
       requiredPermissions: ['automations:run'],
       needs: ['logs'],
       schema: z.object({

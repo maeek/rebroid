@@ -175,7 +175,7 @@ If RDP is the slow one, see [RDP](deployment.md#rdp): it depends on the guest.
 
 - **There is no choice between Console and RDP.** It is there while the virtual machine runs, for accounts that may control its console and use its clipboard.
   On the host Rebroid runs on, it needs the `stream-relay` service.
-- **The address of the guest is not known.** The host found no IP address.
+- **The guest's address is not known.** The host found no IP address.
   An administrator can choose **Enter address**.
 - **RDP of the guest could not be reached.** Check that Remote Desktop is on in the guest, that the guest's firewall allows port 3389, and that the libvirt host reaches the guest's address.
   An agent of an earlier version must be [recreated](#add-virtual-machines-docker-or-rdp-to-a-host) first.

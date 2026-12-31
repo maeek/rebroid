@@ -97,7 +97,7 @@
       "lastRun": "Last run",
       "enabled": "Enabled"
     },
-    "verifiedAttachmentRequired": "Verified attachment required",
+    "verifiedAttachmentRequired": "Verified connection required",
     "container": "Docker container",
     "containerWorkspace": "App or desktop",
     "profile": "{name} / {mode, select, persistent {persistent} temporary {temporary} other {{mode}}}",

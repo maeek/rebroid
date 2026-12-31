@@ -34,7 +34,7 @@
   "setupRequired": {
     "title": "{name} needs a change to its VPN container",
     "canAttach": "Docker cannot attach network {network} to {container} while its VPN tunnel is up. Rebroid can attach it for you, or you can attach it manually.",
-    "cannotAttach": "Docker cannot attach network {network} to {container} while its VPN tunnel is up. Rebroid cannot attach it while egress gateways are unavailable, so attach it manually."
+    "cannotAttach": "Docker cannot attach network {network} to {container} while its VPN tunnel is up. Rebroid cannot attach the network while egress gateways are unavailable, so attach the network manually."
   },
   "toasts": {
     "addedTitle": "{name} added",
@@ -42,7 +42,7 @@
     "movedTitle": "{name} now uses {container}",
     "notRestartedTitle": "{container} was not restarted",
     "notAttached": "The network is not attached.",
-    "notAttachedKeep": "The network is not attached and Keep attached stays {keepAttached, select, on {on} other {off}}.",
+    "notAttachedKeep": "The network is not attached. Keep attached is still {keepAttached, select, on {on} other {off}}.",
     "testFailedTitle": "Could not test {name}",
     "testedTitle": "{name} reaches the internet",
     "exitIpInCountry": "Exit IP {ip} in {country}.",
@@ -56,7 +56,7 @@
     "deleting": "Deleting…",
     "deleteList": "Gateways to delete",
     "rebuildTitle": "{count, plural, one {Rebuild {name}?} other {Rebuild # gateways?}}",
-    "rebuildDescription": "For each gateway, Rebroid removes the egress adapter, recreates its network if its settings are wrong, attaches the VPN container again and starts a new adapter. Devices on these gateways lose internet for a moment. Rebroid does not restart a VPN container here: a gateway that needs a restart stays selected, so you can rebuild it on its own.",
+    "rebuildDescription": "For each gateway, Rebroid removes the egress adapter, recreates its network if its settings are wrong, attaches the VPN container again and starts a new adapter. Devices on these gateways lose internet for a moment. Rebroid does not restart a VPN container here. A gateway that needs a restart stays selected, so you can rebuild it on its own.",
     "rebuildConfirm": "{count, plural, one {Rebuild gateway} other {Rebuild gateways}}",
     "rebuilding": "Rebuilding…",
     "rebuildList": "Gateways to rebuild",
@@ -68,7 +68,7 @@
     "rebuildFailedTitle": "Some gateways could not be rebuilt",
     "testedTitle": "Selected gateways reach the internet",
     "testFailedTitle": "Some gateways could not be tested",
-    "needsRestart": "{name} needs a restart of {container}. Rebuild it on its own to allow that."
+    "needsRestart": "{name} needs {container} restarted. Rebuild the gateway on its own to allow that."
   },
   "grid": {
     "label": "Egress gateway list",
@@ -112,7 +112,7 @@
     "manualAddNetwork": "Add network <code>{network}</code> to the <code>{service}</code> service. Keep the networks it already has.",
     "copySnippet": "Copy compose snippet",
     "manualRecreate": "Recreate it with <code>docker compose up -d {service}</code>. Containers that share its network are recreated with it.",
-    "reasonAttachManually": "Docker cannot attach network {network} to {container} while its VPN tunnel is up, and Rebroid cannot attach it while egress gateways are unavailable. Attach it manually.",
+    "reasonAttachManually": "Docker cannot attach network {network} to {container} while its VPN tunnel is up, and Rebroid cannot attach the network while egress gateways are unavailable. Attach the network manually.",
     "setupStep": "Docker cannot attach network {network} while the VPN tunnel is up. Choose how to attach it.",
     "manualStep": "Declare the network in your compose file, then recreate the container.",
     "setupRequired": "Setup required",
@@ -124,7 +124,7 @@
   },
   "keepAttached": {
     "label": "Keep attached",
-    "description": "When {container} is recreated or restarted without the network, for example by <code>docker compose up</code>, Rebroid attaches it again. If that needs a restart, Rebroid restarts {container} and the containers that share its network."
+    "description": "When {container} is recreated or restarted without the network, for example by <code>docker compose up</code>, Rebroid attaches the network again. If that needs a restart, Rebroid restarts {container} and the containers that share its network."
   },
   "edit": {
     "title": "Edit {name}",
@@ -132,9 +132,9 @@
     "name": "Name",
     "containerDescription": "The VPN container this gateway sends traffic through. Type to search by name, image or ID.",
     "emptyHint": "No other running container can take over this gateway. Start the new VPN container, then open this form again.",
-    "stillDetachedDescription": "Saving won't restart the container. Keep attached takes effect the next time it is recreated or restarted. Choose Attach for me to connect it now.",
+    "stillDetachedDescription": "Saving does not restart the container. Keep attached takes effect the next time it is recreated or restarted. Choose Attach for me to attach the network now.",
     "moveTitle": "Move {name} to {container}?",
-    "moveDescription": "Rebroid detaches {from} and attaches {to} with the same address. {count, plural, =0 {No device uses this gateway now.} one {Its device has no internet until {to} connects; they never fall back to a direct route.} other {Its # devices have no internet until {to} connects; they never fall back to a direct route.}}",
+    "moveDescription": "Rebroid detaches {from} and attaches {to} with the same address. {count, plural, =0 {No device uses this gateway now.} one {The device has no internet until {to} connects. It never falls back to a direct route.} other {Its # devices have no internet until {to} connects. They never fall back to a direct route.}}",
     "moving": "Moving…"
   },
   "delete": {
@@ -142,14 +142,14 @@
     "description": "Rebroid removes the egress network and the router it added to the container. The container itself keeps running.",
     "pending": "Deleting…",
     "inUseTitle": "{name} is still in use",
-    "inUseDescription": "Set each device to Direct or another gateway on its Network tab, and each workspace in its settings. Stop the containers that use it, then delete the gateway.",
+    "inUseDescription": "Set each device to Direct or another gateway on its Network tab, and each workspace in its settings. Stop the containers that use this gateway, then delete the gateway.",
     "devicesLabel": "Machines and workspaces using this gateway"
   },
   "attach": {
     "sharedLoading": "Looking for containers that share its network…",
     "sharedFailed": "Could not list the containers that share its network",
     "sharedNone": "No other container shares its network.",
-    "sharedRunning": "These containers share {container}'s network and lose it while it restarts. Rebroid restarts them after it:",
+    "sharedRunning": "These containers share {container}'s network and lose the network while {container} restarts. Rebroid restarts them afterwards:",
     "sharedStopped": "These containers share {container}'s network. They are stopped, so Rebroid leaves them alone:",
     "sharedLabel": "Containers that share its network",
     "restarts": "Restarts",
@@ -170,7 +170,7 @@
     "unsettledAttach": "{message} Rebroid may still be attaching {container}. {next}",
     "unsettledRebuild": "{message} Rebroid may still be rebuilding {container}. {next}",
     "unsettledChecking": "Checking the gateway…",
-    "unsettledNowShows": "{name} now shows {state}. Try again only if it still needs it.",
+    "unsettledNowShows": "{name} now shows {state}. Try again only if the gateway still needs it.",
     "restartFailedTitle": "Attaching without a restart did not work",
     "checkFailedTitle": "Could not check {container}",
     "networkRecreatedTitle": "Network {network} is recreated",
@@ -210,7 +210,7 @@
     },
     "setup-required": {
       "label": "Setup required",
-      "description": "Rebroid cannot attach the VPN container until you change it. Devices on this gateway have no internet until then."
+      "description": "Rebroid cannot attach the VPN container until you change the container. Devices on this gateway have no internet until then."
     },
     "failed": {
       "label": "Failing",

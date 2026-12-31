@@ -12,7 +12,7 @@ import {
 import { readDisplaySize } from './read-display-size';
 
 const invalidCombination =
-  'Write keys with a plus sign between them, such as Ctrl+Alt+Delete, Win or F5.';
+  'Join keys with plus signs, such as Ctrl+Alt+Delete, or enter a single key, such as Win or F5.';
 
 /** Mouse and keyboard steps that only a desktop takes. */
 export const createDesktopInputAutomationCommands =

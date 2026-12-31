@@ -156,14 +156,14 @@
     },
     "empty": {
       "title": "No apps or desktops available",
-      "description": "An administrator can give you access to them.",
+      "description": "An administrator can give you access to apps and desktops.",
       "administrator": "Add a workspace to choose the apps and desktops people can start.",
       "add": "Add workspace"
     },
     "firewallMissing": {
       "title": "Containers cannot start now",
       "titleSome": "Some containers cannot start now",
-      "description": "They only run behind the firewall service, which is not available."
+      "description": "These containers only run behind the firewall service, which is not available."
     },
     "relayMissing": {
       "title": "Container screens cannot be opened",
@@ -177,11 +177,11 @@
   "files": {
     "notRunning": {
       "title": "The container is not running",
-      "description": "Start it to open its files."
+      "description": "Start the container to open its files."
     },
     "starting": {
       "title": "The container is starting",
-      "description": "Its files open as soon as it is ready."
+      "description": "The files open as soon as the container is ready."
     },
     "noAccess": {
       "title": "You cannot open these files",
@@ -189,10 +189,10 @@
     },
     "off": {
       "title": "Files are turned off",
-      "description": "The workspace of this container allows neither uploads nor downloads."
+      "description": "This container’s workspace allows neither uploads nor downloads."
     },
     "noUploads": "You can save files from this container, but not send files to it.",
-    "noDownloads": "You can send files to this container, but not see what it holds. They go to its Downloads folder and replace files with the same name."
+    "noDownloads": "You can send files to this container, but not browse its files. Uploads go to its Downloads folder and replace files with the same name."
   },
   "page": {
     "refresh": "Refresh container",
@@ -204,7 +204,7 @@
     },
     "updateFailed": {
       "title": "The page could not be refreshed",
-      "description": "It shows the last known state of the container."
+      "description": "The page shows the last known state of the container."
     },
     "stoppingSoon": {
       "title": "Stops at {time}",
@@ -268,7 +268,7 @@
       "image": "Image",
       "imageDate": "Image date",
       "imageUpdate": "Image update",
-      "imageUpdateValue": "Available. The container uses it from the next start.",
+      "imageUpdateValue": "Available. The container uses the new image from its next start.",
       "digest": "Image digest",
       "memory": "Memory limit",
       "cpus": "CPU limit",
@@ -304,17 +304,17 @@
     "description": "The container is stopped and deleted.",
     "descriptionWithFiles": "The container is stopped and deleted, together with its files.",
     "home": "Also delete the profile",
-    "homeKept": "When off, the volume with your files stays on the server.",
+    "homeKept": "If you leave this off, the volume with your files stays on the server.",
     "homeDeleted": "The files cannot be recovered. Rebroid backups do not include profiles.",
     "confirm": "Delete",
     "pending": "Deleting…",
     "started": "Deleting {name}"
   },
   "bulk": {
-    "stopLoses": "{count, plural, one {The files in # container that keeps none are deleted and cannot be recovered.} other {The files in # containers that keep none are deleted and cannot be recovered.}}",
+    "stopLoses": "{count, plural, one {# container does not keep files. Its files are deleted and cannot be recovered.} other {# containers do not keep files. Their files are deleted and cannot be recovered.}}",
     "stopKeeps": "Containers keep their saved files.",
     "delete": "Containers are stopped and deleted. The volumes with saved files stay on the server.",
-    "deleteLoses": "{count, plural, one {Containers are stopped and deleted. # of them keeps no files, so what is in it is lost. The volumes with saved files stay on the server.} other {Containers are stopped and deleted. # of them keep no files, so what is in them is lost. The volumes with saved files stay on the server.}}",
+    "deleteLoses": "{count, plural, one {Containers are stopped and deleted. # of them does not keep files, so its contents are lost. The volumes with saved files stay on the server.} other {Containers are stopped and deleted. # of them do not keep files, so their contents are lost. The volumes with saved files stay on the server.}}",
     "done": {
       "start": "Starting the containers",
       "stop": "Stopping the containers",

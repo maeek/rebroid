@@ -246,7 +246,7 @@ test('an unsupported host says why gateways are unavailable', async ({ page }) =
   await expectNoHorizontalScroll(page)
 
   // Rebroid cannot attach here, so only the manual way is open.
-  await expect(page.getByText(/Rebroid cannot attach it while egress gateways are unavailable/)).toBeVisible()
+  await expect(page.getByText(/Rebroid cannot attach the network while egress gateways are unavailable/)).toBeVisible()
   await page.getByRole('button', { name: 'Complete setup' }).click()
   const details = page.getByRole('dialog', { name: 'Surfshark', exact: true })
   const choices = details.getByRole('region', { name: 'Setup choices' })

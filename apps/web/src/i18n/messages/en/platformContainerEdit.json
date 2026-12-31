@@ -2,19 +2,19 @@
   "loadFailed": "Could not read the settings of the container",
   "refused": "This container cannot be edited",
   "saveRefused": "The changes were not applied",
-  "restored": "The changes did not work, so the old container is back",
+  "restored": "The changes did not work, so the old container was restored",
   "review": "Review",
   "running": {
     "title": "{phase, select, queued {The change is waiting…} replacing {Replacing container…} checking {Checking new container…} other {Changing container…}}",
-    "description": "It goes on when you leave this page."
+    "description": "The change continues when you leave this page."
   },
   "variables": {
     "title": "Environment variables",
     "add": "Add variable",
-    "none": "No variables of its own.",
+    "none": "This container sets no variables of its own.",
     "ofImage": "{count, plural, one {# variable of the image} other {# variables of the image}}",
-    "replaced": "Replaces the value of the image.",
-    "restore": "Use the value of the image for {name}"
+    "replaced": "This value overrides the image's value.",
+    "restore": "Use the image's value for {name}"
   },
   "ports": {
     "title": "Published ports",
@@ -27,7 +27,7 @@
     "numbered": "{label}, row {number, number}",
     "remove": "Remove port {number, number}",
     "everyAddress": "All addresses",
-    "freePort": "A free one",
+    "freePort": "A free port",
     "kept": "Port ranges, which cannot be changed here",
     "publishesAll": "Docker also gives every port of the image a free port on the host."
   },
@@ -60,15 +60,15 @@
     "hostCpus": "{count, plural, one {The host has # CPU.} other {The host has # CPUs.}}",
     "cpus": "CPUs",
     "policy": "Restart policy",
-    "policyHint": "When Docker starts the container again by itself.",
+    "policyHint": "When Docker restarts the container automatically.",
     "policies": {
       "no": "Never",
       "always": "Always",
       "unless-stopped": "Unless it was stopped",
       "on-failure": "After a failure"
     },
-    "limitRetries": "Limit the tries",
-    "retries": "Tries"
+    "limitRetries": "Limit retries",
+    "retries": "Retries"
   },
   "problems": {
     "missing": "Fill this in.",
@@ -96,17 +96,17 @@
     "yes": "Yes",
     "no": "No",
     "noLimit": "No limit",
-    "retries": "Tries",
-    "recreated": "The container is created anew and is away for a moment. Files written inside it, outside volumes and mounts, are lost.",
-    "recreatedStopped": "The container is created anew. Files written inside it, outside volumes and mounts, are lost.",
-    "compose": "It belongs to the Compose project {project}. Compose may undo these changes at its next “up”.",
+    "retries": "Retries",
+    "recreated": "The container is recreated and is unavailable for a moment. Files written inside it, outside volumes and mounts, are lost.",
+    "recreatedStopped": "The container is recreated. Files written inside it, outside volumes and mounts, are lost.",
+    "compose": "This container belongs to the Compose project {project}. Compose may undo these changes at its next “up”.",
     "back": "Back to editing",
     "apply": "Apply changes",
     "applying": "Applying…"
   },
   "moved": {
-    "title": "“{image}” is another image by now",
-    "description": "Docker creates the new container by this name, so it gets the other image.",
+    "title": "“{image}” is now a different image",
+    "description": "Docker looks up the image by this name, so the new container gets the different image.",
     "accept": "Use the other image"
   },
   "copy": {
@@ -114,18 +114,18 @@
     "name": "Name",
     "start": "Start it now",
     "ports": "Ports on the host",
-    "portsHint": "The original keeps its ports. Choose others, or leave a field empty for a free one.",
+    "portsHint": "The original keeps its ports. Choose other ports, or leave a field empty to let Docker pick a free one.",
     "portOf": "Host port for {port}",
     "keptPorts": "These port ranges stay the same, so the copy cannot run beside the original: {ports}",
     "shared": "Both containers use the same data",
-    "sharedHint": "Two programs that write to the same files can damage them, above all databases.",
+    "sharedHint": "Two programs writing to the same files can damage them, especially databases.",
     "refused": "This container cannot be duplicated",
     "failed": "Could not duplicate the container",
     "submit": "Duplicate",
     "pending": "Duplicating…",
     "created": "“{name}” created",
-    "createdHint": "It has the settings of “{original}”.",
-    "leftOut": "Not taken over",
+    "createdHint": "The new container has the settings of “{original}”.",
+    "leftOut": "Not copied",
     "open": "Open the copy",
     "close": "Close",
     "omissions": {
@@ -141,10 +141,10 @@
   },
   "ended": {
     "updated": "“{name}” changed",
-    "restored": "“{name}” was not changed, the old container is back",
+    "restored": "“{name}” was not changed, and the old container was restored",
     "failed": "Could not change “{name}”",
-    "leftover": "“{name}” changed, with something left to do",
-    "lost": "The change of “{name}” could not be followed",
-    "lostDescription": "Refresh the list to see what became of it."
+    "leftover": "“{name}” changed, but needs follow-up",
+    "lost": "Could not follow the change of “{name}”",
+    "lostDescription": "Refresh the list to see how the change ended."
   }
 }

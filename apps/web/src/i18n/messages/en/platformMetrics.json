@@ -10,7 +10,7 @@
   "gauges": {
     "regionLabel": "Right now",
     "ofLimit": "of {limit}",
-    "readsHint": "In flight, of the concurrent limit",
+    "readsHint": "Running now, out of the concurrent limit",
     "longHint": "Image pulls, builds and similar",
     "mutationHint": "Creates, starts, stops in flight",
     "queuedHint": "Waiting for a free slot",

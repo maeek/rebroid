@@ -133,9 +133,9 @@
       "stop": "Stop container",
       "delete": "Delete container",
       "open": "Open container screen",
-      "reset_home": "Delete saved files of container",
-      "set_idle_limit": "Change idle limit of container",
-      "set_color": "Change color of container",
+      "reset_home": "Delete container’s saved files",
+      "set_idle_limit": "Change container idle limit",
+      "set_color": "Change container color",
       "download": "Download file from container",
       "upload": "Send file to container"
     },
@@ -340,8 +340,8 @@
       "rdp_certificate_trust": "Trust RDP certificate",
       "connection": {
         "create": "Add connection to virtual machine",
-        "update": "Change connection of virtual machine",
-        "delete": "Delete connection of virtual machine",
+        "update": "Change virtual machine connection",
+        "delete": "Delete virtual machine connection",
         "trust": "Trust certificate or host key of virtual machine connection",
         "download": "Download file over virtual machine connection",
         "upload": "Send file over virtual machine connection"
@@ -369,7 +369,7 @@
         "create": "Create storage volume",
         "uploaded": "Upload storage volume",
         "delete": "Delete storage volume",
-        "guest_tools": "Change approval of guest tools",
+        "guest_tools": "Change guest tools approval",
         "guest_tools_download": "Download guest tools"
       }
     },

@@ -41,7 +41,7 @@ const presentations: Record<EgressGatewayState, EgressGatewayStatePresentation> 
     tone: 'warning',
     routesTraffic: false,
     description:
-      'Rebroid cannot attach the VPN container until you change it. Devices on this gateway have no internet until then.'
+      'Rebroid cannot attach the VPN container until you change the container. Devices on this gateway have no internet until then.'
   },
   failed: {
     label: 'Failing',

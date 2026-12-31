@@ -46,7 +46,7 @@
     "skippedNone": "None",
     "skippedCount": "{count, plural, one {# device} other {# devices}}",
     "skippedHosts": "{count, plural, one {# host} other {# hosts}}",
-    "skippedHostsHint": "{count, plural, one {One host} other {# hosts}} did not give all definitions of virtual machines, networks and storage. The log of the backup names what is missing.",
+    "skippedHostsHint": "{count, plural, one {One host} other {# hosts}} did not provide all definitions of virtual machines, networks and storage. The backup log names what is missing.",
     "queued": "Backup queued",
     "creating": "Creating backup",
     "progress": "Backup progress",
@@ -58,7 +58,7 @@
     "cancelBackup": "Cancel backup",
     "dismiss": "Dismiss",
     "restore": "Restore",
-    "restoreBlocked": "Available after the running backup.",
+    "restoreBlocked": "Available when the running backup finishes.",
     "deleteSelectedCount": "Delete selected ({count, number})",
     "deleteSelected": "Delete selected",
     "delete": "Delete",
@@ -75,7 +75,7 @@
   },
   "definitions": {
     "title": "Download definitions",
-    "description": "The backup is encrypted. Enter its passphrase to download the definitions of virtual machines, networks and storage in it.",
+    "description": "The backup is encrypted. Enter its passphrase to download the definitions of virtual machines, networks and storage in the backup.",
     "passphrase": "Passphrase",
     "download": "Download",
     "downloading": "Reading the backup…",
@@ -84,10 +84,10 @@
   "jobNotice": {
     "dismiss": "Dismiss",
     "notRestarted": "{count, plural, one {# device was not started again} other {# devices were not started again}}",
-    "cancelledNotRestarted": "Backup cancelled; {devices}",
-    "createdNotRestarted": "Backup created; {devices}",
+    "cancelledNotRestarted": "Backup cancelled. {devices}",
+    "createdNotRestarted": "Backup created. {devices}",
     "deviceMessage": "<strong>{name}</strong>: {message}",
-    "failedNotRestarted": "Backup failed; {devices}"
+    "failedNotRestarted": "Backup failed. {devices}"
   },
   "restoreResult": {
     "dismiss": "Dismiss",
@@ -96,13 +96,13 @@
     "failedRolledBack": "Restore failed and was rolled back",
     "failed": "Restore failed",
     "didNotFinish": "The restore did not finish.",
-    "rolledBackDescription": "{error} Rebroid started on the state it had before the restore.",
+    "rolledBackDescription": "{error} Rebroid is running with the state it had before the restore.",
     "failedDescription": "{error} Check the orchestrator logs.",
     "triedToRestore": "Tried to restore {source}",
     "restoredWithWarnings": "Backup restored with warnings",
     "restored": "Backup restored",
     "restoredDescription": "Restored {source}",
-    "restoredKeptDescription": "Restored {source} The replaced state is kept in {folder} in the backups directory.",
+    "restoredKeptDescription": "Restored {source} The state that was replaced is kept in {folder} in the backups directory.",
     "warnings": {
       "apiTokens": "{count, plural, one {# API token from the backup is valid again, including any revoked since it was made. Revoke it if you no longer use it.} other {# API tokens from the backup are valid again, including any revoked since it was made. Revoke the ones you no longer use.}}",
       "imageRebuild": "{name} needs its runtime image rebuilt ({image}).",
@@ -115,7 +115,7 @@
       "before": "{name} will stay on egress gateway {gateway} and has no internet until container {container} runs on this host.",
       "after": "{name} stays on egress gateway {gateway} and has no internet until container {container} runs on this host."
     },
-    "agentHost": "Host {name} returns with the agent it had at the time of the backup. An agent enrolled later needs a new command.",
+    "agentHost": "Host {name} returns with the agent it had at the time of the backup. If its agent was enrolled later, it needs a new enrolment command.",
     "missingGpu": "The Android settings use the GPU {device}, which this server does not have. Devices will not start until you change Rendering mode under Administration → Android → Defaults.",
     "startsEmpty": "{count, plural, one {{names} starts without its files: neither the backup nor this server has them.} other {{names} start without their files: neither the backup nor this server has them.}}",
     "namesAndMore": "{names} and {count, number} more"
@@ -135,7 +135,7 @@
     "progress": "Restore progress",
     "phase": {
       "quiescing": "Waiting for running work to finish and stopping devices and containers.",
-      "restarting": "Rebroid is restarting and applying the backup. This page opens sign-in when it is back.",
+      "restarting": "Rebroid is restarting and applying the backup. This page opens the sign-in page when Rebroid is back.",
       "back": "Rebroid is back. Opening sign-in…"
     },
     "machineMessage": "<strong>{name}</strong>: {message}"
@@ -189,13 +189,13 @@
   },
   "createDialog": {
     "title": "Create backup",
-    "description": "A backup brings back this Rebroid, not the machines that it runs. It is made in the background, stops nothing and is saved in the backups directory on the host, ready to download.",
+    "description": "A backup restores Rebroid itself, not the machines it runs. It is made in the background, stops nothing, and is saved in the backups directory on the host, ready to download.",
     "estimateFailed": "Could not estimate the backup size.",
     "startFailed": "Could not start the backup.",
     "included": "In the backup",
     "rebroid": "Rebroid itself",
     "rebroidDescription": "Holds {parts}.",
-    "featuresOff": "Settings of features that are off are in it too.",
+    "featuresOff": "Settings of features that are turned off are included.",
     "uploads": "Uploaded files",
     "uploadsDescription": "{count, plural, =0 {There are no APKs or files for image builds now.} one {# APK or file for image builds, {size}. Without it, it has to be uploaded again after a restore.} other {# APKs and files for image builds, {size}. Without them, they have to be uploaded again after a restore.}}",
     "uploadsUnknown": "APKs and files for image builds. Without them, they have to be uploaded again after a restore.",
@@ -203,7 +203,7 @@
     "leftOutDescription": "Leaves out {parts}. They take much more space, so back them up on their own.",
     "leftOutGuide": "How to copy them",
     "passphraseSection": "Passphrase",
-    "passphraseSectionDescription": "Optional. Encrypts the whole backup. If you set one, you need it to restore; it cannot be recovered.",
+    "passphraseSectionDescription": "Optional. Encrypts the whole backup. If you set a passphrase, you need it to restore. It cannot be recovered.",
     "keysOpen": "The backup holds the keys for {parts}.",
     "passphrase": "Passphrase",
     "confirmPassphrase": "Confirm passphrase",
@@ -328,7 +328,7 @@
       "passphraseKeysOnly": "Encrypts the keys only",
       "passphraseNone": "None, the backup is not encrypted",
       "partsTitle": "What comes back",
-      "partsDescription": "It replaces what this instance has now. Devices and containers come back stopped.",
+      "partsDescription": "The restore replaces what this instance has now. Devices and containers come back stopped.",
       "parts": {
         "accounts": "Accounts",
         "devices": "Android devices",
@@ -361,7 +361,7 @@
   "setup": {
     "drop": "Drop a Rebroid backup here, or choose the file.",
     "choose": "Choose backup",
-    "replaces": "Its accounts replace this one, so you sign in with an account from the backup. Rebroid checks the file first and shows what it holds.",
+    "replaces": "The accounts in the backup replace this one, so you sign in with one of them. Rebroid checks the file first and shows what it holds.",
     "uploadingTitle": "Uploading {fileName}",
     "uploadingDescription": "{percent, number}% sent. Keep this page open.",
     "cancelUpload": "Cancel upload",

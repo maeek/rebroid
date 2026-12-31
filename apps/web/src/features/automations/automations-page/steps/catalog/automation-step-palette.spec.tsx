@@ -41,7 +41,7 @@ it('says what a step does to a container, and falls back to the general text', (
     )
   const log = 'Records a message in the run step results.'
   expect(descriptions('docker')).toEqual([
-    'Stops the container. The engine ends it by force when its stop time runs out. A container that is set to be removed when it is off is deleted.',
+    'Stops the container. The engine kills it when its stop timeout runs out. A container set to be removed when it stops is deleted.',
     log
   ])
   expect(descriptions('virtual-machine')).toEqual([

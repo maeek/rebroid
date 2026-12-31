@@ -230,7 +230,7 @@ An administrator first turns on [remote desktops](#remote-desktops).
 Choose **Add** under **Connections** on the **Console** tab, and pick a protocol and a port.
 Leave the address empty to use the one the machine's host finds, or enter one.
 Typing an address also needs the permission **Remote desktops: Add and change**.
-On a host over SSH an address is always needed.
+Hosts connected over SSH always need an address.
 
 A connection belongs to the machine.
 Whoever may control its console and use its clipboard can use it.
@@ -355,7 +355,7 @@ Other changes wait until you restart the network, which briefly disconnects its 
 **Add storage** adds a directory of the host.
 Open a row to see its volumes, upload an image or delete a volume.
 While storage is stopped, its volumes are unavailable, and machines that use them may not start.
-Stop it before you remove it: **Remove storage** takes it out of libvirt and keeps its files on the host. libvirt cannot rename it.
+Stop it before you remove it: **Remove storage** removes it from libvirt and keeps its files on the host. libvirt cannot rename it.
 
 To offer [guest tools](#guest-tools) for the machines of a host, open one of its storages:
 

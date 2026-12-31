@@ -1,11 +1,11 @@
 {
   "saving": "Saving…",
   "runtime": {
-    "description": "Apply to every Android app that doesn’t override them. Viewer and list settings are in <link>Viewer</link>.",
+    "description": "These defaults apply to every Android app that doesn’t override them. Viewer and list settings are in <link>Viewer</link>.",
     "formLabel": "Runtime defaults",
     "image": {
       "title": "Runtime image",
-      "description": "The ReDroid image new and restarted apps use.",
+      "description": "New and restarted apps use this ReDroid image.",
       "defaultImage": "Default image",
       "defaultImageDescription": "Default image for devices without a custom image. Choose a local image or enter an image reference.",
       "imagesFailed": "The images could not be read. Enter a reference or keep this image.",
@@ -54,7 +54,7 @@
         "privateDescription": "Each Android container has its own cgroup namespace. CPU and memory limits need this.",
         "hostDescription": "Android containers share the host's cgroup namespace."
       },
-      "applyHint": "Stop and start a device to apply the change. Persistent profiles are kept. See the <link>security audit</link> for its current security status."
+      "applyHint": "Stop and start a device to apply the change. Persistent profiles are kept. See the <link>security audit</link> for the current security status."
     },
     "lifecycle": {
       "title": "Lifecycle",
@@ -99,7 +99,7 @@
       "title": "Save Android rendering changes?",
       "description": "Stop and start affected devices to apply this setting. Temporary container data may be lost, but persistent profiles are kept.",
       "detailsLabel": "ADB recovery steps",
-      "details": "If an app cannot connect to ADB after starting, use Restart display service in Administration → Android → Display, then retry the app. Restarting the sidecar interrupts active display sessions.",
+      "details": "If an app cannot connect to ADB after starting, use Restart display service in Administration → Android → Display, then retry the app. Restarting the display service interrupts active display sessions.",
       "confirm": "Save rendering change"
     },
     "securityConfirm": {
@@ -150,7 +150,7 @@
     "deleteConfirm": {
       "titleOne": "Delete “{name}”?",
       "titleMany": "{count, plural, one {Delete # AI provider?} other {Delete # AI providers?}}",
-      "description": "Rebroid deletes the provider settings and model assignments. Dependent automations may stop working until you configure another provider.",
+      "description": "Rebroid deletes the provider settings and model assignments. Automations that use them may stop working until you configure another provider.",
       "confirmOne": "Delete provider",
       "confirmMany": "Delete providers",
       "pending": "Deleting…"
@@ -189,7 +189,7 @@
       "disabled": "Disabled"
     },
     "health": {
-      "checking": "Checking selected provider/model...",
+      "checking": "Checking selected provider/model…",
       "notChecked": "Health has not been checked yet.",
       "checkFailed": "Could not check the provider. Try again.",
       "check": "Check AI provider health",
@@ -358,7 +358,7 @@
       "systemPromptDescription": "Optional instructions for this model when it drafts or runs automations.",
       "thinkingMode": "Thinking mode",
       "thinkingModeOllama": "Choose whether the model thinks before answering.",
-      "thinkingModeCompatible": "Bound or disable reasoning on compatible servers.",
+      "thinkingModeCompatible": "Limit or disable reasoning on compatible servers.",
       "thinkingModes": {
         "disabled": "Disabled",
         "enabled": "Enabled",

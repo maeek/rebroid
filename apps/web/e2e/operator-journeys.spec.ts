@@ -57,7 +57,7 @@ test('users separate account status from explicit access actions', async ({ page
     await expect(disable).toBeVisible()
     await disable.click()
     const dialog = page.getByRole('dialog', { name: 'Disable Ada Lovelace?' })
-    await expect(dialog).toContainText('signs users out and prevents new sign-ins')
+    await expect(dialog).toContainText('Disabled users are signed out and cannot sign in')
     await expect(dialog.getByRole('button', { name: 'Disable user', exact: true })).toBeVisible()
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {

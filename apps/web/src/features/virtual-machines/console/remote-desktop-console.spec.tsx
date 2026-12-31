@@ -167,7 +167,7 @@ describe('a guest without an address', () => {
 
   it('takes one from an administrator, and then goes on', async () => {
     renderConsole({ canSetGuestAddress: true })
-    expect(await screen.findByText('The address of the guest is not known.')).toBeInTheDocument()
+    expect(await screen.findByText("The guest's address is not known.")).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Enter address' }))
     const dialog = await screen.findByRole('dialog', { name: 'Address of the guest' })
     fireEvent.change(within(dialog).getByLabelText('IP address'), { target: { value: ' 192.0.2.20 ' } })

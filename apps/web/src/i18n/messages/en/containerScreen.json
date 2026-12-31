@@ -50,8 +50,8 @@
   "size": {
     "label": "Screen size",
     "auto": "Fit to page",
-    "autoDescription": "The container uses the room on this page.",
-    "fixedDescription": "The container keeps this size, and the page shows all of it.",
+    "autoDescription": "The container’s screen adapts to the space on this page.",
+    "fixedDescription": "The container keeps this resolution, and the page always shows the whole screen.",
     "pixels": "{width} × {height}"
   },
   "state": {
@@ -72,13 +72,13 @@
   "unreachable": "The screen could not be loaded.",
   "ended": {
     "machine_stopped": "The container stopped.",
-    "idle": "The screen was closed because it was not used.",
-    "expired": "The screen was closed at its time limit.",
+    "idle": "The screen was closed due to inactivity.",
+    "expired": "The screen was closed when it reached its time limit.",
     "closed": "The screen was closed.",
     "revoked": "You no longer have access to this screen.",
     "denied": "Rebroid refused to open this screen.",
     "unverified": "Rebroid could not check your access to this screen.",
-    "upstream_failed": "Rebroid could not connect to the screen of the container.",
+    "upstream_failed": "Rebroid could not connect to the container's screen.",
     "slow_client": "The screen was closed because the browser could not keep up.",
     "limit": "Too many container screens are open. Close one and try again.",
     "client_failed": "The screen player could not be loaded.",
@@ -97,7 +97,7 @@
   },
   "workflow": {
     "active": "A workflow uses this container.",
-    "blocked": "A workflow uses this container. The mouse and keyboard do nothing until its run ends.",
+    "blocked": "A workflow uses this container. The mouse and keyboard do nothing until the run ends.",
     "viewRuns": "View runs"
   }
 }

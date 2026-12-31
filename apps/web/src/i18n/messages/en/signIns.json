@@ -22,7 +22,7 @@
     "domain": "Domain",
     "domainHint": "Leave empty for a local account.",
     "domainAnyHint": "Used for RDP only. Leave empty for a local account.",
-    "name": "Name of the sign-in",
+    "name": "Sign-in name",
     "nameHint": "Shown when you choose a sign-in.",
     "nameInvalid": "Enter a name with {min, number} to {max, number} characters."
   },
@@ -67,7 +67,7 @@
   },
   "manage": {
     "title": "Saved sign-ins",
-    "description": "For remote desktops and the connections of virtual machines. Only your account can use them.",
+    "description": "For remote desktops and virtual machine connections. Only your account can use them.",
     "add": "Add sign-in",
     "empty": "You have no saved sign-ins.",
     "readFailed": "The saved sign-ins could not be read",
@@ -79,7 +79,7 @@
     "delete": "Delete",
     "deleteNamed": "Delete {name}",
     "addTitle": "Add sign-in",
-    "addDescription": "Choose it later in the settings of a connection.",
+    "addDescription": "Choose it later in a connection’s settings.",
     "editTitle": "Edit {name}",
     "editDescription": "The change applies to every connection that uses this sign-in.",
     "save": "Save",

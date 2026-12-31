@@ -41,7 +41,7 @@ export const mintWorkspaceStream = async (idParam: string, overHttps: boolean): 
 
   // The path goes into the address of a frame, so it is this one and nothing else the orchestrator might answer.
   if (minted.path !== `/w/${id}/`) {
-    throw new PublicActionError('The screen of the container is not available.', {
+    throw new PublicActionError("The container's screen is not available.", {
       code: 'upstream_error',
       status: 502,
       messageKey: 'errors.containerWorkspaces.streamUnavailable'

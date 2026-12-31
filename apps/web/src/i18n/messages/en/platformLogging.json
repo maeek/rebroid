@@ -1,6 +1,6 @@
 {
   "page": {
-    "description": "Diagnostic output from Rebroid's own services, for troubleshooting. What people did is in the <link>Audit log</link>.",
+    "description": "Diagnostic output from Rebroid's own services, for troubleshooting. To see what people did, open the <link>Audit log</link>.",
     "saveFailed": "Could not save the log levels",
     "unavailableTitle": "Logs unavailable",
     "unavailableDescription": "The log levels could not be loaded from the orchestrator."
@@ -32,7 +32,7 @@
     },
     "edge": {
       "label": "HTTPS entry point",
-      "role": "nginx; requests only at Debug"
+      "role": "nginx; logs requests only at Debug"
     },
     "ocr-sidecar": {
       "label": "OCR",
@@ -59,7 +59,7 @@
   },
   "levelSummary": {
     "error": "Failures only.",
-    "warn": "Failures and problems it recovered from."
+    "warn": "Failures and problems the service recovered from."
   },
   "levelFilters": {
     "all": "All levels",
@@ -117,7 +117,7 @@
     "noEntriesInWindow": "{window, select, last15Minutes {No entries in the last 15 minutes.} lastHour {No entries in the last hour.} last24Hours {No entries in the last 24 hours.} other {No entries.}}",
     "clearFilters": "Clear filters",
     "readFailed": "Could not read the service logs",
-    "readFailedWithEntries": "Showing the entries read before. Refresh to try again.",
+    "readFailedWithEntries": "Showing the entries read earlier. Refresh to try again.",
     "readFailedRetry": "Refresh to try again.",
     "unreadable": "Not read: {names}",
     "loadFailed": "Could not load service logs."

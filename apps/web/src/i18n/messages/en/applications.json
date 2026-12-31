@@ -23,7 +23,7 @@
       "inUse": "Used by {apps}",
       "noScopeValue": "This APK has no value for this scope",
       "alreadyBlocked": "Already blocked at this scope",
-      "notBlocked": "There is no block at this scope"
+      "notBlocked": "Nothing is blocked at this scope"
     },
     "filter": {
       "status": {
@@ -104,7 +104,7 @@
         "packageTargets": "{count, plural, one {# package name} other {# package names}} · {names}",
         "checksumTargets": "{count, plural, one {# file checksum} other {# file checksums}}",
         "matchingEntries": "{count, plural, one {# library entry matches} other {# library entries match}} this scope.",
-        "affectedDevices": "Devices that will need a replacement APK for future installs: {devices}.",
+        "affectedDevices": "These devices will need a replacement APK for future installs: {devices}.",
         "reclaim": "{count, plural, one {# file} other {# files}} · {size} to reclaim",
         "skipped": "Will be skipped",
         "skippedEntry": "{name} · {reason}"
@@ -207,7 +207,7 @@
         "chooseFiles": "Choose files",
         "dropHint": "or drop .apk files here",
         "selectedFiles": "Selected files",
-        "notApk": "Requires an .apk file. This file will be skipped.",
+        "notApk": "Only .apk files can be uploaded. This file will be skipped.",
         "remove": "Remove {name}",
         "audienceHeading": "Who can use these files?",
         "sharedDescription": "Everyone with APK library access can use these files on their devices.",
@@ -284,11 +284,11 @@
       "minutes": "minutes",
       "ramLimit": "RAM limit",
       "resetRamLimit": "Reset RAM limit to default",
-      "ramLimitDescription": "In MB. Blank uses the default.",
+      "ramLimitDescription": "In MB. Leave blank to use the default.",
       "adjustRamLimit": "Adjust RAM limit",
       "cpuLimit": "CPU limit",
       "resetCpuLimit": "Reset CPU limit to default",
-      "cpuLimitDescription": "Cores can be fractional. Blank for default.",
+      "cpuLimitDescription": "Cores can be fractional. Leave blank to use the default.",
       "adjustCpuLimit": "Adjust CPU limit",
       "coresSuffix": "cores",
       "defaultPlaceholder": "Default"
@@ -346,7 +346,7 @@
         "fileInput": "APK file",
         "googlePlay": {
           "included": "Google Play services included",
-          "includedDescription": "The APK needs them and the selected image has them."
+          "includedDescription": "The APK needs Google Play services, and the selected image includes them."
         }
       }
     },
@@ -363,7 +363,7 @@
       "approvedDescription": "Rebroid services and the destinations you list below.",
       "entryDescription": {
         "approved": "An address or a CIDR range. Paste several at once, separated by commas or spaces.",
-        "internet": "Local addresses this device may still reach, such as a printer or a server. Paste several at once, separated by commas or spaces."
+        "internet": "Local addresses this device can still reach, such as a printer or a server. Paste several at once, separated by commas or spaces."
       },
       "rebroidServices": "Rebroid services",
       "rebroidServicesDescription": "API, display service and platform defaults"
@@ -373,7 +373,7 @@
       "description": "Choose how the device reaches the internet. Rebroid services and addresses on the host's local networks always use a direct connection.",
       "noTraffic": {
         "title": "The gateway carries no traffic",
-        "description": "This device may reach only approved local addresses, and those always connect directly. For traffic to use the gateway, choose Internet only or Unrestricted under Network access, or approve an internet destination."
+        "description": "This device can reach only approved local addresses, and those always connect directly. To send traffic through the gateway, choose Internet only or Unrestricted under Network access, or approve an internet destination."
       },
       "switching": {
         "title": "Open connections drop when you switch",
@@ -382,7 +382,7 @@
       "down": {
         "title": "No internet through {name}",
         "description": "{state}. {detail} {nextStep}",
-        "nextStepChange": "To use the server’s own connection meanwhile, set the internet route to Direct and save.",
+        "nextStepChange": "To use the server’s own connection in the meantime, set the internet route to Direct and save.",
         "nextStepAdmin": "A platform administrator can check the gateway under Networking."
       }
     }
@@ -409,7 +409,7 @@
       "reviewFields": "Review the highlighted fields and try again.",
       "created": "Creation started",
       "createdIconSaving": "Saving the app icon in the background.",
-      "createdTrack": "Track provisioning on the app page.",
+      "createdTrack": "Follow the setup on the app page.",
       "iconSaved": "App icon saved",
       "iconSaveFailed": "Could not save the app icon",
       "iconSaveFailedHint": "You can add an icon from the app’s Configuration page.",
@@ -492,7 +492,7 @@
       "title": "Android environment",
       "description": "These settings use the platform defaults. Override them if this device needs different settings.",
       "image": "Android image",
-      "imagesFailed": "The images could not be read. You can still use the one selected here.",
+      "imagesFailed": "The images could not be read. You can still use the image selected here.",
       "display": "Display",
       "defaultDisplay": "Uses the default display.",
       "displayFromImage": "Set by the image.",
@@ -578,7 +578,7 @@
       "missingApk": "<strong>APK not found.</strong> The file expects {apk}, which is not in your APK library. Upload or choose it in the App section, or create the device without it.",
       "apkWithPackage": "{file} ({package})",
       "apkByHash": "an APK with SHA-256 {hash}…",
-      "notApplied": "<strong>Not applied.</strong> These values from the file keep the form’s defaults:",
+      "notApplied": "<strong>Not applied.</strong> The form keeps its defaults for these values from the file:",
       "notAppliedValue": "{setting} ({value})"
     },
     "media": {
@@ -639,7 +639,7 @@
       "duration": "{path}: use a duration such as 30s, 15m or 2h, or never.",
       "sha256": "{path}: expected a 64-character hexadecimal SHA-256 hash.",
       "invalid": "{path}: {detail}.",
-      "invalidFile": "The file: {detail}.",
+      "invalidFile": "The file has a problem: {detail}.",
       "unreadable": "The file could not be read.",
       "draftMissing": "The imported file is no longer available. Import it again."
     }
@@ -687,7 +687,7 @@
     },
     "streaming": {
       "title": "Streaming settings",
-      "description": "Viewer quality, transport, and audio. Bitrate applies when you pause editing.",
+      "description": "Viewer quality, transport, and audio. Bitrate takes effect once you stop editing it.",
       "metricsDisplay": "Metrics display",
       "staleSample": "Stale sample from",
       "sampleTaken": "Sample taken"
@@ -881,7 +881,7 @@
     },
     "workflowConnect": {
       "label": "Let workflows connect it",
-      "description": "Schedules, webhooks and shortcuts connect it while it is offline and disconnect it afterwards."
+      "description": "If the device is offline, schedules, webhooks and shortcuts connect it and disconnect it afterwards."
     },
     "remember": {
       "title": "Remember {name}?",
@@ -1027,7 +1027,7 @@
     "privateTitle": "Live display is private",
     "privateDescription": "Only the authorized device owner can open this screen.",
     "staleTitle": "Device connection changed",
-    "staleDescription": "Open Connection to review the current attachment.",
+    "staleDescription": "Open Connection to review the current connection.",
     "connectDescription": "Connect and verify this device to open its live screen.",
     "couldNotConnect": "Could not connect",
     "connectNamed": "Connect {name} to open its live screen.",
@@ -1166,7 +1166,7 @@
       "outboundTraffic": "Outbound traffic",
       "outboundApprovedOnly": "Approved destinations only.",
       "trafficUnrestricted": "Unrestricted. Any destination, including your local network.",
-      "trafficInternet": "{count, plural, =0 {Internet only. Your local network is blocked.} one {Internet only. Your local network is blocked, plus # local destination.} other {Internet only. Your local network is blocked, plus # local destinations.}}",
+      "trafficInternet": "{count, plural, =0 {Internet only. Your local network is blocked.} one {Internet only, plus # local destination. The rest of your local network is blocked.} other {Internet only, plus # local destinations. The rest of your local network is blocked.}}",
       "trafficApproved": "{count, plural, =0 {Approved destinations only.} one {Approved destinations only, plus # extra destination.} other {Approved destinations only, plus # extra destinations.}}",
       "network": "Network",
       "runtimeArguments": "Runtime arguments",
@@ -1405,7 +1405,7 @@
         },
         "network_blocked": {
           "title": "Broker network is protected",
-          "description": "Use the phone’s Wi-Fi address. If it shares a LAN with the broker, configure that LAN as the broker’s device interface."
+          "description": "Use the phone’s Wi-Fi address. If the phone is on the same LAN as the broker, set that LAN as the broker’s device interface."
         },
         "refused": {
           "title": "Connection refused",

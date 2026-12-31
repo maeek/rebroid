@@ -1,8 +1,8 @@
 {
   "page": {
-    "description": "Whether there is a newer release of Rebroid. Rebroid tells you about it and never updates itself.",
+    "description": "Checks for newer Rebroid releases. Rebroid notifies you but never updates itself.",
     "unavailableTitle": "Updates unavailable",
-    "unavailableDescription": "Rebroid could not load what it knows about new releases."
+    "unavailableDescription": "Rebroid could not load its release information."
   },
   "available": {
     "title": "Rebroid {version} is available",
@@ -35,7 +35,7 @@
   "related": {
     "title": "Related pages",
     "backups": "Backups",
-    "backupsHelp": "Take one before you update. Going back to an older release needs it.",
+    "backupsHelp": "Take a backup before you update. You need it to go back to an older release.",
     "tasks": "Maintenance tasks",
     "tasksHelp": "When the automatic check runs."
   }

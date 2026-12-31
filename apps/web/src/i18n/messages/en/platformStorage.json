@@ -1,6 +1,6 @@
 {
   "page": {
-    "description": "Where Rebroid and what it runs keep their data on this server, and how much space it takes.",
+    "description": "Where Rebroid and the machines it runs keep their data on this server, and how much space it takes.",
     "unavailableTitle": "Storage unavailable",
     "unavailableDescription": "Rebroid could not read where data is kept.",
     "saveFailed": "Could not save the storage settings."
@@ -8,18 +8,18 @@
   "copyPath": "Copy the path of {name}",
   "disks": {
     "title": "{count, plural, one {Disk} other {Disks}}",
-    "description": "The space of this server where Rebroid keeps its files.",
+    "description": "The disk space on this server where Rebroid keeps its files.",
     "free": "{free} free",
     "used": "{used} of {total} used",
     "holds": "Holds: {names}",
     "shortTitle": "New work is refused",
-    "short": "Rebroid starts, pulls and uploads nothing until there is more space. Running machines go on, and virtual machines still start.",
+    "short": "Rebroid refuses new work that needs disk space, such as starts, pulls and uploads, until there is more. Running machines keep running, and virtual machines can still start.",
     "shortDisk": "{free} is free, and at least {minimum} is needed.",
     "shortNamedDisk": "The disk that holds {names}: {free} is free, and at least {minimum} is needed."
   },
   "places": {
     "title": "Rebroid's own files",
-    "description": "The folders are set where Rebroid is deployed, so they cannot be changed here. Moving one takes a restart.",
+    "description": "The folders are set where Rebroid is deployed, so they cannot be changed here. Moving one requires a restart.",
     "move": "How to move them",
     "data": {
       "title": "Database",
@@ -31,19 +31,19 @@
     },
     "uploads": {
       "title": "APK library",
-      "description": "Uploaded APKs and the files of image builds."
+      "description": "Uploaded APKs and files from image builds."
     },
     "backups": {
       "title": "Backups",
-      "description": "Finished backups. On another disk they survive a failure of this one."
+      "description": "Finished backups. If they are on another disk, they survive a failure of this one."
     },
     "keys": {
       "title": "Keys",
-      "description": "Open the passwords and credentials that Rebroid stores. Without them those are lost."
+      "description": "Decrypt the passwords and credentials that Rebroid stores. If the keys are lost, so are those."
     }
   },
   "holders": {
-    "container": "Only in the container, at {path}. It is lost when the container is replaced, so mount a volume or folder there.",
+    "container": "Only in the container, at {path}. The data is lost when the container is replaced, so mount a volume or folder there.",
     "unknown": "At {path} in Rebroid's container. The container engine did not say where that is on the server."
   },
   "sizes": {
@@ -52,15 +52,15 @@
   },
   "volumes": {
     "title": "Data of machines and containers",
-    "description": "The container engine keeps each in a volume of its own.",
+    "description": "The container engine keeps each one’s data in its own volume.",
     "open": "Volumes",
     "unavailable": "The container engine does not answer, so its data is not shown.",
     "count": "{count, plural, one {# volume} other {# volumes}}.",
-    "unmeasured": "{count, plural, one {# was} other {# were}} never measured and {count, plural, one {is} other {are}} not in the size.",
+    "unmeasured": "{count, plural, one {# was} other {# were}} never measured and {count, plural, one {is} other {are}} not included in the size.",
     "unknownSize": "Not measured",
     "root": {
       "title": "Folder of the container engine",
-      "description": "Holds all volumes, images and containers. It is changed in the settings of the engine."
+      "description": "Holds all volumes, images and containers. Change it in the engine's settings."
     },
     "android": {
       "title": "Device profiles",
@@ -82,7 +82,7 @@
   "settings": {
     "title": "Free space",
     "minimum": "Keep space free",
-    "minimumHelp": "With less, Rebroid refuses new work that fills the disk. It never stops or deletes anything for it.",
+    "minimumHelp": "With less, Rebroid refuses new work that would fill the disk. It never stops or deletes anything to free that space.",
     "automatic": "Automatic",
     "fixed": "Set amount",
     "off": "Off",
@@ -97,6 +97,6 @@
     "tasks": "Maintenance tasks",
     "tasksHelp": "Clean up and measure volumes on a schedule.",
     "backups": "Backups",
-    "backupsHelp": "Save the state of Rebroid and bring it back."
+    "backupsHelp": "Back up and restore Rebroid’s state."
   }
 }

@@ -163,7 +163,7 @@
     "loading": "Loading machines…",
     "loadFailed": "Could not load machines.",
     "incomplete": "Some machines may be missing",
-    "unread": "Could not load all of: {kinds}.",
+    "unread": "Machines of these kinds could not be loaded: {kinds}.",
     "saveFailed": "Could not save this shortcut.",
     "name": "Shortcut name",
     "retry": "Retry",

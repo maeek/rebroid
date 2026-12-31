@@ -152,17 +152,17 @@
       "run": "Runs an AI harness that can call permitted automation tools to satisfy a prompt."
     },
     "machine": {
-      "start": "Starts the machine. Succeeds at once when it already runs. The guest may still be starting afterwards.",
+      "start": "Starts the machine. Succeeds immediately if it is already running. The guest may still be starting afterwards.",
       "waitForState": "Waits until the machine is running, shut off, or its guest agent answers. Running does not mean that the desktop is ready. A crashed machine counts as shut off.",
       "shutdown": "Asks the guest to shut down and does not wait until the machine is off.",
       "restart": "Asks the guest to restart and does not wait until it is up again.",
-      "forceOff": "Turns the machine off at once, without a shutdown of the guest.",
+      "forceOff": "Powers off the machine immediately, without shutting down the guest.",
       "createSnapshot": "Takes a snapshot of the disks, and of the memory while the machine runs. Fails when the machine has a snapshot with this name.",
       "revertSnapshot": "Returns the machine to a snapshot and discards its current state: everything written to its disks since then is lost, and its memory too. The snapshot decides whether the machine runs afterwards.",
-      "pause": "Freezes the machine and keeps its memory. Succeeds at once when it is already paused.",
-      "resume": "Lets a paused machine go on. Succeeds at once when it already runs.",
-      "reset": "Restarts the machine at once, without a shutdown of the guest. Data that the guest has not saved is lost.",
-      "readState": "Reads whether the machine runs, is paused or is off, so that later steps can decide by it.",
+      "pause": "Freezes the machine and keeps its memory. Succeeds immediately if it is already paused.",
+      "resume": "Resumes a paused machine. Succeeds immediately if it is already running.",
+      "reset": "Resets the machine immediately, without shutting down the guest. Unsaved data in the guest is lost.",
+      "readState": "Reads whether the machine is running, paused or off, so that later steps can branch on it.",
       "deleteSnapshot": "Deletes a snapshot for good. The machine keeps its current state. Fails when it has no snapshot with this name."
     },
     "screen": {
@@ -170,10 +170,10 @@
       "swipe": "Swipes between start and end points with normalized screen coordinates from 0 to 1.",
       "typeText": "Types text into the field that has the focus on the screen.",
       "capture": "Captures a PNG screenshot artifact.",
-      "findText": "Reads the text in a picture of the screen, without an AI model, and tells where a text is. The step does not fail when the text is not there: its outcome is then not_found.",
-      "readText": "Reads all text in a picture of the screen, without an AI model, line by line from top to bottom, with where each line is.",
-      "waitForText": "Reads the text in pictures of the screen, without an AI model, until a text is there.",
-      "tapText": "Reads the text in pictures of the screen, without an AI model, until a text is there, then taps or clicks it."
+      "findText": "Finds text on the screen with OCR, without an AI model, and returns its position. The step does not fail when the text is not there: its outcome is then not_found.",
+      "readText": "Reads all text on the screen with OCR, without an AI model, line by line from top to bottom, with the position of each line.",
+      "waitForText": "Reads the screen with OCR, without an AI model, until the text appears.",
+      "tapText": "Reads the screen with OCR, without an AI model, until the text appears, then taps or clicks it."
     },
     "mouse": {
       "click": "Clicks a mouse button at a point of the screen, given from 0 to 1.",
@@ -188,7 +188,7 @@
     },
     "container": {
       "exec": "Runs a program with its arguments. No shell is added. The step fails when the exit code is not 0, and the output is saved in the run.",
-      "readLogs": "Reads the newest lines that the container wrote to its log, also when it is off. The lines are saved in the run."
+      "readLogs": "Reads the newest lines that the container wrote to its log, even when it is off. The lines are saved in the run."
     }
   },
   "actionGroup": {
@@ -231,14 +231,14 @@
   "unknownStep": "Workflow step",
   "containerActionDescription": {
     "machine": {
-      "start": "Starts the container. Succeeds at once when it already runs.",
+      "start": "Starts the container. Succeeds immediately if it is already running.",
       "waitForState": "Waits until the container is running, shut off, or passes its health check.",
-      "shutdown": "Stops the container. The engine ends it by force when its stop time runs out. A container that is set to be removed when it is off is deleted.",
+      "shutdown": "Stops the container. The engine kills it when its stop timeout runs out. A container set to be removed when it stops is deleted.",
       "restart": "Restarts the container, or starts it when it is off.",
-      "forceOff": "Ends the container at once. A container that is set to be removed when it is off is deleted.",
+      "forceOff": "Kills the container immediately. A container set to be removed when it stops is deleted.",
       "pause": "Freezes every process of the container and keeps its memory. Fails when the container is off.",
-      "resume": "Lets a paused container go on. Fails when the container is off.",
-      "readState": "Reads whether the container runs, is paused or is off, and what its health check says."
+      "resume": "Resumes a paused container. Fails when the container is off.",
+      "readState": "Reads whether the container is running, paused or off, and its health status."
     }
   },
   "virtualMachineActionDescription": {
@@ -249,12 +249,12 @@
   },
   "containerWorkspaceActionDescription": {
     "machine": {
-      "start": "Starts the container and waits until it runs. The first start may download its image. Succeeds at once when it already runs.",
+      "start": "Starts the container and waits until it is running. The first start may download its image. Succeeds immediately if it is already running.",
       "waitForState": "Waits until the container is running or off. Running does not mean that its app is ready.",
       "shutdown": "Stops the container and waits until it is off. Files that its workspace does not keep are deleted.",
       "restart": "Stops the container and starts it again. Files that its workspace does not keep are deleted.",
-      "forceOff": "Stops the container, as the step that shuts it down does. Files that its workspace does not keep are deleted.",
-      "readState": "Reads whether the container runs or is off, so that later steps can decide by it."
+      "forceOff": "Stops the container, the same way as the shutdown step. Files that its workspace does not keep are deleted.",
+      "readState": "Reads whether the container is running or off, so that later steps can branch on it."
     },
     "screen": {
       "tap": "Clicks a point of the screen, given from 0 to 1.",
@@ -289,18 +289,18 @@
     "clean_interrupted_image_builds": "Remove GApps build staging files older than 24 hours when the build is no longer active.",
     "clean_image_build_history": "Remove old completed image builds and their logs while keeping the latest completed build for each target image.",
     "clean_workflow_history": "Remove finished workflow runs and their step results and events after the retention period.",
-    "prune_images": "Remove unused Docker images, as the Clean-up page says. Images that Rebroid built or its machines start from are kept.",
-    "prune_containers": "Remove stopped Docker containers outside Rebroid, as the Clean-up page says.",
-    "prune_networks": "Remove unused Docker networks outside Rebroid, as the Clean-up page says.",
-    "prune_volumes": "Remove unused unnamed Docker volumes outside Rebroid.",
-    "prune_build_cache": "Remove the cache of image builds, as the Clean-up page says. The next builds take longer.",
+    "prune_images": "Remove unused Docker images, following the rules on the Clean-up page. Images that Rebroid built or its machines start from are kept.",
+    "prune_containers": "Remove stopped Docker containers outside Rebroid, following the rules on the Clean-up page.",
+    "prune_networks": "Remove unused Docker networks outside Rebroid, following the rules on the Clean-up page.",
+    "prune_volumes": "Remove unused anonymous Docker volumes outside Rebroid.",
+    "prune_build_cache": "Remove the image build cache, following the rules on the Clean-up page. The next builds take longer.",
     "prune_all": "Remove everything unused outside Rebroid that the Clean-up page includes.",
     "measure_volume_sizes": "Measure how much space every Docker volume uses, one batch at a time. Reads every file, so schedule it when the host is quiet.",
-    "clean_orphaned_vm_metadata": "Delete the owner, tags, note and linked remote desktops of virtual machines that no host has shown for the grace period. Time while a host is unreachable or removed does not count.",
+    "clean_orphaned_vm_metadata": "Delete the owner, tags, note and linked remote desktops of virtual machines that no host has shown for the grace period. Time during which a host is unreachable or removed does not count.",
     "start_virtual_machine": "Start a chosen virtual machine. The run fails when the machine is missing, its host is not connected or the owner has reached the open-machine limit.",
     "shut_down_virtual_machine": "Ask a chosen virtual machine to shut down. The run fails when the machine is missing or its host is not connected.",
-    "clean_workspace_images": "Remove images of the built-in apps and desktops that an earlier release of Rebroid downloaded and no container or workspace uses. Images from added registries and of your own are kept.",
-    "download_workspace_images": "Download the images of the offered workspaces that this server does not have yet, so that the first start does not wait for them. Each can take a few GB of the disk. An image that is already here is not updated.",
+    "clean_workspace_images": "Remove images of the built-in apps and desktops that an earlier release of Rebroid downloaded and no container or workspace uses. Images from added registries and your own images are kept.",
+    "download_workspace_images": "Download the images of available workspaces that this server does not have yet, so that the first start does not wait for them. Each can take a few GB of disk space. Images already on this server are not updated.",
     "check_image_updates": "Ask the registries of every image on every Docker host whether there is a newer version. Nothing is downloaded, and no container is stopped, restarted or updated.",
     "check_rebroid_release": "Ask GitHub whether there is a newer release of Rebroid, and tell administrators in the sidebar. Nothing is downloaded or updated."
   },

@@ -589,10 +589,10 @@
     },
     "deleteConfirm": {
       "titleOne": "Usunąć użytkownika {name}?",
-      "descriptionOne": "Rebroid usunie konto, ale zachowa jego istniejące wdrożenia.",
+      "descriptionOne": "Rebroid usunie konto, ale zachowa jego maszyny.",
       "actionOne": "Usuń użytkownika",
       "titleMany": "Usunąć {count, plural, one {# zaznaczonego użytkownika} few {# zaznaczonych użytkowników} many {# zaznaczonych użytkowników} other {# zaznaczonego użytkownika}}?",
-      "descriptionMany": "Rebroid usunie zaznaczone konta, ale zachowa ich istniejące wdrożenia.",
+      "descriptionMany": "Rebroid usunie zaznaczone konta, ale zachowa ich maszyny.",
       "actionMany": "Usuń użytkowników",
       "pending": "Usuwanie…"
     },

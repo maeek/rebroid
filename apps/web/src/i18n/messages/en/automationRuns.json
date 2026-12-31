@@ -147,7 +147,7 @@
     "failedFallback": "Check run history before starting the workflow again.",
     "otherOwner": {
       "title": "This machine belongs to another account",
-      "description": "Workflows run only on machines that belong to the owner of the workflow."
+      "description": "Workflows run only on machines that belong to the workflow’s owner."
     }
   }
 }

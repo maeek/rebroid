@@ -2,15 +2,15 @@
   "page": {
     "description": "How agents measure their hosts and containers. The graphs on their pages and the alerts use these measurements.",
     "unavailableTitle": "Metrics settings unavailable",
-    "unavailableDescription": "Rebroid could not load how agents measure.",
+    "unavailableDescription": "Rebroid could not load the measurement settings.",
     "saveFailed": "Could not save the metrics settings."
   },
   "form": {
     "title": "Measurements",
     "keepHistory": "Keep history",
-    "keepHistoryHelp": "Needed for graphs, and for alerts about lasting CPU, memory and temperature. The values of now show either way.",
+    "keepHistoryHelp": "Required for graphs, and for alerts about sustained CPU, memory or temperature. Current readings are shown even when this is off.",
     "sampleSeconds": "Measure every",
-    "sampleSecondsHelp": "A shorter time shows brief peaks, and takes more work and space.",
+    "sampleSecondsHelp": "Shorter intervals catch brief peaks, but use more CPU and disk space.",
     "seconds": "{seconds, number} s",
     "retentionDays": "Keep for",
     "retentionDaysHelp": "Older measurements are deleted within an hour. Each agent stores its own.",
@@ -18,16 +18,16 @@
     "outOfBounds": "Enter a whole number from {min, number} to {max, number}."
   },
   "behind": {
-    "title": "Some agents still measure as before",
-    "away": "{name} is not connected. It takes the settings over when it is back.",
-    "outdated": "{name} has an agent that is too old. Update it.",
-    "failed": "{name} did not take the settings. Save them again, or restart its agent."
+    "title": "Some agents still use the previous settings",
+    "away": "{name} is not connected. It will apply these settings when it reconnects.",
+    "outdated": "The agent on {name} is too old. Update it.",
+    "failed": "{name} did not apply the settings. Save them again, or restart its agent."
   },
   "related": {
     "title": "Related pages",
     "alertRules": "Alert rules",
-    "alertRulesHelp": "When high use of a host becomes an alert.",
+    "alertRulesHelp": "When high usage on a host triggers an alert.",
     "hosts": "Agents",
-    "hostsHelp": "The servers that are measured, with their graphs."
+    "hostsHelp": "The servers being measured, with their graphs."
   }
 }

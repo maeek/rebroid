@@ -44,7 +44,7 @@
   "delete": {
     "title": "Delete {name}?",
     "description": "No one can start new containers from this workspace.",
-    "containers": "{count, plural, one {# container created from it is not deleted, but it cannot be started again after it stops.} other {# containers created from it are not deleted, but they cannot be started again after they stop.}}",
+    "containers": "{count, plural, one {# container created from this workspace is not deleted, but it cannot be started again after it stops.} other {# containers created from this workspace are not deleted, but they cannot be started again after they stop.}}",
     "confirm": "Delete",
     "pending": "Deleting…",
     "done": "{name} deleted",
@@ -93,7 +93,7 @@
     },
     "delete": {
       "title": "Remove {name}?",
-      "description": "{count, plural, =0 {Its images can no longer be chosen for workspaces.} one {# workspace uses an image from it and will stop starting new containers.} other {# workspaces use images from it and will stop starting new containers.}}",
+      "description": "{count, plural, =0 {Its images can no longer be chosen for workspaces.} one {# workspace uses an image from this registry and will stop starting new containers.} other {# workspaces use images from this registry and will stop starting new containers.}}",
       "confirm": "Remove",
       "pending": "Removing…",
       "done": "{name} removed",
@@ -108,7 +108,7 @@
     "editDescription": "Containers use the new settings the next time they start.",
     "unreadable": {
       "title": "The saved settings cannot be read",
-      "description": "They were saved by another version of Rebroid, or the encryption keyring cannot unlock the environment variables. Containers cannot start from this workspace until you save it again. The settings below are the defaults.",
+      "description": "The settings were saved by another version of Rebroid, or the encryption keyring cannot unlock their environment variables. Containers cannot start from this workspace until you save it again. The settings below are the defaults.",
       "save": "Save these settings"
     },
     "details": "Details",
@@ -117,13 +117,13 @@
     "changeTitle": "Change image",
     "ownImage": "Your own image",
     "reference": "Image reference",
-    "referenceDescription": "The full image name with a tag or digest. Rebroid pulls it without signing in to the registry.",
+    "referenceDescription": "The full image name with a tag or digest. Rebroid pulls the image without signing in to the registry.",
     "name": "Name",
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Browser for the support team",
     "colorDescription": "New containers start with this color, and their owners can change it. Automatic follows the first letter of the name.",
     "size": "Resources",
-    "sizeDescription": "The most a container can use. All running containers of one person can use up to {memory} of memory and {cpus, plural, one {# CPU} other {# CPUs}} together.",
+    "sizeDescription": "The most each container can use. All running containers of one person together can use up to {memory} of memory and {cpus, plural, one {# CPU} other {# CPUs}}.",
     "memory": "Memory",
     "cpus": "CPUs",
     "cpusValue": "{cpus, plural, one {# CPU} other {# CPUs}}",
@@ -131,7 +131,7 @@
     "homeDescription": "The files, settings and browser data of each container. A change applies to new containers only.",
     "persistent": "Persistent profile",
     "persistentDescription": {
-      "kept": "Kept between starts. Users can start a container without it once, or reset it.",
+      "kept": "Kept between starts. Users can start a container once without its profile, or reset the profile.",
       "temporary": "Every start begins empty, and everything is deleted when the container stops."
     },
     "access": "Access",
@@ -187,8 +187,8 @@
     "variablesDescription": "Set in every container. Variables that Rebroid sets itself cannot be changed.",
     "variableAdd": "Add variable",
     "command": "Command",
-    "commandDescription": "Runs alongside the app, and the container stops when it ends. Put arguments with spaces in quotes. Variables such as $HOME are not expanded.",
-    "commandOwnDescription": "Replaces the command of the image, and the container stops when it ends. Put arguments with spaces in quotes. Variables such as $HOME are not expanded.",
+    "commandDescription": "Runs alongside the app. The container stops when the command ends. Put arguments with spaces in quotes. Variables such as $HOME are not expanded.",
+    "commandOwnDescription": "Replaces the image's command. The container stops when the command ends. Put arguments with spaces in quotes. Variables such as $HOME are not expanded.",
     "summary": {
       "title": "Summary",
       "correct": "Correct the marked fields",
@@ -217,7 +217,7 @@
       "description": "Where containers can connect. Rebroid and the server it runs on are always blocked.",
       "approved": "Only the local addresses you list below.",
       "entryApproved": "A local address or CIDR range, such as a file server. Paste several at once, separated by commas or spaces.",
-      "entryInternet": "Local addresses the containers may still reach, such as a printer or a server. Paste several at once, separated by commas or spaces."
+      "entryInternet": "Local addresses containers can still reach, such as a printer or a server. Paste several at once, separated by commas or spaces."
     },
     "internetRoute": {
       "description": "How containers reach the internet. Addresses on the server's local networks always use a direct connection.",

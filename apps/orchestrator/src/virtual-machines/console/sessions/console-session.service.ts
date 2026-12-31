@@ -586,7 +586,7 @@ export class ConsoleSessionService
     this.metrics.mint(protocol, 'address_unknown');
     throw conflict(
       'rdp_address_unknown',
-      'The network address of the machine is not known.',
+      "The machine's network address is not known.",
     );
   }
 

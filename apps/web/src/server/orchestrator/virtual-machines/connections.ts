@@ -66,7 +66,7 @@ const storedConnection = async (caller: VirtualMachineCaller, ref: MachineRef, i
   const { connections } = await readConnections(caller, ref)
   const stored = connections.find(connection => connection.id === id)
   if (!stored) {
-    throw new PublicActionError('The connection does not exist anymore.', {
+    throw new PublicActionError('The connection no longer exists.', {
       code: 'not_found',
       status: 404,
       messageKey: 'errors.virtualMachines.connectionNotFound'

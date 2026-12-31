@@ -114,7 +114,7 @@ test('schedules a workflow for virtual machines on one of them', async ({ page }
   const row = page.getByRole('row', { name: /Nightly restart/ })
   await expect(row.getByRole('link', { name: 'Build server', exact: true }).filter({ visible: true })).toBeVisible()
   await expect(row.getByText('Skipped', { exact: true })).toBeVisible()
-  await expect(row.getByText('The host of the virtual machine was not connected.')).toBeVisible()
+  await expect(row.getByText('The virtual machine’s host was not connected.')).toBeVisible()
   await page.getByRole('button', { name: 'New schedule', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'New schedule', exact: true })
   const machine = dialog.getByRole('combobox', { name: /^Machine/ })

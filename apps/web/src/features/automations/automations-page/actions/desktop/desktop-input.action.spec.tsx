@@ -45,7 +45,7 @@ it('shows saved keys that are not in the list, and marks ones that no step can p
   showEditor('keyboard.press', { keys: 'Ctrl+Nope' })
   const field = screen.getByRole('textbox', { name: 'Key names' })
   expect(field).toHaveValue('Ctrl+Nope')
-  expect(field).toHaveAccessibleDescription(/such as Ctrl\+Alt\+Delete, Win or F5/)
+  expect(field).toHaveAccessibleDescription(/such as Win or F5/)
 })
 
 it('keeps a section open when the linked value in it becomes a fixed one again', () => {

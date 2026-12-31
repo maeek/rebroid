@@ -79,6 +79,6 @@ it('tells one UUID on two hosts apart and says why a machine took no run', () =>
     'href',
     '/machines/vm/attic/uuid'
   )
-  expect(deliveries.getByText('The host of the virtual machine was not connected.')).toBeVisible()
+  expect(deliveries.getByText('The virtual machine’s host was not connected.')).toBeVisible()
   expect(deliveries.getByText(/^The virtual machine was deleted, or it no longer belongs to you\.$/)).toBeVisible()
 })

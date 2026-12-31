@@ -60,7 +60,7 @@ describe('desktop input commands', () => {
     'refuses the keys "%s" when the workflow is saved',
     (keys) => {
       expect(() => registry.normalizeInput('keyboard.press', { keys })).toThrow(
-        'plus sign between them',
+        'Join keys with plus signs',
       );
     },
   );

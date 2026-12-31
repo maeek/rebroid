@@ -19,6 +19,6 @@ it('links each type to the editor for it', () => {
     '/automations/workflows/new?type=docker',
     '/automations/workflows/new?type=virtual-machine'
   ])
-  expect(screen.getByText('Runs on Docker containers of this server. Only administrators can use it.')).toBeVisible()
+  expect(screen.getByText('Runs on Docker containers on this server. Only administrators can use it.')).toBeVisible()
   expect(screen.getByText('You pick the machine for each run and schedule.')).toBeVisible()
 })

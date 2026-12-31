@@ -157,8 +157,8 @@
     "notKept": "Measured every {seconds, number} s · history is off",
     "failed": "Could not load the measurements.",
     "waiting": "The first measurement appears within two minutes.",
-    "noneInRange": "Nothing was measured in this time.",
-    "away": "This agent keeps its own history. It shows here when the agent is connected again.",
+    "noneInRange": "Nothing was measured in this period.",
+    "away": "This agent stores its own history. It appears here once the agent reconnects.",
     "unsupported": "This agent is too old to report its resources. Update it to see them here.",
     "chartLabel": "{name} over time",
     "empty": "No measurements",
@@ -227,15 +227,15 @@
     },
     "added": {
       "title": "{name} added",
-      "description": "Rebroid is connecting to the container. It shows Connected once the tunnel is up."
+      "description": "Rebroid is connecting to the container. The gateway shows Connected once the tunnel is up."
     },
     "card": {
       "add": "Add gateway",
       "loadFailed": "Could not load egress gateways",
       "retry": "Retry",
       "emptyTitle": "No egress gateways yet",
-      "emptyManage": "Add one on a VPN container you run, then choose it here.",
-      "emptyAdmin": "A platform administrator can add one under Networking.",
+      "emptyManage": "Add a gateway for a VPN container you run, then choose it here.",
+      "emptyAdmin": "A platform administrator can add a gateway under Networking.",
       "change": "Change",
       "choose": "Choose",
       "changeLabel": "Change gateway",
@@ -258,14 +258,14 @@
   },
   "egressGateway": {
     "title": "Add egress gateway",
-    "description": "Route device traffic through a VPN container you already run. Devices on it share its exit IP.",
+    "description": "Route device traffic through a VPN container you already run. Devices routed through it share its exit IP.",
     "name": "Name",
     "nameHint": "Shown wherever people choose a gateway.",
     "namePlaceholder": "Sweden VPN",
     "containerHint": "A running container that is not part of Rebroid. Search by name, image or ID.",
     "containerEmpty": "Start your VPN container, then open this form again. Rebroid's own containers and containers that already back a gateway are not listed.",
     "changesTitle": "Rebroid changes this container",
-    "changesDescription": "It attaches the container to a new egress network and adds a small router that only forwards device traffic.",
+    "changesDescription": "Rebroid attaches the container to a new egress network and adds a small router that only forwards device traffic.",
     "adding": "Adding…",
     "add": "Add gateway"
   },
@@ -394,10 +394,10 @@
   },
   "runFailure": {
     "machineDenied": "Workflow access was denied",
-    "machineDeniedDescription": "The workflow may not use this machine or one of its commands. The machine and the workflow must have the same owner.",
+    "machineDeniedDescription": "The workflow is not allowed to use this machine or one of its commands. The machine and the workflow must have the same owner.",
     "containerDeniedDescription": "Only administrators can run workflows on Docker containers.",
     "containersMissing": "{reason, select, containerEngineAway {The container engine does not answer.} containersUnidentified {Rebroid cannot tell which containers are its own, so workflows cannot use containers.} other {Docker is turned off or not available, so containers cannot run workflows.}}",
-    "reason": "{reason, select, androidOff {Android was turned off.} virtualMachinesOff {Virtual machines were turned off.} virtualMachineLost {The virtual machine was deleted, or it no longer belongs to you.} hostRemoved {The host of the virtual machine was removed from Rebroid.} hostAway {The host of the virtual machine was not connected.} virtualMachineBusy {Another run was active on the virtual machine.} deviceLost {The device was removed, or it no longer belongs to you.} deviceBusy {Another run was active on the device.} containerWorkspacesOff {Apps and desktops in containers were turned off.} containerWorkspaceLost {The container was deleted, or it no longer belongs to you.} containerWorkspaceBusy {Another run was active on the container.} dockerOff {Docker was turned off or not available.} containerEngineAway {The container engine did not answer.} containerLost {There was no container with this name.} containerProtected {This container belongs to Rebroid, so workflows cannot use it.} containersUnidentified {Rebroid cannot tell which containers are its own, so workflows cannot use containers.} containerBusy {Another run was active on the container.} containerNotAllowed {Your account could not run this workflow on containers. Only administrators can.} permissionMissing {Your account may not run the step “{step}”. The permission “{permission}” is missing.} accountNotAllowed {Your account could not run this workflow on the machine.} wrongType {The workflow is for another type of machine.} containerReplaced {The container was recreated or renamed after it was chosen.} containerHostAccess {Commands cannot run in this container because it has access to the host or to Rebroid’s data.} containerPaused {The container is paused.} containerNotRunning {The container is not running.} tooManyCommands {Too many container commands are running.} exitCode {The command ended with exit code {value, number, ::group-off}.} withheld {The command ended with exit code {value, number, ::group-off}. Its output was not saved, because Rebroid could not confirm that the account may still use containers.} timeout {The command timed out after {value, number} s. It may still be running in the container.} unanswered {The step timed out after {value, number} s, before the container engine answered, so the change may have run. Rebroid does not repeat it.} uncertain {The answer of the container engine was lost, so the change may have run. Rebroid does not repeat it.} other {The workflow could not go on.}}"
+    "reason": "{reason, select, androidOff {Android was turned off.} virtualMachinesOff {Virtual machines were turned off.} virtualMachineLost {The virtual machine was deleted, or it no longer belongs to you.} hostRemoved {The virtual machine’s host was removed from Rebroid.} hostAway {The virtual machine’s host was not connected.} virtualMachineBusy {Another run was active on the virtual machine.} deviceLost {The device was removed, or it no longer belongs to you.} deviceBusy {Another run was active on the device.} containerWorkspacesOff {Apps and desktops in containers were turned off.} containerWorkspaceLost {The container was deleted, or it no longer belongs to you.} containerWorkspaceBusy {Another run was active on the container.} dockerOff {Docker was turned off or not available.} containerEngineAway {The container engine did not answer.} containerLost {There was no container with this name.} containerProtected {This container belongs to Rebroid, so workflows cannot use it.} containersUnidentified {Rebroid cannot tell which containers are its own, so workflows cannot use containers.} containerBusy {Another run was active on the container.} containerNotAllowed {Your account could not run this workflow on containers. Only administrators can.} permissionMissing {Your account is not allowed to run the step “{step}”. The permission “{permission}” is missing.} accountNotAllowed {Your account could not run this workflow on the machine.} wrongType {The workflow is for another type of machine.} containerReplaced {The container was recreated or renamed after it was chosen.} containerHostAccess {Commands cannot run in this container because it has access to the host or to Rebroid’s data.} containerPaused {The container is paused.} containerNotRunning {The container is not running.} tooManyCommands {Too many container commands are running.} exitCode {The command ended with exit code {value, number, ::group-off}.} withheld {The command ended with exit code {value, number, ::group-off}. Its output was not saved, because Rebroid could not confirm that the account is still allowed to use containers.} timeout {The command timed out after {value, number} s. It may still be running in the container.} unanswered {The step timed out after {value, number} s, before the container engine answered, so the change may have run. Rebroid does not repeat it.} uncertain {The container engine’s answer was lost, so the change may have run. Rebroid does not repeat it.} other {The workflow could not continue.}}"
   },
   "runEvents": {
     "queued": "Workflow queued",
@@ -587,11 +587,11 @@
   },
   "machineType": {
     "name": "{type, select, android {Android} docker {Docker} workspace {App or desktop} other {Virtual machine}}",
-    "description": "{type, select, android {Runs on virtual Android devices and connected phones.} docker {Runs on Docker containers of this server. Only administrators can use it.} workspace {Runs on the apps and desktops that you start in containers.} other {Runs on virtual machines of your hosts.}}"
+    "description": "{type, select, android {Runs on virtual Android devices and connected phones.} docker {Runs on Docker containers on this server. Only administrators can use it.} workspace {Runs on the apps and desktops that you start in containers.} other {Runs on virtual machines on your hosts.}}"
   },
   "webhookNoDocker": {
     "title": "Webhooks do not start workflows for Docker containers",
-    "description": "Administrators run them by hand, on a schedule or with a shortcut."
+    "description": "Administrators run them manually, on a schedule or with a shortcut."
   },
   "machineRunMark": {
     "label": {
@@ -607,9 +607,9 @@
       "assistant": "An AI assistant is working here. This can make its steps fail.",
       "ai-agent": "The AI agent is working here. This can make its task fail.",
       "other": "An automation of another account is running here. This can make it fail.",
-      "several": "{count, plural, one {An automation is running on # of them. This can make it fail.} other {Automations are running on # of them. This can make them fail.}}"
+      "several": "{count, plural, one {An automation is running on # of these machines. This can make it fail.} other {Automations are running on # of these machines. This can make them fail.}}"
     },
-    "input": "Clicks and typing can disturb it"
+    "input": "Clicks and typing can disturb the run"
   },
   "machineRuns": {
     "deletedWorkflow": "Deleted workflow",
@@ -896,7 +896,7 @@
   },
   "sharedFolder": {
     "name": "Shared folder",
-    "description": "On the computer, this folder is the drive named {drive}. Put files here to open them there, and copy files there to download them here. Closing or reloading this page empties it.",
+    "description": "On the computer, this folder is the drive named {drive}. Put files here to open them there, and copy files there to download them here. Closing or reloading this page empties the folder.",
     "closed": {
       "title": "Remote Desktop is not connected",
       "description": "The computer sees this folder only during a Remote Desktop session.",
@@ -904,7 +904,7 @@
     },
     "refused": {
       "title": "The computer did not open this folder",
-      "description": "Windows and xrdp can use a shared folder. GNOME Remote Desktop cannot, so use an SSH connection there. You can also copy files through the clipboard."
+      "description": "Windows and xrdp can use a shared folder. GNOME Remote Desktop cannot, so use an SSH connection to that computer instead. You can also copy files through the clipboard."
     },
     "errors": {
       "taken": "This name is already used in the folder.",
@@ -943,7 +943,7 @@
     "setUp": "Set up",
     "setUpFor": "Set up {name}",
     "title": "Set up {name}",
-    "description": "What to add to the Compose file of Rebroid.",
+    "description": "What to add to Rebroid’s Compose file.",
     "parts": "Needed",
     "part": {
       "dockerSocket": {
