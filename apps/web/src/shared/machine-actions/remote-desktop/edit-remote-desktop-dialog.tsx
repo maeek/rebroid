@@ -13,7 +13,7 @@ const EditForm = ({ desktop, onSaved }: { desktop: RemoteDesktop; onSaved: (desk
   const t = useTranslations('remoteDesktops.edit')
   const form = useRemoteDesktopForm({
     desktop,
-    save: input => updateRemoteDesktopAction(desktop.id, input),
+    save: input => updateRemoteDesktopAction({ id: desktop.id, desktop: input }),
     onSaved
   })
   return (

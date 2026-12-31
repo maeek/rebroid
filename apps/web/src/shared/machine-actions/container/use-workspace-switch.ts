@@ -11,9 +11,9 @@ import type { ActionError } from '@/shared/actions/action-result'
 import type { ContainerWorkspace, ContainerWorkspaces } from '@/shared/contracts/container-workspaces'
 
 const actions = {
-  start: (id: string) => startContainerWorkspaceAction(id),
+  start: (id: string) => startContainerWorkspaceAction({ id }),
   /** Leaves the saved files out of this run. */
-  startClean: (id: string) => startContainerWorkspaceAction(id, { clean: true }),
+  startClean: (id: string) => startContainerWorkspaceAction({ id, start: { clean: true } }),
   stop: (id: string) => stopContainerWorkspaceAction(id)
 } as const
 type WorkspaceSwitch = keyof typeof actions

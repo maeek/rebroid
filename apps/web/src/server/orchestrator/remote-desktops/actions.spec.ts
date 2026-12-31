@@ -60,7 +60,7 @@ afterEach(() => vi.unstubAllGlobals())
 const root = '/api/v1/remote-desktops'
 const cases = [
   ['create', [`POST ${root}`], () => createRemoteDesktopAction(input)],
-  ['update', [`PUT ${root}/${id}`], () => updateRemoteDesktopAction(id, input)],
+  ['update', [`PUT ${root}/${id}`], () => updateRemoteDesktopAction({ id, desktop: input })],
   ['delete', [`GET ${root}/${id}`, `DELETE ${root}/${id}`], () => deleteRemoteDesktopAction(id)]
 ] as const
 
@@ -120,7 +120,7 @@ describe('remote desktop actions', () => {
 
   it('lets an administrator act on every remote desktop', async () => {
     signIn([], true)
-    expect(await updateRemoteDesktopAction(id, input)).toMatchObject({ ok: true })
+    expect(await updateRemoteDesktopAction({ id, desktop: input })).toMatchObject({ ok: true })
     const headers = new Headers((fetchMock.mock.calls[0] as [string, RequestInit])[1].headers)
     expect(headers.get('x-rebroid-remote-desktop-scope')).toBe('all')
   })

@@ -24,7 +24,8 @@ const ContainerColorForm = ({
   const [color, setColor] = useState(() => machineColorOf(saved))
   const { run, pending, failure } = useAction()
 
-  const save = () => run(async () => onSaved(unwrapActionResult(await setContainerWorkspaceColorAction(id, { color }))))
+  const save = () =>
+    run(async () => onSaved(unwrapActionResult(await setContainerWorkspaceColorAction({ id, change: { color } }))))
 
   return (
     <DialogForm

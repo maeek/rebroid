@@ -114,9 +114,9 @@ describe('the screen', () => {
     vi.mocked(getBff).mockResolvedValue(renamed)
     vi.mocked(updateRemoteDesktopAction).mockResolvedValue(actionOk({ ...renamed, signInId: 'one' }))
     await act(async () => void (await lastScreen().chooseSignIn?.('one', '')))
-    expect(updateRemoteDesktopAction).toHaveBeenCalledExactlyOnceWith(
-      previewRemoteDesktop.id,
-      expect.objectContaining({
+    expect(updateRemoteDesktopAction).toHaveBeenCalledExactlyOnceWith({
+      id: previewRemoteDesktop.id,
+      desktop: expect.objectContaining({
         protocol: 'rdp',
         host: 'office.example.com',
         port: 3389,
@@ -124,7 +124,7 @@ describe('the screen', () => {
         name: 'Renamed',
         signInId: 'one'
       })
-    )
+    })
     await waitFor(() => expect(lastScreen()).toMatchObject({ name: 'Renamed', signInId: 'one' }))
     expect(screen.getByTestId('screen')).toHaveTextContent('screen 1')
   })
@@ -157,13 +157,16 @@ describe('the screen', () => {
 
     await waitFor(() => expect(screen.getByTestId('screen')).toHaveTextContent('screen 2'))
     expect(lastScreen().dock?.id).not.toBe(dock)
-    expect(updateRemoteDesktopAction).toHaveBeenCalledWith(previewRemoteDesktop.id, {
-      protocol: 'rdp',
-      host: 'other.example.com',
-      port: 3389,
-      name: 'Office PC',
-      color: null,
-      ...plainConnectionAccess
+    expect(updateRemoteDesktopAction).toHaveBeenCalledWith({
+      id: previewRemoteDesktop.id,
+      desktop: {
+        protocol: 'rdp',
+        host: 'other.example.com',
+        port: 3389,
+        name: 'Office PC',
+        color: null,
+        ...plainConnectionAccess
+      }
     })
   })
 

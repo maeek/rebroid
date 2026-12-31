@@ -70,9 +70,9 @@ afterEach(() => vi.unstubAllGlobals())
 
 const cases = [
   ['create', 'create', () => createContainerWorkspaceAction({ templateId })],
-  ['start', 'operate', () => startContainerWorkspaceAction(id)],
+  ['start', 'operate', () => startContainerWorkspaceAction({ id })],
   ['stop', 'operate', () => stopContainerWorkspaceAction(id)],
-  ['delete', 'operate', () => deleteContainerWorkspaceAction(id, { deleteHome: false })]
+  ['delete', 'operate', () => deleteContainerWorkspaceAction({ id, removal: { deleteHome: false } })]
 ] as const
 
 describe('container workspace actions', () => {
@@ -157,7 +157,10 @@ describe('container workspace actions', () => {
 
   it('saves and records a color, and gives it back to the name', async () => {
     for (const color of ['teal', null] as const) {
-      expect(await setContainerWorkspaceColorAction(id, { color })).toMatchObject({ ok: true, data: { id } })
+      expect(await setContainerWorkspaceColorAction({ id, change: { color } })).toMatchObject({
+        ok: true,
+        data: { id }
+      })
       expect(sent().path).toBe(`/api/v1/container-workspaces/${id}/color`)
       expect(JSON.parse(sent().body as string)).toEqual({ color })
       expect(recordAuditEvent).toHaveBeenLastCalledWith(
@@ -168,7 +171,7 @@ describe('container workspace actions', () => {
 
   it('needs permission to operate the container for its color', async () => {
     signIn(['view'])
-    expect(await setContainerWorkspaceColorAction(id, { color: 'teal' })).toMatchObject({
+    expect(await setContainerWorkspaceColorAction({ id, change: { color: 'teal' } })).toMatchObject({
       ok: false,
       error: { code: 'forbidden' }
     })
@@ -177,7 +180,7 @@ describe('container workspace actions', () => {
 
   it('lets an administrator act on every workspace without stored permissions', async () => {
     signIn([], true)
-    expect(await startContainerWorkspaceAction(id)).toMatchObject({ ok: true })
+    expect(await startContainerWorkspaceAction({ id })).toMatchObject({ ok: true })
     expect(sent().headers.get('x-rebroid-workspace-scope')).toBe('all')
   })
 
@@ -186,9 +189,9 @@ describe('container workspace actions', () => {
     ['a size', () => createContainerWorkspaceAction({ templateId, memoryMb: 4096 } as never)],
     ['an image', () => createContainerWorkspaceAction({ templateId, imageId: 'browser' } as never)],
     ['a template that is not a UUID', () => createContainerWorkspaceAction({ templateId: '../platform' })],
-    ['an id that is not a UUID', () => startContainerWorkspaceAction('../platform')],
-    ['a color that is not offered', () => setContainerWorkspaceColorAction(id, { color: 'navy' as never })],
-    ['no answer about the home folder', () => deleteContainerWorkspaceAction(id, {} as never)]
+    ['an id that is not a UUID', () => startContainerWorkspaceAction({ id: '../platform' })],
+    ['a color that is not offered', () => setContainerWorkspaceColorAction({ id, change: { color: 'navy' as never } })],
+    ['no answer about the home folder', () => deleteContainerWorkspaceAction({ id, removal: {} as never })]
   ])('refuses %s before it calls the orchestrator', async (_name, run) => {
     expect(await run()).toMatchObject({ ok: false, error: { code: 'validation' } })
     expect(fetchMock).not.toHaveBeenCalled()

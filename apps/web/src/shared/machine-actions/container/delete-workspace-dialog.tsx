@@ -25,8 +25,11 @@ const DeleteWorkspaceForm = ({ workspace, onDeleted }: DeleteWorkspaceProps) => 
 
   const remove = () =>
     run(async () => {
-      const result = await deleteContainerWorkspaceAction(workspace.id, {
-        deleteHome: deleteHome || !workspace.keepsHome
+      const result = await deleteContainerWorkspaceAction({
+        id: workspace.id,
+        removal: {
+          deleteHome: deleteHome || !workspace.keepsHome
+        }
       })
       onDeleted(unwrapActionResult(result))
     })

@@ -201,7 +201,7 @@ Extend them before you write the same thing in a page.
   Data grids, machine tiles and machine menus inside wait by themselves; a button of your own asks `useActionsWait`.
 - **What a tab remembers**: `useStreamedPage` and `useStreamedQuery` keep and drop it.
   `forgetEverythingShown` clears all of it after a refusal or a change of features.
-- **A Server Action called in the browser** answers through `runSafeAction` and never throws: a production build drops the text of a thrown error.
+- **A Server Action called in the browser** answers with a result and never throws ([Server Actions](#server-actions)): a production build drops the text of a thrown error.
 
 ### Form dialogs
 
@@ -210,6 +210,14 @@ They hold the title, the failure, Cancel and the submit button, disable the fiel
 Keep the fields' state and `useAction` in a component inside the frame: it is mounted only while the dialog shows, so nothing has to be reset.
 A question without fields is a `ConfirmMutationDialog`.
 Build on `ResponsiveDialog` for dialogs with several steps, a fixed footer or their own scroll areas.
+
+### Server Actions
+
+Write a Server Action with `serverAction` (`apps/web/src/server/actions/server-action.ts`): `access` authorizes the account, `input` is the schema of what the browser sends, `run` does the work and `failure` is the text for an error without one.
+It checks access before the input, so a refused account learns nothing about its input.
+An action takes one value: an id, or an object such as `{ id, input }`.
+A change to one Docker host uses `dockerHostAction` (`server/orchestrator/platform/platform-audit.ts`), which also asks for an administrator and records the change in the audit log.
+Use `runSafeAction` only for an action without input, or where the permission depends on the input.
 
 ### Bulk actions
 

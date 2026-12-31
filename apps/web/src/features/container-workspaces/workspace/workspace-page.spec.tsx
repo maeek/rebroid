@@ -235,7 +235,7 @@ describe('switching it', () => {
     expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
     fireEvent.click(within(stage()).getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(stage()).toHaveAttribute('data-state', 'starting'))
-    expect(startContainerWorkspaceAction).toHaveBeenCalledWith(previewWorkspace.id)
+    expect(startContainerWorkspaceAction).toHaveBeenCalledWith({ id: previewWorkspace.id })
   })
 
   it('says in the same place why a start was refused', async () => {
@@ -278,7 +278,10 @@ describe('a container with saved files', () => {
     show({ state: 'stopped' })
     fireEvent.click(screen.getByRole('button', { name: 'Start without saved files' }))
     await waitFor(() => expect(stage()).toHaveAttribute('data-state', 'starting'))
-    expect(startContainerWorkspaceAction).toHaveBeenCalledExactlyOnceWith(previewWorkspace.id, { clean: true })
+    expect(startContainerWorkspaceAction).toHaveBeenCalledExactlyOnceWith({
+      id: previewWorkspace.id,
+      start: { clean: true }
+    })
     expect(screen.getByText('Ephemeral')).toBeInTheDocument()
     expect(screen.getByText(/^This run started without the saved files\./)).toBeInTheDocument()
   })
@@ -326,7 +329,10 @@ describe('when it stops because nobody watches', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(screen.getByText('Never')).toBeInTheDocument()
-    expect(setContainerWorkspaceIdleLimitAction).toHaveBeenCalledExactlyOnceWith(previewWorkspace.id, { minutes: 0 })
+    expect(setContainerWorkspaceIdleLimitAction).toHaveBeenCalledExactlyOnceWith({
+      id: previewWorkspace.id,
+      limit: { minutes: 0 }
+    })
   })
 })
 
@@ -377,7 +383,10 @@ describe('a container that keeps no files', () => {
     expect(within(dialog).getByText(/together with its files\.$/)).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() =>
-      expect(deleteContainerWorkspaceAction).toHaveBeenCalledWith(previewWorkspace.id, { deleteHome: true })
+      expect(deleteContainerWorkspaceAction).toHaveBeenCalledWith({
+        id: previewWorkspace.id,
+        removal: { deleteHome: true }
+      })
     )
   })
 })
@@ -470,7 +479,10 @@ describe('deleting it', () => {
     expect(within(dialog).getByRole('checkbox', { name: 'Also delete the profile' })).not.toBeChecked()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/machines'))
-    expect(deleteContainerWorkspaceAction).toHaveBeenCalledWith(previewWorkspace.id, { deleteHome: false })
+    expect(deleteContainerWorkspaceAction).toHaveBeenCalledWith({
+      id: previewWorkspace.id,
+      removal: { deleteHome: false }
+    })
     expect(toast).toHaveBeenCalledWith({ title: 'Deleting Research browser', variant: 'info' })
   })
 
@@ -481,7 +493,10 @@ describe('deleting it', () => {
     expect(within(dialog).getByText(/^The files cannot be recovered\./)).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await within(dialog).findByText(/only runs behind the firewall service/)).toBeInTheDocument()
-    expect(deleteContainerWorkspaceAction).toHaveBeenCalledWith(previewWorkspace.id, { deleteHome: true })
+    expect(deleteContainerWorkspaceAction).toHaveBeenCalledWith({
+      id: previewWorkspace.id,
+      removal: { deleteHome: true }
+    })
     expect(router.replace).not.toHaveBeenCalled()
   })
 })

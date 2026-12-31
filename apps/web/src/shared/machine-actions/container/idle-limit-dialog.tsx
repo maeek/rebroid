@@ -42,7 +42,11 @@ const IdleLimitForm = ({
     if (invalid) return
     const chosen: Record<Stop, number | null> = { workspace: null, own, never: 0 }
     await run(async () =>
-      onSaved(unwrapActionResult(await setContainerWorkspaceIdleLimitAction(workspace.id, { minutes: chosen[stop] })))
+      onSaved(
+        unwrapActionResult(
+          await setContainerWorkspaceIdleLimitAction({ id: workspace.id, limit: { minutes: chosen[stop] } })
+        )
+      )
     )
   }
 

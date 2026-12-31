@@ -146,7 +146,7 @@ export const RemoteDesktopFrame = ({
     // Read again, so that nothing that was changed meanwhile goes back to what this page knows.
     const current = await getBff<RemoteDesktop>(remoteDesktopBffPath(id))
     const input = { ...remoteDesktopInput(current), name: wanted }
-    await onChanged(unwrapActionResult(await updateRemoteDesktopAction(id, input)))
+    await onChanged(unwrapActionResult(await updateRemoteDesktopAction({ id, desktop: input })))
   }
   const [refreshing, setRefreshing] = useState(false)
   const [files, setFiles] = useState<SessionFiles | null>(null)

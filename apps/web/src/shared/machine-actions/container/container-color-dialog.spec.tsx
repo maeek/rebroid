@@ -37,7 +37,7 @@ it('starts from the saved color, saves the chosen one and closes', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
   await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
-  expect(save).toHaveBeenCalledExactlyOnceWith(workspace.id, { color: 'teal' })
+  expect(save).toHaveBeenCalledExactlyOnceWith({ id: workspace.id, change: { color: 'teal' } })
   expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved)
 })
 
@@ -48,6 +48,6 @@ it('stays open and says why a color was not saved', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
   expect(await screen.findByRole('alert')).toBeVisible()
-  expect(save).toHaveBeenCalledWith(workspace.id, { color: null })
+  expect(save).toHaveBeenCalledWith({ id: workspace.id, change: { color: null } })
   expect(onOpenChange).not.toHaveBeenCalled()
 })
