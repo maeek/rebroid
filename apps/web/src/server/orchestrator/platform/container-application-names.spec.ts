@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { requireAdmin } from '@/server/auth/authorization'
+import { platformContainersGridResult } from '@/shared/model/platform/platform-grid-utils'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
 import { resolveContainerApplicationNames } from './container-application-names'
-import { platformContainersGridResult } from './platform-grid-utils'
 import type { OnDockerHost, PlatformContainer } from '@/shared/contracts/platform'
 
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))

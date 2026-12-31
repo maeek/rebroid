@@ -5,7 +5,6 @@ import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
 import {
-  containersGridQuery,
   platformContainerCopyInput,
   platformContainerEditInput,
   platformRemoveInput,
@@ -14,26 +13,10 @@ import {
 } from './action-input'
 import { orchestratorPlatformClient, type ContainerChange } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
-import { askDockerHost, readDockerHosts } from './docker-hosts'
+import { askDockerHost } from './docker-hosts'
 import { runAuditedDockerHostAction } from './platform-audit'
-import { platformContainersGridResult } from './platform-grid-utils'
-import type {
-  DockerResourceRef,
-  PlatformContainersGridResult,
-  PlatformContainersGridQuery
-} from '@/shared/contracts/platform'
+import type { DockerResourceRef } from '@/shared/contracts/platform'
 import type { ContainerChanges, CopyContainer, StartContainerEdit } from '@rebroid/core/contracts/docker'
-
-export const listPlatformContainersGridAction = async (
-  requestedQuery: PlatformContainersGridQuery = {}
-): Promise<PlatformContainersGridResult> => {
-  const query = parseActionInput(containersGridQuery, requestedQuery)
-  await requireAdmin()
-  const { rows, ...hosts } = await readDockerHosts(async (hostId, signal) =>
-    resolveContainerApplicationNames(hostId, await orchestratorPlatformClient.listPlatformContainers(hostId, signal))
-  )
-  return { ...platformContainersGridResult(rows, query), ...hosts }
-}
 
 export const getPlatformContainerAction = async (container: DockerResourceRef) => {
   const { hostId, id } = parseActionInput(platformResourceTarget, container)

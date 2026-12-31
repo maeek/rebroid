@@ -21,8 +21,10 @@ import {
 } from '@/server/orchestrator/platform/volume-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { dockerRowId, isLocalDockerHost } from '@/shared/model/platform/docker-host'
+import { platformVolumesGridResult } from '@/shared/model/platform/platform-grid-utils'
 import { pagePath } from '@/shared/navigation/path'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { useInventoryGrid } from '../hooks/use-inventory-grid'
 import { useRuntimeInventory } from '../hooks/use-runtime-inventory'
 import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { RuntimeVolumeFilters } from './runtime-grid-filter-controls'
@@ -30,7 +32,6 @@ import { RuntimeInventoryGrid } from './runtime-inventory-grid'
 import { RuntimeRemovalDialog } from './runtime-removal-dialog'
 import { RuntimeVolumeDetails } from './runtime-resource-details'
 import {
-  buildVolumesGridHref,
   hasUnavailableVolumeSizes,
   measurableVolumes,
   orphanedVolumesNotice,
@@ -44,13 +45,7 @@ import {
 } from './runtime-volumes-section-model'
 import { createVolumeColumns } from './runtime-volumes-table-parts'
 import type { InventoryList } from '../hooks/use-inventory-page'
-import type {
-  DockerResourceRef,
-  OnDockerHost,
-  PlatformVolume,
-  PlatformVolumesGridQuery,
-  PlatformVolumesGridResult
-} from '@/shared/contracts/platform'
+import type { DockerInventory, DockerResourceRef, OnDockerHost, PlatformVolume } from '@/shared/contracts/platform'
 
 type RemovableVolume = DockerResourceRef & { hostName: string }
 
@@ -64,17 +59,20 @@ const removableVolume = (volume: OnDockerHost<PlatformVolume>): RemovableVolume 
   hostName: volume.hostName
 })
 
-/** Keeps the server-rendered grid, replaced by polled sizes until the page renders new data. */
-const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: PlatformVolumesGridQuery) => {
+const countMeasuring = ({ rows }: DockerInventory<PlatformVolume>) =>
+  rows.filter(volume => volume.size.state === 'measuring').length
+
+/** Keeps the volumes of the page, replaced by polled sizes until the page reads them again. */
+const useLiveVolumes = (volumes: DockerInventory<PlatformVolume>) => {
   const t = useTranslations('platform')
   const failureText = useFailureText()
-  const [live, setLive] = useState({ source: volumesGrid, grid: volumesGrid })
+  const [live, setLive] = useState({ source: volumes, inventory: volumes })
   const [refreshQueued, setRefreshQueued] = useState(false)
   // The most volumes seen waiting at once in this measurement, so progress can show a share done.
-  const [peak, setPeak] = useState(volumesGrid.summary.measuringCount)
-  const grid = live.source === volumesGrid ? live.grid : volumesGrid
-  const search = buildVolumesGridHref({ gridQuery, patch: {} }).slice(pagePath('/admin/docker/volumes').length)
-  const measuring = refreshQueued || grid.summary.measuringCount > 0
+  const [peak, setPeak] = useState(() => countMeasuring(volumes))
+  const inventory = live.source === volumes ? live.inventory : volumes
+  const measuringCount = countMeasuring(inventory)
+  const measuring = refreshQueued || measuringCount > 0
 
   useVisibilityAwareInterval({
     enabled: measuring,
@@ -82,9 +80,10 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
     immediate: refreshQueued,
     intervalMs: sizePollIntervalMs,
     task: async signal => {
-      const next = await getBff<PlatformVolumesGridResult>(`/api/bff/platform/volumes${search}`, signal)
-      setLive({ source: volumesGrid, grid: next })
-      setPeak(current => (next.summary.measuringCount === 0 ? 0 : Math.max(current, next.summary.measuringCount)))
+      const next = await getBff<DockerInventory<PlatformVolume>>('/api/bff/platform/volumes', signal)
+      const left = countMeasuring(next)
+      setLive({ source: volumes, inventory: next })
+      setPeak(current => (left === 0 ? 0 : Math.max(current, left)))
       setRefreshQueued(false)
     }
   })
@@ -142,54 +141,55 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
     )
 
   return {
-    grid,
+    inventory,
     measureSizes,
     stopMeasuring,
     stopping: stop.pending,
     requesting: measure.pending,
-    progress: measuring ? volumeMeasurementProgress(t, grid.summary.measuringCount, peak) : null
+    progress: measuring ? volumeMeasurementProgress(t, measuringCount, peak) : null
   }
 }
 
-export const RuntimeVolumesSection = (list: InventoryList<PlatformVolumesGridResult, PlatformVolumesGridQuery>) => {
-  const { gridQuery } = list
+export const RuntimeVolumesSection = (props: InventoryList<PlatformVolume>) => {
   const t = useTranslations('platform')
   const tCommon = useTranslations('common.actions')
   const format = useFormatters()
-  const { grid, measureSizes, stopMeasuring, stopping, requesting, progress } = useLiveVolumesGrid(list.grid, gridQuery)
-  const measureBusy = requesting || progress !== null || Boolean(list.outdated)
+  const {
+    inventory: liveVolumes,
+    measureSizes,
+    stopMeasuring,
+    stopping,
+    requesting,
+    progress
+  } = useLiveVolumes(props.inventory)
+  const list = useInventoryGrid({ ...props, inventory: liveVolumes }, platformVolumesGridResult)
+  const { grid, query, changeQuery } = list
+  const measureBusy = requesting || progress !== null || list.outdated
   const attachmentLabels = { attached: t('filters.volumes.attached'), unattached: t('filters.volumes.unattached') }
   const inventory = useRuntimeInventory({
     ...list,
-    grid,
     resource: 'volumes',
     filters: [
-      { id: 'driver', label: t('filters.volumes.driver'), value: gridQuery.driver || undefined },
+      { id: 'driver', label: t('filters.volumes.driver'), value: query.driver || undefined },
       {
         id: 'application',
         label: t('filters.volumes.device'),
-        value: gridQuery.application
-          ? (grid.facets.applicationNames[gridQuery.application] ?? gridQuery.application)
-          : undefined
+        value: query.application ? (grid.facets.applicationNames[query.application] ?? query.application) : undefined
       },
       {
         id: 'deviceStatus',
         label: t('filters.volumes.deviceStatus'),
-        value: gridQuery.deviceStatus === 'removed' ? t('filters.volumes.removed') : undefined,
-        reset: 'all'
+        value: query.deviceStatus === 'removed' ? t('filters.volumes.removed') : undefined
       },
       {
         id: 'attachment',
         label: t('filters.volumes.containers'),
-        value:
-          gridQuery.attachment && gridQuery.attachment !== 'all' ? attachmentLabels[gridQuery.attachment] : undefined,
-        reset: 'all'
+        value: query.attachment && query.attachment !== 'all' ? attachmentLabels[query.attachment] : undefined
       }
     ],
-    buildHref: buildVolumesGridHref,
     rowId: volumeRowId
   })
-  const { selected: selectedVolumes, ownership, showHost, pushGridParams } = inventory
+  const { selected: selectedVolumes, showHost } = inventory
   const measurableSelected = measurableVolumes(selectedVolumes).map(volume => volume.name)
   const removal = useRuntimeRemoval<RemovableVolume>({
     resource: 'volume',
@@ -211,13 +211,13 @@ export const RuntimeVolumesSection = (list: InventoryList<PlatformVolumesGridRes
   const measurableShown = measurableVolumes(grid.items).map(volume => volume.name)
 
   const columns = useMemo(
-    () => createVolumeColumns(t, { showManaged: ownership !== 'managed', showHost }),
-    [t, ownership, showHost]
+    () => createVolumeColumns(t, { showManaged: query.ownership !== 'managed', showHost }),
+    [t, query.ownership, showHost]
   )
   const orphans = orphanedVolumesNotice(grid.summary)
   const orphanSize = orphans?.bytes ? format.bytes(orphans.bytes) : null
   const orphanSizeValues = { hasSize: String(orphanSize !== null), size: orphanSize ?? '' }
-  const showingOrphans = gridQuery.deviceStatus === 'removed'
+  const showingOrphans = query.deviceStatus === 'removed'
 
   return (
     <>
@@ -227,8 +227,8 @@ export const RuntimeVolumesSection = (list: InventoryList<PlatformVolumesGridRes
         filters={
           <RuntimeVolumeFilters
             page={grid}
-            query={inventory.query}
-            onUpdate={pushGridParams}
+            query={query}
+            onUpdate={changeQuery}
           />
         }
         describe={volume => ({
@@ -371,7 +371,7 @@ export const RuntimeVolumesSection = (list: InventoryList<PlatformVolumesGridRes
               <Button
                 type='button'
                 variant='outline'
-                onClick={() => pushGridParams({ deviceStatus: showingOrphans ? 'all' : 'removed' })}
+                onClick={() => changeQuery({ deviceStatus: showingOrphans ? 'all' : 'removed' })}
               >
                 {showingOrphans ? t('volumes.orphans.showAll') : t('volumes.orphans.showOnly')}
               </Button>

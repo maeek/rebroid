@@ -8,7 +8,7 @@ import type {
 
 const updateStates = ['available', 'current', 'failed', 'local', 'unchecked'] as const
 
-export type PlatformGridSearchParams = Record<string, string | string[] | undefined>
+type PlatformGridSearchParams = Record<string, string | string[] | undefined>
 
 export const platformGridQueryFromSearchParams = (searchParams: PlatformGridSearchParams) => {
   const ownership = firstSearchParamValue(searchParams.ownership)
@@ -47,3 +47,8 @@ export const platformGridQueryFromSearchParams = (searchParams: PlatformGridSear
     PlatformNetworksGridQuery &
     PlatformVolumesGridQuery
 }
+
+export type PlatformGridQuery = ReturnType<typeof platformGridQueryFromSearchParams>
+
+/** What the address says about a list of Docker resources next to the text that it is searched for. */
+export const platformGridParams = Object.keys(platformGridQueryFromSearchParams({})).filter(name => name !== 'q')

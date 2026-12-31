@@ -22,12 +22,12 @@ vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: sources.man
 vi.mock('@/server/orchestrator/automations/client', () => ({
   orchestratorAutomationsClient: { listGrid: sources.listGrid }
 }))
-vi.mock('@/server/orchestrator/platform/container-actions', () => ({
-  listPlatformContainersGridAction: sources.containers
+vi.mock('@/server/orchestrator/platform/inventory-reads', () => ({
+  readPlatformContainers: sources.containers,
+  readPlatformImages: sources.images,
+  readPlatformNetworks: sources.networks,
+  readPlatformVolumes: sources.volumes
 }))
-vi.mock('@/server/orchestrator/platform/image-actions', () => ({ listPlatformImagesGridAction: sources.images }))
-vi.mock('@/server/orchestrator/platform/network-actions', () => ({ listPlatformNetworksGridAction: sources.networks }))
-vi.mock('@/server/orchestrator/platform/volume-reads', () => ({ readPlatformVolumesGrid: sources.volumes }))
 
 const admin = { ownerUserId: 'admin', permissions: {}, isPlatformAdmin: true, quotas: {} } as never
 const operator = {
@@ -39,6 +39,15 @@ const operator = {
 
 const local = { hostId: 'local', hostName: 'This machine' }
 const lab = { hostId: '0d3f6a52-7c1e-4b88-9a55-2f6f4c1d7e90', hostName: 'Lab' }
+const image = {
+  id: 'sha256:abc',
+  shortId: 'abc',
+  repoTags: ['scanner:latest'],
+  repoDigests: [],
+  labels: {},
+  applications: [],
+  createdAt: '2026-12-01T10:00:00.000Z'
+}
 const hostsOf = (...hosts: (typeof local)[]) => hosts.map(({ hostId, hostName }) => ({ id: hostId, name: hostName }))
 
 beforeEach(() => {
@@ -48,23 +57,32 @@ beforeEach(() => {
 it('lists the first page of matching containers and networks with links to their details', async () => {
   sources.containers.mockResolvedValue({
     hosts: hostsOf(local),
-    items: [
-      { ...local, id: 'c/1', names: ['scanner'], shortId: 'c1', image: 'redroid' },
-      { ...local, id: 'c2', names: [], shortId: 'c2', image: 'redroid' }
+    rows: [
+      { ...local, id: 'c2', names: [], shortId: 'c2', image: 'scanner:1', state: 'running', labels: {}, networks: [] },
+      { ...local, id: 'c3', names: ['web'], shortId: 'c3', image: 'nginx', state: 'running', labels: {}, networks: [] },
+      {
+        ...local,
+        id: 'c/1',
+        names: ['scanner'],
+        shortId: 'c1',
+        image: 'redroid',
+        state: 'running',
+        labels: {},
+        networks: []
+      }
     ]
   })
   sources.networks.mockResolvedValue({
     hosts: hostsOf(local),
-    items: [{ ...local, id: 'n1', name: 'scanner-net', driver: 'bridge' }]
+    rows: [{ ...local, id: 'n1', name: 'scanner-net', driver: 'bridge', subnets: [], gateways: [], containers: [] }]
   })
 
   await expect(
     searchWorkspacePage(admin, { pathname: '/admin/docker/containers', params: '', q: 'scan' })
   ).resolves.toEqual([
-    { area: 'Containers', title: 'scanner', detail: 'redroid', href: '/admin/docker/containers/local/c%2F1' },
-    { area: 'Containers', title: 'c2', detail: 'redroid', href: '/admin/docker/containers/local/c2' }
+    { area: 'Containers', title: 'c2', detail: 'scanner:1', href: '/admin/docker/containers/local/c2' },
+    { area: 'Containers', title: 'scanner', detail: 'redroid', href: '/admin/docker/containers/local/c%2F1' }
   ])
-  expect(sources.containers).toHaveBeenCalledWith(expect.objectContaining({ q: 'scan' }))
   await expect(
     searchWorkspacePage(admin, { pathname: '/admin/docker/networks', params: '', q: 'scan' })
   ).resolves.toEqual([
@@ -73,11 +91,13 @@ it('lists the first page of matching containers and networks with links to their
 })
 
 it('links matching volumes to their own pages', async () => {
+  const volume = { ...local, driver: 'local', applicationId: null, applicationName: null, containers: [], size: {} }
   sources.volumes.mockResolvedValue({
     hosts: hostsOf(local),
-    items: [
-      { ...local, name: 'rebroid-data-1', driver: 'local', applicationId: 'app 1', applicationName: 'Pixel' },
-      { ...local, name: 'scratch', driver: 'local', applicationId: null, applicationName: null }
+    rows: [
+      { ...volume, name: 'rebroid-data-1', applicationId: 'app 1', applicationName: 'Pixel' },
+      { ...volume, name: 'scratch-data' },
+      { ...volume, name: 'other' }
     ]
   })
 
@@ -85,16 +105,14 @@ it('links matching volumes to their own pages', async () => {
     searchWorkspacePage(admin, { pathname: '/admin/docker/volumes', params: '', q: 'data' })
   ).resolves.toEqual([
     { area: 'Volumes', title: 'rebroid-data-1', detail: 'Pixel', href: '/admin/docker/volumes/local/rebroid-data-1' },
-    { area: 'Volumes', title: 'scratch', detail: 'local', href: '/admin/docker/volumes/local/scratch' }
+    { area: 'Volumes', title: 'scratch-data', detail: 'local', href: '/admin/docker/volumes/local/scratch-data' }
   ])
-  expect(sources.volumes).toHaveBeenCalledWith(expect.objectContaining({ q: 'data' }))
 })
 
 it('names the host of equal results and links each to its own host', async () => {
-  const image = { id: 'sha256:abc', shortId: 'abc', repoTags: ['scanner:latest'], repoDigests: [] }
   sources.images.mockResolvedValue({
     hosts: hostsOf(local, lab),
-    items: [
+    rows: [
       { ...local, ...image },
       { ...lab, ...image }
     ]
@@ -106,14 +124,14 @@ it('names the host of equal results and links each to its own host', async () =>
     {
       area: 'Images',
       title: 'scanner:latest',
-      detail: 'abc · This machine',
-      href: '/admin/docker/images/local/sha256%3Aabc'
+      detail: 'abc · Lab',
+      href: `/admin/docker/images/${lab.hostId}/sha256%3Aabc`
     },
     {
       area: 'Images',
       title: 'scanner:latest',
-      detail: 'abc · Lab',
-      href: `/admin/docker/images/${lab.hostId}/sha256%3Aabc`
+      detail: 'abc · This machine',
+      href: '/admin/docker/images/local/sha256%3Aabc'
     }
   ])
 })

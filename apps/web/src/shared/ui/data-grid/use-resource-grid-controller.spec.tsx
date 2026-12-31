@@ -1,8 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { pagePath, withQuery } from '@/shared/navigation/path'
-import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
-import { buildPlatformGridHref } from '../components/runtime-grid-query-utils'
+import { useResourceGridController } from './use-resource-grid-controller'
 
 const replace = vi.fn<(href: string, options: { scroll: boolean }) => void>()
 
@@ -36,21 +35,6 @@ const requestedParams = () => new URL(replace.mock.lastCall![0], 'https://exampl
 
 describe('useResourceGridController', () => {
   beforeEach(() => replace.mockClear())
-
-  it('updates snapshot filters and sort without adding pagination parameters', () => {
-    const { result } = renderHook(() =>
-      useResourceGridController({
-        items: [],
-        gridQuery: { sort: 'name:asc' },
-        parseSort,
-        buildHref: input => buildPlatformGridHref({ basePath: pagePath('/admin/docker/containers'), ...input })
-      })
-    )
-
-    act(() => result.current.onSearch('redroid'))
-    act(() => result.current.onSortingChange([{ id: 'state', desc: true }]))
-    expect(Object.fromEntries(requestedParams())).toEqual({ q: 'redroid', sort: 'state:desc' })
-  })
 
   it('updates search, sorting, and pagination through one href builder', () => {
     const { result } = renderHook(() =>

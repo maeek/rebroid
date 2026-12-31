@@ -14,23 +14,18 @@ import {
   dockerHostId,
   imageBuildInput,
   imageRecipeInput,
-  imagesGridQuery,
   platformRemoveInput,
   platformResourceTarget
 } from './action-input'
 import { orchestratorPlatformClient } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
-import { readDockerHosts } from './docker-hosts'
 import { startImagePull } from './image-pulls'
 import { resolveManualImageReference } from './manual-image-reference'
 import { runAuditedDockerHostAction, runAuditedPlatformAction } from './platform-audit'
-import { platformImagesGridResult } from './platform-grid-utils'
 import type {
   ContainerImageBuildKind,
   ContainerImageRecipeInput,
   DockerResourceRef,
-  PlatformImagesGridResult,
-  PlatformImagesGridQuery,
   StartContainerImageBuildInput
 } from '@/shared/contracts/platform'
 
@@ -50,15 +45,6 @@ export const listPlatformImagesAction = async () => {
 export const listSelectableRuntimeImagesAction = async () => {
   const user = await getCurrentUser()
   return user.isPlatformAdmin ? orchestratorPlatformClient.listPlatformImages(localDockerHostId) : []
-}
-
-export const listPlatformImagesGridAction = async (
-  requestedQuery: PlatformImagesGridQuery = {}
-): Promise<PlatformImagesGridResult> => {
-  const query = parseActionInput(imagesGridQuery, requestedQuery)
-  await requireAdmin()
-  const { rows, ...hosts } = await readDockerHosts(orchestratorPlatformClient.listPlatformImages)
-  return { ...platformImagesGridResult(rows, query), ...hosts }
 }
 
 export const getPlatformImageAction = async (image: DockerResourceRef) => {

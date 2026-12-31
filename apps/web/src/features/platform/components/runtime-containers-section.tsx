@@ -17,6 +17,7 @@ import { Visible } from '@/components/ui/visible'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { containerProject } from '@/shared/model/platform/container-status'
 import { dockerRowId, withHostName } from '@/shared/model/platform/docker-host'
+import { platformContainersGridResult } from '@/shared/model/platform/platform-grid-utils'
 import { shortImageReference } from '@/shared/model/runtime-image/image-display-name'
 import { containerRef } from '@/shared/model/workflows/machine-refs'
 import { RunAwareDescription } from '@/shared/ui/machine-state/machine-run-warning'
@@ -24,18 +25,19 @@ import { ContainerActionDialogs } from '../details/runtime-container-detail/cont
 import { containerChanges } from '../details/runtime-container-detail/container-detail-utils'
 import { useContainerUpdates } from '../hooks/use-container-updates'
 import { useRuntimeContainerActions } from '../hooks/use-runtime-container-actions'
+import { useInventoryGrid } from '../hooks/use-inventory-grid'
 import { useRuntimeInventory } from '../hooks/use-runtime-inventory'
 import { ContainerUpdatesContext } from './container-update-status'
 import { RuntimeContainerDetails } from './runtime-container-details'
 import { ContainerMenu } from './runtime-container-menu'
-import { buildContainersGridHref, selectVisibleOrphanedContainerIds } from './runtime-containers-section-model'
+import { selectVisibleOrphanedContainerIds } from './runtime-containers-section-model'
 import { createContainerColumns } from './runtime-containers-table-parts'
 import { RuntimeContainerFilters } from './runtime-grid-filter-controls'
 import { RuntimeImagePullList } from './runtime-image-pull-list'
 import { RuntimeInventoryGrid } from './runtime-inventory-grid'
 import { useRuntimeImagePulls } from './use-runtime-image-pull'
 import type { InventoryList } from '../hooks/use-inventory-page'
-import type { PlatformContainersGridResult, PlatformContainersGridQuery } from '@/shared/contracts/platform'
+import type { PlatformContainer } from '@/shared/contracts/platform'
 
 /** The texts of the actions on a selection that a person confirms first. */
 const bulkConfirmations = {
@@ -69,10 +71,9 @@ const bulkConfirmations = {
   }
 } as const
 
-export const RuntimeContainersSection = (
-  list: InventoryList<PlatformContainersGridResult, PlatformContainersGridQuery>
-) => {
-  const { grid, gridQuery } = list
+export const RuntimeContainersSection = (props: InventoryList<PlatformContainer>) => {
+  const list = useInventoryGrid(props, platformContainersGridResult)
+  const { grid, query, changeQuery } = list
   const t = useTranslations('platform')
   const inventory = useRuntimeInventory({
     ...list,
@@ -81,42 +82,31 @@ export const RuntimeContainersSection = (
       {
         id: 'state',
         label: t('filters.containers.state'),
-        value: gridQuery.state ? t('containers.state', { state: gridQuery.state }) : undefined
+        value: query.state ? t('containers.state', { state: query.state }) : undefined
       },
       {
         id: 'application',
         label: t('filters.containers.application'),
-        value: gridQuery.application
-          ? (grid.facets.applicationNames?.[gridQuery.application] ?? gridQuery.application)
-          : undefined
+        value: query.application ? (grid.facets.applicationNames?.[query.application] ?? query.application) : undefined
       },
-      { id: 'project', label: t('filters.containers.project'), value: gridQuery.project || undefined },
+      { id: 'project', label: t('filters.containers.project'), value: query.project || undefined },
       {
         id: 'image',
         label: t('filters.containers.image'),
-        value: gridQuery.image ? shortImageReference(gridQuery.image) : undefined
+        value: query.image ? shortImageReference(query.image) : undefined
       },
-      { id: 'network', label: t('filters.containers.network'), value: gridQuery.network || undefined },
+      { id: 'network', label: t('filters.containers.network'), value: query.network || undefined },
       {
         id: 'update',
         label: t('filters.containers.update'),
-        value: gridQuery.update
-          ? t(`images.updates.${gridQuery.update === 'unchecked' ? 'notChecked' : gridQuery.update}`)
+        value: query.update
+          ? t(`images.updates.${query.update === 'unchecked' ? 'notChecked' : query.update}`)
           : undefined
       }
     ],
-    buildHref: buildContainersGridHref,
     rowId: dockerRowId
   })
-  const {
-    selected: selectedContainers,
-    selectedIds,
-    setSelectedIds,
-    ownership,
-    showHost,
-    deselectItems,
-    refresh
-  } = inventory
+  const { selected: selectedContainers, selectedIds, setSelectedIds, showHost, deselectItems, refresh } = inventory
   const updates = useContainerUpdates(refresh)
   const { phases } = updates
   const pulls = useRuntimeImagePulls(refresh, grid.hosts)
@@ -147,8 +137,8 @@ export const RuntimeContainersSection = (
   // Sorted by project, the list shows each project as a group.
   const byProject = inventory.sorting[0]?.id === 'project'
   const columns = useMemo(
-    () => createContainerColumns(t, { showManaged: ownership !== 'managed', showHost }),
-    [t, ownership, showHost]
+    () => createContainerColumns(t, { showManaged: query.ownership !== 'managed', showHost }),
+    [t, query.ownership, showHost]
   )
 
   return (
@@ -168,8 +158,8 @@ export const RuntimeContainersSection = (
         filters={
           <RuntimeContainerFilters
             page={grid}
-            query={inventory.query}
-            onUpdate={inventory.pushGridParams}
+            query={query}
+            onUpdate={changeQuery}
           />
         }
         describe={container => ({

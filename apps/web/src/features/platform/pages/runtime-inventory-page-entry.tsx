@@ -2,28 +2,20 @@ import type { ComponentType } from 'react'
 import { requireAdmin } from '@/server/auth/authorization'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { streamed } from '@/server/streamed'
-import {
-  platformGridQueryFromSearchParams,
-  type PlatformGridSearchParams
-} from '@/shared/model/platform/platform-grid-search'
-import type { InventoryGridQuery, InventorySource } from '../hooks/use-inventory-page'
-
-type InventoryPageProps = { searchParams?: Promise<PlatformGridSearchParams> }
+import type { InventorySource } from '../hooks/use-inventory-page'
+import type { DockerInventory } from '@/shared/contracts/platform'
 
 /** The page of one kind of Docker resource. It is there at once, and a slow host only holds back the rows. */
-export const runtimeInventoryPageEntry = <TGrid,>({
+export const runtimeInventoryPageEntry = <Row,>({
   read,
   Page
 }: {
-  read: (query: InventoryGridQuery) => Promise<TGrid>
-  Page: ComponentType<{ source?: InventorySource<TGrid> }>
+  read: () => Promise<DockerInventory<Row>>
+  Page: ComponentType<{ source?: InventorySource<Row> }>
 }) => {
-  const Entry = async ({ searchParams }: InventoryPageProps) => {
-    const gridQuery = platformGridQueryFromSearchParams((await searchParams) ?? {})
+  const Entry = async () => {
     await requireAdmin()
-    return (
-      <Page source={await streamed(readOrchestratorPage(async () => ({ gridQuery, grid: await read(gridQuery) })))} />
-    )
+    return <Page source={await streamed(readOrchestratorPage(read))} />
   }
 
   return Entry

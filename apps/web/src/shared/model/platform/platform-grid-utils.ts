@@ -1,10 +1,10 @@
-import { containerProject } from '@/shared/model/platform/container-status'
-import { dockerRowId, isLocalDockerHost } from '@/shared/model/platform/docker-host'
-import { parsePlatformInventorySort, type PlatformInventoryResource } from '@/shared/model/platform-inventory-sort'
-import { imageCreatedAt } from '@/shared/model/runtime-image/image-created-at'
-import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
-import { imageUsage } from '@/shared/model/runtime-image/image-usage'
-import { androidImageRuntime } from '@/shared/model/runtime-image/runtime-image-metadata'
+import { parsePlatformInventorySort, type PlatformInventoryResource } from '../platform-inventory-sort'
+import { imageCreatedAt } from '../runtime-image/image-created-at'
+import { imageDisplayName } from '../runtime-image/image-display-name'
+import { imageUsage } from '../runtime-image/image-usage'
+import { androidImageRuntime } from '../runtime-image/runtime-image-metadata'
+import { containerProject } from './container-status'
+import { dockerRowId, isLocalDockerHost } from './docker-host'
 import type {
   DockerHostsRead,
   OnDockerHost,
@@ -22,8 +22,12 @@ import type {
   PlatformVolumesGridResult
 } from '@/shared/contracts/platform'
 
-/** The part of a grid that comes from its rows. The reader of the hosts adds the hosts. */
+/** The part of a grid that comes from its rows. The page adds the hosts. */
 type FromRows<Result extends DockerHostsRead> = Omit<Result, keyof DockerHostsRead>
+
+// One language for the server and the browser: the same rows in another order would not hydrate.
+const { compare: compareText } = new Intl.Collator('en')
+const numericCollator = new Intl.Collator('en', { numeric: true })
 
 /**
  * Puts the rows without a value for the first requested field after all the others, whichever way the rest is sorted.
@@ -55,11 +59,9 @@ const sortInventory = <T>(
       const order = compareField(id, left, right)
       if (order) return desc ? -order : order
     }
-    return identity(left).localeCompare(identity(right))
+    return compareText(identity(left), identity(right))
   })
 }
-
-const numericCollator = new Intl.Collator(undefined, { numeric: true })
 
 const uniqueValues = (values: Array<string | null | undefined>) =>
   Array.from(new Set(values.filter((value): value is string => Boolean(value)))).toSorted(numericCollator.compare)
@@ -74,8 +76,8 @@ const updateOrder = ['available', 'failed', null, 'current', 'local'] as const
 const updateRank = (update: PlatformInventoryImage['update'] | undefined) => updateOrder.indexOf(update ?? null)
 
 const compareContainers = (field: string, left: PlatformContainer, right: PlatformContainer) => {
-  if (field === 'name') return containerName(left).localeCompare(containerName(right))
-  if (field === 'state') return left.state.localeCompare(right.state)
+  if (field === 'name') return compareText(containerName(left), containerName(right))
+  if (field === 'state') return compareText(left.state, right.state)
   if (field === 'project') {
     // Containers of no project come after those of any.
     const [leftProject, rightProject] = [containerProject(left), containerProject(right)]
@@ -83,12 +85,13 @@ const compareContainers = (field: string, left: PlatformContainer, right: Platfo
       return Number(leftProject === null) - Number(rightProject === null)
     return numericCollator.compare(leftProject, rightProject)
   }
-  if (field === 'image') return left.image.localeCompare(right.image)
+  if (field === 'image') return compareText(left.image, right.image)
   if (field === 'update') return updateRank(left.update) - updateRank(right.update)
   if (field === 'cpu') return (left.usage?.cpuPercent ?? 0) - (right.usage?.cpuPercent ?? 0)
   if (field === 'memory') return (left.usage?.memoryBytes ?? 0) - (right.usage?.memoryBytes ?? 0)
   if (field === 'applicationId') {
-    return (left.applicationName ?? left.applicationId ?? '').localeCompare(
+    return compareText(
+      left.applicationName ?? left.applicationId ?? '',
       right.applicationName ?? right.applicationId ?? ''
     )
   }
@@ -171,7 +174,7 @@ export const platformContainersGridResult = (
 }
 
 const compareImages = (field: string, left: PlatformInventoryImage, right: PlatformInventoryImage) => {
-  if (field === 'name') return imageDisplayName(left).localeCompare(imageDisplayName(right))
+  if (field === 'name') return compareText(imageDisplayName(left), imageDisplayName(right))
   if (field === 'status') return updateRank(left.update) - updateRank(right.update)
   if (field === 'sizeBytes') return left.sizeBytes - right.sizeBytes
   if (field === 'createdAt') return Date.parse(left.createdAt) - Date.parse(right.createdAt)
@@ -238,7 +241,7 @@ export const platformImagesGridResult = (
 }
 
 const compareNetworks = (field: string, left: PlatformNetwork, right: PlatformNetwork) => {
-  if (field === 'name' || field === 'driver' || field === 'scope') return left[field].localeCompare(right[field])
+  if (field === 'name' || field === 'driver' || field === 'scope') return compareText(left[field], right[field])
   return field === 'containers' ? left.containers.length - right.containers.length : 0
 }
 
@@ -295,8 +298,8 @@ export const platformNetworksGridResult = (
 const volumeDeviceName = (volume: PlatformVolume) => volume.applicationName ?? volume.applicationId ?? ''
 
 const compareVolumes = (field: string, left: PlatformVolume, right: PlatformVolume) => {
-  if (field === 'name' || field === 'driver') return left[field].localeCompare(right[field])
-  if (field === 'applicationId') return volumeDeviceName(left).localeCompare(volumeDeviceName(right))
+  if (field === 'name' || field === 'driver') return compareText(left[field], right[field])
+  if (field === 'applicationId') return compareText(volumeDeviceName(left), volumeDeviceName(right))
   if (field === 'createdAt') return Date.parse(left.createdAt ?? '') - Date.parse(right.createdAt ?? '') || 0
   if (field === 'sizeBytes') return (left.size.bytes ?? 0) - (right.size.bytes ?? 0)
   return field === 'containers' ? left.containers.length - right.containers.length : 0
@@ -341,8 +344,7 @@ export const platformVolumesGridResult = (
     ),
     summary: {
       orphanedCount: orphaned.length,
-      orphanedBytes: orphaned.reduce((total, volume) => total + (volume.size.bytes ?? 0), 0),
-      measuringCount: volumes.filter(volume => volume.size.state === 'measuring').length
+      orphanedBytes: orphaned.reduce((total, volume) => total + (volume.size.bytes ?? 0), 0)
     },
     facets: {
       drivers: uniqueValues(volumes.map(volume => volume.driver)),

@@ -1,5 +1,3 @@
-import { platformVolumesGridResult } from '@/server/orchestrator/platform/platform-grid-utils'
-import { platformGridQueryFromSearchParams } from '@/shared/model/platform/platform-grid-search'
 import { StandardPage } from '@/shared/ui/page/page-layout'
 import { RuntimeVolumePageContent } from '../details/runtime-volume-detail'
 import { RuntimeVolumesPageClient } from './runtime-volumes-page-client'
@@ -7,7 +5,7 @@ import type { PlatformContainer, PlatformVolume, PlatformVolumeSize } from '@/sh
 import type { VolumeResourceView } from '@/shared/model/platform/platform-resource-view'
 
 /** Volume page states for the skeleton contract route and its browser tests. */
-export type RuntimeVolumesPreviewState = 'normal' | 'measuring' | 'unavailable' | 'removed' | 'empty'
+export type RuntimeVolumesPreviewState = 'normal' | 'measuring' | 'unavailable' | 'empty'
 
 const hour = 3_600_000
 const at = (hoursAgo: number) => new Date(Date.parse('2026-12-13T12:00:00Z') - hoursAgo * hour).toISOString()
@@ -90,30 +88,20 @@ const volumesFor = (state: RuntimeVolumesPreviewState) => {
   return volumes
 }
 
-export const RuntimeVolumesPreview = ({ state }: { state: RuntimeVolumesPreviewState }) => {
-  const gridQuery = platformGridQueryFromSearchParams({
-    ownership: 'managed',
-    deviceStatus: state === 'removed' ? 'removed' : undefined
-  })
-  const volumes = volumesFor(state).map(volume => ({ ...volume, hostId: 'local', hostName: 'This host' }))
-  return (
-    <RuntimeVolumesPageClient
-      source={{
-        value: {
-          ok: true,
-          data: {
-            gridQuery,
-            grid: {
-              ...platformVolumesGridResult(volumes, gridQuery),
-              hosts: [{ id: 'local', name: 'This host' }],
-              unavailableHosts: []
-            }
-          }
+export const RuntimeVolumesPreview = ({ state }: { state: RuntimeVolumesPreviewState }) => (
+  <RuntimeVolumesPageClient
+    source={{
+      value: {
+        ok: true,
+        data: {
+          rows: volumesFor(state).map(volume => ({ ...volume, hostId: 'local', hostName: 'This host' })),
+          hosts: [{ id: 'local', name: 'This host' }],
+          unavailableHosts: []
         }
-      }}
-    />
-  )
-}
+      }
+    }}
+  />
+)
 
 /** Volume page states for the skeleton contract route and its browser tests. */
 export type RuntimeVolumeDetailPreviewState = 'measured' | 'failed' | 'unmeasured' | 'measuring' | 'removed'

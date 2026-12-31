@@ -226,9 +226,10 @@ Actions that can take minutes for each item, such as running maintenance tasks, 
 
 - **Sorting.** A grid that holds all its rows leaves out `onSortingChange` and gives each column an `accessorFn`; `DataGrid` sorts by it, text in natural order.
   `sorting` is then only the first order.
-  A grid that the server sorts passes `onSortingChange`.
+  A grid that the server sorts, or whose order the address keeps, passes `onSortingChange`.
 - **Filters and text in the address.** The main list of a page keeps its filters and its text there, so a reload, Back and a shared link keep them.
   When all its rows are in the browser, `useAddressFilters` holds the filters and `useAddressGridSearch` the text, as `q`; pages need not read them on the server.
+  The lists of Docker resources are read whole too, because Docker has no pages for them: `platform-grid-utils` filters and sorts them, for the page and for the workspace search alike.
   A list in a dialog, a second list of a page and a text that may hold a secret, as in logs, stay out of it.
   A filter chosen while the details of a row are open stays when they close, also with Back.
   Never pass `window.history.state` on to `replaceState`: Next.js ignores an address that comes with its own marks, and writes the old one back later.

@@ -28,11 +28,11 @@ vi.mock('@/server/orchestrator/automations/client', () => ({ orchestratorAutomat
 vi.mock('@/server/orchestrator/automations/workflow-device-options', () => ({
   listWorkflowMachines: sources.targets
 }))
-vi.mock('@/server/orchestrator/platform/container-actions', () => ({
-  listPlatformContainersGridAction: sources.containers
+vi.mock('@/server/orchestrator/platform/inventory-reads', () => ({
+  readPlatformContainers: sources.containers,
+  readPlatformImages: sources.images,
+  readPlatformNetworks: sources.networks
 }))
-vi.mock('@/server/orchestrator/platform/image-actions', () => ({ listPlatformImagesGridAction: sources.images }))
-vi.mock('@/server/orchestrator/platform/network-actions', () => ({ listPlatformNetworksGridAction: sources.networks }))
 
 const search = (pathname: string, params = '', q = 'scanner') =>
   POST(
@@ -124,28 +124,33 @@ describe('page-scoped search', () => {
     expect(sources.searchRunHistory).not.toHaveBeenCalled()
   })
 
-  it('checks administration access before querying runtime and keeps its default managed scope', async () => {
+  it('checks administration access before querying runtime and applies the filters of the page', async () => {
     await expect(search('/admin/docker/images', 'ownership=all')).rejects.toMatchObject({ status: 403 })
     expect(sources.images).not.toHaveBeenCalled()
     sources.account.mockResolvedValue({ ownerUserId: 'admin', permissions: {}, isPlatformAdmin: true })
     sources.images.mockResolvedValue({
       hosts: [{ id: 'local', name: 'This machine' }],
-      items: [
-        {
-          id: 'sha256:abc',
-          shortId: 'abc',
-          repoTags: ['scanner:latest'],
-          repoDigests: [],
-          hostId: 'local',
-          hostName: 'This machine'
-        }
-      ]
+      rows: ['arm64', 'x86_64'].map(architecture => ({
+        id: `sha256:${architecture}`,
+        shortId: architecture,
+        repoTags: ['scanner:latest'],
+        repoDigests: [],
+        labels: {},
+        applications: [],
+        createdAt: '2026-12-01T10:00:00.000Z',
+        runtimeMetadata: {
+          runtimeKind: 'redroid',
+          androidVersion: '16',
+          architecture,
+          gmsMode: 'none',
+          signatureSpoofing: 'not_applicable'
+        },
+        hostId: 'local',
+        hostName: 'This machine'
+      }))
     })
     expect(await search('/admin/docker/images', 'architecture=arm64')).toEqual([
-      { area: 'Images', title: 'scanner:latest', detail: 'abc', href: '/admin/docker/images/local/sha256%3Aabc' }
+      { area: 'Images', title: 'scanner:latest', detail: 'arm64', href: '/admin/docker/images/local/sha256%3Aarm64' }
     ])
-    expect(sources.images).toHaveBeenCalledWith(
-      expect.objectContaining({ q: 'scanner', architecture: 'arm64', ownership: 'all' })
-    )
   })
 })

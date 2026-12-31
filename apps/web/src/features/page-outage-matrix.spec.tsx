@@ -18,7 +18,7 @@ import { RuntimeImageBuilderPageEntry } from '@/features/platform/pages/runtime-
 import { CastingPageEntry } from '@/features/settings/casting/pages/casting/page-entry'
 import AiProviderDetailPageEntry from '@/features/settings/orchestrator/pages/ai-provider-detail/page-entry'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
-import { listPlatformContainersGridAction } from '@/server/orchestrator/platform/container-actions'
+import { readPlatformContainers } from '@/server/orchestrator/platform/inventory-reads'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
@@ -81,10 +81,7 @@ vi.mock('@/features/platform/pages/firewall/page-data.server', () => ({
   loadFirewallPageData: load
 }))
 vi.mock('@/features/platform/pages/platform-features/page-data.server', () => ({ loadPlatformFeatures: load }))
-vi.mock('@/server/orchestrator/platform/container-actions', async importOriginal => ({
-  ...(await importOriginal<object>()),
-  listPlatformContainersGridAction: vi.fn()
-}))
+vi.mock('@/server/orchestrator/platform/inventory-reads', () => ({ readPlatformContainers: vi.fn() }))
 vi.mock('@/features/platform/pages/runtime-image-builder/page-data.server', () => ({
   loadRuntimeImageBuilderPageData: load
 }))
@@ -171,27 +168,24 @@ describe('runtime page outage matrix', () => {
   })
 
   it('preserves a runtime inventory request reference without rendering an empty grid', async () => {
-    vi.mocked(listPlatformContainersGridAction).mockRejectedValueOnce(
+    vi.mocked(readPlatformContainers).mockRejectedValueOnce(
       new OrchestratorRequestError('private endpoint', 503, 'inventory-ref')
     )
-    render(await resolveBoundary(RuntimeContainersPageEntry({ searchParams: Promise.resolve({ q: ' worker ' }) })), {
+    render(await resolveBoundary(RuntimeContainersPageEntry()), {
       wrapper: WithQueries
     })
     expect(screen.getByRole('heading', { level: 1, name: 'Containers' })).toBeVisible()
     fireEvent.click(screen.getByText('Error details'))
     expect(screen.getByText('Reference: inventory-ref')).toBeVisible()
     expect(screen.queryByRole('table')).toBeNull()
-    expect(listPlatformContainersGridAction).toHaveBeenCalledWith(
-      expect.objectContaining({ q: 'worker', ownership: 'all' })
-    )
   })
 
   it('names the container engine when it does not answer the Docker pages', async () => {
     const silent = new OrchestratorRequestError('connect ENOENT', 503, 'engine-ref', {
       code: 'container_engine_unavailable'
     })
-    vi.mocked(listPlatformContainersGridAction).mockRejectedValueOnce(silent)
-    const list = render(await resolveBoundary(RuntimeContainersPageEntry({})), { wrapper: WithQueries })
+    vi.mocked(readPlatformContainers).mockRejectedValueOnce(silent)
+    const list = render(await resolveBoundary(RuntimeContainersPageEntry()), { wrapper: WithQueries })
     expect(screen.getByRole('alert')).toHaveTextContent('Container engine unavailable')
     expect(screen.getByRole('alert')).toHaveTextContent('Rebroid got no answer from Docker or Podman.')
     expect(screen.queryByText('Unable to reach the runtime service')).toBeNull()
@@ -207,8 +201,8 @@ describe('runtime page outage matrix', () => {
 
   it('propagates a runtime inventory permission failure', async () => {
     const denied = new OrchestratorRequestError('denied', 403)
-    vi.mocked(listPlatformContainersGridAction).mockRejectedValueOnce(denied)
-    await expect(resolveBoundary(RuntimeContainersPageEntry({}))).rejects.toBe(denied)
+    vi.mocked(readPlatformContainers).mockRejectedValueOnce(denied)
+    await expect(resolveBoundary(RuntimeContainersPageEntry())).rejects.toBe(denied)
   })
 
   it('keeps devices on the Machines page and shows a notice in place of the machines when their read fails', async () => {

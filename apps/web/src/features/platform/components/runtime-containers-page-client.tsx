@@ -4,18 +4,10 @@ import { useInventoryPage, type InventorySource } from '../hooks/use-inventory-p
 import { CheckUpdatesButton } from './check-updates-button'
 import { RuntimeContainersSection } from './runtime-containers-section'
 import { RuntimeInventoryPage } from './runtime-inventory-page'
-import type { PlatformContainersGridResult } from '@/shared/contracts/platform'
+import type { PlatformContainer } from '@/shared/contracts/platform'
 
-const noContainers: PlatformContainersGridResult = {
-  items: [],
-  hosts: [],
-  unavailableHosts: [],
-  orphanedCount: 0,
-  facets: { states: [], projects: [], applications: [], images: [], networks: [], updates: [] }
-}
-
-export const RuntimeContainersPageClient = ({ source }: { source?: InventorySource<PlatformContainersGridResult> }) => {
-  const page = useInventoryPage('containers', source, noContainers)
+export const RuntimeContainersPageClient = ({ source }: { source?: InventorySource<PlatformContainer> }) => {
+  const page = useInventoryPage('containers', source)
   return (
     <RuntimeInventoryPage
       resource='containers'

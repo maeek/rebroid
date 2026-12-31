@@ -29,12 +29,12 @@ const sameValues = (one: AddressValues, other: AddressValues) =>
   Object.keys(one).every(name => one[name] === other[name])
 
 /**
- * Values of a list that the address keeps. The list has them itself, so that it answers at once: Next.js gives a new
+ * Values of a list that the address keeps, by name and empty while they are off. The list has them itself, so that it answers at once: Next.js gives a new
  * address back only when a refresh that is under way has ended.
  *
- * `local` leaves the address alone.
+ * `local` leaves the address alone. Define `names` outside of the component.
  */
-const useAddressValues = (names: readonly string[], { local = false }: { local?: boolean } = {}) => {
+export const useAddressValues = (names: readonly string[], { local = false }: { local?: boolean } = {}) => {
   // Missing outside of a page, as in the specs of a list alone.
   const query = useSearchParams()?.toString()
   const [state, setState] = useState(() => ({ values: readParams(names, local ? undefined : query), changed: false }))

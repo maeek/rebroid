@@ -2,7 +2,6 @@ import { formatBytes } from '@/lib/format-bytes'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { pagePath } from '@/shared/navigation/path'
-import { buildPlatformGridHref } from './runtime-grid-query-utils'
 import type { PlatformTranslator } from './platform-translator'
 import type { Locale } from '@/i18n/locales'
 import type {
@@ -10,17 +9,8 @@ import type {
   OnDockerHost,
   PlatformVolume,
   PlatformVolumeSize,
-  PlatformVolumesGridQuery,
   PlatformVolumesGridResult
 } from '@/shared/contracts/platform'
-
-type VolumesGridHrefInput = {
-  gridQuery: PlatformVolumesGridQuery
-  patch: Partial<PlatformVolumesGridQuery>
-}
-
-export const buildVolumesGridHref = ({ gridQuery, patch }: VolumesGridHrefInput) =>
-  buildPlatformGridHref({ basePath: pagePath('/admin/docker/volumes'), gridQuery, patch })
 
 /**
  * - `current`: measured at `measuredAt`; the volume may have changed since.

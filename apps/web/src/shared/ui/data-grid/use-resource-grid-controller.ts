@@ -32,16 +32,15 @@ export const useResourceGridController = <TItem extends { id: string }, TQuery e
 }: {
   items: TItem[]
   gridQuery: TQuery
-  pageSize?: number
+  pageSize: number
   parseSort: (sort: string | undefined) => SortingState
   history?: 'replace' | 'push'
   buildHref: (input: ResourceGridHrefInput<TQuery>) => Route
 }) => {
   const router = useRouter()
-  const resetPage = pageSize === undefined ? {} : { page: 1 }
   const { query, searchDraft, setSearchDraft, isNavigating, submit } = useRoutedGridQuery({
     committedQuery: gridQuery,
-    hrefFor: next => buildHref({ gridQuery: next, pageSize: pageSize ?? 20, patch: {} }),
+    hrefFor: next => buildHref({ gridQuery: next, pageSize, patch: {} }),
     searchFrom: next => next.q,
     navigate: href => {
       const next = keepOpenDetails(href)
@@ -57,7 +56,7 @@ export const useResourceGridController = <TItem extends { id: string }, TQuery e
     submit(current => ({
       ...current,
       sort: serializeSortParam(typeof updater === 'function' ? updater(parseSort(current.sort)) : updater),
-      ...resetPage
+      page: 1
     }))
   }
 
@@ -72,17 +71,14 @@ export const useResourceGridController = <TItem extends { id: string }, TQuery e
     sorting,
     pushGridParams,
     onSearch: (value: string) =>
-      submit(current => ({ ...current, q: value.trim() || undefined, ...resetPage }), { search: value }),
+      submit(current => ({ ...current, q: value.trim() || undefined, page: 1 }), { search: value }),
     onSortingChange,
     onPageIndexChange: (pageIndex: number) => pushGridParams({ page: pageIndex + 1 } as Partial<TQuery>),
     // A full prefetch loads the page's data, so "Next" opens at once; the visit right after a hover is fresh enough.
     prefetchPage: (pageIndex: number) =>
-      router.prefetch(
-        buildHref({ gridQuery: { ...query, page: pageIndex + 1 }, pageSize: pageSize ?? 20, patch: {} }),
-        {
-          kind: 'full'
-        }
-      ),
+      router.prefetch(buildHref({ gridQuery: { ...query, page: pageIndex + 1 }, pageSize, patch: {} }), {
+        kind: 'full'
+      }),
     deselectItems: deselect,
     refresh: () => router.refresh()
   }

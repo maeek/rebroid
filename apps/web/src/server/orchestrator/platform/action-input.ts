@@ -1,4 +1,3 @@
-import { runtimeImageGmsModes, runtimeImageKinds } from '@rebroid/core/android/redroid-runtime'
 import { createImageBuildRecipeSchema, startImageBuildSchema } from '@rebroid/core/contracts/container-images'
 import {
   connectNetworkContainerSchema,
@@ -13,10 +12,6 @@ import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import type {
   ContainerImageRecipeInput,
   DockerResourceRef,
-  PlatformContainersGridQuery,
-  PlatformImagesGridQuery,
-  PlatformNetworksGridQuery,
-  PlatformVolumesGridQuery,
   StartContainerImageBuildInput
 } from '@/shared/contracts/platform'
 
@@ -40,51 +35,6 @@ export const platformNetworkConnectInput = platformResourceTarget.extend({
 })
 
 export const buildContextFileTarget = z.object({ id: actionId })
-
-const gridText = z.string().max(512).optional()
-const gridQuery = {
-  q: gridText,
-  host: gridText,
-  ownership: z.enum(['managed', 'all']).optional(),
-  sort: gridText
-}
-
-// Grid queries come from page search parameters shared by all the grids, so unrelated keys are dropped.
-export const containersGridQuery = z.object({
-  ...gridQuery,
-  state: gridText,
-  project: gridText,
-  application: gridText,
-  image: gridText,
-  network: gridText,
-  update: z.enum(['available', 'current']).optional()
-}) satisfies z.ZodType<PlatformContainersGridQuery>
-
-export const imagesGridQuery = z.object({
-  ...gridQuery,
-  usage: z.enum(['all', 'in-use', 'unused', 'unknown']).optional(),
-  status: z.enum(['available', 'current', 'failed', 'local', 'unchecked']).optional(),
-  runtimeKind: z.enum(['all', ...runtimeImageKinds]).optional(),
-  androidVersion: gridText,
-  architecture: gridText,
-  gmsMode: z.enum(['all', ...runtimeImageGmsModes]).optional()
-}) satisfies z.ZodType<PlatformImagesGridQuery>
-
-export const networksGridQuery = z.object({
-  ...gridQuery,
-  driver: gridText,
-  dockerScope: gridText,
-  trait: z.enum(['all', 'internal', 'attachable', 'ingress']).optional(),
-  attachment: z.enum(['all', 'attached', 'unattached']).optional()
-}) satisfies z.ZodType<PlatformNetworksGridQuery>
-
-export const volumesGridQuery = z.object({
-  ...gridQuery,
-  driver: gridText,
-  application: gridText,
-  deviceStatus: z.enum(['all', 'removed']).optional(),
-  attachment: z.enum(['all', 'attached', 'unattached']).optional()
-}) satisfies z.ZodType<PlatformVolumesGridQuery>
 
 export const containerLogsInput = platformResourceTarget.extend({
   tail: z.int().min(1).max(1000),

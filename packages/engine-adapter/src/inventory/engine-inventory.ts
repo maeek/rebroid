@@ -18,7 +18,8 @@ const watchedSnapshotLifetimeMs = 30_000;
 /** A snapshot touched by a change is reread at most this often, so event bursts batch. */
 const changedSnapshotLifetimeMs = 1_000;
 const maxSnapshotRows = 2_048;
-const maxSnapshotBytes = 1024 * 1024;
+/** Room for `maxSnapshotRows`: a container with its labels and ports takes about 1 KiB. */
+const maxSnapshotBytes = 4 * 1024 * 1024;
 
 /** Where an inventory reads one engine's lists. */
 export interface EngineInventorySource {

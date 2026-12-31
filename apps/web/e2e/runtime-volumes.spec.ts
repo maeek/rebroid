@@ -1,11 +1,11 @@
 import { expect, type Page } from '@playwright/test'
 import { test } from './test'
 
-const openVolumes = async (page: Page, view: string) => {
+const openVolumes = async (page: Page, view: string, filters = '') => {
   await page.route('**/api/bff/shell/recent-devices', route =>
     route.fulfill({ json: { ok: true, data: [], requestId: 'preview' } })
   )
-  await page.goto(`/skeleton-contract-test?editor=volumes&view=${view}`)
+  await page.goto(`/skeleton-contract-test?editor=volumes&view=${view}&ownership=managed${filters}`)
   await expect(page.getByRole('heading', { level: 1, name: 'Volumes' })).toBeVisible()
 }
 
@@ -34,7 +34,7 @@ test('volumes of removed devices are explained once, with a way to list only the
 })
 
 test('a removed-device filter lists only their volumes and offers the way back', async ({ page }) => {
-  await openVolumes(page, 'removed')
+  await openVolumes(page, 'normal', '&deviceStatus=removed')
 
   await expect(grid(page).getByText('Removed machine')).toHaveCount(2)
   await expect(grid(page).getByRole('link', { name: 'Pixel 8 test' })).toHaveCount(0)
@@ -76,11 +76,9 @@ test('measuring shows how many sizes are left and fills them in as they arrive',
         ok: true,
         requestId: 'preview',
         data: {
-          items: [measured],
+          rows: [measured],
           hosts: [{ id: 'local', name: 'This host' }],
-          unavailableHosts: [],
-          summary: { orphanedCount: 0, orphanedBytes: 0, measuringCount: 0 },
-          facets: { drivers: ['local'], applications: [], applicationNames: {} }
+          unavailableHosts: []
         }
       }
     })

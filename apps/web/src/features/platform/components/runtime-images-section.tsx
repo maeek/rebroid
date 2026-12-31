@@ -7,34 +7,32 @@ import { useTranslations } from 'next-intl'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { removePlatformImagesAction } from '@/server/orchestrator/platform/image-actions'
 import { dockerRowId } from '@/shared/model/platform/docker-host'
+import { platformImagesGridResult } from '@/shared/model/platform/platform-grid-utils'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
+import { useInventoryGrid } from '../hooks/use-inventory-grid'
 import { useRuntimeInventory } from '../hooks/use-runtime-inventory'
 import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { ImagePullsContext } from './image-update-status'
 import { RuntimeImageFilters } from './runtime-grid-filter-controls'
 import { RuntimeImagePullList } from './runtime-image-pull-list'
-import { buildImagesGridHref, imageHref } from './runtime-images-section-model'
+import { imageHref } from './runtime-images-section-model'
 import { createImageColumns } from './runtime-images-table-parts'
 import { RuntimeInventoryGrid } from './runtime-inventory-grid'
 import { RuntimeRemovalDialog } from './runtime-removal-dialog'
 import { RuntimeImageDetails } from './runtime-resource-details'
 import { imagePullKey, type RuntimeImagePulls } from './use-runtime-image-pull'
 import type { InventoryList } from '../hooks/use-inventory-page'
-import type {
-  OnDockerHost,
-  PlatformImagesGridQuery,
-  PlatformImagesGridResult,
-  PlatformInventoryImage
-} from '@/shared/contracts/platform'
+import type { OnDockerHost, PlatformInventoryImage } from '@/shared/contracts/platform'
 
 export const RuntimeImagesSection = ({
   pulls,
-  ...list
-}: InventoryList<PlatformImagesGridResult, PlatformImagesGridQuery> & {
+  ...props
+}: InventoryList<PlatformInventoryImage> & {
   /** The page follows the pulls, because its header starts some of them. */
   pulls: RuntimeImagePulls
 }) => {
-  const { grid, gridQuery } = list
+  const list = useInventoryGrid(props, platformImagesGridResult)
+  const { grid, query, changeQuery } = list
   const t = useTranslations('platform')
   const tCommon = useTranslations('common.actions')
   const tDetails = useTranslations('platformDetails')
@@ -59,31 +57,26 @@ export const RuntimeImagesSection = ({
       {
         id: 'usage',
         label: t('filters.images.usage'),
-        value: gridQuery.usage && gridQuery.usage !== 'all' ? usageLabels[gridQuery.usage] : undefined,
-        reset: 'all'
+        value: query.usage && query.usage !== 'all' ? usageLabels[query.usage] : undefined
       },
       {
         id: 'status',
         label: t('filters.images.status'),
-        value: gridQuery.status ? statusLabels[gridQuery.status] : undefined
+        value: query.status ? statusLabels[query.status] : undefined
       },
       {
         id: 'runtimeKind',
         label: t('filters.images.runtimeChip'),
-        value:
-          gridQuery.runtimeKind && gridQuery.runtimeKind !== 'all' ? runtimeLabels[gridQuery.runtimeKind] : undefined,
-        reset: 'all'
+        value: query.runtimeKind && query.runtimeKind !== 'all' ? runtimeLabels[query.runtimeKind] : undefined
       },
-      { id: 'androidVersion', label: t('filters.images.androidChip'), value: gridQuery.androidVersion || undefined },
-      { id: 'architecture', label: t('filters.images.architecture'), value: gridQuery.architecture || undefined },
+      { id: 'androidVersion', label: t('filters.images.androidChip'), value: query.androidVersion || undefined },
+      { id: 'architecture', label: t('filters.images.architecture'), value: query.architecture || undefined },
       {
         id: 'gmsMode',
         label: t('filters.images.googleServices'),
-        value: gridQuery.gmsMode && gridQuery.gmsMode !== 'all' ? gmsLabels[gridQuery.gmsMode] : undefined,
-        reset: 'all'
+        value: query.gmsMode && query.gmsMode !== 'all' ? gmsLabels[query.gmsMode] : undefined
       }
     ],
-    buildHref: buildImagesGridHref,
     rowId: dockerRowId
   })
   const { selected: selectedImages, showHost } = inventory
@@ -109,8 +102,8 @@ export const RuntimeImagesSection = ({
         filters={
           <RuntimeImageFilters
             page={grid}
-            query={inventory.query}
-            onUpdate={inventory.pushGridParams}
+            query={query}
+            onUpdate={changeQuery}
           />
         }
         describe={image => ({

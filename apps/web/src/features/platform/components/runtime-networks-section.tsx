@@ -8,28 +8,22 @@ import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-m
 import { removePlatformNetworksAction } from '@/server/orchestrator/platform/network-actions'
 import { networkHref } from '@/shared/model/container-resource-href'
 import { dockerRowId } from '@/shared/model/platform/docker-host'
+import { platformNetworksGridResult } from '@/shared/model/platform/platform-grid-utils'
+import { useInventoryGrid } from '../hooks/use-inventory-grid'
 import { useRuntimeInventory } from '../hooks/use-runtime-inventory'
 import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { RuntimeNetworkFilters } from './runtime-grid-filter-controls'
 import { RuntimeInventoryGrid } from './runtime-inventory-grid'
-import {
-  buildNetworksGridHref,
-  canRemoveSelectedNetworks,
-  networkHasAttachedContainers
-} from './runtime-networks-section-model'
+import { canRemoveSelectedNetworks, networkHasAttachedContainers } from './runtime-networks-section-model'
 import { createNetworkColumns } from './runtime-networks-table-parts'
 import { RuntimeRemovalDialog } from './runtime-removal-dialog'
 import { RuntimeNetworkDetails } from './runtime-resource-details'
 import type { InventoryList } from '../hooks/use-inventory-page'
-import type {
-  OnDockerHost,
-  PlatformNetwork,
-  PlatformNetworksGridResult,
-  PlatformNetworksGridQuery
-} from '@/shared/contracts/platform'
+import type { OnDockerHost, PlatformNetwork } from '@/shared/contracts/platform'
 
-export const RuntimeNetworksSection = (list: InventoryList<PlatformNetworksGridResult, PlatformNetworksGridQuery>) => {
-  const { grid, gridQuery } = list
+export const RuntimeNetworksSection = (props: InventoryList<PlatformNetwork>) => {
+  const list = useInventoryGrid(props, platformNetworksGridResult)
+  const { grid, query, changeQuery } = list
   const t = useTranslations('platform')
   const tCommon = useTranslations('common.actions')
   const tDetails = useTranslations('platformDetails')
@@ -43,26 +37,22 @@ export const RuntimeNetworksSection = (list: InventoryList<PlatformNetworksGridR
     ...list,
     resource: 'networks',
     filters: [
-      { id: 'driver', label: t('filters.networks.driver'), value: gridQuery.driver || undefined },
-      { id: 'dockerScope', label: t('filters.networks.scopeChip'), value: gridQuery.dockerScope || undefined },
+      { id: 'driver', label: t('filters.networks.driver'), value: query.driver || undefined },
+      { id: 'dockerScope', label: t('filters.networks.scopeChip'), value: query.dockerScope || undefined },
       {
         id: 'trait',
         label: t('filters.networks.characteristic'),
-        value: gridQuery.trait && gridQuery.trait !== 'all' ? traitLabels[gridQuery.trait] : undefined,
-        reset: 'all'
+        value: query.trait && query.trait !== 'all' ? traitLabels[query.trait] : undefined
       },
       {
         id: 'attachment',
         label: t('filters.networks.containers'),
-        value:
-          gridQuery.attachment && gridQuery.attachment !== 'all' ? attachmentLabels[gridQuery.attachment] : undefined,
-        reset: 'all'
+        value: query.attachment && query.attachment !== 'all' ? attachmentLabels[query.attachment] : undefined
       }
     ],
-    buildHref: buildNetworksGridHref,
     rowId: dockerRowId
   })
-  const { selected: selectedNetworks, ownership, showHost } = inventory
+  const { selected: selectedNetworks, showHost } = inventory
   const removal = useRuntimeRemoval<OnDockerHost<PlatformNetwork>>({
     resource: 'network',
     remove: removePlatformNetworksAction,
@@ -72,8 +62,8 @@ export const RuntimeNetworksSection = (list: InventoryList<PlatformNetworksGridR
   const { setPendingRemove, busyId } = removal
 
   const columns = useMemo(
-    () => createNetworkColumns(t, { showManaged: ownership !== 'managed', showHost }),
-    [t, ownership, showHost]
+    () => createNetworkColumns(t, { showManaged: query.ownership !== 'managed', showHost }),
+    [t, query.ownership, showHost]
   )
 
   return (
@@ -84,8 +74,8 @@ export const RuntimeNetworksSection = (list: InventoryList<PlatformNetworksGridR
         filters={
           <RuntimeNetworkFilters
             page={grid}
-            query={inventory.query}
-            onUpdate={inventory.pushGridParams}
+            query={query}
+            onUpdate={changeQuery}
           />
         }
         describe={network => ({

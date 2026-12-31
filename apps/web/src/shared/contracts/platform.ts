@@ -56,6 +56,9 @@ export interface DockerHostsRead {
   unavailableHosts: DockerHostUnavailable[]
 }
 
+/** One kind of Docker resource as every host lists it. The list filters and sorts it. */
+export type DockerInventory<Row> = DockerHostsRead & { rows: OnDockerHost<Row>[] }
+
 export type PlatformContainer = DockerContainer & {
   applicationName?: string | null
   /** Told for the rows of a list. A container's own page has it in `access`. */
@@ -212,8 +215,6 @@ export interface PlatformVolumesGridResult extends DockerHostsRead {
     orphanedCount: number
     /** Known sizes of those volumes, in bytes. */
     orphanedBytes: number
-    /** Volumes of any ownership whose size is being measured. */
-    measuringCount: number
   }
   facets: {
     drivers: string[]

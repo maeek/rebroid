@@ -23,15 +23,13 @@ const show = (path: string, page: ReactNode) => {
 }
 /** What the list of one kind showed last. */
 const seen = (resource: string, items: object[]) =>
-  client.setQueryData(['seen', `docker-${resource}`, '{}'], {
-    grid: {
-      items,
-      hosts: [
-        { id: 'local', name: 'This host' },
-        { id: 'vps', name: 'VPS' }
-      ],
-      unavailableHosts: []
-    }
+  client.setQueryData(['seen', `docker-${resource}`, ''], {
+    rows: items,
+    hosts: [
+      { id: 'local', name: 'This host' },
+      { id: 'vps', name: 'VPS' }
+    ],
+    unavailableHosts: []
   })
 
 beforeEach(() => client.clear())

@@ -13,20 +13,13 @@ import { RuntimeImagePullDialog } from './runtime-image-pull-form'
 import { RuntimeImagesSection } from './runtime-images-section'
 import { RuntimeInventoryPage } from './runtime-inventory-page'
 import { useRuntimeImagePulls } from './use-runtime-image-pull'
-import type { PlatformImagesGridResult } from '@/shared/contracts/platform'
+import type { PlatformInventoryImage } from '@/shared/contracts/platform'
 
-const noImages: PlatformImagesGridResult = {
-  items: [],
-  hosts: [],
-  unavailableHosts: [],
-  facets: { android: false, androidVersions: [], architectures: [] }
-}
-
-export const RuntimeImagesPageClient = ({ source }: { source?: InventorySource<PlatformImagesGridResult> }) => {
+export const RuntimeImagesPageClient = ({ source }: { source?: InventorySource<PlatformInventoryImage> }) => {
   const t = useTranslations('platform')
   const { isFeatureEnabled } = useFeatureFlags()
-  const page = useInventoryPage('images', source, noImages)
-  const pulls = useRuntimeImagePulls(page.refresh.onRefresh, page.list.grid.hosts)
+  const page = useInventoryPage('images', source)
+  const pulls = useRuntimeImagePulls(page.refresh.onRefresh, page.list.inventory.hosts)
   const [pullOpen, setPullOpen] = useState(false)
 
   return (
@@ -64,7 +57,7 @@ export const RuntimeImagesPageClient = ({ source }: { source?: InventorySource<P
       />
       <RuntimeImagePullDialog
         open={pullOpen}
-        grid={page.list.grid}
+        grid={page.list.inventory}
         onOpenChange={setPullOpen}
         onPull={pulls.request}
       />

@@ -17,11 +17,11 @@ import { DataGridEmpty, DataGridId, DataGridStatus, DataGridTags } from '@/share
 import { MachineRunMark } from '@/shared/ui/machine-state/machine-run-mark'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { ImageReference } from '@/shared/ui/runtime-image/image-reference'
 import { ContainerUpdateCell } from './container-update-status'
 import { createDockerHostColumn } from './docker-host-column'
 import { ResourceFlagPill } from './resource-flag-pill'
-import { buildContainersGridHref } from './runtime-containers-section-model'
 import { imageHref } from './runtime-images-section-model'
 import type { PlatformTranslator } from './platform-translator'
 import type { OnDockerHost, PlatformContainer } from '@/shared/contracts/platform'
@@ -289,7 +289,7 @@ export const createContainerColumns = (
       if (!project) return <DataGridEmpty />
       return (
         <ResourceLink
-          href={buildContainersGridHref({ gridQuery: {}, patch: { project } })}
+          href={withQuery(pagePath('/admin/docker/containers'), { project })}
           className='text-sm'
         >
           {project}

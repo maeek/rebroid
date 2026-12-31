@@ -5,6 +5,13 @@ import { removePlatformImagesAction } from '@/server/orchestrator/platform/image
 import { removePlatformNetworksAction } from '@/server/orchestrator/platform/network-actions'
 import { removePlatformVolumesAction } from '@/server/orchestrator/platform/volume-actions'
 import { actionOk } from '@/shared/actions/action-result'
+import {
+  platformContainersGridResult,
+  platformImagesGridResult,
+  platformNetworksGridResult,
+  platformVolumesGridResult
+} from '@/shared/model/platform/platform-grid-utils'
+import { openAddress } from '@/shared/testing/address-search-params'
 import { RuntimeContainersSection } from './runtime-containers-section'
 import {
   RuntimeContainerFilters,
@@ -23,8 +30,10 @@ import type {
   PlatformVolume
 } from '@/shared/contracts/platform'
 
-const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => router, useSearchParams: () => new URLSearchParams() }))
+vi.mock('next/navigation', async () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: (await import('@/shared/testing/address-search-params')).useAddressSearchParams
+}))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/platform/container-actions', () => ({
   killPlatformContainerAction: vi.fn(),
@@ -130,32 +139,7 @@ const volume: PlatformVolume = {
   size: { volumeName: 'shared', bytes: 1, measuredAt: '2026-12-01T10:00:00.000Z', state: 'measured', failure: null }
 }
 
-const containersGrid = (read: DockerHostsRead) => ({
-  ...read,
-  items: onEachHost(read, container),
-  orphanedCount: 0,
-  facets: { states: [], projects: [], applications: [], images: [], networks: [], updates: [] }
-})
-const imagesGrid = (read: DockerHostsRead) => ({
-  ...read,
-  items: onEachHost(read, image),
-  facets: { android: false, androidVersions: [], architectures: [] }
-})
-const networksGrid = (read: DockerHostsRead) => ({
-  ...read,
-  items: onEachHost(read, network),
-  facets: { drivers: [], scopes: [] }
-})
-const volumesGrid = (read: DockerHostsRead) => ({
-  ...read,
-  items: onEachHost(read, volume),
-  summary: { orphanedCount: 0, orphanedBytes: 0, measuringCount: 0 },
-  facets: { drivers: [], applications: [], applicationNames: {} }
-})
-
-type Shown = { read: DockerHostsRead; host?: string; empty?: boolean }
 const noPulls = { pulls: [], phases: new Map(), request: vi.fn(), pull: vi.fn(), dismiss: vi.fn() }
-const rows = <Row,>(items: Row[], empty = false) => (empty ? [] : items)
 
 const lists = [
   {
@@ -164,18 +148,12 @@ const lists = [
     hiddenOnFilter: 'Its containers are not shown.',
     remove: removePlatformContainersAction,
     removeTitle: 'Remove 1 container?',
-    list: ({ read, host, empty }: Shown) => {
-      const grid = containersGrid(read)
-      return (
-        <RuntimeContainersSection
-          grid={{ ...grid, items: rows(grid.items, empty) }}
-          gridQuery={{ ownership: 'all', host }}
-        />
-      )
-    },
+    list: (read: DockerHostsRead) => (
+      <RuntimeContainersSection inventory={{ ...read, rows: onEachHost(read, container) }} />
+    ),
     filters: (read: DockerHostsRead, onUpdate: (patch: object) => void) => (
       <RuntimeContainerFilters
-        page={containersGrid(read)}
+        page={{ ...read, ...platformContainersGridResult([]) }}
         query={{}}
         onUpdate={onUpdate}
       />
@@ -187,19 +165,15 @@ const lists = [
     hiddenOnFilter: 'Its images are not shown.',
     remove: removePlatformImagesAction,
     removeTitle: 'Remove “shared · Attic”?',
-    list: ({ read, host, empty }: Shown) => {
-      const grid = imagesGrid(read)
-      return (
-        <RuntimeImagesSection
-          grid={{ ...grid, items: rows(grid.items, empty) }}
-          gridQuery={{ ownership: 'all', host }}
-          pulls={noPulls}
-        />
-      )
-    },
+    list: (read: DockerHostsRead) => (
+      <RuntimeImagesSection
+        inventory={{ ...read, rows: onEachHost(read, image) }}
+        pulls={noPulls}
+      />
+    ),
     filters: (read: DockerHostsRead, onUpdate: (patch: object) => void) => (
       <RuntimeImageFilters
-        page={imagesGrid(read)}
+        page={{ ...read, ...platformImagesGridResult([]) }}
         query={{}}
         onUpdate={onUpdate}
       />
@@ -211,18 +185,12 @@ const lists = [
     hiddenOnFilter: 'Its networks are not shown.',
     remove: removePlatformNetworksAction,
     removeTitle: 'Remove “shared · Attic”?',
-    list: ({ read, host, empty }: Shown) => {
-      const grid = networksGrid(read)
-      return (
-        <RuntimeNetworksSection
-          grid={{ ...grid, items: rows(grid.items, empty) }}
-          gridQuery={{ ownership: 'all', host }}
-        />
-      )
-    },
+    list: (read: DockerHostsRead) => (
+      <RuntimeNetworksSection inventory={{ ...read, rows: onEachHost(read, network) }} />
+    ),
     filters: (read: DockerHostsRead, onUpdate: (patch: object) => void) => (
       <RuntimeNetworkFilters
-        page={networksGrid(read)}
+        page={{ ...read, ...platformNetworksGridResult([]) }}
         query={{}}
         onUpdate={onUpdate}
       />
@@ -234,18 +202,10 @@ const lists = [
     hiddenOnFilter: 'Its volumes are not shown.',
     remove: removePlatformVolumesAction,
     removeTitle: 'Remove “shared · Attic”?',
-    list: ({ read, host, empty }: Shown) => {
-      const grid = volumesGrid(read)
-      return (
-        <RuntimeVolumesSection
-          grid={{ ...grid, items: rows(grid.items, empty) }}
-          gridQuery={{ ownership: 'all', host }}
-        />
-      )
-    },
+    list: (read: DockerHostsRead) => <RuntimeVolumesSection inventory={{ ...read, rows: onEachHost(read, volume) }} />,
     filters: (read: DockerHostsRead, onUpdate: (patch: object) => void) => (
       <RuntimeVolumeFilters
-        page={volumesGrid(read)}
+        page={{ ...read, ...platformVolumesGridResult([]) }}
         query={{}}
         onUpdate={onUpdate}
       />
@@ -255,13 +215,14 @@ const lists = [
 
 beforeEach(() => {
   vi.clearAllMocks()
+  openAddress('/admin/docker')
 })
 
 describe.each(lists)(
   'the hosts in the list of $kind',
   ({ kind, hidden, hiddenOnFilter, remove, removeTitle, list, filters }) => {
     it('shows neither a host nor a notice with one host', () => {
-      render(list({ read: oneHost }))
+      render(list(oneHost))
       expect(screen.getByRole('link', { name: 'shared' })).toHaveAttribute('href', `/admin/docker/${kind}/local/shared`)
       expect(screen.queryByRole('columnheader', { name: 'Agent' })).toBeNull()
       expect(screen.queryByText('This host')).toBeNull()
@@ -269,7 +230,7 @@ describe.each(lists)(
     })
 
     it('names the host of each row with two hosts, in one list', () => {
-      render(list({ read: twoHosts }))
+      render(list(twoHosts))
       const headers = screen.getAllByRole('columnheader').map(header => header.textContent)
       expect(headers.filter(header => header === 'Agent')).toHaveLength(1)
       expect(
@@ -284,7 +245,7 @@ describe.each(lists)(
 
     it('selects and removes only the chosen one of two equal ids', async () => {
       vi.mocked(remove).mockResolvedValue(actionOk([actionOk({ id: 'shared', removed: true })]))
-      render(list({ read: twoHosts }))
+      render(list(twoHosts))
 
       fireEvent.click(within(screen.getByRole('row', { name: /Attic/ })).getByRole('checkbox'))
       expect(within(screen.getByRole('row', { name: /This host/ })).getByRole('checkbox')).not.toBeChecked()
@@ -296,18 +257,20 @@ describe.each(lists)(
     })
 
     it('names the hosts that do not answer', () => {
-      render(list({ read: atticAway }))
+      render(list(atticAway))
       expect(screen.getByText('Some agents do not answer: Attic.')).toBeVisible()
       expect(screen.getByText(hidden)).toBeVisible()
     })
 
     it('names the filtered host that does not answer instead of calling the list empty', () => {
-      render(list({ read: atticAway, host: attic.id, empty: true }))
+      openAddress(`/admin/docker/${kind}?host=${attic.id}`)
+      render(list(atticAway))
       expect(screen.getByRole('heading', { name: 'Attic does not answer' })).toBeVisible()
       expect(screen.getByText(hiddenOnFilter)).toBeVisible()
 
       fireEvent.click(screen.getByRole('button', { name: 'Show all agents' }))
-      expect(router.replace).toHaveBeenCalledWith(`/admin/docker/${kind}`, { scroll: false })
+      expect(window.location.search).toBe('')
+      expect(screen.getByRole('link', { name: 'shared' })).toBeVisible()
     })
 
     it('filters by host only with more than one', () => {

@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  buildNetworksGridHref,
-  canRemoveSelectedNetworks,
-  networkHasAttachedContainers
-} from './runtime-networks-section-model'
+import { canRemoveSelectedNetworks, networkHasAttachedContainers } from './runtime-networks-section-model'
 import type { PlatformNetwork } from '@/shared/contracts/platform'
 
 const network = (overrides: Partial<PlatformNetwork> = {}): PlatformNetwork =>
@@ -22,15 +18,6 @@ const network = (overrides: Partial<PlatformNetwork> = {}): PlatformNetwork =>
   }) as PlatformNetwork
 
 describe('orchestrator networks section model', () => {
-  it('omits the default ownership and empty query values', () => {
-    expect(
-      buildNetworksGridHref({
-        gridQuery: { ownership: 'all' },
-        patch: { q: undefined }
-      })
-    ).toBe('/admin/docker/networks')
-  })
-
   it('detects attached containers before danger network removal', () => {
     expect(networkHasAttachedContainers(network())).toBe(false)
     expect(networkHasAttachedContainers(network({ containers: ['container-1'] }))).toBe(true)

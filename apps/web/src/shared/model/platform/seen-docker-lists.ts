@@ -4,8 +4,6 @@ import type { QueryClient } from '@tanstack/react-query'
 
 export type DockerListResource = 'containers' | 'images' | 'networks' | 'volumes'
 
-type SeenList<Row> = { grid: DockerHostsRead & { items: Row[] } }
-
 /** The name under which `seen-pages` keeps the list of one kind of Docker resource. */
 export const dockerListName = (resource: DockerListResource) => `docker-${resource}`
 
@@ -14,7 +12,7 @@ export const findSeenDockerRow = <Row>(
   client: QueryClient,
   resource: DockerListResource,
   matches: (row: Row) => boolean
-) => findSeen<SeenList<Row>, Row>(client, dockerListName(resource), ({ grid }) => grid.items.find(matches))
+) => findSeen<{ rows: Row[] }, Row>(client, dockerListName(resource), ({ rows }) => rows.find(matches))
 
 const resources: readonly DockerListResource[] = ['containers', 'images', 'networks', 'volumes']
 
@@ -22,7 +20,7 @@ const resources: readonly DockerListResource[] = ['containers', 'images', 'netwo
 export const findSeenDockerHosts = (client: QueryClient) =>
   resources
     .map(resource =>
-      findSeen<SeenList<unknown>, DockerHostsRead['hosts']>(client, dockerListName(resource), ({ grid }) => grid.hosts)
+      findSeen<DockerHostsRead, DockerHostsRead['hosts']>(client, dockerListName(resource), ({ hosts }) => hosts)
     )
     .find(hosts => hosts !== undefined) ?? []
 

@@ -42,7 +42,7 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
   children?: ReactNode
 } & Pick<DataGridProps<TItem>, 'columns' | 'rowQuickAction' | 'rowContextMenu' | 'getRowGroupLabel'>) => {
   const t = useTranslations('platform')
-  const { resource, grid, gridQuery, rowId } = inventory
+  const { resource, grid, query, changeQuery, rowId } = inventory
   const detailsState = useGridDetails()
   return (
     <Section
@@ -57,17 +57,14 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
       <DataGridWorkspace
         cards={resource}
         search={{
-          value: inventory.search,
-          applied: gridQuery.q ?? '',
+          ...inventory.search,
           scope: resource,
           placeholder: t(`inventory.search.${resource}`),
           items: () =>
             grid.items.map(item => {
               const described = describe(item)
               return { ...described, key: rowId(item), detail: withHostName(grid, item, described.detail) }
-            }),
-          onChange: inventory.setSearch,
-          onSubmit: inventory.onSearch
+            })
         }}
         filter={{
           content: filters,
@@ -77,11 +74,11 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
           onReset: inventory.resetFilters
         }}
         selection={{ count: inventory.selected.length, bulkActions }}
-        updating={inventory.isNavigating || inventory.outdated}
+        updating={inventory.outdated}
         scope={
           <PlatformResourceScopeFilter
-            value={inventory.ownership}
-            onValueChange={inventory.showOwnership}
+            value={query.ownership}
+            onValueChange={ownership => changeQuery({ ownership })}
           />
         }
         actions={actions}
@@ -92,7 +89,7 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
           virtualized={{
             fillPage: true,
             label: t(`inventory.gridLabel.${resource}`),
-            resetKey: JSON.stringify(gridQuery)
+            resetKey: JSON.stringify(query)
           }}
           getRowId={rowId}
           getRowGroupLabel={getRowGroupLabel}
@@ -106,11 +103,11 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
           emptyState={
             <RuntimeInventoryEmptyState
               resource={resource}
-              ownership={gridQuery.ownership}
+              ownership={query.ownership}
               grid={grid}
-              host={gridQuery.host}
-              onShowAll={() => inventory.showOwnership('all')}
-              onShowAllHosts={inventory.showEveryHost}
+              host={query.host}
+              onShowAll={() => changeQuery({ ownership: 'all' })}
+              onShowAllHosts={() => changeQuery({ host: undefined })}
             />
           }
           rowDetails={{

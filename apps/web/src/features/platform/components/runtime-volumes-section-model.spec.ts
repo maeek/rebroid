@@ -2,7 +2,6 @@ import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
 import {
-  buildVolumesGridHref,
   hasUnavailableVolumeSizes,
   measurableVolumes,
   orphanedVolumesNotice,
@@ -32,15 +31,6 @@ const local = { hostId: 'local', hostName: 'This machine' }
 const remote = { hostId: '0d3f6a52-7c1e-4b88-9a55-2f6f4c1d7e90', hostName: 'Lab' }
 
 describe('runtime volumes section model', () => {
-  it('builds compact hrefs from the grid query', () => {
-    expect(
-      buildVolumesGridHref({
-        gridQuery: { ownership: 'all', attachment: 'all', deviceStatus: 'all' },
-        patch: { application: 'app-1' }
-      })
-    ).toBe('/admin/docker/volumes?application=app-1')
-  })
-
   it('describes a measured size with its age, a running measurement and an unmeasured volume', () => {
     expect(
       volumeSizeSummary(size({ bytes: 1_572_864, measuredAt: '2026-12-13T11:55:00Z', state: 'measured' }))
@@ -136,8 +126,8 @@ describe('runtime volumes section model', () => {
   })
 
   it('counts the volumes of removed devices with their known size', () => {
-    expect(orphanedVolumesNotice({ orphanedCount: 0, orphanedBytes: 0, measuringCount: 0 })).toBeNull()
-    expect(orphanedVolumesNotice({ orphanedCount: 2, orphanedBytes: 1024, measuringCount: 0 })).toEqual({
+    expect(orphanedVolumesNotice({ orphanedCount: 0, orphanedBytes: 0 })).toBeNull()
+    expect(orphanedVolumesNotice({ orphanedCount: 2, orphanedBytes: 1024 })).toEqual({
       count: 2,
       bytes: 1024
     })

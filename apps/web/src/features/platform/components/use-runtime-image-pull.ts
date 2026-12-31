@@ -9,7 +9,7 @@ import { pullPlatformImageAction } from '@/server/orchestrator/platform/image-ac
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
 import { shortImageReference } from '@/shared/model/runtime-image/image-display-name'
 import { fullImageReference } from '@/shared/model/runtime-image/image-reference'
-import { buildContainersGridHref } from './runtime-containers-section-model'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { unconfirmedImagePull, useImagePullFailure } from './runtime-image-pull-notice'
 import type { DockerHostsRead, ImagePullProgress, PlatformImagePull } from '@/shared/contracts/platform'
 
@@ -102,9 +102,9 @@ export const useRuntimeImagePulls = (onPulled: () => void, hosts: DockerHostsRea
               label: t('showContainers'),
               onClick: () =>
                 router.push(
-                  buildContainersGridHref({
-                    gridQuery: {},
-                    patch: { image: replacesId, host: hosts.length > 1 ? pull.hostId : undefined }
+                  withQuery(pagePath('/admin/docker/containers'), {
+                    image: replacesId,
+                    host: hosts.length > 1 ? pull.hostId : undefined
                   })
                 )
             }

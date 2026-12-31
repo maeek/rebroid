@@ -6,11 +6,11 @@ import { imageDisplayName } from '@/shared/model/runtime-image/image-display-nam
 import { imageUsage, imageUsageSummary, type ImageUsageTranslator } from '@/shared/model/runtime-image/image-usage'
 import { DataGridId, DataGridTags, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { ImageReference } from '@/shared/ui/runtime-image/image-reference'
 import { createDockerHostColumn } from './docker-host-column'
 import { ImageUpdateCell } from './image-update-status'
-import { buildContainersGridHref } from './runtime-containers-section-model'
 import { RuntimeImageBadges } from './runtime-image-badges'
 import { imageDeviceHref, imageHref } from './runtime-images-section-model'
 import type { PlatformTranslator } from './platform-translator'
@@ -92,9 +92,9 @@ const ImageUsageCell = ({ image, showHost }: { image: OnDockerHost<PlatformInven
       ) : null}
       {image.containers > 0 ? (
         <ResourceLink
-          href={buildContainersGridHref({
-            gridQuery: {},
-            patch: { image: image.id, host: showHost ? image.hostId : undefined }
+          href={withQuery(pagePath('/admin/docker/containers'), {
+            image: image.id,
+            host: showHost ? image.hostId : undefined
           })}
           className='justify-self-start truncate text-xs'
         >

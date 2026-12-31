@@ -116,25 +116,8 @@ describe('platform volumes grid', () => {
     ])
     expect(platformVolumesGridResult(withRemoved, { q: 'rebroid-data-1-work' }).summary).toEqual({
       orphanedCount: 2,
-      orphanedBytes: 4_096,
-      measuringCount: 0
+      orphanedBytes: 4_096
     })
-  })
-
-  it('counts sizes being measured across every volume, whatever the filters show', () => {
-    const measuring = (name: string, extra: Partial<OnDockerHost<PlatformVolume>> = {}) =>
-      volume({
-        name,
-        size: { volumeName: name, bytes: null, measuredAt: null, state: 'measuring', failure: null },
-        ...extra
-      })
-
-    expect(
-      platformVolumesGridResult(
-        [...volumes, measuring('rebroid-new'), measuring('outside', { managed: false, applicationId: null })],
-        { driver: 'nfs' }
-      ).summary.measuringCount
-    ).toBe(2)
   })
 })
 
