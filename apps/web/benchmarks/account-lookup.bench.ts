@@ -2,11 +2,9 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, test } from 'vitest'
-import { startAccountSession } from '@/server/auth/account-sessions'
-import { authOptions } from '@/server/auth/auth'
+import { isCurrentAccountSession, readAccountSession, startAccountSession } from '@/server/auth/account-sessions'
 import { getUserById } from '@/server/auth/user-queries'
 import { getDatabase, resetDatabaseForTests } from '@/server/persistence/database'
-import type { AccountSessionIdentity } from '@/server/auth/session-identity'
 
 const directory = mkdtempSync(join(tmpdir(), 'rebroid-account-bench-'))
 let fixture = 0
@@ -18,7 +16,7 @@ afterAll(() => {
 
 for (const count of [1, 100, 1_000]) {
   describe(`${count} accounts`, () => {
-    let token: AccountSessionIdentity
+    let token: string
     const setup = () => {
       resetDatabaseForTests()
       process.env.WEB_DATABASE_PATH = join(directory, `${fixture++}.sqlite`)
@@ -35,7 +33,7 @@ for (const count of [1, 100, 1_000]) {
           membership.run(String(i))
         }
       })()
-      token = startAccountSession({ id: String(count - 1), sessionVersion: 1 }, 'fixture')!
+      token = startAccountSession({ id: String(count - 1), sessionVersion: 1 }, 'fixture')!.token
     }
 
     let index = 0
@@ -56,16 +54,9 @@ for (const count of [1, 100, 1_000]) {
     test('resolve active session', async ({ bench }) => {
       setup()
       await bench('resolve active session', async () => {
-        const session = await authOptions.callbacks!.session!({
-          session: { expires: '', user: { id: token.userId } },
-          token,
-          user: { id: token.userId, email: 'operator@example.invalid', emailVerified: null },
-          trigger: 'update',
-          newSession: undefined
-        })
-        if (!session.user || !('id' in session.user) || session.user.id !== token.userId) {
-          throw new Error('Unexpected session')
-        }
+        const identity = readAccountSession(token, { recordActivity: true })
+        const account = identity && (await getUserById(identity.userId))
+        if (!account || !isCurrentAccountSession(account, identity)) throw new Error('Unexpected session')
       }).run({ time: 350, iterations: 15 })
     })
   })
