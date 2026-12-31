@@ -1,4 +1,4 @@
-import { describe, it, beforeAll, afterAll } from "vitest";
+import { describe, it, beforeAll, afterAll, vi } from "vitest";
 import { shortenTimers } from "../../../test/shorten-timers";
 import { strict as assert } from "node:assert";
 import { generateKeyPairSync, randomUUID } from "node:crypto";
@@ -6,6 +6,12 @@ import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import tls from "node:tls";
 import { ORCHESTRATOR_NAME } from "./identity";
+import {
+  MAX_FEED_BYTES_PER_MINUTE,
+  MAX_JOINS_PER_MINUTE,
+  MIN_LINE_COST_BYTES,
+} from "./limits";
+import { MinuteLimit } from "./minute-limit";
 import {
   answerHello,
   type LinkWorld,
@@ -142,6 +148,88 @@ describe("the agent link", () => {
     // Without an answer to hello: it is refused before it is asked.
     const next = await world.rawAgent(identity);
     assert.equal(await next.refusal, "misbehaved");
+  });
+
+  it("limits how often a host's agent may connect", async () => {
+    const { hostId, identity } = world.identity();
+    const { watch } = world.accept(hostId);
+    const start = world.now();
+    world.setNow(start);
+    // Each connection counts as half of what a minute allows.
+    const { take } = MinuteLimit.prototype;
+    vi.spyOn(MinuteLimit.prototype, "take").mockImplementation(function (
+      this: MinuteLimit,
+      amount,
+    ) {
+      return take.call(this, (amount * MAX_JOINS_PER_MINUTE) / 2);
+    });
+    for (let count = 0; count < 2; count += 1) {
+      const agent = await world.rawAgent(identity, "streams");
+      answerHello(agent);
+      assert.equal(await agent.refusal, "no-calls");
+    }
+    const extra = await world.rawAgent(identity);
+    answerHello(extra);
+    assert.equal(await extra.refusal, "misbehaved");
+    world.setNow(start + 61_000);
+    answerHello(await world.rawAgent(identity));
+    await watch.connected();
+  });
+
+  it("closes the oldest of too many connections that do not say hello", async () => {
+    const { hostId, identity } = world.identity();
+    world.accept(hostId);
+    const oldest = await world.rawAgent(identity);
+    const others = [];
+    while (others.length < 5) others.push(await world.rawAgent(identity));
+    assert.ok(!oldest.session.destroyed);
+    others.push(await world.rawAgent(identity));
+    await until("it was closed", () => oldest.session.destroyed, 2_000);
+    assert.ok(others.every(({ session }) => !session.destroyed));
+  });
+
+  it("counts a feed's bytes for the host, and keeps its agent out for a minute", async () => {
+    const { hostId, identity } = world.identity();
+    const { watch } = world.accept(hostId);
+    const same = hello();
+    // Three quarters of what a minute allows, on each connection.
+    const lines = "{}\n".repeat(
+      (MAX_FEED_BYTES_PER_MINUTE * 0.75) / MIN_LINE_COST_BYTES,
+    );
+    const pour = async () => {
+      const before = watch.session;
+      const agent = await world.rawAgent(identity);
+      answerHello(agent, same);
+      agent.session.on("stream", (stream, headers) => {
+        if (headers[":path"] !== "/v1/test.feed") return;
+        stream.respond({ ":status": 200, "rebroid-now": String(Date.now()) });
+        stream.end(lines);
+      });
+      await until(
+        "the connection was let in",
+        () => watch.session !== null && watch.session !== before,
+      );
+      await new Promise<void>((resolve) => {
+        watch.session?.watch("test.feed", {
+          frame: () => undefined,
+          closed: () => resolve(),
+        });
+      });
+      return agent;
+    };
+    const start = world.now();
+    world.setNow(start);
+    await pour();
+    assert.equal(watch.last, "connected");
+    const second = await pour();
+    assert.equal(await second.refusal, "misbehaved");
+    assert.equal(watch.last, "disconnected");
+    world.setNow(start + 59_000);
+    const early = await world.rawAgent(identity);
+    assert.equal(await early.refusal, "misbehaved");
+    world.setNow(start + 61_000);
+    answerHello(await world.rawAgent(identity));
+    await watch.connected();
   });
 
   it("lets a second agent in when the first no longer answers", async () => {

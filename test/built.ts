@@ -5,7 +5,7 @@ import { rolldown } from 'rolldown';
 
 const built = new Map<string, Promise<string>>();
 
-/** A source file of the repository bundled into one, in half a second, for a test that runs it as a process or a thread. */
+/** A source file of the repository bundled into one, in half a second, for a test that runs it as a process. */
 export const builtFrom = (source: string) => {
   const known = built.get(source) ?? build(source);
   built.set(source, known);
