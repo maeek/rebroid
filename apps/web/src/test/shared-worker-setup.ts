@@ -5,6 +5,9 @@ import { afterEach, vi } from 'vitest'
 // Test files share workers (`isolate: false`), so this runs before each file and undoes what one file leaves for the
 // next.
 
+// Without a path, a test that opens the database would use the one of the checkout, which is somebody's own data.
+process.env.WEB_DATABASE_PATH = ':memory:'
+
 // Each file starts from an empty module registry, so app modules it imports bind to its own mocks rather than to
 // modules an earlier file loaded.
 vi.resetModules()
