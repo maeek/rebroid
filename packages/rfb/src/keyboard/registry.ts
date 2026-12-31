@@ -7,6 +7,7 @@ import { itLayout } from "./layouts/it";
 import { plLayout } from "./layouts/pl";
 import { seLayout } from "./layouts/se";
 import { usLayout } from "./layouts/us";
+import { mainKeys, rowModifiers } from "./main-keys";
 import type { KeyboardLayoutData, KeyStroke } from "./types";
 
 const layoutData = {
@@ -50,6 +51,26 @@ const parseStroke = (text: string): KeyStroke => {
   };
 };
 
+/** Each character of a layout with its strokes. */
+const strokesByChar = ({ rows, dead, other }: KeyboardLayoutData) => {
+  const strokes = new Map(Object.entries(other));
+  for (const [row, modifiers] of rowModifiers.entries()) {
+    for (const [key, char] of [...(rows[row] ?? "")].entries()) {
+      if (char !== " ") strokes.set(char, `${mainKeys[key]}${modifiers}`);
+    }
+  }
+  for (const [deadStroke, pairs] of Object.entries(dead)) {
+    const chars = [...pairs];
+    for (let index = 0; index < chars.length; index += 2) {
+      strokes.set(
+        chars[index + 1],
+        `${deadStroke} ${strokes.get(chars[index])}`,
+      );
+    }
+  }
+  return strokes;
+};
+
 const parsed = new Map<KeyboardLayoutId, KeyboardLayout>();
 
 /** The layout with this id. */
@@ -57,8 +78,7 @@ export const keyboardLayout = (id: KeyboardLayoutId): KeyboardLayout => {
   const known = parsed.get(id);
   if (known) return known;
   const chars = new Map<string, readonly KeyStroke[]>();
-  const data: KeyboardLayoutData = layoutData[id];
-  for (const [char, strokes] of Object.entries(data.chars)) {
+  for (const [char, strokes] of strokesByChar(layoutData[id])) {
     chars.set(char, strokes.split(" ").map(parseStroke));
   }
   const layout: KeyboardLayout = {

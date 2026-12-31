@@ -8,12 +8,18 @@ export interface KeyStroke {
 }
 
 /**
- * What a generated layout file holds. `chars` maps a character to the key
- * strokes that type it: one stroke, or a dead key and then the key it
- * combines with. A stroke is a code with `+Shift` and `+AltGr` suffixes
- * (`Digit3+AltGr`); strokes are separated by a space.
+ * What a generated layout file holds. A stroke is a code with `+Shift` and
+ * `+AltGr` suffixes (`Digit3+AltGr`).
  */
 export interface KeyboardLayoutData {
   readonly id: string;
-  readonly chars: Readonly<Record<string, string>>;
+  /**
+   * The characters of `mainKeys` in order, a row for each of `rowModifiers`. A
+   * space is a key that types nothing there, or something listed elsewhere.
+   */
+  readonly rows: readonly string[];
+  /** By the stroke of a dead key: each character it combines with, followed by the result. */
+  readonly dead: Readonly<Record<string, string>>;
+  /** Every other character, with its strokes separated by a space. */
+  readonly other: Readonly<Record<string, string>>;
 }
