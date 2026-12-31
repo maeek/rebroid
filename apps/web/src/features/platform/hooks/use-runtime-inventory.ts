@@ -1,6 +1,5 @@
 'use client'
 
-import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
@@ -28,7 +27,7 @@ export const useRuntimeInventory = <TItem extends { hostId: string }>({
   const t = useTranslations('platform')
   const router = useRouter()
   const { selectedIds, selected, setSelectedIds, deselect } = useRowSelection(grid.items, rowId)
-  const sorting = useMemo(() => parsePlatformInventorySort(resource, query.sort), [resource, query.sort])
+  const sorting = parsePlatformInventorySort(resource, query.sort)
   const onSortingChange: OnChangeFn<SortingState> = updater =>
     changeQuery({ sort: serializeSortParam(typeof updater === 'function' ? updater(sorting) : updater) })
 

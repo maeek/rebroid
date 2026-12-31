@@ -107,7 +107,7 @@ describe('RuntimeVolumesSection', () => {
       'fetch',
       vi.fn(() => new Promise(() => undefined))
     )
-    render(<RuntimeVolumesSection grid={listOf([pending, ...waiting('b', 'c')])} />)
+    render(<RuntimeVolumesSection inventory={listOf([pending, ...waiting('b', 'c')])} />)
 
     expect(statusWith('Measuring volume sizes')).toHaveTextContent('3 volumes left')
     expect(screen.getByRole('button', { name: 'Measure sizes' })).toBeDisabled()
@@ -119,7 +119,7 @@ describe('RuntimeVolumesSection', () => {
     vi.mocked(cancelPlatformVolumeSizeMeasurementAction).mockResolvedValue(
       actionOk({ cancelled: true, volumeCount: 3 })
     )
-    render(<RuntimeVolumesSection grid={listOf([pending, ...waiting('b', 'c')])} />)
+    render(<RuntimeVolumesSection inventory={listOf([pending, ...waiting('b', 'c')])} />)
     fetch.mockClear()
 
     fireEvent.click(within(statusWith('Measuring volume sizes')).getByRole('button', { name: 'Stop' }))
@@ -180,7 +180,7 @@ describe('RuntimeVolumesSection', () => {
         failure: null
       }
     })
-    render(<RuntimeVolumesSection grid={listOf([removed, untracked])} />)
+    render(<RuntimeVolumesSection inventory={listOf([removed, untracked])} />)
 
     const notice = statusWith('1 volume belongs to a removed machine')
     expect(notice).toHaveTextContent('(5.00 GB)')

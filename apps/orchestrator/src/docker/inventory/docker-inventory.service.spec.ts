@@ -497,7 +497,7 @@ describe('Docker display inventory', () => {
   it('returns an oversized inventory without retaining it', async () => {
     const { inventory, listContainers } = fixture();
     listContainers.mockResolvedValue([
-      { ...container, Command: 'x'.repeat(1024 * 1024) },
+      { ...container, Command: 'x'.repeat(4 * 1024 * 1024) },
     ]);
     await expect(inventory.listContainers()).resolves.toHaveLength(1);
     await expect(inventory.listContainers()).resolves.toHaveLength(1);
