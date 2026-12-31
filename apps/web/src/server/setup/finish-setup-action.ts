@@ -56,7 +56,7 @@ const saveChecks = async ({ releases, images }: FinishSetupInput['checks']) => {
   for (const task of await orchestratorScheduledTasksClient.list()) {
     const enabled = wanted.get(task.predefinedKey)
     if (enabled !== undefined && enabled !== task.enabled)
-      unwrapActionResult(await updateScheduledTaskAction(task.id, { enabled }))
+      unwrapActionResult(await updateScheduledTaskAction({ id: task.id, input: { enabled } }))
   }
 }
 
@@ -84,7 +84,7 @@ const addWorkspaces = async (ids: readonly StarterImageId[]) => {
   for (const id of ids) {
     const image = images.find(offered => offered.id === id)
     if (!image) throw new Error(`The catalogue has no image ${id}.`)
-    unwrapActionResult(await saveWorkspaceTemplateAction(null, starterTemplate(image, limits)))
+    unwrapActionResult(await saveWorkspaceTemplateAction({ id: null, ...starterTemplate(image, limits) }))
   }
 }
 

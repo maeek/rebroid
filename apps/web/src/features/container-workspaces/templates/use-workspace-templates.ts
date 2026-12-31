@@ -46,7 +46,7 @@ export const useOfferSwitch = () => {
     try {
       await save(id, async () => {
         try {
-          unwrapActionResult(await offerWorkspaceTemplateAction(id, enabled))
+          unwrapActionResult(await offerWorkspaceTemplateAction({ id, enabled }))
         } finally {
           // After a refusal too: the template may be gone.
           await queryClient.invalidateQueries({ queryKey: workspaceTemplatesQueryKey })

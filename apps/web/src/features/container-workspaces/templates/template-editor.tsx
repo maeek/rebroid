@@ -75,7 +75,10 @@ export const TemplateEditor = ({ options, ...subject }: { options: TemplateOptio
     setPending(true)
     setRefused({})
     try {
-      const result = await saveWorkspaceTemplateAction(subject.template?.id ?? null, requestOf(draft, catalog))
+      const result = await saveWorkspaceTemplateAction({
+        id: subject.template?.id ?? null,
+        ...requestOf(draft, catalog)
+      })
       if (!result.ok) {
         const fields = refusedFields(result.error.fieldErrors)
         setRefused(fields)

@@ -87,9 +87,9 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('workspace template actions', () => {
   it.each([
-    ['create', () => saveWorkspaceTemplateAction(null, input)],
-    ['update', () => saveWorkspaceTemplateAction(id, input)],
-    ['offer', () => offerWorkspaceTemplateAction(id, false)],
+    ['create', () => saveWorkspaceTemplateAction({ id: null, ...input })],
+    ['update', () => saveWorkspaceTemplateAction({ id, ...input })],
+    ['offer', () => offerWorkspaceTemplateAction({ id, enabled: false })],
     ['delete', () => deleteWorkspaceTemplateAction(id)]
   ])('%s is for administrators only, whatever else an account may do', async (_name, run) => {
     signIn(false)
@@ -99,8 +99,8 @@ describe('workspace template actions', () => {
   })
 
   it('creates and replaces a template', async () => {
-    expect(await saveWorkspaceTemplateAction(null, input)).toMatchObject({ ok: true, data: { id } })
-    expect(await saveWorkspaceTemplateAction(id, input)).toMatchObject({ ok: true, data: { id } })
+    expect(await saveWorkspaceTemplateAction({ id: null, ...input })).toMatchObject({ ok: true, data: { id } })
+    expect(await saveWorkspaceTemplateAction({ id, ...input })).toMatchObject({ ok: true, data: { id } })
     expect(calls()).toEqual([`POST ${root}`, `PUT ${root}/${id}`])
     expect(vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event.action)).toEqual([
       'container_workspace_template.create',
@@ -109,7 +109,7 @@ describe('workspace template actions', () => {
   })
 
   it('records what is offered to whom, and never a variable, an argument or a command', async () => {
-    await saveWorkspaceTemplateAction(null, input)
+    await saveWorkspaceTemplateAction({ id: null, ...input })
     expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         actorUserId: 'admin-1',
@@ -123,15 +123,17 @@ describe('workspace template actions', () => {
   })
 
   it('refuses a group that does not exist, and asks about none while everyone may use it', async () => {
-    expect(await saveWorkspaceTemplateAction(null, { ...input, groupIds: ['readers', 'gone'] })).toMatchObject({
+    expect(await saveWorkspaceTemplateAction({ id: null, ...input, groupIds: ['readers', 'gone'] })).toMatchObject({
       ok: false,
       error: { code: 'validation', messageKey: 'errors.containerWorkspaces.groupMissing' }
     })
     expect(fetchMock).not.toHaveBeenCalled()
     vi.mocked(userService.listGroups).mockClear()
-    expect(await saveWorkspaceTemplateAction(null, { ...input, audience: 'everyone', groupIds: [] })).toMatchObject({
-      ok: true
-    })
+    expect(await saveWorkspaceTemplateAction({ id: null, ...input, audience: 'everyone', groupIds: [] })).toMatchObject(
+      {
+        ok: true
+      }
+    )
     expect(userService.listGroups).not.toHaveBeenCalled()
   })
 
@@ -142,7 +144,7 @@ describe('workspace template actions', () => {
         { status: 400 }
       )
     )
-    expect(await saveWorkspaceTemplateAction(id, input)).toMatchObject({
+    expect(await saveWorkspaceTemplateAction({ id, ...input })).toMatchObject({
       ok: false,
       error: { fieldErrors: { 'settings.memoryMb': ['More memory than an account may use.'] } }
     })
@@ -153,7 +155,7 @@ describe('workspace template actions', () => {
     fetchMock.mockImplementation(async () =>
       Response.json({ code: 'workspace_key_unavailable', message: 'No keyring.' }, { status: 503 })
     )
-    expect(await saveWorkspaceTemplateAction(null, input)).toMatchObject({
+    expect(await saveWorkspaceTemplateAction({ id: null, ...input })).toMatchObject({
       ok: false,
       error: { messageKey: 'errors.orchestrator.workspace_key_unavailable' }
     })
@@ -161,11 +163,12 @@ describe('workspace template actions', () => {
   })
 
   it.each([
-    ['an id that is not a UUID', () => saveWorkspaceTemplateAction('../platform', input)],
+    ['an id that is not a UUID', () => saveWorkspaceTemplateAction({ id: '../platform', ...input })],
     [
       'a variable that belongs to Rebroid',
       () =>
-        saveWorkspaceTemplateAction(null, {
+        saveWorkspaceTemplateAction({
+          id: null,
           ...input,
           settings: { ...input.settings, environment: [{ name: 'PASSWORD', value: 'x' }] }
         })
@@ -178,7 +181,7 @@ describe('workspace template actions', () => {
   it('offers a template as it is stored, without the groups that are gone', async () => {
     const management = { ...template.management!, groupIds: ['readers', 'gone'] }
     fetchMock.mockImplementation(async () => Response.json({ ...template, enabled: false, management }))
-    expect(await offerWorkspaceTemplateAction(id, true)).toMatchObject({ ok: true })
+    expect(await offerWorkspaceTemplateAction({ id, enabled: true })).toMatchObject({ ok: true })
     expect(calls()).toEqual([`GET ${root}/${id}`, `PUT ${root}/${id}`])
     const [, init] = fetchMock.mock.calls[1] as [string, RequestInit]
     expect(JSON.parse(String(init.body))).toEqual(input)
@@ -190,7 +193,7 @@ describe('workspace template actions', () => {
   it('does not replace settings that this release cannot read', async () => {
     const management = { ...template.management!, settings: null }
     fetchMock.mockImplementation(async () => Response.json({ ...template, management }))
-    expect(await offerWorkspaceTemplateAction(id, true)).toMatchObject({
+    expect(await offerWorkspaceTemplateAction({ id, enabled: true })).toMatchObject({
       ok: false,
       error: { messageKey: 'errors.containerWorkspaces.settingsUnreadable' }
     })

@@ -69,7 +69,7 @@ it('turns the automatic checks off', async () => {
   fireEvent.click(automatic)
 
   await waitFor(() => expect(automatic).not.toBeChecked())
-  expect(updateScheduledTaskAction).toHaveBeenCalledWith('task', { enabled: false })
+  expect(updateScheduledTaskAction).toHaveBeenCalledWith({ id: 'task', input: { enabled: false } })
 })
 
 it('compares nothing for a build from source, and says when GitHub did not answer', () => {

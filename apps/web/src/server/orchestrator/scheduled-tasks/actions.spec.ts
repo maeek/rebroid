@@ -96,23 +96,29 @@ describe('scheduled task actions', () => {
 
   it('validates a machine on update when the action is sent with it', async () => {
     expect(
-      (await updateScheduledTaskAction('t1', { actionType: 'shut_down_virtual_machine', payload: machine })).ok
+      (
+        await updateScheduledTaskAction({
+          id: 't1',
+          input: { actionType: 'shut_down_virtual_machine', payload: machine }
+        })
+      ).ok
     ).toBe(true)
-    expect((await updateScheduledTaskAction('t1', { actionType: 'shut_down_virtual_machine', payload: {} })).ok).toBe(
-      false
-    )
-    expect((await updateScheduledTaskAction('t1', { enabled: false })).ok).toBe(true)
+    expect(
+      (await updateScheduledTaskAction({ id: 't1', input: { actionType: 'shut_down_virtual_machine', payload: {} } }))
+        .ok
+    ).toBe(false)
+    expect((await updateScheduledTaskAction({ id: 't1', input: { enabled: false } })).ok).toBe(true)
   })
 
   it('checks a payload sent alone against the stored action', async () => {
     vi.mocked(orchestratorScheduledTasksClient.get).mockResolvedValue({ ...task, actionType: 'prune_images' } as never)
-    expect((await updateScheduledTaskAction('t1', { payload: machine })).ok).toBe(false)
-    expect((await updateScheduledTaskAction('t1', { payload: { retentionDays: 5 } })).ok).toBe(true)
+    expect((await updateScheduledTaskAction({ id: 't1', input: { payload: machine } })).ok).toBe(false)
+    expect((await updateScheduledTaskAction({ id: 't1', input: { payload: { retentionDays: 5 } } })).ok).toBe(true)
     vi.mocked(orchestratorScheduledTasksClient.get).mockResolvedValue({
       ...task,
       actionType: 'shut_down_virtual_machine'
     } as never)
-    expect((await updateScheduledTaskAction('t1', { payload: machine })).ok).toBe(true)
+    expect((await updateScheduledTaskAction({ id: 't1', input: { payload: machine } })).ok).toBe(true)
   })
 })
 

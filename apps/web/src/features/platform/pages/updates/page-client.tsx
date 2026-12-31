@@ -115,7 +115,9 @@ export const UpdatesPageClient = ({ initialStatus }: { initialStatus?: ReleaseSt
     if (!status) return
     try {
       await save('automatic', async () => {
-        const task = unwrapActionResult(await updateScheduledTaskAction(status.automatic.taskId, { enabled }))
+        const task = unwrapActionResult(
+          await updateScheduledTaskAction({ id: status.automatic.taskId, input: { enabled } })
+        )
         await replaceData({
           ...status,
           automatic: { taskId: task.id, enabled: task.enabled, nextRunAt: task.nextRunAt }

@@ -152,7 +152,7 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
       mutationInFlight.current = true
       try {
         const savedModel = unwrapActionResult(
-          await createAutomationAiProviderModelAction(initialProvider.id, nextModel)
+          await createAutomationAiProviderModelAction({ providerId: initialProvider.id, model: nextModel })
         )
         setProvider(current => ({
           ...current,
@@ -204,7 +204,12 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
       const results = await Promise.all(
         active.map(async download => {
           try {
-            return unwrapActionResult(await getAutomationAiProviderModelDownloadAction(initialProvider.id, download.id))
+            return unwrapActionResult(
+              await getAutomationAiProviderModelDownloadAction({
+                providerId: initialProvider.id,
+                downloadId: download.id
+              })
+            )
           } catch {
             return null
           }
@@ -264,7 +269,8 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
     setIsDownloadingModel(true)
     try {
       const job = unwrapActionResult(
-        await downloadAutomationAiProviderModelAction(initialProvider.id, {
+        await downloadAutomationAiProviderModelAction({
+          providerId: initialProvider.id,
           modelId: normalizedModelId,
           label: label?.trim() || undefined
         })
@@ -296,7 +302,9 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
     saveFeedback.resetSaveFeedback()
     setIsSaving(true)
     try {
-      const saved = unwrapActionResult(await updateAutomationAiProviderAction(initialProvider.id, input))
+      const saved = unwrapActionResult(
+        await updateAutomationAiProviderAction({ providerId: initialProvider.id, input })
+      )
       const nextProvider = structuredClone(saved)
       setProvider(nextProvider)
       saveFeedback.confirmSaved(JSON.stringify(nextProvider))

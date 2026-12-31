@@ -34,7 +34,9 @@ const RegistryForm = ({
   const save = async () => {
     setChecked(true)
     if (invalid) return
-    await run(async () => onSaved(unwrapActionResult(await saveWorkspaceRegistryAction(registry?.id ?? null, link))))
+    await run(async () =>
+      onSaved(unwrapActionResult(await saveWorkspaceRegistryAction({ id: registry?.id ?? null, url: link })))
+    )
   }
 
   const linkError = () => {

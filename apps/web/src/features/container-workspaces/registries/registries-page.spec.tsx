@@ -73,7 +73,7 @@ describe('adding a registry', () => {
     vi.mocked(saveWorkspaceRegistryAction).mockResolvedValue(actionOk(added))
     await add(` ${added.url} `)
     await waitFor(() => expect(row(added.name)).toBeDefined())
-    expect(saveWorkspaceRegistryAction).toHaveBeenCalledExactlyOnceWith(null, added.url)
+    expect(saveWorkspaceRegistryAction).toHaveBeenCalledExactlyOnceWith({ id: null, url: added.url })
   })
 
   it('sends no link without HTTPS', async () => {
@@ -102,7 +102,7 @@ it('reads a registry again from its link', async () => {
   vi.mocked(saveWorkspaceRegistryAction).mockResolvedValue(actionOk({ ...example, images: 14 }))
   await choose('Update')
   expect(await screen.findByText('14')).toBeInTheDocument()
-  expect(saveWorkspaceRegistryAction).toHaveBeenCalledExactlyOnceWith(example.id, example.url)
+  expect(saveWorkspaceRegistryAction).toHaveBeenCalledExactlyOnceWith({ id: example.id, url: example.url })
 })
 
 it('says how many workspaces a removal affects', async () => {

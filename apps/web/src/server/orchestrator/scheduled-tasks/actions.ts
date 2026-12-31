@@ -4,7 +4,7 @@ import { createScheduledTaskSchema, scheduledTaskPayloadSchema } from '@rebroid/
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
-import { runSafeAction } from '@/server/actions/safe-action'
+import { serverAction } from '@/server/actions/server-action'
 import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
@@ -16,14 +16,13 @@ import {
   type ScheduledTask
 } from '@/shared/contracts/scheduled-task'
 import { pagePath } from '@/shared/navigation/path'
-import { orchestratorScheduledTasksClient } from './client'
+import { orchestratorScheduledTasksClient as client } from './client'
 import { getWorkflowHistoryRetentionTask, toWorkflowHistoryRetention } from './workflow-history-retention'
 
 type Admin = Awaited<ReturnType<typeof requireAdmin>>
 
 const retentionMessage = 'Enter a whole number between 1 and 3,650 days.'
-const retentionInput = scheduledTaskPayloadSchema.pick({ retentionDays: true }).required()
-const taskTarget = z.object({ id: actionId })
+const { retentionDays } = scheduledTaskPayloadSchema.required().shape
 const machineActionTypes = ['start_virtual_machine', 'shut_down_virtual_machine'] as const
 const isMachineAction = (type: string) => machineActionTypes.some(machineType => machineType === type)
 const machinePayload = scheduledTaskPayloadSchema.pick({ hostId: true, uuid: true }).required()
@@ -39,12 +38,10 @@ const checkMachinePayload = ({ actionType, payload }: Partial<SaveScheduledTaskI
 }
 // The orchestrator knows the actions and refuses any other type, so a new one needs no list here.
 const createTaskInput = createScheduledTaskSchema.superRefine(checkMachinePayload)
-const updateTaskInput = taskTarget.extend({
+const updateTaskInput = z.object({
+  id: actionId,
   input: createScheduledTaskSchema.partial().superRefine(checkMachinePayload)
 })
-
-const adminTaskAction = (fallbackMessage: string, perform: (admin: Admin) => Promise<ScheduledTask>) =>
-  runSafeAction(async () => perform(await requireAdmin()), { fallbackMessage, logLabel: fallbackMessage })
 
 function auditTask(
   admin: Admin,
@@ -65,15 +62,18 @@ function auditTask(
   return task
 }
 
-export const createScheduledTaskAction = async (request: SaveScheduledTaskInput) =>
-  adminTaskAction('Could not create the maintenance task.', async admin => {
-    const input = parseActionInput(createTaskInput, request)
-    const task = await orchestratorScheduledTasksClient.create(input)
+export const createScheduledTaskAction = serverAction({
+  access: () => requireAdmin(),
+  input: createTaskInput,
+  failure: 'Could not create the maintenance task.',
+  run: async (input, admin) => {
+    const task = await client.create(input)
     return auditTask(admin, 'create', task, { cronExpression: task.cronExpression })
-  })
+  }
+})
 
 async function updateTask(admin: Admin, id: string, input: Partial<SaveScheduledTaskInput>) {
-  const task = await orchestratorScheduledTasksClient.update(id, input)
+  const task = await client.update(id, input)
   const workflowHistoryTask = isWorkflowHistoryRetentionTask(task)
   auditTask(admin, 'update', task, {
     fields: Object.keys(input),
@@ -87,55 +87,53 @@ async function updateTask(admin: Admin, id: string, input: Partial<SaveScheduled
   return task
 }
 
-export const updateScheduledTaskAction = async (taskId: string, request: Partial<SaveScheduledTaskInput>) =>
-  adminTaskAction('Could not update the maintenance task.', async admin => {
-    const { id, input } = parseActionInput(updateTaskInput, { id: taskId, input: request })
+export const updateScheduledTaskAction = serverAction({
+  access: () => requireAdmin(),
+  input: updateTaskInput,
+  failure: 'Could not update the maintenance task.',
+  run: async ({ id, input }, admin) => {
     // A payload sent without its action still has to suit the stored action.
-    if (updatesPayloadOnly(input)) {
-      const stored = await orchestratorScheduledTasksClient.get(id)
-      parseActionInput(updateTaskInput, { id, input: { ...input, actionType: stored.actionType } })
+    if (input.actionType === undefined && input.payload !== undefined) {
+      const { actionType } = await client.get(id)
+      parseActionInput(updateTaskInput, { id, input: { ...input, actionType } })
     }
     return updateTask(admin, id, input)
-  })
+  }
+})
 
 export const setScheduledTasksEnabledAction = async (taskIds: string[], enabled: boolean) =>
-  runBulk(taskIds, taskId => updateScheduledTaskAction(taskId, { enabled }))
+  runBulk(taskIds, id => updateScheduledTaskAction({ id, input: { enabled } }))
 
-const updatesPayloadOnly = (input: Partial<SaveScheduledTaskInput>) =>
-  input.actionType === undefined && input.payload !== undefined
+export const saveWorkflowHistoryRetentionAction = serverAction({
+  access: async () => {
+    const admin = await getCurrentUser()
+    if (admin.isPlatformAdmin) return admin
+    throw new PublicActionError('Only platform administrators can change workflow history retention.', {
+      code: 'forbidden',
+      status: 403
+    })
+  },
+  input: retentionDays,
+  invalid: { message: retentionMessage },
+  failure: 'Could not save workflow history retention.',
+  run: async (days, admin) => {
+    const task = await getWorkflowHistoryRetentionTask()
+    return toWorkflowHistoryRetention(await updateTask(admin, task.id, { payload: { retentionDays: days } }))
+  }
+})
 
-export const saveWorkflowHistoryRetentionAction = async (days: number) =>
-  runSafeAction(
-    async () => {
-      const admin = await getCurrentUser()
-      if (!admin.isPlatformAdmin) {
-        throw new PublicActionError('Only platform administrators can change workflow history retention.', {
-          code: 'forbidden',
-          status: 403
-        })
-      }
-      const { retentionDays } = parseActionInput(
-        retentionInput,
-        { retentionDays: days },
-        { message: retentionMessage, fieldMessages: { retentionDays: retentionMessage } }
-      )
-      const task = await getWorkflowHistoryRetentionTask()
-      const saved = await updateTask(admin, task.id, { payload: { retentionDays } })
-      return toWorkflowHistoryRetention(saved)
-    },
-    { fallbackMessage: 'Could not save workflow history retention.', logLabel: 'Save workflow history retention' }
-  )
+export const runScheduledTaskNowAction = serverAction({
+  access: () => requireAdmin(),
+  input: actionId,
+  failure: 'Could not run the maintenance task.',
+  run: async (id, admin) => auditTask(admin, 'run', await client.runNow(id, admin.id))
+})
 
-export const runScheduledTaskNowAction = async (taskId: string) =>
-  adminTaskAction('Could not run the maintenance task.', async admin => {
-    const { id } = parseActionInput(taskTarget, { id: taskId })
-    return auditTask(admin, 'run', await orchestratorScheduledTasksClient.runNow(id, admin.id))
-  })
-
-export const deleteScheduledTaskAction = async (taskId: string) =>
-  adminTaskAction('Could not delete the maintenance task.', async admin => {
-    const { id } = parseActionInput(taskTarget, { id: taskId })
-    return auditTask(admin, 'delete', await orchestratorScheduledTasksClient.remove(id))
-  })
+export const deleteScheduledTaskAction = serverAction({
+  access: () => requireAdmin(),
+  input: actionId,
+  failure: 'Could not delete the maintenance task.',
+  run: async (id, admin) => auditTask(admin, 'delete', await client.remove(id))
+})
 
 export const deleteScheduledTasksAction = async (taskIds: string[]) => runBulk(taskIds, deleteScheduledTaskAction)

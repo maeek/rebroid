@@ -37,7 +37,7 @@ it('turns automatic checks on at once', async () => {
 
   fireEvent.click(toggle)
   await waitFor(() => expect(toggle).toBeChecked())
-  expect(updateScheduledTaskAction).toHaveBeenCalledExactlyOnceWith('task-1', { enabled: true })
+  expect(updateScheduledTaskAction).toHaveBeenCalledExactlyOnceWith({ id: 'task-1', input: { enabled: true } })
   expect(screen.getByRole('combobox', { name: 'How often' })).toBeEnabled()
   expect(screen.getByText(/^Next check /)).toBeVisible()
 })

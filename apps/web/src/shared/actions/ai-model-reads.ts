@@ -10,4 +10,4 @@ export const readAiModelCatalog = async () =>
 
 /** Asks the provider whether it is there and has the model. */
 export const checkAiModelHealth = async (providerId: string, modelId?: string, role?: AiModelRole) =>
-  unwrapActionResult(await (await actions()).checkAutomationAiProviderHealthAction(providerId, modelId, role))
+  unwrapActionResult(await (await actions()).checkAutomationAiProviderHealthAction({ providerId, modelId, role }))

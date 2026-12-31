@@ -76,7 +76,8 @@ const DestinationForm = ({
     await run(async () =>
       onSaved(
         unwrapActionResult(
-          await saveAlertDestinationAction(destination?.id ?? null, {
+          await saveAlertDestinationAction({
+            id: destination?.id ?? null,
             name: name.trim(),
             enabled: destination?.enabled ?? true,
             ...(entering && { target: targetOf(type, values) })

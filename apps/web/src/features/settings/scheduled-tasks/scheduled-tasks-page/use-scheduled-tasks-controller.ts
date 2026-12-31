@@ -126,7 +126,7 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
         if (workflowHistoryTask && !Object.keys(update).length) {
           saved = workflowHistoryTask
         } else if (form.id) {
-          saved = unwrapActionResult(await updateScheduledTaskAction(form.id, update))
+          saved = unwrapActionResult(await updateScheduledTaskAction({ id: form.id, input: update }))
         } else {
           saved = unwrapActionResult(
             await createScheduledTaskAction({ name, enabled, actionType, cronExpression, payload })
@@ -145,7 +145,7 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
     setBusyTaskId(task.id)
     try {
       await toggleFeedback.save(task.id, async () => {
-        replaceTask(unwrapActionResult(await updateScheduledTaskAction(task.id, { enabled })))
+        replaceTask(unwrapActionResult(await updateScheduledTaskAction({ id: task.id, input: { enabled } })))
       })
     } catch (error) {
       toast({

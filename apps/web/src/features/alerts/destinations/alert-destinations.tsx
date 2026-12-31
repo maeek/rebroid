@@ -99,7 +99,7 @@ export const AlertDestinations = ({
       { key: destination.id, failed: t('test.failed', { name: destination.name }) }
     )
   const setEnabled = ({ id, name }: AlertDestination, enabled: boolean) =>
-    run(async () => onChange(stored(unwrapActionResult(await saveAlertDestinationAction(id, { name, enabled })))), {
+    run(async () => onChange(stored(unwrapActionResult(await saveAlertDestinationAction({ id, name, enabled })))), {
       key: id,
       failed: t('saveFailed', { name })
     })

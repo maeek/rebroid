@@ -146,8 +146,11 @@ describe('scheduler machine picker', () => {
     fireEvent.click(option)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
     await waitFor(() =>
-      expect(updateScheduledTaskAction).toHaveBeenCalledWith('vm-task', {
-        payload: { hostId: 'local', uuid: testMachine.uuid }
+      expect(updateScheduledTaskAction).toHaveBeenCalledWith({
+        id: 'vm-task',
+        input: {
+          payload: { hostId: 'local', uuid: testMachine.uuid }
+        }
       })
     )
   })

@@ -77,7 +77,7 @@ describe('the switch in a row', () => {
     vi.mocked(getBff).mockResolvedValue({ templates: [{ ...managedTemplate, enabled: false }] })
     fireEvent.click(screen.getByRole('switch', { name: 'Make Chromium unavailable' }))
     expect(await screen.findByRole('switch', { name: 'Make Chromium available' })).toBeInTheDocument()
-    expect(offerWorkspaceTemplateAction).toHaveBeenCalledExactlyOnceWith(managedTemplate.id, false)
+    expect(offerWorkspaceTemplateAction).toHaveBeenCalledExactlyOnceWith({ id: managedTemplate.id, enabled: false })
     expect(router.push).not.toHaveBeenCalled()
   })
 

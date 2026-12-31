@@ -143,7 +143,7 @@ export const RegistriesPage = ({
   const refresh = async ({ id, name, url }: WorkspaceRegistry) => {
     setBusyIds(new Set([id]))
     try {
-      const result = await saveWorkspaceRegistryAction(id, url)
+      const result = await saveWorkspaceRegistryAction({ id, url })
       if (!result.ok) throw new ActionResultError(result.error)
       keep(result.data)
     } catch (error) {

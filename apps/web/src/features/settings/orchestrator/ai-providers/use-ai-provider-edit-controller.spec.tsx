@@ -91,7 +91,7 @@ describe('provider editor persistence', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' })))
     expect(key).toHaveAccessibleDescription(/Unsaved change/)
-    mocks.save.mockImplementation((_id: string, input: AutomationAiProvider) =>
+    mocks.save.mockImplementation(({ input }: { input: AutomationAiProvider }) =>
       Promise.resolve(actionOk({ ...input, apiKey: '********' }))
     )
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -129,7 +129,7 @@ describe('provider editor persistence', () => {
     expect(result.current.modelRows).toHaveLength(0)
 
     await act(async () => vi.advanceTimersByTimeAsync(1500))
-    expect(mocks.progress).toHaveBeenCalledWith('local', 'restored')
+    expect(mocks.progress).toHaveBeenCalledWith({ providerId: 'local', downloadId: 'restored' })
     expect(result.current.modelRows[0]?.id).toBe('model:tag')
     expect(result.current.isDirty).toBe(false)
   })
@@ -182,22 +182,22 @@ describe('provider editor persistence', () => {
   })
 
   it('registers the exact model ID and selected purposes immediately without creating an unsaved draft', async () => {
-    mocks.add.mockImplementation((_id: string, model: AutomationAiProviderModel) => Promise.resolve(actionOk(model)))
+    mocks.add.mockImplementation(({ model }: { model: AutomationAiProviderModel }) => Promise.resolve(actionOk(model)))
     const { result } = renderHook(() => useAiProviderEditController(provider), {
       wrapper: QueryClientWrapper
     })
     await act(async () => {
       expect(await result.current.addModel('Exact/Model:Q4', 'Screen model', ['vision'])).toBe(true)
     })
-    expect(mocks.add).toHaveBeenCalledWith(
-      'local',
-      expect.objectContaining({
+    expect(mocks.add).toHaveBeenCalledWith({
+      providerId: 'local',
+      model: expect.objectContaining({
         id: 'Exact/Model:Q4',
         label: 'Screen model',
         roles: ['vision'],
         defaultFor: ['vision']
       })
-    )
+    })
     expect(result.current.provider.models[0].id).toBe('Exact/Model:Q4')
     expect(result.current.isDirty).toBe(false)
     expect(mocks.save).not.toHaveBeenCalled()
@@ -235,19 +235,19 @@ describe('provider editor persistence', () => {
     })
     expect(result.current.isDirty).toBe(true)
     expect(result.current.provider.models[0].settings.temperature).toBe(0.4)
-    mocks.save.mockImplementation((_id: string, input: AutomationAiProvider) => Promise.resolve(actionOk(input)))
+    mocks.save.mockImplementation(({ input }: { input: AutomationAiProvider }) => Promise.resolve(actionOk(input)))
     await act(async () => {
       await result.current.saveProvider()
     })
-    expect(mocks.save).toHaveBeenLastCalledWith(
-      'local',
-      expect.objectContaining({
+    expect(mocks.save).toHaveBeenLastCalledWith({
+      providerId: 'local',
+      input: expect.objectContaining({
         apiKey: '********',
         protocol: provider.protocol,
         serverFlavor: provider.serverFlavor,
         models: [expect.objectContaining({ id: 'model', label: 'Renamed', settings: { temperature: 0.4 } })]
       })
-    )
+    })
     expect(result.current.isDirty).toBe(false)
   })
 

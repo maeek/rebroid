@@ -49,7 +49,7 @@ const AutomaticCheckForm = ({ task }: { task: ScheduledTask }) => {
   const change = async (field: 'enabled' | 'schedule', input: { enabled: boolean } | { cronExpression: string }) => {
     try {
       await save(field, async () => {
-        queryClient.setQueryData(queryKey, unwrapActionResult(await updateScheduledTaskAction(task.id, input)))
+        queryClient.setQueryData(queryKey, unwrapActionResult(await updateScheduledTaskAction({ id: task.id, input })))
       })
     } catch (error) {
       toast({ title: t('saveFailed'), ...failureText.toastFields(error), variant: 'danger' })

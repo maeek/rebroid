@@ -70,8 +70,7 @@ describe('a new workspace', () => {
     create()
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/admin/workspaces/templates'))
     expect(saveWorkspaceTemplateAction).toHaveBeenCalledWith(
-      null,
-      expect.objectContaining({ name: 'Chromium', image: { source: 'catalogue', id: 'browser' } })
+      expect.objectContaining({ id: null, name: 'Chromium', image: { source: 'catalogue', id: 'browser' } })
     )
   })
 
@@ -108,7 +107,7 @@ describe('a new workspace', () => {
     expect(entry).toHaveValue('')
     create()
     await waitFor(() => expect(saveWorkspaceTemplateAction).toHaveBeenCalledOnce())
-    expect(vi.mocked(saveWorkspaceTemplateAction).mock.calls[0][1].settings.network.localNetworks).toEqual([
+    expect(vi.mocked(saveWorkspaceTemplateAction).mock.calls[0][0].settings.network.localNetworks).toEqual([
       '192.168.1.0/24'
     ])
   })
@@ -122,7 +121,7 @@ describe('a new workspace', () => {
     expect(screen.getByText('Sweden VPN')).toBeInTheDocument()
     create()
     await waitFor(() => expect(saveWorkspaceTemplateAction).toHaveBeenCalledOnce())
-    expect(vi.mocked(saveWorkspaceTemplateAction).mock.calls[0][1].settings.network).toEqual({
+    expect(vi.mocked(saveWorkspaceTemplateAction).mock.calls[0][0].settings.network).toEqual({
       internet: true,
       localNetworks: [],
       allLocalNetworks: true,
@@ -158,8 +157,11 @@ describe('a saved workspace', () => {
     await save()
     await waitFor(() =>
       expect(saveWorkspaceTemplateAction).toHaveBeenCalledWith(
-        managedTemplate.id,
-        expect.objectContaining({ name: 'Research', settings: managedTemplate.management!.settings })
+        expect.objectContaining({
+          id: managedTemplate.id,
+          name: 'Research',
+          settings: managedTemplate.management!.settings
+        })
       )
     )
   })
@@ -206,7 +208,9 @@ describe('a saved workspace', () => {
     expect(screen.getByText('The saved settings cannot be read')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Save these settings' }))
     await waitFor(() => expect(screen.queryByText('The saved settings cannot be read')).toBeNull())
-    expect(saveWorkspaceTemplateAction).toHaveBeenCalledWith(template.id, expect.objectContaining({ name: 'Chromium' }))
+    expect(saveWorkspaceTemplateAction).toHaveBeenCalledWith(
+      expect.objectContaining({ id: template.id, name: 'Chromium' })
+    )
   })
 })
 

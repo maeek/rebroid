@@ -164,7 +164,8 @@ describe('the destinations', () => {
     fireEvent.change(dialog.getByRole('textbox', { name: /Topic/ }), { target: { value: 'my-topic' } })
     fireEvent.click(dialog.getByRole('button', { name: 'Add' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(saveAlertDestinationAction).toHaveBeenCalledWith(null, {
+    expect(saveAlertDestinationAction).toHaveBeenCalledWith({
+      id: null,
       name: 'Tablet',
       enabled: true,
       target: { type: 'ntfy', server: 'https://ntfy.sh', topic: 'my-topic', token: '' }
@@ -181,7 +182,7 @@ describe('the destinations', () => {
     fireEvent.change(dialog.getByRole('textbox', { name: /Name/ }), { target: { value: 'Work phone' } })
     fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
-      expect(saveAlertDestinationAction).toHaveBeenCalledWith('phone', { name: 'Work phone', enabled: true })
+      expect(saveAlertDestinationAction).toHaveBeenCalledWith({ id: 'phone', name: 'Work phone', enabled: true })
     )
   })
 

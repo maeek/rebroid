@@ -122,7 +122,7 @@ describe('maintenance task mutations', () => {
           payload: {}
         })
     ],
-    ['update', () => updateScheduledTaskAction(builtIn.id, { enabled: true })],
+    ['update', () => updateScheduledTaskAction({ id: builtIn.id, input: { enabled: true } })],
     ['remove', () => deleteScheduledTaskAction(builtIn.id)]
   ] as const)('returns a safe, correlated failure for %s', async (method, invoke) => {
     vi.resetAllMocks()

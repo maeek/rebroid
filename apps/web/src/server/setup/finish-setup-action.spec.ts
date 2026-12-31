@@ -84,7 +84,7 @@ it('saves the settings before the choice, and starts the rest after it', async (
     defaultInactivityTimeoutSeconds: 3_600
   })
   // Only the check that changes is saved.
-  expect(updateScheduledTaskAction).toHaveBeenCalledExactlyOnceWith('release', { enabled: false })
+  expect(updateScheduledTaskAction).toHaveBeenCalledExactlyOnceWith({ id: 'release', input: { enabled: false } })
   expect(applyUsageSetupAction).toHaveBeenCalledExactlyOnceWith({ revision: 3, selection: input.selection })
   expect(updateFeatureFlagsAction).toHaveBeenCalledExactlyOnceWith({
     revision: 4,
@@ -92,8 +92,7 @@ it('saves the settings before the choice, and starts the rest after it', async (
   })
   expect(startImagePull).toHaveBeenCalledExactlyOnceWith('local', 'redroid/redroid:16.0.0-latest', 'admin')
   expect(saveWorkspaceTemplateAction).toHaveBeenCalledExactlyOnceWith(
-    null,
-    expect.objectContaining({ name: 'Firefox' })
+    expect.objectContaining({ id: null, name: 'Firefox' })
   )
 
   const [applied] = vi.mocked(applyUsageSetupAction).mock.invocationCallOrder

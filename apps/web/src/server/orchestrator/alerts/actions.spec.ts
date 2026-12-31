@@ -50,7 +50,7 @@ beforeEach(() => {
 })
 
 it('adds a destination and keeps its address out of the audit log', async () => {
-  const result = await saveAlertDestinationAction(null, { name: 'My phone', enabled: true, target })
+  const result = await saveAlertDestinationAction({ id: null, name: 'My phone', enabled: true, target })
   expect(result).toMatchObject({ ok: true, data: phone })
   expect(client.createDestination).toHaveBeenCalledWith({ name: 'My phone', enabled: true, target })
   expect(audited()).toMatchObject([
@@ -60,13 +60,14 @@ it('adds a destination and keeps its address out of the audit log', async () => 
 })
 
 it('changes one without its address, and says in the log whether that was changed', async () => {
-  await saveAlertDestinationAction(id, { name: 'My phone', enabled: false })
+  await saveAlertDestinationAction({ id, name: 'My phone', enabled: false })
   expect(client.updateDestination).toHaveBeenCalledWith(id, { name: 'My phone', enabled: false })
   expect(audited()).toMatchObject([{ details: { addressChanged: false } }])
 })
 
 it('refuses an address or a rule out of bounds before it reaches the orchestrator', async () => {
-  const refused = await saveAlertDestinationAction(null, {
+  const refused = await saveAlertDestinationAction({
+    id: null,
     name: 'My chat',
     enabled: true,
     target: { type: 'discord', url: 'http://discord.example.com' }

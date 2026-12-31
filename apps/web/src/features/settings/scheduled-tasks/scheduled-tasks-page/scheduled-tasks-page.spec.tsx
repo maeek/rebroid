@@ -155,7 +155,9 @@ describe('Scheduler page', () => {
     vi.mocked(updateScheduledTaskAction).mockResolvedValue(actionOk({ ...task, enabled: false, nextRunAt: null }))
     renderPage()
     fireEvent.click(screen.getByRole('switch', { name: 'Disable Clean orphaned APK files' }))
-    await waitFor(() => expect(updateScheduledTaskAction).toHaveBeenCalledWith(task.id, { enabled: false }))
+    await waitFor(() =>
+      expect(updateScheduledTaskAction).toHaveBeenCalledWith({ id: task.id, input: { enabled: false } })
+    )
     expect(await screen.findByRole('switch', { name: 'Enable Clean orphaned APK files' })).not.toBeChecked()
   })
 
@@ -193,10 +195,10 @@ describe('Scheduler page', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() =>
-      expect(updateScheduledTaskAction).toHaveBeenCalledWith(
-        task.id,
-        expect.objectContaining({ payload: { retentionDays: 60 } })
-      )
+      expect(updateScheduledTaskAction).toHaveBeenCalledWith({
+        id: task.id,
+        input: expect.objectContaining({ payload: { retentionDays: 60 } })
+      })
     )
     expect(await screen.findByText('Built-in · 60 days')).toBeVisible()
   })
@@ -239,7 +241,9 @@ describe('Scheduler page', () => {
       '/admin/docker/clean-up'
     )
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(updateScheduledTaskAction).toHaveBeenCalledWith(task.id, { name: 'Sunday cleanup' }))
+    await waitFor(() =>
+      expect(updateScheduledTaskAction).toHaveBeenCalledWith({ id: task.id, input: { name: 'Sunday cleanup' } })
+    )
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(screen.getByRole('button', { name: 'Sunday cleanup' })).toBeVisible()
   })

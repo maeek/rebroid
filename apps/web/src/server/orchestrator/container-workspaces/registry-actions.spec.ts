@@ -49,7 +49,7 @@ afterEach(() => {
 
 it('audits a new registry without the query of its link', async () => {
   fetchMock.mockResolvedValue(Response.json(registry, { status: 201 }))
-  expect(await saveWorkspaceRegistryAction(null, url)).toMatchObject({ ok: true, data: registry })
+  expect(await saveWorkspaceRegistryAction({ id: null, url })).toMatchObject({ ok: true, data: registry })
   expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({
       action: 'container_workspace_registry.create',
@@ -62,7 +62,7 @@ it('keeps what the orchestrator says about the file', async () => {
   fetchMock.mockResolvedValue(
     Response.json({ code: 'workspace_registry_invalid', message: 'images.0.name: Required' }, { status: 400 })
   )
-  expect(await saveWorkspaceRegistryAction(registry.id, url)).toMatchObject({
+  expect(await saveWorkspaceRegistryAction({ id: registry.id, url })).toMatchObject({
     ok: false,
     error: {
       messageKey: 'errors.orchestrator.workspace_registry_invalid',
@@ -99,7 +99,10 @@ it('answers for each registry of a selection, and audits only what changed', asy
 
 it('is for administrators only', async () => {
   signIn(false)
-  expect(await saveWorkspaceRegistryAction(null, url)).toMatchObject({ ok: false, error: { code: 'forbidden' } })
+  expect(await saveWorkspaceRegistryAction({ id: null, url })).toMatchObject({
+    ok: false,
+    error: { code: 'forbidden' }
+  })
   expect(await deleteWorkspaceRegistryAction(registry.id)).toMatchObject({ ok: false, error: { code: 'forbidden' } })
   const refused = { ok: true, data: [{ ok: false, error: { code: 'forbidden' } }] }
   expect(await refreshWorkspaceRegistriesAction([{ id: registry.id, url }])).toMatchObject(refused)
