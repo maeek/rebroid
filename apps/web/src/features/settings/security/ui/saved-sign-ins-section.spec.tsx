@@ -14,6 +14,8 @@ const saved: SavedSignIn = {
   username: 'anna',
   domain: 'OFFICE',
   secret: 'password',
+  asksPassphrase: false,
+  certificate: null,
   createdAt: '2026-12-25T10:00:00.000Z',
   updatedAt: '2026-12-25T10:00:00.000Z'
 }

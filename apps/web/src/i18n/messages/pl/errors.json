@@ -189,6 +189,8 @@
     "saved_sign_in_missing": "Wybrane logowanie zostało usunięte. Wybierz inne.",
     "saved_sign_in_key_invalid": "Ten klucz prywatny jest uszkodzony lub Rebroid nie obsługuje jego rodzaju.",
     "saved_sign_in_key_passphrase": "To hasło nie otwiera tego klucza prywatnego.",
+    "saved_sign_in_certificate_invalid": "To nie jest certyfikat użytkownika SSH dla tego klucza prywatnego.",
+    "saved_sign_in_certificate_expired": "Ten certyfikat SSH wygasł.",
     "saved_sign_in_unavailable": "Nie udało się zapisać logowania, bo pęk kluczy szyfrowania jest niedostępny."
   },
   "external": {

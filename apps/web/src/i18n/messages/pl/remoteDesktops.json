@@ -104,7 +104,8 @@
     },
     "views": {
       "overview": "Przegląd",
-      "files": "Pliki"
+      "files": "Pliki",
+      "diagnostics": "Diagnostyka"
     },
     "layout": {
       "sections": "Sekcje pulpitu zdalnego",

@@ -32,6 +32,7 @@ import { consoleScreens } from './console-screens'
 import {
   closureOffersReconnect,
   isAccessRefusal,
+  unavailableClosures,
   type ConsoleAutomationState,
   type ConsoleBlockKind,
   type ConsoleClosure,
@@ -99,13 +100,6 @@ const startLingersMs = 600
 const remoteDesktopStepLimitMs = 60_000
 /** The orchestrator gives a computer 15 seconds for each step of a sign-in over the socket, and closes it itself. */
 const signInStepLimitMs = 30_000
-
-const unavailableClosures: readonly ConsoleClosure[] = [
-  'console_auth_unsupported',
-  'protocol_error',
-  'limit',
-  'remote_target_not_allowed'
-]
 
 /** What a person has to answer before the player connects. The caller's dialogs ask it. */
 export type ConsolePrompt = {

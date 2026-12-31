@@ -6,7 +6,13 @@ const credentials: SocketCredentials = { username: 'anna', password: 'test-passw
 
 const setup = () => {
   const socket = new FakeSignInSocket()
-  const handlers = { onSignInNeeded: vi.fn(), onPrompts: vi.fn(), onReady: vi.fn(), onEnded: vi.fn() }
+  const handlers = {
+    onSignInNeeded: vi.fn(),
+    onPassphraseNeeded: vi.fn(),
+    onPrompts: vi.fn(),
+    onReady: vi.fn(),
+    onEnded: vi.fn()
+  }
   const screen = { ready: vi.fn(), failed: vi.fn() }
   const stop = signInExchange(handlers)(asWebSocket(socket), screen)
   return { socket, handlers, screen, stop }
@@ -21,6 +27,24 @@ describe('signInExchange', () => {
     socket.serverSends({ type: 'sign-in-needed', fields: 'username-password' })
     expect(handlers.onSignInNeeded).toHaveBeenCalledWith(null, expect.any(Function), '')
     expect(socket.sent).toEqual([{ type: 'sign-in', ...credentials }])
+  })
+
+  it('asks for the passphrase of a saved key, and says when it was wrong', () => {
+    const { socket, handlers } = setup()
+    handlers.onPassphraseNeeded.mockImplementation((_wrong, answer) => answer('test-passphrase'))
+    socket.serverSends({ type: 'sign-in-needed', fields: 'passphrase' })
+    socket.serverSends({ type: 'sign-in-needed', fields: 'passphrase', problem: 'passphrase' })
+    expect(handlers.onPassphraseNeeded.mock.calls.map(([wrong]) => wrong)).toEqual([false, true])
+    expect(socket.sent).toEqual([
+      { type: 'sign-in', passphrase: 'test-passphrase' },
+      { type: 'sign-in', passphrase: 'test-passphrase' }
+    ])
+  })
+
+  it('says what is wrong with a saved sign-in', () => {
+    const { socket, handlers } = setup()
+    socket.serverSends({ type: 'sign-in-needed', fields: 'username-password', problem: 'certificate-expired' })
+    expect(handlers.onSignInNeeded).toHaveBeenCalledWith('certificate-expired', expect.any(Function), '')
   })
 
   it('hands over the socket in the turn of `ready`, and hears nothing after it', () => {

@@ -15,6 +15,7 @@ import {
   type ConsoleClosure
 } from '@/shared/ui/console-player/console-session'
 import { IdentityDialog, type RemoteIdentity } from './identity-dialog'
+import { PassphraseDialog } from './passphrase-dialog'
 import { PromptsDialog } from './prompts-dialog'
 import { SignInDialog } from './sign-in-dialog'
 import { signInExchange, type SignInHandlers, type SignInPrompts, type SocketCredentials } from './sign-in-exchange'
@@ -31,6 +32,8 @@ type Question =
   | { name: 'start' }
   /** `answer` sends it over the connection that asked. Without one, the next connection takes it. */
   | { name: 'sign-in'; answer?: (credentials: SocketCredentials) => void }
+  /** The key of the saved sign-in is encrypted. `number` tells one question from the next. */
+  | { name: 'passphrase'; number: number; wrong: boolean; answer: (passphrase: string) => void }
   | { name: 'prompts'; prompts: SignInPrompts; answer: (answers: string[]) => void }
   | { name: 'identity' }
 
@@ -52,7 +55,7 @@ const keepsSignIn = (closure: ConsoleClosure) =>
   closure === 'workflow' ||
   closure === 'limit' ||
   closure === 'identity_changed' ||
-  closure === 'remote_target_not_allowed'
+  closure.startsWith('remote_')
 
 /** Whether a form stays open when the connection that asked for it ends: the next one takes what is typed. */
 const formOutlives = (closure: ConsoleClosure) =>
@@ -204,14 +207,18 @@ export const useRemoteSignIn = ({
       }
       setSaidCommand(nextCommand)
       if (problem) {
-        const { username: typedUsername = '', privateKey = '' } = credentials.current ?? {}
+        const { username: typedUsername = '', privateKey = '', certificate = '' } = credentials.current ?? {}
+        // The saved one is of no use until somebody changes it.
+        if (!credentials.current) setFailedSignIn(usedSignIn)
         forgetSignIn()
         keyProblems.current += 1
         const number = keyProblems.current
         if (problem === 'refused') setRefusal('sign_in_refused')
         else
           setKeyProblem(
-            problem === 'key' ? { problem, number } : { problem, number, username: typedUsername, privateKey }
+            problem === 'key'
+              ? { problem, number }
+              : { problem, number, username: typedUsername, privateKey, certificate }
           )
       }
       if (credentials.current) {
@@ -222,6 +229,12 @@ export const useRemoteSignIn = ({
         once.current = false
         ask({ name: 'sign-in', answer })
       }
+    },
+    onPassphraseNeeded: (wrong, answer) => {
+      setSigningIn(true)
+      once.current = true
+      keyProblems.current += 1
+      ask({ name: 'passphrase', number: keyProblems.current, wrong, answer })
     },
     onPrompts: (prompts, answer) => {
       setSigningIn(true)
@@ -246,7 +259,7 @@ export const useRemoteSignIn = ({
       if (!keepsForm || question?.name !== 'sign-in') setKeyProblem(null)
       setQuestion(current => {
         if (current?.name === 'sign-in' && current.answer) return keepsForm ? { name: 'sign-in' } : null
-        return current?.name === 'prompts' ? null : current
+        return current?.name === 'prompts' || current?.name === 'passphrase' ? null : current
       })
     }
   }
@@ -258,6 +271,7 @@ export const useRemoteSignIn = ({
     (socket, screen) =>
       signInExchange({
         onSignInNeeded: (...event) => latest.current.onSignInNeeded(...event),
+        onPassphraseNeeded: (...event) => latest.current.onPassphraseNeeded(...event),
         onPrompts: (...event) => latest.current.onPrompts(...event),
         onReady: encrypted => latest.current.onReady(encrypted),
         onEnded: reason => latest.current.onEnded(reason)
@@ -347,12 +361,12 @@ export const useRemoteSignIn = ({
     if (question?.name === 'start') start()
     else if (question) openQuestion()
   }
-  const takeSignIn = (account: TypedSignIn) => {
+  const takeSignIn = (account: TypedSignIn, saved = account) => {
     // Nothing opened with this one yet.
     opened.current = false
     typed.current = true
     typedFor.current = command
-    toSave.current = chooseSignIn && saves ? { typed: account, command, replaces: replacedSignIn } : null
+    toSave.current = chooseSignIn && saves ? { typed: saved, command, replaces: replacedSignIn } : null
     setRefusal(null)
     setCommandChanged(false)
     goOn()
@@ -361,10 +375,10 @@ export const useRemoteSignIn = ({
     rdpCredentials.current = account
     takeSignIn(account)
   }
-  const signInOverSocket = (account: SocketCredentials) => {
+  const signInOverSocket = (account: SocketCredentials, savesPassphrase = true) => {
     credentials.current = account
     once.current = account.privateKey !== undefined
-    takeSignIn(account)
+    takeSignIn(account, savesPassphrase ? account : { ...account, passphrase: undefined })
     if (question?.name === 'sign-in') question.answer?.(account)
   }
   /** Uses a saved sign-in from now on and connects with it, or forgets the one in use and lets the person type. */
@@ -431,6 +445,13 @@ export const useRemoteSignIn = ({
           title: refusal ? texts.closed(refusal) : t('signIn.waiting', { name }),
           actions: [{ label: t('signIn.open'), variant: 'primary', onClick: openQuestion }],
           live: question.answer !== undefined
+        }
+      case 'passphrase':
+        return {
+          name: 'passphrase',
+          title: t('signIn.passphraseWaiting', { name }),
+          actions: [{ label: t('signIn.passphraseOpen'), variant: 'primary', onClick: openQuestion }],
+          live: true
         }
       case 'prompts':
         return {
@@ -531,6 +552,15 @@ export const useRemoteSignIn = ({
               commandChanged={commandChanged}
               username={username}
               onSignIn={signInOverSocket}
+            />
+            <PassphraseDialog
+              {...dialog('passphrase')}
+              asked={question?.name === 'passphrase' ? question : null}
+              title={t('signIn.title', { name })}
+              onAnswer={passphrase => {
+                goOn()
+                if (question?.name === 'passphrase') question.answer(passphrase)
+              }}
             />
             <PromptsDialog
               {...dialog('prompts')}

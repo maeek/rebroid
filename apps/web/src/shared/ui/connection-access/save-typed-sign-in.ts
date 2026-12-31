@@ -11,6 +11,7 @@ export type TypedSignIn = {
   domain?: string
   password?: string
   privateKey?: string
+  certificate?: string
   passphrase?: string
 }
 
@@ -21,8 +22,8 @@ const defaultName = (username: string, connection: string) => {
 }
 
 const inputOf = (typed: TypedSignIn, protocol: RemoteDesktopProtocol, connection: string): SaveSignIn => {
-  const { username = '', domain = '', password = '', privateKey = '', passphrase = '' } = typed
-  const draft = { ...newSignInDraft, username, domain, password, privateKey, passphrase }
+  const { username = '', domain = '', password = '', privateKey = '', certificate = '', passphrase = '' } = typed
+  const draft = { ...newSignInDraft, username, domain, password, privateKey, certificate, passphrase }
   return readSignInDraft(
     { ...draft, name: defaultName(username.trim(), connection), method: privateKey ? 'key' : 'password' },
     { protocol }

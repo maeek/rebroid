@@ -14,6 +14,9 @@ export type SignInDraft = {
   password: string
   /** The text of the chosen file, or empty. */
   privateKey: string
+  /** The text of the OpenSSH certificate of the key, or empty. */
+  certificate: string
+  /** Empty to be asked for it at every connection. */
   passphrase: string
 }
 export type SignInField = 'name' | 'username' | 'password' | 'privateKey'
@@ -25,6 +28,7 @@ export const newSignInDraft: SignInDraft = {
   method: 'password',
   password: '',
   privateKey: '',
+  certificate: '',
   passphrase: ''
 }
 
@@ -48,9 +52,13 @@ export const signInFieldsFor = (protocol?: RemoteDesktopProtocol) => ({
   key: protocol === undefined || protocol === 'ssh'
 })
 
-const secretOf = ({ password, privateKey, passphrase }: SignInDraft, method: SignInMethod): SaveSignIn['secret'] => {
+const secretOf = (
+  { password, privateKey, certificate, passphrase }: SignInDraft,
+  method: SignInMethod
+): SaveSignIn['secret'] => {
   if (method === 'password') return password ? { type: 'password', password } : undefined
-  return privateKey ? { type: 'key', privateKey, ...(passphrase && { passphrase }) } : undefined
+  if (!privateKey) return undefined
+  return { type: 'key', privateKey, ...(certificate && { certificate }), ...(passphrase && { passphrase }) }
 }
 
 /** What the draft would save, and which fields keep it from that. `saved` is the sign-in that it changes. */

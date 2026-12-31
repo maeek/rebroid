@@ -26,6 +26,8 @@ export type SignInHandlers = {
     answer: (credentials: SocketCredentials) => void,
     command: string
   ) => void
+  /** The private key of the saved sign-in is encrypted, and only its passphrase is wanted. `wrong` is about the last one. */
+  onPassphraseNeeded: (wrong: boolean, answer: (passphrase: string) => void) => void
   onPrompts: (prompts: SignInPrompts, answer: (answers: string[]) => void) => void
   /** The next message is the first of the screen or terminal. */
   onReady: (encrypted: boolean) => void
@@ -37,6 +39,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 
 const isPrompt = (value: unknown): value is { text: string; echo: boolean } =>
   isRecord(value) && typeof value.text === 'string' && typeof value.echo === 'boolean'
+
+type SignInFields = Extract<RemoteDesktopServerMessage, { type: 'sign-in-needed' }>['fields']
+
+const isSignInFields = (value: unknown): value is SignInFields =>
+  value === 'passphrase' || value === 'password' || value === 'username-password'
 
 const parsed = (data: unknown): unknown => {
   if (typeof data !== 'string') return null
@@ -52,7 +59,7 @@ export const signInMessage = (data: unknown): Exclude<RemoteDesktopServerMessage
   const message = parsed(data)
   if (!isRecord(message)) return null
   const { type, fields, problem, command, encrypted, name, instructions, prompts } = message
-  if (type === 'sign-in-needed' && (fields === 'password' || fields === 'username-password')) {
+  if (type === 'sign-in-needed' && isSignInFields(fields)) {
     // Nobody signs in for a command that cannot be shown.
     if (command !== undefined && typeof command !== 'string') return null
     return { type, fields, problem: remoteDesktopKeyProblems.find(known => known === problem), command }
@@ -98,12 +105,15 @@ export const signInExchange =
         return
       }
       if (message.type === 'sign-in-needed') {
-        const problem = signedIn ? (message.problem ?? 'refused') : null
+        // Without an answer before, it is about the saved sign-in.
+        const problem = message.problem ?? (signedIn ? 'refused' : null)
         const answer = (credentials: SocketCredentials) => {
           signedIn = true
           send({ type: 'sign-in', ...credentials })
         }
-        handlers.onSignInNeeded(problem, answer, message.command ?? '')
+        if (message.fields === 'passphrase')
+          handlers.onPassphraseNeeded(problem === 'passphrase', passphrase => answer({ passphrase }))
+        else handlers.onSignInNeeded(problem, answer, message.command ?? '')
         return
       }
       const answer = (answers: string[]) => send({ type: 'answers', answers })

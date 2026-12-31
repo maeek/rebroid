@@ -1696,8 +1696,18 @@
       "sign_in_not_allowed": "客户机不允许此账户使用远程桌面。",
       "guest_ended": "客户机结束了会话。",
       "identity_changed": "客户机出示的证书与 Rebroid 记住的证书不同。",
-      "remote_target_not_allowed": "Rebroid 不会连接到此地址。",
-      "remote_target_unreachable": "此地址没有响应。"
+      "remote_target_not_allowed": "Rebroid 不允许连接到此地址。",
+      "remote_target_unreachable": "此地址没有响应。",
+      "remote_name_unknown": "找不到该主机名。请检查拼写以及 Rebroid 使用的 DNS 服务器。",
+      "remote_own_address": "这是 Rebroid 服务器自身的地址。Rebroid 不会连接到自己的服务器。",
+      "remote_container_address": "此地址位于 Rebroid 的容器网络中，远程桌面无法访问。",
+      "remote_reserved_address": "此地址为保留地址（例如链路本地或多播地址），Rebroid 不会连接到它。",
+      "remote_connection_refused": "计算机可以访问，但该端口没有接受连接。请检查端口以及服务是否正在运行。",
+      "remote_no_route": "Rebroid 服务器没有到此地址的路由。请检查两者之间的网络、VPN 和路由。",
+      "remote_timed_out": "此地址没有响应。计算机可能已关机，或防火墙丢弃了连接。",
+      "remote_handshake_failed": "该端口有响应，但不是预期的协议。请检查协议和端口。",
+      "remote_no_common_algorithm": "SSH 服务器仅提供 Rebroid 不支持的加密方式或密钥类型。",
+      "remote_session_refused": "计算机接受了登录，但未打开会话。"
     },
     "remote": {
       "choose": "屏幕",

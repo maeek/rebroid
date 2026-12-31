@@ -189,6 +189,8 @@
     "saved_sign_in_missing": "所选的登录信息已被删除。请选择另一个。",
     "saved_sign_in_key_invalid": "此私钥已损坏，或属于 Rebroid 不支持的类型。",
     "saved_sign_in_key_passphrase": "该口令无法解锁此私钥。",
+    "saved_sign_in_certificate_invalid": "这不是该私钥的 SSH 用户证书。",
+    "saved_sign_in_certificate_expired": "此 SSH 证书已过期。",
     "saved_sign_in_unavailable": "加密密钥环不可用，因此无法保存登录信息。"
   },
   "external": {

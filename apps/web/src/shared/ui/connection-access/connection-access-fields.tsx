@@ -148,17 +148,25 @@ export const ConnectionAccessFields = ({
     protocolOptions[protocol].some(name => options[name] !== defaultConnectionOptions[name])
   )
   const isSaved = signIn !== 'ask' && signIn !== 'new'
+  /** Over SSH a person looks for the word key or certificate, so each way to sign in is a choice of its own. */
+  const newChoices = protocol === 'ssh' ? (['newPassword', 'newKey'] as const) : (['new'] as const)
+  const newKey = draft.fresh.method === 'key' ? 'newKey' : 'newPassword'
+  const askHint = protocol === 'ssh' ? 'choice.askKeyHint' : 'choice.askHint'
+  const choose = (value: string) => {
+    if (value !== 'newPassword' && value !== 'newKey') change({ signIn: value })
+    else change({ signIn: 'new', fresh: { ...draft.fresh, method: value === 'newKey' ? 'key' : 'password' } })
+  }
   return (
     <>
       <FormField
         layout='vertical'
         label={t('choice.label')}
-        hint={t(isSaved || signIn === 'new' ? 'choice.savedHint' : 'choice.askHint')}
+        hint={t(isSaved || signIn === 'new' ? 'choice.savedHint' : askHint)}
       >
         <Select
-          value={signIn}
+          value={signIn === 'new' && protocol === 'ssh' ? newKey : signIn}
           disabled={disabled}
-          onValueChange={value => change({ signIn: value })}
+          onValueChange={choose}
         >
           <SelectTrigger className='w-full'>
             <SelectValue />
@@ -174,7 +182,14 @@ export const ConnectionAccessFields = ({
               </SelectItem>
             ))}
             {isSaved && !choices ? <SelectItem value={signIn}>{t('choice.saved')}</SelectItem> : null}
-            <SelectItem value='new'>{t('choice.new')}</SelectItem>
+            {newChoices.map(choice => (
+              <SelectItem
+                key={choice}
+                value={choice}
+              >
+                {t(`choice.${choice}`)}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </FormField>

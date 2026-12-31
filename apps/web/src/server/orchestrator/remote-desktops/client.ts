@@ -1,4 +1,6 @@
 import {
+  remoteDesktopAttemptsSchema,
+  remoteDesktopCheckSchema,
   remoteDesktopIdentitySchema,
   remoteDesktopSchema,
   remoteDesktopSessionSchema,
@@ -40,6 +42,20 @@ export const remoteDesktopsClient = {
   /** Trusts a certificate or host key that the computer offered in the last minutes. */
   trust(caller: RemoteDesktopCaller, id: string, fingerprint: string) {
     return jsonRequest(`${desktopPath(id)}/identity`, 'PUT', { fingerprint }, remoteDesktopIdentitySchema, {
+      headers: remoteDesktopCallerHeaders(caller)
+    })
+  },
+
+  /** The check may take 25 seconds, which the 30 of a POST leave room for. */
+  check(caller: RemoteDesktopCaller, id: string) {
+    return emptyRequest(`${desktopPath(id)}/check`, remoteDesktopCheckSchema, {
+      method: 'POST',
+      headers: remoteDesktopCallerHeaders(caller)
+    })
+  },
+
+  attempts(caller: RemoteDesktopCaller, id: string) {
+    return emptyRequest(`${desktopPath(id)}/attempts`, remoteDesktopAttemptsSchema, {
       headers: remoteDesktopCallerHeaders(caller)
     })
   },

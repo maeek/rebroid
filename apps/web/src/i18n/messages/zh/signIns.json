@@ -6,7 +6,7 @@
     "method": "登录方式",
     "methods": {
       "password": "密码",
-      "key": "私钥"
+      "key": "密钥或证书"
     },
     "password": "密码",
     "passwordKept": "留空以保留已保存的密码。",
@@ -18,7 +18,11 @@
     "keyTooLarge": "该文件过大，不可能是私钥。",
     "keyInvalid": "此文件不包含私钥。",
     "passphrase": "口令",
-    "passphraseHint": "如果密钥没有口令，请留空。",
+    "passphraseHint": "建议留空。这样每次连接时，Rebroid 都会询问口令。",
+    "certificate": "证书（可选）",
+    "certificateHint": "用于信任证书颁发机构的服务器。请选择与此密钥对应的文件，通常以 -cert.pub 结尾。",
+    "certificateTooLarge": "该文件过大，不可能是 SSH 证书。",
+    "certificateInvalid": "此文件不包含 SSH 用户证书。",
     "domain": "域",
     "domainHint": "使用本地账户时请留空。",
     "domainAnyHint": "仅用于 RDP。使用本地账户时请留空。",
@@ -29,7 +33,9 @@
   "choice": {
     "label": "登录信息",
     "ask": "每次询问",
-    "new": "新的登录信息",
+    "newPassword": "新密码",
+    "newKey": "新密钥或证书",
+    "askKeyHint": "连接时，Rebroid 会询问密码或私钥。",
     "saved": "已保存的登录信息",
     "askHint": "连接时，Rebroid 会询问密码。",
     "savedHint": "加密存储，仅供你的账户使用。",
@@ -73,6 +79,10 @@
     "readFailed": "无法读取已保存的登录信息",
     "withPassword": "密码",
     "withKey": "私钥",
+    "withCertificate": "证书",
+    "validUntil": "有效期至 {date}",
+    "certificateExpired": "已于 {date} 过期",
+    "asksPassphrase": "询问口令",
     "withoutSecret": "无密码",
     "edit": "编辑",
     "editNamed": "编辑 {name}",

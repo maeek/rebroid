@@ -189,6 +189,8 @@
     "saved_sign_in_missing": "The chosen sign-in was deleted. Choose another one.",
     "saved_sign_in_key_invalid": "This private key is damaged or of a type that Rebroid does not support.",
     "saved_sign_in_key_passphrase": "The passphrase does not open this private key.",
+    "saved_sign_in_certificate_invalid": "This is not an SSH user certificate for the private key.",
+    "saved_sign_in_certificate_expired": "This SSH certificate has expired.",
     "saved_sign_in_unavailable": "The sign-in could not be saved because the encryption keyring is unavailable."
   },
   "external": {

@@ -12,7 +12,7 @@ const remoteDesktopsBffPath = '/api/bff/remote-desktops'
 export const remoteDesktopBffPath = (id: string) => `${remoteDesktopsBffPath}/${encodeURIComponent(id)}`
 
 /** The sections of a remote desktop's page, in tab order. */
-export const remoteDesktopViews = ['overview', 'files'] as const
+export const remoteDesktopViews = ['overview', 'files', 'diagnostics'] as const
 export type RemoteDesktopView = (typeof remoteDesktopViews)[number]
 
 /** The page of each section of a remote desktop. */
@@ -37,6 +37,9 @@ export const parseRemoteDesktopRecentId = (id: string) =>
 /** Whether this console knows the protocol. An orchestrator of a later release may name another one. */
 export const isRemoteDesktopProtocol = (protocol: string): protocol is RemoteDesktopProtocol =>
   (remoteDesktopProtocols as readonly string[]).includes(protocol)
+
+/** The names of the protocols are the same in every language. */
+export const remoteDesktopProtocolNames: Record<RemoteDesktopProtocol, string> = { rdp: 'RDP', vnc: 'VNC', ssh: 'SSH' }
 
 /** Host and port as one text. An IPv6 address needs brackets, or its end reads as the port. */
 export const remoteDesktopAddress = ({ host, port }: Pick<RemoteDesktop, 'host' | 'port'>) =>

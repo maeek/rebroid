@@ -17,6 +17,8 @@ const signIn = (id: string, secret: SavedSignIn['secret']): SavedSignIn => ({
   username: 'maek',
   domain: '',
   secret,
+  asksPassphrase: false,
+  certificate: null,
   createdAt: '2026-12-17T10:01:00.000Z',
   updatedAt: '2026-12-17T10:01:00.000Z'
 })

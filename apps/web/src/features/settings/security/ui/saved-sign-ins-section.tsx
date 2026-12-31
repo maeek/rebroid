@@ -9,6 +9,7 @@ import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { Notice } from '@/components/ui/notice'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { useFormatters } from '@/lib/use-formatters'
 import { deleteSignIn, savedSignInsQuery, saveSignIn } from '@/shared/ui/connection-access/saved-sign-ins-query'
 import { newSignInDraft, readSignInDraft, signInDraftOf } from '@/shared/ui/connection-access/sign-in-draft'
 import { SignInFields } from '@/shared/ui/connection-access/sign-in-fields'
@@ -55,6 +56,8 @@ const SignInForm = ({ saved, onSaved }: { saved?: SavedSignIn; onSaved: () => vo
 export const SavedSignInsSection = () => {
   const t = useTranslations('signIns.manage')
   const failure = useFailureText()
+  const formatters = useFormatters()
+  const [now] = useState(() => Date.now())
   const queryClient = useQueryClient()
   const { data, error, isFetching, refetch } = useQuery(savedSignInsQuery)
   const [editing, setEditing] = useState<{ signIn?: SavedSignIn; open: boolean } | null>(null)
@@ -71,9 +74,18 @@ export const SavedSignInsSection = () => {
       await reload()
     })
   }
-  const secretText = (secret: string) => {
-    if (secret === 'key') return t('withKey')
-    return t(secret === 'password' ? 'withPassword' : 'withoutSecret')
+  /** What the sign-in uses, and what makes a connection with it wait or fail. */
+  const secretTexts = ({ secret, certificate, asksPassphrase }: SavedSignIn) => {
+    if (secret !== 'key') return [t(secret === 'password' ? 'withPassword' : 'withoutSecret')]
+    const texts = [t(certificate ? 'withCertificate' : 'withKey')]
+    if (certificate?.validUntil) {
+      const expired = Date.parse(certificate.validUntil) <= now
+      texts.push(
+        t(expired ? 'certificateExpired' : 'validUntil', { date: formatters.dateTime(certificate.validUntil) })
+      )
+    }
+    if (asksPassphrase) texts.push(t('asksPassphrase'))
+    return texts
   }
 
   return (
@@ -110,7 +122,7 @@ export const SavedSignInsSection = () => {
         <SettingsItem
           key={signIn.id}
           title={<span className='break-words'>{signIn.name}</span>}
-          description={[[signIn.domain, signIn.username].filter(Boolean).join('\\'), secretText(signIn.secret)]
+          description={[[signIn.domain, signIn.username].filter(Boolean).join('\\'), ...secretTexts(signIn)]
             .filter(Boolean)
             .join(' · ')}
         >

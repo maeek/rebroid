@@ -9,6 +9,7 @@ export const remoteDesktopsArea = defineArea({
     },
     '/machines/remote/[id]': { title: 'remoteDesktop' },
     '/machines/remote/[id]/files': { title: 'files' },
+    '/machines/remote/[id]/diagnostics': { title: 'diagnostics' },
     '/viewer/remote/[id]': { title: 'remoteDesktop' }
   }
 })

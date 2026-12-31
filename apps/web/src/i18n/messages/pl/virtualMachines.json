@@ -1696,8 +1696,18 @@
       "sign_in_not_allowed": "Gość nie pozwala temu kontu używać pulpitu zdalnego.",
       "guest_ended": "Gość zakończył sesję.",
       "identity_changed": "Gość przedstawia inny certyfikat niż ten, który Rebroid zapamiętał.",
-      "remote_target_not_allowed": "Rebroid nie łączy się z tym adresem.",
-      "remote_target_unreachable": "Pod tym adresem nic nie odpowiedziało."
+      "remote_target_not_allowed": "Rebroid nie może połączyć się z tym adresem.",
+      "remote_target_unreachable": "Pod tym adresem nic nie odpowiedziało.",
+      "remote_name_unknown": "Nie znaleziono tej nazwy hosta. Sprawdź jej pisownię i serwer DNS, którego używa Rebroid.",
+      "remote_own_address": "To adres samego serwera Rebroid. Rebroid nie łączy się z własnym serwerem.",
+      "remote_container_address": "Ten adres należy do sieci kontenerów Rebroid, do której pulpity zdalne nie mają dostępu.",
+      "remote_reserved_address": "Ten adres jest zarezerwowany, na przykład link-local lub multicast, i Rebroid się z nim nie łączy.",
+      "remote_connection_refused": "Komputer jest osiągalny, ale nic nie przyjmuje połączeń na tym porcie. Sprawdź port i to, czy usługa działa.",
+      "remote_no_route": "Serwer Rebroid nie ma trasy do tego adresu. Sprawdź sieć, VPN i trasy między nimi.",
+      "remote_timed_out": "Pod tym adresem nic nie odpowiedziało. Komputer może być wyłączony lub zapora odrzuca połączenie.",
+      "remote_handshake_failed": "Coś odpowiedziało na tym porcie, ale nie oczekiwanym protokołem. Sprawdź protokół i port.",
+      "remote_no_common_algorithm": "Serwer SSH oferuje tylko szyfrowanie lub rodzaje kluczy, których Rebroid nie obsługuje.",
+      "remote_session_refused": "Komputer przyjął logowanie, ale nie otworzył sesji."
     },
     "remote": {
       "choose": "Ekran",

@@ -1,19 +1,18 @@
 'use client'
 
-import { useState, type ChangeEvent } from 'react'
 import { remoteDesktopLimits, type RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values'
 import { useTranslations } from 'next-intl'
-import { FileUploadField } from '@/components/ui/file-upload-field'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { displayNameLength } from '@/shared/model/input-limits'
 import { PlainInput, SecretInput } from '@/shared/ui/remote-screen/credential-inputs'
-import { readPrivateKeyFile, type KeyFileProblem } from './private-key-file'
+import { KeyFileField } from './key-file-field'
+import { isEncryptedKey } from './key-files'
 import { signInFieldsFor, signInMethods, signInName, type SignInDraft, type SignInField } from './sign-in-draft'
 import type { SavedSignIn } from '@rebroid/core/contracts/saved-sign-ins'
 
-/** The fields of a sign-in that is saved. With a protocol it shows only what that one signs in with. */
+/** The fields of a sign-in that is saved. With a protocol it shows only what that one signs in with, and the caller chooses the method. */
 export const SignInFields = ({
   draft,
   onChange,
@@ -36,26 +35,7 @@ export const SignInFields = ({
   const t = useTranslations('signIns.fields')
   const fields = signInFieldsFor(protocol)
   const method = fields.key ? draft.method : 'password'
-  const [keyName, setKeyName] = useState('')
-  const [keyProblem, setKeyProblem] = useState<KeyFileProblem | null>(null)
   const keeps = saved?.secret === method
-
-  const chooseKey = async ({ currentTarget }: ChangeEvent<HTMLInputElement>) => {
-    const file = currentTarget.files?.[0]
-    onChange({ privateKey: '' })
-    setKeyName(file?.name ?? '')
-    setKeyProblem(null)
-    if (!file) return
-    const read = await readPrivateKeyFile(file)
-    // Another file was chosen meanwhile.
-    if (currentTarget.files?.[0] !== file) return
-    if ('text' in read) onChange({ privateKey: read.text })
-    else setKeyProblem(read.problem)
-  }
-  const keyError = () => {
-    if (keyProblem) return t(keyProblem)
-    return invalid.includes('privateKey') ? t('keyMissing') : undefined
-  }
 
   return (
     <>
@@ -75,7 +55,7 @@ export const SignInFields = ({
           />
         </FormField>
       ) : null}
-      {fields.key ? (
+      {fields.key && protocol === undefined ? (
         <SegmentedControl
           aria-label={t('method')}
           className='justify-self-start'
@@ -103,21 +83,15 @@ export const SignInFields = ({
         </FormField>
       ) : (
         <>
-          <FormField
-            layout='vertical'
-            label={t('key')}
+          <KeyFileField
+            kind='key'
             hint={keeps ? t('keyKept') : undefined}
-            error={keyError()}
+            error={invalid.includes('privateKey') ? t('keyMissing') : undefined}
             required={!keeps}
-          >
-            <FileUploadField
-              aria-label={t('key')}
-              filenameLabel={keyName || t('keyNone')}
-              disabled={disabled}
-              onChange={event => void chooseKey(event)}
-            />
-          </FormField>
-          {draft.privateKey ? (
+            disabled={disabled}
+            onChange={privateKey => onChange({ privateKey, passphrase: '' })}
+          />
+          {isEncryptedKey(draft.privateKey) ? (
             <FormField
               key='passphrase'
               layout='vertical'
@@ -131,6 +105,14 @@ export const SignInFields = ({
                 onChange={event => onChange({ passphrase: event.target.value })}
               />
             </FormField>
+          ) : null}
+          {draft.privateKey ? (
+            <KeyFileField
+              kind='certificate'
+              hint={t('certificateHint')}
+              disabled={disabled}
+              onChange={certificate => onChange({ certificate })}
+            />
           ) : null}
         </>
       )}

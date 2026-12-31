@@ -104,7 +104,8 @@
     },
     "views": {
       "overview": "概览",
-      "files": "文件"
+      "files": "文件",
+      "diagnostics": "诊断"
     },
     "layout": {
       "sections": "远程桌面分区",

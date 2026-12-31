@@ -2,7 +2,13 @@
 
 import { useContext, type ReactNode } from 'react'
 import { useRouteSection } from '@/hooks/use-route-section'
-import { remoteDesktopViews, type RemoteDesktopView } from '@/shared/model/machines/remote-desktop'
+import {
+  isRemoteDesktopProtocol,
+  remoteDesktopBffPath,
+  remoteDesktopViews,
+  type RemoteDesktopView
+} from '@/shared/model/machines/remote-desktop'
+import { ConnectionDiagnostics } from '@/shared/ui/connection-diagnostics/connection-diagnostics'
 import { ShowMachineScreen } from '@/shared/ui/device-page/show-machine-screen'
 import { SessionFilesSection } from '@/shared/ui/machine-files/session-files-section'
 import { SharedFolderSection } from '@/shared/ui/shared-folder/shared-folder-section'
@@ -38,6 +44,18 @@ export const RemoteDesktopSection = ({ view }: { view: RemoteDesktopView }) => {
       <SessionFilesSection
         files={files}
         onConnect={onConnect}
+      />
+    )
+  }
+  if (view === 'diagnostics') {
+    if (!isRemoteDesktopProtocol(desktop.protocol)) return null
+    return (
+      <ConnectionDiagnostics
+        // A check says nothing about another computer.
+        key={remoteScreenId(desktop)}
+        route={remoteDesktopBffPath(desktop.id)}
+        protocol={desktop.protocol}
+        pinned={desktop.identity.pinned}
       />
     )
   }

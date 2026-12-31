@@ -150,6 +150,8 @@ describe('a choice of saved sign-ins', () => {
     username: 'anna',
     domain: '',
     secret: 'password',
+    asksPassphrase: false,
+    certificate: null,
     createdAt: '2026-12-17T10:01:00.000Z',
     updatedAt: '2026-12-17T10:01:00.000Z',
     ...part
@@ -180,6 +182,26 @@ describe('a choice of saved sign-ins', () => {
     send(dialog)
     await waitFor(() => expect(toastFailure).toHaveBeenCalled())
     expect(await form()).toBeInTheDocument()
+    expect(createSession).toHaveBeenCalledOnce()
+  })
+})
+
+describe('the passphrase of a saved private key', () => {
+  it('is asked for again when it was wrong, and signs in over the same connection', async () => {
+    show({ protocol: 'ssh', signInId: 'one' })
+    const socket = await open('ssh')
+    says(socket, { type: 'sign-in-needed', fields: 'passphrase' })
+    type(await form(), 'Passphrase', 'wrong')
+    send(await form())
+    says(socket, { type: 'sign-in-needed', fields: 'passphrase', problem: 'passphrase' })
+    await waitFor(async () => expect(await form()).toHaveTextContent('Enter the correct passphrase'))
+    expect(within(await form()).queryByLabelText('User name')).not.toBeInTheDocument()
+    type(await form(), 'Passphrase', 'right')
+    send(await form())
+    expect(socket.sent).toEqual([
+      { type: 'sign-in', passphrase: 'wrong' },
+      { type: 'sign-in', passphrase: 'right' }
+    ])
     expect(createSession).toHaveBeenCalledOnce()
   })
 })

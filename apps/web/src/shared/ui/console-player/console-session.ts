@@ -38,9 +38,19 @@ const consoleCloseReasons = [
   'workflow',
   // Another certificate or host key than the remembered one. Nothing opens until a person trusts it.
   'identity_changed',
-  // An address that a person typed: Rebroid never connects to it, or nothing there answered.
+  // Why there is no connection to a computer. The first two are for when nobody can say more.
   'remote_target_not_allowed',
   'remote_target_unreachable',
+  'remote_name_unknown',
+  'remote_own_address',
+  'remote_container_address',
+  'remote_reserved_address',
+  'remote_connection_refused',
+  'remote_no_route',
+  'remote_timed_out',
+  'remote_handshake_failed',
+  'remote_no_common_algorithm',
+  'remote_session_refused',
   // The computer said no. The orchestrator hears it for VNC and SSH, and the browser for Remote Desktop.
   'sign_in_refused',
   // Endings only the browser learns, from the guest's own answer.
@@ -52,6 +62,20 @@ export type ConsoleCloseReason = (typeof consoleCloseReasons)[number]
 
 /** What a closed console shows: a reason from the closed list, or `lost` when the connection ended without one. */
 export type ConsoleClosure = ConsoleCloseReason | 'lost'
+
+/** Rebroid cannot connect to the computer as it is set up. Another attempt ends the same way. */
+export const unavailableClosures: readonly ConsoleClosure[] = [
+  'console_auth_unsupported',
+  'protocol_error',
+  'limit',
+  'remote_target_not_allowed',
+  'remote_name_unknown',
+  'remote_own_address',
+  'remote_container_address',
+  'remote_reserved_address',
+  'remote_no_common_algorithm',
+  'remote_session_refused'
+]
 
 const isCloseReason = (value: string): value is ConsoleCloseReason =>
   (consoleCloseReasons as readonly string[]).includes(value)
@@ -72,6 +96,10 @@ const passingClosures: readonly ConsoleClosure[] = [
   'closed',
   'upstream_failed',
   'remote_target_unreachable',
+  'remote_connection_refused',
+  'remote_no_route',
+  'remote_timed_out',
+  'remote_handshake_failed',
   'slow_client',
   'unverified'
 ]

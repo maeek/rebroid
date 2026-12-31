@@ -1,4 +1,6 @@
 import {
+  remoteDesktopAttemptsSchema,
+  remoteDesktopCheckSchema,
   remoteDesktopIdentitySchema,
   remoteDesktopSessionSchema,
   trustRemoteDesktopSchema
@@ -135,6 +137,20 @@ export const trustMachineConnection = async (hostId: string, uuid: string, idPar
   )
   auditMachineChange(user, 'connection.trust', ref, { connectionId: id, fingerprint })
   return identity
+}
+
+/** Connects to the computer up to where a sign-in would start. */
+export const checkMachineConnection = async (hostId: string, uuid: string, idParam: string) => {
+  const { caller } = await authorizeConnections()
+  const path = connectionPath(machineRef(hostId, uuid), parseConnectionId(idParam))
+  return emptyRequest(`${path}/check`, remoteDesktopCheckSchema, { method: 'POST', ...scoped(caller) })
+}
+
+/** What became of the caller's own last connections. */
+export const readMachineConnectionAttempts = async (hostId: string, uuid: string, idParam: string) => {
+  const { caller } = await authorizeConnections()
+  const path = connectionPath(machineRef(hostId, uuid), parseConnectionId(idParam))
+  return emptyRequest(`${path}/attempts`, remoteDesktopAttemptsSchema, scoped(caller))
 }
 
 const sessionChoiceSchema = z.strictObject({

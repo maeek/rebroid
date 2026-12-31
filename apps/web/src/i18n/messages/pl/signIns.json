@@ -6,7 +6,7 @@
     "method": "Sposób logowania",
     "methods": {
       "password": "Hasło",
-      "key": "Klucz prywatny"
+      "key": "Klucz lub certyfikat"
     },
     "password": "Hasło",
     "passwordKept": "Zostaw puste, aby zachować zapisane hasło.",
@@ -18,7 +18,11 @@
     "keyTooLarge": "Plik jest za duży na klucz prywatny.",
     "keyInvalid": "Ten plik nie zawiera klucza prywatnego.",
     "passphrase": "Hasło klucza",
-    "passphraseHint": "Zostaw puste, jeśli klucz go nie ma.",
+    "passphraseHint": "Zalecane: zostaw puste. Rebroid zapyta wtedy o hasło klucza przy każdym połączeniu.",
+    "certificate": "Certyfikat (opcjonalnie)",
+    "certificateHint": "Dla serwerów, które ufają urzędowi certyfikacji. Wybierz plik należący do tego klucza, zwykle z końcówką -cert.pub.",
+    "certificateTooLarge": "Plik jest za duży na certyfikat SSH.",
+    "certificateInvalid": "Ten plik nie zawiera certyfikatu użytkownika SSH.",
     "domain": "Domena",
     "domainHint": "Zostaw puste dla konta lokalnego.",
     "domainAnyHint": "Używana tylko w RDP. Zostaw puste dla konta lokalnego.",
@@ -29,7 +33,9 @@
   "choice": {
     "label": "Logowanie",
     "ask": "Pytaj za każdym razem",
-    "new": "Nowe logowanie",
+    "newPassword": "Nowe hasło",
+    "newKey": "Nowy klucz lub certyfikat",
+    "askKeyHint": "Rebroid pyta o hasło lub klucz prywatny podczas łączenia.",
     "saved": "Zapisane logowanie",
     "askHint": "Rebroid pyta o hasło podczas łączenia.",
     "savedHint": "Przechowywane w postaci zaszyfrowanej i używane tylko przez Twoje konto.",
@@ -73,6 +79,10 @@
     "readFailed": "Nie udało się odczytać zapisanych logowań",
     "withPassword": "Hasło",
     "withKey": "Klucz prywatny",
+    "withCertificate": "Certyfikat",
+    "validUntil": "Ważny do {date}",
+    "certificateExpired": "Wygasł {date}",
+    "asksPassphrase": "Pyta o hasło klucza",
     "withoutSecret": "Bez hasła",
     "edit": "Edytuj",
     "editNamed": "Edytuj {name}",

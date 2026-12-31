@@ -104,7 +104,8 @@
     },
     "views": {
       "overview": "Overview",
-      "files": "Files"
+      "files": "Files",
+      "diagnostics": "Diagnostics"
     },
     "layout": {
       "sections": "Remote desktop sections",
