@@ -3,13 +3,17 @@ import { ForbiddenException, HttpException } from '@nestjs/common';
 import { setTimeout as delay } from 'node:timers/promises';
 import { errorBody } from '../common/errors/error-body';
 import type { OrchestratorErrorCode } from '../common/errors/error-codes';
-import type { ConsoleCloseReason } from './console-close-reasons';
+import {
+  reasonOfSignal,
+  type ConsoleCloseReason,
+} from './console-close-reasons';
 import {
   consoleRecheckMs,
   consoleSetupMs,
   consoleUnverifiedMs,
   monitorConsoleSession,
   type CloseConsoleSocket,
+  type ConsoleAccessCheck,
   type ConsoleAccount,
   type ConsoleMonitor,
   type ReauthorizeConsole,
@@ -21,6 +25,9 @@ import {
   type ConsoleSession,
   type ConsoleSessionData,
 } from './console-session.store';
+import type { RemoteExchange } from './remote-exchange';
+import type { RefusedSession } from './session-websocket';
+import type { ConsoleDirection } from './vnc/console-pipe';
 
 const shutdownWaitMs = 10_000;
 
@@ -36,8 +43,11 @@ export interface ConsoleSessionLimits extends ConsoleLimits {
   lifetimeMs: number | null;
 }
 
+/** How a browser's try to open a session went. */
+export type ConsoleAdmission = 'admitted' | 'refused' | 'unverified' | 'limit';
+
 /** What a kind of console brings to its sessions. */
-export interface ConsoleSessionsOptions {
+export interface ConsoleSessionsOptions<S extends ConsoleSessionData> {
   /** Read for every mint and every console that opens, so a changed setting applies at once. */
   limits(): ConsoleSessionLimits;
   /** Whether the kind is turned on. A mint that ends while it is off is refused like a revoked one. */
@@ -47,6 +57,13 @@ export interface ConsoleSessionsOptions {
   limitMessages: Readonly<Record<ConsoleLimit, string>>;
   /** How a mint ended that got past the kind's own checks. */
   onMint(outcome: 'minted' | 'revoked' | 'limit'): void;
+  /** Whether a browser's console opened, and why not. Null is a session that does not exist. */
+  onAdmission?(
+    session: ConsoleSession<S> | null,
+    outcome: ConsoleAdmission,
+  ): void;
+  /** Lets go of what the kind keeps for a session that a browser took. */
+  onRelease?(session: ConsoleSession<S>): void;
   closeSocket: CloseConsoleSocket;
 }
 
@@ -59,9 +76,60 @@ export interface ConsoleMintAttempt<S extends ConsoleSessionData> {
 }
 
 /** A session that a browser took, and what ends it: aborting with a close reason. */
-export interface ClaimedConsole<S extends ConsoleSessionData> {
+interface ClaimedConsole<S extends ConsoleSessionData> {
   session: ConsoleSession<S>;
   controller: AbortController;
+}
+
+/** A claimed session with who opens it, and how to ask again whether they may. */
+export interface AdmittedConsole<
+  S extends ConsoleSessionData,
+> extends ClaimedConsole<S> {
+  account: ConsoleAccount;
+  reauthorize: ReauthorizeConsole;
+}
+
+/** What an open console tells its session while it runs. */
+export interface RunningConsole {
+  signal: AbortSignal;
+  onInput: () => void;
+  /** The browser took bytes that were waiting for it. */
+  onDrained: () => void;
+  onEstablished: () => void;
+  onBytes: (direction: ConsoleDirection, bytes: number) => void;
+}
+
+/** Opens what the session is for and serves it. Resolves with why it ended, or rejects. */
+type RunConsole = (console: RunningConsole) => Promise<ConsoleCloseReason>;
+
+/** How an opened console went, as the kinds log it. */
+interface ServedConsole {
+  established: boolean;
+  durationMs: number;
+  bytesToBrowser: number;
+  bytesToGuest: number;
+}
+
+/** What a kind does for one console. */
+interface ServeConsoleOptions {
+  /**
+   * The talk with the browser before the console opens, which is told how it
+   * ends. It has deadlines of its own, longer than the setup timeout: a person
+   * may be typing.
+   */
+  exchange?: RemoteExchange | null;
+  /** The kind's last checks. Answers why the console may not open, or what runs it. */
+  prepare(signal: AbortSignal): Promise<ConsoleCloseReason | RunConsole>;
+  /** The close reason for a failure that nothing asked for. */
+  failureOf(error: unknown): ConsoleCloseReason;
+  /** Once, when the socket is closed. Null is a console that never opened. */
+  onEnd(reason: ConsoleCloseReason, served: ServedConsole | null): void;
+}
+
+interface OpenedConsole {
+  monitor: ConsoleMonitor;
+  console: RunningConsole;
+  served(): ServedConsole;
 }
 
 interface MintInFlight {
@@ -71,8 +139,9 @@ interface MintInFlight {
 
 /**
  * The console sessions of one kind: how many there may be, that each opens
- * once, and every way to end them. What a session opens, who may open it and
- * what goes over its socket is the kind's own. Sessions live in memory only.
+ * once, their life from the browser's connection to the closed socket, and
+ * every way to end them. What a session opens, who may open it and what goes
+ * over its socket is the kind's own. Sessions live in memory only.
  */
 export class ConsoleSessions<S extends ConsoleSessionData> {
   private readonly store = new ConsoleSessionStore<S>();
@@ -81,7 +150,7 @@ export class ConsoleSessions<S extends ConsoleSessionData> {
   /** Mints between the kind's first check and the stored session; a revocation in that window refuses the mint. */
   private readonly minting = new Set<MintInFlight>();
 
-  constructor(private readonly options: ConsoleSessionsOptions) {}
+  constructor(private readonly options: ConsoleSessionsOptions<S>) {}
 
   // ---- mint ----
 
@@ -147,16 +216,95 @@ export class ConsoleSessions<S extends ConsoleSessionData> {
   }
 
   /**
-   * Opens a claimed session on its socket and watches it. Null when a limit is
-   * reached by now. The caller disposes the monitor and releases the session
-   * when the console ends.
+   * Admits a browser to a session, or says why not. Unknown, expired, used and
+   * refused sessions all look the same. The session is taken before `check`
+   * asks about the browser, so it is admitted at most once, and a refusal ends
+   * it, also when the web app could not be reached.
    */
-  open(
-    { session, controller }: ClaimedConsole<S>,
+  async admit(
+    id: string,
+    check: (
+      session: ConsoleSession<S>,
+      signal?: AbortSignal,
+    ) => Promise<ConsoleAccessCheck>,
+  ): Promise<AdmittedConsole<S> | RefusedSession> {
+    const claimed = this.claim(id);
+    if (!claimed) {
+      this.options.onAdmission?.(null, 'refused');
+      return { refused: 'denied' };
+    }
+    const { session } = claimed;
+    const answer: ConsoleAccessCheck = this.options.isEnabled()
+      ? await check(session)
+      : { state: 'refused' };
+    if (
+      answer.state === 'granted' &&
+      answer.identity.userId === session.userId &&
+      this.options.isEnabled()
+    ) {
+      return {
+        ...claimed,
+        account: answer.identity,
+        reauthorize: (signal) => check(session, signal),
+      };
+    }
+    this.release(session);
+    const isUnverified = answer.state === 'unreachable';
+    this.options.onAdmission?.(
+      session,
+      isUnverified ? 'unverified' : 'refused',
+    );
+    return { refused: isUnverified ? 'unverified' : 'denied' };
+  }
+
+  /**
+   * Serves a session on its socket until it ends, then forgets it and closes
+   * the socket with the reason, which it resolves with. Until the console is
+   * open, what ended the session goes before what the kind says. Never rejects.
+   */
+  async serve(
+    admitted: AdmittedConsole<S>,
     socket: WebSocket,
-    account: ConsoleAccount,
-    reauthorize: ReauthorizeConsole,
-  ): ConsoleMonitor | null {
+    { exchange, prepare, failureOf, onEnd }: ServeConsoleOptions,
+  ): Promise<ConsoleCloseReason> {
+    const { session, controller } = admitted;
+    const { signal } = controller;
+    const { onAdmission, closeSocket } = this.options;
+    // An error after the close frame must not end the process.
+    socket.on('error', () => undefined);
+    let opened: OpenedConsole | null = null;
+    let reason: ConsoleCloseReason;
+    try {
+      signal.throwIfAborted();
+      const run = await prepare(signal);
+      signal.throwIfAborted();
+      if (typeof run === 'string') reason = run;
+      else {
+        opened = this.open(admitted, socket);
+        if (opened) {
+          onAdmission?.(session, 'admitted');
+          if (exchange) opened.monitor.startStreaming();
+          reason = await run(opened.console);
+        } else reason = 'limit';
+      }
+    } catch (error) {
+      reason = signal.aborted ? reasonOfSignal(signal) : failureOf(error);
+    }
+    if (!opened)
+      onAdmission?.(session, reason === 'limit' ? 'limit' : 'refused');
+    opened?.monitor.dispose();
+    exchange?.end(reason);
+    this.release(session);
+    closeSocket(socket, reason);
+    onEnd(reason, opened?.served() ?? null);
+    return reason;
+  }
+
+  /** Opens an admitted session on its socket and watches it. Null when a limit is reached by now. */
+  private open(
+    { session, controller, account, reauthorize }: AdmittedConsole<S>,
+    socket: WebSocket,
+  ): OpenedConsole | null {
     const limits = this.options.limits();
     const open = this.store.openCounts(session);
     if (
@@ -167,7 +315,7 @@ export class ConsoleSessions<S extends ConsoleSessionData> {
       return null;
     }
     session.open = true;
-    return monitorConsoleSession(
+    const monitor = monitorConsoleSession(
       socket,
       controller,
       account,
@@ -181,10 +329,35 @@ export class ConsoleSessions<S extends ConsoleSessionData> {
       },
       this.options.closeSocket,
     );
+    const startedAt = Date.now();
+    const bytes = { to_browser: 0, to_guest: 0 };
+    let established = false;
+    return {
+      monitor,
+      console: {
+        signal: controller.signal,
+        onInput: monitor.onInput,
+        onDrained: monitor.onDrained,
+        onEstablished: () => {
+          established = true;
+          monitor.startStreaming();
+        },
+        onBytes: (direction, count) => {
+          bytes[direction] += count;
+        },
+      },
+      served: () => ({
+        established,
+        durationMs: Date.now() - startedAt,
+        bytesToBrowser: bytes.to_browser,
+        bytesToGuest: bytes.to_guest,
+      }),
+    };
   }
 
   /** Forgets a session: one that ended, or was claimed and will not be opened. */
   release(session: ConsoleSession<S>) {
+    this.options.onRelease?.(session);
     this.active.delete(session);
     this.store.remove(session);
   }

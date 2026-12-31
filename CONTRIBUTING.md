@@ -464,7 +464,8 @@ A machine's console is QEMU's VNC server on a Unix socket ([ADR-0007](docs/adr/0
 **Sessions.** A browser opens a console in two steps.
 `POST …/console/sessions` checks the caller, the machine and the limits (`VM_CONSOLE_*`) and stores a single-use session in memory for 60 s, bound to the user, host, machine and run.
 The WebSocket at `/console/vm/sessions/:id` claims it and asks web who the browser is and what it may do.
-The bookkeeping that consoles and container screens share is in `console-sessions`, beside the VNC, RDP and SSH code of consoles; `virtual-machines/console/sessions` has the rest.
+What the sessions of consoles and container screens share is in `console-sessions`: `ConsoleSessions` takes each from its mint to the closed socket.
+The VNC, RDP and SSH code of consoles is there too, and `virtual-machines/console/sessions` has the rest.
 
 - A refused socket is upgraded and then closed with a reason, because a browser can read a close reason but not an HTTP status.
   Malformed, unknown, expired and used ids all get the same `denied`.
@@ -810,7 +811,7 @@ The rest registers with the platform.
 1. **Core.** Add `packages/core/src/capabilities/<name>.ts` with `defineCapability` and a line in `index.ts`, after the capabilities it depends on.
    Its permission ids go to `packages/core/src/access/permissions.ts`, and its requests and answers to `packages/core/src/contracts/<name>.ts`.
 2. **Orchestrator.** Add a module, import it in `app.module.ts` and register what it has from the module's constructor: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS` (each action names the feature it is listed under, if it belongs to one, and checks it itself; one that asks the internet sets `waitsForSetup`, so that it does not run before the first setup is finished), `ALERT_SOURCES` (see [Alerts](#alerts)), `OPEN_MACHINE_LEDGER`, `NETWORK_POLICY_TARGETS` (its containers get firewall rules), `MANAGED_RUNTIMES` (its containers belong to a machine, and the image cleanup keeps the digests in its `imagesInUse`), `SETUP_STATE` (what people set up, so that no backup is restored over it from the setup screen), `RESTORE_MACHINES` (its machines that run from Rebroid's state, which a restore stops first), `MACHINE_DEFINITIONS` (what its hosts keep and Rebroid does not, which a backup takes along as files), `WORKFLOW_TARGETS`, and a shutdown handler for its feature.
-   A machine with a screen makes its own `ConsoleSessions`.
+   A machine with a screen makes its own `ConsoleSessions` and opens every session with its `serve`.
    Add the module to the rules in `.dependency-cruiser.cjs`.
 3. **Web, shared.** Describe the feature and its setup choice in `shared/capabilities/<name>.ts` and `index.ts`: icon, group, order, message keys, its guide (`docs`), what it needs from the Compose file (`deployment`, by the names in `shared/model/deployment/compose-parts.ts`), and what a backup holds and leaves out of it (`backup`).
    The compiler refuses a feature without a presentation.

@@ -18,13 +18,12 @@ import { getErrorMessage } from '../../common/error-message';
 import {
   closeConsoleSocket,
   type ConsoleCloseReason,
-  reasonOfSignal,
 } from '../../console-sessions/console-close-reasons';
 import { ConsoleFailure } from '../../console-sessions/console-failure';
-import type { ConsoleMonitor } from '../../console-sessions/console-session-monitor';
 import {
-  type ClaimedConsole,
+  type AdmittedConsole,
   ConsoleSessions,
+  type RunningConsole,
   waitForConsolesToEnd,
 } from '../../console-sessions/console-sessions';
 import { RemoteComputers } from '../../console-sessions/remote-computers';
@@ -61,10 +60,7 @@ import { RemoteDesktopsRepository } from '../persistence/remote-desktops.reposit
 import { REMOTE_DESKTOPS_FEATURE } from '../remote-desktops-feature';
 import type { Caller } from '../scope/caller';
 import { RemoteDesktopAccessClient } from './remote-desktop-access.client';
-import {
-  type RemoteDesktopDirection,
-  RemoteDesktopMetrics,
-} from './remote-desktop-metrics';
+import { RemoteDesktopMetrics } from './remote-desktop-metrics';
 import {
   type RemoteDesktopSession,
   type RemoteDesktopSessionData,
@@ -88,11 +84,6 @@ const failureOf = (error: unknown): unknown => {
   return code === 'busy' ? new ConsoleFailure('limit') : error;
 };
 
-/** A session whose browser was authorized: the upgrade may proceed. */
-export interface AdmittedRemoteDesktop extends ClaimedConsole<RemoteDesktopSessionData> {
-  credentials: BrowserCredentials;
-}
-
 /**
  * The sessions of remote desktops: a mint for each, the admission of the
  * browser's WebSocket, the connection through the stream relay and every way
@@ -113,6 +104,9 @@ export class RemoteDesktopSessionsService
       total: 'Rebroid has reached its limit of open remote desktops.',
     },
     onMint: (outcome) => this.metrics.mint(outcome),
+    onAdmission: (session, outcome) =>
+      this.metrics.admission(session?.protocol ?? 'unknown', outcome),
+    onRelease: (session) => this.computers.release(session),
     closeSocket: closeConsoleSocket,
   });
   private readonly computers = new RemoteComputers<RemoteDesktopSession>(
@@ -203,157 +197,103 @@ export class RemoteDesktopSessionsService
 
   // ---- the browser's connection ----
 
-  /**
-   * Admits a browser to a session, or says why not. Unknown, expired, used
-   * and refused sessions all look the same, and the first browser uses a
-   * session up, whatever comes of it.
-   */
-  async admit(
+  /** Admits a browser to a session, or says why not. */
+  admit(
     id: string,
     credentials: BrowserCredentials,
-  ): Promise<AdmittedRemoteDesktop | RefusedSession> {
-    const claimed = this.sessions.claim(id);
-    if (!claimed) {
-      this.metrics.admission('unknown', 'refused');
-      return { refused: 'denied' };
-    }
-    const { session } = claimed;
-    const answer = this.isEnabled
-      ? await this.access.check(session, credentials)
-      : { state: 'refused' as const };
-    if (answer.state === 'granted' && this.isEnabled)
-      return { ...claimed, credentials };
-    this.release(session);
-    const isUnverified = answer.state === 'unreachable';
-    this.metrics.admission(
-      session.protocol,
-      isUnverified ? 'unverified' : 'refused',
+  ): Promise<AdmittedConsole<RemoteDesktopSessionData> | RefusedSession> {
+    return this.sessions.admit(id, (session, signal) =>
+      this.access.check(session, credentials, signal),
     );
-    return { refused: isUnverified ? 'unverified' : 'denied' };
   }
 
-  /** Forgets a session: one that ended, or was admitted and will not be connected. */
+  /** Forgets a session that was admitted and will not be connected. */
   release(session: RemoteDesktopSession) {
-    this.computers.release(session);
     this.sessions.release(session);
   }
 
-  /** Serves an admitted session on its upgraded socket until it ends, then closes the socket with the reason. Never rejects. */
+  /** Serves an admitted session on its upgraded socket until it ends. Never rejects. */
   async connect(
     socket: WebSocket,
-    admitted: AdmittedRemoteDesktop,
+    admitted: AdmittedConsole<RemoteDesktopSessionData>,
   ): Promise<void> {
-    const { session, controller } = admitted;
-    const { signal } = controller;
-    // An error after the close frame must not end the process.
-    socket.on('error', () => undefined);
-    const exchange = startRemoteExchange(session.protocol, socket, signal);
-    let reason: ConsoleCloseReason;
-    try {
-      reason = await this.open(socket, admitted, exchange);
-    } catch (error) {
-      reason = signal.aborted ? reasonOfSignal(signal) : 'upstream_failed';
-      if (!signal.aborted)
-        this.logger.warn(
-          `Could not open a session on remote desktop ${session.desktopId}: ${getErrorMessage(error)}`,
-        );
-    }
-    exchange.end(reason);
-    this.release(session);
-    closeConsoleSocket(socket, reason);
-  }
-
-  private async open(
-    socket: WebSocket,
-    admitted: AdmittedRemoteDesktop,
-    exchange: RemoteExchange,
-  ): Promise<ConsoleCloseReason> {
-    const { session, credentials, controller } = admitted;
-    const row = await this.rows.find(session.desktopId);
-    controller.signal.throwIfAborted();
-    const refuse = (
-      reason: ConsoleCloseReason,
-      outcome: 'refused' | 'limit',
-    ) => {
-      this.metrics.admission(session.protocol, outcome);
-      return reason;
-    };
-    // Changed or deleted since the mint.
-    if (!this.isEnabled || row?.protocol !== session.protocol)
-      return refuse('revoked', 'refused');
-    const monitor = this.sessions.open(admitted, socket, session, (signal) =>
-      this.access.check(session, credentials, signal),
-    );
-    if (!monitor) return refuse('limit', 'limit');
-    this.metrics.admission(session.protocol, 'admitted');
-    // Each protocol has deadlines of its own, longer than the monitor's: a person may be typing.
-    monitor.startStreaming();
-    try {
-      return await this.serve(row, admitted, monitor, exchange);
-    } finally {
-      monitor.dispose();
-    }
-  }
-
-  /** Runs an open session on the computer of a row, and counts and logs it. */
-  private async serve(
-    row: RemoteDesktop,
-    { session, controller: { signal } }: AdmittedRemoteDesktop,
-    { onInput, onDrained }: ConsoleMonitor,
-    exchange: RemoteExchange,
-  ): Promise<ConsoleCloseReason> {
+    const { session } = admitted;
     const { userId, desktopId, protocol } = session;
+    const exchange = startRemoteExchange(
+      protocol,
+      socket,
+      admitted.controller.signal,
+    );
     // Not the id of the session, which opens it.
     const details = { connectionId: randomUUID(), desktopId, userId, protocol };
-    const startedAt = Date.now();
-    const traffic = { to_browser: 0, to_guest: 0 };
-    let established = false;
-    let reason: ConsoleCloseReason = 'upstream_failed';
-    this.metrics.opened(protocol);
-    try {
-      const settings = readRemoteDesktopOptions(row.options);
-      const isInteractive = !settings.viewOnly;
-      reason = await this.computers.serve(session, row, exchange, {
-        open: async (within) => {
-          try {
-            return await this.relay.openRemote(row.host, row.port, within);
-          } catch (error) {
-            throw failureOf(error);
-          }
-        },
-        identity: this.identities.of(row),
-        settings,
-        signIn: () => this.signIns.open(userId, row),
-        policy: () =>
-          consolePolicyOf({ control: isInteractive, clipboard: isInteractive }),
-        onInput,
-        onDrained,
-        onEstablished: () => {
-          established = true;
-          this.logger.log({ event: 'remote-desktop.open', ...details });
-          void this.markOpened(desktopId);
-        },
-        onBytes: (direction: RemoteDesktopDirection, bytes: number) => {
-          traffic[direction] += bytes;
-          this.metrics.transferred(protocol, direction, bytes);
-        },
-      });
-    } catch (error) {
-      if (!signal.aborted) throw error;
-      reason = reasonOfSignal(signal);
-    } finally {
-      this.metrics.closed(protocol, reason);
-      this.logger.log({
-        event: 'remote-desktop.close',
-        ...details,
-        outcome: reason,
-        established,
-        durationMs: Date.now() - startedAt,
-        bytesToBrowser: traffic.to_browser,
-        bytesToGuest: traffic.to_guest,
-      });
-    }
-    return reason;
+    await this.sessions.serve(admitted, socket, {
+      exchange,
+      prepare: async () => {
+        const row = await this.rows.find(desktopId);
+        // Changed or deleted since the mint.
+        if (!this.isEnabled || row?.protocol !== protocol) return 'revoked';
+        return (console) => {
+          this.metrics.opened(protocol);
+          return this.serve(row, session, exchange, {
+            ...console,
+            onEstablished: () => {
+              console.onEstablished();
+              this.logger.log({ event: 'remote-desktop.open', ...details });
+              void this.markOpened(desktopId);
+            },
+            onBytes: (direction, bytes) => {
+              console.onBytes(direction, bytes);
+              this.metrics.transferred(protocol, direction, bytes);
+            },
+          });
+        };
+      },
+      failureOf: (error) => {
+        this.logger.warn(
+          `Could not open a session on remote desktop ${desktopId}: ${getErrorMessage(error)}`,
+        );
+        return 'upstream_failed';
+      },
+      onEnd: (reason, served) => {
+        if (!served) return;
+        this.metrics.closed(protocol, reason);
+        this.logger.log({
+          event: 'remote-desktop.close',
+          ...details,
+          outcome: reason,
+          ...served,
+        });
+      },
+    });
+  }
+
+  /** Runs an open session on the computer of a row. */
+  private serve(
+    row: RemoteDesktop,
+    session: RemoteDesktopSession,
+    exchange: RemoteExchange,
+    { onInput, onDrained, onEstablished, onBytes }: RunningConsole,
+  ): Promise<ConsoleCloseReason> {
+    const settings = readRemoteDesktopOptions(row.options);
+    const isInteractive = !settings.viewOnly;
+    return this.computers.serve(session, row, exchange, {
+      open: async (within) => {
+        try {
+          return await this.relay.openRemote(row.host, row.port, within);
+        } catch (error) {
+          throw failureOf(error);
+        }
+      },
+      identity: this.identities.of(row),
+      settings,
+      signIn: () => this.signIns.open(session.userId, row),
+      policy: () =>
+        consolePolicyOf({ control: isInteractive, clipboard: isInteractive }),
+      onInput,
+      onDrained,
+      onEstablished,
+      onBytes,
+    });
   }
 
   private async markOpened(desktopId: string) {

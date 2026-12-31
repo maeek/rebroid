@@ -3,6 +3,7 @@ import { Counter, Gauge } from '@prometheus-io/client';
 import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values';
 import { MetricsService } from '../../../metrics/metrics.service';
 import type { ConsoleCloseReason } from '../../../console-sessions/console-close-reasons';
+import type { ConsoleAdmission } from '../../../console-sessions/console-sessions';
 import type { ConsoleDirection } from '../../../console-sessions/vnc/console-pipe';
 
 export type ConsoleMintOutcome =
@@ -18,9 +19,6 @@ export type ConsoleMintOutcome =
   | 'address_unknown'
   | 'rate_limited'
   | 'limit';
-
-export type ConsoleAdmissionOutcome =
-  'admitted' | 'refused' | 'unverified' | 'limit';
 
 /** `unknown` for a browser whose session does not exist. */
 type AdmissionProtocol = RemoteDesktopProtocol | 'unknown';
@@ -79,7 +77,7 @@ export class ConsoleMetrics {
     this.mints.inc({ outcome, protocol });
   }
 
-  admission(protocol: AdmissionProtocol, outcome: ConsoleAdmissionOutcome) {
+  admission(protocol: AdmissionProtocol, outcome: ConsoleAdmission) {
     this.admissions.inc({ outcome, protocol });
   }
 

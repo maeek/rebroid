@@ -26,13 +26,14 @@ import type { BrowserCredentials } from '../../../browser-access/browser-credent
 import { errorBody } from '../../../common/errors/error-body';
 import {
   closeConsoleSocket,
-  reasonOfSignal,
   type ConsoleCloseReason,
 } from '../../../console-sessions/console-close-reasons';
 import {
   ConsoleSessions,
   waitForConsolesToEnd,
+  type AdmittedConsole,
   type ConsoleMintAttempt,
+  type RunningConsole,
 } from '../../../console-sessions/console-sessions';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
@@ -78,15 +79,10 @@ import type { SshFiles } from '../../../console-sessions/ssh/ssh-files';
 import {
   ConsoleAuthorizationClient,
   type ConsoleAuthorization,
-  type ConsoleIdentity,
 } from './console-authorization.client';
 import type { ConsoleRunWatch } from './console-run-watch';
 import { ConsoleMetrics, type ConsoleMintOutcome } from './console-metrics';
-import {
-  runConsolePipe,
-  type ConsoleDirection,
-  type ConsolePipeOptions,
-} from '../../../console-sessions/vnc/console-pipe';
+import { runConsolePipe } from '../../../console-sessions/vnc/console-pipe';
 import {
   consoleTargetKeyOf,
   givesWayToWorkflows,
@@ -136,26 +132,11 @@ export interface MintedConnection {
   signIn: RemoteDesktopSession['signIn'];
 }
 
-/** A session whose browser was authorized: the upgrade may proceed. */
-export interface AdmittedConsole {
-  session: VmConsoleSession;
-  identity: ConsoleIdentity;
-  credentials: BrowserCredentials;
-  /** Registered from the claim on, so every way a console ends reaches an admitted session that has not connected yet. */
-  controller: AbortController;
-}
-
 /** What failed sign-ins are counted for. The guest's own address can change, so without a typed one it is the machine. */
 const attemptedComputerOf = (
   ref: MachineRef,
   { host, port }: { host: string | null; port: number },
 ): AttemptedComputer => ({ host: host ?? consoleTargetKeyOf(ref), port });
-
-/** What a session tells about itself while it is served. */
-type ConsoleServing = Pick<
-  ConsolePipeOptions,
-  'socket' | 'signal' | 'onInput' | 'onEstablished' | 'onBytes' | 'onDrained'
->;
 
 const limitMs = (value: number | null, unitMs: number) =>
   value === null ? null : value * unitMs;
@@ -259,6 +240,9 @@ export class ConsoleSessionService
       total: 'Rebroid already has the most consoles open it allows.',
     },
     onMint: (outcome) => this.metrics.mint(this.mintedProtocol, outcome),
+    onAdmission: (session, outcome) =>
+      this.metrics.admission(session?.protocol ?? 'unknown', outcome),
+    onRelease: (session) => this.computers.release(session),
     closeSocket: closeConsoleSocket,
   });
   /**
@@ -663,50 +647,18 @@ export class ConsoleSessionService
 
   // ---- admission ----
 
-  /**
-   * Admits a browser to a session, or says why not. Unknown, expired, used
-   * and refused sessions all look the same. The session is taken before web
-   * is asked, so a session is admitted at most once, and a refusal ends it,
-   * also when web could not be reached. The machine is not checked here:
-   * `connect` does that, and can tell the browser what happened to it.
-   */
-  async admit(
+  /** Admits a browser to a session, or says why not. `connect` checks the machine, and can tell the browser what happened to it. */
+  admit(
     id: string,
     credentials: BrowserCredentials,
-    signal?: AbortSignal,
-  ): Promise<AdmittedConsole | RefusedSession> {
-    const claimed = this.sessions.claim(id);
-    if (!claimed) {
-      this.metrics.admission('unknown', 'refused');
-      return { refused: 'denied' };
-    }
-    const { session, controller } = claimed;
-    const refuse = (refused: RefusedSession['refused']) => {
-      this.release(session);
-      this.metrics.admission(
-        session.protocol,
-        refused === 'denied' ? 'refused' : refused,
-      );
-      return { refused };
-    };
-    if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE))
-      return refuse('denied');
-    const answer = await this.authorize(session, credentials, signal);
-    if (answer.state === 'unreachable') return refuse('unverified');
-    if (answer.state === 'refused') return refuse('denied');
-    const { identity } = answer;
-    if (
-      identity.userId !== session.userId ||
-      !this.features.isEnabled(VIRTUAL_MACHINES_FEATURE)
-    ) {
-      return refuse('denied');
-    }
-    return { session, identity, credentials, controller };
+  ): Promise<AdmittedConsole<VmConsoleSessionData> | RefusedSession> {
+    return this.sessions.admit(id, (session, signal) =>
+      this.authorize(session, credentials, signal),
+    );
   }
 
-  /** Forgets a session: one that ended, or was admitted and will not be connected. */
+  /** Forgets a session that was admitted and will not be connected. */
   release(session: VmConsoleSession) {
-    this.computers.release(session);
     this.sessions.release(session);
   }
 
@@ -734,143 +686,102 @@ export class ConsoleSessionService
     return lostOwner || lostCapability ? { state: 'refused' } : answer;
   }
 
-  /** Why the run the session was minted for cannot be opened now, or null when it can. */
-  private async runFailure(
-    { hostId, uuid, runId }: VmConsoleSession,
+  /**
+   * Why the run the session was minted for cannot be opened now, or null when
+   * it can. Something that ended consoles since the admission and was missed
+   * is caught here.
+   */
+  private async refusalOfRun(
+    session: VmConsoleSession,
     signal: AbortSignal,
   ): Promise<ConsoleCloseReason | null> {
+    if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE)) return 'revoked';
+    const { hostId, uuid, runId, duringAutomation } = session;
     try {
       const run = await this.consoles.getRun({ hostId, uuid }, signal);
-      return run !== null && isRunning(run.state) && run.runId === runId
-        ? null
-        : 'machine_stopped';
+      if (!run || !isRunning(run.state) || run.runId !== runId)
+        return 'machine_stopped';
     } catch (error) {
       return reasonOfOpenFailure(error);
     }
+    // A workflow may have come since the mint, which the user was not asked about.
+    return givesWayToWorkflows(session) &&
+      this.workflowHold(session, duringAutomation)
+      ? 'workflow'
+      : null;
   }
 
   // ---- the open console ----
 
-  /**
-   * Serves an admitted console on its upgraded socket until it ends, then
-   * closes the socket with the reason. Never throws.
-   */
-  async connect(socket: WebSocket, admitted: AdmittedConsole) {
-    const { session, identity, credentials, controller } = admitted;
-    const { signal } = controller;
-    const { protocol, connection } = session;
+  /** Serves an admitted console on its upgraded socket until it ends. Never rejects. */
+  async connect(
+    socket: WebSocket,
+    admitted: AdmittedConsole<VmConsoleSessionData>,
+  ): Promise<void> {
+    const { session } = admitted;
+    const { protocol, connection, hostId, uuid, userId } = session;
     // A browser may speak first, so its request can be here already. Only the machine's own VNC console asks for nothing.
     const exchange =
       connection || protocol === 'rdp'
-        ? startRemoteExchange(protocol, socket, signal)
+        ? startRemoteExchange(protocol, socket, admitted.controller.signal)
         : null;
-    // A socket error after the close frame must not crash the process.
-    socket.on('error', () => undefined);
-    const turnAway = (
-      reason: ConsoleCloseReason,
-      outcome: 'refused' | 'limit',
-    ) => {
-      this.release(session);
-      this.metrics.admission(protocol, outcome);
-      exchange?.end(reason);
-      closeConsoleSocket(socket, reason);
-    };
-    if (signal.aborted) return turnAway(reasonOfSignal(signal), 'refused');
-    if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE))
-      return turnAway('revoked', 'refused');
-    // Something that ended consoles since the admission and was missed is caught here.
-    const failure = await this.runFailure(session, signal);
-    if (signal.aborted) return turnAway(reasonOfSignal(signal), 'refused');
-    if (failure) return turnAway(failure, 'refused');
-    // A workflow may have come since the mint, which the user was not asked about.
-    if (
-      givesWayToWorkflows(session) &&
-      this.workflowHold(session, session.duringAutomation)
-    ) {
-      return turnAway('workflow', 'refused');
-    }
-    const monitor = this.sessions.open(
-      admitted,
-      socket,
-      identity,
-      (reauthorizeSignal) =>
-        this.authorize(session, credentials, reauthorizeSignal),
-    );
-    if (!monitor) return turnAway('limit', 'limit');
-    this.metrics.admission(protocol, 'admitted');
-    this.metrics.opened(protocol, session.hostId);
     const policy = consolePolicyOf(session.capabilities);
-    const consoleId = randomUUID();
-    const startedAt = Date.now();
-    const traffic = { to_browser: 0, to_guest: 0 };
-    const ref = { hostId: session.hostId, uuid: session.uuid };
-    const details = () => ({
-      consoleId,
-      userId: session.userId,
-      hostId: session.hostId,
-      uuid: session.uuid,
+    const details = {
+      consoleId: randomUUID(),
+      userId,
+      hostId,
+      uuid,
       protocol,
       ...(connection && { connectionId: connection.id }),
       control: policy.control,
       clipboard: policy.clipboard,
+    };
+    await this.sessions.serve(admitted, socket, {
+      exchange,
+      prepare: async (signal) =>
+        (await this.refusalOfRun(session, signal)) ??
+        ((console) => {
+          this.metrics.opened(protocol, hostId);
+          return this.serve(session, socket, exchange, {
+            ...console,
+            onEstablished: () => {
+              console.onEstablished();
+              this.logger.log({ event: 'vm.console.open', ...details });
+              this.activity.recordConsoleOpened(
+                { hostId, uuid },
+                userId,
+                capabilitiesOfPolicy(policy),
+              );
+            },
+            onBytes: (direction, bytes) => {
+              console.onBytes(direction, bytes);
+              this.metrics.transferred(protocol, direction, bytes);
+            },
+          });
+        }),
+      failureOf: reasonOfOpenFailure,
+      onEnd: (reason, served) => {
+        if (!served) return;
+        this.metrics.closed(protocol, hostId, reason);
+        this.logger.log({
+          event: 'vm.console.close',
+          ...details,
+          outcome: reason,
+          ...served,
+        });
+      },
     });
-    let established = false;
-    let reason: ConsoleCloseReason = 'closed';
-    const onEstablished = () => {
-      established = true;
-      monitor.startStreaming();
-      this.logger.log({ event: 'vm.console.open', ...details() });
-      this.activity.recordConsoleOpened(
-        ref,
-        session.userId,
-        capabilitiesOfPolicy(policy),
-      );
-    };
-    const onBytes = (direction: ConsoleDirection, bytes: number) => {
-      traffic[direction] += bytes;
-      this.metrics.transferred(protocol, direction, bytes);
-    };
-    const { onInput, onDrained } = monitor;
-    try {
-      // The browser may have gone while the monitor was being attached.
-      signal.throwIfAborted();
-      // Each of these has deadlines of its own, longer than the monitor's: a person may be typing.
-      if (exchange) monitor.startStreaming();
-      reason = await this.serve(session, exchange, {
-        socket,
-        signal,
-        onInput,
-        onEstablished,
-        onBytes,
-        onDrained,
-      });
-    } catch (error) {
-      reason = signal.aborted
-        ? reasonOfSignal(signal)
-        : reasonOfOpenFailure(error);
-    } finally {
-      monitor.dispose();
-      this.release(session);
-      closeConsoleSocket(socket, reason);
-      this.metrics.closed(protocol, session.hostId, reason);
-      this.logger.log({
-        event: 'vm.console.close',
-        ...details(),
-        outcome: reason,
-        established,
-        durationMs: Date.now() - startedAt,
-        bytesToBrowser: traffic.to_browser,
-        bytesToGuest: traffic.to_guest,
-      });
-    }
   }
 
   /** Opens what the session is for and serves it. Resolves with why it ended. */
   private async serve(
     session: VmConsoleSession,
+    socket: WebSocket,
     exchange: RemoteExchange | null,
-    { socket, signal, ...serving }: ConsoleServing,
+    { signal, ...serving }: RunningConsole,
   ): Promise<ConsoleCloseReason> {
+    // The browser may have gone while the session opened.
+    signal.throwIfAborted();
     const { hostId, uuid, runId, connection, settings, filesOnly } = session;
     const ref = { hostId, uuid };
     const screen = {

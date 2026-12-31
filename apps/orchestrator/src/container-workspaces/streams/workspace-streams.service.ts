@@ -15,14 +15,10 @@ import type {
 import { randomUUID } from 'node:crypto';
 import { getErrorMessage } from '../../common/error-message';
 import { waitForOperation } from '../../common/wait-for-operation';
+import type { ConsoleCloseReason } from '../../console-sessions/console-close-reasons';
 import {
-  type ConsoleCloseReason,
-  reasonOfSignal,
-} from '../../console-sessions/console-close-reasons';
-import type { ConsoleMonitor } from '../../console-sessions/console-session-monitor';
-import {
-  type ClaimedConsole,
   ConsoleSessions,
+  type RunningConsole,
 } from '../../console-sessions/console-sessions';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
@@ -212,59 +208,60 @@ export class WorkspaceStreamsService
   ): Promise<void> {
     // What the browser sends first waits for the workspace.
     socket.pause();
-    // An error after the close frame must not end the process.
-    socket.on('error', () => undefined);
     const claimed = ticket ? this.sessions.claim(digestOfTicket(ticket)) : null;
     if (!claimed) {
+      // An error after the close frame must not end the process.
+      socket.on('error', () => undefined);
       this.metrics.closed('denied', false);
       closeStream(socket);
       return;
     }
-    const { session, controller } = claimed;
-    const { signal } = controller;
+    const { session } = claimed;
     const token = newStreamSecret();
     const stream = { id: randomUUID(), openedAt: 0 };
-    let monitor: ConsoleMonitor | null = null;
-    let reason: ConsoleCloseReason;
-    try {
-      if (!this.isEnabled) reason = 'revoked';
-      else if (
-        session.workspaceId !== workspaceId ||
-        origin !== sandboxedOrigin
-      )
-        reason = 'denied';
-      else {
-        monitor = this.sessions.open(claimed, socket, session, (recheck) =>
-          this.access.check(session, recheck),
-        );
-        reason = monitor
-          ? await this.show(claimed, socket, monitor, token, () => {
-              stream.openedAt = Date.now();
-              this.onOpened(session, stream.id);
-            })
-          : 'limit';
-      }
-    } catch (error) {
-      reason = signal.aborted ? reasonOfSignal(signal) : 'upstream_failed';
-      if (!signal.aborted)
-        this.logger.warn(
-          `Could not open a stream of container workspace ${session.workspaceId}: ${getErrorMessage(error)}`,
-        );
-    }
-    monitor?.dispose();
-    this.sessions.release(session);
-    session.ended.abort(reason);
-    closeStream(socket);
-    this.metrics.closed(reason, stream.openedAt > 0);
-    if (stream.openedAt)
-      this.logger.log({
-        event: 'container-workspace.stream.close',
-        streamId: stream.id,
-        workspaceId: session.workspaceId,
-        userId: session.userId,
-        outcome: reason,
-        durationMs: Date.now() - stream.openedAt,
-      });
+    const reason = await this.sessions.serve(
+      {
+        ...claimed,
+        account: session,
+        reauthorize: (recheck) => this.access.check(session, recheck),
+      },
+      socket,
+      {
+        prepare: async () => {
+          if (!this.isEnabled) return 'revoked';
+          if (session.workspaceId !== workspaceId || origin !== sandboxedOrigin)
+            return 'denied';
+          return (console) =>
+            this.show(session, socket, token, {
+              ...console,
+              onEstablished: () => {
+                console.onEstablished();
+                stream.openedAt = Date.now();
+                this.onOpened(session, stream.id);
+              },
+            });
+        },
+        failureOf: (error) => {
+          this.logger.warn(
+            `Could not open a stream of container workspace ${session.workspaceId}: ${getErrorMessage(error)}`,
+          );
+          return 'upstream_failed';
+        },
+        onEnd: (outcome) => {
+          session.ended.abort(outcome);
+          this.metrics.closed(outcome, stream.openedAt > 0);
+          if (stream.openedAt)
+            this.logger.log({
+              event: 'container-workspace.stream.close',
+              streamId: stream.id,
+              workspaceId: session.workspaceId,
+              userId: session.userId,
+              outcome,
+              durationMs: Date.now() - stream.openedAt,
+            });
+        },
+      },
+    );
     await this.tokens.withdraw(
       session.workspaceId,
       token,
@@ -274,11 +271,10 @@ export class WorkspaceStreamsService
 
   /** Checks a claimed ticket and copies its stream until that ends. Fails when the signal aborts before it is open. */
   private async show(
-    { session, controller: { signal } }: ClaimedConsole<StreamSessionData>,
+    session: StreamSession,
     socket: WebSocket,
-    monitor: ConsoleMonitor,
     token: string,
-    onOpened: () => void,
+    { signal, onInput, onDrained, onEstablished }: RunningConsole,
   ): Promise<ConsoleCloseReason> {
     const { workspaceId, rights } = session;
     const access = await this.access.check(session, signal);
@@ -300,8 +296,7 @@ export class WorkspaceStreamsService
     );
     const onBytes = (direction: StreamDirection, bytes: number) =>
       this.metrics.transferred(direction, bytes);
-    monitor.startStreaming();
-    onOpened();
+    onEstablished();
     this.uploads.set(
       session.id,
       new WorkspaceStreamUploads(
@@ -310,7 +305,7 @@ export class WorkspaceStreamsService
         token,
         signal,
         (bytes) => {
-          monitor.onInput();
+          onInput();
           onBytes('to_workspace', bytes);
         },
         session.servesHome,
@@ -327,9 +322,9 @@ export class WorkspaceStreamsService
         workspace,
         signal,
         gate: this.holds.gateFor(workspaceId),
-        onInput: monitor.onInput,
+        onInput,
         onBytes,
-        onDrained: monitor.onDrained,
+        onDrained,
         onPaused: (durationMs) => this.metrics.paused(durationMs),
       });
     } finally {

@@ -2,14 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { Counter, Gauge } from '@prometheus-io/client';
 import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values';
 import type { ConsoleCloseReason } from '../../console-sessions/console-close-reasons';
+import type { ConsoleAdmission } from '../../console-sessions/console-sessions';
+import type { ConsoleDirection } from '../../console-sessions/vnc/console-pipe';
 import { MetricsService } from '../../metrics/metrics.service';
 
 type MintOutcome =
   'minted' | 'revoked' | 'limit' | 'unavailable' | 'rate_limited';
-type AdmissionOutcome = 'admitted' | 'refused' | 'unverified' | 'limit';
-
-/** Which way bytes went. */
-export type RemoteDesktopDirection = 'to_browser' | 'to_guest';
 
 /** Prometheus series of the remote desktops. No series names a computer. */
 @Injectable()
@@ -61,7 +59,7 @@ export class RemoteDesktopMetrics {
   /** `unknown` for a browser whose session does not exist. */
   admission(
     protocol: RemoteDesktopProtocol | 'unknown',
-    outcome: AdmissionOutcome,
+    outcome: ConsoleAdmission,
   ) {
     this.admissions.inc({ outcome, protocol });
   }
@@ -77,7 +75,7 @@ export class RemoteDesktopMetrics {
 
   transferred(
     protocol: RemoteDesktopProtocol,
-    direction: RemoteDesktopDirection,
+    direction: ConsoleDirection,
     bytes: number,
   ) {
     this.bytes.inc({ direction, protocol }, bytes);
