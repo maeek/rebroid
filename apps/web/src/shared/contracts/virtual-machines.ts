@@ -24,8 +24,6 @@ export type {
   ConsoleAutomation,
   /** What the orchestrator mints for a console: the session's path on the public host, with what it allows. */
   ConsoleSession as VirtualMachineConsoleSessionMint,
-  ConsoleSettings as VirtualMachineConsoleSettings,
-  ConsoleSetupResponse as VirtualMachineConsoleSetupResult,
   MachineConsoleInfo as VirtualMachineConsoleInfo
 } from '@rebroid/core/virtual-machines/console'
 
@@ -72,10 +70,6 @@ export type {
 export type {
   /** The settings of a network to define, as the orchestrator takes them. */
   CreateNetwork as CreateVirtualMachineNetworkInput,
-  /** A created network read again; `incomplete` names the steps after defining that failed (start, autostart). */
-  CreateNetworkResponse as VirtualMachineNetworkCreateResponse,
-  /** What a network action returns: the network read again, with its host's freshness. */
-  NetworkActionResponse as VirtualMachineNetworkActionResponse,
   /** A network's stored definition: XML, revision, structured settings and whether the running network differs. */
   NetworkConfig as VirtualMachineNetworkConfig,
   /** A stored change: the definition read again and whether the running network took it. */
@@ -94,7 +88,6 @@ export type {
   /** What a host offers a new machine: its limits, the presets, running pools with their volumes, and networks. */
   CreationOptions as VirtualMachineCreationOptions,
   DeleteMachine as VirtualMachineDeleteInput,
-  DeleteMachineResponse as VirtualMachineDeleteResult,
   ImportMachine as VirtualMachineImportInput,
   /** What a domain XML becomes on a host: its parts, what the host lacks and what the import changes. */
   MachineImportPlan as VirtualMachineImportPlan,
@@ -130,8 +123,6 @@ export type {
   /** A machine's disks with backing chains and block jobs, checkpoints and the running job. Administrators only. */
   MachineStorage as VirtualMachineStorage,
   StartBlockJob as VirtualMachineBlockJobRequest,
-  /** What activating, deactivating or changing the autostart of a pool returns: the pool read again. */
-  StoragePoolActionResponse as VirtualMachineStoragePoolActionResponse,
   StoragePoolList as VirtualMachineStoragePoolList,
   VolumeList as VirtualMachineVolumeList
 } from '@rebroid/core/virtual-machines/storage'
@@ -141,7 +132,6 @@ export type { MachineStreamEvent as VirtualMachineStreamEvent } from '@rebroid/c
 export type {
   /** Everything that can be tuned on a machine: `live` as it runs, `config` as it starts next. Administrators only. */
   MachineTuning as VirtualMachineTuning,
-  MachineTuningUpdateResponse as VirtualMachineTuningUpdate,
   /** Tuning changes applied together in one scope. */
   UpdateMachineTuning as VirtualMachineTuningChange
 } from '@rebroid/core/virtual-machines/tuning'

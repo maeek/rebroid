@@ -10,12 +10,16 @@ import {
 } from '@rebroid/core/virtual-machines/provisioning'
 import 'server-only'
 import { z } from 'zod'
+import type { VirtualMachineRecipe } from '@/shared/contracts/virtual-machines'
 
 const existingName = z.string().min(1).max(255)
 const volumeRef = z.strictObject({ poolUuid: z.guid(), volume: existingName })
 
-/** A recipe as the browser sends it. The orchestrator checks its values and says what is wrong with them. */
-export const recipeInput = z.strictObject({
+/**
+ * A recipe as the browser sends it. The orchestrator checks its values and says what is wrong with them. The type is
+ * that of the contract, where one shape of disk covers every kind; the check asks for exactly the fields of its kind.
+ */
+export const recipeInput: z.ZodType<VirtualMachineRecipe, VirtualMachineRecipe> = z.strictObject({
   osPreset: z.enum(osPresetIds),
   vcpus: z.int(),
   memoryMib: z.int(),

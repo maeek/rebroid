@@ -251,7 +251,7 @@ describe('host actions', () => {
   })
 
   it('leaves the pinned key to the action that accepts a key', async () => {
-    expect(await updateHostAction({ hostId: 'lab-1', hostKeyFingerprint: newKey })).toMatchObject({
+    expect(await updateHostAction({ hostId: 'lab-1', hostKeyFingerprint: newKey } as never)).toMatchObject({
       ok: false,
       error: { fieldErrors: { hostKeyFingerprint: expect.any(Array) } }
     })
