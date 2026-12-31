@@ -3,11 +3,11 @@
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import { openViewerPopout } from '@/features/applications/viewer/display/display-viewer-shell/actions/viewer-popout'
-import { useDisplayViewerShellState } from '@/features/applications/viewer/display/display-viewer-shell/hooks/use-display-viewer-shell-state'
 import {
   useDisplayFit,
   type DisplayFit
 } from '@/features/applications/viewer/display/display-viewer-shell/hooks/use-display-fit'
+import { useDisplayViewerShellState } from '@/features/applications/viewer/display/display-viewer-shell/hooks/use-display-viewer-shell-state'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import type { DisplayViewerSurface } from '@/features/applications/viewer/display/display-viewer-surfaces'
 import type { DockedViewer } from '@/features/applications/viewer/mini-player/pinned-viewer-context'

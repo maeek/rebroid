@@ -7,12 +7,17 @@ import { AndroidDevicesInRuns } from '../workflows/android-devices-in-runs';
 import { AndroidWorkflowTargetProvider } from '../workflows/android-workflow-target.provider';
 import { AndroidTargetPreparationService } from '../workflows/android-target-preparation.service';
 
+/** Specs fake only the methods they need, with devices of a few fields. */
+type FakeAndroidApps = Partial<
+  Record<keyof AndroidAppsAutomationPort, unknown>
+> &
+  Partial<
+    Pick<AndroidAppsAutomationPort, 'holdDisplaySize' | 'releaseDisplaySize'>
+  >;
+
 /** The registry with Android's real provider over a fake device port. */
 export const androidWorkflowTargets = (
-  apps: Partial<
-    Pick<AndroidAppsAutomationPort, 'holdDisplaySize' | 'releaseDisplaySize'>
-  > &
-    object = {},
+  apps: FakeAndroidApps = {},
   features: Pick<FeatureFlagsService, 'assertEnabled'> = {
     assertEnabled: () => undefined,
   },

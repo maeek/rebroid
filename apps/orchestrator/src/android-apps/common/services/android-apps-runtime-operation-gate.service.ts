@@ -39,7 +39,7 @@ export class AndroidAppsRuntimeOperationGate {
   run<T>(
     expected: ManagedAutomationTarget,
     signal: AbortSignal | undefined,
-    operation: (app: ManagedAutomationApplication) => Promise<T>,
+    operation: (app: AndroidApplication) => Promise<T>,
   ): Promise<T> {
     return this.withCurrentRuntime(expected, signal, (target) => {
       if (target.containerStartedAt !== expected.containerStartedAt) {

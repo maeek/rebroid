@@ -184,7 +184,9 @@ export class DisplaySizeService implements OnModuleDestroy {
       await display.size(wanted);
       display.current = wanted;
     });
-    display.change = change.catch(() => undefined);
+    display.change = change.catch(() => {
+      // The caller that awaits this change reports it; the next one still runs.
+    });
     try {
       await change;
     } finally {
