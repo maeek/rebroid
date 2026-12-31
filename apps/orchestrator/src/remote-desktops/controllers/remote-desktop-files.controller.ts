@@ -1,12 +1,13 @@
 import {
   Controller,
+  Get,
   Param,
   ParseUUIDPipe,
+  Post,
   Query,
   Req,
   type StreamableFile,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 import {
   type MachineFileQuery,
   machineFileQuerySchema,
@@ -18,28 +19,21 @@ import {
   machineUploadQuerySchema,
 } from '@rebroid/core/contracts/machine-files';
 import type { FastifyRequest } from 'fastify';
-import {
-  DownloadFileRoute,
-  ListFilesRoute,
-  sendSshFile,
-  UploadFileRoute,
-} from '../../console-sessions/ssh/file-routes';
+import { sendSshFile } from '../../console-sessions/ssh/file-routes';
 import { receiveSshFile } from '../../console-sessions/ssh/receive-ssh-file';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { REMOTE_DESKTOPS_FEATURE } from '../remote-desktops-feature';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
+import { CallerParam } from '../scope/caller.decorator';
 import { RemoteDesktopSessionsService } from '../sessions/remote-desktop-sessions.service';
 
 /** The files of a computer while the caller has a terminal open on it. */
-@ApiTags('remote-desktops')
 @Controller('remote-desktops/:id/sessions/:sessionId/files')
 @RequiresFeature(REMOTE_DESKTOPS_FEATURE)
-@ApiCallerHeaders()
 export class RemoteDesktopFilesController {
   constructor(private readonly sessions: RemoteDesktopSessionsService) {}
 
-  @ListFilesRoute()
+  @Get()
   list(
     @CallerParam() caller: Caller,
     @Param('id', ParseUUIDPipe) id: string,
@@ -49,7 +43,7 @@ export class RemoteDesktopFilesController {
     return this.sessions.filesOf(caller, id, sessionId).list(path);
   }
 
-  @DownloadFileRoute()
+  @Get('content')
   download(
     @CallerParam() caller: Caller,
     @Param('id', ParseUUIDPipe) id: string,
@@ -59,7 +53,7 @@ export class RemoteDesktopFilesController {
     return sendSshFile(this.sessions.filesOf(caller, id, sessionId), path);
   }
 
-  @UploadFileRoute()
+  @Post()
   upload(
     @CallerParam() caller: Caller,
     @Param('id', ParseUUIDPipe) id: string,

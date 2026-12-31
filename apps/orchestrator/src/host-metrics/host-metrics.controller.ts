@@ -5,9 +5,7 @@ import {
   Param,
   Query,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
-  hostMetricsSchema,
   metricRangeQuerySchema,
   type HostMetrics,
   type MetricRangeQuery,
@@ -17,17 +15,15 @@ import { HostMetricsService, OWN_HOST } from './host-metrics.service';
 
 const hostIdSchema = z.union([z.literal(OWN_HOST), z.uuid()]);
 
-@ApiTags('platform-hosts')
 @Controller('platform/hosts/:hostId/metrics')
 export class HostMetricsController {
   constructor(private readonly hosts: HostMetricsService) {}
 
+  /**
+   * Read what a host uses now and used before. `local` is the host Rebroid runs
+   * on.
+   */
   @Get()
-  @ApiOperation({
-    summary:
-      'Read what a host uses now and used before. `local` is the host Rebroid runs on.',
-  })
-  @ApiOkResponse({ standardSchema: hostMetricsSchema })
   read(
     @Param('hostId') hostId: string,
     @Query({ schema: metricRangeQuerySchema }) { range }: MetricRangeQuery,

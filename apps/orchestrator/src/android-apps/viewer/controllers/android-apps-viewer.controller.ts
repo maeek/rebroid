@@ -7,15 +7,10 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
-  displaySessionSchema,
   recordViewerActivitySchema,
   scrcpySessionQuerySchema,
-  scrcpySessionSchema,
   sendViewerControlSchema,
-  viewerActivitySchema,
-  viewerControlResultSchema,
   virtualDisplayQuerySchema,
   type DisplaySession,
   type RecordViewerActivity,
@@ -48,14 +43,12 @@ function viewerStreamPrewarm({
   };
 }
 
-@ApiTags('app-viewer')
 @RequiresFeature('feature.android')
 @Controller('devices')
 export class AndroidAppsViewerController {
   constructor(private readonly viewer: AndroidAppsViewerService) {}
 
   @Get(':id/viewer/session')
-  @ApiOkResponse({ standardSchema: scrcpySessionSchema })
   scrcpySession(
     @Param('id') id: string,
     @Query({ schema: scrcpySessionQuerySchema }) query: ScrcpySessionQuery,
@@ -69,10 +62,6 @@ export class AndroidAppsViewerController {
 
   @Post(':id/viewer/activity')
   @HttpCode(200)
-  @ApiOperation({
-    summary: 'Refresh viewer activity for inactivity timeout tracking.',
-  })
-  @ApiOkResponse({ standardSchema: viewerActivitySchema })
   viewerActivity(
     @Param('id') id: string,
     @Body({ schema: recordViewerActivitySchema }) dto: RecordViewerActivity,
@@ -81,10 +70,6 @@ export class AndroidAppsViewerController {
   }
 
   @Post(':id/viewer/control')
-  @ApiOperation({
-    summary: 'Send a viewer control command to the running Android runtime.',
-  })
-  @ApiOkResponse({ standardSchema: viewerControlResultSchema })
   viewerControl(
     @Param('id') id: string,
     @Body({ schema: sendViewerControlSchema }) dto: SendViewerControl,
@@ -93,10 +78,6 @@ export class AndroidAppsViewerController {
   }
 
   @Post(':id/viewer/displays')
-  @ApiOperation({
-    summary: 'Create or reuse one virtual display surface.',
-  })
-  @ApiOkResponse({ standardSchema: displaySessionSchema })
   createVirtualDisplay(
     @Param('id') id: string,
     @Query({ schema: virtualDisplayQuerySchema }) query: VirtualDisplayQuery,
@@ -108,10 +89,6 @@ export class AndroidAppsViewerController {
   }
 
   @Post(':id/viewer/displays/:surfaceId/release')
-  @ApiOperation({
-    summary: 'Release one virtual display surface.',
-  })
-  @ApiOkResponse({ standardSchema: displaySessionSchema })
   releaseVirtualDisplay(
     @Param('id') id: string,
     @Param('surfaceId') surfaceId: string,

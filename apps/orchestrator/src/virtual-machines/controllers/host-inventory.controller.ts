@@ -1,19 +1,10 @@
 import { Get, Param } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import type { StoragePoolRef } from '@rebroid/libvirt-adapter/contracts';
-import {
-  type MachineHardwareList,
-  machineHardwareListSchema,
-} from '@rebroid/core/virtual-machines/machines';
-import {
-  type NetworkList,
-  networkListSchema,
-} from '@rebroid/core/virtual-machines/networks';
+import { type MachineHardwareList } from '@rebroid/core/virtual-machines/machines';
+import { type NetworkList } from '@rebroid/core/virtual-machines/networks';
 import {
   type StoragePoolList,
-  storagePoolListSchema,
   type VolumeList,
-  volumeListSchema,
 } from '@rebroid/core/virtual-machines/storage';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { machineHardwareDto } from '../dto/machine.dto';
@@ -33,8 +24,6 @@ export class HostInventoryController {
   ) {}
 
   @Get('networks')
-  @ApiOperation({ summary: 'A host’s networks.' })
-  @ApiOkResponse({ standardSchema: networkListSchema })
   networks(
     @CallerParam() caller: Caller,
     @Param('hostId') hostId: string,
@@ -46,12 +35,11 @@ export class HostInventoryController {
     };
   }
 
+  /**
+   * The disks and interfaces of every machine on a host, from the kept
+   * snapshot, to find what uses a network or volume.
+   */
   @Get('machine-hardware')
-  @ApiOperation({
-    summary:
-      'The disks and interfaces of every machine on a host, from the kept snapshot, to find what uses a network or volume.',
-  })
-  @ApiOkResponse({ standardSchema: machineHardwareListSchema })
   machineHardware(
     @CallerParam() caller: Caller,
     @Param('hostId') hostId: string,
@@ -64,8 +52,6 @@ export class HostInventoryController {
   }
 
   @Get('storage-pools')
-  @ApiOperation({ summary: 'A host’s storage pools.' })
-  @ApiOkResponse({ standardSchema: storagePoolListSchema })
   pools(
     @CallerParam() caller: Caller,
     @Param('hostId') hostId: string,
@@ -74,12 +60,11 @@ export class HostInventoryController {
     return { host: hostReadStatusDto(host), pools };
   }
 
+  /**
+   * The volumes of a pool, read from the host on first request and kept current
+   * by pool events.
+   */
   @Get('storage-pools/:poolUuid/volumes')
-  @ApiOperation({
-    summary:
-      'The volumes of a pool, read from the host on first request and kept current by pool events.',
-  })
-  @ApiOkResponse({ standardSchema: volumeListSchema })
   async volumes(
     @CallerParam() caller: Caller,
     @StoragePoolRefParam() ref: StoragePoolRef,

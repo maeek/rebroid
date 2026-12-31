@@ -1,6 +1,8 @@
 import {
+  Get,
   Param,
   ParseUUIDPipe,
+  Post,
   Query,
   Req,
   type StreamableFile,
@@ -17,12 +19,7 @@ import {
 } from '@rebroid/core/contracts/machine-files';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import type { FastifyRequest } from 'fastify';
-import {
-  DownloadFileRoute,
-  ListFilesRoute,
-  sendSshFile,
-  UploadFileRoute,
-} from '../../console-sessions/ssh/file-routes';
+import { sendSshFile } from '../../console-sessions/ssh/file-routes';
 import { receiveSshFile } from '../../console-sessions/ssh/receive-ssh-file';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
@@ -40,7 +37,7 @@ import { VirtualMachinesController } from './virtual-machines-controller.decorat
 export class MachineConnectionFilesController {
   constructor(private readonly sessions: ConsoleSessionService) {}
 
-  @ListFilesRoute()
+  @Get()
   list(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -51,7 +48,7 @@ export class MachineConnectionFilesController {
     return this.sessions.filesOf(caller, ref, id, sessionId).list(path);
   }
 
-  @DownloadFileRoute()
+  @Get('content')
   download(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -62,7 +59,7 @@ export class MachineConnectionFilesController {
     return sendSshFile(this.sessions.filesOf(caller, ref, id, sessionId), path);
   }
 
-  @UploadFileRoute()
+  @Post()
   upload(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,

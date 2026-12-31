@@ -11,7 +11,7 @@ Rebroid runs and controls Android devices, virtual machines, container workspace
 - Iterate with focused checks: the tests and lint for the files you changed ([Checks](CONTRIBUTING.md#checks)).
   Before finishing, run the owning workspace's tests, or `pnpm check` from the root for cross-app changes.
   Report any relevant checks you could not run.
-- After an API change, [regenerate the contracts](CONTRIBUTING.md#api-contracts).
+- After a change to the display sidecar's API, [regenerate its contract](CONTRIBUTING.md#api-contracts).
   Change [dependencies](CONTRIBUTING.md#dependencies) in the root workspace and shared catalog.
 - Every schema change in either app needs its own new migration, including changes to tables added since the last release.
   Never edit a committed migration, the initial schemas or a committed web migration step: dev and test databases may already have applied them.

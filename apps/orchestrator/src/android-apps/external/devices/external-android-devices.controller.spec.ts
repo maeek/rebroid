@@ -1,7 +1,5 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
-import { zodToOpenApi } from '@rebroid/core/contracts/openapi';
 import { ExternalAndroidDevicesController } from './external-android-devices.controller';
 import type { ExternalAndroidDevice } from './external-android-device.entity';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
@@ -318,30 +316,5 @@ describe('ExternalAndroidDevicesController', () => {
       expect.anything(),
       false,
     );
-  });
-
-  it('describes every body and answer by schemas the document has', () => {
-    const document = SwaggerModule.createDocument(
-      app,
-      new DocumentBuilder().build(),
-      { standardSchemaConverter: zodToOpenApi },
-    );
-    const schemas = document.components?.schemas ?? {};
-    const references = [
-      ...JSON.stringify(document).matchAll(/"\$ref":"([^"]+)"/g),
-    ].map(([, reference]) => reference);
-    expect(references).toContain(
-      '#/components/schemas/RegisterExternalAndroidDeviceDto',
-    );
-    for (const reference of references)
-      expect(Object.keys(schemas)).toContain(
-        reference.replace('#/components/schemas/', ''),
-      );
-    expect(schemas.RegisterExternalAndroidDeviceDto).toMatchObject({
-      oneOf: [
-        { $ref: '#/components/schemas/RegisterUsbExternalAndroidDeviceDto' },
-        { $ref: '#/components/schemas/RegisterTcpExternalAndroidDeviceDto' },
-      ],
-    });
   });
 });

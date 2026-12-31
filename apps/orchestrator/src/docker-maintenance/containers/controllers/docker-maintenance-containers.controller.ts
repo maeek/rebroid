@@ -7,18 +7,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
-  dockerContainerChangeSchema,
-  dockerContainerDetailsSchema,
-  dockerContainerLogSchema,
-  dockerContainerProcessesSchema,
-  dockerContainerRowSchema,
-  dockerContainerStartSchema,
-  dockerContainerStatsSchema,
-  dockerContainerStopSchema,
-  dockerContainerSummarySchema,
-  dockerRemovalSchema,
   renameDockerContainerSchema,
   type DockerContainerRow,
   type DockerContainerChange,
@@ -31,7 +20,6 @@ import {
   type DockerRemoval,
   type RenameDockerContainer,
 } from '@rebroid/core/contracts/docker';
-import { z } from 'zod';
 import {
   parsePlatformLogTail,
   parsePlatformLogWindow,
@@ -42,7 +30,6 @@ import { DockerHostIdPipe } from '../../hosts/docker-host-id';
 import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
-@ApiTags('platform-docker')
 @RequiresFeature('feature.docker')
 @Controller('platform/docker/hosts/:hostId/containers')
 export class DockerMaintenanceContainersController {
@@ -53,8 +40,6 @@ export class DockerMaintenanceContainersController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'List Docker containers visible to the platform.' })
-  @ApiOkResponse({ standardSchema: z.array(dockerContainerRowSchema) })
   listContainers(
     @Param('hostId', DockerHostIdPipe) hostId: string,
   ): Promise<DockerContainerRow[]> {
@@ -64,8 +49,6 @@ export class DockerMaintenanceContainersController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Read Docker container details and relationships.' })
-  @ApiOkResponse({ standardSchema: dockerContainerDetailsSchema })
   getContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
@@ -74,10 +57,6 @@ export class DockerMaintenanceContainersController {
   }
 
   @Get(':id/summary')
-  @ApiOperation({
-    summary: 'Read a Docker container summary for logs and terminal views.',
-  })
-  @ApiOkResponse({ standardSchema: dockerContainerSummarySchema })
   getContainerSummary(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
@@ -86,10 +65,6 @@ export class DockerMaintenanceContainersController {
   }
 
   @Get(':id/logs')
-  @ApiOperation({
-    summary: 'Read recent Docker logs for a platform container.',
-  })
-  @ApiOkResponse({ standardSchema: dockerContainerLogSchema })
   getContainerLogs(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
@@ -102,8 +77,6 @@ export class DockerMaintenanceContainersController {
   }
 
   @Get(':id/stats')
-  @ApiOperation({ summary: 'Read live Docker stats for a platform container.' })
-  @ApiOkResponse({ standardSchema: dockerContainerStatsSchema })
   getContainerStats(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
@@ -112,8 +85,6 @@ export class DockerMaintenanceContainersController {
   }
 
   @Get(':id/processes')
-  @ApiOperation({ summary: 'List the processes of a running container.' })
-  @ApiOkResponse({ standardSchema: dockerContainerProcessesSchema })
   getContainerProcesses(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
@@ -121,12 +92,11 @@ export class DockerMaintenanceContainersController {
     return this.containersOf(hostId).processes(id);
   }
 
+  /**
+   * Start a stopped platform Docker container. Device runtimes start from their
+   * device.
+   */
   @Post(':id/start')
-  @ApiOperation({
-    summary:
-      'Start a stopped platform Docker container. Device runtimes start from their device.',
-  })
-  @ApiOkResponse({ standardSchema: dockerContainerStartSchema })
   startContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
@@ -135,8 +105,6 @@ export class DockerMaintenanceContainersController {
   }
 
   @Post(':id/stop')
-  @ApiOperation({ summary: 'Stop a Docker container.' })
-  @ApiOkResponse({ standardSchema: dockerContainerStopSchema })
   stopContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
@@ -145,10 +113,6 @@ export class DockerMaintenanceContainersController {
   }
 
   @Post(':id/restart')
-  @ApiOperation({
-    summary: 'Restart an ordinary Docker container, or start one that is off.',
-  })
-  @ApiOkResponse({ standardSchema: dockerContainerChangeSchema })
   restartContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
@@ -157,10 +121,6 @@ export class DockerMaintenanceContainersController {
   }
 
   @Post(':id/kill')
-  @ApiOperation({
-    summary: 'End an ordinary Docker container at once.',
-  })
-  @ApiOkResponse({ standardSchema: dockerContainerChangeSchema })
   killContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
@@ -169,10 +129,6 @@ export class DockerMaintenanceContainersController {
   }
 
   @Post(':id/pause')
-  @ApiOperation({
-    summary: 'Pause an ordinary Docker container.',
-  })
-  @ApiOkResponse({ standardSchema: dockerContainerChangeSchema })
   pauseContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
@@ -181,10 +137,6 @@ export class DockerMaintenanceContainersController {
   }
 
   @Post(':id/unpause')
-  @ApiOperation({
-    summary: 'Resume a paused Docker container.',
-  })
-  @ApiOkResponse({ standardSchema: dockerContainerChangeSchema })
   unpauseContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
@@ -193,8 +145,6 @@ export class DockerMaintenanceContainersController {
   }
 
   @Post(':id/rename')
-  @ApiOperation({ summary: 'Rename an ordinary Docker container.' })
-  @ApiOkResponse({ standardSchema: dockerContainerChangeSchema })
   renameContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
@@ -205,8 +155,6 @@ export class DockerMaintenanceContainersController {
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Remove a Docker container.' })
-  @ApiOkResponse({ standardSchema: dockerRemovalSchema })
   removeContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,

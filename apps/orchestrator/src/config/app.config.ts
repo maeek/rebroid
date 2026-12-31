@@ -19,9 +19,6 @@ export default registerAs('app', () => {
   return {
     /** The release that is running, recorded in backups. */
     rebroidVersion: process.env.REBROID_VERSION?.trim() || 'dev',
-    enableApiDocs:
-      (process.env.NODE_ENV ?? 'development') !== 'production' ||
-      process.env.ENABLE_API_DOCS === 'true',
     port: environmentNumber(process.env.PORT, 4100),
     // The app image binds loopback: only web and nginx in its container call it.
     bindHost: process.env.ORCHESTRATOR_BIND_HOST?.trim() || '0.0.0.0',

@@ -8,18 +8,11 @@ import {
   Put,
 } from '@nestjs/common';
 import {
-  ApiNoContentResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiParam,
-} from '@nestjs/swagger';
-import {
   type CreateDiskVolume,
   createDiskVolumeSchema,
   type SetStoragePoolAutostart,
   setStoragePoolAutostartSchema,
   type StoragePoolActionResponse,
-  storagePoolActionResponseSchema,
 } from '@rebroid/core/virtual-machines/storage';
 import type { StoragePoolRef } from '@rebroid/libvirt-adapter/contracts';
 import { GuestToolsService } from '../guest-tools/guest-tools.service';
@@ -48,14 +41,13 @@ export class StoragePoolActionsController {
     private readonly guestTools: GuestToolsService,
   ) {}
 
+  /**
+   * Activates or deactivates a storage pool and returns it read again.
+   * Forbidden outside the `all` scope; 404 when the pool does not exist; 409
+   * when the pool’s state does not allow the action.
+   */
   @Post('actions/:action')
   @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Activates or deactivates a storage pool and returns it read again. Forbidden outside the `all` scope; 404 when the pool does not exist; 409 when the pool’s state does not allow the action.',
-  })
-  @ApiParam({ name: 'action', enum: storagePoolActions })
-  @ApiOkResponse({ standardSchema: storagePoolActionResponseSchema })
   async act(
     @CallerParam() caller: Caller,
     @StoragePoolRefParam() ref: StoragePoolRef,
@@ -65,12 +57,11 @@ export class StoragePoolActionsController {
     return respond(await this.pools.perform(caller, ref, action));
   }
 
+  /**
+   * Turns a storage pool’s autostart on or off and returns the pool read again.
+   * Forbidden outside the `all` scope.
+   */
   @Put('autostart')
-  @ApiOperation({
-    summary:
-      'Turns a storage pool’s autostart on or off and returns the pool read again. Forbidden outside the `all` scope.',
-  })
-  @ApiOkResponse({ standardSchema: storagePoolActionResponseSchema })
   async autostart(
     @CallerParam() caller: Caller,
     @StoragePoolRefParam() ref: StoragePoolRef,
@@ -82,7 +73,6 @@ export class StoragePoolActionsController {
 
   @Post('volumes')
   @HttpCode(204)
-  @ApiNoContentResponse()
   async createVolume(
     @CallerParam() caller: Caller,
     @StoragePoolRefParam() ref: StoragePoolRef,
@@ -94,13 +84,12 @@ export class StoragePoolActionsController {
     });
   }
 
+  /**
+   * Deletes a volume and its data from the host. Forbidden outside the `all`
+   * scope; 404 when the volume does not exist; 409 while the pool is inactive.
+   */
   @Delete('volumes/:volumeName')
   @HttpCode(204)
-  @ApiOperation({
-    summary:
-      'Deletes a volume and its data from the host. Forbidden outside the `all` scope; 404 when the volume does not exist; 409 while the pool is inactive.',
-  })
-  @ApiNoContentResponse()
   async deleteVolume(
     @CallerParam() caller: Caller,
     @StoragePoolRefParam() ref: StoragePoolRef,
@@ -110,13 +99,12 @@ export class StoragePoolActionsController {
     await this.guestTools.forget(ref, volumeName);
   }
 
+  /**
+   * Removes an inactive storage pool’s definition; the data of its volumes
+   * stays on the host. 409 while the pool is active.
+   */
   @Delete()
   @HttpCode(204)
-  @ApiOperation({
-    summary:
-      'Removes an inactive storage pool’s definition; the data of its volumes stays on the host. 409 while the pool is active.',
-  })
-  @ApiNoContentResponse()
   async remove(
     @CallerParam() caller: Caller,
     @StoragePoolRefParam() ref: StoragePoolRef,

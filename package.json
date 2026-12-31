@@ -41,7 +41,6 @@
     "test:device-isolation": "./scripts/test-device-isolation.sh",
     "test:volume-archive-helper": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-volume-archive-helper.mjs",
     "test:ocr": "cd apps/ocr-sidecar && \"${OCR_TEST_PYTHON:-python3}\" -m pytest -q",
-    "openapi:orchestrator:generate": "node scripts/openapi-generate.mjs --contract=orchestrator --fetch",
     "packages:check": "node scripts/check-package-boundaries.mjs && pnpm packages:duplication",
     "packages:duplication": "corepack pnpm dlx jscpd@5.4.3 packages --min-lines 8 --min-tokens 50 --reporters console --mode mild --threshold 3 --ignore '**/schema.ts,**/openapi.json,**/dist/**,**/keyboard/layouts/**'",
     "packages:duplication:generated": "corepack pnpm dlx jscpd@5.4.3 packages/display-sidecar-contracts --min-lines 8 --min-tokens 50 --reporters console --mode mild --ignore '**/index.ts'",

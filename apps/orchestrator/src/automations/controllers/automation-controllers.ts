@@ -6,10 +6,6 @@ import { AutomationRunsController } from './automation-runs.controller';
 import { AutomationTriggersController } from './automation-triggers.controller';
 import { AutomationWorkflowController } from './automation-workflow.controller';
 
-/**
- * The `/automations` controllers in registration order. The order fixes the path order of the
- * published OpenAPI contract, and AutomationWorkflowController's `/{id}` paths come last.
- */
 export const automationControllers = [
   AutomationAuthoringController,
   AdHocAiAutomationsController,

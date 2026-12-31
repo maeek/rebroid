@@ -1,16 +1,11 @@
 import { Body, Get, Patch, Post, HttpCode } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import {
   type DiscardPendingDefinition,
   discardPendingDefinitionSchema,
   type MachineDefinition,
   type MachineDefinitionPreview,
-  machineDefinitionPreviewSchema,
-  machineDefinitionSchema,
   type MachineDefinitionUpdateResponse,
-  machineDefinitionUpdateResponseSchema,
   type MachineHostDevice,
-  machineHostDeviceListSchema,
   type UpdateMachineDefinition,
   updateMachineDefinitionSchema,
 } from '@rebroid/core/virtual-machines/definition';
@@ -34,12 +29,13 @@ import { VirtualMachinesController } from './virtual-machines-controller.decorat
 export class MachineDefinitionController {
   constructor(private readonly definitions: MachineDefinitionService) {}
 
+  /**
+   * A machine’s stored definition for the hardware editor: CPU and memory, and
+   * devices with XML. Owners see disks, interfaces and graphics only. Never
+   * includes console passwords. Not found when the machine is outside the
+   * caller’s scope.
+   */
   @Get()
-  @ApiOperation({
-    summary:
-      'A machine’s stored definition for the hardware editor: CPU and memory, and devices with XML. Owners see disks, interfaces and graphics only. Never includes console passwords. Not found when the machine is outside the caller’s scope.',
-  })
-  @ApiOkResponse({ standardSchema: machineDefinitionSchema })
   async get(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -48,7 +44,6 @@ export class MachineDefinitionController {
   }
 
   @Get('host-devices')
-  @ApiOkResponse({ standardSchema: machineHostDeviceListSchema })
   async hostDevices(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -58,7 +53,6 @@ export class MachineDefinitionController {
 
   @Post('preview')
   @HttpCode(200)
-  @ApiOkResponse({ standardSchema: machineDefinitionPreviewSchema })
   async preview(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -76,12 +70,18 @@ export class MachineDefinitionController {
     };
   }
 
+  /**
+   * Changes CPU, memory and devices in one redefinition of the stored
+   * definition, or changes nothing. A running machine is never restarted and
+   * gets the change at its next start. An owner-scoped caller may change the
+   * resources of a machine they own, a disk’s bus, a network interface’s model
+   * and a display’s type, and may remove those devices: every other part comes
+   * back as 422 `rejected`; not found outside the caller’s scope; 409
+   * `definition_conflict` when `expectedRevision` is stale or a restore is
+   * running; 422 `definition_invalid` with `errors` (`deviceId`, `field`,
+   * `code`) for the refused parts, or `unsupported` for a transient machine.
+   */
   @Patch()
-  @ApiOperation({
-    summary:
-      'Changes CPU, memory and devices in one redefinition of the stored definition, or changes nothing. A running machine is never restarted and gets the change at its next start. An owner-scoped caller may change the resources of a machine they own, a disk’s bus, a network interface’s model and a display’s type, and may remove those devices: every other part comes back as 422 `rejected`; not found outside the caller’s scope; 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` with `errors` (`deviceId`, `field`, `code`) for the refused parts, or `unsupported` for a transient machine.',
-  })
-  @ApiOkResponse({ standardSchema: machineDefinitionUpdateResponseSchema })
   async patch(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -97,13 +97,17 @@ export class MachineDefinitionController {
     );
   }
 
+  /**
+   * Drops the changes a running machine waits to get at its next start: the
+   * configuration it runs with becomes its stored definition again. A machine
+   * that is off is left as it is. 409 `definition_conflict` when
+   * `expectedRevision` is stale or a restore is running; 422
+   * `definition_invalid` when the host refuses the running configuration; for
+   * an owner-scoped caller, 403 `pending_reserved_hardware` when a waiting
+   * change is one that only administrators make.
+   */
   @Post('pending/discard')
   @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Drops the changes a running machine waits to get at its next start: the configuration it runs with becomes its stored definition again. A machine that is off is left as it is. 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` when the host refuses the running configuration; for an owner-scoped caller, 403 `pending_reserved_hardware` when a waiting change is one that only administrators make.',
-  })
-  @ApiOkResponse({ standardSchema: machineDefinitionUpdateResponseSchema })
   async discardPending(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,

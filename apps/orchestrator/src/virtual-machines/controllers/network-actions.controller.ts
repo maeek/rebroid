@@ -9,21 +9,11 @@ import {
   Put,
 } from '@nestjs/common';
 import {
-  ApiCreatedResponse,
-  ApiNoContentResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiParam,
-} from '@nestjs/swagger';
-import {
   type CreateNetwork,
   type CreateNetworkResponse,
-  createNetworkResponseSchema,
   createNetworkSchema,
   type NetworkActionResponse,
-  networkActionResponseSchema,
   type NetworkXmlResponse,
-  networkXmlResponseSchema,
   type SetNetworkAutostart,
   setNetworkAutostartSchema,
 } from '@rebroid/core/virtual-machines/networks';
@@ -52,12 +42,11 @@ export class NetworkActionsController {
     private readonly model: InventoryReadModel,
   ) {}
 
+  /**
+   * Defines a NAT or isolated network and optionally starts it. 409 when the
+   * name is taken; 400 when the settings are not valid.
+   */
   @Post()
-  @ApiOperation({
-    summary:
-      'Defines a NAT or isolated network and optionally starts it. 409 when the name is taken; 400 when the settings are not valid.',
-  })
-  @ApiCreatedResponse({ standardSchema: createNetworkResponseSchema })
   async create(
     @CallerParam() caller: Caller,
     @Param('hostId') hostId: string,
@@ -75,13 +64,11 @@ export class NetworkActionsController {
     };
   }
 
+  /**
+   * Removes a stopped network’s definition. 409 while the network is active.
+   */
   @Delete(':uuid')
   @HttpCode(204)
-  @ApiOperation({
-    summary:
-      'Removes a stopped network’s definition. 409 while the network is active.',
-  })
-  @ApiNoContentResponse()
   async remove(
     @CallerParam() caller: Caller,
     @NetworkRefParam() ref: NetworkRef,
@@ -90,8 +77,6 @@ export class NetworkActionsController {
   }
 
   @Get(':uuid/xml')
-  @ApiOperation({ summary: 'A network’s XML, read from the host.' })
-  @ApiOkResponse({ standardSchema: networkXmlResponseSchema })
   async xml(
     @CallerParam() caller: Caller,
     @NetworkRefParam() ref: NetworkRef,
@@ -100,14 +85,12 @@ export class NetworkActionsController {
     return { host: hostReadStatusDto(host), xml };
   }
 
+  /**
+   * Starts, stops or restarts a network and returns it read again. 409 when the
+   * network is already in that state (restart needs a running network).
+   */
   @Post(':uuid/actions/:action')
   @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Starts, stops or restarts a network and returns it read again. 409 when the network is already in that state (restart needs a running network).',
-  })
-  @ApiParam({ name: 'action', enum: networkPowerActions })
-  @ApiOkResponse({ standardSchema: networkActionResponseSchema })
   async act(
     @CallerParam() caller: Caller,
     @NetworkRefParam() ref: NetworkRef,
@@ -118,11 +101,6 @@ export class NetworkActionsController {
   }
 
   @Put(':uuid/autostart')
-  @ApiOperation({
-    summary:
-      'Turns a network’s autostart on or off and returns the network read again.',
-  })
-  @ApiOkResponse({ standardSchema: networkActionResponseSchema })
   async autostart(
     @CallerParam() caller: Caller,
     @NetworkRefParam() ref: NetworkRef,

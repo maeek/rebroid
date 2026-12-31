@@ -1,11 +1,8 @@
 import {
-  automationRunSchema,
   runAutomationSchema,
   type RunAutomation,
 } from '@rebroid/core/contracts/automation-runs';
 import {
-  automationTriggerSchema,
-  automationTriggersGridPageSchema,
   automationTriggersGridQuerySchema,
   createAutomationTriggerSchema,
   updateAutomationTriggerSchema,
@@ -13,7 +10,6 @@ import {
   type CreateAutomationTrigger,
   type UpdateAutomationTrigger,
 } from '@rebroid/core/contracts/automation-triggers';
-import { z } from 'zod';
 import {
   Body,
   Controller,
@@ -24,33 +20,21 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import {
-  ApiCreatedResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { AutomationTriggersService } from '../services/automation-triggers.service';
-import { automationsOperation } from './automations-operation';
 
 /** Schedules and other triggers that start a stored workflow. */
-@ApiTags('automations')
 @RequiresFeature('feature.workflows')
 @Controller('automations/triggers')
 export class AutomationTriggersController {
   constructor(private readonly triggers: AutomationTriggersService) {}
 
   @Get()
-  @ApiOperation(automationsOperation('listTriggers'))
-  @ApiOkResponse({ standardSchema: z.array(automationTriggerSchema) })
   listTriggers(@Query('ownerUserId') ownerUserId: string) {
     return this.triggers.list(ownerUserId);
   }
 
   @Get('grid')
-  @ApiOperation(automationsOperation('listTriggersGrid'))
-  @ApiOkResponse({ standardSchema: automationTriggersGridPageSchema })
   listTriggersGrid(
     @Query({ schema: automationTriggersGridQuerySchema })
     query: AutomationTriggersGridQuery,
@@ -59,8 +43,6 @@ export class AutomationTriggersController {
   }
 
   @Post()
-  @ApiOperation(automationsOperation('createTrigger'))
-  @ApiCreatedResponse({ standardSchema: automationTriggerSchema })
   createTrigger(
     @Body({ schema: createAutomationTriggerSchema })
     dto: CreateAutomationTrigger,
@@ -69,8 +51,6 @@ export class AutomationTriggersController {
   }
 
   @Get(':triggerId')
-  @ApiOperation(automationsOperation('getTrigger'))
-  @ApiOkResponse({ standardSchema: automationTriggerSchema })
   getTrigger(
     @Param('triggerId') triggerId: string,
     @Query('ownerUserId') ownerUserId: string,
@@ -79,8 +59,6 @@ export class AutomationTriggersController {
   }
 
   @Patch(':triggerId')
-  @ApiOperation(automationsOperation('updateTrigger'))
-  @ApiOkResponse({ standardSchema: automationTriggerSchema })
   updateTrigger(
     @Param('triggerId') triggerId: string,
     @Query('ownerUserId') ownerUserId: string,
@@ -91,8 +69,6 @@ export class AutomationTriggersController {
   }
 
   @Delete(':triggerId')
-  @ApiOperation(automationsOperation('removeTrigger'))
-  @ApiOkResponse({ standardSchema: automationTriggerSchema })
   removeTrigger(
     @Param('triggerId') triggerId: string,
     @Query('ownerUserId') ownerUserId: string,
@@ -101,8 +77,6 @@ export class AutomationTriggersController {
   }
 
   @Post(':triggerId/runs')
-  @ApiOperation(automationsOperation('runTrigger'))
-  @ApiCreatedResponse({ standardSchema: automationRunSchema })
   runTrigger(
     @Param('triggerId') triggerId: string,
     @Body({ schema: runAutomationSchema }) dto: RunAutomation,

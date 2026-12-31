@@ -1,12 +1,6 @@
-import {
-  applyDecorators,
-  createParamDecorator,
-  type ExecutionContext,
-} from '@nestjs/common';
-import { ApiHeader } from '@nestjs/swagger';
+import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import { workspaceCallerHeaders } from '@rebroid/core/access/headers';
 import {
-  callerHeaderDocs,
   readCaller,
   readGroupIds,
   requestHeaders,
@@ -22,15 +16,3 @@ export const CallerParam = createParamDecorator(
     };
   },
 );
-
-/** Documents the caller headers on a controller or route. */
-export const ApiCallerHeaders = () =>
-  applyDecorators(
-    ...callerHeaderDocs(workspaceCallerHeaders, 'workspaces'),
-    ApiHeader({
-      name: workspaceCallerHeaders.groups,
-      required: false,
-      description:
-        'The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone.',
-    }),
-  );

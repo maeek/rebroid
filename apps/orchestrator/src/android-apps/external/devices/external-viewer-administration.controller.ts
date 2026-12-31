@@ -9,16 +9,11 @@ import {
   ParseUUIDPipe,
   Post,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
-  externalAdminSessionSchema,
-  externalViewerRevocationSchema,
   revokeExternalViewersSchema,
   type ExternalAdminSession,
 } from '@rebroid/core/contracts/external-devices';
-import { z } from 'zod';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
-import { ApiCheckedBody } from './external-android-device.dto';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
@@ -40,7 +35,6 @@ function presentSession(
   };
 }
 
-@ApiTags('external-devices')
 @RequiresFeature('feature.android')
 @Controller('devices/external/viewer-sessions')
 export class ExternalViewerAdministrationController {
@@ -50,7 +44,6 @@ export class ExternalViewerAdministrationController {
   ) {}
 
   @Get()
-  @ApiOkResponse({ standardSchema: z.array(externalAdminSessionSchema) })
   async list() {
     if (!this.broker.enabled) return [];
     const [{ items }, devices] = await Promise.all([
@@ -64,7 +57,6 @@ export class ExternalViewerAdministrationController {
   }
 
   @Delete(':id')
-  @ApiOkResponse({ standardSchema: externalAdminSessionSchema })
   async release(
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<ExternalAdminSession> {
@@ -75,8 +67,6 @@ export class ExternalViewerAdministrationController {
   @RequiresFeature()
   @Post('revoke')
   @HttpCode(200)
-  @ApiCheckedBody(revokeExternalViewersSchema)
-  @ApiOkResponse({ standardSchema: externalViewerRevocationSchema })
   revoke(@Body() body: unknown) {
     const input = revokeExternalViewersSchema.safeParse(body);
     if (!input.success)

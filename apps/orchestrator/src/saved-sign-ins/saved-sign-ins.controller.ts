@@ -12,20 +12,10 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import {
-  ApiCreatedResponse,
-  ApiHeader,
-  ApiNoContentResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
 import { accountIdSchema } from '@rebroid/core/contracts/accounts';
 import {
   type SavedSignIn,
-  savedSignInSchema,
   type SavedSignIns,
-  savedSignInsSchema,
   type SaveSignIn,
   saveSignInSchema,
 } from '@rebroid/core/contracts/saved-sign-ins';
@@ -51,34 +41,28 @@ const OwnerParam = createParamDecorator(
 const RequiresRemoteDesktops = () => RequiresFeature('feature.remote-desktops');
 
 /** The saved sign-ins of the account in the header, and of nobody else. */
-@ApiTags('saved-sign-ins')
 @Controller('saved-sign-ins')
-@ApiHeader({
-  name: ownerHeader,
-  required: true,
-  description: 'The calling user, set by the trusted web service.',
-})
 export class SavedSignInsController {
   constructor(private readonly signIns: SavedSignInsService) {}
 
+  /**
+   * The caller’s saved sign-ins, by name. Passwords and private keys are never
+   * answered.
+   */
   @Get()
   @RequiresRemoteDesktops()
-  @ApiOperation({
-    summary:
-      'The caller’s saved sign-ins, by name. Passwords and private keys are never answered.',
-  })
-  @ApiOkResponse({ standardSchema: savedSignInsSchema })
   list(@OwnerParam() owner: string): Promise<SavedSignIns> {
     return this.signIns.list(owner);
   }
 
+  /**
+   * Saves a sign-in for the caller. 400 `saved_sign_in_key_invalid` or
+   * `saved_sign_in_key_passphrase` for a private key that cannot be used; 409
+   * `saved_sign_in_limit_reached` at 50 for one account; 503
+   * `saved_sign_in_unavailable` without the keyring that seals it.
+   */
   @Post()
   @RequiresRemoteDesktops()
-  @ApiOperation({
-    summary:
-      'Saves a sign-in for the caller. 400 `saved_sign_in_key_invalid` or `saved_sign_in_key_passphrase` for a private key that cannot be used; 409 `saved_sign_in_limit_reached` at 50 for one account; 503 `saved_sign_in_unavailable` without the keyring that seals it.',
-  })
-  @ApiCreatedResponse({ standardSchema: savedSignInSchema })
   create(
     @OwnerParam() owner: string,
     @Body({ schema: saveSignInSchema }) dto: SaveSignIn,
@@ -86,13 +70,12 @@ export class SavedSignInsController {
     return this.signIns.create(owner, dto);
   }
 
+  /**
+   * Changes a saved sign-in, everywhere the caller uses it. Without a secret
+   * the saved one stays. Refused as for a new one.
+   */
   @Put(':id')
   @RequiresRemoteDesktops()
-  @ApiOperation({
-    summary:
-      'Changes a saved sign-in, everywhere the caller uses it. Without a secret the saved one stays. Refused as for a new one.',
-  })
-  @ApiOkResponse({ standardSchema: savedSignInSchema })
   update(
     @OwnerParam() owner: string,
     @Param('id', ParseUUIDPipe) id: string,
@@ -101,13 +84,12 @@ export class SavedSignInsController {
     return this.signIns.update(owner, id, dto);
   }
 
+  /**
+   * Deletes a saved sign-in. Connections that used it ask for the sign-in
+   * again.
+   */
   @Delete(':id')
   @HttpCode(204)
-  @ApiOperation({
-    summary:
-      'Deletes a saved sign-in. Connections that used it ask for the sign-in again.',
-  })
-  @ApiNoContentResponse()
   remove(
     @OwnerParam() owner: string,
     @Param('id', ParseUUIDPipe) id: string,

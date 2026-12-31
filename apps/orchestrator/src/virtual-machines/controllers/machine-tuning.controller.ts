@@ -1,10 +1,7 @@
 import { Body, Get, Patch } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import {
   type MachineTuning,
-  machineTuningSchema,
   type MachineTuningUpdateResponse,
-  machineTuningUpdateResponseSchema,
   type UpdateMachineTuning,
   updateMachineTuningSchema,
 } from '@rebroid/core/virtual-machines/tuning';
@@ -24,12 +21,12 @@ import { VirtualMachinesController } from './virtual-machines-controller.decorat
 export class MachineTuningController {
   constructor(private readonly tuning: MachineTuningService) {}
 
+  /**
+   * Everything that can be tuned on the machine, as it runs (`live`) and as it
+   * starts next (`config`), with the host’s CPUs and NUMA cells. Administrators
+   * only.
+   */
   @Get()
-  @ApiOperation({
-    summary:
-      'Everything that can be tuned on the machine, as it runs (`live`) and as it starts next (`config`), with the host’s CPUs and NUMA cells. Administrators only.',
-  })
-  @ApiOkResponse({ standardSchema: machineTuningSchema })
   async read(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -37,12 +34,13 @@ export class MachineTuningController {
     return this.tuning.read(caller, ref);
   }
 
+  /**
+   * Applies tuning changes in one scope, one libvirt call at a time. 422
+   * `definition_invalid` names a refused part in `errors[0].field`; the parts
+   * before it stay applied (`applied`). A scope with `live` needs a running
+   * machine. Administrators only.
+   */
   @Patch()
-  @ApiOperation({
-    summary:
-      'Applies tuning changes in one scope, one libvirt call at a time. 422 `definition_invalid` names a refused part in `errors[0].field`; the parts before it stay applied (`applied`). A scope with `live` needs a running machine. Administrators only.',
-  })
-  @ApiOkResponse({ standardSchema: machineTuningUpdateResponseSchema })
   async update(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,

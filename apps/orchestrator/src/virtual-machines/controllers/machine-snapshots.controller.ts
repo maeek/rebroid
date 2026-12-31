@@ -7,21 +7,12 @@ import {
   Param,
   Post,
 } from '@nestjs/common';
-import {
-  ApiCreatedResponse,
-  ApiNoContentResponse,
-  ApiOkResponse,
-  ApiOperation,
-} from '@nestjs/swagger';
 import { libvirtNamePattern } from '@rebroid/core/virtual-machines/limits';
 import {
   type CreateMachineSnapshot,
   createMachineSnapshotSchema,
   type MachineActionResponse,
-  machineActionResponseSchema,
   type MachineSnapshot,
-  machineSnapshotListSchema,
-  machineSnapshotSchema,
 } from '@rebroid/core/virtual-machines/machines';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
@@ -32,10 +23,7 @@ import { userContext } from '../lifecycle/machine-actions';
 import type { Caller } from '../scope/caller';
 import { CallerParam } from '../scope/caller.decorator';
 import { MachineRefParam } from '../scope/host-object-ref.decorator';
-import {
-  ApiOpenMachineQuota,
-  OpenMachineQuota,
-} from '../../open-machine-ledger/contracts/open-machine-quota.decorator';
+import { OpenMachineQuota } from '../../open-machine-ledger/contracts/open-machine-quota.decorator';
 import { MachineSnapshotsService } from '../snapshots/machine-snapshots.service';
 import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
@@ -55,12 +43,11 @@ export class MachineSnapshotsController {
     private readonly model: InventoryReadModel,
   ) {}
 
+  /**
+   * The machine’s snapshots, newest first. Never includes disk paths or console
+   * passwords. Not found when the machine is outside the caller’s scope.
+   */
   @Get()
-  @ApiOperation({
-    summary:
-      'The machine’s snapshots, newest first. Never includes disk paths or console passwords. Not found when the machine is outside the caller’s scope.',
-  })
-  @ApiOkResponse({ standardSchema: machineSnapshotListSchema })
   async list(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -69,12 +56,14 @@ export class MachineSnapshotsController {
     return snapshots.map(machineSnapshotDto);
   }
 
+  /**
+   * Takes a snapshot of the machine’s disks, and of its memory while it runs.
+   * Not found when the machine is outside the caller’s scope. 409
+   * `snapshot_exists` for a name the machine already uses, or while a restore
+   * runs; 422 `unsupported` when the host cannot snapshot the machine’s disks
+   * or firmware.
+   */
   @Post()
-  @ApiOperation({
-    summary:
-      'Takes a snapshot of the machine’s disks, and of its memory while it runs. Not found when the machine is outside the caller’s scope. 409 `snapshot_exists` for a name the machine already uses, or while a restore runs; 422 `unsupported` when the host cannot snapshot the machine’s disks or firmware.',
-  })
-  @ApiCreatedResponse({ standardSchema: machineSnapshotSchema })
   async create(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -88,14 +77,16 @@ export class MachineSnapshotsController {
     );
   }
 
+  /**
+   * Returns the machine to the snapshot: its disks, and its memory and power
+   * state when the snapshot has them. What happened since is lost. A revert
+   * that brings a stopped machine back running counts against the open-machine
+   * limit. The machine’s hardware settings come back too: for an owner-scoped
+   * caller, 403 `snapshot_reserved_hardware` when that changes one that only
+   * administrators set. Returns the machine read again.
+   */
   @Post(':name/revert')
   @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Returns the machine to the snapshot: its disks, and its memory and power state when the snapshot has them. What happened since is lost. A revert that brings a stopped machine back running counts against the open-machine limit. The machine’s hardware settings come back too: for an owner-scoped caller, 403 `snapshot_reserved_hardware` when that changes one that only administrators set. Returns the machine read again.',
-  })
-  @ApiOpenMachineQuota()
-  @ApiOkResponse({ standardSchema: machineActionResponseSchema })
   async revert(
     @CallerParam() caller: Caller,
     @OpenMachineQuota() maxOpenMachines: number | undefined,
@@ -116,13 +107,12 @@ export class MachineSnapshotsController {
     };
   }
 
+  /**
+   * Deletes one snapshot. Snapshots taken after it are kept. Not found when the
+   * machine is outside the caller’s scope.
+   */
   @Delete(':name')
   @HttpCode(204)
-  @ApiOperation({
-    summary:
-      'Deletes one snapshot. Snapshots taken after it are kept. Not found when the machine is outside the caller’s scope.',
-  })
-  @ApiNoContentResponse()
   async delete(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,

@@ -6,10 +6,8 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger';
 import {
   type MachineActionResponse,
-  machineActionResponseSchema,
   type SetMachineAutostart,
   setMachineAutostartSchema,
 } from '@rebroid/core/virtual-machines/machines';
@@ -27,10 +25,7 @@ import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lif
 import type { Caller } from '../scope/caller';
 import { CallerParam } from '../scope/caller.decorator';
 import { MachineRefParam } from '../scope/host-object-ref.decorator';
-import {
-  ApiOpenMachineQuota,
-  OpenMachineQuota,
-} from '../../open-machine-ledger/contracts/open-machine-quota.decorator';
+import { OpenMachineQuota } from '../../open-machine-ledger/contracts/open-machine-quota.decorator';
 import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 const isPowerAction = (value: string): value is MachinePowerAction =>
@@ -44,15 +39,15 @@ export class MachineActionsController {
     private readonly model: InventoryReadModel,
   ) {}
 
+  /**
+   * Starts, shuts down, forces off, reboots, resets, pauses or resumes a
+   * machine, and returns it read again. A shutdown returns once libvirt accepts
+   * the request. Not found when the machine is outside the caller’s scope; 409
+   * when the state does not allow the action, a restore is running or a start
+   * would pass the open-machine limit.
+   */
   @Post('actions/:action')
   @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Starts, shuts down, forces off, reboots, resets, pauses or resumes a machine, and returns it read again. A shutdown returns once libvirt accepts the request. Not found when the machine is outside the caller’s scope; 409 when the state does not allow the action, a restore is running or a start would pass the open-machine limit.',
-  })
-  @ApiParam({ name: 'action', enum: machinePowerActions })
-  @ApiOpenMachineQuota()
-  @ApiOkResponse({ standardSchema: machineActionResponseSchema })
   async act(
     @CallerParam() caller: Caller,
     @OpenMachineQuota() maxOpenMachines: number | undefined,
@@ -69,12 +64,11 @@ export class MachineActionsController {
     );
   }
 
+  /**
+   * Turns a machine’s autostart on or off and returns the machine read again.
+   * Not found when the machine is outside the caller’s scope.
+   */
   @Put('autostart')
-  @ApiOperation({
-    summary:
-      'Turns a machine’s autostart on or off and returns the machine read again. Not found when the machine is outside the caller’s scope.',
-  })
-  @ApiOkResponse({ standardSchema: machineActionResponseSchema })
   async autostart(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,

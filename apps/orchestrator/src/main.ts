@@ -1,11 +1,9 @@
 import { ConfigService } from '@nestjs/config';
-import { SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import {
   configureFastifyPlatform,
   createOrchestratorApplication,
 } from './platform/http-platform';
-import { buildOpenApiDocument } from './platform/openapi-document';
 import { registerRawRoutes } from './raw-routes/register-raw-routes';
 
 async function bootstrap() {
@@ -17,14 +15,6 @@ async function bootstrap() {
     throw new Error(
       'The orchestrator API needs a shared secret. The Docker entrypoint creates one automatically; bare local runs should set ORCHESTRATOR_SHARED_SECRET.',
     );
-  }
-
-  if (config.get<boolean>('app.enableApiDocs')) {
-    SwaggerModule.setup('docs', app, buildOpenApiDocument(app), {
-      swaggerOptions: {
-        persistAuthorization: true,
-      },
-    });
   }
 
   await registerRawRoutes(app);

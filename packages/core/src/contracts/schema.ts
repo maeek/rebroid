@@ -7,7 +7,7 @@ export const named = <S extends Shape>(id: string, shape: S) =>
   z.object(shape).meta({ id });
 
 /**
- * Text of which the document lists the known values. A reader takes any, so
+ * Text of which the schema names the known values. A reader takes any, so
  * that a new value does not fail the whole answer.
  */
 export const openEnum = <const Value extends string>(

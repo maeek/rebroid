@@ -8,15 +8,6 @@ import {
   Put,
 } from '@nestjs/common';
 import {
-  ApiAcceptedResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
-import {
-  dockerCleanUpPreviewSchema,
-  dockerCleanUpRunSchema,
-  dockerCleanUpSettingsSchema,
   runDockerCleanUpSchema,
   updateDockerCleanUpSettingsSchema,
   type DockerCleanUpPreview,
@@ -36,7 +27,6 @@ import { JobStarter } from '../../../job-log/job-starter.decorator';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 import { DockerCleanUpRunService } from '../services/docker-clean-up-run.service';
 
-@ApiTags('platform-docker')
 @RequiresFeature('feature.docker')
 @Controller('platform/docker/clean-up')
 export class DockerCleanUpController {
@@ -49,20 +39,15 @@ export class DockerCleanUpController {
   ) {}
 
   @Get('settings')
-  @ApiOperation({
-    summary: "Read what a clean-up of Docker on Rebroid's own host removes.",
-  })
-  @ApiOkResponse({ standardSchema: dockerCleanUpSettingsSchema })
   readSettings(): DockerCleanUpSettings {
     return this.settings.current();
   }
 
+  /**
+   * Change what a clean-up removes, also for the maintenance tasks. Removes
+   * nothing itself.
+   */
   @Put('settings')
-  @ApiOperation({
-    summary:
-      'Change what a clean-up removes, also for the maintenance tasks. Removes nothing itself.',
-  })
-  @ApiOkResponse({ standardSchema: dockerCleanUpSettingsSchema })
   updateSettings(
     @Body({ schema: updateDockerCleanUpSettingsSchema })
     dto: DockerCleanUpSettings,
@@ -70,29 +55,23 @@ export class DockerCleanUpController {
     return this.settings.update(dto);
   }
 
+  /** List what a full clean-up would remove now. Removes nothing. */
   @Get('preview')
-  @ApiOperation({
-    summary: 'List what a full clean-up would remove now. Removes nothing.',
-  })
-  @ApiOkResponse({ standardSchema: dockerCleanUpPreviewSchema })
   preview(): Promise<DockerCleanUpPreview> {
     return this.prune.preview();
   }
 
   @Get('run')
-  @ApiOperation({ summary: 'Read how far the last started clean-up is.' })
-  @ApiOkResponse({ standardSchema: dockerCleanUpRunSchema })
   readRun(): DockerCleanUpRun {
     return this.runs.current();
   }
 
+  /**
+   * Remove what is listed, as far as it is still unused, in the background.
+   * Responds 409 while a clean-up runs.
+   */
   @Post('run')
   @HttpCode(202)
-  @ApiOperation({
-    summary:
-      'Remove what is listed, as far as it is still unused, in the background. Responds 409 while a clean-up runs.',
-  })
-  @ApiAcceptedResponse({ standardSchema: dockerCleanUpRunSchema })
   run(
     @Body({ schema: runDockerCleanUpSchema }) dto: RunDockerCleanUp,
     @JobStarter() startedByUserId?: string,

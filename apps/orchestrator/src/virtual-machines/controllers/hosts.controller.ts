@@ -13,34 +13,20 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import {
-  ApiCreatedResponse,
-  ApiNoContentResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
-import {
   type AcceptHostKey,
   acceptHostKeySchema,
   type AgentCommandQuery,
   agentCommandQuerySchema,
   type CreatedHost,
-  createdHostSchema,
   type CreateHost,
   createHostSchema,
   type EnrolHost,
   enrolHostSchema,
   type Host,
   type HostAgentCommand,
-  hostAgentCommandSchema,
   type HostEnrolment,
-  hostEnrolmentSchema,
-  hostListSchema,
   type HostPublicKey,
-  hostPublicKeySchema,
   type HostResources,
-  hostResourcesSchema,
-  hostSchema,
   type PublicKeyQuery,
   publicKeyQuerySchema,
   type UpdateHost,
@@ -73,7 +59,6 @@ import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
  * only libvirt has needs virtual machines. The orchestrator does not check who
  * calls: the BFF limits these routes to admins.
  */
-@ApiTags('virtual-machines-hosts')
 @Controller('virtual-machines/hosts')
 @RequiresAnyFeature(VIRTUAL_MACHINES_FEATURE, DOCKER_FEATURE)
 @UseInterceptors(LibvirtErrorInterceptor)
@@ -84,34 +69,30 @@ export class HostsController {
     private readonly features: FeatureFlagsService,
   ) {}
 
+  /**
+   * List the hosts. The state is that of libvirt, which is disabled while
+   * virtual machines are off.
+   */
   @Get()
-  @ApiOperation({
-    summary:
-      'List the hosts. The state is that of libvirt, which is disabled while virtual machines are off.',
-  })
-  @ApiOkResponse({ standardSchema: hostListSchema })
   list(): Host[] {
     return this.hosts.list().map(hostDto);
   }
 
+  /**
+   * Show the command and the Compose file that start an agent, without a token.
+   */
   @Get('agent-command')
-  @ApiOperation({
-    summary:
-      'Show the command and the Compose file that start an agent, without a token.',
-  })
-  @ApiOkResponse({ standardSchema: hostAgentCommandSchema })
   agentCommand(
     @Query({ schema: agentCommandQuerySchema }) options: AgentCommandQuery,
   ): HostAgentCommand {
     return this.hosts.agentCommand(options);
   }
 
+  /**
+   * Add a host. Answers with the command that starts its agent, or with the key
+   * to authorize on an SSH host.
+   */
   @Post()
-  @ApiOperation({
-    summary:
-      'Add a host. Answers with the command that starts its agent, or with the key to authorize on an SSH host.',
-  })
-  @ApiCreatedResponse({ standardSchema: createdHostSchema })
   async create(
     @Body({ schema: createHostSchema }) dto: CreateHost,
   ): Promise<CreatedHost> {
@@ -136,13 +117,13 @@ export class HostsController {
     };
   }
 
+  /**
+   * Make a new command that starts the agent of a host. An older command stops
+   * working; the agent it has, or its SSH connection, works until the new
+   * command is used. An SSH host turns into an agent host then.
+   */
   @Post(':hostId/enrolment')
   @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Make a new command that starts the agent of a host. An older command stops working; the agent it has, or its SSH connection, works until the new command is used. An SSH host turns into an agent host then.',
-  })
-  @ApiOkResponse({ standardSchema: hostEnrolmentSchema })
   async enrol(
     @Param('hostId') hostId: string,
     @Body({ schema: enrolHostSchema }) { address, docker }: EnrolHost,
@@ -153,10 +134,6 @@ export class HostsController {
   }
 
   @Patch(':hostId')
-  @ApiOperation({
-    summary: 'Rename, enable or disable a host, or move an SSH host.',
-  })
-  @ApiOkResponse({ standardSchema: hostSchema })
   async update(
     @Param('hostId') hostId: string,
     @Body({ schema: updateHostSchema }) dto: UpdateHost,
@@ -169,30 +146,26 @@ export class HostsController {
 
   @Delete(':hostId')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Remove a host and close its connections.' })
-  @ApiNoContentResponse()
   async remove(@Param('hostId') hostId: string): Promise<void> {
     await this.hosts.remove(hostId);
   }
 
+  /**
+   * Live CPU and memory of a connected host, from libvirt node statistics. CPU
+   * times are cumulative counters.
+   */
   @Get(':hostId/resources')
   @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-  @ApiOperation({
-    summary:
-      'Live CPU and memory of a connected host, from libvirt node statistics. CPU times are cumulative counters.',
-  })
-  @ApiOkResponse({ standardSchema: hostResourcesSchema })
   async resources(@Param('hostId') hostId: string): Promise<HostResources> {
     return hostResourcesDto(await this.inventory.readHostResources(hostId));
   }
 
+  /**
+   * An SSH host's newest public key and suggested authorized_keys line. Answers
+   * 409 once the host has connected with its key.
+   */
   @Get(':hostId/public-key')
   @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-  @ApiOperation({
-    summary:
-      "An SSH host's newest public key and suggested authorized_keys line. Answers 409 once the host has connected with its key.",
-  })
-  @ApiOkResponse({ standardSchema: hostPublicKeySchema })
   publicKey(
     @Param('hostId') hostId: string,
     @Query({ schema: publicKeyQuerySchema }) query: PublicKeyQuery,
@@ -200,14 +173,13 @@ export class HostsController {
     return this.hosts.getPublicKey(hostId, query.from);
   }
 
+  /**
+   * Generate a new key pair for an SSH host. The old key stays in use until a
+   * connect with the new one succeeds.
+   */
   @Post(':hostId/rekey')
   @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
   @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Generate a new key pair for an SSH host. The old key stays in use until a connect with the new one succeeds.',
-  })
-  @ApiOkResponse({ standardSchema: hostPublicKeySchema })
   rekey(
     @Param('hostId') hostId: string,
     @Query({ schema: publicKeyQuerySchema }) query: PublicKeyQuery,
@@ -215,14 +187,13 @@ export class HostsController {
     return this.hosts.rekey(hostId, query.from);
   }
 
+  /**
+   * Connect to an SSH host now instead of after the retry wait. Returns the
+   * host once the attempt ended.
+   */
   @Post(':hostId/reconnect')
   @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
   @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Connect to an SSH host now instead of after the retry wait. Returns the host once the attempt ended.',
-  })
-  @ApiOkResponse({ standardSchema: hostSchema })
   async reconnect(@Param('hostId') hostId: string): Promise<Host> {
     return hostDto(await this.hosts.reconnect(hostId));
   }
@@ -230,10 +201,6 @@ export class HostsController {
   @Post(':hostId/accept-host-key')
   @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
   @HttpCode(204)
-  @ApiOperation({
-    summary: 'Pin the key of an SSH host that the admin confirmed.',
-  })
-  @ApiNoContentResponse()
   async acceptHostKey(
     @Param('hostId') hostId: string,
     @Body({ schema: acceptHostKeySchema }) dto: AcceptHostKey,

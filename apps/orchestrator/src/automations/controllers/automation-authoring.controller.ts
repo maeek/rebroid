@@ -1,25 +1,19 @@
 import {
-  automationCommandSchema,
-  automationValidationSchema,
   draftAutomationYamlSchema,
   validateAutomationYamlSchema,
   type AutomationCommand,
   type DraftAutomationYaml,
   type ValidateAutomationYaml,
 } from '@rebroid/core/contracts/automations';
-import { z } from 'zod';
 import { once } from 'node:events';
 import { Body, Controller, Get, Post, Res } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { FastifyReply } from 'fastify';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { AutomationAiYamlDraftService } from '../ai/automation-ai-yaml-draft.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
-import { automationsOperation } from './automations-operation';
 
 /** Workflow authoring aids: the command catalog, YAML validation and AI drafting. */
-@ApiTags('automations')
 @Controller('automations')
 export class AutomationAuthoringController {
   constructor(
@@ -29,16 +23,12 @@ export class AutomationAuthoringController {
   ) {}
 
   @Get('commands')
-  @ApiOperation(automationsOperation('listCommands'))
-  @ApiOkResponse({ standardSchema: z.array(automationCommandSchema) })
   listCommands(): AutomationCommand[] {
     return this.registry.listCommands();
   }
 
   @RequiresFeature('feature.workflows')
   @Post('validate-yaml')
-  @ApiOperation(automationsOperation('validateYaml'))
-  @ApiOkResponse({ standardSchema: automationValidationSchema })
   validateYaml(
     @Body({ schema: validateAutomationYamlSchema }) dto: ValidateAutomationYaml,
   ) {
@@ -47,10 +37,6 @@ export class AutomationAuthoringController {
 
   @RequiresFeature('feature.ai', 'feature.workflows')
   @Post('draft-yaml/stream')
-  @ApiOperation(automationsOperation('draftYamlStream'))
-  @ApiOkResponse({
-    description: 'Server-sent draft generation events.',
-  })
   async draftYamlStream(
     @Body({ schema: draftAutomationYamlSchema }) dto: DraftAutomationYaml,
     @Res() reply: FastifyReply,

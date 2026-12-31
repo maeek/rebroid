@@ -1,7 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { sidecarSecretHeader } from "@rebroid/core/access/headers";
-import { zodToOpenApi } from "@rebroid/core/contracts/openapi";
+import { zodToOpenApi } from "./zod-to-openapi";
 
 export const buildOpenApiDocument = (app: INestApplication) =>
   SwaggerModule.createDocument(

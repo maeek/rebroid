@@ -8,18 +8,6 @@ import {
   Put,
 } from '@nestjs/common';
 import {
-  ApiBadRequestResponse,
-  ApiConflictResponse,
-  ApiCreatedResponse,
-  ApiHeader,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
-import {
-  androidDeviceCommandResultSchema,
-  androidDeviceEgressRouteSchema,
-  networkPolicyReconciliationSchema,
   updateAndroidDeviceEgressRouteSchema,
   updateAndroidDeviceNetworkPolicySchema,
   type AndroidDeviceEgressRoute,
@@ -35,7 +23,6 @@ import { AndroidAppsQueryService } from '../../common/services/android-apps-quer
 import { DeviceEgressRouteDto } from '../dto/update-egress-route.dto';
 import { AndroidAppsEgressRouteService } from '../services/android-apps-egress-route.service';
 
-@ApiTags('network-policies')
 @Controller()
 export class AndroidAppsNetworkController {
   constructor(
@@ -46,28 +33,12 @@ export class AndroidAppsNetworkController {
 
   @Post('network-policies/reconcile')
   @RequiresFeature('feature.firewall')
-  @ApiOperation({
-    summary:
-      'Rebuild firewall agent rules from stored applications and prune stale rules.',
-  })
-  @ApiCreatedResponse({ standardSchema: networkPolicyReconciliationSchema })
   reconcileNetworkPolicies(): Promise<NetworkPolicyReconciliation> {
     return this.network.reconcileNetworkPolicies();
   }
 
   @RequiresFeature('feature.android')
   @Patch('devices/:id/network-policy')
-  @ApiHeader({
-    name: allowBroadEgressHeader,
-    required: false,
-    schema: { type: 'string', enum: ['true', 'false'], default: 'false' },
-    description:
-      'Internet egress permission supplied by the authenticated web service.',
-  })
-  @ApiOperation({
-    summary: 'Update and reconcile the app container egress allowlist.',
-  })
-  @ApiOkResponse({ standardSchema: androidDeviceCommandResultSchema })
   async updateNetworkPolicy(
     @Param('id') id: string,
     @Body({ schema: updateAndroidDeviceNetworkPolicySchema })
@@ -83,32 +54,20 @@ export class AndroidAppsNetworkController {
     );
   }
 
+  /** Re-apply the stored network policy without restarting the container. */
   @RequiresFeature('feature.android')
   @Post('devices/:id/network-policy/apply')
-  @ApiOperation({
-    summary:
-      'Re-apply the stored network policy without restarting the container.',
-  })
-  @ApiOkResponse({ standardSchema: androidDeviceCommandResultSchema })
   async applyNetworkPolicy(@Param('id') id: string) {
     return ApplicationCommandResultDto.fromEntity(
       await this.network.applyNetworkPolicy(id),
     );
   }
 
+  /**
+   * Route a managed device through an egress gateway, or send it Direct.
+   * Applies immediately to a running device.
+   */
   @Put('devices/:id/egress-route')
-  @ApiOperation({
-    summary:
-      'Route a managed device through an egress gateway, or send it Direct. Applies immediately to a running device.',
-    description:
-      'The web service checks the egress gateway permissions. The orchestrator checks that both the Firewall and Egress gateways features are on when assigning a gateway.',
-  })
-  @ApiOkResponse({ standardSchema: androidDeviceEgressRouteSchema })
-  @ApiBadRequestResponse({ description: 'The gateway does not exist.' })
-  @ApiConflictResponse({
-    description:
-      'A feature is off, or the device is starting or has another policy change in progress.',
-  })
   async setEgressRoute(
     @Param('id') id: string,
     @Body({ schema: updateAndroidDeviceEgressRouteSchema })

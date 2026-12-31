@@ -1314,40 +1314,36 @@ Jobs created before workflow snapshots retain the original step list in the view
 
 ### API contracts
 
-`apps/orchestrator/openapi.json` and `packages/display-sidecar-contracts` hold each service's OpenAPI document.
-After changing an API, regenerate its document.
-An `openapi-document.spec.ts` in each app builds it from the code, without a running server:
-
-```bash
-pnpm openapi:generate --contract=orchestrator --fetch
-pnpm openapi:generate --contract=display-sidecar --fetch
-```
-
-Commit the updated `openapi.json`, and the `src/schema.ts` that is generated from the display sidecar's.
-The tests of each app compare its document with the committed one, and `pnpm openapi:check` compares `schema.ts` with the sidecar's.
-
 The orchestrator describes requests and answers with zod schemas, one per request, answer or live event: one file per domain in `@rebroid/core/contracts`, and `@rebroid/core/virtual-machines` for virtual machines and libvirt hosts.
-The orchestrator validates a body with `@Body({ schema })`, names an answer with `@ApiOkResponse({ standardSchema })` and makes the document from the same schemas (`zodToOpenApi` in core).
+It validates a body with `@Body({ schema })` and a query with `@Query({ schema })`.
+It has no OpenAPI document; what a route's name does not say, such as an error code that a caller has to know, is a comment on its handler.
 It does not check its own answers; their type does.
-A schema that no route takes or answers, such as a live event, reaches the document through `@ApiExtraModels(...extraModelsOf(schema))`.
 Web parses its action input and the answers with the schemas, and `shared/contracts` names their types.
 The orchestrator's dev server runs the compiled core, so after a change run `pnpm --filter @rebroid/core build` and restart it.
-A body or query without a schema is not validated at all; `platform/openapi-document.spec.ts` refuses one unless its handler is listed there as checking the body itself.
+A body or query without a schema is not validated at all; `platform/request-validation.spec.ts` refuses one unless its handler is listed there as checking the body itself.
 
 The display sidecar describes its own requests and answers in the same way, in the `*.schemas.ts` of each module.
+`packages/display-sidecar-contracts` holds its OpenAPI document and the `src/schema.ts` generated from it, from which the orchestrator takes its types.
+After changing its API, regenerate and commit both; its `openapi-document.spec.ts` builds the document from the code, without a running server:
+
+```bash
+pnpm openapi:generate --fetch
+```
+
+The sidecar's tests compare the document with the committed one, and `pnpm openapi:check` compares `schema.ts` with the document.
 It has no validation pipe: a schema only documents the body unless the handler parses it, because an older orchestrator may still send what a newer schema would refuse.
 
 - `@rebroid/core/contracts` has the helpers, the account ids, the fields and answers that several domains share (`fields`, `shared-answers`) and the settings that browser forms check with (`settings-forms`).
   A `request` refuses unknown fields, and so must every object in it.
   A `named` answer drops them and has no limits, because a machine made outside Rebroid may exceed them.
-  Where a newer libvirt or agent may send a value nobody knows yet, `openEnum` lists the known ones in the document and lets a reader take any.
+  Where a newer libvirt or agent may send a value nobody knows yet, `openEnum` names the known ones and lets a reader take any.
   A shape that goes both ways is one function that is called with `answerSide` and `requestSide`, which gives the request its own `...InputDto` id.
   Two schemas never share an id.
-  The schema of a query is a `z.strictObject` without an id, because behind a reference the document would not list its parameters.
+  The schema of a query is a `z.strictObject` without an id; the sidecar's document would not list the parameters of one behind a reference.
 - Put limits on the fields.
   `.extend(schema.shape)` drops the rules of a whole object without an error, so those stay in the service or in web's action.
 - Trim text before checking its length.
-  A field takes `null` or may be left out only where the document says so.
+  A field takes `null` or may be left out only where its schema says so.
 - The browser does not check live events.
   It ignores a kind it does not know, so a new kind is safe to add.
 - Browser code imports the types with `import type`.

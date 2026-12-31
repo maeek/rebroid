@@ -10,29 +10,11 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import {
-  ApiBody,
-  ApiCreatedResponse,
-  ApiConsumes,
-  ApiOkResponse,
-  ApiOperation,
-  ApiParam,
-  ApiTags,
-} from '@nestjs/swagger';
 import type { FastifyRequest } from 'fastify';
-import { supportedGappsAndroidVersions } from '@rebroid/core/android/redroid-runtime';
 import {
   createImageBuildRecipeSchema,
-  gappsBuildPresetsSchema,
-  gappsCacheClearSchema,
-  imageBuildContextFileRemovalSchema,
-  imageBuildContextFileSchema,
   imageBuildContextUploadQuerySchema,
-  imageBuildJobSchema,
-  imageBuildRecipeSchema,
-  imagePullSchema,
   latestImageBuildQuerySchema,
-  latestImageBuildSchema,
   pullImageSchema,
   startGappsBuildSchema,
   startImageBuildSchema,
@@ -51,7 +33,6 @@ import {
   type StartGappsBuild,
   type StartImageBuild,
 } from '@rebroid/core/contracts/container-images';
-import { z } from 'zod';
 import { JobStarter } from '../job-log/job-starter.decorator';
 import { RequiresFeature } from '../feature-flags/feature-flags.guard';
 import {
@@ -67,7 +48,6 @@ import { ContainerImageGappsPresetService } from './services/container-image-gap
 import { ContainerImagePullService } from './services/container-image-pull.service';
 import { ContainerImageRecipeService } from './services/container-image-recipe.service';
 
-@ApiTags('platform-container-images')
 @Controller('platform/container-images')
 export class ContainerImagesController {
   constructor(
@@ -82,8 +62,6 @@ export class ContainerImagesController {
 
   @Post('pulls')
   @RequiresFeature('feature.docker')
-  @ApiOperation({ summary: 'Start an image pull and return its job.' })
-  @ApiCreatedResponse({ standardSchema: imagePullSchema })
   startPull(
     @Body({ schema: pullImageSchema }) dto: PullImage,
     @JobStarter() startedByUserId?: string,
@@ -93,34 +71,18 @@ export class ContainerImagesController {
 
   @Get('pulls/:id')
   @RequiresFeature('feature.docker')
-  @ApiOperation({ summary: 'Read the phase of an image pull.' })
-  @ApiOkResponse({ standardSchema: imagePullSchema })
   getPull(@Param('id', ParseUUIDPipe) id: string): ImagePull {
     return this.pulls.get(id);
   }
 
   @Get('build-context')
   @RequiresFeature('feature.image-builder')
-  @ApiOperation({ summary: 'List uploaded image build context files.' })
-  @ApiOkResponse({ standardSchema: z.array(imageBuildContextFileSchema) })
   async listBuildContextFiles(): Promise<ImageBuildContextFile[]> {
     return (await this.buildContext.listFiles()).map(presentBuildContextFile);
   }
 
   @Post('build-context')
   @RequiresFeature('feature.image-builder')
-  @ApiOperation({ summary: 'Upload one image build context file.' })
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['file'],
-      properties: {
-        file: { type: 'string', format: 'binary' },
-      },
-    },
-  })
-  @ApiCreatedResponse({ standardSchema: imageBuildContextFileSchema })
   async uploadBuildContextFile(
     @Req() request: FastifyRequest,
     @Query({ schema: imageBuildContextUploadQuerySchema })
@@ -133,8 +95,6 @@ export class ContainerImagesController {
 
   @Delete('build-context/:id')
   @RequiresFeature('feature.image-builder')
-  @ApiOperation({ summary: 'Remove one uploaded image build context file.' })
-  @ApiOkResponse({ standardSchema: imageBuildContextFileRemovalSchema })
   removeBuildContextFile(
     @Param('id') id: string,
   ): Promise<ImageBuildContextFileRemoval> {
@@ -143,16 +103,12 @@ export class ContainerImagesController {
 
   @Get('recipes')
   @RequiresFeature('feature.image-builder')
-  @ApiOperation({ summary: 'List saved image build recipes.' })
-  @ApiOkResponse({ standardSchema: z.array(imageBuildRecipeSchema) })
   async listRecipes(): Promise<ImageBuildRecipe[]> {
     return (await this.recipes.list()).map(presentBuildRecipe);
   }
 
   @Post('recipes')
   @RequiresFeature('feature.image-builder')
-  @ApiOperation({ summary: 'Create an image build recipe.' })
-  @ApiCreatedResponse({ standardSchema: imageBuildRecipeSchema })
   async createRecipe(
     @Body({ schema: createImageBuildRecipeSchema }) dto: CreateImageBuildRecipe,
   ): Promise<ImageBuildRecipe> {
@@ -161,16 +117,12 @@ export class ContainerImagesController {
 
   @Get('gapps-presets')
   @RequiresFeature('feature.image-builder')
-  @ApiOperation({ summary: 'List managed ReDroid Google Play build presets.' })
-  @ApiOkResponse({ standardSchema: gappsBuildPresetsSchema })
   listGappsPresets(): Promise<GappsBuildPresets> {
     return this.gappsPresets.list();
   }
 
   @Post('gapps-builds')
   @RequiresFeature('feature.image-builder')
-  @ApiOperation({ summary: 'Queue a lightweight ReDroid GApps patch build.' })
-  @ApiCreatedResponse({ standardSchema: imageBuildJobSchema })
   async startGappsBuild(
     @Body({ schema: startGappsBuildSchema }) dto: StartGappsBuild,
   ): Promise<ImageBuildJob> {
@@ -179,9 +131,6 @@ export class ContainerImagesController {
 
   @Delete('gapps-cache/:androidVersion')
   @RequiresFeature('feature.image-builder')
-  @ApiOperation({ summary: 'Clear the managed GApps package cache.' })
-  @ApiParam({ name: 'androidVersion', enum: supportedGappsAndroidVersions })
-  @ApiOkResponse({ standardSchema: gappsCacheClearSchema })
   clearGappsCache(
     @Param('androidVersion') androidVersion: string,
   ): Promise<GappsCacheClear> {
@@ -190,8 +139,6 @@ export class ContainerImagesController {
 
   @Post('builds')
   @RequiresFeature('feature.image-builder')
-  @ApiOperation({ summary: 'Start an image build job.' })
-  @ApiCreatedResponse({ standardSchema: imageBuildJobSchema })
   async startBuild(
     @Body({ schema: startImageBuildSchema }) dto: StartImageBuild,
   ): Promise<ImageBuildJob> {
@@ -199,8 +146,6 @@ export class ContainerImagesController {
   }
 
   @Get('builds/latest')
-  @ApiOperation({ summary: 'Read the latest image build of one kind.' })
-  @ApiOkResponse({ standardSchema: latestImageBuildSchema })
   async getLatestBuild(
     @Query({ schema: latestImageBuildQuerySchema })
     query: LatestImageBuildQuery,
@@ -210,16 +155,12 @@ export class ContainerImagesController {
   }
 
   @Get('builds/:id')
-  @ApiOperation({ summary: 'Read an image build job.' })
-  @ApiOkResponse({ standardSchema: imageBuildJobSchema })
   async getBuild(@Param('id') id: string): Promise<ImageBuildJob> {
     return presentBuildJob(await this.builder.getJob(id));
   }
 
   @Post('builds/:id/cancel')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Cancel an image build job.' })
-  @ApiOkResponse({ standardSchema: imageBuildJobSchema })
   async cancelBuild(@Param('id') id: string): Promise<ImageBuildJob> {
     return presentBuildJob(await this.builds.cancelBuild(id));
   }

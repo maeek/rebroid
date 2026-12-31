@@ -1,10 +1,7 @@
-import { orchestratorDiagnosticsSchema } from '@rebroid/core/contracts/diagnostics';
 import { Controller, Get } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { OrchestratorDiagnosticsService } from './orchestrator-diagnostics.service';
 
-@ApiTags('health')
 @Controller()
 export class HealthController {
   constructor(
@@ -27,13 +24,11 @@ export class HealthController {
   }
 
   @Get('diagnostics')
-  @ApiOkResponse({ standardSchema: orchestratorDiagnosticsSchema })
   async diagnostics() {
     return this.diagnosticReads.read(false);
   }
 
   @Get('diagnostics/summary')
-  @ApiOkResponse({ standardSchema: orchestratorDiagnosticsSchema })
   async diagnosticsSummary() {
     return this.diagnosticReads.read(true);
   }

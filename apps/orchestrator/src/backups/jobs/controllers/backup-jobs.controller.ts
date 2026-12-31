@@ -10,18 +10,6 @@ import {
   Req,
 } from '@nestjs/common';
 import {
-  ApiBody,
-  ApiConflictResponse,
-  ApiConsumes,
-  ApiCreatedResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger';
-import {
-  backupEstimateSchema,
-  backupJobSchema,
   backupOptionsRequestSchema,
   createBackupJobSchema,
   type BackupEstimate,
@@ -30,7 +18,6 @@ import {
   type CreateBackupJob,
 } from '@rebroid/core/contracts/backups';
 import type { FastifyRequest } from 'fastify';
-import { z } from 'zod';
 import { BackupJobService } from '../services/backup-job.service';
 
 const webSnapshotBody = {
@@ -50,36 +37,20 @@ const webSnapshotBody = {
   },
 };
 
-@ApiTags('backups')
 @Controller('backups')
 export class BackupJobsController {
   constructor(private readonly jobs: BackupJobService) {}
 
   @Post('estimate')
   @HttpCode(200)
-  @ApiOperation({
-    summary: 'Estimate the size of a backup and the free space for it.',
-  })
-  @ApiOkResponse({ standardSchema: backupEstimateSchema })
   estimate(
     @Body({ schema: backupOptionsRequestSchema }) options: BackupOptionsRequest,
   ): Promise<BackupEstimate> {
     return this.jobs.estimate(options);
   }
 
+  /** Create a backup job. It waits for web to upload its database snapshot. */
   @Post('jobs')
-  @ApiOperation({
-    summary:
-      'Create a backup job. It waits for web to upload its database snapshot.',
-  })
-  @ApiCreatedResponse({ standardSchema: backupJobSchema })
-  @ApiConflictResponse({
-    description: 'Another backup or a restore is in progress.',
-  })
-  @ApiResponse({
-    status: 507,
-    description: 'The backup will not fit in the backups directory.',
-  })
   create(
     @Body({ schema: createBackupJobSchema }) dto: CreateBackupJob,
   ): Promise<BackupJob> {
@@ -87,28 +58,16 @@ export class BackupJobsController {
   }
 
   @Get('jobs')
-  @ApiOperation({ summary: 'List recent backup jobs, newest first.' })
-  @ApiOkResponse({ standardSchema: z.array(backupJobSchema) })
   list(): Promise<BackupJob[]> {
     return this.jobs.list();
   }
 
   @Get('jobs/:id')
-  @ApiOkResponse({ standardSchema: backupJobSchema })
   get(@Param('id', new ParseUUIDPipe()) id: string): Promise<BackupJob> {
     return this.jobs.get(id);
   }
 
   @Put('jobs/:id/web-snapshot')
-  @ApiOperation({
-    summary: "Upload web's database snapshot and start the backup job.",
-  })
-  @ApiConsumes('multipart/form-data')
-  @ApiBody(webSnapshotBody)
-  @ApiOkResponse({ standardSchema: backupJobSchema })
-  @ApiConflictResponse({
-    description: 'The job is not waiting for a web snapshot.',
-  })
   uploadWebSnapshot(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Req() request: FastifyRequest,
@@ -116,13 +75,9 @@ export class BackupJobsController {
     return this.jobs.receiveWebSnapshot(id, request.raw);
   }
 
+  /** Cancel a backup job. Its partial file is removed. */
   @Post('jobs/:id/cancel')
   @HttpCode(200)
-  @ApiOperation({
-    summary: 'Cancel a backup job. Its partial file is removed.',
-  })
-  @ApiOkResponse({ standardSchema: backupJobSchema })
-  @ApiConflictResponse({ description: 'The job is no longer active.' })
   cancel(@Param('id', new ParseUUIDPipe()) id: string): Promise<BackupJob> {
     return this.jobs.cancel(id);
   }

@@ -12,29 +12,18 @@ import {
   Query,
 } from '@nestjs/common';
 import {
-  ApiCreatedResponse,
-  ApiNoContentResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiQuery,
-} from '@nestjs/swagger';
-import {
   type BeginBackup,
   beginBackupSchema,
   type BlockJobResponse,
-  blockJobResponseSchema,
   type BlockJobSpeed,
   blockJobSpeedSchema,
   type CreateCheckpoint,
   createCheckpointSchema,
   type FilesystemCount,
-  filesystemCountSchema,
   type Filesystems,
   filesystemsSchema,
   type MachineCheckpoint,
-  machineCheckpointSchema,
   type MachineStorage,
-  machineStorageSchema,
   type ResizeDisk,
   resizeDiskSchema,
   type StartBlockJob,
@@ -82,12 +71,12 @@ const deleteScopes: readonly CheckpointDeleteScope[] = [
 export class MachineStorageController {
   constructor(private readonly storage: MachineStorageService) {}
 
+  /**
+   * The machine’s disks with sizes, backing chains and block jobs, its
+   * checkpoints, and its running domain job and backup. Disk sources include
+   * host paths. Administrators only.
+   */
   @Get()
-  @ApiOperation({
-    summary:
-      'The machine’s disks with sizes, backing chains and block jobs, its checkpoints, and its running domain job and backup. Disk sources include host paths. Administrators only.',
-  })
-  @ApiOkResponse({ standardSchema: machineStorageSchema })
   async read(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -95,13 +84,12 @@ export class MachineStorageController {
     return this.storage.read(caller, ref);
   }
 
+  /**
+   * Grows a running machine’s disk. 409 `invalid_state` for a smaller size or a
+   * machine that is off.
+   */
   @Post('disks/:target/resize')
   @HttpCode(204)
-  @ApiOperation({
-    summary:
-      'Grows a running machine’s disk. 409 `invalid_state` for a smaller size or a machine that is off.',
-  })
-  @ApiNoContentResponse()
   async resize(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -116,13 +104,13 @@ export class MachineStorageController {
     );
   }
 
+  /**
+   * Starts a block job on a running machine’s disk: pull, rebase, commit or
+   * copy. Answers with its first progress. 409 `disk_chain_changed` when
+   * `expectedChainRevision` is stale.
+   */
   @Post('disks/:target/job')
   @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Starts a block job on a running machine’s disk: pull, rebase, commit or copy. Answers with its first progress. 409 `disk_chain_changed` when `expectedChainRevision` is stale.',
-  })
-  @ApiOkResponse({ standardSchema: blockJobResponseSchema })
   async startJob(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -153,8 +141,6 @@ export class MachineStorageController {
 
   @Patch('disks/:target/job')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Changes a running block job’s speed limit.' })
-  @ApiNoContentResponse()
   async setJobSpeed(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -169,14 +155,13 @@ export class MachineStorageController {
     );
   }
 
+  /**
+   * Ends a disk’s block job. `pivot=true` switches a ready copy or active
+   * commit over to its new image; otherwise the disk stays on its original
+   * image.
+   */
   @Delete('disks/:target/job')
   @HttpCode(204)
-  @ApiOperation({
-    summary:
-      'Ends a disk’s block job. `pivot=true` switches a ready copy or active commit over to its new image; otherwise the disk stays on its original image.',
-  })
-  @ApiQuery({ name: 'pivot', required: false, type: Boolean })
-  @ApiNoContentResponse()
   async endJob(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -191,12 +176,11 @@ export class MachineStorageController {
     );
   }
 
+  /**
+   * Creates a checkpoint: libvirt tracks which blocks change from now on, so a
+   * later backup can copy only those. Disks must be qcow2.
+   */
   @Post('checkpoints')
-  @ApiOperation({
-    summary:
-      'Creates a checkpoint: libvirt tracks which blocks change from now on, so a later backup can copy only those. Disks must be qcow2.',
-  })
-  @ApiCreatedResponse({ standardSchema: machineCheckpointSchema })
   async createCheckpoint(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -209,14 +193,12 @@ export class MachineStorageController {
     );
   }
 
+  /**
+   * Deletes a checkpoint. `children` also deletes the checkpoints taken after
+   * it, `children-only` only those.
+   */
   @Delete('checkpoints/:name')
   @HttpCode(204)
-  @ApiOperation({
-    summary:
-      'Deletes a checkpoint. `children` also deletes the checkpoints taken after it, `children-only` only those.',
-  })
-  @ApiQuery({ name: 'children', required: false, enum: deleteScopes })
-  @ApiNoContentResponse()
   async deleteCheckpoint(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -239,13 +221,14 @@ export class MachineStorageController {
     );
   }
 
+  /**
+   * Starts a push-mode backup: libvirt writes each included disk to
+   * `<destinationDir>/<target>.qcow2` on the machine’s host. The directory must
+   * exist and the files must not. Follow it with the storage read; cancel it by
+   * aborting the job.
+   */
   @Post('backup')
   @HttpCode(204)
-  @ApiOperation({
-    summary:
-      'Starts a push-mode backup: libvirt writes each included disk to `<destinationDir>/<target>.qcow2` on the machine’s host. The directory must exist and the files must not. Follow it with the storage read; cancel it by aborting the job.',
-  })
-  @ApiNoContentResponse()
   async backup(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -260,10 +243,6 @@ export class MachineStorageController {
 
   @Delete('job')
   @HttpCode(204)
-  @ApiOperation({
-    summary: 'Cancels the machine’s running domain job, such as a backup.',
-  })
-  @ApiNoContentResponse()
   async abortJob(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -271,13 +250,12 @@ export class MachineStorageController {
     await this.storage.abortJob(userContext(caller), ref);
   }
 
+  /**
+   * Freezes the guest’s filesystems through the guest agent, so a copy of the
+   * disks is consistent. Thaw them soon: a frozen guest blocks every write.
+   */
   @Post('filesystems/freeze')
   @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Freezes the guest’s filesystems through the guest agent, so a copy of the disks is consistent. Thaw them soon: a frozen guest blocks every write.',
-  })
-  @ApiOkResponse({ standardSchema: filesystemCountSchema })
   async freeze(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -294,10 +272,6 @@ export class MachineStorageController {
 
   @Post('filesystems/thaw')
   @HttpCode(200)
-  @ApiOperation({
-    summary: 'Thaws filesystems frozen through the guest agent.',
-  })
-  @ApiOkResponse({ standardSchema: filesystemCountSchema })
   async thaw(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,

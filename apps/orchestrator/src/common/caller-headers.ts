@@ -1,5 +1,4 @@
 import { BadRequestException, type ExecutionContext } from '@nestjs/common';
-import { ApiHeader } from '@nestjs/swagger';
 
 type RequestHeaders = Record<string, string | string[] | undefined>;
 /** The headers that name a caller. Each kind of machine has its own. */
@@ -44,18 +43,3 @@ export const readGroupIds = (header: string | string[] | null | undefined) =>
         .map((id) => id.trim())
         .filter((id) => groupId.test(id))
     : [];
-
-/** Documents the caller headers. `objects` names what the caller sees. */
-export const callerHeaderDocs = (names: CallerHeaders, objects: string) => [
-  ApiHeader({
-    name: names.user,
-    required: true,
-    description: 'The calling user, set by the trusted web service.',
-  }),
-  ApiHeader({
-    name: names.scope,
-    required: false,
-    description: `all (administrators) or owner. Without it the caller sees only ${objects} it owns.`,
-    schema: { type: 'string', enum: ['all', 'owner'] },
-  }),
-];

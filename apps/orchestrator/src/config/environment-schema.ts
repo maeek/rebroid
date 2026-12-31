@@ -59,7 +59,6 @@ export const orchestratorEnvironmentSchema = z.object({
   OCR_MAX_IMAGE_DIMENSION: optionalInteger(320, 4096),
   OCR_MIN_CONFIDENCE: optionalNumber(0, 1),
   OCR_LANGUAGE: z.string().trim().min(1).max(16).optional(),
-  ENABLE_API_DOCS: z.enum(['true', 'false']).optional(),
   LIBVIRT_LOCAL_HOST_ENABLED: z.enum(['true', 'false']).optional(),
   LIBVIRT_SOCKET_DIR: z
     .string()

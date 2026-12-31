@@ -1,11 +1,8 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type RemoveRemoteDesktopOwners,
-  removedRemoteDesktopOwnersSchema,
   removeRemoteDesktopOwnersSchema,
   type RevokedRemoteDesktopSessions,
-  revokedRemoteDesktopSessionsSchema,
   type RevokeRemoteDesktopSessions,
   revokeRemoteDesktopSessionsSchema,
 } from '@rebroid/core/contracts/remote-desktops';
@@ -17,7 +14,6 @@ import { RemoteDesktopSessionsService } from '../sessions/remote-desktop-session
  * change or are deleted. Not behind the feature flag: both must work while
  * remote desktops are turned off, so that a web maintenance job can finish.
  */
-@ApiTags('remote-desktops')
 @Controller('remote-desktops')
 export class RemoteDesktopAccountsController {
   constructor(
@@ -25,13 +21,12 @@ export class RemoteDesktopAccountsController {
     private readonly sessions: RemoteDesktopSessionsService,
   ) {}
 
+  /**
+   * Ends the remote desktop sessions of the supplied accounts, also those that
+   * are not opened yet.
+   */
   @Post('sessions/revoke')
   @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Ends the remote desktop sessions of the supplied accounts, also those that are not opened yet.',
-  })
-  @ApiOkResponse({ standardSchema: revokedRemoteDesktopSessionsSchema })
   revoke(
     @Body({ schema: revokeRemoteDesktopSessionsSchema })
     { ownerUserIds }: RevokeRemoteDesktopSessions,
@@ -39,13 +34,12 @@ export class RemoteDesktopAccountsController {
     return { revoked: this.sessions.revokeForUsers(ownerUserIds) };
   }
 
+  /**
+   * Deletes the remote desktops and the saved sign-ins of the supplied deleted
+   * accounts and ends every session on them.
+   */
   @Post('owners/delete')
   @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Deletes the remote desktops and the saved sign-ins of the supplied deleted accounts and ends every session on them.',
-  })
-  @ApiOkResponse({ standardSchema: removedRemoteDesktopOwnersSchema })
   async removeOwners(
     @Body({ schema: removeRemoteDesktopOwnersSchema })
     { ownerUserIds }: RemoveRemoteDesktopOwners,

@@ -8,13 +8,6 @@ import {
   Put,
 } from '@nestjs/common';
 import {
-  ApiConflictResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
-import {
-  androidDeviceCommandResultSchema,
   startAndroidDeviceSchema,
   stopAndroidDeviceSchema,
   updateAndroidDeviceApkSchema,
@@ -23,24 +16,16 @@ import {
   type UpdateAndroidDeviceApk,
 } from '@rebroid/core/contracts/android-devices';
 import { ApplicationCommandResultDto } from '../../common/dto/application-command-result.dto';
-import {
-  ApiOpenMachineQuota,
-  OpenMachineQuota,
-} from '../../../open-machine-ledger/contracts/open-machine-quota.decorator';
+import { OpenMachineQuota } from '../../../open-machine-ledger/contracts/open-machine-quota.decorator';
 import { AndroidAppsLifecycleService } from '../services/android-apps-lifecycle.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
-@ApiTags('app-lifecycle')
 @RequiresFeature('feature.android')
 @Controller('devices')
 export class AndroidAppsLifecycleController {
   constructor(private readonly lifecycle: AndroidAppsLifecycleService) {}
 
   @Delete(':id/lifecycle/profiles/:profileName')
-  @ApiOperation({
-    summary: 'Delete a saved persistent runtime profile and its data volume.',
-  })
-  @ApiOkResponse({ standardSchema: androidDeviceCommandResultSchema })
   async deleteSavedProfile(
     @Param('id') id: string,
     @Param('profileName') profileName: string,
@@ -51,12 +36,6 @@ export class AndroidAppsLifecycleController {
   }
 
   @Post(':id/lifecycle/start')
-  @ApiOpenMachineQuota()
-  @ApiOperation({
-    summary:
-      'Start the application container, optionally selecting a runtime profile.',
-  })
-  @ApiOkResponse({ standardSchema: androidDeviceCommandResultSchema })
   async start(
     @Param('id') id: string,
     @Body({ schema: startAndroidDeviceSchema }) dto: StartAndroidDevice,
@@ -67,12 +46,11 @@ export class AndroidAppsLifecycleController {
     );
   }
 
+  /**
+   * Stop the application. Returns once the app is stopping; the container stop
+   * and cleanup finish in the background.
+   */
   @Post(':id/lifecycle/stop')
-  @ApiOperation({
-    summary:
-      'Stop the application. Returns once the app is stopping; the container stop and cleanup finish in the background.',
-  })
-  @ApiOkResponse({ standardSchema: androidDeviceCommandResultSchema })
   async stop(
     @Param('id') id: string,
     @Body({ schema: stopAndroidDeviceSchema }) { restart }: StopAndroidDevice,
@@ -84,18 +62,12 @@ export class AndroidAppsLifecycleController {
     );
   }
 
+  /**
+   * Replace a stopped or errored application runtime and start it with its
+   * active profile.
+   */
   @Post(':id/lifecycle/recreate')
-  @ApiOpenMachineQuota()
   @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Replace a stopped or errored application runtime and start it with its active profile.',
-  })
-  @ApiOkResponse({ standardSchema: androidDeviceCommandResultSchema })
-  @ApiConflictResponse({
-    description:
-      'The app has active lifecycle work, is still running, or requires the Firewall feature.',
-  })
   async recreate(
     @Param('id') id: string,
     @OpenMachineQuota() maxOpenApps?: number,
@@ -106,7 +78,6 @@ export class AndroidAppsLifecycleController {
   }
 
   @Put(':id/lifecycle/apk')
-  @ApiOkResponse({ standardSchema: androidDeviceCommandResultSchema })
   async updateApk(
     @Param('id') id: string,
     @Body({ schema: updateAndroidDeviceApkSchema }) dto: UpdateAndroidDeviceApk,
