@@ -513,6 +513,7 @@ It appears on **Machines** for you and for administrators.
   Answers to further questions, such as a one-time code, are never saved.
   SSH takes a password or a private key.
   If the server trusts a certificate authority, add the certificate of the key too, which is usually the file that ends in `-cert.pub`.
+  To renew it in a saved sign-in, choose the key and the new certificate again.
   If the key has a passphrase, leave it out when you save the sign-in: Rebroid then asks for it each time you connect.
   You can use a saved sign-in for several computers, and change or delete it under **Account → Security**.
   It is stored encrypted with the [keyring](configuration.md#keyring), and no other account can use or see it.
