@@ -93,6 +93,32 @@ describe('a managed device', () => {
 describe('a connected device', () => {
   const conflict = { code: 'conflict' }
 
+  it.each<[string, Start['by'], string | null, string | undefined, object, string | undefined | typeof conflict]>([
+    ['a person on the connection that they see', 'person', 'now', 'now', {}, 'now'],
+    ['a person on an earlier connection', 'person', 'now', 'earlier', {}, conflict],
+    ['a person who names none', 'person', 'now', undefined, { unattendedConnect: true }, conflict],
+    ['an editor, which takes the connection of now', 'editor', 'now', undefined, {}, 'now'],
+    ['an editor on an earlier connection', 'editor', 'now', 'earlier', {}, conflict],
+    ['an editor while the device is offline', 'editor', null, undefined, {}, conflict],
+    [
+      'a token, where workflows may connect the device',
+      'token',
+      null,
+      undefined,
+      { unattendedConnect: true },
+      undefined
+    ],
+    ['a token, where they may not', 'token', null, undefined, {}, conflict],
+    ['an assistant, which takes the connection of now', 'assistant', 'now', undefined, {}, 'now'],
+    ['an assistant while the device is offline', 'assistant', null, undefined, {}, undefined],
+    ['a plan, while the device is offline', 'plan', null, undefined, {}, undefined]
+  ])('answers %s', async (_, by, now, attachmentId, more, answer) => {
+    connected(now, more)
+    const asked = admit({ by, device: { attachmentId } })
+    if (answer === conflict) await expect(asked).rejects.toMatchObject(conflict)
+    else await expect(asked).resolves.toMatchObject({ offer: 'external-device', attachmentId: answer })
+  })
+
   it('takes no start and no profile, and needs the permission for such devices', async () => {
     connected('now')
     for (const choice of [{ startPolicy: 'start-if-needed' }, { profileName: 'work' }])

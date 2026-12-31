@@ -175,14 +175,6 @@ describe("RfbClient connect", () => {
 });
 
 describe("RfbClient decoding", () => {
-  const cases: { name: string; fixture: string; size?: number }[] = [
-    { name: "Raw and CopyRect", fixture: "raw-copyrect" },
-    { name: "ZRLE", fixture: "zrle" },
-    { name: "Zlib", fixture: "zlib" },
-  ];
-  for (const {} of cases) {
-  }
-
   it("takes a screenshot that matches the golden image", async () => {
     const { server, client } = await connect();
     server.sendRaw(fixture("zrle.rfb"));
@@ -260,6 +252,16 @@ describe("RfbClient decoding", () => {
 });
 
 describe("RfbClient settled", () => {
+  it("resolves false at the deadline while updates keep coming", async () => {
+    const { server, client } = await connect();
+    const timer = setInterval(() => server.sendFramebufferUpdate([]), 10);
+    try {
+      assert.equal(await client.settled({ quietMs: 50, timeoutMs: 80 }), false);
+    } finally {
+      clearInterval(timer);
+    }
+  });
+
   it("fails when the connection closes meanwhile", async () => {
     const { server, client } = await connect();
     server.sendFramebufferUpdate([]);
@@ -385,6 +387,25 @@ describe("RfbClient input", () => {
         return true;
       },
     );
+  });
+
+  it("sends pointer events and validates them", async () => {
+    const { server, client } = await connect();
+    client.pointer(120, 80, 0b101);
+    const message = await server.waitForMessage(
+      (m) => m.type === "pointerEvent",
+    );
+    assert.deepEqual(
+      message.type === "pointerEvent" && [
+        message.x,
+        message.y,
+        message.buttons,
+      ],
+      [120, 80, 5],
+    );
+    assert.throws(() => client.pointer(-1, 0, 0), RangeError);
+    assert.throws(() => client.pointer(0, 70_000, 0), RangeError);
+    assert.throws(() => client.pointer(0, 0, 256), RangeError);
   });
 
   it("follows whether QEMU takes positions as places or as movements", async () => {

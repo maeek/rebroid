@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { defaultDockerCleanUpSettings } from '@rebroid/core/contracts/docker-values';
 import { OperationDeadlineExceededError } from '../../../common/operation-deadline';
 import {
   WorkloadContainerError,
@@ -11,7 +13,9 @@ import {
   randomContainerId,
 } from '../../testing/fake-container-engine';
 import { openWorkloadContainers } from '../../testing/workload-containers';
+import { DockerPlatformPruneService } from '../../prune/services/docker-platform-prune.service';
 import { answerLimitMs } from '../utils/workload-container';
+import { DockerContainerLifecycleService } from './docker-container-lifecycle.service';
 import { ownSurroundings } from './docker-rebroid-identity.service';
 
 const openWorld = async () => {
@@ -229,6 +233,43 @@ describe('workload containers', () => {
         await asked;
         return { changed, answer: () => answer() };
       };
+
+      it('lets devices start, also with a prune waiting behind it', async () => {
+        const deleted = vi.fn();
+        world.on(/^GET \/images\/json$/, (_request, response) =>
+          response.end(JSON.stringify([{ Id: 'layer' }])),
+        );
+        world.on(/^GET \/images\/layer\/json$/, (_request, response) =>
+          response.end(JSON.stringify({ Id: 'layer' })),
+        );
+        world.on(/^DELETE \/images\/layer$/, (_request, response) => {
+          deleted();
+          response.end('[]');
+        });
+        const lifecycle = new DockerContainerLifecycleService(world.engine);
+        const phone = world.put({ name: 'phone', state: { Running: false } });
+        const stops = await Promise.all(
+          Array.from({ length: 9 }, (_, index) =>
+            slow(refOf(world.put({ name: `db${index}` })), 'stop'),
+          ),
+        );
+        const pruned = new DockerPlatformPruneService(
+          world.engine,
+          {} as never,
+          new ConfigService(),
+          { current: () => defaultDockerCleanUpSettings } as never,
+          [],
+        ).pruneImages();
+        await lifecycle.startContainer(phone.Id);
+        expect(world.changes().at(-1)).toBe(
+          `POST /containers/${phone.Id}/start`,
+        );
+        expect(deleted).not.toHaveBeenCalled();
+
+        for (const { answer } of stops) answer();
+        await Promise.all([pruned, ...stops.map(({ changed }) => changed)]);
+        expect(deleted).toHaveBeenCalledTimes(1);
+      });
 
       it('forces off what a restart starts after the kill', async () => {
         const ref = refOf(world.put());

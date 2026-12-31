@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { AUTOMATION_API_VERSION } from '@rebroid/core/automation/definition';
 import { StoredFormatError } from '../../common/stored-format';
-import { readStoredAutomationDefinition } from './stored-automation-definition';
+import {
+  currentAutomationDefinitionFormat,
+  readStoredAutomationDefinition,
+} from './stored-automation-definition';
 
 const saved = (overrides: Record<string, unknown> = {}) =>
   JSON.stringify({
@@ -34,6 +37,16 @@ describe('readStoredAutomationDefinition', () => {
       readStoredAutomationDefinition(saved({ ...v2, kind: 'Workflow' })),
     ).toThrow('is not a Rebroid workflow');
   });
+
+  it.each(['Workflow', 'Later'])(
+    'refuses a definition of kind %s from a newer release',
+    (kind) => {
+      const apiVersion = `rebroid.io/automation/v${currentAutomationDefinitionFormat + 1}`;
+      expect(() =>
+        readStoredAutomationDefinition(saved({ apiVersion, kind })),
+      ).toThrow(/written by a newer Rebroid release/);
+    },
+  );
 
   it('refuses documents that are not saved workflows', () => {
     for (const json of [

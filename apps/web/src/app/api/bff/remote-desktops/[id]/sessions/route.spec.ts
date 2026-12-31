@@ -117,6 +117,20 @@ beforeEach(() => {
 })
 
 describe('POST remote desktop sessions', () => {
+  it('answers with the socket on the console origin, not cached, and names the sign-in of the account', async () => {
+    const response = await mint()
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect((await response.json()).data).toEqual({
+      url: `wss://rebroid.example/console/remote/sessions/${sessionId}`,
+      expiresAt: minted.expiresAt,
+      signIn: null
+    })
+    const [url, init] = orchestrator.mock.calls[0] as [string, RequestInit]
+    expect(new URL(url).pathname).toBe(`/api/v1/remote-desktops/${id}/sessions`)
+    expect(JSON.parse(String(init.body))).toEqual({ accountSessionId, askSignIn: false })
+  })
+
   it('passes on the saved sign-in that RDP needs in the browser, and never writes it down', async () => {
     const own = { username: 'anna', domain: 'OFFICE', password: 'test-password' }
     orchestrator.mockImplementation(answers({ ...minted, signIn: own }))

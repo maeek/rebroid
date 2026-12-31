@@ -264,6 +264,23 @@ describe('scheduled task execution reservation', () => {
     await runner.runTask(task.id);
     expect(run).toHaveBeenCalledTimes(1);
   });
+
+  it('ignores a tick from the previous enabled schedule after rescheduling', async () => {
+    const original = (await tasks.findById('task-1'))!;
+    await tasks.updateConfiguration(original.id, () => ({
+      cronExpression: '0 4 * * *',
+    }));
+    await runner.runTask(original.id, {
+      cronExpression: original.cronExpression,
+      isCurrent: () => true,
+    });
+    expect(run).not.toHaveBeenCalled();
+    await runner.runTask(original.id, {
+      cronExpression: '0 4 * * *',
+      isCurrent: () => true,
+    });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('a task of a feature-gated action', () => {

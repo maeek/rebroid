@@ -67,4 +67,12 @@ describe('egress gateway options', () => {
     await expect(listEgressGatewayOptionsAction()).resolves.toMatchObject({ ok: false, error: { code: 'forbidden' } })
     expect(orchestratorEgressGatewaysClient.list).not.toHaveBeenCalled()
   })
+
+  it('is empty while the Egress gateways feature is off', async () => {
+    signIn({ 'applications:use-egress-gateways': true })
+    vi.mocked(loadFeatureFlags).mockResolvedValue(manifest(false))
+
+    await expect(listEgressGatewayOptionsAction()).resolves.toMatchObject({ ok: true, data: [] })
+    expect(orchestratorEgressGatewaysClient.list).not.toHaveBeenCalled()
+  })
 })

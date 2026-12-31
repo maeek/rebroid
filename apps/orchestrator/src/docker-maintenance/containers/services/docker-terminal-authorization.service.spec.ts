@@ -7,7 +7,57 @@ import {
   type ServerResponse,
 } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { DockerTerminalAuthorizationService } from './docker-terminal-authorization.service';
+import {
+  DockerTerminalAuthorizationService,
+  terminalBrowserCredentials,
+} from './docker-terminal-authorization.service';
+
+describe('terminalBrowserCredentials', () => {
+  const host = 'rebroid.example.com';
+  const origin = `https://${host}`;
+  const session = 'next-auth.session-token=abc';
+
+  it.each([
+    ['no session cookie', 'theme=dark; next-auth.csrf-token=x'],
+    ['a look-alike cookie name', 'xnext-auth.session-token=a'],
+    ['a different prefix', '__Host-next-auth.session-token=a'],
+    ['a suffixed cookie name', 'next-auth.session-token-old=a'],
+    ['a non-numeric chunk', 'next-auth.session-token.a=a'],
+    ['an empty header', ''],
+  ])('rejects %s', (_label, cookie) => {
+    expect(terminalBrowserCredentials({ host, origin, cookie })).toBeNull();
+  });
+
+  it.each<[string, IncomingHttpHeaders]>([
+    ['a missing host', { origin, cookie: session }],
+    ['a missing origin', { host, cookie: session }],
+    ['a missing cookie', { host, origin }],
+    ['an opaque origin', { host, origin: 'null', cookie: session }],
+    [
+      'a cross-site origin',
+      { host, origin: 'https://evil.example', cookie: session },
+    ],
+    [
+      'a parent-domain origin',
+      { host, origin: 'https://example.com', cookie: session },
+    ],
+    [
+      'a plain-HTTP origin',
+      { host, origin: `http://${host}`, cookie: session },
+    ],
+    ['a different port', { host, origin: `${origin}:8443`, cookie: session }],
+    ['an origin with a path', { host, origin: `${origin}/`, cookie: session }],
+    ['a host with a path', { host: `${host}/x`, origin, cookie: session }],
+    [
+      'a host with credentials',
+      { host: `user@${host}`, origin, cookie: session },
+    ],
+    ['a host with whitespace', { host: `${host} `, origin, cookie: session }],
+    ['an unparsable host', { host: '[', origin: 'https://[', cookie: session }],
+  ])('rejects %s', (_label, headers) => {
+    expect(terminalBrowserCredentials(headers)).toBeNull();
+  });
+});
 
 describe('DockerTerminalAuthorizationService', () => {
   const credentials = {

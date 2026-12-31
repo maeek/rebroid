@@ -20,6 +20,8 @@ vi.mock('node:timers/promises', () => ({
   setTimeout: vi.fn().mockResolvedValue(undefined),
 }));
 
+const signal = new AbortController().signal;
+
 let world: WorkspaceWorld;
 
 beforeAll(() => {
@@ -41,6 +43,44 @@ const running = async (home: WorkspaceHomeMode) => {
 };
 const homesOf = (id: string) => world.containers.of(id).volumes;
 
+/** Every way a workspace stops. */
+const stops: [string, (id: string) => Promise<unknown>][] = [
+  [
+    'its owner stops it',
+    async (id) => {
+      await world.workspaces.stop(alice, id);
+      await world.settled(id);
+    },
+  ],
+  [
+    'nobody watches it',
+    async (id) => world.workspaces.stopIdle((await world.rows.find(id))!),
+  ],
+  ['the firewall is turned off', (id) => world.workspaces.stopUnprotected(id)],
+  ['the feature is turned off', () => world.shutdown.teardown(2, signal)],
+  [
+    'its account is deleted',
+    async (id) => {
+      await world.workspaces.clearOwners(['alice']);
+      await world.settled(id);
+    },
+  ],
+  [
+    'the container stops by itself',
+    async (id) => {
+      world.containers.of(id).container!.running = false;
+      await world.watch.check();
+    },
+  ],
+  [
+    'Rebroid restarts during a change',
+    async (id) => {
+      await world.rows.claim((await world.rows.find(id))!);
+      await world.startProcess().watch.check();
+    },
+  ],
+];
+
 it('tries again when a home that is not kept could not be removed', async () => {
   const id = await running('temporary');
   world.containers.before = (call) => {
@@ -56,6 +96,63 @@ it('tries again when a home that is not kept could not be removed', async () => 
   await world.watch.check();
   expect(homesOf(id)).toEqual([]);
   expect((await world.rows.find(id))?.desiredState).toBe('stopped');
+});
+
+it.each<[WorkspaceHomeMode, boolean | undefined, boolean]>([
+  ['kept', undefined, true],
+  ['kept', true, true],
+  ['kept', false, false],
+  ['temporary', true, false],
+])(
+  'makes a container that keeps files unless the template or the user says no: %s, asked %s',
+  async (home, keepHome, keepsHome) => {
+    const templateId = await world.addTemplate({ home });
+    const workspace = await world.create(alice, { templateId, keepHome });
+    expect(workspace.keepsHome).toBe(keepsHome);
+    await world.settled(workspace.id);
+  },
+);
+
+describe('a clean run of a workspace that keeps its home', () => {
+  const [kept, temp] = [
+    (id: string) => `rebroid-workspace-home-${id}`,
+    (id: string) => `rebroid-workspace-temp-${id}`,
+  ];
+  const runningClean = async () => {
+    const id = await running('kept');
+    await world.workspaces.stop(alice, id);
+    await world.settled(id);
+    await world.workspaces.start(alice, undefined, id, { clean: true });
+    expect(await world.settled(id)).toBe(true);
+    return id;
+  };
+
+  it.each(stops)(
+    'loses its files and leaves the saved ones when %s',
+    async (_what, stop) => {
+      const id = await runningClean();
+      expect(new Set(homesOf(id))).toEqual(new Set([kept(id), temp(id)]));
+      expect(await world.workspaces.get(alice, id)).toMatchObject({
+        keepsHome: true,
+        cleanRun: true,
+      });
+      await stop(id);
+      expect(homesOf(id)).toEqual([kept(id)]);
+      expect(await world.rows.find(id)).toMatchObject({
+        cleanRun: false,
+        desiredState: 'stopped',
+      });
+    },
+  );
+
+  it('is nothing special for one that keeps no files', async () => {
+    const id = await running('temporary');
+    await world.workspaces.stop(alice, id);
+    await world.settled(id);
+    await world.workspaces.start(alice, undefined, id, { clean: true });
+    expect(await world.settled(id)).toBe(true);
+    expect((await world.rows.find(id))?.cleanRun).toBe(false);
+  });
 });
 
 describe('a reset of the saved files', () => {

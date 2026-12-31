@@ -61,6 +61,11 @@ vi.mock('../console/vm-console', () => ({
   }
 }))
 
+// The editor would go on loading its thousand modules after the test, and hold up the files that follow.
+vi.mock('@/lib/monaco/load-monaco', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/monaco/load-monaco')>()),
+  loadMonaco: () => new Promise(() => undefined)
+}))
 vi.mock('../console/connections-section', () => ({ ConnectionsSection: () => <div data-testid='connections' /> }))
 
 const { hostId, uuid } = previewDetail.machine

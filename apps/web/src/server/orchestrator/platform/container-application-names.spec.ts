@@ -37,6 +37,12 @@ beforeEach(() => {
 })
 
 describe('container application names', () => {
+  it('gives no device name to the containers of another host', async () => {
+    const remote = { ...container, hostId: '0b6f8a52-3c1e-4d7a-9f10-2e5b7c8d9a01', hostName: 'Attic' }
+    await expect(resolveContainerApplicationNames(remote.hostId, [remote])).resolves.toEqual([remote])
+    expect(orchestratorAppCatalogClient.listApplicationSummaries).not.toHaveBeenCalled()
+  })
+
   it('retains the complete naturally ordered filters when ownership, relationship and text searches narrow the rows', () => {
     const networks = ['net10', 'net02', 'net2', 'Nét1', 'Ne\u0301t1', '', 'net10']
     const rows = networks.map((network, index) => ({

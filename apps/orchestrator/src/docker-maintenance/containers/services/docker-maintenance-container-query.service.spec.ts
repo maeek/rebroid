@@ -59,6 +59,24 @@ describe('DockerMaintenanceContainerQueryService', () => {
     expect(devices.findExistingIds).not.toHaveBeenCalled();
   });
 
+  it('never marks a container whose kind has no owner', async () => {
+    const devices = ownerOf('android');
+    const service = new DockerMaintenanceContainerQueryService(
+      listing(
+        container({ kind: 'later-kind' }),
+        container({ kind: 'platform', applicationId: 'platform' }),
+      ),
+      [devices],
+      accessWith(),
+    );
+
+    await expect(service.listContainers()).resolves.toEqual([
+      expect.objectContaining({ orphaned: false }),
+      expect.objectContaining({ orphaned: false }),
+    ]);
+    expect(devices.findExistingIds).not.toHaveBeenCalled();
+  });
+
   it('marks the container of details and of a summary, without its kind', async () => {
     const service = new DockerMaintenanceContainerQueryService(
       {

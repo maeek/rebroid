@@ -13,6 +13,7 @@ import { localEnginePorts } from './local-engine-ports';
 
 const hostId = LOCAL_ENGINE_HOST;
 const oldImage = `sha256:${fakeId('old image')}`;
+const newImage = `sha256:${fakeId('postgres:17')}`;
 
 describe('the update of a container', () => {
   let fake: FakeEngine;
@@ -93,6 +94,15 @@ describe('the update of a container', () => {
       message: why,
     });
     expectOldOneBack();
+  });
+
+  it('waits for a health check that is still starting', async () => {
+    whenStarted((container) => {
+      const State = { Running: true, Health: { Status: 'starting' } };
+      Object.assign(container, { State });
+      setTimeout(() => (State.Health.Status = 'healthy'), 15);
+    });
+    await expect(update()).resolves.toMatchObject({ phase: 'updated' });
   });
 
   it('stops nothing when the engine refuses the new container', async () => {
@@ -225,5 +235,30 @@ describe('the update of a container', () => {
       message: expect.stringContaining('linux/arm64') as string,
     });
     expectOldOneBack();
+  });
+
+  it('is not left in the middle when the process ends', async () => {
+    const ports = portsOf();
+    const stop = fake.state.stop.bind(fake.state);
+    let drained = false;
+    let draining: Promise<void> | undefined;
+    fake.state.stop = (reference) => {
+      stop(reference);
+      draining ??= fake.engine.drain(5_000).then(() => void (drained = true));
+    };
+    const { id } = await ports.startUpdate({ hostId, id: 'db' });
+    while (!draining) await delay(1);
+    expect(drained).toBe(false);
+    await draining;
+    expect(fake.state.container('db')).toMatchObject({
+      Image: newImage,
+      State: { Running: true },
+    });
+    await expect(ports.updateProgress({ hostId, id })).resolves.toMatchObject({
+      phase: 'updated',
+    });
+    await expect(ports.startUpdate({ hostId, id: 'web' })).rejects.toThrow(
+      'Rebroid is stopping on this host',
+    );
   });
 });

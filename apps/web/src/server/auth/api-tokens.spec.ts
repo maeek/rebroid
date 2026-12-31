@@ -81,6 +81,28 @@ describe('personal API tokens', () => {
     expect(revokeApiToken(identity, token.id)).toBe(true)
   })
 
+  it('stops the token of a disabled account, and a scope that its owner may no longer give', async () => {
+    const group = await userService.createGroup(
+      { name: 'Integrators', permissions: { 'api-tokens:manage': true } },
+      admin
+    )
+    const { id } = await userService.createUser(
+      { username: 'second', password: 'temporary-password', groupIds: ['admins', group.id] },
+      admin
+    )
+    const second = await userService.completeRequiredPasswordChange(id, 'temporary-password', 'replacement-password')
+    const scopes = ['runs:read' as const, 'groups:write' as const]
+    const signed = request(issueApiToken(createTestSessionIdentity(second), { ...input, scopes }).credential)
+    expect(authenticateApiToken(signed, 'groups:write').ownerUserId).toBe(id)
+
+    await userService.updateUser(id, { groupIds: [group.id] }, admin)
+    expect(authenticateApiToken(signed, 'runs:read').ownerUserId).toBe(id)
+    expect(() => authenticateApiToken(signed, 'groups:write')).toThrow()
+
+    await userService.updateUser(id, { disabled: true }, admin)
+    expect(() => authenticateApiToken(signed, 'runs:read')).toThrow()
+  })
+
   it('rejects expired tokens and invalidated issuance sessions', () => {
     const { token, credential } = issueApiToken(admin.identity, input)
     vi.useFakeTimers({ toFake: ['Date'] })

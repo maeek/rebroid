@@ -19,8 +19,10 @@ export const sourceFiles = (pattern = /\.tsx?$/) => {
 /** The TypeScript of the app without its specs. */
 export const appSourceFiles = () => sourceFiles().filter(file => !/\.spec\.tsx?$/.test(file))
 
+let appTexts: { file: string; text: string }[] | undefined
+
 /** The app's files whose text matches, relative to `src`. */
-export const importersOf = (pattern: RegExp) =>
-  appSourceFiles()
-    .filter(file => pattern.test(readFileSync(file, 'utf8')))
-    .map(file => relative(sourceRoot, file))
+export const importersOf = (pattern: RegExp) => {
+  appTexts ??= appSourceFiles().map(file => ({ file: relative(sourceRoot, file), text: readFileSync(file, 'utf8') }))
+  return appTexts.filter(({ text }) => pattern.test(text)).map(({ file }) => file)
+}

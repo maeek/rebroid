@@ -78,6 +78,14 @@ describe('AndroidAppsRuntimeConfigurationService.removeIfConfigurationChanged', 
       await expect(changed()).resolves.toBe(replaced);
     },
   );
+
+  it('replaces a stopped restricted container once devices run hardened', async () => {
+    const { changed } = setup('hardened', {
+      labels: { 'com.rebroid.container-profile': 'restricted' },
+      hostConfig: { Privileged: false, Devices: [device('/dev/ashmem')] },
+    });
+    await expect(changed()).resolves.toBe(true);
+  });
 });
 
 describe('AndroidAppsRuntimeConfigurationService.resolveSecurity', () => {

@@ -20,6 +20,7 @@ const ci = { hostId: 'b', uuid: seedB.machines[0].uuid };
 
 const admin: Caller = { userId: 'admin', scope: 'all' };
 const alice: Caller = { userId: 'alice', scope: 'owner' };
+const bob: Caller = { userId: 'bob', scope: 'owner' };
 
 const day = 86_400_000;
 
@@ -378,6 +379,37 @@ describe('MachineMetadataService', () => {
       expect(await open.service.sweep()).toMatchObject({
         deleted: [expect.any(Object)],
       });
+    });
+
+    it('keeps the records of a host that is added again within the grace period', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, ci, 'bob');
+      open.fake.deleteHost('b');
+      await later(1_000);
+      await later(20 * day);
+      await open.service.sweep();
+
+      open.fake.addHost({ id: 'b', seed: seedB });
+      await later(1_000);
+      await later(20 * day);
+
+      expect(await open.service.sweep()).toMatchObject({ deleted: [] });
+      expect(open.store.get(ci)).toMatchObject({ ownerUserId: 'bob' });
+    });
+
+    it('gives the machines back to their owners when the host is added again', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, ci, 'bob');
+      open.fake.deleteHost('b');
+      await later(1_000);
+      expect(open.model.isVisible(bob, ci)).toBe(false);
+
+      open.fake.addHost({ id: 'b', seed: seedB });
+      open.fake.connect('b');
+      await later(1_000);
+
+      expect(open.model.isVisible(bob, ci)).toBe(true);
+      expect(open.store.get(ci)?.hostRemovedAt).toBeNull();
     });
   });
 });

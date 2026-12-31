@@ -154,11 +154,30 @@ describe('Downloads alone', () => {
     expect(w.relay.readWith).toHaveLength(asked);
   };
 
+  it('is what an administrator has of the workspace of somebody else', async () => {
+    const id = await w.start();
+    await expectOnlyDownloads(id, admin, 'Downloads');
+  });
+
   it('is what everybody has where the desktop is locked down', async () => {
     const id = await w.start(admin, {
       settings: { environment: [{ name: 'HARDEN_DESKTOP', value: 'true' }] },
     });
     await expectOnlyDownloads(id, admin, 'Downloads');
+  });
+
+  it('is what a container of an earlier release serves', async () => {
+    const id = await w.start();
+    w.serveDownloadsOnly(id);
+    await expectOnlyDownloads(id, alice, '');
+  });
+
+  it('is empty until something makes the folder', async () => {
+    const id = await w.start();
+    expect(await files.list(alice, id, 'Downloads')).toEqual({
+      entries: [],
+      truncated: false,
+    });
   });
 });
 
@@ -185,6 +204,32 @@ const send = async (
 };
 
 describe('an upload without a stream', () => {
+  it('gets a number where the name is taken, also by one on its way', async () => {
+    const id = await w.start();
+    w.relay.folders.set(`${await addressOf(id)}/Downloads`, [
+      file('report.pdf'),
+      folder('report (1).pdf'),
+    ]);
+    let go = () => undefined as void;
+    const waiting = new Promise<void>((resolve) => {
+      go = resolve;
+    });
+    w.relay.beforeUpload = () => waiting;
+    const first = send(id, {});
+    await w.flush();
+    const second = send(id, {});
+    await w.flush();
+    go();
+    expect(await Promise.all([first, second])).toEqual([
+      { name: 'report (2).pdf' },
+      { name: 'report (3).pdf' },
+    ]);
+    expect(w.relay.uploads.map(({ path }) => path)).toEqual([
+      'Downloads/report%20(2).pdf',
+      'Downloads/report%20(3).pdf',
+    ]);
+  });
+
   it('keeps its name to itself while another one fails', async () => {
     const id = await w.start();
     const downloads = `${await addressOf(id)}/Downloads`;
@@ -209,6 +254,13 @@ describe('an upload without a stream', () => {
       { name: 'report.pdf' },
       { name: 'report (1).pdf' },
     ]);
+  });
+
+  it('keeps its name where the workspace takes files and gives none', async () => {
+    const id = await w.start(admin, { settings: { downloads: false } });
+    expect(await send(id, {}, admin)).toEqual({ name: 'report.pdf' });
+    expect(w.relay.readWith).toEqual([]);
+    expect(await failure(send(id, { path: '' }, admin))).toEqual(closed);
   });
 
   it.each(['path=..&name=a', 'path=/etc&name=a', 'name=a/b', 'name=..', ''])(

@@ -110,6 +110,32 @@ describe("streams", () => {
     await daemon.done();
   });
 
+  it("a download's data may arrive before the call's reply", async () => {
+    const base = fixtureText("download-finish");
+    const lines = base.split("\n");
+    const reply = lines.findIndex((line) =>
+      /# REPLY STORAGE_VOL_DOWNLOAD/.test(line),
+    );
+    // libvirt queues read-stream data ahead of the reply (virnetserverprogram.c).
+    [lines[reply], lines[reply + 1]] = [lines[reply + 1]!, lines[reply]!];
+    const daemon = ReplayDaemon.fromText(lines.join("\n"));
+    const client = await openSession(daemon);
+
+    const { stream } = await client.storageVolDownload({
+      vol,
+      offset: 0n,
+      length: 14n,
+      flags: 0,
+    });
+    const download = buffer(stream);
+    await daemon.reached("finishing");
+    daemon.resume();
+    assert.equal((await download).toString(), "hello libvirt\n");
+
+    await client.close();
+    await daemon.done();
+  });
+
   it("destroying an upload stops a write that is waiting for the transport to drain", async () => {
     const data = Buffer.alloc(300 * 1024, 0xab);
     const base = fixtureText("upload-abort");

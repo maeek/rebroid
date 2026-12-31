@@ -12,6 +12,10 @@ const initialAdministrator = {
 }
 
 describe('usage setup route enforcement', () => {
+  it('leaves MFA setup in charge until it is done', () => {
+    expect(usageSetupRedirectPath({ ...initialAdministrator, mfaSetupRequired: true })).toBeNull()
+  })
+
   it('never shows the usage setup once it is done', () => {
     expect(usageSetupRedirectPath({ ...initialAdministrator, usageSetupPending: false })).toBeNull()
     expect(

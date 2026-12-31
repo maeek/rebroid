@@ -572,6 +572,52 @@ describe('AutomationRunnerService', () => {
     }
   });
 
+  it('shares a cancellation signal with dispatch while the queued event is still publishing', async () => {
+    const automation = {
+      ...run,
+      definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
+    } as never;
+    const queued = { ...run, status: AutomationRunStatus.Queued };
+    const queuedEventEntered = deferred();
+    const queuedEventFinished = deferred();
+    const cancelEntered = deferred();
+    const cancelFinished = deferred();
+    const { service, execution } = createService({
+      runs: {
+        findMetadataByOwnerAndId: vi.fn().mockResolvedValue(queued),
+      },
+      events: {
+        transitionRun: vi.fn(async () => {
+          cancelEntered.resolve();
+          await cancelFinished.promise;
+          return { ...queued, status: AutomationRunStatus.Canceled };
+        }),
+        enqueueRun: vi.fn(async () => {
+          queuedEventEntered.resolve();
+          await queuedEventFinished.promise;
+          return queued;
+        }),
+      },
+    });
+    const enqueued = service.enqueue(automation, AutomationRunTrigger.Manual, {
+      targetDeviceId: queued.targetDeviceId,
+    });
+    await queuedEventEntered.promise;
+
+    const cancellation = service.cancel(queued.ownerUserId, queued.id);
+    await cancelEntered.promise;
+    queuedEventFinished.resolve();
+    await enqueued;
+
+    expect(execution.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        abortSignal: expect.objectContaining({ aborted: true }),
+      }),
+    );
+    cancelFinished.resolve();
+    await cancellation;
+  });
+
   it('handles missing runs and cancellation transition races', async () => {
     const missing = createService({
       runs: { findMetadataByOwnerAndId: vi.fn().mockResolvedValue(null) },

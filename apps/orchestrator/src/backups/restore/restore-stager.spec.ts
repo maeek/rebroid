@@ -1,4 +1,12 @@
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeAll,
+  beforeEach,
+  afterEach,
+} from 'vitest';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -17,6 +25,11 @@ import {
   writeTestBackup,
   type TestBackupOptions,
 } from './testing/test-backup-archive';
+
+vi.mock('node:child_process', async () => ({
+  execFile: (await import('./testing/in-process-restore-cli.js'))
+    .execFileInProcess,
+}));
 
 const testVolume = {
   applicationId: FIXTURE_DEVICES.banking,

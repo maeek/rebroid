@@ -118,6 +118,29 @@ describe('starting a container behind its firewall policy', () => {
       });
       expect(isRunning()).toBe(false);
     });
+
+    it.each([
+      { allowInternet: false },
+      { allowCidrs: '["192.168.1.0/24"]' },
+      { egressGatewayId: 'vpn' },
+    ])('needs the firewall for %j', async (network) => {
+      await open({ allowLan: true });
+      const limited = { ...workspace, ...network };
+      expect(world.runtime.firewallMissing(limited)).toBe(false);
+      world.firewall.guardFails = true;
+      await expect(world.runtime.start(limited)).rejects.toMatchObject({
+        response: { code: 'workspace_needs_firewall' },
+      });
+
+      world.firewall.guardFails = false;
+      world.setFeature('feature.firewall', false);
+      expect(world.runtime.firewallMissing(limited)).toBe(true);
+      expect(world.runtime.firewallTurnedOff(limited)).toBe(true);
+      await expect(world.runtime.start(limited)).rejects.toMatchObject({
+        response: { code: 'workspace_needs_firewall' },
+      });
+      expect(world.containers.calls).not.toContain('start container');
+    });
   });
 
   it('says why a routed workspace has no internet, and has no guard to release', async () => {

@@ -232,6 +232,22 @@ describe("the agent link", () => {
     await watch.connected();
   });
 
+  it("lets an agent in that does not say what it knows", async () => {
+    const descriptions = {
+      "from before the question": undefined,
+      "without operations": {},
+      "a list": { operations: ["test.ping"] },
+      "no name": { operations: { "../ping": 1 } },
+      "no revision": { operations: { "test.ping": "1" } },
+    };
+    for (const [name, description] of Object.entries(descriptions)) {
+      const { hostId, identity } = world.identity();
+      const { watch } = world.accept(hostId);
+      answerHello(await world.rawAgent(identity), hello(), description);
+      assert.equal((await watch.connected()).operations, null, name);
+    }
+  });
+
   it("refuses an agent whose services are malformed", async () => {
     const { hostId, identity } = world.identity();
     const { watch } = world.accept(hostId);

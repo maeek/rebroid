@@ -39,6 +39,22 @@ describe('safe server actions', () => {
     })
   })
 
+  it('separates an unreachable orchestrator from one that answered with a service error', async () => {
+    const { toActionError } = await import('./safe-action')
+    const unreachable = new OrchestratorRequestError('Orchestrator request failed: fetch failed', 502, 'r', {
+      transport: true
+    })
+    expect(toActionError(unreachable, 'r').message).toBe(
+      'Could not reach the orchestrator. Check the runtime service and try again.'
+    )
+
+    const unavailable = new OrchestratorRequestError('Docker is down', 503, 'r', { code: 'unavailable' })
+    expect(toActionError(unavailable, 'r')).toMatchObject({
+      code: 'upstream_unavailable',
+      message: 'A platform service is unavailable. Try again, or ask a platform administrator to check service health.'
+    })
+  })
+
   it('does not treat a rejected shared secret as an ended user session', async () => {
     const { toActionError } = await import('./safe-action')
     const failure = new OrchestratorRequestError('Unauthorized', 401, 'r', { code: 'unauthenticated' })

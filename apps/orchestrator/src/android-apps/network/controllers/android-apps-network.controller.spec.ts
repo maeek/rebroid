@@ -165,6 +165,27 @@ describe('application network policy', () => {
     expect(reapplyRunningPolicy).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { networkPolicyEnabled: false },
+    { networkPolicyAllowCidrs: ['1.0.0.0/17', '8.0.0.0/17'] },
+  ])(
+    'rejects ungranted broad egress before writing policy (%j)',
+    async (payload) => {
+      firewallEnabled = true;
+      const response = await server.inject({
+        method: 'PATCH',
+        url: '/devices/app-1/network-policy',
+        payload,
+      });
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toMatchObject({
+        code: 'network_egress_forbidden',
+      });
+      expect(save).not.toHaveBeenCalled();
+      expect(reconcilePolicy).not.toHaveBeenCalled();
+    },
+  );
+
   it('retains fail-closed enforcement when firewall is enabled', async () => {
     firewallEnabled = true;
     app.status = AndroidApplicationStatus.Running;

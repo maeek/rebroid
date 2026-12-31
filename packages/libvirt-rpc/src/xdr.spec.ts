@@ -31,6 +31,22 @@ describe("XDR unsigned int", () => {
   }
 });
 
+describe("XDR hyper", () => {
+  for (const value of [0x8000000000000000n, -0x8000000000000001n]) {
+    it(`refuses to encode ${value}`, () => {
+      assert.throws(() => new XdrWriter().hyper(value), XdrEncodeError);
+    });
+  }
+});
+
+describe("XDR unsigned hyper", () => {
+  for (const value of [-1n, 0x10000000000000000n]) {
+    it(`refuses to encode ${value}`, () => {
+      assert.throws(() => new XdrWriter().uhyper(value), XdrEncodeError);
+    });
+  }
+});
+
 describe("XDR float and double", () => {
   it("round-trips a double as IEEE double precision", () => {
     const bytes = [0x40, 0x09, 0x21, 0xfb, 0x54, 0x44, 0x2d, 0x18];

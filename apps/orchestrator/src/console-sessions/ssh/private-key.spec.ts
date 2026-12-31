@@ -55,6 +55,23 @@ describe('readPrivateKey', () => {
     expect((await keyOf(`\n${key}\n`)).isPrivateKey()).toBe(true);
   });
 
+  it('says when the passphrase is missing or wrong', async () => {
+    const older = generateKeyPairSync('rsa', { modulusLength: 2048 })
+      .privateKey.export({
+        type: 'pkcs1',
+        format: 'pem',
+        cipher: 'aes-128-cbc',
+        passphrase: 'open',
+      })
+      .toString();
+
+    expect((await keyOf(older, 'open')).type).toBe('ssh-rsa');
+    for (const key of [encrypted, older]) {
+      expect(await read(key)).toBe('passphrase');
+      expect(await read(key, 'wrong')).toBe('passphrase');
+    }
+  });
+
   it('never starts on a key that asks for too many rounds', async () => {
     const parse = vi.spyOn(utils, 'parseKey');
 

@@ -231,6 +231,28 @@ describe('network policy actions', () => {
     expect(!result.ok && result.error.message).toContain('Restricted network access requires Firewall')
   })
 
+  it('returns a safe outage message with the same request reference sent upstream', async () => {
+    vi.mocked(getCurrentUserContext).mockResolvedValue(user({}, true))
+    vi.mocked(orchestratorAppCatalogClient.createApplication).mockRejectedValue(
+      new OrchestratorRequestError('connect ENOENT /private/container-engine.sock', 503, 'request-1', {
+        code: 'container_engine_unavailable'
+      })
+    )
+    const result = await submitCreateApplicationAction({ name: 'Test app', networkPolicyEnabled: false })
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: 'upstream_unavailable' }
+    })
+    expect(!result.ok && result.error.message).toContain('Docker or Podman connection')
+    expect(JSON.stringify(result)).not.toContain('/private/')
+    expect(orchestratorAppCatalogClient.createApplication).toHaveBeenCalledWith(
+      expect.anything(),
+      result.requestId,
+      null,
+      expect.objectContaining({ isPlatformAdmin: true })
+    )
+  })
+
   it('maps validation field names without forwarding upstream details', async () => {
     vi.mocked(getCurrentUserContext).mockResolvedValue(user({}, true))
     vi.mocked(orchestratorAppCatalogClient.createApplication).mockRejectedValue(

@@ -498,6 +498,23 @@ describe('AutomationAiActionExecutor', () => {
       });
     });
 
+    it('refuses commands outside the read-only allowlist', async () => {
+      const { executor, context, state, emitted, executeCommand } = setup();
+
+      await executor.executeEscalation({
+        input: runInput({ rawShellPolicy: 'allowlisted' }),
+        context,
+        state,
+        deadline: Date.now() + 10_000,
+        decision: escalation('rm', ['-rf', '/sdcard']),
+      });
+
+      expect(executeCommand).not.toHaveBeenCalled();
+      expect(emitted.map(({ message }) => message)).toEqual([
+        'Requested ADB command is outside the read-only escalation allowlist.',
+      ]);
+    });
+
     it('runs an allowlisted diagnostic and records its exit code', async () => {
       const executeCommand = vi.fn().mockResolvedValue({
         summary: 'raw output',

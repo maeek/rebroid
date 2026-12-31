@@ -90,6 +90,19 @@ beforeEach(() => {
 })
 
 describe('POST console sessions', () => {
+  it('asks for what the account holds and nothing more', async () => {
+    signInAs('user-1', permissionMap('virtual-machines:view', 'virtual-machines:open-console'))
+    vi.mocked(userService.getUserById).mockResolvedValue({
+      ...account,
+      effectivePermissions: permissionMap('virtual-machines:view', 'virtual-machines:open-console')
+    })
+    await mint()
+    expect(client.createConsoleSession).toHaveBeenCalledWith(expect.anything(), hostId, uuid, {
+      control: false,
+      clipboard: false
+    })
+  })
+
   it('mints for administrators with scope all and full control', async () => {
     signInAs('admin-1', {}, true)
     vi.mocked(getCurrentSessionIdentity).mockResolvedValue({
@@ -175,6 +188,11 @@ describe('POST console sessions', () => {
   it('answers 403 when the account was removed during the mint', async () => {
     vi.mocked(userService.getUserById).mockResolvedValue(null)
     expect((await mint()).status).toBe(403)
+  })
+
+  it('does not hand out a path outside the console sessions', async () => {
+    vi.mocked(client.createConsoleSession).mockResolvedValue({ ...minted, path: '/api/v1/elsewhere' })
+    expect((await mint()).status).toBe(502)
   })
 })
 

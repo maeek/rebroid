@@ -1,4 +1,5 @@
 import { describe, it, expect, afterAll } from 'vitest';
+import { shortenTimers } from '../../../../../test/shorten-timers';
 import {
   OfferedIdentities,
   ServerIdentity,
@@ -60,6 +61,8 @@ describe('an SSH server that breaks the protocol', () => {
     new FakeSshServer([hostKey], passwordOnly('secret'));
 
   it('that takes no input ends the session instead of filling the memory', async () => {
+    // How long the shell may take to close.
+    shortenTimers(1_000, 20);
     const server = signedInServer();
     const { socket, ended, signIn } = start(server);
     await signIn();

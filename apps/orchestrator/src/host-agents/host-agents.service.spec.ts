@@ -10,6 +10,7 @@ import {
   readEnrolmentToken,
   runAgent,
 } from '@rebroid/agent-protocol';
+import { shortenDelays } from '../../../../test/shorten-timers';
 import { once } from 'node:events';
 import { connect } from 'node:net';
 import { DataSource } from 'typeorm';
@@ -270,6 +271,8 @@ describe('HostAgentsService', () => {
   });
 
   it('keeps the agents when the keyring is back before the next token', async () => {
+    // The agent waits a second before it tries again.
+    shortenDelays();
     await addHost('near');
     const { token } = await service.issueToken('far', rebroid.address);
     accept('far');
@@ -319,5 +322,36 @@ describe('HostAgentsService', () => {
     await service.issueToken('far', rebroid.address);
     await removeHost('far');
     expect(service.openEnrolment('far')).toBeNull();
+  });
+
+  it('replaces an authority the keyring cannot open with the next token', async () => {
+    await addHost('near');
+    await service.issueToken('near', rebroid.address);
+    accept('far');
+    const old = await service.issueToken('far', rebroid.address);
+    await until(() => isOpen(rebroid.address));
+    run(await enrol(old.token));
+    await until(() => service.connectedAgent('far') !== null);
+    await service.onModuleDestroy();
+    const hosts = await db.query('SELECT id FROM libvirt_hosts ORDER BY id');
+
+    setWorkflowKeyring('b'.repeat(64));
+    await boot();
+    const far = accept('far');
+    const near = accept('near');
+    expect(far.seen).toEqual(['link-unavailable']);
+    expect(await isOpen(rebroid.address)).toBe(false);
+
+    const { token } = await service.issueToken('far', rebroid.address);
+    await until(() => near.seen.at(-1) === 'not-enrolled');
+    expect(await db.query('SELECT hostId, keyHash FROM host_agents')).toEqual([
+      { hostId: 'far', keyHash: null },
+    ]);
+    expect(await db.query('SELECT id FROM libvirt_hosts ORDER BY id')).toEqual(
+      hosts,
+    );
+
+    run(await enrol(token));
+    await until(() => service.connectedAgent('far') !== null);
   });
 });

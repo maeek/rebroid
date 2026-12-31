@@ -221,6 +221,46 @@ describe('sessions of linked remote desktops', () => {
       ]);
       expect(await code(mint(id))).toEqual([422, 'unsupported']);
     });
+
+    it.each(all)(
+      'gives way to a workflow for %s',
+      async (_protocol, connection) => {
+        const id = await create(connection);
+        const during = { duringAutomation: true };
+
+        w.automationState.activate(web, 'allow');
+        expect(await code(mint(id))).toEqual([409, 'rdp_workflow_active']);
+        expect((await mint(id, during)).statusCode).toBe(201);
+
+        w.automationState.activate(web, 'block');
+        expect(await code(mint(id, during))).toEqual([
+          409,
+          'rdp_blocked_by_workflow',
+        ]);
+      },
+    );
+  });
+
+  describe('with a saved sign-in', () => {
+    const signInId = randomUUID();
+    beforeEach(() => {
+      w.openedSignIns.set(signInId, { username, domain: 'OFFICE', password });
+    });
+
+    it('hands the browser the one for RDP, and to its owner only', async () => {
+      const id = await create(desktop);
+      await send('PUT', `/${id}`, { ...desktop, signInId });
+      const signInOf = async (...args: Parameters<typeof mint>) =>
+        (await mint(...args)).json<RemoteDesktopSession>().signIn;
+
+      expect(await signInOf(id)).toEqual({
+        username,
+        domain: 'OFFICE',
+        password,
+      });
+      expect(await signInOf(id, { askSignIn: true })).toBeNull();
+      expect(await signInOf(id, {}, admin)).toBeNull();
+    });
   });
 
   describe('opening one', () => {

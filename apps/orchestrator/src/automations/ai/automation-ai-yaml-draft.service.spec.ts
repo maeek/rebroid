@@ -364,6 +364,23 @@ describe('AutomationAiYamlDraftService', () => {
     expect(user.content).not.toContain('"uses":"android.');
   });
 
+  it('filters draft commands by allowed tool permissions', async () => {
+    const { chat, service } = createService();
+    chat.mockResolvedValue(toolResponse(validYaml));
+
+    const events = await collectDraftEvents(service, {
+      prompt: 'Draft with restricted tools.',
+      allowedTools: ['flow.wait'],
+    });
+    const failed = events.find((event) => event.type === 'draft.failed');
+    expect(failed?.message).toContain(
+      'Draft uses unavailable automation command',
+    );
+    const promptMessage = chat.mock.calls[0][0].messages[1].content;
+    expect(promptMessage).toContain('"uses":"flow.wait"');
+    expect(promptMessage).not.toContain('"uses":"android.viewerCommand"');
+  });
+
   it('fails after repeated invalid responses', async () => {
     const { chat, service } = createService();
     chat.mockResolvedValue({

@@ -124,6 +124,7 @@ describe('virtual machines', () => {
     tags: [],
     note: ''
   }
+  const titles = async (query: string) => (await search(query)).items.map(item => item.title).toSorted()
 
   beforeEach(() => {
     mocks.user.mockResolvedValue({
@@ -147,5 +148,16 @@ describe('virtual machines', () => {
     mocks.user.mockResolvedValue({ ownerUserId: 'operator', isPlatformAdmin: false, permissions: {} })
     await expect(search('q=scan')).resolves.toMatchObject({ partial: false, items: [{ title: 'Scanner' }] })
     expect(mocks.virtualMachines).not.toHaveBeenCalled()
+  })
+
+  it('keeps the last known machines of an unreachable host in a partial result', async () => {
+    mocks.virtualMachines.mockResolvedValue({
+      hosts: [{ ...host, state: 'unreachable', stale: true }],
+      machines: [machine]
+    })
+    expect(await titles('q=scan')).toEqual(['Scan server', 'Scanner'])
+    const result = await search('q=scan&refine=1')
+    expect(result.partial).toBe(true)
+    expect(result.refinement).toBeUndefined()
   })
 })

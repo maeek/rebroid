@@ -301,6 +301,17 @@ describe('LibvirtConsoleService', () => {
       ]);
     });
 
+    it('reads only the live XML of a machine that is shut off', async () => {
+      domainId = -1;
+      liveFixture = 'vnc-socket-inactive.xml';
+      const info = await service.getConsoleInfo(REF);
+      expect(info).toMatchObject({
+        runId: null,
+        vnc: { state: 'ready', socket: { path: null } },
+      });
+      expect(xmlFlags).toEqual([DomainXMLFlags.SECURE]);
+    });
+
     it('asks for a restart when only the inactive definition is set up', async () => {
       liveFixture = 'vnc-tcp.xml';
       expect((await service.getConsoleInfo(REF)).vnc).toEqual({
@@ -712,6 +723,16 @@ describe('LibvirtConsoleService', () => {
         'Unsupported',
         undefined,
       ]);
+    });
+
+    it('is NotFound for an unknown machine and rejects with the reason of an aborted signal', async () => {
+      expect(
+        await failureOf(rdp.openRdp({ ...REF, uuid: 'nope' }, 3, null)),
+      ).toEqual(['NotFound', undefined]);
+      const reason = new Error('stop');
+      await expect(
+        rdp.openRdp(REF, 3, null, AbortSignal.abort(reason)),
+      ).rejects.toBe(reason);
     });
   });
 });

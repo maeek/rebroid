@@ -110,6 +110,17 @@ describe('a file of Rebroid itself', () => {
     expect(result.xml).toContain('template="/usr/share/OVMF/OVMF_VARS_4M.fd"');
   });
 
+  it.each([
+    [
+      'another machine uses them',
+      new Set(['/var/lib/libvirt/qemu/nvram/web-01_VARS.fd']),
+    ],
+    ['a machine of the host cannot be read', null],
+  ])('leaves its firmware variables when %s', (_, usedNvram) => {
+    const result = plan(xml, { ...own, usedNvram });
+    expect(codes(result.changes)).toEqual(['nvram']);
+  });
+
   it('is kept when its disk and network are not there', () => {
     const result = plan(xml, host({ networks: [] }));
     expect(result.disks[0].presence).toBe('missing');
@@ -149,6 +160,16 @@ describe('a machine of virt-manager', () => {
       { code: 'vcpus', value: '8', limit: '4' },
       { code: 'tpm_state', value: null, limit: null },
     ]);
+  });
+
+  it('keeps SPICE and QXL where the host has them', () => {
+    const result = plan(
+      windows,
+      host({ graphics: ['vnc', 'spice'], videoModels: ['qxl', 'virtio'] }),
+    );
+    expect(codes(result.changes)).not.toContain('spice');
+    expect(codes(result.changes)).not.toContain('video');
+    expect(result.xml).toContain('type="spice"');
   });
 
   it('takes no path of a run into the definition', () => {

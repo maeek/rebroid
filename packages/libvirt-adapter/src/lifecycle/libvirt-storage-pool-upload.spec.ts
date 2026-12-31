@@ -7,6 +7,7 @@ import {
 } from '@rebroid/libvirt-rpc';
 import { parseUuid } from '../inventory/uuid';
 import { mapLibvirtError } from '../connection/error-mapping';
+import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostCallFunction } from '../connection/host-call';
 import { callOn, libvirtError } from '../testing/fake-libvirt';
 import {
@@ -114,5 +115,25 @@ describe('LibvirtStoragePoolLifecycleService.uploadVolume', () => {
       service.uploadVolume(ref, spec, Readable.from([Buffer.from('abcdef')])),
     ).rejects.toMatchObject({ kind: 'InvalidState', reason: 'volume_exists' });
     expect(client.storageVolCreateXml).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'deletes the volume of a create that may have run',
+      new LibvirtAdapterError('Timeout'),
+      1,
+    ],
+    [
+      'leaves the volume of a create that was refused',
+      libvirtError(ErrorNumber.ERR_STORAGE_VOL_EXIST),
+      0,
+    ],
+  ])('%s', async (_case, error, deletes) => {
+    client.storageVolCreateXml.mockImplementation(async () => {
+      client.storageVolLookupByName.mockResolvedValue({ vol });
+      throw error;
+    });
+    await expect(service.createVolume(ref, spec)).rejects.toBeDefined();
+    expect(client.storageVolDelete).toHaveBeenCalledTimes(deletes);
   });
 });

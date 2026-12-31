@@ -57,6 +57,18 @@ beforeEach(() => {
   signIn(false)
 })
 
+describe('create a machine from a template', () => {
+  it('returns the machine with the steps that failed after creating it', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ host, machine, incomplete: ['autostart'] }, { status: 201 }))
+    expect(await createVirtualMachineFromTemplateAction({ templateId, machine: { start: true } })).toMatchObject({
+      ok: true,
+      data: { machine: { uuid: machine.uuid }, incomplete: ['autostart'] }
+    })
+    const [url] = fetchMock.mock.calls[0] as [string]
+    expect(new URL(url).pathname).toBe(`/api/v1/virtual-machines/templates/${templateId}/machines`)
+  })
+})
+
 describe('create a machine from a template without the permission to start machines', () => {
   beforeEach(() => signIn(false, { ...fullPermissions, 'virtual-machines:start': false }))
 

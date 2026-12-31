@@ -112,6 +112,12 @@ describe('ContainerAlertsSource', () => {
     expect((await look(4, [healthy])).endOf(subject)).toBe('recovered');
   });
 
+  it('leaves the containers of machines to their kind', async () => {
+    const own = { managed: true, kind: 'android' };
+    await look(0, [{ ...running, ...own }]);
+    expect((await look(1, [{ ...crashed, ...own }])).found).toEqual([]);
+  });
+
   it('asks no engine while Docker is off', async () => {
     isEnabled.mockReturnValue(false);
     expect((await look(0, [crashed])).endOf(failure)).toBe('gone');

@@ -73,6 +73,23 @@ describe('a saved sign-in', () => {
     await viewer.hears('sign-in-needed');
   });
 
+  it('comes with a session of RDP only, for its own account and unless asked otherwise', async () => {
+    const signInId = await saveSignIn();
+    const rdp = await world.save({ protocol: 'rdp', port: 3389, signInId });
+    const ssh = await world.save({ signInId });
+    const signInOf = async (...asked: Parameters<typeof world.mint>) =>
+      (await world.mint(...asked)).json<RemoteDesktopSession>().signIn;
+    expect(await signInOf(rdp.id)).toEqual({
+      username: 'ada',
+      domain: 'corp',
+      password: 'secret',
+    });
+    expect(await signInOf(rdp.id, callers.alice, true)).toBeNull();
+    expect(await signInOf(rdp.id, callers.admin)).toBeNull();
+    expect(await signInOf(ssh.id)).toBeNull();
+    expect(JSON.stringify(logged)).not.toContain('secret');
+  });
+
   it('that is refused ends the session as any other', async () => {
     serveSshAt('pc.test:22');
     const { id } = await world.save({ signInId: await saveSignIn('wrong') });

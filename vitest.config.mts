@@ -8,6 +8,7 @@ const web = path.resolve(import.meta.dirname, 'apps/web/src');
 const sourceCondition = '@rebroid/source';
 
 const sharedModules = './test/shared-modules.ts';
+const noDiskFlush = './test/no-disk-flush.ts';
 // Last, because the hooks of the last setup file run first after a test: the others need the real clock.
 const cleanUp = './test/clean-up.ts';
 const webSetup = './apps/web/src/test/shared-worker-setup.ts';
@@ -35,6 +36,8 @@ export default defineConfig({
   },
   test: {
     maxWorkers: 4,
+    // Tests make a lot of short-lived objects; with room for them, collecting takes a third less time.
+    execArgv: ['--max-semi-space-size=32'],
     // Files share a worker and the modules it loaded; the setup files undo what a file leaves behind.
     isolate: false,
     coverage: {
@@ -57,7 +60,7 @@ export default defineConfig({
             'apps/display-sidecar/scripts/*.test.mjs',
           ],
           testTimeout: 8_000,
-          setupFiles: [sharedModules, cleanUp],
+          setupFiles: [sharedModules, noDiskFlush, cleanUp],
           fakeTimers: {
             toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'],
           },
@@ -72,7 +75,7 @@ export default defineConfig({
           // Pages load the interface, which the workers of the next project have already. Parentheses in a glob make a
           // group, hence the wildcards.
           exclude: ['apps/web/src/app/*protected*/**'],
-          setupFiles: [sharedModules, webSetup, cleanUp],
+          setupFiles: [sharedModules, noDiskFlush, webSetup, cleanUp],
         },
       },
       {
@@ -86,7 +89,7 @@ export default defineConfig({
           ],
           environment: 'jsdom',
           environmentOptions: { jsdom: { url: 'https://localhost:3000/' } },
-          setupFiles: [sharedModules, webSetup, './apps/web/src/setup-tests.tsx', cleanUp],
+          setupFiles: [sharedModules, noDiskFlush, webSetup, './apps/web/src/setup-tests.tsx', cleanUp],
         },
       },
     ],

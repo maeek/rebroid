@@ -1,3 +1,4 @@
+import { shortenDelays } from '../../../../../../test/shorten-timers';
 import { vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import type { WorkspaceStreamAccess } from '@rebroid/core/contracts/container-workspace-streams';
@@ -35,6 +36,8 @@ interface FakeWeb {
 
 /** The real streams over the real workspaces, with a fake engine, relay and web app. */
 export const openStreamWorld = async ({ idleMinutes = 60 } = {}) => {
+  // Closing waits in steps for the sessions to end.
+  shortenDelays();
   const workspaces = await openWorkspaceWorld({ idleMinutes });
   const web: FakeWeb = {
     overrides: {},

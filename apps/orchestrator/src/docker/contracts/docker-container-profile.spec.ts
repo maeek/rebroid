@@ -23,6 +23,10 @@ describe('binderMajorOf', () => {
   it('reads the binder character device major, not a block device of the same name', () => {
     expect(binderMajorOf(procDevices)).toBe(234);
   });
+
+  it('returns null when binder is not registered', () => {
+    expect(binderMajorOf('Character devices:\n  1 mem\n')).toBeNull();
+  });
 });
 
 describe('hardened container profile', () => {

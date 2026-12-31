@@ -1,9 +1,19 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { runFailures } from '@rebroid/core/automation/run-failures'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { allPermissionIds } from '@/shared/permissions/permissions'
+import { OrchestratorRequestError } from '../request'
 import { listPermittedAutomationCommands, listCommandsFor } from './action-helpers'
+import { saveAutomationAction } from './automation-management-actions'
+import { runOnMachineAction } from './automation-run-actions'
+import {
+  createAutomationTriggerAction,
+  runAutomationTriggerAction,
+  updateAutomationTriggerAction
+} from './automation-trigger-actions'
 import { orchestratorAutomationsClient as client } from './client'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
+import type { SaveAutomationTriggerInput } from '@/shared/contracts/automation'
 import type { AutomationDefinitionStep } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
@@ -50,6 +60,7 @@ const signIn = (account: keyof typeof accounts) => {
 }
 
 const containerId = 'c'.repeat(64)
+const target = { kind: 'container', name: 'db', id: containerId } as const
 const command: AutomationDefinitionStep = { id: 'dump', uses: 'container.exec', with: { command: ['id'] } }
 const workflowFor = (type: WorkflowMachineType, ...steps: AutomationDefinitionStep[]) => {
   const definition = { spec: { inputs: [{ key: 'machine', type, required: true }], steps } } as never
@@ -60,6 +71,25 @@ const workflowFor = (type: WorkflowMachineType, ...steps: AutomationDefinitionSt
     definition
   })
   vi.mocked(client.validateYaml).mockResolvedValue({ valid: true, definition, yaml: 'kind: Workflow', errors: [] })
+}
+const schedule: SaveAutomationTriggerInput = {
+  name: 'Nightly',
+  automationId: 'workflow',
+  target,
+  triggerType: 'schedule',
+  triggerConfig: { cronExpression: '0 2 * * *' }
+}
+const attempts = {
+  save: () => saveAutomationAction({ id: null, yaml: 'kind: Workflow' }),
+  update: () => saveAutomationAction({ id: 'workflow', yaml: 'kind: Workflow' }),
+  run: () => runOnMachineAction({ id: 'workflow', input: { target } }),
+  'run of a draft': () => runOnMachineAction({ id: 'workflow', input: { target }, yaml: 'kind: Workflow' }),
+  'new schedule': () => createAutomationTriggerAction(schedule),
+  'new name of a schedule': () => updateAutomationTriggerAction({ id: 'trigger', input: { name: 'Other' } }),
+  'resumed schedule': () => updateAutomationTriggerAction({ id: 'trigger', input: { enabled: true } }),
+  'schedule moved to a device': () =>
+    updateAutomationTriggerAction({ id: 'trigger', input: { targetDeviceId: 'app' } }),
+  'run of a schedule': () => runAutomationTriggerAction('trigger')
 }
 
 beforeEach(() => {
@@ -113,5 +143,28 @@ it('offers the command step to administrators only, and never for a trial on a d
     commands: ['android.key'],
     draft: [],
     trial: ['android.key']
+  })
+})
+
+describe('workflows for containers and an administrator', () => {
+  beforeEach(() => {
+    signIn('administrator')
+  })
+
+  it.each([
+    [runFailures.containerEngineAway, 409, 'containerEngineAway', 'upstream_unavailable'],
+    [runFailures.containerProtected, 409, 'containerProtected', 'conflict'],
+    [runFailures.containerLost, 404, 'containerLost', 'not_found']
+  ])('say why the container cannot be used: %s', async (message, status, reason, code) => {
+    const refusal = new OrchestratorRequestError(message, status, 'request', {
+      code: status === 404 ? 'not_found' : 'conflict'
+    })
+    for (const change of [client.run, client.createTrigger, client.updateTrigger])
+      vi.mocked(change).mockRejectedValue(refusal)
+    for (const attempt of [attempts.run, attempts['new schedule'], attempts['resumed schedule']])
+      await expect(attempt()).resolves.toMatchObject({
+        ok: false,
+        error: { code, status, message, messageKey: 'sharedUi.runFailure.reason', messageValues: { reason } }
+      })
   })
 })

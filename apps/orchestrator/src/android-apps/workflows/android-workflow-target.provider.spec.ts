@@ -91,6 +91,22 @@ describe('AndroidWorkflowTargetProvider', () => {
     await expect(target.reauthorize?.(signal)).rejects.toThrow('Revoked.');
   });
 
+  it('takes broad access to the internet from a running workflow whose owner lost it', async () => {
+    const automationAdapters = vi.fn(() => ({}));
+    const { prepare, authorize } = createWorld({
+      get: () => Promise.resolve(managed),
+      automationAdapters,
+    });
+    const target = await prepare({ id: 'device-1' });
+    target.adapters(target.grant);
+    expect(automationAdapters).toHaveBeenLastCalledWith(true);
+
+    authorize.mockResolvedValueOnce({ canUseInternet: false });
+    await target.reauthorize?.();
+    target.adapters(target.grant);
+    expect(automationAdapters).toHaveBeenLastCalledWith(false);
+  });
+
   it('confirms an external device by authorizing the run and checking its attachment again', async () => {
     const withAutomationTarget = vi.fn().mockResolvedValue(undefined);
     const { prepare, authorize } = createWorld({

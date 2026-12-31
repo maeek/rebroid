@@ -216,6 +216,17 @@ describe('SshConsoleSockets', () => {
     });
   });
 
+  it('is ConnectionLost for SSH reason 4 (resource shortage), without probing', async () => {
+    const { sockets, sessions } = setup();
+    (await sockets.open(PATH)).destroy();
+    sessions[0].script.push(refuse(4));
+    await expect(sockets.open(PATH)).rejects.toMatchObject({
+      kind: 'ConnectionLost',
+    });
+    expect(sockets.status().lastFailure).toBeNull();
+    expect(sessions[0].paths.at(-1)).toBe(PATH);
+  });
+
   it('replaces a session that died under the caller', async () => {
     const { sockets, sessions } = setup();
     (await sockets.open(PATH)).destroy();
@@ -226,6 +237,18 @@ describe('SshConsoleSockets', () => {
     expect(sessions).toHaveLength(2);
     expect(sessions[1].paths).toEqual([PATH]);
     stream.destroy();
+  });
+
+  it('gives up with ConnectionLost when the replacement dies too', async () => {
+    const { sockets, sessions, opened } = setup();
+    (await sockets.open(PATH)).destroy();
+    sessions[0].script.push(closedUnderUs);
+    opened.onSession = (session) => session.script.push(closedUnderUs);
+
+    await expect(sockets.open(PATH)).rejects.toMatchObject({
+      kind: 'ConnectionLost',
+    });
+    expect(sessions).toHaveLength(2);
   });
 
   it('rejects with the abort reason while the session opens and keeps the session for the others', async () => {

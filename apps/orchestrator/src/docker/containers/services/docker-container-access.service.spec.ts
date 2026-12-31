@@ -70,6 +70,12 @@ describe('DockerContainerAccessService', () => {
     });
   });
 
+  it('takes the container of a machine for no service', async () => {
+    await expect(accessOf({ labels: device })).resolves.toMatchObject({
+      ownService: false,
+    });
+  });
+
   describe('in the list', () => {
     const listed = async (
       fields: Parameters<typeof world>[0],

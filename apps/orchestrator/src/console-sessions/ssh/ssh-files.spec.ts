@@ -235,7 +235,7 @@ describe('the files behind an SSH terminal', () => {
 
   it('fails what is under way when the connection ends', async () => {
     const { served, session, files, ended } = await start({
-      [`${home}/disk.img`]: bytesOf(5_000_000),
+      [`${home}/disk.img`]: bytesOf(1_000_000),
     });
     served.maxRead = 100;
     const { body } = await files.open('disk.img');

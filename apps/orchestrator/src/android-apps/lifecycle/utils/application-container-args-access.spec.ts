@@ -30,4 +30,14 @@ describe('assertContainerArgsAccess', () => {
       }),
     ).not.toThrow();
   });
+
+  it('allows any arguments for administrators and on unprivileged devices', () => {
+    const args = 'service.adb.listen_addrs=tcp:6000';
+    expect(() =>
+      assertContainerArgsAccess(args, { ...member, administrator: true }),
+    ).not.toThrow();
+    expect(() =>
+      assertContainerArgsAccess(args, { ...member, privileged: false }),
+    ).not.toThrow();
+  });
 });

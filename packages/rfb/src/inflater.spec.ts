@@ -32,6 +32,19 @@ describe("PersistentInflater", () => {
     inflater.close();
   });
 
+  it("rejects output past the limit with over_limit (decompression bomb)", async () => {
+    const deflate = makeDeflater();
+    const inflater = new PersistentInflater();
+    const bomb = await deflate(Buffer.alloc(1024 * 1024));
+    assert.ok(bomb.length < 100 * 1024);
+    await assert.rejects(inflater.inflate(bomb, 1024), (error) => {
+      assert.ok(error instanceof RfbProtocolError);
+      assert.equal(error.code, "over_limit");
+      return true;
+    });
+    await assert.rejects(inflater.inflate(Buffer.from([1]), 10));
+  });
+
   it("rejects bytes that are not zlib data", async () => {
     const inflater = new PersistentInflater();
     await assert.rejects(

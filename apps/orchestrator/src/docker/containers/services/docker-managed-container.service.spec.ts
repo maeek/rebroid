@@ -288,6 +288,12 @@ describe('managed containers', () => {
         expect(changes()).toEqual([]);
       },
     );
+
+    it('does not let the engine create a missing volume', async () => {
+      volumes = [];
+      await expect(containers.create(spec)).rejects.toThrow('does not exist');
+      expect(changes()).toEqual([]);
+    });
   });
 
   describe('using a container', () => {

@@ -306,6 +306,25 @@ describe("withContinuousUpdates", () => {
       };
     };
 
+    it("opens it for a viewer that lists it only, and stops it when it does not any more", async () => {
+      const { viewer, told, source, sounds } = await openWithSound(listed);
+      assert.deepEqual(told, []);
+      viewer.stream.write(encodeSetEncodings(withSound));
+      viewer.stream.write(encodeSetEncodings(withSound));
+      await until(() => told.length === 1);
+      await settled();
+      const first = source();
+      viewer.stream.write(encodeSetEncodings(listed));
+      await until(() => told.length === 2);
+      first.packet(packet);
+      viewer.stream.write(encodeSetEncodings(withSound));
+      await until(() => told.length === 3);
+      await settled();
+      viewer.stream.destroy();
+      assert.deepEqual(told, ["open", "stop", "open", "stop"]);
+      assert.deepEqual(sounds(), []);
+    });
+
     it("goes on without it when it fails, and tries it once", async () => {
       const failing = await openWithSound(withSound, true);
       failing.viewer.stream.write(encodeSetEncodings(withSound));
@@ -395,6 +414,20 @@ describe("withContinuousUpdates", () => {
       assert.equal(requests().length, 0);
       // The first measures the way while it is empty.
       assert.equal(viewer.fences().length, 6);
+    });
+
+    it("keeps the server looking for changes, and passes on what else it says", async () => {
+      const { viewer, asks } = await openWithSource();
+      await until(() => asks() === 1);
+      server.sendRaw(bell);
+      pointer();
+      await until(() => viewer.types().includes("framebufferUpdate"));
+      assert.ok(viewer.types().includes("bell"));
+      const keys = () =>
+        server.messages.filter(({ type }) => type === "keyEvent").length;
+      const before = keys();
+      await until(() => keys() > before);
+      assert.equal(requests().length, 0);
     });
 
     it("has the whole screen sent again when the viewer asks for it", async () => {

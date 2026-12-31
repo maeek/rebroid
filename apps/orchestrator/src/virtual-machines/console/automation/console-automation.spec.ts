@@ -282,6 +282,16 @@ describe('automation console (Seam 1)', () => {
   });
 
   describe('ending', () => {
+    it('settles when the machine is undefined', async () => {
+      server();
+      const lease = await acquire();
+
+      w.fake.undefineMachine(ref.hostId, ref.uuid);
+      await w.flush();
+
+      await expect(lease.ended).resolves.toBe('machine_stopped');
+    });
+
     it.each([
       ['its owner loses access', () => w.service.revokeForUsers(['alice'])],
       [

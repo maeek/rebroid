@@ -59,6 +59,16 @@ describe('editConsoleXml', () => {
   });
 
   describe('the clipboard channel', () => {
+    it('is not added next to a channel on the agent port name', () => {
+      const before = readConsoleFixture('no-vnc.xml').replace(
+        '</devices>',
+        "<channel type='unix'><target type='virtio' name='com.redhat.spice.0'/></channel></devices>",
+      );
+      expect(
+        vdagentChannels(editConsoleXml(before, NEW_HOST).xml),
+      ).toHaveLength(0);
+    });
+
     it('gets copypaste on an existing channel without it, keeping its other settings', () => {
       const before = readConsoleFixture('vdagent-disconnected.xml').replace(
         "<clipboard copypaste='yes'/>",

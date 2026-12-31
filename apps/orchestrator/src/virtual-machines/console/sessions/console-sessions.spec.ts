@@ -96,6 +96,30 @@ describe('console sessions (Seam 1)', () => {
       ]);
     });
 
+    describe('when the console is not ready', () => {
+      const scratch = machines.scratch;
+
+      it.each([
+        ['no-vnc', { vnc: 'none' }],
+        ['tcp-listen', { vnc: 'tcp' }],
+        ['not-shared', { vnc: 'socket-not-shared' }],
+      ] as const)(
+        'answers 409 console_setup_required for %s',
+        async (reason, patch) => {
+          w.fake.configureConsole(scratch.hostId, scratch.uuid, patch);
+          w.fake.changeLiveConsole(scratch.hostId, scratch.uuid, patch);
+
+          const response = await w.mint(scratch, consoleCallers.admin);
+
+          expect(response.statusCode).toBe(409);
+          expect(response.json()).toMatchObject({
+            code: 'console_setup_required',
+            reason,
+          });
+        },
+      );
+    });
+
     describe('limits', () => {
       it('answers 429 console_session_limit past the per-machine limit and takes sessions again once one closes', async () => {
         w.settings.maxPerMachine = 1;
@@ -124,6 +148,58 @@ describe('console sessions (Seam 1)', () => {
   });
 
   describe('admitting the browser', () => {
+    describe('refusals look the same', () => {
+      const cases: [string, (sessionId: string) => Promise<void> | void][] = [];
+      cases.push(
+        [
+          'web refuses',
+          () => {
+            w.web.refuse = true;
+          },
+        ],
+        [
+          'another account',
+          () => {
+            w.web.overrides = { userId: 'mallory' };
+          },
+        ],
+        [
+          'the account lost the capability',
+          () => {
+            w.web.overrides = {
+              capabilities: { control: false, clipboard: true },
+            };
+          },
+        ],
+        [
+          'virtual machines are off',
+          () => {
+            w.features.enabled = false;
+          },
+        ],
+        [
+          'the machine left the owner’s scope',
+          async () => {
+            await w.world.own(machines.web, 'carol');
+          },
+        ],
+      );
+
+      it.each(cases)('when %s', async (_name, change) => {
+        const { sessionId } = await w.mintOk(
+          machines.web,
+          consoleCallers.alice,
+          { control: true, clipboard: false },
+        );
+        await change(sessionId);
+
+        await expectDenied(sessionId);
+        // The session is gone for good, even once what was wrong is fixed.
+        w.web.refuse = false;
+        await expectDenied(sessionId);
+      });
+    });
+
     it.each([
       [
         'machine_stopped',
@@ -294,6 +370,15 @@ describe('console sessions (Seam 1)', () => {
 
       await expectDenied(sessionId);
       expect(viewer.socket.readyState).toBe(1);
+    });
+
+    it('refuses an owner’s session at admission when the stored owner changed unnoticed', async () => {
+      const { sessionId } = await w.mintOk(machines.web, consoleCallers.alice);
+
+      // No change event: only the check at admission can notice.
+      await w.world.own(ref, 'carol');
+
+      await expectDenied(sessionId);
     });
 
     it('closes every console and refuses new ones when virtual machines are turned off', async () => {

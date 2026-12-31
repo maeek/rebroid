@@ -10,6 +10,7 @@ import {
 import {
   downstreamHandshake,
   upstreamHandshake,
+  upstreamInitHandshake,
   upstreamSecurityHandshake,
 } from "./handshake";
 import { readExact } from "./reader";
@@ -119,7 +120,19 @@ describe("upstreamHandshake", () => {
 });
 
 describe("upstreamSecurityHandshake and upstreamInitHandshake", () => {
-  for (const {} of versions) {
+  for (const version of versions) {
+    it(`runs both phases without a password (RFB ${version})`, async () => {
+      const server = createFakeRfbServer({ version });
+      const stream = server.connect();
+      assert.deepEqual(await upstreamSecurityHandshake(stream), {
+        version,
+        security: "none",
+      });
+      assert.deepEqual(server.clientInits, []);
+      await upstreamInitHandshake(stream, { shared: false });
+      assert.deepEqual(server.clientInits, [false]);
+      stream.destroy();
+    });
   }
 
   it("fails with what the question for the password failed with", async () => {

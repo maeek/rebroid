@@ -483,6 +483,14 @@ describe('execution authorization', () => {
         definition: { spec: { inputs: [machine(type)], steps: [] } },
         ...fields
       } as never)
+
+    it('lets an account that sees them run on one, and passes on its limit', async () => {
+      signIn('container-workspaces:view')
+      await expect(authorize()).resolves.toEqual({ maxOpenApps: 2, canUseInternet: false })
+      expect(apps.getApplication).not.toHaveBeenCalled()
+      signIn()
+      await expect(authorize()).rejects.toMatchObject({ code: 'forbidden' })
+    })
     it('starts one only for an account that may, with the groups that decide its templates', async () => {
       signIn('container-workspaces:view')
       await expect(authorize({ operation: 'start' })).rejects.toMatchObject({ code: 'forbidden' })

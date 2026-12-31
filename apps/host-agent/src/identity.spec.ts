@@ -21,6 +21,15 @@ describe("obtainIdentity", () => {
 
   const stateDir = () => mkdtemp(join(tmpdir(), "rebroid-agent-"));
 
+  it("has none without a token", async () => {
+    const { log } = memoryLog();
+    const dir = await stateDir();
+    assert.equal(
+      await obtainIdentity({ stateDir: dir, token: undefined }, log, never),
+      null,
+    );
+  });
+
   it("enrols once per token and stores the identity", async () => {
     const { log, lines } = memoryLog();
     const dir = await stateDir();

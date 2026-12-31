@@ -133,6 +133,13 @@ describe('the tools of an assistant', () => {
     expect(await steps()).toContain('vision.observe')
   })
 
+  it('still shows the screen when its text cannot be read', async () => {
+    await call('look', { target })
+    expect(started()).toMatchObject({
+      steps: [{ uses: 'screen.capture' }, { uses: 'screen.readText', onFailure: 'continue' }]
+    })
+  })
+
   describe('act', () => {
     const click = { uses: 'mouse.click', with: { x: 0.5, y: 0.5 } }
 

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { shortenDelays } from '../../../../../../test/shorten-timers';
 import type { DockerMutation } from '../../contracts/docker-operation-options';
 import type { DockerNetworkAttachmentTimings } from '../../contracts/docker-network-runtime.port';
 import { OperationDeadline } from '../../../common/operation-deadline';
@@ -468,6 +469,7 @@ describe('DockerNetworkRuntimeService', () => {
   });
 
   it('accepts an ambiguous network attachment when inspection confirms it committed', async () => {
+    shortenDelays();
     const engine = createEngine();
     const service = new DockerNetworkRuntimeService(engine);
     const error = new Error('socket hang up');
@@ -557,6 +559,7 @@ describe('DockerNetworkRuntimeService', () => {
   });
 
   it('confirms a detach committed after Docker lost the response', async () => {
+    shortenDelays();
     const engine = createEngine();
     const disconnected = Object.assign(new Error('connection reset'), {
       code: 'ECONNRESET',

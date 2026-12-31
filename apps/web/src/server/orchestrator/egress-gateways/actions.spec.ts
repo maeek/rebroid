@@ -129,6 +129,42 @@ describe('egress gateway actions', () => {
     })
   })
 
+  it('moves a gateway to another container only while the feature is on, and audits the move', async () => {
+    client.update.mockResolvedValue({ ...gateway, containerName: 'wireguard' })
+
+    expect(await updateEgressGatewayAction('gw-1', { containerName: 'wireguard' })).toMatchObject({ ok: true })
+    expect(requireFeature).toHaveBeenCalledWith('feature.egress-gateways')
+    expect(client.update).toHaveBeenCalledWith('gw-1', { containerName: 'wireguard' })
+    expect(vi.mocked(recordAuditEvent).mock.calls[0][0]).toMatchObject({
+      action: 'egress_gateway.update',
+      details: { containerName: 'wireguard' }
+    })
+
+    expect(await updateEgressGatewayAction('gw-1', { containerName: '../etc' })).toMatchObject({
+      ok: false,
+      error: { code: 'validation' }
+    })
+    expect(await updateEgressGatewayAction('gw-1', {})).toMatchObject({ ok: false, error: { code: 'validation' } })
+    expect(client.update).toHaveBeenCalledTimes(1)
+  })
+
+  it('turns Keep attached off without the feature and audits a failed change with what it asked for', async () => {
+    client.update.mockResolvedValueOnce({ ...gateway, keepAttached: false })
+    expect(await updateEgressGatewayAction('gw-1', { keepAttached: false })).toMatchObject({ ok: true })
+    expect(requireFeature).not.toHaveBeenCalled()
+    expect(vi.mocked(recordAuditEvent).mock.calls[0][0].details).toEqual({ keepAttached: false })
+
+    client.update.mockRejectedValueOnce(
+      new OrchestratorRequestError('Busy.', 409, 'request-1', { code: 'egress_gateway_busy' })
+    )
+    expect(await updateEgressGatewayAction('gw-1', { keepAttached: true })).toMatchObject({ ok: false })
+    expect(vi.mocked(recordAuditEvent).mock.calls[1][0]).toMatchObject({
+      action: 'egress_gateway.update',
+      resourceId: 'gw-1',
+      details: { keepAttached: true, succeeded: false, failure: 'egress_gateway_busy' }
+    })
+  })
+
   describe('attach and rebuild', () => {
     it('reads the attach plan only for administrators while the feature is on', async () => {
       const plan = {

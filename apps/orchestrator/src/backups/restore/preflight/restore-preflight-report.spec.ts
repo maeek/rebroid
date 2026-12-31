@@ -91,6 +91,19 @@ describe('buildRestorePreflightReport space', () => {
     });
   });
 
+  it('does not fit when the uploads directory has no room for the APKs', () => {
+    expect(space({ uploadsFreeBytes: 499 })).toMatchObject({
+      fitsKeepingCurrentDeviceData: false,
+      fitsDiscardingCurrentDeviceData: false,
+    });
+  });
+
+  it('does not fit when the backups directory has no room for the copied state', () => {
+    expect(space({ backupsFreeBytes: 599 })).toMatchObject({
+      fitsDiscardingCurrentDeviceData: false,
+    });
+  });
+
   it('leaves the copied state unknown when it could not be measured', () => {
     expect(space({ replacedState: null })).toMatchObject({
       preRestoreCopyBytes: null,
@@ -169,6 +182,15 @@ describe('buildRestorePreflightReport machines', () => {
     expect(report.warnings.startsEmpty).toEqual([
       { kind: 'container-workspace', id: 'lost', name: 'Lost' },
     ]);
+  });
+
+  it('says nothing about files when Docker does not list the volumes', () => {
+    const report = buildRestorePreflightReport('backup.zip', restored, {
+      ...current,
+      volumeNames: null,
+    });
+
+    expect(report.warnings).not.toHaveProperty('startsEmpty');
   });
 
   it('names what only this instance has, and running machines that lose files', () => {

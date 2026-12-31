@@ -166,6 +166,15 @@ describe('adding a connection', () => {
 })
 
 describe('changing a connection', () => {
+  it('saves and records it', async () => {
+    orchestrator.mockResolvedValue(Response.json(stored(typed)))
+    expect((await change(typed)).status).toBe(200)
+    expect(sent()).toEqual([{ path: `${listPath}/${id}`, method: 'PUT', body: typed }])
+    expect(recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'virtual_machine.connection.update' })
+    )
+  })
+
   it('lets someone who may not type an address rename a connection that has one, and not point it elsewhere', async () => {
     signIn(manage)
     orchestrator.mockImplementation(async (_url, init?: RequestInit) =>

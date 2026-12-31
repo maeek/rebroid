@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { recordAuditEvent } from '@/server/audit/events'
 import { POST } from './route'
 
 const { account } = vi.hoisted(() => ({ account: { ownerUserId: 'owner', isPlatformAdmin: false } }))
@@ -78,6 +79,22 @@ it('rejects shared publication by non-administrators before reading the body', a
 
   expect((await POST(request)).status).toBe(403)
   expect(request.bodyUsed).toBe(false)
+})
+
+it('forwards administrator uploads to the shared catalog and audits the actor', async () => {
+  account.isPlatformAdmin = true
+  const { response, forwarded, writer } = startUpload(undefined, '/api/apks/upload?destination=library')
+  const upstream = await forwarded
+  expect(new URL(upstream.url).pathname).toBe('/api/v1/apk-uploads/library/upload')
+  expect(new URL(upstream.url).search).toBe('')
+  await writer.write(multipartStart)
+  await writer.write(multipartEnd)
+  await writer.close()
+
+  expect((await response).status).toBe(200)
+  expect(recordAuditEvent).toHaveBeenCalledWith(
+    expect.objectContaining({ action: 'apk.publish', actorUserId: 'owner', resourceId: 'apk-1' })
+  )
 })
 
 it('finishes a 50 MiB upload that streams past the ordinary 30-second request deadline', async () => {

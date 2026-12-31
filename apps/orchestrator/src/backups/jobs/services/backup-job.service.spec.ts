@@ -11,10 +11,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { DataSource } from 'typeorm';
 import type { BackupJob as BackupJobView } from '@rebroid/core/contracts/backups';
 import type { AndroidAppsBackupPort } from '../../../android-apps/contracts/android-apps-backup.port';
-import {
-  knownOrchestratorMigrationNames,
-  orchestratorMigrations,
-} from '../../../database/migrations';
+import { knownOrchestratorMigrationNames } from '../../../database/migrations';
+import { migratedDatabase } from '../../../database/testing/open-test-database';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
 import {
   diskLowRefusal,
@@ -84,12 +82,12 @@ let dataSource: DataSource;
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), 'rebroid-backup-jobs-'));
   setWorkflowKeyring(WORKFLOW_KEY);
+  const database = join(directory, 'orchestrator.sqlite');
+  await writeFile(database, await migratedDatabase());
   dataSource = await new SerializedSqliteDataSource({
     type: 'better-sqlite3',
-    database: join(directory, 'orchestrator.sqlite'),
+    database,
     entities: [BackupJob],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
     prepareDatabase: (connection: { pragma(source: string): unknown }) => {
       connection.pragma('journal_mode = WAL');
     },

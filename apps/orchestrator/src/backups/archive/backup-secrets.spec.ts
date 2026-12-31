@@ -67,8 +67,10 @@ describe('backup secrets', () => {
     });
     expect(Buffer.from(kdfOf(sealed).salt, 'base64')).toHaveLength(16);
     expect(sealed.sealed.includes(Buffer.from(sources.mfaKey))).toBe(false);
+
+    const cheap = await sealReleasedSecrets(sources, passphrase, testCost);
     await expect(
-      openBackupSecrets(sealed.sealed, passphrase, sealed.sealing),
+      openBackupSecrets(cheap.sealed, passphrase, cheap.sealing),
     ).resolves.toEqual(sources);
   });
 

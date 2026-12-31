@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { Readable } from 'node:stream';
+import { PassThrough, Readable } from 'node:stream';
 import {
   AgentLinkError,
   type AgentSession,
@@ -329,6 +329,43 @@ describe('the feed', () => {
 
 describe('a call', () => {
   beforeEach(() => connect());
+
+  it.each([
+    ['not-connected', 'HostUnavailable', 'HostUnavailable'],
+    ['lost', 'ConnectionLost', 'ConnectionLost'],
+    ['timeout', 'Timeout', 'Timeout'],
+    ['rejected', 'Failed', 'Failed'],
+    ['unusable', 'Failed', 'ConnectionLost'],
+  ] as const)(
+    'over a link that is %s fails with %s, a change with %s',
+    async (kind, read, change) => {
+      session.call.mockRejectedValue(new AgentLinkError(kind));
+      session.upload.mockRejectedValue(new AgentLinkError(kind));
+      session.openDuplex.mockRejectedValue(new AgentLinkError(kind));
+      const { inventory, machineLifecycle, storagePools, console } = host.ports;
+      expect(await failureOf(inventory.getMachine(ref))).toStrictEqual(
+        new LibvirtAdapterError(read),
+      );
+      expect(await failureOf(console.openVnc(ref, 1))).toStrictEqual(
+        new LibvirtAdapterError(read),
+      );
+      expect(await failureOf(console.openRdp(ref, 1, null))).toStrictEqual(
+        new LibvirtAdapterError(read),
+      );
+      expect(await failureOf(machineLifecycle.start(ref))).toStrictEqual(
+        new LibvirtAdapterError(change),
+      );
+      expect(
+        await failureOf(
+          storagePools.uploadVolume(
+            ref,
+            { name: 'a', sizeBytes: 1 },
+            new PassThrough(),
+          ),
+        ),
+      ).toStrictEqual(new LibvirtAdapterError(change));
+    },
+  );
 
   it('says that the agent is too old for an operation it does not know', async () => {
     const unknown = new AgentLinkError('unsupported');

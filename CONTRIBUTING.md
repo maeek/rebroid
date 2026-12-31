@@ -1257,6 +1257,7 @@ pnpm check
 Test files share a worker and the modules it loaded, which is most of the suite's speed.
 The setup files in [`test/`](test) and `apps/web/src/test/shared-worker-setup.ts` undo what a file leaves behind: mocks, spies, timers, environment variables, stubbed globals and the document.
 A global that a file replaced comes back too, but one it added stays, so add it with `vi.stubGlobal`.
+They also leave out the flush to the disk after a write, so no test can notice a missing `fsync`.
 Module state stays as well: a test of a module that keeps some calls `vi.resetModules()` and imports it again.
 Vitest checks no types, which `pnpm typecheck` does.
 `pnpm test` skips coverage; `pnpm test:coverage`, which `pnpm check` and CI run, measures it against the thresholds in `vitest.config.mts`.

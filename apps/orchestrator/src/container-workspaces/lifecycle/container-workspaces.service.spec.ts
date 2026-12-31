@@ -149,6 +149,15 @@ describe('starting and stopping', () => {
     expect((await viewOf(id)).state).toBe('running');
   });
 
+  it('ends a start at once when it is stopped during the pull', async () => {
+    world.images.hold = new Promise(() => undefined);
+    const { id } = await create();
+    while (world.images.pulled.length === 0) await new Promise(setImmediate);
+    await world.workspaces.stop(alice, id);
+    expect(await viewOf(id)).toMatchObject({ state: 'stopped', problem: null });
+    expect(world.containers.calls).not.toContain('create container');
+  });
+
   it('admits one of two starts at the same time', async () => {
     const id = await world.addStopped();
     const answers = await Promise.allSettled([

@@ -97,6 +97,16 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
   };
 
   describe('saving', () => {
+    it('keeps the machine ref and lower-cases the UUID', () => {
+      expect(
+        registry.normalizePayload(startVirtualMachineAction, {
+          hostId: 'a',
+          uuid: machines.db.uuid.toUpperCase(),
+          extra: 1,
+        }),
+      ).toEqual({ hostId: 'a', uuid: machines.db.uuid });
+    });
+
     it('rejects a machine that the connected host does not have', () => {
       expect(() =>
         registry.normalizePayload(startVirtualMachineAction, {

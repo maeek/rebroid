@@ -242,6 +242,15 @@ describe('the limits', () => {
     limits: { memoryBytes, nanoCpus },
   });
 
+  it('are shown for both ways to limit the CPU', () => {
+    expect(
+      settingsOf({ HostConfig: { Memory: megabyte, NanoCpus: 5e8 } }).limits,
+    ).toEqual({ memoryBytes: megabyte, nanoCpus: 5e8 });
+    expect(
+      settingsOf({ HostConfig: { CpuQuota: 150_000, CpuPeriod: 0 } }).limits,
+    ).toEqual({ memoryBytes: null, nanoCpus: 1.5e9 });
+  });
+
   it('leave a CPU limit alone that is said another way', () => {
     const host = { CpuQuota: 150_000, Memory: 0 };
     expect(hostOf(host, limits(64 * megabyte, 1.5e9))).toMatchObject({

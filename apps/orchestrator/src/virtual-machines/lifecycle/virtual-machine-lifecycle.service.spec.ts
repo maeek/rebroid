@@ -215,6 +215,21 @@ describe('VirtualMachineLifecycleService', () => {
         'a/a0000000-0000-4000-8000-000000000003',
       ]);
     });
+
+    it('counts nothing while the feature is off, so devices are not held back by machines', async () => {
+      world.enabled.delete('feature.virtual-machines');
+      world.enabled.add('feature.resource-quota');
+      world.devices.set('alice', 0);
+
+      await expect(
+        world.ledger.assertOpenMachineSlot(
+          world.database.db.manager,
+          'alice',
+          1,
+          () => new Error('over'),
+        ),
+      ).resolves.toBeUndefined();
+    });
   });
 
   describe('ordering and parallelism', () => {

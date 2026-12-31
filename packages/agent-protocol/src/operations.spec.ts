@@ -1,6 +1,7 @@
 import { describe, it, beforeAll, afterAll } from "vitest";
 import { strict as assert } from "node:assert";
 import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
 import type { HostSession } from "./agent-session";
 import { MAX_MESSAGE_BYTES, MAX_STREAMS } from "./limits";
 import {
@@ -8,6 +9,7 @@ import {
   change,
   type LinkWorld,
   read,
+  slowHop,
   startLinkWorld,
   until,
 } from "./testing/link-world";
@@ -107,6 +109,23 @@ describe("operations", () => {
       await assert.rejects(cut, linkError("not-connected"));
       assert.equal(runs(), 0);
     });
+  });
+
+  it("reports a call whose link was lost, and refuses the next", async () => {
+    const hop = await slowHop(world.port, 0);
+    world.after(hop.close);
+    const { session } = await world.connectedHost(
+      { "test.hang": change(() => new Promise(() => undefined)) },
+      hop.address,
+    );
+    const call = session.call("test.hang", [], { deadlineMs });
+    await delay(50);
+    hop.cut();
+    await assert.rejects(call, linkError("lost"));
+    await assert.rejects(
+      session.call("test.hang", [], { deadlineMs }),
+      linkError("not-connected"),
+    );
   });
 
   it("does not take a reply without a usable clock or shape", async () => {

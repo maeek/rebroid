@@ -146,6 +146,16 @@ describe('MachineProvisioningService create with a fixed address', () => {
     expect(world.store.get(machine)?.displayName).toBe('a'.repeat(63));
   });
 
+  it('gives the address back when the create fails', async () => {
+    define = () => Promise.reject(new LibvirtAdapterError('Failed'));
+
+    await expect(
+      service.createFromRecipe(context, input()),
+    ).rejects.toMatchObject({ kind: 'Failed' });
+
+    expect(network.reserved()).toEqual([]);
+  });
+
   it('finishes an admitted create when a restore starts before the address is stored', async () => {
     let restore: Promise<void> | undefined;
     network.beforeDefine = () => {
@@ -407,6 +417,19 @@ describe('MachineProvisioningService on machines that exist', () => {
     ]);
     // Once, refused, for the machine that is off.
     expect(fake.callCount('forceOff')).toBe(1);
+  });
+
+  it('leaves turning off to the deletion of a transient machine, which is gone once it is off', async () => {
+    await open(both);
+    const scratch = {
+      hostId: 'a',
+      uuid: 'a0000000-0000-4000-8000-000000000003',
+    };
+
+    await service.remove(context, scratch, { volumes: [], forceOff: true });
+
+    expect(fake.callCount('forceOff')).toBe(0);
+    expect(removed).toEqual([{ ref: scratch, forceOff: true }]);
   });
 
   it('refuses a deletion by force while a restore runs', async () => {

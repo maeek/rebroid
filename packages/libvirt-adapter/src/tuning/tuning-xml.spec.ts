@@ -41,4 +41,18 @@ describe('readTuningXml', () => {
       memoryStatsPeriod: 10,
     });
   });
+
+  it('leaves unknown or missing values null', () => {
+    const facts = readTuningXml(
+      `<domain type='kvm'><name>vm</name><memory>1024</memory><on_crash>explode</on_crash><devices><memballoon model='none'/></devices></domain>`,
+    );
+    expect(facts.lifecycle).toEqual({
+      onPoweroff: null,
+      onReboot: null,
+      onCrash: null,
+      onLockfailure: null,
+    });
+    expect(facts.balloon).toEqual({ currentKib: 1024, maximumKib: 1024 });
+    expect(facts.memoryStatsPeriod).toBeNull();
+  });
 });

@@ -1,7 +1,10 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import type { z } from "zod";
-import { listAndroidDeviceNavigationSchema } from "./android-devices";
+import {
+  listAndroidDeviceNavigationSchema,
+  removeAndroidDeviceQuerySchema,
+} from "./android-devices";
 
 const id = "6f1c2f43-2a5c-4f0e-9a4f-0d3c6b1e2a11";
 
@@ -13,6 +16,25 @@ const refuses = (schema: z.ZodType, values: unknown[]) => {
   for (const value of values)
     assert.ok(!schema.safeParse(value).success, JSON.stringify(value));
 };
+
+test("a removal keeps the data for any value but true", () => {
+  for (const [query, removeData] of [
+    [{}, true],
+    [{ removeData: "true" }, true],
+    [{ removeData: true }, true],
+    [{ removeData: "false" }, false],
+    [{ removeData: false }, false],
+    [{ removeData: "" }, false],
+    [{ removeData: "TRUE" }, false],
+    [{ removeData: ["true", "true"] }, false],
+  ] as const)
+    assert.deepEqual(
+      removeAndroidDeviceQuerySchema.parse(query),
+      { removeData },
+      JSON.stringify(query),
+    );
+  refuses(removeAndroidDeviceQuerySchema, [{ remove: "true" }]);
+});
 
 test("the navigation request limits its lists", () => {
   const ids = (count: number) => Array<string>(count).fill(id);

@@ -121,6 +121,16 @@ describe('what a template adds', () => {
       '9.9.9.9',
     ]);
   });
+
+  it.each([
+    ['with internet', {}],
+    [
+      'with local networks alone, one of which may have a DNS server',
+      { allowInternet: false, allowCidrs: '["192.168.1.0/24"]' },
+    ],
+  ])('leaves the DNS servers of the host %s', (_what, network) => {
+    expect(specOf('browser', {}, network)).not.toHaveProperty('dnsServers');
+  });
 });
 
 it('lets only the code tools lock memory, for their keyring', () => {

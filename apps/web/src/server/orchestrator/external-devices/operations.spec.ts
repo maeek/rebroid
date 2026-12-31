@@ -78,6 +78,20 @@ beforeEach(() => {
 })
 
 describe('inventory and enrollment', () => {
+  it('loads the inventory with the actor capabilities and checks the feature for API callers', async () => {
+    mocks.client.list.mockResolvedValue([device])
+    mocks.client.availability.mockResolvedValue({ available: true })
+
+    await expect(loadExternalDeviceInventory('api')).resolves.toMatchObject({
+      devices: [device],
+      canEnroll: true,
+      canConnect: true,
+      administrator: false,
+      userId: 'operator'
+    })
+    expect(mocks.requireFeature).toHaveBeenCalledWith('feature.external-devices', 'api')
+  })
+
   it('hides an empty inventory from accounts without external device access', async () => {
     signIn({})
     mocks.client.list.mockResolvedValue([])
@@ -112,6 +126,24 @@ describe('inventory and enrollment', () => {
       code: 'validation',
       message: 'Check the Android pairing details.'
     })
+  })
+
+  it('sends names and addresses without the spaces around them', async () => {
+    const endpoint = '192.168.1.20:5555'
+    await registerExternalDevice(() =>
+      Promise.resolve({ name: ' Pixel ', transport: 'tcp', endpoint: ` ${endpoint} ` })
+    )
+    expect(mocks.client.register).toHaveBeenCalledWith({ name: 'Pixel', transport: 'tcp', endpoint }, expect.anything())
+    await checkExternalTcpEndpoint(() => Promise.resolve({ endpoint: ` ${endpoint} ` }))
+    expect(mocks.client.checkTcp).toHaveBeenCalledWith(endpoint, expect.anything())
+    await operate({ action: 'connect', endpoint: ` ${endpoint} ` })
+    expect(mocks.client.command).toHaveBeenCalledWith(
+      id,
+      'connect',
+      expect.anything(),
+      { maxOpenApps: 2, maxSessionSeconds: null },
+      endpoint
+    )
   })
 
   it('registers TCP devices with an audit record and keeps USB registration for administrators', async () => {

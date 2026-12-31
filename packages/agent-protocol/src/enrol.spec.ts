@@ -131,6 +131,27 @@ describe("enrolment", () => {
     );
   });
 
+  it("keeps the old agent connected until the new one takes over", async () => {
+    const { hostId, watch, session, identity } =
+      await world.connectedHost(pong);
+    const token = world.token(hostId);
+    world.link.refresh(hostId);
+    const next = await enrolAgent(token, never);
+    const { result } = await session.call("test.ping", [], {
+      deadlineMs: 1_000,
+    });
+    assert.equal(result, "pong");
+    assert.equal(watch.session, session);
+
+    world.agent(next, pong);
+    await until(
+      "the new agent took over",
+      () => watch.session !== null && watch.session !== session,
+    );
+    const old = await world.rawAgent(identity);
+    assert.equal(await old.refusal, "unknown-host");
+  });
+
   const keepsItsAgent = async (
     { hostId, watch, session }: Awaited<ReturnType<LinkWorld["connectedHost"]>>,
     keyHash: string | null | undefined,

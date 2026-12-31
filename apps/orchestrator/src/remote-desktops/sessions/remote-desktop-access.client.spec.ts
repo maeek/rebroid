@@ -46,3 +46,13 @@ it.each([
   const { result } = check(answering({ ...access, ...changes }));
   await expect(result).resolves.toEqual({ state: 'refused' });
 });
+
+it('lets only an administrator use what belongs to somebody else', async () => {
+  const ofBob = { ownerUserId: 'bob' };
+  await expect(check(answering(access), ofBob).result).resolves.toEqual({
+    state: 'refused',
+  });
+  await expect(
+    check(answering({ ...access, scope: 'all' }), ofBob).result,
+  ).resolves.toMatchObject({ state: 'granted' });
+});

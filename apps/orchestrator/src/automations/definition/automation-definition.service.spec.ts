@@ -103,6 +103,34 @@ spec:
     ).toThrow('Invalid input for android.network.allowCidr');
   });
 
+  it.each([
+    'Inspect the screen',
+    '{ $ref: { source: stepOutput, stepId: note, outputKey: summary } }',
+  ])(
+    'reports unrecognized AI settings instead of dropping them from %s',
+    (prompt) => {
+      const { service } = createService();
+      expect(() =>
+        service.parseYaml(`
+apiVersion: rebroid.io/automation/v3
+kind: Workflow
+metadata: { name: AI settings }
+spec:
+  inputs:
+    - { key: machine, type: android, required: true }
+  steps:
+    - id: note
+      uses: debug.log
+      with: { message: Inspect the screen }
+    - uses: ai.run
+      with:
+        prompt: ${prompt}
+        rawShellPolciy: allowlisted
+`),
+      ).toThrow('rawShellPolciy');
+    },
+  );
+
   it('accepts type-compatible earlier outputs and rejects wrong types or authorization inputs', () => {
     const { service } = createService();
     const yaml = `

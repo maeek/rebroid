@@ -371,6 +371,19 @@ export const freshHostSeed = (id: HostId): SeedHost => ({
   ],
 });
 
+/** What each pair of configurations came to: comparing them is most of the work of a test that lists machines. */
+const knownRestarts = new Map<string, boolean>();
+
+const needsRestart = (xml: { running: string; next: string }) => {
+  if (xml.running === xml.next) return false;
+  const key = `${xml.running}\0${xml.next}`;
+  const known =
+    knownRestarts.get(key) ??
+    pendingChangesOf(xml.running, xml.next).length > 0;
+  knownRestarts.set(key, known);
+  return known;
+};
+
 /**
  * An in-memory libvirt for domain tests: a view for each libvirt contract
  * (`LIBVIRT_INVENTORY` as `inventoryPort`, `LIBVIRT_INVENTORY_EVENTS` as
@@ -1562,8 +1575,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
 
   #detailOf(machine: StoredMachine): MachineDetail {
     const xml = this.#bothSides(machine);
-    const restartNeeded =
-      xml !== null && pendingChangesOf(xml.running, xml.next).length > 0;
+    const restartNeeded = xml !== null && needsRestart(xml);
     return {
       ...structuredClone(machine.detail),
       ...(restartNeeded ? { restartNeeded } : {}),

@@ -9,4 +9,12 @@ describe("parseCommandLine", () => {
       "abc def",
     ]);
   });
+
+  it("supports repeated single/double quote fragments", () => {
+    assert.deepEqual(parseCommandLine('"foo" \'bar\' "ba"z'), [
+      "foo",
+      "bar",
+      "baz",
+    ]);
+  });
 });

@@ -1,3 +1,4 @@
+import { shortenDelays } from '../../../../../test/shorten-timers';
 import { vi } from 'vitest';
 import websocket from '@fastify/websocket';
 import { ConfigService } from '@nestjs/config';
@@ -516,6 +517,8 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     activity,
     metric,
     close: async () => {
+      // It waits in steps for the sessions to end.
+      shortenDelays();
       rfb.closeAll();
       await app.close();
       recorder.onModuleDestroy();

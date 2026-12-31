@@ -5,6 +5,7 @@ import { containerWorkspacesClient } from '@/server/orchestrator/container-works
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { remoteDesktopsClient } from '@/server/orchestrator/remote-desktops/client'
+import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { readFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { orchestratorVirtualMachinesClient } from '@/server/orchestrator/virtual-machines/client'
 import { listShortcuts } from '@/server/persistence/workflow-shortcuts-repository'
@@ -157,6 +158,21 @@ describe('the machines to choose from', () => {
     ])
     expect(reads['virtual-machine']).toHaveBeenCalledWith({ userId: 'owner', scope: 'all' })
   })
+
+  it.each(kinds)('says that %s could not be read and offers the others', async kind => {
+    reads[kind].mockRejectedValue(new OrchestratorRequestError('Away', 503))
+    const { machines, unread } = await readMachineShortcutOptions('all')
+    expect(unread).toEqual([kind])
+    expect(new Set(machines.map(({ target }) => target.kind))).toEqual(new Set(kinds.filter(item => item !== kind)))
+  })
+
+  it.each([
+    ['connecting', ['virtual-machine']],
+    ['disabled', []]
+  ] as const)('mentions a host that is %s only when its machines are still expected', async (state, expected) => {
+    reads['virtual-machine'].mockResolvedValue({ hosts: [{ ...labHost, state, available: false }], machines: [] })
+    expect((await readMachineShortcutOptions('all')).unread).toEqual(expected)
+  })
 })
 
 describe('saved shortcuts', () => {
@@ -184,4 +200,16 @@ describe('saved shortcuts', () => {
       expect(reads[kind]).not.toHaveBeenCalled()
     }
   )
+
+  it('leaves out a kind that the orchestrator refuses', async () => {
+    reads['remote-desktop'].mockRejectedValueOnce(new OrchestratorRequestError('Forbidden', 403))
+    reads['container-workspace'].mockRejectedValueOnce(
+      new OrchestratorRequestError('Off', 409, 'request', { code: 'feature_disabled' })
+    )
+    expect((await readShortcuts('all')).map(({ target }) => target.kind)).toEqual([
+      'managed',
+      'external',
+      'virtual-machine'
+    ])
+  })
 })

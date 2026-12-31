@@ -162,6 +162,21 @@ describe('internet-only access', () => {
     return { service, saveNetworkPolicyConfiguration, current: () => stored };
   };
 
+  it.each([
+    ['turning it on', false, { networkPolicyAllowInternet: true }],
+    [
+      'editing destinations while it is on',
+      true,
+      { networkPolicyAllowCidrs: ['192.168.1.2/32'] },
+    ],
+  ])('needs internet permission for %s', async (_case, enabled, update) => {
+    const { service, saveNetworkPolicyConfiguration } = setup(enabled);
+    await expect(
+      service.updateNetworkPolicy('app', update, false),
+    ).rejects.toThrow('permission to allow broad internet access');
+    expect(saveNetworkPolicyConfiguration).not.toHaveBeenCalled();
+  });
+
   it('lets accounts without internet permission return to approved destinations', async () => {
     const { service, current } = setup(true);
     await service.updateNetworkPolicy(

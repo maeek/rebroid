@@ -1,9 +1,16 @@
+import type { ReactElement } from 'react'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ProtectedLayout from '@/app/(protected)/layout'
 import { getAuthenticatedUser } from '@/server/auth/authorization'
-import { requiredPasswordChangePath } from '@/shared/model/auth-return-path'
+import {
+  backupSetupPath,
+  requiredPasswordChangePath,
+  settingsSetupPath,
+  usageSetupPath
+} from '@/shared/model/auth-return-path'
+import { LiveEventsProvider } from '@/shared/model/live/live-events-provider'
 import { loadFeatureFlags } from './features'
 import type { PublicUser } from '@/shared/contracts/auth-user'
 import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
@@ -51,5 +58,19 @@ describe('protected layout feature reads', () => {
     vi.mocked(loadFeatureFlags).mockResolvedValue(manifest)
     const result = await ProtectedLayout({ children: null })
     expect(result.props).toMatchObject({ manifest, pendingManifest: undefined })
+  })
+
+  it.each([
+    ['a page of the console', '/machines', account, true],
+    ['the required password change', requiredPasswordChangePath, { ...account, passwordChangeRequired: true }, false],
+    ['the backup step', backupSetupPath, account, false],
+    ['the choice of features', usageSetupPath, account, false],
+    ['the settings step', settingsSetupPath, account, false]
+  ])('opens the live stream for %s: %#', async (_, pathname, user, enabled) => {
+    vi.mocked(headers).mockResolvedValue(new Headers({ 'x-pathname': pathname }))
+    vi.mocked(getAuthenticatedUser).mockResolvedValue(user)
+    vi.mocked(redirect).mockImplementation(() => undefined as never)
+    const { children } = (await ProtectedLayout({ children: null })).props as { children: ReactElement }
+    expect(children).toMatchObject({ type: LiveEventsProvider, props: { enabled } })
   })
 })

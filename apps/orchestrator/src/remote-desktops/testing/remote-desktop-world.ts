@@ -1,3 +1,4 @@
+import { shortenDelays } from '../../../../../test/shorten-timers';
 import { vi } from 'vitest';
 import websocket from '@fastify/websocket';
 import { ConfigService } from '@nestjs/config';
@@ -146,6 +147,8 @@ class FakeRelay {
  * database, with the relay and web's authorize route (as `fetch`) made up.
  */
 export const openRemoteDesktopWorld = async () => {
+  // Closing waits in steps for the sessions to end.
+  shortenDelays();
   const db = await openTestDatabase([
     RemoteDesktop,
     SavedSignIn,

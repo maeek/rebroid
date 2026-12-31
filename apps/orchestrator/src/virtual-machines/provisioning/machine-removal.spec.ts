@@ -1,4 +1,4 @@
-import { it, expect } from 'vitest';
+import { it, expect, vi } from 'vitest';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import {
   FakeDaemon,
@@ -78,6 +78,12 @@ it.each([10_002_000, 12_010_000])(
       .shutdown(ref)
       .catch((error: unknown) => error);
     await until('the change to hang', () => daemon.waiting() > 0);
+    // A read waits a second for the change: 50 ms here.
+    const start = performance.now();
+    const now = performance.now.bind(performance);
+    vi.spyOn(performance, 'now').mockImplementation(
+      () => start + (now() - start) * 20,
+    );
 
     await service.remove(context, ref, { volumes: [], forceOff: true });
 

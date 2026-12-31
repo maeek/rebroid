@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   DomainBlockCommitFlags,
   DomainBlockCopyFlags,
+  DomainBlockJobType,
   DomainCheckpointDeleteFlags,
 } from '@rebroid/libvirt-rpc';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
@@ -10,6 +11,7 @@ import {
   blockCommitFlags,
   blockCopyFlags,
   blockCopyParams,
+  blockJobOf,
   bytesArg,
   chainImageArg,
   checkpointDeleteFlags,
@@ -55,5 +57,38 @@ describe('storage parameters', () => {
     expect(checkpointDeleteFlags('children-only')).toBe(
       DomainCheckpointDeleteFlags.CHILDREN_ONLY,
     );
+  });
+
+  it('reads a block job and whether a mirror waits to be ended', () => {
+    expect(
+      blockJobOf({ found: 0, type: 0, bandwidth: 0n, cur: 0n, end: 0n }),
+    ).toBeNull();
+    expect(
+      blockJobOf({
+        found: 1,
+        type: DomainBlockJobType.COPY,
+        bandwidth: 10n,
+        cur: 100n,
+        end: 100n,
+      }),
+    ).toEqual({
+      kind: 'copy',
+      current: 100,
+      end: 100,
+      bandwidthMiBs: 10,
+      ready: true,
+    });
+    expect(
+      blockJobOf({
+        found: 1,
+        type: DomainBlockJobType.PULL,
+        bandwidth: 0n,
+        cur: 100n,
+        end: 100n,
+      }),
+    ).toMatchObject({ kind: 'pull', ready: false });
+    expect(
+      blockJobOf({ found: 1, type: 42, bandwidth: 0n, cur: 0n, end: 0n })?.kind,
+    ).toBe('unknown');
   });
 });

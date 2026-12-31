@@ -2,6 +2,30 @@ import { describe, it, expect } from 'vitest';
 import { featureFlagSettingsCodec } from './feature-flag-settings';
 
 describe('featureFlagSettingsCodec', () => {
+  it('keeps stored runtime values and drops unknown or malformed entries', () => {
+    const codec = featureFlagSettingsCodec();
+    const defaults = codec.defaults();
+    const normalized = codec.normalize(
+      {
+        revision: 4,
+        values: { 'feature.ocr': false, 'feature.ai': 'yes', unknown: true },
+        shutdowns: {
+          'feature.android': { revision: 4, status: 'failed', errorCode: 'x' },
+          'feature.unknown': { revision: 4, status: 'pending' },
+          'feature.ocr': { revision: 'no', status: 'pending' },
+        },
+      },
+      defaults,
+    );
+    expect(normalized.revision).toBe(4);
+    expect(normalized.values['feature.ocr']).toBe(false);
+    expect(normalized.values['feature.ai']).toBe(defaults.values['feature.ai']);
+    expect(normalized.values).not.toHaveProperty('unknown');
+    expect(normalized.shutdowns).toEqual({
+      'feature.android': { revision: 4, status: 'failed', errorCode: 'x' },
+    });
+  });
+
   it('falls back to defaults for a malformed section', () => {
     const codec = featureFlagSettingsCodec();
     const defaults = codec.defaults();

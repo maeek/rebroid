@@ -313,6 +313,45 @@ describe('shared viewer target preparation', () => {
     );
   });
 
+  it.each([
+    inspectRuntime('2026-11-12T22:52:51.818Z'),
+    inspectRuntime(containerStartedAt, '172.18.0.3'),
+  ])(
+    'reconnects when the Docker start or address changed (%o)',
+    async (inspect) => {
+      const { viewer, sidecar, lifecycle } = setup();
+      const observed = await viewer.observeProvisioningAdbTarget(runtime);
+      viewer.rememberProvisionedAdb(runtime, {
+        ...observed,
+        sidecarGeneration: sidecar.adbTargetGeneration,
+        target: connected,
+        purpose: 'interactive',
+      });
+      lifecycle.observe.mockResolvedValue(inspect);
+
+      await viewer.prepareViewerTarget(runtime);
+      expect(sidecar.connectAdb).toHaveBeenCalledWith(
+        inspect.address,
+        runtime.adbPort,
+      );
+    },
+  );
+
+  it('reconnects when the observed sidecar was replaced', async () => {
+    const { viewer, sidecar } = setup();
+    viewer.rememberProvisionedAdb(runtime, {
+      adbHost,
+      containerStartedAt,
+      sidecarGeneration: sidecar.adbTargetGeneration,
+      target: connected,
+      purpose: 'interactive',
+    });
+    sidecar.adbTargetGeneration += 1;
+
+    await viewer.prepareViewerTarget(runtime);
+    expect(sidecar.connectAdb).toHaveBeenCalledWith(adbHost, runtime.adbPort);
+  });
+
   it('discards provisioning readiness after its short handoff window expires', async () => {
     vi.useFakeTimers();
     try {

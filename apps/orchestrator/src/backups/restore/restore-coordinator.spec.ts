@@ -1,7 +1,17 @@
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  afterAll,
+  beforeAll,
+  beforeEach,
+  afterEach,
+} from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { existsSync } from 'node:fs';
 import {
+  cp,
   mkdir,
   mkdtemp,
   readdir,
@@ -36,6 +46,11 @@ import {
   writeTestBackup,
   type TestBackupOptions,
 } from './testing/test-backup-archive';
+
+vi.mock('node:child_process', async () => ({
+  execFile: (await import('./testing/in-process-restore-cli.js'))
+    .execFileInProcess,
+}));
 
 const PREFIX = 'restored';
 const SIGNAL_DEFAULT = 'restored-data-6b3f0d2a4c1e-default';
@@ -155,10 +170,16 @@ describe('RestoreCoordinator', () => {
   let layout: RestoreLayout;
   let volumes: FakeVolumes;
   let webRestoreCli: string;
+  let shared: string;
+  /** The backups folder with the usual backup, staged. */
+  let staged: string;
 
   beforeAll(async () => {
     webRestoreCli = await bundledWebRestoreCli();
+    shared = await mkdtemp(join(tmpdir(), 'rebroid-restore-staged-'));
+    staged = join(shared, 'backups');
   });
+  afterAll(() => rm(shared, { recursive: true, force: true }));
 
   const live = {
     webDatabase: () => join(root, 'web-data/web.sqlite'),
@@ -215,18 +236,31 @@ describe('RestoreCoordinator', () => {
     apks: [TEST_APK],
   };
 
+  /** The archive in the backups folder, and what its preflight staged. */
+  const writeAndStage = async (options: TestBackupOptions) => {
+    const archivePath = join(layout.backupsDir, BACKUP_NAME);
+    await writeTestBackup(archivePath, options);
+    await stager().stage({
+      archivePath,
+      passphrase: TEST_PASSPHRASE,
+      stagingDir: preflightStagingDir(layout.backupsDir, 'preflight-1'),
+      signal: signal(),
+    });
+  };
+
   /** A passed preflight and the marker the console writes. */
   const schedule = async (
     options: TestBackupOptions = backup,
     keepCurrentDeviceData = true,
   ) => {
-    await writeTestBackup(join(layout.backupsDir, BACKUP_NAME), options);
-    await stager().stage({
-      archivePath: join(layout.backupsDir, BACKUP_NAME),
-      passphrase: TEST_PASSPHRASE,
-      stagingDir: preflightStagingDir(layout.backupsDir, 'preflight-1'),
-      signal: signal(),
-    });
+    if (options !== backup) await writeAndStage(options);
+    else if (existsSync(staged))
+      await cp(staged, layout.backupsDir, { recursive: true });
+    else {
+      // Staging takes longer than the restore, so the usual backup is staged once.
+      await writeAndStage(backup);
+      await cp(layout.backupsDir, staged, { recursive: true });
+    }
     await writeRestoreMarker(layout.backupsDir, {
       preflightId: 'preflight-1',
       fileName: BACKUP_NAME,

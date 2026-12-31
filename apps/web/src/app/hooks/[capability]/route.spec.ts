@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
-import { POST } from './route'
+import { DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT } from './route'
 
 vi.mock('@/server/orchestrator/automations/webhook-client', () => ({ webhookClient: { deliver: vi.fn() } }))
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
@@ -32,3 +32,26 @@ it('returns a stable error without forwarding private service diagnostics', asyn
   expect(response.status).toBe(409)
   expect(await response.json()).toEqual({ code: 'delivery_conflict', requestId: 'request-id' })
 })
+
+it.each(Object.entries({ GET, PUT, PATCH, DELETE, HEAD, OPTIONS }))(
+  'preserves %s through the private proxy and filters the Allow header',
+  async (method, handler) => {
+    vi.mocked(webhookClient.deliver).mockRejectedValue(
+      new OrchestratorRequestError('private', 405, 'id', {
+        code: 'webhook_method_not_allowed',
+        allowedMethods: ['POST', 'PATCH', 'PRIVATE']
+      })
+    )
+    const response = await handler(
+      new Request('https://web.test/hooks/deliver', {
+        method,
+        headers: { 'x-rebroid-webhook-capability': capability }
+      }),
+      { params: Promise.resolve({ capability: 'deliver' }) }
+    )
+    expect(webhookClient.deliver).toHaveBeenCalledWith(capability, '', undefined, 'request-id', method)
+    expect(response.status).toBe(405)
+    expect(response.headers.get('allow')).toBe('POST, PATCH')
+    if (method === 'HEAD') expect(await response.text()).toBe('')
+  }
+)

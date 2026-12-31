@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
+import { externalDeviceClient } from '../external-devices/client'
 import { OrchestratorRequestError } from '../request'
 import { draftWorkflowFromAdHocRunAction } from './automation-management-actions'
 import {
@@ -147,6 +148,23 @@ it('runs an editor draft only with edit permission and checks the draft steps, n
   expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', {
     ...input,
     draftYaml: draft
+  })
+})
+
+it("runs from the editor on the external device's current verified connection", async () => {
+  const currentAttachment = '5f0c2a4e-8b9d-4c1e-9a7f-3d2b1c0e4f5a'
+  vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockRejectedValue(
+    new OrchestratorRequestError('Unknown managed device', 404)
+  )
+  vi.mocked(externalDeviceClient.get).mockResolvedValue({
+    ownerUserId: 'owner',
+    transport: 'tcp',
+    connection: { state: 'ready', attachmentId: currentAttachment }
+  } as never)
+  await runAutomationFromEditorAction({ id: 'workflow', input: { targetDeviceId: 'target' } })
+  expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', {
+    targetDeviceId: 'target',
+    attachmentId: currentAttachment
   })
 })
 

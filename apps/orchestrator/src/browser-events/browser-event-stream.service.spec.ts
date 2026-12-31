@@ -279,6 +279,16 @@ describe('BrowserEventStreamService', () => {
       expect(first.close).not.toHaveBeenCalled();
       expect(second.close).toHaveBeenCalledWith(1008, expect.any(String));
     });
+
+    it('ignores frames that are not a renewal', () => {
+      const { connect } = setup();
+      const socket = connect(alice);
+
+      for (const frame of ['not json', 'null', '{"type":"renew"}', '{}'])
+        socket.emit('message', Buffer.from(frame), false);
+
+      expect(socket.close).not.toHaveBeenCalled();
+    });
   });
 
   describe('switching a feature', () => {
@@ -307,6 +317,17 @@ describe('BrowserEventStreamService', () => {
 
   describe('changes', () => {
     const changed = { type: 'changed', topic: 'restore' };
+
+    it('with an owner reach every tab of the owner and administrators, and nobody else', () => {
+      const { changes, connect, frames } = setup([]);
+      const told = [connect(alice), connect(alice), connect(admin)];
+      const other = connect(bob);
+
+      changes.publish('restore', { ownerUserId: 'alice' });
+
+      for (const socket of told) expect(frames(socket).at(-1)).toEqual(changed);
+      expect(frames(other)).toEqual([{ type: 'ready' }]);
+    });
 
     it('of something without an owner reach administrators only', () => {
       const { changes, connect, frames } = setup([]);

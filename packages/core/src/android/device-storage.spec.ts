@@ -3,6 +3,17 @@ import { strict as assert } from "node:assert";
 import { deviceUserStoragePathIssue } from "./device-storage";
 
 describe("deviceUserStoragePathIssue", () => {
+  it("accepts paths in user storage", () => {
+    for (const path of [
+      "/sdcard",
+      "/sdcard/Download/report.txt",
+      "//sdcard//Download/",
+      "/storage/emulated/0/DCIM/photo.jpg",
+    ]) {
+      assert.equal(deviceUserStoragePathIssue(path), undefined, path);
+    }
+  });
+
   it("rejects system paths, look-alike prefixes and traversal", () => {
     for (const path of [
       "/",

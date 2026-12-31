@@ -169,6 +169,18 @@ describe('application lifecycle acknowledgements', () => {
     expect(removeStoredAppIcon).not.toHaveBeenCalled()
   })
 
+  it.each([
+    { status: 403, retained: false },
+    { status: 504, retained: true }
+  ])('retains deletion intent only when a $status command result is ambiguous', async ({ status, retained }) => {
+    vi.mocked(orchestratorAppCatalogClient.deleteApplication).mockRejectedValue(
+      new OrchestratorRequestError('Delete not acknowledged', status)
+    )
+    await expect(requestApplicationDeletionAction(id)).resolves.toMatchObject({ ok: false })
+    expect(listDueWebMaintenance(Date.now() + 120_000, 10)).toHaveLength(retained ? 1 : 0)
+    expect(removeStoredAppIcon).not.toHaveBeenCalled()
+  })
+
   it('preserves the stop permission and stable error code', async () => {
     vi.mocked(getCurrentUserContext).mockResolvedValue(accountContext({ ownerUserId: 'owner', permissions: {} }))
     await expect(requestApplicationStopAction(id)).resolves.toMatchObject({ ok: false, error: { code: 'forbidden' } })

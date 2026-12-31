@@ -298,6 +298,33 @@ describe('AutomationRunExecutionService', () => {
     );
   });
 
+  it('asks for profile authorization when the default would change the stored profile', async () => {
+    const assertAllowed = vi
+      .fn()
+      .mockRejectedValue(new Error('Switch permission required'));
+    const { service, start } = createExecution({
+      getTarget: vi
+        .fn()
+        .mockResolvedValue({ ...stoppedTarget, profileName: 'other' }),
+      assertAllowed,
+    });
+
+    await service.execute({ ...runInput(), targetOptions: startIfNeeded });
+
+    expect(assertAllowed).toHaveBeenCalledWith(
+      queuedRun.ownerUserId,
+      runnable.definition,
+      target.id,
+      {
+        operation: 'start',
+        profileMode: ApplicationProfileMode.Persistent,
+        profileName: 'default',
+      },
+      expect.any(AbortSignal),
+    );
+    expect(start).not.toHaveBeenCalled();
+  });
+
   it('fails closed before runtime preparation when current authorization is denied', async () => {
     const assertAllowed = vi
       .fn()

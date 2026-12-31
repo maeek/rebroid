@@ -10,6 +10,7 @@ import {
 } from 'vitest';
 import { Logger } from '@nestjs/common';
 import {
+  alice,
   openWorkspaceWorld,
   type WorkspaceWorld,
 } from '../testing/workspace-world';
@@ -49,6 +50,23 @@ const stopped = async (id: string) =>
   false;
 
 describe('the containers that a restore stops', () => {
+  it('lists every container, and which ones lose their files', async () => {
+    const kept = await running();
+    const temporary = await world.addStopped(alice, { keepHome: false });
+    const clean = await world.addStopped(alice, { cleanRun: true });
+
+    const listed = await machines.list();
+
+    expect(listed).toHaveLength(3);
+    expect(listed).toEqual(
+      expect.arrayContaining([
+        { id: kept, name: 'Work', running: true, losesFiles: false },
+        { id: temporary, name: 'Work', running: false, losesFiles: true },
+        { id: clean, name: 'Work', running: false, losesFiles: true },
+      ]),
+    );
+  });
+
   it('stops one while nothing new may start, and starts it again for its owner', async () => {
     const id = await running();
     await world.admission.close();

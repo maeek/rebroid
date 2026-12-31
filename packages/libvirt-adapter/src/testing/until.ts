@@ -11,6 +11,6 @@ export const until = async <T>(
     if (Date.now() > deadline) {
       throw new Error(`Timed out waiting for ${what}.`);
     }
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 5));
   }
 };

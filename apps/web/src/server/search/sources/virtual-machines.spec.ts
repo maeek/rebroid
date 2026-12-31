@@ -57,3 +57,13 @@ it('reads every machine for an administrator and only the owned ones for anyone 
   await read(account(false))
   expect(orchestratorVirtualMachinesClient.listMachines).toHaveBeenLastCalledWith({ userId: 'anna', scope: 'owner' })
 })
+
+it('reports a host that was never read as incomplete, but not one that is disabled or has no agent yet', async () => {
+  answer([lab, { hostId: 'away', name: 'Away', state: 'unreachable', available: false, stale: false }], [machine])
+  await expect(read()).rejects.toMatchObject({ candidates: [{ title: 'Build server' }] })
+
+  for (const state of ['disabled', 'not-enrolled'] as const) {
+    answer([lab, { hostId: 'spare', name: 'Spare', state, available: false, stale: false }], [machine])
+    await expect(read()).resolves.toHaveLength(1)
+  }
+})

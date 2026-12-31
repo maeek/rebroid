@@ -35,6 +35,20 @@ const silence = async ({ ping, reads }: ReturnType<typeof setup>) => {
 describe('reads for lists and pages', () => {
   beforeEach(() => vi.useFakeTimers());
 
+  it('counts an error of the engine as an answer', async () => {
+    const { ping, reads } = setup();
+    ping.mockRejectedValue(
+      Object.assign(new Error('server error'), { statusCode: 500 }),
+    );
+    const slow = outcome(
+      reads.read(
+        () => new Promise((resolve) => setTimeout(resolve, 3_000, 'late')),
+      ),
+    );
+    await vi.advanceTimersByTimeAsync(3_000);
+    await expect(slow).resolves.toEqual({ value: 'late' });
+  });
+
   it('releases the waiting reads and fails the next ones at once', async () => {
     const world = setup();
     await expect(silence(world)).resolves.toMatchObject({ engineAway: true });

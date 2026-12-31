@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
@@ -18,6 +18,20 @@ import {
   bundledWebRestoreCli,
   writeTestBackup,
 } from './testing/test-backup-archive';
+
+/** The sample that runs web's restore command as a process of its own, as a deployment does. */
+const SAMPLE_WITH_PROCESS = 'format-3-encrypted.zip';
+const command = vi.hoisted(() => ({ isProcess: false }));
+vi.mock('node:child_process', async (importOriginal) => {
+  const { execFile } =
+    await importOriginal<typeof import('node:child_process')>();
+  const { execFileInProcess } =
+    await import('./testing/in-process-restore-cli.js');
+  return {
+    execFile: (...args: Parameters<typeof execFileInProcess>) =>
+      (command.isProcess ? execFile : execFileInProcess)(...args),
+  };
+});
 
 const samples = join(__dirname, '../../../test/fixtures/backups');
 const buildFile = {
@@ -126,6 +140,7 @@ describe('backups of every released format', () => {
   it.each(Object.entries(expected))(
     'reads and stages %s',
     async (name, sample) => {
+      command.isProcess = name === SAMPLE_WITH_PROCESS;
       const path = join(samples, name);
       const passphrase = sample.passphrase ?? undefined;
       const stagingDir = join(directory, name);

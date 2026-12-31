@@ -72,6 +72,22 @@ it('saves, shows, changes and deletes one, and connects to nothing', async () =>
   expect(world.relay.dialled).toEqual([]);
 });
 
+it('keeps the chosen color until it is changed', async () => {
+  const { id } = remoteDesktopSchema.parse(
+    (await world.ask('POST', '', { ...request, color: 'violet' })).json(),
+  );
+  const put = async (changes: object) =>
+    remoteDesktopSchema.parse(
+      (await world.ask('PUT', `/${id}`, { ...request, ...changes })).json(),
+    ).color;
+  expect(await put({ name: 'Home' })).toBe('violet');
+  expect(await put({ color: 'amber' })).toBe('amber');
+  expect(await put({ color: null })).toBeNull();
+  expect((await world.ask('GET', `/${id}`)).json()).toMatchObject({
+    color: null,
+  });
+});
+
 it('hides what belongs to somebody else, except from an administrator', async () => {
   const { id } = await world.save({ name: 'Of alice' });
   await world.save({ name: 'Of bob' }, callers.bob);

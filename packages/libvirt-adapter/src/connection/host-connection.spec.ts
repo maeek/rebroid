@@ -196,6 +196,29 @@ describe('disabling', () => {
   });
 });
 
+describe('calls', () => {
+  it('reopens a call connection that dropped when the load needs it', async () => {
+    const { connection, transport } = setup();
+    connection.start();
+    await settle();
+    // Drop one connection for reads; the event connection stays up.
+    transport.opened[1].drop();
+    await settle();
+    expect(connection.state.state).toBe('connected');
+
+    const gate = deferred();
+    const running = Array.from({ length: 2 }, () =>
+      connection.call(read, () => gate.promise),
+    );
+    await settle();
+    // Two calls use the least busy connection each, so the dropped one reopened.
+    expect(transport.opened).toHaveLength(4);
+    gate.resolve();
+    await Promise.all(running);
+    await connection.stop();
+  });
+});
+
 describe('dedicated connections', () => {
   it('opens two at once; a third waits for one to close, and can leave', async () => {
     const { connection, transport } = setup();
@@ -220,5 +243,12 @@ describe('dedicated connections', () => {
     expect(transport.opened).toHaveLength(6);
     expect(third).toBe(asClient(transport.opened[5]));
     await connection.stop();
+  });
+
+  it('is refused while the host is not connected', async () => {
+    const { connection } = setup();
+    await expect(connection.openDedicatedClient()).rejects.toMatchObject({
+      kind: 'HostUnavailable',
+    });
   });
 });

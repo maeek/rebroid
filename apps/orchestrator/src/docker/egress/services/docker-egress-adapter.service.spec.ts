@@ -227,6 +227,22 @@ describe('DockerEgressAdapterService', () => {
       });
     });
 
+    it.each([
+      ['malformed', { stdout: '{"rules":"yes"}', stderr: '', exitCode: 0 }],
+      ['not JSON', { stdout: 'starting', stderr: '', exitCode: 0 }],
+    ])('ignores a %s status file', async (_case, output) => {
+      const { service, containers, exec } = setup();
+      containers.set(adapterName, {
+        inspect: vi.fn().mockResolvedValue(running('starting')),
+      });
+      exec.runWithOutput.mockResolvedValue(output);
+      await expect(service.readHealth(gatewayId)).resolves.toMatchObject({
+        state: 'running',
+        health: 'starting',
+        status: null,
+      });
+    });
+
     it('reads the status from the latest health check without running a command', async () => {
       const { service, containers, exec } = setup();
       const status = (checkedAt: string) => ({
@@ -392,6 +408,18 @@ describe('DockerEgressAdapterService', () => {
         ['egress-adapter', 'exit-ip', 'https://ipinfo.io/json'],
         expect.objectContaining({ timeoutMs: expect.any(Number) }),
       );
+    });
+
+    it('accepts an unknown country', async () => {
+      const { service, exec } = withRunningAdapter();
+      exec.runWithOutput.mockResolvedValue({
+        stdout: '{"ip":"2001:db8::1","country":null}',
+        stderr: '',
+        exitCode: 0,
+      });
+      await expect(
+        service.testExitIp(gatewayId, 'https://ipinfo.io/json'),
+      ).resolves.toEqual({ ip: '2001:db8::1', country: null });
     });
 
     it.each([

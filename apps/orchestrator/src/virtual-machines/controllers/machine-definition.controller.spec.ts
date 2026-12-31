@@ -208,6 +208,30 @@ describe('machine definition routes', () => {
     });
   });
 
+  it('lets an owner change resources and device settings on their own machine', async () => {
+    const before = (await get(machines.web, alice)).json();
+    const nic = before.devices.find(
+      (device: { kind: string }) => device.kind === 'interface',
+    );
+
+    const response = await patch(
+      machines.web,
+      {
+        expectedRevision: before.revision,
+        resources: { vcpus: 3, memoryMiB: 2048 },
+        devices: [
+          { op: 'update', id: 'disk:vda', fields: { bus: 'sata' } },
+          { op: 'update', id: nic.id, fields: { model: 'e1000e' } },
+          { op: 'remove', id: 'disk:sda' },
+        ],
+      },
+      alice,
+    );
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().resources).toEqual({ vcpus: 3, memoryMiB: 2048 });
+  });
+
   it.each(['disk', 'interface', 'graphics'])(
     'refuses an owner a new %s device, which connects to the defaults',
     async (kind) => {

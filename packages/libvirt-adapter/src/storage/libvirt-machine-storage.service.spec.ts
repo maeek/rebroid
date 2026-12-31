@@ -219,7 +219,22 @@ describe('LibvirtMachineStorageService', () => {
 
   describe('setMedia', () => {
     const volume = { poolUuid: UUID, volume: 'virtio-win.iso' };
-    const { CONFIG } = DomainModificationImpact;
+    const { CONFIG, LIVE } = DomainModificationImpact;
+
+    it('changes the disc of a running machine now and for its next start', async () => {
+      expect(await service.setMedia(ref, { target: 'sda', volume })).toEqual({
+        appliesAt: 'now',
+      });
+
+      const updates = client.domainUpdateDeviceFlags.mock.calls.map(
+        ([request]) => request,
+      );
+      expect(updates.map(({ flags }) => flags)).toEqual([LIVE, CONFIG]);
+      for (const { xml } of updates) {
+        expect(xml).toContain('pool="iso" volume="virtio-win.iso"');
+        expect(xml).toContain('dev="sda"');
+      }
+    });
 
     it('changes only the stored definition of a machine that is off', async () => {
       dom = { ...dom, id: -1 };

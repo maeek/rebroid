@@ -10,6 +10,7 @@ import {
   type ConsoleWorld,
 } from '../testing/console-world';
 import { RunConsole } from './run-console';
+import { shortenDelays } from '../../../../../test/shorten-timers';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const ref = consoleMachines.web;
@@ -96,6 +97,7 @@ describe('the console of a run', () => {
 
   describe('input', () => {
     it('taps, double-clicks and scrolls with the buttons a VNC server knows', async () => {
+      shortenDelays();
       await run.pointer.tap(10, 20);
       await run.desktopInput.click({ x: 5, y: 6, button: 'right', clicks: 2 });
       await run.desktopInput.scroll({

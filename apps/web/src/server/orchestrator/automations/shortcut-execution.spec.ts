@@ -3,6 +3,7 @@ import { accountContext } from '@/test/orchestrator-fixtures'
 import { orchestratorAppCatalogClient as apps } from '../applications/catalog-client'
 import { containerWorkspacesClient as workspaces } from '../container-workspaces/client'
 import { externalDeviceClient as devices } from '../external-devices/client'
+import { requireFeature } from '../features'
 import { orchestratorPlatformClient as platform } from '../platform/client'
 import { OrchestratorRequestError } from '../request'
 import { orchestratorVirtualMachinesClient as virtualMachines } from '../virtual-machines/client'
@@ -104,6 +105,35 @@ it('rejects saved secret, undeclared and stale text fields before persistence', 
   }
 })
 
+it('prompts legacy shortcuts for missing values and runs with reviewed values and the original managed target', async () => {
+  vi.mocked(workflows.get).mockResolvedValue(inputWorkflow as never)
+  await expect(executeShortcut(user, managed, invocation)).resolves.toMatchObject({
+    review: { values: {}, workflow: { inputRevision: 2, configuredSecrets: ['savedKey'] } }
+  })
+  expect(workflows.run).not.toHaveBeenCalled()
+  await executeShortcut(user, managed, invocation, { inputRevision: 2, values: { token: 'one run' } })
+  expect(workflows.run).toHaveBeenCalledWith('owner', 'workflow', {
+    targetDeviceId: 'target',
+    startPolicy: 'start-if-needed',
+    useCurrentProfile: true,
+    shortcutInvocation: invocation,
+    inputRevision: 2,
+    inputs: { token: 'one run' }
+  })
+})
+
+it('uses saved text without a prompt when defaults satisfy required inputs', async () => {
+  vi.mocked(workflows.get).mockResolvedValue({ ...inputWorkflow, configuredSecrets: ['token', 'savedKey'] } as never)
+  const shortcut = { ...managed, inputSettings: { revision: 2, textValues: { city: 'Denver' }, askBeforeRun: false } }
+  await validateShortcutExecution(user, shortcut)
+  await executeShortcut(user, shortcut, invocation)
+  expect(workflows.run).toHaveBeenCalledWith(
+    'owner',
+    'workflow',
+    expect.objectContaining({ inputRevision: 2, inputs: { city: 'Denver' } })
+  )
+})
+
 it('discards one-run values and reopens review when workflow declarations or the verified attachment change', async () => {
   notManaged()
   vi.mocked(workflows.get).mockResolvedValue(inputWorkflow as never)
@@ -170,6 +200,23 @@ describe('on a virtual machine or a container', () => {
       machineInputs: [{ key: 'machine', type }],
       definition: { spec: { inputs: [{ key: 'machine', type, required: true }], steps: [] } }
     }) as never
+
+  it('saves an own machine under its name, told apart from its UUID on another host', async () => {
+    await expect(validateShortcutExecution(viewer, onMachine)).resolves.toEqual({
+      targetName: 'Build server',
+      workflowName: 'Nightly'
+    })
+    expect(virtualMachines.listMachines).toHaveBeenCalledWith({ userId: 'owner', scope: 'owner' })
+    await expect(
+      validateShortcutExecution(viewer, { ...onMachine, target: { kind: 'virtual-machine', hostId: 'gone', uuid } })
+    ).rejects.toMatchObject({ code: 'not_found' })
+    await expect(
+      validateShortcutExecution({ ...viewer, permissions: { 'automations:run': true } }, onMachine)
+    ).rejects.toMatchObject({ code: 'forbidden' })
+    await expect(validateShortcutExecution(token, onMachine)).rejects.toThrow('virtual-machines:use')
+    vi.mocked(requireFeature).mockRejectedValueOnce(new Error('off'))
+    await expect(validateShortcutExecution(viewer, onMachine)).rejects.toThrow('off')
+  })
 
   it('runs on the machine without looking it up first, and links what the account may open', async () => {
     await expect(executeShortcut(viewer, onMachine, invocation)).resolves.toEqual({

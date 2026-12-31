@@ -182,6 +182,24 @@ describe(replacementOf.name, () => {
     ]);
   });
 
+  it('asks for no names on the default bridge, which has none', () => {
+    const { create } = replaced({
+      host: { NetworkMode: 'default' },
+      networks: { bridge: { Aliases: ['web'] } },
+    });
+    expect(create.NetworkingConfig).toEqual({
+      EndpointsConfig: { bridge: {} },
+    });
+  });
+
+  it.each(['shop', 'n1'])('stays on its first network, called %s', (mode) => {
+    const { create } = replaced({
+      host: { NetworkMode: mode },
+      networks: { lab: { NetworkID: 'n2' }, shop: { NetworkID: 'n1' } },
+    });
+    expect(create.HostConfig?.NetworkMode).toBe(mode);
+  });
+
   it.each(['host', 'none', 'container:vpn', 'pasta', 'slirp4netns:mtu=1500'])(
     'keeps the mode %s, which has no networks',
     (NetworkMode) => {

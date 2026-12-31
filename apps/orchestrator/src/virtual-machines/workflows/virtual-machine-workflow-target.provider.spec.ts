@@ -239,6 +239,14 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       await expect(admit(machines.db)).rejects.toThrow('was not found');
       world.metadata.onModuleDestroy();
     });
+
+    it('does not say that a host was removed before the hosts were read', async () => {
+      vi.spyOn(world.hosts, 'list').mockReturnValue([]);
+      vi.spyOn(world.hosts, 'isLoaded').mockReturnValue(false);
+      await expect(tick()).rejects.toThrow(
+        'The host of the virtual machine is not connected.',
+      );
+    });
   });
 
   it('gives the machine up when it has another owner, also between its steps', async () => {
@@ -379,6 +387,28 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
   });
 
   describe('the console', () => {
+    const capture = (target: PreparedTarget) =>
+      use(target, ({ screen }) => screen!.capture());
+    const viewersAre = (ref: MachineRef) =>
+      consoleState.viewOf(ref).viewerInput;
+
+    it.each([
+      ['a force off', (ports: TargetAdapters) => ports.power!.forceOff()],
+      [
+        'a revert to a snapshot',
+        (ports: TargetAdapters) => ports.snapshots!.revert('base'),
+      ],
+    ])('is taken anew after %s of the run', async (_, change) => {
+      const target = await prepare(machines.web);
+      await capture(target);
+      await use<unknown>(target, change);
+      expect(leases[0].release).toHaveBeenCalled();
+      expect(viewersAre(machines.web)).toBe('block');
+
+      await capture(target);
+      expect(acquire).toHaveBeenCalledTimes(2);
+    });
+
     describe('that is not set up', () => {
       const withStep = (uses: string) =>
         provider().prepare({
@@ -497,6 +527,16 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       ).rejects.toMatchObject({ outcome: 'failed' });
     });
 
+    it('succeeds with a revert that ran, although the machine cannot be read after it', async () => {
+      snapshotPort.revert.mockImplementation(async () => {
+        fake.failNext('getMachine', new LibvirtAdapterError('HostUnavailable'));
+      });
+      const target = await prepare(machines.web);
+      await expect(
+        use(target, ({ snapshots }) => snapshots!.revert('base')),
+      ).resolves.toBeUndefined();
+    });
+
     it('sends no revert when the run is canceled while it still reads the machine', async () => {
       const run = new AbortController();
       let answer!: (snapshots: MachineSnapshot[]) => void;
@@ -558,6 +598,17 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
           state!.waitFor('shut-off', { timeoutMs: minuteMs }),
         );
         await target.confirm!(new AbortController().signal);
+      });
+
+      it('does not take it as running', async () => {
+        const target = await prepare(machines.web);
+        await use(target, ({ power }) => power!.forceOff());
+
+        await expect(
+          use(target, ({ state }) =>
+            state!.waitFor('running', { timeoutMs: minuteMs }),
+          ),
+        ).rejects.toMatchObject({ outcome: 'not_found' });
       });
     });
 

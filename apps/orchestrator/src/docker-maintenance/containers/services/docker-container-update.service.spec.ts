@@ -6,6 +6,7 @@ import type {
 import {
   EngineError,
   LOCAL_ENGINE_HOST,
+  resourceLabels,
   type EngineContainerUpdate,
 } from '@rebroid/engine-adapter/contracts';
 import {
@@ -38,6 +39,11 @@ const pulled = (id: string, digest: string, ...repoTags: string[]) => ({
   repoTags,
   repoDigests: ['web', 'db'].map((name) => `${name}@sha256:${digest}`),
 });
+
+const deviceLabels = {
+  [resourceLabels.managed]: 'true',
+  [resourceLabels.reference]: 'device',
+};
 
 const row = (id: string, image: string, changes: Partial<Row> = {}): Row => ({
   id,
@@ -170,6 +176,22 @@ describe(DockerContainerUpdateService.name, () => {
       ]);
     },
   );
+
+  it('asks nothing about what cannot be updated', async () => {
+    const { service, digestFor } = setup([
+      row('device', 'redroid:14', { kind: 'android', labels: deviceLabels }),
+      row('own', 'rebroid:1', { ownService: true }),
+      row('built', 'built-here:1'),
+      row('pinned', 'web@sha256:0f'),
+    ]);
+    await expect(service.check(local)).resolves.toEqual({
+      checked: 0,
+      available: 0,
+      failed: 0,
+      notReached: 0,
+    });
+    expect(digestFor).not.toHaveBeenCalled();
+  });
 
   it('looks up the name of an image that has lost it', async () => {
     const { service, inspect, stateOf } = setup(

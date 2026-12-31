@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
+import { OrchestratorRequestError } from '../request'
 import {
   createAutomationTriggerAction,
   runAutomationTriggersAction,
@@ -207,4 +208,30 @@ describe('on a virtual machine', () => {
     expect(orchestratorAutomationsClient.createTrigger).not.toHaveBeenCalled()
     expect(orchestratorAutomationsClient.updateTrigger).not.toHaveBeenCalled()
   })
+})
+
+it('edits a schedule whose device is gone, and refuses a new device that does not exist', async () => {
+  vi.mocked(orchestratorAutomationsClient.getTrigger).mockResolvedValue({
+    automationId: 'workflow',
+    targetDeviceId: 'app',
+    target: { kind: 'device', id: 'app' }
+  } as AutomationTrigger)
+  vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
+    machineInputs: [{ key: 'machine', type: 'android' }],
+    definition: { spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [] } }
+  } as unknown as Automation)
+  vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
+  vi.mocked(orchestratorAutomationsClient.updateTrigger).mockResolvedValue({
+    id: 'trigger',
+    target: { kind: 'device', id: 'app' }
+  } as AutomationTrigger)
+  const edit = () => updateAutomationTriggerAction({ id: 'trigger', input: { name: 'Renamed' } })
+  vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockRejectedValue(new OrchestratorRequestError('Gone', 404))
+  await expect(edit()).resolves.toMatchObject({ ok: true })
+  await expect(
+    updateAutomationTriggerAction({ id: 'trigger', input: { target: { kind: 'device', id: 'other' } } })
+  ).resolves.toMatchObject({ ok: false })
+  vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockRejectedValue(new OrchestratorRequestError('Away', 503))
+  await expect(edit()).resolves.toMatchObject({ ok: false })
+  expect(orchestratorAutomationsClient.updateTrigger).toHaveBeenCalledTimes(1)
 })

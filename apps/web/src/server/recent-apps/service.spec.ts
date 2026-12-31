@@ -62,6 +62,12 @@ const androidOnly = {
 } as unknown as Awaited<ReturnType<typeof loadFeatureFlags>>
 
 describe('authorized recent application reads', () => {
+  it('leaves the device catalog alone while Android is off', async () => {
+    vi.mocked(loadFeatureFlags).mockResolvedValue({ revision: 1, features: [] })
+    expect(await listRecentlyOpenedApps()).toEqual([])
+    expect(orchestratorAppCatalogClient.listApplicationNavigation).not.toHaveBeenCalled()
+  })
+
   it('skips external recent inventory while the feature is disabled', async () => {
     vi.stubEnv('EXTERNAL_ADB_BROKER_SECRET', 'test-broker-secret')
     try {
@@ -211,6 +217,21 @@ describe('recent virtual machines', () => {
       hosts: [host],
       machines: [machine]
     } as unknown as Awaited<ReturnType<typeof orchestratorVirtualMachinesClient.listMachines>>)
+  })
+
+  it('keeps machine ids away from the device catalog', async () => {
+    vi.mocked(listStoredRecentApps).mockReturnValue([
+      { id: 'older', openedAt: 100 },
+      { id: `vm:lab-2:${uuid}`, openedAt: 200 },
+      { id: 'remote:desktop-1', openedAt: 300 },
+      { id: 'container:workspace-1', openedAt: 400 }
+    ])
+    await listRecentlyOpenedApps()
+    expect(orchestratorAppCatalogClient.listApplicationNavigation).toHaveBeenCalledExactlyOnceWith({
+      ownerUserId: 'signed-in-user',
+      applicationIds: ['older'],
+      includeRunning: false
+    })
   })
 
   it('shows a machine without asking the device catalog when it is the only visit', async () => {

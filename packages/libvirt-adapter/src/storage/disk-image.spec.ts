@@ -5,7 +5,7 @@ import {
   imageClient,
   qcow2Header,
 } from '../testing/fake-images';
-import { assertImageStaysInPools } from './disk-image';
+import { assertImageStaysInPools, volumeFacts } from './disk-image';
 
 const unsafe = { kind: 'Unsupported', reason: 'disk_image_unsafe' };
 const qcow2 = (options?: Parameters<typeof qcow2Header>[0]): FakeImage => ({
@@ -85,4 +85,24 @@ describe('assertImageStaysInPools', () => {
   ])('refuses %s', async (_name, images: Record<string, FakeImage>) => {
     await expect(check(images)).rejects.toMatchObject(unsafe);
   });
+});
+
+it.each([
+  [
+    'a block device',
+    "<volume type='block'><target><path>/dev/vg/a</path></target></volume>",
+    'raw',
+  ],
+  [
+    'a partition',
+    "<volume type='block'><target><format type='linux'/></target></volume>",
+    'raw',
+  ],
+  [
+    'an image',
+    "<volume type='file'><target><format type='qcow2'/></target></volume>",
+    'qcow2',
+  ],
+])('reads the format of %s', (_name, xml, format) => {
+  expect(volumeFacts(xml).format).toBe(format);
 });

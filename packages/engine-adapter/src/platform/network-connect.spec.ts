@@ -38,6 +38,14 @@ describe(networkConnectRefusal.name, () => {
   ])('refuses a container of the mode %s', (mode, message) => {
     expect(refusal(networkWith(), mode)).toMatch(message);
   });
+
+  it('takes the default bridge and a network open to every container', () => {
+    expect(refusal(networkWith({ Name: 'bridge' }))).toBeNull();
+    expect(refusal(networkWith(), 'default')).toBeNull();
+    expect(
+      refusal(networkWith({ Scope: 'swarm', Attachable: true }), 'shop'),
+    ).toBeNull();
+  });
 });
 
 describe(connectionRefusal.name, () => {

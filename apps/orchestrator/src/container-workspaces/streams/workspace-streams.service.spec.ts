@@ -232,6 +232,16 @@ describe('what ends a stream', () => {
     expect(kept.browser.closedWith).toBeNull();
   });
 
+  it('leaves a stream open while the engine is silent', async () => {
+    const id = await w.start();
+    const { browser } = await w.open(id);
+    w.workspaces.containers.silent = true;
+    await w.workspaces.views.observeEngine();
+    await w.workspaces.changes.publish(id);
+    await w.flush();
+    expect(browser.closedWith).toBeNull();
+  });
+
   it('is that web is silent for a minute', async () => {
     const { browser, end } = await w.open(await w.start());
     w.web.isDown = true;
@@ -255,6 +265,22 @@ describe('what ends a stream', () => {
 });
 
 describe('following a stream', () => {
+  it('needs a ticket that is good for one, of that workspace', async () => {
+    const id = await w.start();
+    const { ticket, browser, served } = await w.open(id);
+    const listener = vi.fn();
+    const follow = (request: { ticket: string | null; workspaceId: string }) =>
+      w.streams.onEnd(request, listener);
+    expect(follow({ ticket: null, workspaceId: id })).toBeNull();
+    expect(follow({ ticket: 'x'.repeat(43), workspaceId: id })).toBeNull();
+    expect(follow({ ticket, workspaceId: 'another' })).toBeNull();
+    expect(follow({ ticket, workspaceId: id })).not.toBeNull();
+    browser.terminate();
+    await served;
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(follow({ ticket, workspaceId: id })).toBeNull();
+  });
+
   it('takes four listeners at once, and forgets one that stops', async () => {
     const id = await w.start();
     const { ticket } = await w.mint(id);

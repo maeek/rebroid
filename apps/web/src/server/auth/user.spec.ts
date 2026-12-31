@@ -240,6 +240,9 @@ describe('userService.changeOwnPassword', () => {
       groupIds: ['admins']
     })
     expect(otherAdmin.isPlatformAdmin).toBe(true)
+    await userService.updateUser(otherAdmin.id, { disabled: true }, await administrator())
+    await expect(userService.updateUser('admin', { disabled: true }, await administrator())).rejects.toThrow(expected)
+    await userService.updateUser(otherAdmin.id, { disabled: false }, await administrator())
     await expect(
       userService.updateUser('admin', { groupIds: ['users'] }, await administrator())
     ).resolves.toMatchObject({

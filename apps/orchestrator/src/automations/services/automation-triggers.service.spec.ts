@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { CreateAutomationTrigger } from '@rebroid/core/contracts/automation-triggers';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
+import { BadRequestException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { setImmediate } from 'node:timers/promises';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
@@ -122,6 +123,36 @@ describe('trigger configuration', () => {
       ],
     }).compile();
     service = module.get(AutomationTriggersService);
+  });
+
+  describe('of a workflow that no device can run', () => {
+    beforeEach(() => {
+      assertRunsOn.mockImplementation((kind: string) => {
+        throw new BadRequestException(`This workflow cannot run on ${kind}.`);
+      });
+    });
+    afterEach(() => assertRunsOn.mockReset());
+
+    it.each([{ automationId: 'other-workflow' }, { targetDeviceId: 'other' }])(
+      'is not made by a change to %o, and stays possible to rename and turn off',
+      async (change) => {
+        assertRunsOn.mockImplementationOnce(() => undefined);
+        const { id } = await service.create(input);
+
+        await expect(service.update('owner', id, change)).rejects.toThrow(
+          'cannot run on device',
+        );
+        // A form sends the workflow and the device along with every change.
+        await expect(
+          service.update('owner', id, {
+            name: 'Renamed',
+            enabled: false,
+            automationId: input.automationId,
+            targetDeviceId: input.targetDeviceId,
+          }),
+        ).resolves.toMatchObject({ name: 'Renamed', enabled: false });
+      },
+    );
   });
 
   it('can still be renamed and turned off on a connected phone after its workflow changed its type', async () => {
@@ -304,6 +335,69 @@ describe('trigger configuration', () => {
       ).resolves.toMatchObject({
         automationId: source.id,
         configuredSecrets: [],
+      });
+    } finally {
+      setWorkflowKeyring(null);
+    }
+  });
+
+  it('repairs obsolete managed-schedule secrets explicitly and preserves other credentials', async () => {
+    setWorkflowKeyring('44'.repeat(32));
+    try {
+      const setKeys = (keys: string[]) =>
+        getEntity.mockResolvedValue({
+          id: input.automationId,
+          ownerUserId: 'owner',
+          definitionJson: storedDefinitionJson({
+            spec: {
+              steps: [],
+              inputs: keys.map((key) => ({ key, type: 'secret' })),
+            },
+          }),
+        });
+      setKeys(['retired', 'keep']);
+      const trigger = await service.create({
+        ...input,
+        secretChanges: { retired: 'old-value', keep: 'kept-value' },
+      });
+      setKeys(['keep']);
+      await expect(service.run('owner', trigger.id)).rejects.toThrow(
+        'unavailable secret',
+      );
+      // Editing other bindings must not silently delete a saved credential.
+      await expect(
+        service.update('owner', trigger.id, {
+          inputRevision: trigger.inputRevision,
+          triggerConfig: { inputs: {} },
+        }),
+      ).rejects.toThrow('unavailable secret');
+      const renamed = await service.update('owner', trigger.id, {
+        name: 'Updated schedule',
+      });
+      await expect(
+        service.update('owner', trigger.id, {
+          inputRevision: trigger.inputRevision,
+          secretChanges: { retired: null },
+        }),
+      ).rejects.toThrow('Reload');
+      expect(renamed.configuredSecrets).toEqual(['retired', 'keep']);
+      const repaired = await service.update('owner', trigger.id, {
+        inputRevision: renamed.inputRevision,
+        secretChanges: { retired: null },
+      });
+      expect(repaired.configuredSecrets).toEqual(['keep']);
+      for (const inputRevision of [renamed.inputRevision, undefined]) {
+        await expect(
+          service.update('owner', trigger.id, {
+            inputRevision,
+            secretChanges: { retired: null },
+          }),
+        ).rejects.toMatchObject({ status: 409 });
+      }
+      enqueue.mockResolvedValueOnce({ id: 'run' });
+      await service.run('owner', trigger.id);
+      expect(enqueue.mock.calls[0][2]).toMatchObject({
+        inputs: { keep: 'kept-value' },
       });
     } finally {
       setWorkflowKeyring(null);

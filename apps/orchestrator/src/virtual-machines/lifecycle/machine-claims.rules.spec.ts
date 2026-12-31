@@ -30,4 +30,14 @@ describe('machine claim rules', () => {
       ),
     ).toEqual({ add: ['new'], remove: ['stopped', 'gone'] });
   });
+
+  it('never releases a machine whose start is in flight', () => {
+    expect(
+      claimChanges(
+        new Set(['starting', 'missing']),
+        [{ uuid: 'starting', state: 'shutoff' }],
+        new Set(['starting', 'missing']),
+      ),
+    ).toEqual({ add: [], remove: [] });
+  });
 });

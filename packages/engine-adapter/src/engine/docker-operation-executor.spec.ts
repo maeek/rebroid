@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { shortenDelays } from '../../../../test/shorten-timers';
 import {
   OperationDeadline,
   OperationDeadlineExceededError,
@@ -47,6 +48,9 @@ function setup(limits: { reads?: number; longOperations?: number } = {}) {
   return { executor, metrics, queued };
 }
 
+const transient = () =>
+  Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' });
+
 function deferred<T = void>() {
   let resolve!: (value: T) => void;
   let reject!: (error: unknown) => void;
@@ -89,6 +93,21 @@ describe(DockerOperationExecutor.name, () => {
         },
         (error: unknown) => error,
       );
+
+    it('marks a reset only on a read, because a reset change may have been made', async () => {
+      shortenDelays();
+      vi.useFakeTimers();
+      const { executor } = setup();
+      const changed = transient();
+      expect(
+        await rejected(executor.mutate(() => Promise.reject(changed))),
+      ).toBe(changed);
+      expect(isEngineUnavailable(changed)).toBe(false);
+
+      const read = rejected(executor.read(() => Promise.reject(transient())));
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(isEngineUnavailable(await read)).toBe(true);
+    });
 
     it('marks its own read timeout, not a deadline or cancellation of the caller', async () => {
       vi.useFakeTimers();
