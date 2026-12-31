@@ -3,15 +3,8 @@ import { getOrchestratorPageHealth } from '../orchestrator-page-read'
 import { getOrchestratorHealthSummaryAction } from './actions'
 import { orchestratorDiagnosticsClient } from './client'
 
-const { getServerAuthSession, getUserById } = vi.hoisted(() => ({
-  getServerAuthSession: vi.fn(),
-  getUserById: vi.fn()
-}))
-vi.mock('@/server/auth/auth', () => ({ getServerAuthSession }))
-vi.mock('@/server/auth/user', () => ({ userService: { getUserById } }))
-vi.mock('@/server/persistence/account-sessions-repository', () => ({
-  findActiveAccountSession: () => ({ lastActiveAt: 0, passwordChangeRequired: 0 })
-}))
+const { getSession } = vi.hoisted(() => ({ getSession: vi.fn() }))
+vi.mock('@/server/auth/session', () => ({ getSession }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
 vi.mock('next/navigation', () => ({
@@ -31,15 +24,10 @@ const account = { id: 'test-user', sessionVersion: 1, disabled: false, passwordC
 
 describe('orchestrator diagnostics actions', () => {
   beforeEach(() => {
-    getServerAuthSession.mockResolvedValue({
-      user: {
-        id: account.id,
-        sessionId: 'test-session',
-        sessionVersion: account.sessionVersion,
-        authEpoch: 'test-epoch'
-      }
+    getSession.mockResolvedValue({
+      user: { ...account, isPlatformAdmin: false },
+      identity: { userId: account.id, sessionId: 'test-session', sessionVersion: account.sessionVersion }
     })
-    getUserById.mockResolvedValue({ ...account, isPlatformAdmin: false })
   })
 
   it('denies non-admin accounts before requesting diagnostics', async () => {

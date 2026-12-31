@@ -19,7 +19,7 @@ vi.mock('@/server/orchestrator/live-events/client', () => ({
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
 
-const identity = { userId: 'user-1', sessionVersion: 1, sessionId: 'session', authEpoch: 'epoch' }
+const identity = { userId: 'user-1', sessionVersion: 1, sessionId: 'session' }
 
 const storeAccount = (id: string, effectivePermissions: PermissionMap, isPlatformAdmin = false) =>
   vi

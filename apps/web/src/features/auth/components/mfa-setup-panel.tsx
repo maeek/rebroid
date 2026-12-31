@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
@@ -10,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
+import { signOut } from '@/lib/http/account-session'
 import { beginMfaSetupAction, confirmMfaSetupAction } from '@/server/users/actions/mfa-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
@@ -123,7 +123,7 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
             type='button'
             variant='ghost'
             disabled={isUpdatingMfa}
-            onClick={() => void signOut({ callbackUrl: pagePath('/login'), redirect: true })}
+            onClick={() => void signOut(pagePath('/login'))}
           >
             {t('signOut')}
           </Button>

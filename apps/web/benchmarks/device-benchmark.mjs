@@ -60,8 +60,6 @@ export async function withDeviceBenchmark({ appOverrides, respond }, measure) {
       cwd,
       env: {
         ...process.env,
-        NEXTAUTH_URL: origin,
-        NEXTAUTH_SECRET: randomUUID(),
         INITIAL_ADMIN_PASSWORD: password,
         WEB_DATABASE_PATH: join(directory, 'web.sqlite'),
         WEB_DEVICE_ICONS_PATH: join(directory, 'icons'),
@@ -86,10 +84,7 @@ export async function withDeviceBenchmark({ appOverrides, respond }, measure) {
     assert.ok(ready, 'Production web server did not start')
     browser = await chromium.launch({ channel: process.env.BENCH_BROWSER_CHANNEL })
     const context = await browser.newContext({ baseURL: origin, viewport: { width: 1440, height: 900 } })
-    const { csrfToken } = await (await context.request.get('/api/auth/csrf')).json()
-    await context.request.post('/api/auth/callback/credentials', {
-      form: { csrfToken, username: 'admin', password, json: 'true' }
-    })
+    await context.request.post('/api/auth/sign-in', { data: { username: 'admin', password } })
     const setup = await context.newPage()
     await setup.goto('/setup/password')
     await setup.locator('#current-password').fill(password)

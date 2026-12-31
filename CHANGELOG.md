@@ -14,6 +14,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - Backups have a new format, which v1.0.0 and earlier cannot read. Backups you already have still restore.
 - If your nginx reverse proxy is based on `deploy/examples/nginx-reverse-proxy.conf`, compare it with the new version. The old one made browsers load every page uncompressed, about three times as large. At least remove `proxy_set_header Accept-Encoding "";` from `location /`. The new one also turns on HTTP/2 and keeps connections to Rebroid open.
 - New virtual Android devices run Android 16 instead of 14. Devices you already have keep their version. An installation that has saved its settings, as the first setup does, keeps the default image it has: change it under **Administration → Android → Defaults**. Android 16 needs the `loop` kernel module. See [ReDroid host checks](docs/deployment.md#redroid-host-checks).
+- Everyone has to sign in once more after this upgrade, because Rebroid keeps its sessions in a new way. Accounts, passwords, authenticator and recovery codes, and API tokens stay as they are. The settings `NEXTAUTH_SECRET`, `NEXTAUTH_SECRET_FILE`, `NEXTAUTH_URL` and `AUTH_TRUST_HOST` have no effect any more, so remove them if you set them.
 
 ### Agents
 
@@ -104,6 +105,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 
 ### Fixed
 
+- Each visit extends your session, as the setting for how long sessions last says. Before, a session ended that long after you signed in, however often you came back.
 - A virtual machine that an administrator creates from scratch belongs to them. Before, it had no owner until somebody adopted it.
 - Android devices and containers no longer stop for inactivity while a workflow uses them.
 - The first sign-in no longer ends on an empty page that loads without end. It happened after the administrator changed or skipped the password, until the page was reloaded.

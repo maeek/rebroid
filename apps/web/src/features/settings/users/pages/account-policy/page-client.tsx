@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
+import { signOut } from '@/lib/http/account-session'
 import {
   restoreAccountPolicyDefaultsAction,
   saveAccountPolicyAction,
@@ -56,7 +56,7 @@ export const AccountPolicyPageClient = ({
     setSigningOut(true)
     try {
       unwrapActionResult(await signOutEveryoneAction())
-      await signOut({ callbackUrl: pagePath('/login'), redirect: true })
+      await signOut(pagePath('/login'))
     } catch (error) {
       toast({ title: p('signOutEveryone.failed'), ...failureText.toastFields(error), variant: 'danger' })
       setSigningOut(false)

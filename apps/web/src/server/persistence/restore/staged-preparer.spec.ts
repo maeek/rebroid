@@ -16,8 +16,6 @@ const backup = { backupFileName: 'rebroid-backup-20261201T120000Z.zip', backupCr
 
 const count = (db: DatabaseSync, table: string) =>
   (db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get() as { count: number }).count
-const epoch = (db: DatabaseSync) =>
-  (db.prepare('SELECT epoch FROM auth_state WHERE id = 1').get() as { epoch: string } | undefined)?.epoch
 const tokenIds = (db: DatabaseSync) =>
   (db.prepare('SELECT id FROM api_tokens ORDER BY id').all() as Array<{ id: string }>).map(row => row.id)
 const restoredEvents = (db: DatabaseSync) =>
@@ -46,9 +44,8 @@ const seedCurrentDatabase = () => {
       password_hash, mfa_recovery_codes_json, created_at, updated_at)
     VALUES ('user-1', 'admin', 'Admin', 0, 0, 1, 'blue', 'hash', '[]', '2026-01-01', '2026-01-01'),
            ('user-2', 'second', 'Second', 0, 0, 1, 'blue', 'hash', '[]', '2026-01-01', '2026-01-01');
-    INSERT INTO auth_state (id, epoch) VALUES (1, 'epoch-before-restore');
-    INSERT INTO account_sessions (id, user_id, session_version, browser, operating_system, signed_in_at,
-      last_active_at, expires_at) VALUES ('session-1', 'user-1', 1, 'Firefox', 'Linux', 1, 1, 4102444800000);
+    INSERT INTO account_sessions (id, token_digest, user_id, session_version, browser, operating_system, signed_in_at,
+      last_active_at, expires_at) VALUES ('session-1', 'digest', 'user-1', 1, 'Firefox', 'Linux', 1, 1, 4102444800000);
     INSERT INTO api_tokens (id, owner_id, digest, name, scopes, created_at, expires_at)
     VALUES ('token-1', 'user-1', 'digest-1', 'CI', '["devices:read"]', 1, 4102444800000);
     INSERT INTO login_rate_limits (key_hash, attempt_count, reset_at) VALUES ('key', 3, 4102444800000);
@@ -60,7 +57,7 @@ const seedCurrentDatabase = () => {
 }
 
 describe('prepareStagedWebDatabase', () => {
-  it('invalidates sessions, clears host-local state and keeps API tokens in a current database', () => {
+  it('ends sessions, clears host-local state and keeps API tokens in a current database', () => {
     seedCurrentDatabase()
     const db = new DatabaseSync(path)
 
@@ -72,8 +69,6 @@ describe('prepareStagedWebDatabase', () => {
       apiTokenCount: 1,
       userCount: 2
     })
-    expect(epoch(db)).toEqual(expect.any(String))
-    expect(epoch(db)).not.toBe('epoch-before-restore')
     for (const table of ['account_sessions', 'login_rate_limits', 'mfa_setup_tokens', 'web_maintenance_jobs']) {
       expect(count(db, table)).toBe(0)
     }
@@ -100,13 +95,12 @@ describe('prepareStagedWebDatabase', () => {
     db.close()
   })
 
-  it('sets a new epoch when the backup has none yet', () => {
+  it('names the system when nobody is known to have asked for the restore', () => {
     const db = new DatabaseSync(path)
     migrateWebDatabase(db)
 
     prepareStagedWebDatabase(db, backup)
 
-    expect(epoch(db)).toEqual(expect.any(String))
     expect(restoredEvents(db)).toEqual([expect.objectContaining({ actor_label: 'system' })])
     db.close()
   })
@@ -115,7 +109,6 @@ describe('prepareStagedWebDatabase', () => {
     copyFileSync(join(releaseFixtureDirectory, release, 'web.sqlite'), path)
     const before = new DatabaseSync(path, { readOnly: true })
     const versionBefore = (before.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
-    const epochBefore = epoch(before)
     const tokensBefore = tokenIds(before)
     const usersBefore = count(before, 'users')
     before.close()
@@ -131,7 +124,6 @@ describe('prepareStagedWebDatabase', () => {
       userCount: usersBefore
     })
     expect((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version).toBe(webSchemaVersion)
-    expect(epoch(db)).not.toBe(epochBefore)
     for (const table of ['account_sessions', 'login_rate_limits', 'mfa_setup_tokens', 'web_maintenance_jobs']) {
       expect(count(db, table)).toBe(0)
     }

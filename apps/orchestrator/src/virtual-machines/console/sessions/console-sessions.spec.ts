@@ -542,7 +542,7 @@ describe('console sessions (Seam 1)', () => {
       const { sessionId } = await w.mintOk();
       const admitted = await w.service.admit(sessionId, {
         host: 'rebroid.test',
-        cookie: 'next-auth.session-token=abc',
+        cookie: '__Host-rebroid-session=abc',
       });
       if ('refused' in admitted)
         throw new Error('The session was not admitted.');
@@ -608,7 +608,7 @@ describe('console sessions (Seam 1)', () => {
       expect(close?.bytesToBrowser).toBeGreaterThanOrEqual(20);
       expect(close?.durationMs).toEqual(expect.any(Number));
       const text = JSON.stringify(lines);
-      expect(text).not.toContain('next-auth');
+      expect(text).not.toContain('rebroid-session');
       expect(text).not.toContain('shared-secret');
     });
   });

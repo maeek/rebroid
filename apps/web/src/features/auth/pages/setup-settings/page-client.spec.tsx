@@ -11,7 +11,7 @@ import type { SetupSettingsFacts } from '@/shared/contracts/first-setup'
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => router }))
-vi.mock('next-auth/react', () => ({ signOut: vi.fn() }))
+vi.mock('@/lib/http/account-session', () => ({ signOut: vi.fn() }))
 vi.mock('@/server/setup/finish-setup-action', () => ({ finishSetupAction: vi.fn() }))
 
 const facts: SetupSettingsFacts = {

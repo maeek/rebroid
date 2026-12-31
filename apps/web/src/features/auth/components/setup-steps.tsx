@@ -2,10 +2,10 @@
 
 import type { ReactNode } from 'react'
 import { IconLogout } from '@tabler/icons-react'
-import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Stepper } from '@/components/ui/stepper'
+import { signOut } from '@/lib/http/account-session'
 import { pagePath } from '@/shared/navigation/path'
 
 const steps = ['password', 'backup', 'features', 'settings'] as const
@@ -36,7 +36,7 @@ export const SetupStepActions = ({ children, disabled = false }: { children: Rea
         variant='ghost'
         className='@lg/setup:ms-auto'
         disabled={disabled}
-        onClick={() => void signOut({ callbackUrl: pagePath('/login'), redirect: true })}
+        onClick={() => void signOut(pagePath('/login'))}
       >
         <IconLogout className='size-4' />
         {t('signOut')}

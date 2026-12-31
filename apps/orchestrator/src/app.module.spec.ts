@@ -989,7 +989,7 @@ describe('AppModule', () => {
       const headers = {
         host: 'rebroid.example.com',
         origin: 'https://rebroid.example.com',
-        cookie: 'next-auth.session-token=abc',
+        cookie: '__Host-rebroid-session=abc',
       };
       const closed = (path: string) =>
         new Promise<[number, string]>((resolve, reject) => {

@@ -54,8 +54,7 @@ const signIn = (change: Partial<PublicUser> = {}) => {
   vi.mocked(getCurrentSessionIdentity).mockResolvedValue({
     userId: user.id,
     sessionId: accountSessionId,
-    sessionVersion: 3,
-    authEpoch: 'epoch'
+    sessionVersion: 3
   })
 }
 
@@ -144,8 +143,7 @@ describe('POST container workspace streams', () => {
     vi.mocked(getCurrentSessionIdentity).mockResolvedValue({
       userId: 'user-2',
       sessionId: accountSessionId,
-      sessionVersion: 1,
-      authEpoch: 'epoch'
+      sessionVersion: 1
     })
     expect((await mint()).status).toBe(403)
     expect(orchestrator).not.toHaveBeenCalled()

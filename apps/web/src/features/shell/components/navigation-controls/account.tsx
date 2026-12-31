@@ -10,7 +10,6 @@ import {
   IconSunMoon
 } from '@tabler/icons-react'
 import Link from 'next/link'
-import { signOut } from 'next-auth/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import {
@@ -25,6 +24,7 @@ import {
 import { focusRingClassName } from '@/components/ui/surface'
 import { useSavedLanguage } from '@/hooks/use-saved-language'
 import { localeNames, locales } from '@/i18n/locales'
+import { signOut } from '@/lib/http/account-session'
 import { cn } from '@/lib/utils'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
@@ -259,7 +259,7 @@ export const NavigationAccount = ({
               <IconChevronRight className='size-3.5 text-foreground-muted' />
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => void signOut({ redirect: true })}>
+            <DropdownMenuItem onClick={() => void signOut()}>
               <IconLogout className='size-3.5 text-foreground-muted' /> {t('logOut')}
             </DropdownMenuItem>
           </>

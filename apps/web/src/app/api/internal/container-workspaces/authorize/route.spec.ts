@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { userService } from '@/server/auth/user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { updateAccountPolicy } from '@/server/persistence/account-policy-repository'
-import { deleteAccountSession, listActiveAccountSessions } from '@/server/persistence/account-sessions-repository'
+import { listActiveAccountSessions } from '@/server/persistence/account-sessions-repository'
 import { getDatabase, resetDatabaseForTests } from '@/server/persistence/database'
 import { enqueueWebMaintenance } from '@/server/persistence/web-maintenance-repository'
 import { createViewerRevocationJob } from '@/server/users/viewer-revocation-job'
@@ -105,7 +105,7 @@ describe('container workspace authorization', () => {
 
   it('refuses a session that was signed out while another one of the account goes on', async () => {
     createTestSessionIdentity((await userService.getUserById(userId))!)
-    deleteAccountSession(userId, sessionId)
+    getDatabase().prepare('DELETE FROM account_sessions WHERE id = ?').run(sessionId)
     expect(listActiveAccountSessions(userId)).toHaveLength(1)
     expect((await ask()).status).toBe(403)
   })

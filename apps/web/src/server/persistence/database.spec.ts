@@ -15,7 +15,7 @@ import {
   pruneAuditEventsOlderThan,
   purgeAuditEvents
 } from './audit-repository'
-import { consumePersistentRateLimit, getAuthEpoch } from './auth-security-repository'
+import { consumePersistentRateLimit } from './auth-security-repository'
 import { getDatabase, resetDatabaseForTests } from './database'
 import { getMfaSetup, saveMfaSetup } from './mfa-setup-repository'
 import { migrateWebDatabase } from './migrations/web-migrations'
@@ -244,8 +244,7 @@ describe('fresh web database', () => {
     expect(listAuditEvents({ search: "' OR 1=1 --" }).total).toBe(0)
   })
 
-  it('persists authentication epochs and login rate limits', () => {
-    expect(getAuthEpoch()).toBe(getAuthEpoch())
+  it('persists login rate limits', () => {
     expect(consumePersistentRateLimit('account', 2, 60_000)).toBe(true)
     expect(consumePersistentRateLimit('account', 2, 60_000)).toBe(true)
     expect(consumePersistentRateLimit('account', 2, 60_000)).toBe(false)

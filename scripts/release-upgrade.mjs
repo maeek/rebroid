@@ -206,11 +206,13 @@ async function main() {
     ]);
 
   // The certificate is self-signed, and this only ever talks to this machine.
-  const https = (path, { method = "GET", jar = new Map(), form } = {}) => {
+  const https = (path, { method = "GET", jar = new Map(), form, json } = {}) => {
     console.log(`$ ${method} https://localhost:${port}${path}`);
     if (dryRun) return Promise.resolve({ status: 0, body: "" });
     return new Promise((resolve, reject) => {
-      const body = form && new URLSearchParams(form).toString();
+      const body = json
+        ? JSON.stringify(json)
+        : form && new URLSearchParams(form).toString();
       const outgoing = request(
         {
           host: "localhost",
@@ -222,7 +224,9 @@ async function main() {
           headers: {
             cookie: [...jar].map((pair) => pair.join("=")).join("; "),
             ...(body && {
-              "content-type": "application/x-www-form-urlencoded",
+              "content-type": json
+                ? "application/json"
+                : "application/x-www-form-urlencoded",
               "content-length": Buffer.byteLength(body),
             }),
           },
@@ -296,7 +300,21 @@ async function main() {
 
   const signIn = async (password) => {
     const jar = new Map();
-    const { body } = await expectStatus("/api/auth/csrf", 200, { jar });
+    await expectStatus("/api/auth/sign-in", 200, {
+      method: "POST",
+      jar,
+      json: { username: "admin", password },
+    });
+    await expectStatus("/api/auth/session-status", 204, { jar });
+    return jar;
+  };
+
+  // Releases up to v1.0.0 sign in through next-auth, and their sessions end with the upgrade.
+  const signInToOldRelease = async (password) => {
+    const jar = new Map();
+    const { status, body } = await https("/api/auth/csrf", { jar });
+    if (!dryRun && status !== 200)
+      return { jar: await signIn(password), survives: true };
     await expectStatus("/api/auth/callback/credentials", 200, {
       method: "POST",
       jar,
@@ -308,7 +326,7 @@ async function main() {
       },
     });
     await expectStatus("/api/auth/session-status", 204, { jar });
-    return jar;
+    return { jar, survives: false };
   };
 
   const checkSettings = (stack) => {
@@ -369,7 +387,7 @@ async function main() {
     ).trim();
     if (!dryRun && !password)
       throw new Error("The first start left no generated password.");
-    const session = await signIn(password);
+    const session = await signInToOldRelease(password);
     orchestrator(oldStack, "/api/v1/settings", "PATCH", changedSettings);
     checkSettings(oldStack);
     compose(oldStack, ["stop"]);
@@ -378,7 +396,11 @@ async function main() {
     stacks = [oldStack, newStack];
     start(newStack);
     await checkHealth(newStack);
-    await expectStatus("/api/auth/session-status", 204, { jar: session });
+    await expectStatus(
+      "/api/auth/session-status",
+      session.survives ? 204 : 401,
+      { jar: session.jar },
+    );
     await signIn(password);
     checkSettings(newStack);
     console.log(

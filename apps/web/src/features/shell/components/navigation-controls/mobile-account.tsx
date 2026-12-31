@@ -3,12 +3,12 @@
 import { useId, type ReactNode } from 'react'
 import { IconCheck, IconChevronRight, IconLogout } from '@tabler/icons-react'
 import Link from 'next/link'
-import { signOut } from 'next-auth/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { focusRingClassName } from '@/components/ui/surface'
 import { useSavedLanguage } from '@/hooks/use-saved-language'
 import { localeNames, locales } from '@/i18n/locales'
+import { signOut } from '@/lib/http/account-session'
 import { cn } from '@/lib/utils'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
@@ -142,7 +142,7 @@ export const MobileAccount = ({
           <button
             type='button'
             className={cn(styles.item, focusRingClassName, 'w-full text-left')}
-            onClick={() => void signOut({ redirect: true })}
+            onClick={() => void signOut()}
           >
             <span className={cn(styles.iconWrap, 'text-foreground-muted')}>
               <IconLogout

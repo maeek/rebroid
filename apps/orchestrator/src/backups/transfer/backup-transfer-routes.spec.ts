@@ -15,7 +15,7 @@ import type { BackupTransferOperation } from './backup-transfer-authorization.se
 import { registerBackupTransferRoutes } from './backup-transfer-routes';
 
 const host = 'rebroid.example.com';
-const session = { cookie: 'next-auth.session-token=abc', host };
+const session = { cookie: '__Host-rebroid-session=abc', host };
 const upload = {
   ...session,
   origin: `https://${host}`,

@@ -24,9 +24,13 @@ export const requestOrigin = (request: NextRequest) => {
   }
 }
 
+/**
+ * Whether a request may change something: it comes from a page of Rebroid, or from no page and without a cookie, as
+ * programs with an API token do. It covers Server Actions as well, whose own check in Next lets a request without an
+ * origin through. A webhook is open to every origin: its address is the secret, and it reads no cookie.
+ */
 export const csrfRequestIsAllowed = (request: NextRequest) => {
-  if (!unsafeMethods.has(request.method) || !request.nextUrl.pathname.startsWith('/api/')) return true
-  if (request.nextUrl.pathname.startsWith('/api/auth/')) return true
+  if (!unsafeMethods.has(request.method) || request.nextUrl.pathname.startsWith('/hooks/')) return true
 
   const origin = request.headers.get('origin')
   if (!origin) return !request.headers.has('cookie')

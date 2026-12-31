@@ -19,7 +19,7 @@ vi.mock('@/server/orchestrator/external-devices/client', () => ({ externalDevice
 const appId = 'ea66b0de-1278-4cf4-8e04-f25a56181ac3'
 const containerId = 'a'.repeat(64)
 
-const identity = { userId: 'alice', sessionId: 'browser', sessionVersion: 1, authEpoch: 'epoch' }
+const identity = { userId: 'alice', sessionId: 'browser', sessionVersion: 1 }
 
 const requestFor = (secret = 'internal-fixture') =>
   new Request('http://web/api/internal/viewer/authorize', {

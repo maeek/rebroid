@@ -12,7 +12,7 @@ vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn(), recordAudit
 vi.mock('@/server/auth/internal-secret', () => ({ hasInternalSecret: vi.fn() }))
 
 const request = new Request('http://web/api/internal/docker-terminal/authorize')
-const identity = { userId: 'account', sessionId: 'session', sessionVersion: 0, authEpoch: 'epoch' }
+const identity = { userId: 'account', sessionId: 'session', sessionVersion: 0 }
 
 describe('container terminal authorization', () => {
   beforeEach(() => {

@@ -179,15 +179,6 @@ describe('userService.changeOwnPassword', () => {
     await expect(userService.verifyUserPassword(user.id, 'original-password')).resolves.toBe(true)
   })
 
-  it('reveals MFA requirements only after valid primary credentials', async () => {
-    await createUser({ username: 'user', password: 'original-password' })
-
-    await expect(userService.verifyPrimaryCredentials('user', 'wrong-password')).resolves.toBeNull()
-    await expect(userService.verifyPrimaryCredentials('user', 'original-password')).resolves.toMatchObject({
-      mfaRequired: false
-    })
-  })
-
   it('consumes a valid TOTP code once even across concurrent sign-ins', async () => {
     const user = await createUser({ username: 'user', password: 'original-password' })
     vi.stubEnv('MFA_ENCRYPTION_KEY', 'mfa-encryption-key-for-test-only-32-characters')
@@ -209,15 +200,12 @@ describe('userService.changeOwnPassword', () => {
     }
   })
 
-  it('updates and authenticates the stored accent color', async () => {
+  it('updates the stored accent color', async () => {
     const user = await createUser({ username: 'user', password: 'original-password' })
 
     await userService.updateOwnProfile(user.id, { accentColor: 'purple' })
 
     await expect(userService.getUserById(user.id)).resolves.toMatchObject({ accentColor: 'purple' })
-    await expect(userService.authenticate('user', 'original-password')).resolves.toMatchObject({
-      accentColor: 'purple'
-    })
   })
 
   it('protects the last enabled Administrators member from removal, disabling, and deletion', async () => {

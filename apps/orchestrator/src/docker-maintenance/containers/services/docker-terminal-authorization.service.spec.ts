@@ -15,14 +15,13 @@ import {
 describe('terminalBrowserCredentials', () => {
   const host = 'rebroid.example.com';
   const origin = `https://${host}`;
-  const session = 'next-auth.session-token=abc';
+  const session = '__Host-rebroid-session=abc';
 
   it.each([
-    ['no session cookie', 'theme=dark; next-auth.csrf-token=x'],
-    ['a look-alike cookie name', 'xnext-auth.session-token=a'],
-    ['a different prefix', '__Host-next-auth.session-token=a'],
-    ['a suffixed cookie name', 'next-auth.session-token-old=a'],
-    ['a non-numeric chunk', 'next-auth.session-token.a=a'],
+    ['no session cookie', 'theme=dark'],
+    ['a look-alike cookie name', 'xrebroid-session=a'],
+    ['a different prefix', '__Secure-rebroid-session=a'],
+    ['a suffixed cookie name', 'rebroid-session-old=a'],
     ['an empty header', ''],
   ])('rejects %s', (_label, cookie) => {
     expect(terminalBrowserCredentials({ host, origin, cookie })).toBeNull();
@@ -62,7 +61,7 @@ describe('terminalBrowserCredentials', () => {
 describe('DockerTerminalAuthorizationService', () => {
   const credentials = {
     host: 'rebroid.example.com',
-    cookie: 'next-auth.session-token=abc',
+    cookie: '__Host-rebroid-session=abc',
   };
   const identity = {
     userId: 'user-1',

@@ -36,7 +36,7 @@ const headersFor = (user: string): IncomingHttpHeaders => ({
   host: "rebroid.test",
   origin: "https://rebroid.test",
   "x-forwarded-proto": "https",
-  cookie: `__Secure-next-auth.session-token=${user}; preference=hidden`,
+  cookie: `__Host-rebroid-session=${user}; preference=hidden`,
 });
 
 test("a copied viewer URL is denied to an anonymous browser or another owner", async () => {

@@ -65,9 +65,21 @@ describe('API CSRF boundary', () => {
     ).toBeNull()
   })
 
-  it('leaves NextAuth CSRF handling and non-cookie clients intact', () => {
-    expect(csrfRequestIsAllowed(request('/api/auth/callback/credentials', { cookie: 'session=value' }))).toBe(true)
+  it.each(['/api/auth/sign-in', '/api/auth/sign-out', '/login', '/machines'])(
+    'covers sign-in, sign-out and Server Actions as well: %s',
+    path => {
+      const origin = 'https://rebroid.example'
+      expect(unstable_doesMiddlewareMatch({ config, url: path })).toBe(true)
+      expect(csrfRequestIsAllowed(request(path, { origin, cookie: 'session=value' }))).toBe(true)
+      expect(csrfRequestIsAllowed(request(path, { cookie: 'session=value' }))).toBe(false)
+      for (const foreign of ['https://evil.example', 'http://rebroid.example', 'null'])
+        expect(csrfRequestIsAllowed(request(path, { origin: foreign }))).toBe(false)
+    }
+  )
+
+  it('lets programs without a cookie and webhooks through', () => {
     expect(csrfRequestIsAllowed(request('/api/bff/preferences/ui-settings'))).toBe(true)
+    expect(csrfRequestIsAllowed(request('/hooks/secret', { origin: 'https://sender.example' }))).toBe(true)
   })
 
   it('allows the same-origin terminal WebSocket on the container detail page', () => {

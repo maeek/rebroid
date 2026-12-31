@@ -74,8 +74,7 @@ const signIn = (change: Partial<PublicUser> = {}) => {
   vi.mocked(getCurrentSessionIdentity).mockResolvedValue({
     userId: user.id,
     sessionId: accountSessionId,
-    sessionVersion: 3,
-    authEpoch: 'epoch'
+    sessionVersion: 3
   })
 }
 

@@ -1,4 +1,4 @@
-export const webSchemaVersion = 14
+export const webSchemaVersion = 15
 
 export const freshWebSchema = `
   CREATE TABLE groups (
@@ -85,13 +85,9 @@ export const freshWebSchema = `
     actor_kind TEXT NOT NULL DEFAULT 'user' CHECK (actor_kind IN ('user', 'scheduled_task', 'outside'))
   );
 
-  CREATE TABLE auth_state (
-    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
-    epoch TEXT NOT NULL
-  );
-
   CREATE TABLE account_sessions (
     id TEXT PRIMARY KEY NOT NULL,
+    token_digest TEXT NOT NULL UNIQUE,
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     session_version INTEGER NOT NULL,
     browser TEXT NOT NULL,

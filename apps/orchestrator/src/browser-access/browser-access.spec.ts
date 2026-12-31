@@ -12,7 +12,7 @@ import { browserCredentials } from './browser-credentials';
 
 describe('browserCredentials', () => {
   const host = 'rebroid.example.com';
-  const cookie = 'next-auth.session-token=abc';
+  const cookie = '__Host-rebroid-session=abc';
 
   it('keeps only session cookies for a same-origin request', () => {
     expect(

@@ -31,7 +31,7 @@ export const browserCredentials = (
     ?.split(';')
     .map((part) => part.trim())
     .filter((part) =>
-      /^(__Secure-)?next-auth\.session-token(?:\.\d+)?=/.test(part),
+      /^(__Host-)?rebroid-session=/.test(part),
     )
     .join('; ');
   if (!host || !cookie || !/^[a-z0-9.:[\]-]+$/i.test(host)) return null;

@@ -22,6 +22,7 @@ const liveSessionActiveSince = (now: number) => {
 
 /** Returns the new session's id and whether an older one ended for it, or null when the account changed meanwhile. */
 export const insertAccountSession = (
+  tokenDigest: string,
   userId: string,
   sessionVersion: number,
   device: { browser: string; operatingSystem: string },
@@ -38,13 +39,24 @@ export const insertAccountSession = (
         .prepare(
           `
         INSERT INTO account_sessions (
-          id, user_id, session_version, browser, operating_system, signed_in_at, last_active_at, expires_at
+          id, token_digest, user_id, session_version, browser, operating_system, signed_in_at, last_active_at,
+          expires_at
         )
-        SELECT ?, id, session_version, ?, ?, ?, ?, ? FROM users
+        SELECT ?, ?, id, session_version, ?, ?, ?, ?, ? FROM users
         WHERE id = ? AND session_version = ? AND disabled = 0
       `
         )
-        .run(id, device.browser, device.operatingSystem, now, now, now + lifetimeMs, userId, sessionVersion)
+        .run(
+          id,
+          tokenDigest,
+          device.browser,
+          device.operatingSystem,
+          now,
+          now,
+          now + lifetimeMs,
+          userId,
+          sessionVersion
+        )
       if (changes !== 1) return null
       recordAccountActivity(userId, now)
       // Past the limit, the sessions used least recently end. The new session is the most recent.
@@ -70,21 +82,27 @@ export const findActiveAccountSession = (identity: AccountSessionIdentity, now =
       SELECT session.last_active_at AS lastActiveAt, account.password_change_required AS passwordChangeRequired
       ${liveSession}
         AND session.id = ? AND session.user_id = ? AND session.session_version = ?
-        AND EXISTS (SELECT 1 FROM auth_state WHERE id = 1 AND epoch = ?)
     `
     )
-    .get(
-      now,
-      liveSessionActiveSince(now),
-      identity.sessionId,
-      identity.userId,
-      identity.sessionVersion,
-      identity.authEpoch
-    ) as { lastActiveAt: number; passwordChangeRequired: number } | undefined
+    .get(now, liveSessionActiveSince(now), identity.sessionId, identity.userId, identity.sessionVersion) as
+    { lastActiveAt: number; passwordChangeRequired: number } | undefined
+
+export const findActiveAccountSessionByToken = (tokenDigest: string, now = Date.now()) =>
+  getDatabase()
+    .prepare(
+      `
+      SELECT session.id AS sessionId, session.user_id AS userId, session.session_version AS sessionVersion,
+        session.last_active_at AS lastActiveAt
+      ${liveSession}
+        AND session.token_digest = ?
+    `
+    )
+    .get(now, liveSessionActiveSince(now), tokenDigest) as
+    (AccountSessionIdentity & { lastActiveAt: number }) | undefined
 
 /**
  * A live session by id, for a check without the browser's cookie. Unlike the cookie check, it also refuses an account
- * that must change its password. The authentication epoch needs no check: replacing it deletes every session.
+ * that must change its password.
  */
 export const findActiveAccountSessionById = (sessionId: string, userId: string, now = Date.now()) =>
   getDatabase()
@@ -102,23 +120,20 @@ const activityIntervalMs = 5 * 60_000
 export const recordAccountSessionActivity = (
   identity: Pick<AccountSessionIdentity, 'sessionId' | 'userId'>,
   lastActiveAt: number,
+  lifetimeMs: number,
   now = Date.now()
 ) => {
   if (now - lastActiveAt < activityIntervalMs) return
   const client = getDatabase()
   client.transaction(() => {
     const { changes } = client
-      .prepare('UPDATE account_sessions SET last_active_at = ? WHERE id = ? AND last_active_at <= ? AND expires_at > ?')
-      .run(now, identity.sessionId, now - activityIntervalMs, now)
+      .prepare(
+        `UPDATE account_sessions SET last_active_at = ?, expires_at = MAX(expires_at, ?)
+         WHERE id = ? AND last_active_at <= ? AND expires_at > ?`
+      )
+      .run(now, now + lifetimeMs, identity.sessionId, now - activityIntervalMs, now)
     if (changes) recordAccountActivity(identity.userId, now)
   })()
-}
-
-export const extendAccountSession = (identity: AccountSessionIdentity, expiresAt: number) => {
-  if (!findActiveAccountSession(identity)) return
-  getDatabase()
-    .prepare('UPDATE account_sessions SET expires_at = MAX(expires_at, ?) WHERE id = ?')
-    .run(expiresAt, identity.sessionId)
 }
 
 type SessionRow = Omit<AccountSession, 'current' | 'signedInAt' | 'lastActiveAt'> & {
@@ -146,8 +161,12 @@ export const listActiveAccountSessions = (userId: string, currentSessionId?: str
   }))
 }
 
-export const deleteAccountSession = (userId: string, sessionId: string) =>
-  getDatabase().prepare('DELETE FROM account_sessions WHERE id = ? AND user_id = ?').run(sessionId, userId).changes
+/** Returns the account whose session it was, if there was one. */
+export const deleteAccountSessionByToken = (tokenDigest: string) =>
+  getDatabase()
+    .prepare<[string], string>('DELETE FROM account_sessions WHERE token_digest = ? RETURNING user_id')
+    .pluck()
+    .get(tokenDigest)
 
 export const revokeActiveAccountSessions = (
   actor: AccountSessionIdentity,
@@ -182,16 +201,11 @@ export const revokeActiveAccountSessions = (
     .immediate()
 }
 
-/**
- * Ends every account session by replacing the authentication epoch, which also refuses cookies for sessions this
- * database never stored. The viewer revocation for every account commits in the same transaction.
- */
+/** Ends every account session. The viewer revocation for every account commits in the same transaction. */
 export const revokeAllAccountSessions = (revocation: ViewerRevocationJob) => {
   const client = getDatabase()
   return client
     .transaction(() => {
-      client.prepare('INSERT OR IGNORE INTO auth_state (id, epoch) VALUES (1, ?)').run(randomUUID())
-      client.prepare('UPDATE auth_state SET epoch = ? WHERE id = 1').run(randomUUID())
       const { changes } = client.prepare('DELETE FROM account_sessions').run()
       enqueueWebMaintenance(revocation)
       return changes

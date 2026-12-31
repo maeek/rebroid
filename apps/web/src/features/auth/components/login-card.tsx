@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { IconArrowLeft } from '@tabler/icons-react'
-import { signIn } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
@@ -10,8 +9,8 @@ import { Hint } from '@/components/ui/hint'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { beginLoginAction } from '@/server/users/actions/begin-login-action'
-import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
+import { signInWithPassword } from '@/lib/http/account-session'
+import { ActionResultError } from '@/shared/actions/action-result'
 import { authPageHref, requiredPasswordChangePath, safeReturnPath } from '@/shared/model/auth-return-path'
 import { pagePath } from '@/shared/navigation/path'
 import { AuthPanel } from './auth-panel'
@@ -38,7 +37,6 @@ export default function LoginCard({
   const [error, setError] = useState<SignInError | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [step, setStep] = useState<'credentials' | 'authenticator' | 'recovery'>('credentials')
-  const [requiresPasswordChange, setRequiresPasswordChange] = useState(false)
 
   const verifying = step !== 'credentials'
   const recovering = step === 'recovery'
@@ -50,25 +48,14 @@ export default function LoginCard({
 
   const errorAt = (at: SignInError['at']) => (error?.at === at ? error.message : undefined)
 
-  const completeSignIn = async (authenticationCode: string | undefined, passwordChangeRequired: boolean) => {
-    const result = await signIn('credentials', {
-      username,
-      password,
-      mfaCode: authenticationCode,
-      redirect: false
-    })
-
-    if (result?.error) {
-      setError(
-        verifying
-          ? { at: 'code', message: t(`code.${codeKind}.incorrect`) }
-          : { at: 'password', message: t('incorrectCredentials') }
-      )
+  const signIn = async (code?: string) => {
+    const result = await signInWithPassword({ username, password, code })
+    if (result.codeRequired) {
+      setStep('authenticator')
       return
     }
-
     navigate(
-      passwordChangeRequired
+      result.passwordChangeRequired
         ? authPageHref(requiredPasswordChangePath, returnTo)
         : (safeReturnPath(returnTo) ?? pagePath('/machines'))
     )
@@ -87,13 +74,7 @@ export default function LoginCard({
     setIsSubmitting(true)
     setError(null)
     try {
-      const result = unwrapActionResult(await beginLoginAction({ username, password }))
-      if (result.mfaRequired) {
-        setRequiresPasswordChange(result.passwordChangeRequired)
-        setStep('authenticator')
-        return
-      }
-      await completeSignIn(undefined, result.passwordChangeRequired)
+      await signIn()
     } catch (submitError) {
       setError({
         at: refusedSignIn(submitError) ? 'password' : 'form',
@@ -112,9 +93,13 @@ export default function LoginCard({
     setIsSubmitting(true)
     setError(null)
     try {
-      await completeSignIn(mfaCode, requiresPasswordChange)
+      await signIn(mfaCode)
     } catch (submitError) {
-      setError({ at: 'form', message: failureText.message(submitError, t(`code.${codeKind}.failed`)) })
+      setError(
+        refusedSignIn(submitError)
+          ? { at: 'code', message: t(`code.${codeKind}.incorrect`) }
+          : { at: 'form', message: failureText.message(submitError, t(`code.${codeKind}.failed`)) }
+      )
     } finally {
       setIsSubmitting(false)
     }

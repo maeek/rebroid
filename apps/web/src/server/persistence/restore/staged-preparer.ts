@@ -1,5 +1,4 @@
-// Runs under Vitest and plain Node (the restore CLI), so it imports only Node built-ins and relative `.ts` files.
-import { randomUUID } from 'node:crypto'
+// Runs under Vitest and plain Node (the restore CLI), so it imports only relative `.ts` files.
 import { migrateWebDatabase } from '../migrations/web-migrations.ts'
 import type { WebDatabaseDriver } from '../migrations/runner.ts'
 
@@ -34,17 +33,14 @@ const schemaVersion = (db: WebDatabaseDriver) =>
   (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
 
 /**
- * Prepares a staged copy of a backed-up web database: migrates it to this release, invalidates every
- * restored session, clears host-local state, keeps API tokens and records the restore in the audit log.
+ * Prepares a staged copy of a backed-up web database: migrates it to this release, ends every restored
+ * session, clears host-local state, keeps API tokens and records the restore in the audit log.
  */
 export const prepareStagedWebDatabase = (db: WebDatabaseDriver, restore: StagedWebRestore): PreparedWebSummary => {
   const { schemaVersionBefore, schemaVersionAfter } = migrateWebDatabase(db)
 
   db.exec('BEGIN IMMEDIATE')
   try {
-    db.prepare(
-      'INSERT INTO auth_state (id, epoch) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET epoch = excluded.epoch'
-    ).run(randomUUID())
     for (const table of clearedTables) db.exec(`DELETE FROM ${table}`)
     const apiTokenCount = countRows(db, 'api_tokens')
     const userCount = countRows(db, 'users')

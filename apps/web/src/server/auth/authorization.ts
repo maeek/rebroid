@@ -5,11 +5,8 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { authPageHref, mfaSetupPath, requiredPasswordChangePath } from '@/shared/model/auth-return-path'
 import { pagePath } from '@/shared/navigation/path'
 import { mfaSetupRequired } from './account-policy'
-import { isCurrentAccountSession } from './account-sessions'
-import { getServerAuthSession } from './auth'
 import { assertPlatformAdmin } from './permission-errors'
-import { readAccountSessionIdentity } from './session-identity'
-import { userService } from './user'
+import { getSession } from './session'
 import type { Route } from 'next'
 
 export { assertPlatformAdmin }
@@ -29,17 +26,8 @@ const accountUnavailable = async (response: AuthResponse, path: Route): Promise<
   redirect(authPageHref(path, (await headers()).get('x-console-return-to')))
 }
 
-const findAuthenticatedAccount = cache(async () => {
-  const session = await getServerAuthSession()
-  const identity = readAccountSessionIdentity({ ...session?.user, userId: session?.user?.id })
-  if (!identity) return null
-  const user = await userService.getUserById(identity.userId)
-  if (!user || !isCurrentAccountSession(user, identity)) return null
-  return { user, identity }
-})
-
 export const getAuthenticatedAccount = async (response: AuthResponse = 'redirect') =>
-  (await findAuthenticatedAccount()) ?? accountUnavailable(response, pagePath('/login'))
+  (await getSession()) ?? accountUnavailable(response, pagePath('/login'))
 
 const getCurrentAccount = cache(async (response: AuthResponse = 'redirect') => {
   const account = await getAuthenticatedAccount(response)

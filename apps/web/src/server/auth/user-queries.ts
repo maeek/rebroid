@@ -41,22 +41,13 @@ export const verifyUserPassword = async (userId: string, password: string) => {
   return Boolean(user && !user.disabled && passwordMatches)
 }
 
-export const verifyPrimaryCredentials = async (username: string, password: string) => {
-  const user = await verifyAccountPassword(username, password)
-  if (!user) return null
-  return {
-    userId: user.id,
-    userLabel: user.name,
-    mfaRequired: Boolean(user.mfaSecretEncrypted),
-    passwordChangeRequired: user.passwordChangeRequired
-  }
-}
-
+/** The account that the password belongs to, once it also gave a code if it uses MFA. Null for a wrong one of either. */
 export const authenticate = async (username: string, password: string, mfaCode?: string) => {
   const user = await verifyAccountPassword(username, password)
   if (!user) return null
   if (user.mfaSecretEncrypted) {
-    const code = mfaCode?.trim() ?? ''
+    const code = mfaCode?.trim()
+    if (!code) return { codeRequired: true, id: user.id, name: user.name } as const
     const totpValid = verifyTotp(decryptMfaSecret(user.mfaSecretEncrypted), code)
     const recoveryHash = hashRecoveryCode(user.id, code)
     const recoveryIndex = user.mfaRecoveryCodeHashes.indexOf(recoveryHash)
@@ -78,14 +69,11 @@ export const authenticate = async (username: string, password: string, mfaCode?:
     }
   }
   return {
+    codeRequired: false,
     id: user.id,
     name: user.name,
-    email: null,
-    image: user.avatarDataUrl,
-    accentColor: user.accentColor,
     locale: user.locale,
-    localeSource: user.localeSource,
     passwordChangeRequired: user.passwordChangeRequired,
     sessionVersion: user.sessionVersion
-  }
+  } as const
 }

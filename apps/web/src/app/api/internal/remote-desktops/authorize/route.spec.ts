@@ -23,7 +23,7 @@ vi.mock('@/server/persistence/web-maintenance-repository', () => ({
 vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: mocks.loadFeatureFlags }))
 
 const accountSessionId = '5f2c8d1e-7a3b-4c4d-8e5f-6a7b8c9d0e1f'
-const identity = { userId: 'account', sessionId: accountSessionId, sessionVersion: 0, authEpoch: 'epoch' }
+const identity = { userId: 'account', sessionId: accountSessionId, sessionVersion: 0 }
 
 const ask = (changes: Record<string, string | undefined> = {}) => {
   const all: Record<string, string | undefined> = {

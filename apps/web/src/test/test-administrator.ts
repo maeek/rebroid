@@ -3,9 +3,9 @@ import { userService } from '@/server/auth/user'
 import type { AdministratorMutation } from '@/server/auth/user-store'
 
 export const createTestSessionIdentity = (user: { id: string; sessionVersion: number }) => {
-  const identity = startAccountSession(user, 'Test browser')
-  if (!identity) throw new Error('Could not create test session.')
-  return identity
+  const session = startAccountSession(user, 'Test browser')
+  if (!session) throw new Error('Could not create test session.')
+  return session.identity
 }
 
 export const completeTestAdministratorSetup = async (): Promise<AdministratorMutation> => {

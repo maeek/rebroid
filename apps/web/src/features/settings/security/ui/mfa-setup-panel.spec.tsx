@@ -1,14 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import MfaSetupPage from '@/app/(auth)/setup/mfa/page'
-import { getServerAuthSession } from '@/server/auth/auth'
+import { startAccountSession } from '@/server/auth/account-sessions'
 import { getCurrentUser } from '@/server/auth/authorization'
+import { readSessionCookie } from '@/server/auth/session-cookie'
 import { userService } from '@/server/auth/user'
 import { resetDatabaseForTests } from '@/server/persistence/database'
 import { completeTestAdministratorSetup } from '@/test/test-administrator'
 import { AccountMfaSettings } from './account-mfa-settings'
 
-vi.mock('@/server/auth/auth', () => ({ getServerAuthSession: vi.fn() }))
+vi.mock('@/server/auth/session-cookie', () => ({ readSessionCookie: vi.fn() }))
 vi.mock('@/server/users/revoke-viewer-sessions', () => ({ revokeViewerSessionsForUsers: vi.fn() }))
 vi.mock('@/server/auth/mfa-crypto', async importOriginal => ({
   ...(await importOriginal<typeof import('@/server/auth/mfa-crypto')>()),
@@ -26,10 +27,8 @@ it('keeps recovery codes readable and copyable on the setup page after MFA revok
   vi.stubEnv('MFA_ENCRYPTION_KEY', 'mfa-regression-fixture-encryption-key')
   vi.spyOn(Date, 'now').mockReturnValue(59_000)
   const { identity } = await completeTestAdministratorSetup()
-  vi.mocked(getServerAuthSession).mockResolvedValue({
-    expires: new Date(86_400_000).toISOString(),
-    user: { id: identity.userId, ...identity }
-  })
+  const session = startAccountSession({ ...identity, id: identity.userId }, 'Test browser')!
+  vi.mocked(readSessionCookie).mockResolvedValue(session.token)
   const { unmount } = render(<AccountMfaSettings initialEnabled={false} />)
   expect(screen.getByRole('link', { name: 'Set up MFA' })).toHaveAttribute('href', '/setup/mfa')
   unmount()

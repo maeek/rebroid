@@ -2,7 +2,6 @@
 
 import { FormEvent, useState } from 'react'
 import { IconLogout } from '@tabler/icons-react'
-import { signIn, signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
@@ -13,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AuthPanel } from '@/features/auth/components/auth-panel'
 import { SetupStepper } from '@/features/auth/components/setup-steps'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { signInWithPassword, signOut } from '@/lib/http/account-session'
 import {
   completeRequiredPasswordChangeAction,
   skipRequiredPasswordChangeAction
@@ -87,13 +87,12 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
     setPendingAction('update')
     try {
       unwrapActionResult(await completeRequiredPasswordChangeAction({ currentPassword, newPassword }))
-      const signInResult = await signIn('credentials', {
-        username: props.username,
-        password: newPassword,
-        redirect: false
-      })
-      if (!signInResult?.ok) {
-        await signOut({ callbackUrl: authPageHref(loginPath, props.returnTo), redirect: true })
+      const signedIn = await signInWithPassword({ username: props.username, password: newPassword }).then(
+        result => !result.codeRequired,
+        () => false
+      )
+      if (!signedIn) {
+        await signOut(authPageHref(loginPath, props.returnTo))
         return
       }
       continueToConsole()
@@ -190,7 +189,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
           type='button'
           variant='ghost'
           disabled={props.loading || pendingAction !== null}
-          onClick={() => void signOut({ callbackUrl: pagePath('/login'), redirect: true })}
+          onClick={() => void signOut(pagePath('/login'))}
         >
           <IconLogout className='size-4' />
           {t('signOut')}

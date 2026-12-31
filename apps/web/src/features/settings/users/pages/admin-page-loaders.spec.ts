@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { isCurrentAccountSession } from '@/server/auth/account-sessions'
-import { getServerAuthSession } from '@/server/auth/auth'
+import { getSession } from '@/server/auth/session'
 import { userService } from '@/server/auth/user'
 import { readUsersFile } from '@/server/auth/user-store'
 import { readGroupById } from '@/server/persistence/users-repository'
@@ -14,10 +13,9 @@ import type { PublicUser, UserGroup } from '@/shared/contracts/auth-user'
 vi.mock('next/headers', () => ({
   headers: () => Promise.resolve(new Headers({ 'x-console-return-to': '/admin/security/users' }))
 }))
-vi.mock('@/server/auth/account-sessions', () => ({ isCurrentAccountSession: vi.fn() }))
-vi.mock('@/server/auth/auth', () => ({ getServerAuthSession: vi.fn() }))
+vi.mock('@/server/auth/session', () => ({ getSession: vi.fn() }))
 vi.mock('@/server/auth/user', () => ({
-  userService: { getUserById: vi.fn(), listGroups: vi.fn() }
+  userService: { listGroups: vi.fn() }
 }))
 vi.mock('@/server/auth/user-store', () => ({ readUsersFile: vi.fn() }))
 vi.mock('@/server/persistence/users-repository', () => ({
@@ -54,8 +52,8 @@ const account: PublicUser = {
   updatedAt: timestamp
 }
 const session = {
-  user: { id: account.id, sessionVersion: account.sessionVersion, sessionId: 'session-1', authEpoch: 'epoch-1' },
-  expires: '2099-01-01T00:00:00Z'
+  user: account,
+  identity: { userId: account.id, sessionVersion: account.sessionVersion, sessionId: 'session-1' }
 }
 const group: UserGroup = {
   id: 'group-1',
@@ -101,9 +99,7 @@ const loaders = [
 
 describe.each(loaders)('administrative %s loader', (_name, load, expected) => {
   beforeEach(() => {
-    vi.mocked(getServerAuthSession).mockResolvedValue(session)
-    vi.mocked(isCurrentAccountSession).mockReturnValue(true)
-    vi.mocked(userService.getUserById).mockResolvedValue(account)
+    vi.mocked(getSession).mockResolvedValue(session)
     vi.mocked(readUsersFile).mockResolvedValue({
       users: [
         {
@@ -128,7 +124,7 @@ describe.each(loaders)('administrative %s loader', (_name, load, expected) => {
     ['a caller without a session', null, '/login?returnTo=%2Fadmin%2Fsecurity%2Fusers'],
     ['a non-administrator', session, '/machines']
   ] as const)('redirects %s before reading protected data', async (_caller, callerSession, path) => {
-    vi.mocked(getServerAuthSession).mockResolvedValue(callerSession)
+    vi.mocked(getSession).mockResolvedValue(callerSession)
 
     await expect(load()).rejects.toHaveProperty('digest', expect.stringContaining(`;${path};`))
     expect(readUsersFile).not.toHaveBeenCalled()
@@ -138,7 +134,7 @@ describe.each(loaders)('administrative %s loader', (_name, load, expected) => {
   })
 
   it('returns page data to a current administrator', async () => {
-    vi.mocked(userService.getUserById).mockResolvedValue({ ...account, isPlatformAdmin: true })
+    vi.mocked(getSession).mockResolvedValue({ ...session, user: { ...account, isPlatformAdmin: true } })
 
     await expect(load()).resolves.toEqual(expected)
   })

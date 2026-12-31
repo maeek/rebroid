@@ -44,8 +44,7 @@ describe('viewer grant issuance', () => {
     vi.mocked(getCurrentSessionIdentity).mockResolvedValue({
       userId: account.id,
       sessionId: 'current-session',
-      sessionVersion: account.sessionVersion,
-      authEpoch: 'current-epoch'
+      sessionVersion: account.sessionVersion
     })
     vi.mocked(findActiveAccountSession).mockReturnValue({ lastActiveAt: 0, passwordChangeRequired: 0 })
     vi.mocked(userService.getUserById).mockResolvedValue(account)

@@ -79,8 +79,7 @@ beforeEach(() => {
   vi.mocked(getCurrentSessionIdentity).mockResolvedValue({
     userId: 'user-1',
     sessionId: 'current-session',
-    sessionVersion: 3,
-    authEpoch: 'epoch'
+    sessionVersion: 3
   })
   vi.mocked(findActiveAccountSession).mockReturnValue({ lastActiveAt: 0, passwordChangeRequired: 0 })
   vi.mocked(userService.getUserById).mockResolvedValue(account)
@@ -108,8 +107,7 @@ describe('POST console sessions', () => {
     vi.mocked(getCurrentSessionIdentity).mockResolvedValue({
       userId: 'admin-1',
       sessionId: 'current-session',
-      sessionVersion: 3,
-      authEpoch: 'epoch'
+      sessionVersion: 3
     })
     vi.mocked(userService.getUserById).mockResolvedValue({
       ...account,

@@ -25,7 +25,7 @@ const base = `/container-workspaces/streams/${id}`;
 const token = `selkies.token.${Buffer.from(ticket).toString('base64url')}`;
 const origin = 'null';
 /** What a browser that is signed in to Rebroid on the same host may attach. */
-const cookie = 'next-auth.session-token=abc';
+const cookie = '__Host-rebroid-session=abc';
 
 const until = async (isDone: () => boolean) => {
   while (!isDone()) await new Promise((resolve) => setTimeout(resolve, 5));

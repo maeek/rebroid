@@ -14,11 +14,11 @@ import { ClientMessagesProvider } from '@/i18n/client-messages-provider'
 import { localeCookie, pseudoLocale } from '@/i18n/locales'
 import { TimeZoneCookie } from '@/i18n/time-zone-cookie'
 import { ZodErrorMap } from '@/i18n/zod-error-map'
-import { getServerAuthSession } from '@/server/auth/auth'
+import { getSession } from '@/server/auth/session'
 import { defaultDocumentTitle, documentTitle } from '@/shared/model/document-title'
 import { isViewerPlacement, viewerPlacementCookie } from '@/shared/model/settings/viewer-placement'
 import { ViewerPlacementProvider } from '@/shared/model/settings/viewer-placement-context'
-import { defaultAccentColor, getAccentColorDataAttribute } from '@/shared/model/theme/accent-color'
+import { getAccentColorDataAttribute } from '@/shared/model/theme/accent-color'
 import { AccentFavicon } from '@/shared/ui/accent-favicon'
 import { ThemeColorMeta } from '@/shared/ui/theme-color-meta'
 import './globals.css'
@@ -74,13 +74,12 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [session, requestHeaders, requestCookies, locale] = await Promise.all([
-    getServerAuthSession(),
+    getSession(),
     headers(),
     cookies(),
     getLocale()
   ])
-  const user = session?.user
-  const accentColor = user?.id ? (user.accentColor ?? defaultAccentColor) : null
+  const accentColor = session?.user.accentColor ?? null
   const nonce = requestHeaders.get('x-nonce') ?? undefined
   const pseudo = process.env.NODE_ENV === 'development' && requestCookies.get(localeCookie)?.value === pseudoLocale
   const viewerPlacement = requestCookies.get(viewerPlacementCookie)?.value

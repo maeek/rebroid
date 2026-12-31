@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
+import { signOut } from '@/lib/http/account-session'
 import { changeCurrentPasswordAction } from '@/server/users/actions/change-current-password-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
@@ -31,7 +31,7 @@ export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean
       async () => {
         unwrapActionResult(await changeCurrentPasswordAction({ currentPassword, newPassword }))
         toast({ title: t('changedTitle'), description: t('changedDescription'), variant: 'success' })
-        await signOut({ callbackUrl: pagePath('/login'), redirect: true })
+        await signOut(pagePath('/login'))
       },
       { failed: t('failed') }
     )

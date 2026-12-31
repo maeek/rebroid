@@ -1,16 +1,5 @@
-import { randomUUID } from 'node:crypto'
 import 'server-only'
 import { getDatabase } from './database'
-
-export const getAuthEpoch = () => {
-  const client = getDatabase()
-  const existing = client.prepare('SELECT epoch FROM auth_state WHERE id = 1').get() as { epoch: string } | undefined
-  if (existing) return existing.epoch
-
-  const epoch = randomUUID()
-  client.prepare('INSERT INTO auth_state (id, epoch) VALUES (1, ?)').run(epoch)
-  return epoch
-}
 
 export const consumePersistentRateLimit = (keyHash: string, limit: number, windowMs: number) => {
   const client = getDatabase()

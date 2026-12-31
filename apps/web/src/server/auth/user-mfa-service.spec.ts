@@ -42,11 +42,19 @@ describe('user MFA service', () => {
     const { recoveryCodes } = await userService.confirmMfaSetup(user.id, '287082')
     expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith([user.id], expect.any(AbortSignal), 'events')
 
-    await expect(userService.verifyPrimaryCredentials('user', 'replacement-password')).resolves.toMatchObject({
-      mfaRequired: true
+    for (const missing of [undefined, '', ' '])
+      await expect(userService.authenticate('user', 'replacement-password', missing)).resolves.toEqual({
+        codeRequired: true,
+        id: user.id,
+        name: 'user'
+      })
+    // Whether an account uses MFA shows only to someone who knows its password.
+    await expect(userService.authenticate('user', 'wrong-password')).resolves.toBeNull()
+    await expect(userService.authenticate('user', 'wrong-password', '287082')).resolves.toBeNull()
+    await expect(userService.authenticate('user', 'replacement-password', '000000')).resolves.toBeNull()
+    await expect(userService.authenticate('user', 'replacement-password', '287082')).resolves.toMatchObject({
+      codeRequired: false
     })
-    await expect(userService.authenticate('user', 'replacement-password')).resolves.toBeNull()
-    await expect(userService.authenticate('user', 'replacement-password', '287082')).resolves.not.toBeNull()
     const concurrent = await Promise.all([
       userService.authenticate('user', 'replacement-password', recoveryCodes[0]),
       userService.authenticate('user', 'replacement-password', recoveryCodes[0])

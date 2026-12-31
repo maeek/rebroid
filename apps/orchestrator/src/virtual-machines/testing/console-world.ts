@@ -91,7 +91,7 @@ const secret = 'shared-secret';
 export const browserHeaders = {
   host: consoleHost,
   origin: `https://${consoleHost}`,
-  cookie: 'next-auth.session-token=abc',
+  cookie: '__Host-rebroid-session=abc',
 };
 
 export const consoleCallers = {

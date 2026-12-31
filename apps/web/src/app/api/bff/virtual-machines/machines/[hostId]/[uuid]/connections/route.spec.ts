@@ -114,8 +114,7 @@ beforeEach(() => {
   vi.mocked(getCurrentSessionIdentity).mockResolvedValue({
     userId: 'user-1',
     sessionId: 'current-session',
-    sessionVersion: 3,
-    authEpoch: 'epoch'
+    sessionVersion: 3
   })
   vi.mocked(browserOriginSocketUrl).mockImplementation(path => Promise.resolve(`wss://rebroid.example${path}`))
   vi.mocked(revokeViewerSessionsForUsers).mockResolvedValue(undefined)

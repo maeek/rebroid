@@ -76,7 +76,7 @@ case "$role" in
     # Set here, not in the image: the orchestrator also reads PORT, and the
     # engine sets HOSTNAME to the container ID. HOSTNAME is the bind address:
     # loopback, so only nginx and the orchestrator in this container reach web.
-    export NEXT_TELEMETRY_DISABLED=1 HOSTNAME=127.0.0.1 PORT="${PORT:-3101}" AUTH_TRUST_HOST="${AUTH_TRUST_HOST:-true}"
+    export NEXT_TELEMETRY_DISABLED=1 HOSTNAME=127.0.0.1 PORT="${PORT:-3101}"
     exec ./docker-entrypoint.sh node apps/web/server.js "$@"
     ;;
   edge)

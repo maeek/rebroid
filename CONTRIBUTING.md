@@ -73,6 +73,7 @@ Everything below `/w/` is sent sandboxed (`stream-headers.conf`), so the browser
 It serves `/_next/static/` from the image, compressed when the image is built.
 Other ordinary requests go through `web`.
 These go straight to the owning service after `web` authorized them: viewer media, the live event stream, terminals, virtual machine consoles (`/console/vm/sessions/`), remote desktops (`/console/remote/sessions/`), container screens (`/w/`), backup transfers (`/backups/transfer/`) and volume uploads (`/virtual-machines/transfer/`).
+`web` refuses a change that comes from another origin (`server/http/csrf.ts`), and every way to sign in ends in `openSession` of `server/auth/sign-in.ts` ([ADR-0014](docs/adr/0014-account-sessions.md)).
 For the sessions that stay open, `checkOpenSession` in `apps/web/src/server/auth/open-session.ts` decides whether an account may go on.
 Web answers 403 only when it may not; anything that could not be read is another status, and the owning service then keeps an open session for up to a minute and opens no new one.
 Services authenticate to each other with shared secrets that the orchestrator generates.
@@ -1130,7 +1131,7 @@ cp -n apps/stream-relay/.env.example apps/stream-relay/.env
 
 Then edit them:
 
-- In `apps/web/.env.local`, set random values for `NEXTAUTH_SECRET` and `MFA_ENCRYPTION_KEY` (at least 32 characters) and choose an `INITIAL_ADMIN_PASSWORD`.
+- In `apps/web/.env.local`, set a random value for `MFA_ENCRYPTION_KEY` (at least 32 characters) and choose an `INITIAL_ADMIN_PASSWORD`.
 - Use one random value for `ORCHESTRATOR_SHARED_SECRET` in the web and orchestrator files, one for `FIREWALL_AGENT_SHARED_SECRET` in the orchestrator and firewall agent files, and one for `STREAM_RELAY_SHARED_SECRET` in the orchestrator and stream relay files.
   Replace every `change-me`.
 - Point the orchestrator at your engine with `DOCKER_SOCKET_PATH` or `DOCKER_HOST`.

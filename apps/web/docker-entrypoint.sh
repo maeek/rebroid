@@ -175,7 +175,6 @@ if [ -z "${EXTERNAL_ADB_BROKER_SECRET:-}" ] && [ -s "$broker_secret_file" ]; the
   EXTERNAL_ADB_BROKER_SECRET="$(cat "$broker_secret_file")"
   export EXTERNAL_ADB_BROKER_SECRET
 fi
-read_or_create_secret NEXTAUTH_SECRET "${NEXTAUTH_SECRET_FILE:-$data_dir/nextauth-secret}"
 read_or_create_secret MFA_ENCRYPTION_KEY "${MFA_ENCRYPTION_KEY_FILE:-$data_dir/mfa-encryption-key}"
 
 if [ -z "${INITIAL_ADMIN_PASSWORD:-}" ] && [ ! -s "$WEB_DATABASE_PATH" ]; then

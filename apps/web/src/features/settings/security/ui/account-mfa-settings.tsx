@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,6 +8,7 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
+import { signOut } from '@/lib/http/account-session'
 import { disableMfaAction } from '@/server/users/actions/mfa-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
@@ -37,7 +37,7 @@ export const AccountMfaSettings = ({
           description: t('disabledDescription'),
           variant: 'success'
         })
-        await signOut({ callbackUrl: pagePath('/login'), redirect: true })
+        await signOut(pagePath('/login'))
       },
       { failed: t('disableFailed') }
     )

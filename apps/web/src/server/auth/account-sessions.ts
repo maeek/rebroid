@@ -1,27 +1,28 @@
+import { createHash, randomBytes } from 'node:crypto'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { readAccountPolicy } from '@/server/persistence/account-policy-repository'
 import {
+  deleteAccountSessionByToken,
   findActiveAccountSession,
+  findActiveAccountSessionByToken,
   insertAccountSession,
   recordAccountSessionActivity,
   revokeActiveAccountSessions
 } from '@/server/persistence/account-sessions-repository'
-import { getAuthEpoch } from '@/server/persistence/auth-security-repository'
 import { closeLiveStreams } from '@/server/users/close-live-streams'
-import { accountPolicyLimits } from '@/shared/model/settings/account-policy'
 import { describeAccountSessionDevice } from './account-session-device'
 import type { AccountSessionIdentity } from './session-identity'
 
-/** The cookie outlives every allowed session lifetime: the stored session decides when it ends. */
-export const accountSessionCookieMaxAgeSeconds = accountPolicyLimits.sessionLifetimeDays.max * 24 * 60 * 60
+const tokenDigest = (token: string) => createHash('sha256').update(token).digest('hex')
 
-export const accountSessionLifetimeMs = () => readAccountPolicy().sessionLifetimeDays * 86_400_000
-
+/** Returns the new session and the token that opens it, or null when the account changed meanwhile. */
 export const startAccountSession = (user: { id: string; sessionVersion: number }, userAgent: unknown) => {
-  const authEpoch = getAuthEpoch()
   const policy = readAccountPolicy()
+  // Only the browser keeps the token. A copy of the database opens no session.
+  const token = randomBytes(32).toString('base64url')
   const started = insertAccountSession(
+    tokenDigest(token),
     user.id,
     user.sessionVersion,
     describeAccountSessionDevice(userAgent),
@@ -30,14 +31,32 @@ export const startAccountSession = (user: { id: string; sessionVersion: number }
   )
   if (!started) return null
   if (started.endedAnother) void closeLiveStreams(user.id)
-  return { userId: user.id, sessionVersion: user.sessionVersion, sessionId: started.id, authEpoch }
+  const identity = { userId: user.id, sessionVersion: user.sessionVersion, sessionId: started.id }
+  return { identity, token }
 }
 
-export const checkAccountSession = (identity: AccountSessionIdentity, { recordActivity = false } = {}) => {
-  const active = findActiveAccountSession(identity)
+/** The live session that a browser's token opens. Activity extends it to the full lifetime again. */
+export const readAccountSession = (
+  token: string | undefined,
+  { recordActivity = false } = {}
+): AccountSessionIdentity | null => {
+  const active = token ? findActiveAccountSessionByToken(tokenDigest(token)) : undefined
   if (!active) return null
-  if (recordActivity) recordAccountSessionActivity(identity, active.lastActiveAt)
-  return { passwordChangeRequired: Boolean(active.passwordChangeRequired) }
+  const { lastActiveAt, ...identity } = active
+  if (recordActivity)
+    recordAccountSessionActivity(identity, lastActiveAt, readAccountPolicy().sessionLifetimeDays * 86_400_000)
+  return identity
+}
+
+export const endAccountSession = (token: string | undefined) => {
+  const userId = token && deleteAccountSessionByToken(tokenDigest(token))
+  // The session's other tabs. The browser that signs out does not wait for them.
+  if (userId) void closeLiveStreams(userId)
+}
+
+export const checkAccountSession = (identity: AccountSessionIdentity) => {
+  const active = findActiveAccountSession(identity)
+  return active ? { passwordChangeRequired: Boolean(active.passwordChangeRequired) } : null
 }
 
 type AccountSessionState = { id: string; sessionVersion: number; disabled: boolean }

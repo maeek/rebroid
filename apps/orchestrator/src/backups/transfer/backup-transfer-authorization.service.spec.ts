@@ -38,7 +38,7 @@ describe('BackupTransferAuthorizationService', () => {
   it('asks web with the session, the operation and the file', async () => {
     await expect(
       service().authorize(
-        { host, cookie: 'next-auth.session-token=abc' },
+        { host, cookie: '__Host-rebroid-session=abc' },
         'download',
         { fileName: 'rebroid-backup-20261213T100000Z.zip', first: true },
       ),
@@ -47,7 +47,7 @@ describe('BackupTransferAuthorizationService', () => {
       '/api/internal/backups/authorize?operation=download&file=rebroid-backup-20261213T100000Z.zip&first=1',
     );
     expect(seen?.headers).toMatchObject({
-      cookie: 'next-auth.session-token=abc',
+      cookie: '__Host-rebroid-session=abc',
       'x-forwarded-host': host,
       'x-orchestrator-secret': 'shared',
     });

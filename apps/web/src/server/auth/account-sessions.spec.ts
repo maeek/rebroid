@@ -4,16 +4,16 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { updateAccountPolicy } from '@/server/persistence/account-policy-repository'
 import { listActiveAccountSessions } from '@/server/persistence/account-sessions-repository'
-import { resetDatabaseForTests } from '@/server/persistence/database'
+import { getDatabase, resetDatabaseForTests } from '@/server/persistence/database'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 import { completeTestAdministratorSetup, createTestSessionIdentity } from '@/test/test-administrator'
 import {
-  accountSessionLifetimeMs,
   checkAccountSession,
+  endAccountSession,
+  readAccountSession,
   revokeAccountSessions,
   startAccountSession
 } from './account-sessions'
-import { authOptions } from './auth'
 import { userService } from './user'
 import type { AdministratorMutation } from './user-store'
 
@@ -44,30 +44,33 @@ describe('account sessions', () => {
     await rm(directory, { recursive: true, force: true })
   })
 
-  it('rejects a revoked cookie after a restart and keeps the acting browser signed in', async () => {
+  it('rejects a revoked token after a restart and keeps the acting browser signed in', async () => {
     const user = await createMember('member')
     const current = createTestSessionIdentity(user)
-    const other = startAccountSession(user, 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0')!
-    const cookieSession = async (token: typeof other) =>
-      authOptions.callbacks!.session!({
-        token,
-        session: { expires: '', user: { id: user.id } },
-        user: { id: user.id, email: 'member@example.invalid', emailVerified: null },
-        newSession: undefined,
-        trigger: 'update'
-      })
+    const { identity: other, token } = startAccountSession(user, 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0')!
 
     expect(listActiveAccountSessions(user.id, current.sessionId)).toMatchObject([
       { id: current.sessionId, current: true },
       { id: other.sessionId, current: false, browser: 'Firefox', operatingSystem: 'Linux' }
     ])
-    await expect(cookieSession(other)).resolves.toMatchObject({ user: { sessionId: other.sessionId } })
+    expect(readAccountSession(token)).toEqual(other)
     expect(revokeAccountSessions(current, user.id, current.sessionId)).toBe(0)
     expect(revokeAccountSessions(current, user.id, other.sessionId)).toBe(1)
     resetDatabaseForTests()
-    await expect(cookieSession(other)).resolves.not.toHaveProperty('user')
-    await expect(cookieSession(current)).resolves.toMatchObject({ user: { sessionId: current.sessionId } })
+    expect(readAccountSession(token)).toBeNull()
+    expect(checkAccountSession(current)).not.toBeNull()
     expect(() => revokeAccountSessions(other, user.id, null)).toThrow('Your access changed')
+  })
+
+  it('opens a session with its token only, which the database does not hold', async () => {
+    const { identity, token } = startAccountSession(await createMember('member'), 'Test browser')!
+    const stored = getDatabase().prepare('SELECT * FROM account_sessions WHERE id = ?').get(identity.sessionId) as {
+      token_digest: string
+    }
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/)
+    expect(JSON.stringify(stored)).not.toContain(token)
+    for (const guess of [undefined, '', identity.sessionId, stored.token_digest, token.slice(0, -1)])
+      expect(readAccountSession(guess)).toBeNull()
   })
 
   it('limits bulk and individual revocation to the intended account', async () => {
@@ -87,22 +90,24 @@ describe('account sessions', () => {
     expect(checkAccountSession(admin.identity)).not.toBeNull()
   })
 
-  it('retains cookie renewal and signs out only the initiating browser', async () => {
+  it('extends a session with activity and signs out only the initiating browser', async () => {
     const user = await createMember('member')
+    updateAccountPolicy(policy => ({ ...policy, sessionLifetimeDays: 2 }))
     vi.useFakeTimers({ toFake: ['Date'] })
     const now = Date.now()
-    const lifetimeMs = accountSessionLifetimeMs()
-    const original = createTestSessionIdentity(user)
-    const refreshed = createTestSessionIdentity(user)
-    vi.setSystemTime(now + lifetimeMs - 60_000)
-    await authOptions.jwt!.encode!({ secret: 'session-test-secret', token: refreshed })
-    vi.setSystemTime(now + lifetimeMs + 60_000)
-    expect(checkAccountSession(original)).toBeNull()
-    expect(checkAccountSession(refreshed)).not.toBeNull()
+    const original = startAccountSession(user, 'Test browser')!
+    const visited = startAccountSession(user, 'Test browser')!
+    vi.setSystemTime(now + 2 * 86_400_000 - 60_000)
+    // A page that only asks whether it is still signed in does not extend the session.
+    expect(readAccountSession(original.token)).toEqual(original.identity)
+    expect(readAccountSession(visited.token, { recordActivity: true })).toEqual(visited.identity)
+    vi.setSystemTime(now + 2 * 86_400_000 + 60_000)
+    expect(readAccountSession(original.token)).toBeNull()
+    expect(readAccountSession(visited.token)).toEqual(visited.identity)
 
     const current = createTestSessionIdentity(user)
-    await authOptions.events!.signOut!({ token: refreshed, session: { expires: '', user: { id: user.id } } })
-    expect(checkAccountSession(refreshed)).toBeNull()
+    endAccountSession(visited.token)
+    expect(readAccountSession(visited.token)).toBeNull()
     expect(checkAccountSession(current)).not.toBeNull()
   })
 
@@ -116,15 +121,19 @@ describe('account sessions', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     const oldest = createTestSessionIdentity(user)
     vi.setSystemTime(Date.now() + 1_000)
-    const second = createTestSessionIdentity(user)
+    const second = startAccountSession(user, 'Test browser')!
     expect(revoke).not.toHaveBeenCalled()
     createTestSessionIdentity(user)
     expect(checkAccountSession(oldest)).toBeNull()
     expect(revoke.mock.calls).toEqual([closed])
 
     revoke.mockRejectedValueOnce(new Error('unavailable'))
-    await authOptions.events!.signOut!({ token: second, session: { expires: '', user: { id: user.id } } })
-    expect(checkAccountSession(second)).toBeNull()
+    endAccountSession(second.token)
+    expect(readAccountSession(second.token)).toBeNull()
     expect(revoke.mock.calls).toEqual([closed, closed])
+    // A browser whose session is gone can still sign out.
+    endAccountSession(second.token)
+    endAccountSession(undefined)
+    expect(revoke).toHaveBeenCalledTimes(2)
   })
 })

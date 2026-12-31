@@ -64,7 +64,7 @@ const publicHost = 'rebroid.test';
 export const browserHeaders = {
   host: publicHost,
   origin: `https://${publicHost}`,
-  cookie: 'next-auth.session-token=abc',
+  cookie: '__Host-rebroid-session=abc',
 };
 
 const callerOf = (userId: string, scope: 'all' | 'owner') => ({

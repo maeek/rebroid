@@ -115,6 +115,30 @@ const webMigrations: readonly WebMigration[] = [
         );
       `)
     }
+  },
+  {
+    // A session is opened by a token of its own instead of a signed cookie. Nobody has a token for the sessions so
+    // far, so everyone signs in again. Without signed cookies there is no epoch that could refuse them.
+    version: 15,
+    up: db => {
+      db.exec(`
+        DROP TABLE auth_state;
+        DROP TABLE account_sessions;
+        CREATE TABLE account_sessions (
+          id TEXT PRIMARY KEY NOT NULL,
+          token_digest TEXT NOT NULL UNIQUE,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          session_version INTEGER NOT NULL,
+          browser TEXT NOT NULL,
+          operating_system TEXT NOT NULL,
+          signed_in_at INTEGER NOT NULL,
+          last_active_at INTEGER NOT NULL,
+          expires_at INTEGER NOT NULL
+        );
+        CREATE INDEX account_sessions_user_activity ON account_sessions(user_id, last_active_at DESC);
+        CREATE INDEX account_sessions_expiry ON account_sessions(expires_at);
+      `)
+    }
   }
 ]
 

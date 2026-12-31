@@ -17,7 +17,7 @@ const host = 'rebroid.example.com';
 const pool = '11111111-2222-4333-8444-555555555555';
 const letters = 'abcdefab-2222-4333-8444-555555555555';
 const headers = {
-  cookie: 'next-auth.session-token=abc',
+  cookie: '__Host-rebroid-session=abc',
   host,
   origin: `https://${host}`,
   'x-rebroid-volume-upload': '1',

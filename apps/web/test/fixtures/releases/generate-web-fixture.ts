@@ -213,7 +213,6 @@ try {
     }),
     updated_at: at(2)
   })
-  insert('auth_state', { id: 1, epoch: '6f1f3c9e-6a55-4d2b-9f0e-0c6b1f7a2d41' })
 
   for (const [userId, deviceId, openedAt] of [
     ['admin', 'app-chrome', ms(10)],
@@ -400,6 +399,7 @@ try {
   ] as const)
     insert('account_sessions', {
       id,
+      token_digest: sha256(`fixture-token-of-${id}`),
       user_id: userId,
       session_version: 1,
       browser: 'Firefox',

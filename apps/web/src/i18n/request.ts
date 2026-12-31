@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import { getRequestConfig } from 'next-intl/server'
-import { getServerAuthSession } from '@/server/auth/auth'
+import { getSession } from '@/server/auth/session'
 import { getWebSettings } from '@/server/web-settings/store'
 import { formats } from './formats'
 import { loadMessages } from './load-messages'
@@ -13,9 +13,9 @@ export default getRequestConfig(async () => {
   const requestCookies = await cookies()
   const cookieLocale = requestCookies.get(localeCookie)?.value
   const pseudo = process.env.NODE_ENV === 'development' && cookieLocale === pseudoLocale
-  const [session, settings] = await Promise.all([getServerAuthSession(), getWebSettings()])
+  const [session, settings] = await Promise.all([getSession(), getWebSettings()])
   const locale = resolveRequestLocale({
-    userLocale: session?.user?.locale,
+    userLocale: session?.user.locale,
     cookieLocale,
     instanceDefault: settings.defaultLocale
   })

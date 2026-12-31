@@ -34,8 +34,7 @@ describe('preferences and console settings scope', () => {
     vi.mocked(getCurrentSessionIdentity).mockResolvedValue({
       userId: 'operator',
       sessionId: 'browser-session',
-      sessionVersion: 1,
-      authEpoch: 'epoch'
+      sessionVersion: 1
     })
     vi.mocked(listActiveAccountSessions).mockReturnValue([])
     expect(await getPreferencesGeneralPageData()).toEqual({
