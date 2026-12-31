@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { resetAnimationFrameScheduler } from '@base-ui/utils/useAnimationFrame'
-import argon2 from 'argon2'
 import { afterEach } from 'vitest'
+import { passwordHashCost } from '@/server/auth/password-hashing'
 
 // Test files share workers (`isolate: false`), so this runs before each file and undoes what one file leaves for the
 // next.
@@ -10,11 +10,7 @@ import { afterEach } from 'vitest'
 process.env.WEB_DATABASE_PATH = ':memory:'
 
 // The real cost of a password hash would be a third of the time of the server tests.
-const hashingKey = Symbol.for('rebroid.test.hash')
-const hashing = argon2 as typeof argon2 & { [hashingKey]?: typeof argon2.hash }
-const realHash = (hashing[hashingKey] ??= argon2.hash)
-argon2.hash = ((password: string, options: object) =>
-  realHash(password, { ...options, memoryCost: 1024, timeCost: 1 })) as typeof argon2.hash
+Object.assign(passwordHashCost, { memory: 1024, passes: 1 })
 
 resetAnimationFrames()
 

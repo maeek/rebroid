@@ -9,7 +9,7 @@ import { existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
-import argon2 from 'argon2'
+import { hashPassword } from '../../../src/server/auth/password-hashing.ts'
 import { migrateWebDatabase } from '../../../src/server/persistence/migrations/web-migrations.ts'
 
 const label = process.argv[2]
@@ -125,12 +125,7 @@ const userPermissions = [
 ]
 const permissions = (ids: string[]) => JSON.stringify(Object.fromEntries(ids.map(id => [id, true])))
 
-const passwordHash = await argon2.hash('fixture-password', {
-  type: argon2.argon2id,
-  memoryCost: 19_456,
-  timeCost: 2,
-  parallelism: 1
-})
+const passwordHash = await hashPassword('fixture-password')
 
 mkdirSync(dirname(target), { recursive: true })
 const db = new DatabaseSync(target)

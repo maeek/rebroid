@@ -3,7 +3,7 @@ import 'server-only'
 import { consumePersistentRateLimit } from '@/server/persistence/auth-security-repository'
 import { disableInactiveAccounts, isAccountInactive } from './account-inactivity'
 import { decryptMfaSecret, hashRecoveryCode, verifyTotp } from './mfa-crypto'
-import { hashPassword, passwordHashNeedsUpgrade, verifyPassword } from './password-hashing'
+import { hashPassword, verifyPassword } from './password-hashing'
 import { toPublicUser } from './user-model'
 import { mutateUsersFile, readUsersFile } from './user-store'
 
@@ -76,13 +76,6 @@ export const authenticate = async (username: string, password: string, mfaCode?:
       })
       if (!consumed) return null
     }
-  }
-  if (passwordHashNeedsUpgrade(user.passwordHash)) {
-    const upgradedHash = await hashPassword(password)
-    await mutateUsersFile(current => {
-      const currentUser = current.users.find(item => item.id === user.id)
-      if (currentUser?.passwordHash === user.passwordHash) currentUser.passwordHash = upgradedHash
-    })
   }
   return {
     id: user.id,
