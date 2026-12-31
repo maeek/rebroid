@@ -2,29 +2,47 @@
 
 import { useState, type FormEvent } from 'react'
 import { useAction } from '@/hooks/use-action'
-import { unwrapActionResult, type ActionResult } from '@/shared/actions/action-result'
-import { useConnectionAccess } from '@/shared/ui/connection-access/use-connection-access'
-import { draftOf, newRemoteDesktopDraft, readDraft, type RemoteDesktopDraft } from './remote-desktop-draft'
-import type { CreateRemoteDesktopInput, RemoteDesktop } from '@/shared/contracts/remote-desktops'
+import { useConnectionAccess, type ConnectionAccess } from '@/shared/ui/connection-access/use-connection-access'
+import {
+  draftOf,
+  newRemoteDesktopDraft,
+  readDraft,
+  type MachineLink,
+  type RemoteDesktopDraft
+} from './remote-desktop-draft'
+import type { CreateRemoteDesktopInput } from '@/shared/contracts/remote-desktops'
 
-/** The draft of a new or a saved remote desktop. Fields complain only once somebody tried to save them. */
-export const useRemoteDesktopForm = ({
+/**
+ * The draft of a new or a saved remote desktop, or of a connection that is linked to a virtual machine. Fields complain
+ * only once somebody tried to save them.
+ */
+export const useRemoteDesktopForm = <Saved>({
   desktop,
+  initial = newRemoteDesktopDraft,
+  link,
+  blocked = false,
   save,
   failed,
   onSaved
 }: {
   /** The one to change. */
-  desktop?: RemoteDesktop
-  save: (input: CreateRemoteDesktopInput) => Promise<ActionResult<RemoteDesktop>>
+  desktop?: Parameters<typeof draftOf>[0] & ConnectionAccess
+  /** What a new one starts with. */
+  initial?: RemoteDesktopDraft
+  /** The virtual machine that the connection belongs to. */
+  link?: MachineLink
+  /** Something beside these fields is missing, and says so once `submitted` is true. */
+  blocked?: boolean
+  /** Throws when it fails. */
+  save: (input: CreateRemoteDesktopInput) => Promise<Saved>
   /** The title of the toast when saving fails. A dialog leaves it out and shows `failure` itself. */
   failed?: string
-  onSaved: (desktop: RemoteDesktop) => void
+  onSaved: (saved: Saved) => void
 }) => {
-  const [draft, setDraft] = useState<RemoteDesktopDraft>(() => (desktop ? draftOf(desktop) : newRemoteDesktopDraft))
+  const [draft, setDraft] = useState<RemoteDesktopDraft>(() => (desktop ? draftOf(desktop) : initial))
   const [submitted, setSubmitted] = useState(false)
   const { run, pending, failure, clearFailure } = useAction()
-  const { input, invalid } = readDraft(draft)
+  const { input, invalid } = readDraft(draft, link)
   const access = useConnectionAccess(desktop, input)
 
   const submit = async (event?: FormEvent) => {
@@ -32,8 +50,8 @@ export const useRemoteDesktopForm = ({
     if (pending) return
     setSubmitted(true)
     clearFailure()
-    if (invalid.length > 0 || access.invalid.length > 0) return
-    await run(async () => onSaved(unwrapActionResult(await save({ ...input, ...(await access.save()) }))), { failed })
+    if (blocked || invalid.length > 0 || access.invalid.length > 0) return
+    await run(async () => onSaved(await save({ ...input, ...(await access.save()) })), { failed })
   }
 
   return {
@@ -42,6 +60,7 @@ export const useRemoteDesktopForm = ({
     invalid: submitted ? invalid : [],
     access,
     accessInvalid: submitted ? access.invalid : [],
+    submitted,
     pending,
     failure,
     submit

@@ -1,23 +1,26 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconEdit, IconPlus, IconTrash } from '@tabler/icons-react'
+import { IconEdit, IconPlus, IconStethoscope, IconTrash } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
+import { FormDialog } from '@/components/ui/form-dialog'
 import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { sendBff } from '@/lib/http/bff'
+import { isRemoteDesktopProtocol, remoteDesktopProtocolNames } from '@/shared/model/machines/remote-desktop'
 import { virtualMachineConnectionsId } from '@/shared/model/machines/virtual-machine-links'
+import { ConnectionDiagnostics } from '@/shared/ui/connection-diagnostics/connection-diagnostics'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { ConnectionDialog, protocolNames, type ConnectionFormProps } from './connection-dialog'
-import { connectionsRoute, machineConnectionsQuery } from './use-machine-connections'
+import { connectionRoute, machineConnectionsQuery } from '@/shared/ui/remote-desktop-form/machine-connections-query'
+import { ConnectionDialog, type ConnectionFormProps } from './connection-dialog'
 import type { MachineConnectionAbilities } from '@/shared/permissions/machine-connections'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { MachineConnection } from '@rebroid/core/virtual-machines/connections'
@@ -34,6 +37,7 @@ export const ConnectionsSection = ({
   const queryClient = useQueryClient()
   const { data, isPending, isFetching, error, refetch } = useQuery(machineConnectionsQuery(hostId, uuid))
   const [editing, setEditing] = useState<{ connection: MachineConnection | null } | null>(null)
+  const [diagnosed, setDiagnosed] = useState<{ connection: MachineConnection; open: boolean } | null>(null)
   const [deleting, setDeleting] = useState<MachineConnection | null>(null)
   const deletion = useAction()
 
@@ -56,7 +60,10 @@ export const ConnectionsSection = ({
         size: 112,
         enableSorting: false,
         meta: { mobile: 'trailing', skeleton: { kind: 'text', width: 'w-10' } },
-        cell: ({ row }) => protocolNames[row.original.protocol] ?? row.original.protocol
+        cell: ({ row }) =>
+          isRemoteDesktopProtocol(row.original.protocol)
+            ? remoteDesktopProtocolNames[row.original.protocol]
+            : row.original.protocol
       },
       {
         id: 'address',
@@ -92,7 +99,7 @@ export const ConnectionsSection = ({
   const remove = async () => {
     if (!deleting) return
     await deletion.run(async () => {
-      await sendBff(`${connectionsRoute(hostId, uuid)}/${encodeURIComponent(deleting.id)}`, {}, 'DELETE')
+      await sendBff(connectionRoute({ hostId, uuid }, deleting.id), {}, 'DELETE')
       setDeleting(null)
       await queryClient.invalidateQueries({ queryKey: machineConnectionsQuery(hostId, uuid).queryKey })
     })
@@ -147,38 +154,48 @@ export const ConnectionsSection = ({
               description={t('emptyDescription')}
             />
           }
-          rowQuickAction={
-            manage
-              ? ({ original }) => (
-                  <RowActionButton
-                    label={t('editNamed', { name: original.name })}
-                    onClick={() => setEditing({ connection: original })}
-                  >
+          rowQuickAction={({ original }) => (
+            <>
+              <RowActionButton
+                label={t('diagnoseNamed', { name: original.name })}
+                onClick={() => setDiagnosed({ connection: original, open: true })}
+              >
+                <IconStethoscope className='size-4' />
+              </RowActionButton>
+              {manage ? (
+                <RowActionButton
+                  label={t('editNamed', { name: original.name })}
+                  onClick={() => setEditing({ connection: original })}
+                >
+                  <IconEdit className='size-4' />
+                </RowActionButton>
+              ) : null}
+            </>
+          )}
+          rowContextMenu={({ original }) => (
+            <>
+              <ContextMenuItem onSelect={() => setDiagnosed({ connection: original, open: true })}>
+                <IconStethoscope className='size-4' />
+                {t('diagnose')}
+              </ContextMenuItem>
+              {manage ? (
+                <>
+                  <ContextMenuItem onSelect={() => setEditing({ connection: original })}>
                     <IconEdit className='size-4' />
-                  </RowActionButton>
-                )
-              : undefined
-          }
-          rowContextMenu={
-            manage
-              ? ({ original }) => (
-                  <>
-                    <ContextMenuItem onSelect={() => setEditing({ connection: original })}>
-                      <IconEdit className='size-4' />
-                      {t('edit')}
-                    </ContextMenuItem>
-                    <ContextMenuSeparator />
-                    <ContextMenuItem
-                      variant='danger'
-                      onSelect={() => askDelete(original)}
-                    >
-                      <IconTrash className='size-4' />
-                      {t('delete')}
-                    </ContextMenuItem>
-                  </>
-                )
-              : undefined
-          }
+                    {t('edit')}
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem
+                    variant='danger'
+                    onSelect={() => askDelete(original)}
+                  >
+                    <IconTrash className='size-4' />
+                    {t('delete')}
+                  </ContextMenuItem>
+                </>
+              ) : null}
+            </>
+          )}
         />
       )}
       {editing && data ? (
@@ -192,6 +209,22 @@ export const ConnectionsSection = ({
           connection={editing.connection}
           onClosed={() => setEditing(null)}
         />
+      ) : null}
+      {diagnosed && isRemoteDesktopProtocol(diagnosed.connection.protocol) ? (
+        <FormDialog
+          open={diagnosed.open}
+          onOpenChange={open => setDiagnosed({ ...diagnosed, open })}
+          onClosed={() => setDiagnosed(null)}
+          size='2xl'
+          title={t('diagnoseTitle', { name: diagnosed.connection.name })}
+        >
+          <ConnectionDiagnostics
+            surface='plain'
+            route={connectionRoute({ hostId, uuid }, diagnosed.connection.id)}
+            protocol={diagnosed.connection.protocol}
+            pinned={diagnosed.connection.identity.pinned}
+          />
+        </FormDialog>
       ) : null}
       <ConfirmMutationDialog
         open={deleting !== null}

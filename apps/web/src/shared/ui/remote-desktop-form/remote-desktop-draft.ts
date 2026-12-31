@@ -5,8 +5,10 @@ import {
 } from '@rebroid/core/contracts/remote-desktop-values'
 import { machineColorOf, type MachineColorKey } from '@rebroid/core/machines/colors'
 import { displayNameLength } from '@/shared/model/input-limits'
-import { isRemoteDesktopProtocol } from '@/shared/model/machines/remote-desktop'
+import { isRemoteDesktopProtocol, remoteDesktopProtocolNames } from '@/shared/model/machines/remote-desktop'
 import type { RemoteDesktop, RemoteDesktopEndpointInput } from '@/shared/contracts/remote-desktops'
+import type { HostReadStatus } from '@/shared/contracts/virtual-machines'
+import type { MachineConnection, MachineConnections } from '@rebroid/core/virtual-machines/connections'
 
 /** What the form holds. A port or name of null was not typed, so it follows the protocol or the address. */
 export type RemoteDesktopDraft = {
@@ -27,30 +29,68 @@ export const newRemoteDesktopDraft: RemoteDesktopDraft = {
   color: null
 }
 
-export const draftOf = ({ protocol, host, port, name, color }: RemoteDesktop): RemoteDesktopDraft => {
+/** Beside what a remote desktop needs, for a connection that is linked to a virtual machine. */
+export type MachineLink = {
+  /** What the machine's host and the stream relay can reach. Undefined until it is read. */
+  reach: Pick<MachineConnections, 'typedAddresses' | 'foundAddresses'> | undefined
+  hostKind: HostReadStatus['kind'] | undefined
+  /** Whether the account may enter an address. */
+  mayType: boolean
+  /** The connection to change, or null for a new one. */
+  connection: MachineConnection | null
+}
+
+/** The draft of what is saved. A connection without a host uses the address that is found, which is an empty one here. */
+export const draftOf = ({
+  protocol,
+  host,
+  port,
+  name,
+  color = null
+}: Pick<RemoteDesktop, 'protocol' | 'port' | 'name'> & {
+  host: string | null
+  color?: RemoteDesktop['color']
+}): RemoteDesktopDraft => {
   const known = isRemoteDesktopProtocol(protocol) ? protocol : 'rdp'
   return {
     protocol: known,
-    host,
+    host: host ?? '',
     port: port === remoteDesktopPorts[known] ? null : String(port),
     name,
     color: machineColorOf(color)
   }
 }
 
-/** What the fields show. */
-export const draftValues = ({ protocol, host, port, name }: RemoteDesktopDraft) => ({
+/** What the fields show. A machine has a name already, so its connections are named after their protocol. */
+export const draftValues = ({ protocol, host, port, name }: RemoteDesktopDraft, link?: MachineLink) => ({
   protocol,
   host,
   port: port ?? String(remoteDesktopPorts[protocol]),
-  name: name ?? host.trim().slice(0, displayNameLength.max)
+  name: name ?? (link ? remoteDesktopProtocolNames[protocol] : host.trim().slice(0, displayNameLength.max))
 })
 
-/** What the draft would save, and which fields keep it from that. */
+type Endpoint = Pick<RemoteDesktopEndpointInput, 'protocol' | 'host' | 'port'>
+
+/** The computer stays the same, so whoever may not choose one can still save the rest. */
+const keepsTarget = ({ connection }: MachineLink, { protocol, host, port }: Endpoint) =>
+  connection !== null &&
+  connection.protocol === protocol &&
+  connection.port === port &&
+  (connection.host ?? '') === host
+
+/** The machine's own RDP needs no connection: its screen offers it already. */
+const isOwnRdp = ({ protocol, host, port }: Endpoint) =>
+  protocol === 'rdp' && host === '' && port === remoteDesktopPorts.rdp
+
+const isReachable = ({ reach, mayType }: MachineLink, host: string) =>
+  host === '' ? reach?.foundAddresses === 'available' : mayType && reach?.typedAddresses === true
+
+/** What the draft would save, and which fields keep it from that. An empty host is for the address that is found. */
 export const readDraft = (
-  draft: RemoteDesktopDraft
-): { input: RemoteDesktopEndpointInput; invalid: RemoteDesktopField[] } => {
-  const values = draftValues(draft)
+  draft: RemoteDesktopDraft,
+  link?: MachineLink
+): { input: RemoteDesktopEndpointInput; invalid: RemoteDesktopField[]; ownRdp: boolean } => {
+  const values = draftValues(draft, link)
   const input = {
     protocol: values.protocol,
     host: values.host.trim(),
@@ -58,12 +98,15 @@ export const readDraft = (
     name: values.name.trim(),
     color: draft.color
   }
+  const kept = link !== undefined && keepsTarget(link, input)
+  const ownRdp = link !== undefined && !kept && isOwnRdp(input)
+  const isHost = isRemoteDesktopHost(input.host) || (link !== undefined && input.host === '')
   const valid: Record<RemoteDesktopField, boolean> = {
-    host: isRemoteDesktopHost(input.host),
-    port: input.port >= 1 && input.port <= 65_535,
+    host: isHost && (!link || kept || isReachable(link, input.host)),
+    port: input.port >= 1 && input.port <= 65_535 && !ownRdp,
     name: input.name.length >= displayNameLength.min && input.name.length <= displayNameLength.max
   }
-  return { input, invalid: (['host', 'port', 'name'] as const).filter(field => !valid[field]) }
+  return { input, invalid: (['host', 'port', 'name'] as const).filter(field => !valid[field]), ownRdp }
 }
 
 /** Whether saving forgets the certificate or host key and closes the open connections. */

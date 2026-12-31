@@ -11,7 +11,6 @@ import {
   previewHardwareLinks,
   previewList
 } from '@/features/virtual-machines/admin/raw-machines-preview'
-import { machineConnectionsQuery } from '@/features/virtual-machines/console/use-machine-connections'
 import { rdpInfoQuery } from '@/features/virtual-machines/console/use-rdp-info'
 import { VmDockedConsole } from '@/features/virtual-machines/console/vm-docked-console'
 import { MachinePageClient } from '@/features/virtual-machines/machine/machine-page-client'
@@ -19,6 +18,7 @@ import { MachinePageLoading } from '@/features/virtual-machines/machine/machine-
 import { virtualMachineViews, type VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
 import { pagePath } from '@/shared/navigation/path'
 import { machineConnectionAbilities } from '@/shared/permissions/machine-connections'
+import { machineConnectionsQuery } from '@/shared/ui/remote-desktop-form/machine-connections-query'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { ConsolePlayerPreview, installConsolePreviewMint, type PreviewState } from './console-player-preview'
 import { installFilesPreview, previewRdpInfo } from './vm-files-preview'

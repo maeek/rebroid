@@ -10,8 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { getBff, sendBff } from '@/lib/http/bff'
+import { virtualMachineRoute } from '@/shared/model/machines/virtual-machine-links'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
-import { virtualMachineRoute } from '../console/use-console-info'
 import type { GuestToolsChange, InsertGuestTools, MachineGuestTools } from '@rebroid/core/virtual-machines/guest-tools'
 
 /** What Linux calls the agents, in every distribution. */

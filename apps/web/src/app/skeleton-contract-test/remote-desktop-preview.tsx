@@ -7,6 +7,7 @@ import { RemoteDesktopLoading } from '@/features/remote-desktops/desktop/remote-
 import { RemoteDesktopPage } from '@/features/remote-desktops/desktop/remote-desktop-page'
 import { previewRemoteDesktop } from '@/features/remote-desktops/preview-data'
 import { remoteDesktopAbilities } from '@/shared/permissions/remote-desktops'
+import type { ConnectableMachine } from '@/shared/contracts/virtual-machines'
 
 const everything = remoteDesktopAbilities({}, true)
 
@@ -27,7 +28,7 @@ const long = {
   port: 33389
 } as const
 
-const ownMachines = [
+const ownMachines: ConnectableMachine[] = [
   { hostId: 'lab', hostName: 'Lab', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01', name: 'Build server' },
   {
     hostId: 'rack',

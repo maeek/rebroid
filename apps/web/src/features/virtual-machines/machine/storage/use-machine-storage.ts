@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { getBff } from '@/lib/http/bff'
-import { virtualMachineRoute } from '../../console/use-console-info'
+import { virtualMachineRoute } from '@/shared/model/machines/virtual-machine-links'
 import { storageBusy } from './storage-model'
 import type { VirtualMachineStorage } from '@/shared/contracts/virtual-machines'
 

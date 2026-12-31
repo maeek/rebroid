@@ -1,6 +1,6 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query'
 import { getBff, sendBff } from '@/lib/http/bff'
-import { virtualMachineRoute } from './use-console-info'
+import { virtualMachineRoute } from '@/shared/model/machines/virtual-machine-links'
 import type { ChooseRdpSignIn, MachineRdpInfo, RdpSignIn } from '@rebroid/core/virtual-machines/console'
 
 export const rdpRoute = (hostId: string, uuid: string) => `${virtualMachineRoute(hostId, uuid)}/console/rdp`

@@ -1,5 +1,9 @@
 import { pagePath, withHash } from '@/shared/navigation/path'
 
+/** A machine in the web app's own API, below which each of its parts has a route. */
+export const virtualMachineRoute = (hostId: string, uuid: string) =>
+  `/api/bff/virtual-machines/machines/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}`
+
 /** The machine page of a virtual machine. */
 export const virtualMachineHref = (hostId: string, uuid: string) =>
   pagePath('/machines/vm/[hostId]/[uuid]', { hostId, uuid })

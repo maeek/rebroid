@@ -29,12 +29,10 @@ export const loadConnectableMachines = async (): Promise<ConnectableMachine[]> =
     })
     return machines
       .filter(machine => machine.ownerUserId === ownerUserId)
-      .map(({ hostId, uuid, name, displayName }) => ({
-        hostId,
-        hostName: hosts.find(host => host.hostId === hostId)?.name ?? hostId,
-        uuid,
-        name: displayName ?? name
-      }))
+      .map(({ hostId, uuid, name, displayName }) => {
+        const host = hosts.find(known => known.hostId === hostId)
+        return { hostId, hostName: host?.name ?? hostId, hostKind: host?.kind, uuid, name: displayName ?? name }
+      })
   } catch {
     // Only a shortcut. The page it is on works without it.
     return []

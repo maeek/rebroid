@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { Notice } from '@/components/ui/notice'
 import { updateRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { changesEndpoint } from '@/shared/ui/remote-desktop-form/remote-desktop-draft'
 import { RemoteDesktopFields } from '@/shared/ui/remote-desktop-form/remote-desktop-fields'
 import { useRemoteDesktopForm } from '@/shared/ui/remote-desktop-form/use-remote-desktop-form'
@@ -13,7 +14,7 @@ const EditForm = ({ desktop, onSaved }: { desktop: RemoteDesktop; onSaved: (desk
   const t = useTranslations('remoteDesktops.edit')
   const form = useRemoteDesktopForm({
     desktop,
-    save: input => updateRemoteDesktopAction({ id: desktop.id, desktop: input }),
+    save: async input => unwrapActionResult(await updateRemoteDesktopAction({ id: desktop.id, desktop: input })),
     onSaved
   })
   return (

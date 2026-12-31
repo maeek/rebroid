@@ -3,11 +3,8 @@
 import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getBff } from '@/lib/http/bff'
+import { virtualMachineRoute } from '@/shared/model/machines/virtual-machine-links'
 import type { VirtualMachineConsoleInfo } from '@/shared/contracts/virtual-machines'
-
-/** The machine route's path, which the console info and the console session mint share. */
-export const virtualMachineRoute = (hostId: string, uuid: string) =>
-  `/api/bff/virtual-machines/machines/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}`
 
 export const consoleInfoQueryKey = (hostId: string, uuid: string) =>
   ['virtual-machines', 'console-info', hostId, uuid] as const

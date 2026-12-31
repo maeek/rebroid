@@ -12,6 +12,7 @@ import { sendBff } from '@/lib/http/bff'
 import { stopMachineWorkflowAction } from '@/server/orchestrator/virtual-machines/actions/machine-workflow-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
+import { virtualMachineRoute } from '@/shared/model/machines/virtual-machine-links'
 import {
   isVirtualMachineInactive,
   isVirtualMachineRunning,
@@ -35,7 +36,7 @@ import { useVirtualMachineActionLabels } from '@/shared/ui/virtual-machine-actio
 import { ConsoleSwitcher, linkChoice } from './console-switcher'
 import { LinkedConsole } from './linked-console'
 import { RemoteDesktopConsole } from './remote-desktop-console'
-import { useVirtualMachineConsoleInfo, virtualMachineRoute } from './use-console-info'
+import { useVirtualMachineConsoleInfo } from './use-console-info'
 import { useMachineConnections } from './use-machine-connections'
 import { rdpInfoPollMs, rdpInfoQuery } from './use-rdp-info'
 import type { VirtualMachineConsoleSession, VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'

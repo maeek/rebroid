@@ -4,8 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { getBff } from '@/lib/http/bff'
+import { virtualMachineRoute } from '@/shared/model/machines/virtual-machine-links'
 import { SettingsSection, SettingsBlock } from '@/shared/ui/settings/settings-layout'
-import { virtualMachineRoute } from '../../console/use-console-info'
 import type { MachineHostDevice } from '@/shared/contracts/virtual-machines'
 
 export const HostDevicePicker = ({

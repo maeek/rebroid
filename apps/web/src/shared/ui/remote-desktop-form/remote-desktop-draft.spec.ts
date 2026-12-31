@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { changesEndpoint, draftOf, newRemoteDesktopDraft, readDraft } from './remote-desktop-draft'
+import { changesEndpoint, draftOf, newRemoteDesktopDraft, readDraft, type MachineLink } from './remote-desktop-draft'
 import type { RemoteDesktop } from '@/shared/contracts/remote-desktops'
 
 const saved = {
@@ -25,4 +25,26 @@ it('tells a change of the computer from a change of the name or color', () => {
   expect(changesEndpoint(saved, { ...draft, name: 'Desk', color: 'teal' })).toBe(false)
   for (const change of [{ protocol: 'ssh' }, { host: 'other.example.com' }, { port: '3390' }] as const)
     expect(changesEndpoint(saved, { ...draft, ...change })).toBe(true)
+})
+
+const reach = { typedAddresses: true, foundAddresses: 'available' } as const
+const link: MachineLink = { reach, hostKind: 'agent', mayType: true, connection: null }
+const ssh = { ...newRemoteDesktopDraft, protocol: 'ssh' } as const
+
+it('lets a linked connection leave the address to the host only where the host finds one', () => {
+  expect(readDraft(ssh, link)).toMatchObject({ input: { host: '', port: 22, name: 'SSH' }, invalid: [] })
+  expect(readDraft(ssh, { ...link, reach: { ...reach, foundAddresses: 'unsupported' } }).invalid).toEqual(['host'])
+})
+
+it('does not link the RDP that the machine offers already', () => {
+  expect(readDraft(newRemoteDesktopDraft, link)).toMatchObject({ invalid: ['port'], ownRdp: true })
+  expect(readDraft({ ...newRemoteDesktopDraft, port: '3390' }, link).invalid).toEqual([])
+})
+
+it('lets an account that may not enter an address change only the rest of a connection with one', () => {
+  const connection = { ...saved, protocol: 'ssh', port: 22 } as unknown as MachineLink['connection']
+  const other = { ...link, mayType: false, connection }
+  const draft = { ...ssh, host: saved.host }
+  expect(readDraft({ ...draft, name: 'Shell' }, other).invalid).toEqual([])
+  expect(readDraft({ ...draft, port: '2222' }, other).invalid).toEqual(['host'])
 })

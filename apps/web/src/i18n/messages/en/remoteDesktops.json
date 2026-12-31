@@ -21,7 +21,17 @@
     "port": "Port",
     "portInvalid": "Enter a port from 1 to 65535.",
     "name": "Name",
-    "nameInvalid": "Enter a name with {min, number} to {max, number} characters."
+    "nameInvalid": "Enter a name with {min, number} to {max, number} characters.",
+    "linked": {
+      "addressFound": "Leave it empty to use the address the host finds.",
+      "addressAgentOutdated": "The agent on this host is an older version that cannot connect to an address the host finds, so an address is needed.",
+      "addressSshHost": "Hosts connected over SSH always need an address.",
+      "addressNotFound": "Rebroid cannot connect to the addresses this host finds.",
+      "addressNoRelay": "No address can be entered, because the stream-relay service is not available.",
+      "addressNoPermission": "Entering an address needs the permission Remote desktops: Add and change.",
+      "addressUnusable": "The connection has no address that it can use.",
+      "ownRdp": "The machine’s Console tab already offers RDP on port 3389 at the address the host finds."
+    }
   },
   "new": {
     "description": "Connect to a PC or server that already accepts RDP, VNC or SSH, and use it in your browser.",
@@ -30,14 +40,13 @@
     "pending": "Adding…",
     "failed": "The remote desktop was not added",
     "added": "{name} was added",
-    "machines": {
-      "title": "Is it one of your virtual machines?",
-      "description": "Do not add it here. Open the machine’s connections and add RDP, VNC or SSH there, alongside its console.",
-      "name": "Name",
-      "host": "Agent",
-      "connections": "Connections",
-      "open": "Open",
-      "openNamed": "Open the connections of {name}"
+    "link": {
+      "action": "Link to machine",
+      "machine": "Virtual machine",
+      "choose": "Choose a machine",
+      "hint": "The connection becomes a tab beside the machine’s console, for everyone who can control the console.",
+      "missing": "Choose the machine to link to.",
+      "remove": "Remove link"
     }
   },
   "edit": {

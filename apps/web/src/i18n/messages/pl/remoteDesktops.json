@@ -21,7 +21,17 @@
     "port": "Port",
     "portInvalid": "Wpisz port od 1 do 65535.",
     "name": "Nazwa",
-    "nameInvalid": "Wpisz nazwę, która ma od {min, number} do {max, number} znaków."
+    "nameInvalid": "Wpisz nazwę, która ma od {min, number} do {max, number} znaków.",
+    "linked": {
+      "addressFound": "Puste pole oznacza adres znaleziony przez host.",
+      "addressAgentOutdated": "Agent tego hosta jest w starszej wersji, która nie łączy się ze znalezionym adresem, więc adres jest wymagany.",
+      "addressSshHost": "Na hoście przez SSH adres jest zawsze wymagany.",
+      "addressNotFound": "Rebroid nie może połączyć się z adresem, który znajduje ten host.",
+      "addressNoRelay": "Nie można go wpisać, bo usługa stream-relay jest niedostępna.",
+      "addressNoPermission": "Wpisanie adresu wymaga uprawnienia „Pulpity zdalne: Dodawanie i zmienianie”.",
+      "addressUnusable": "Połączenie nie ma adresu, którego może użyć.",
+      "ownRdp": "Karta Konsola tej maszyny oferuje już RDP na porcie 3389 pod adresem, który znajduje host."
+    }
   },
   "new": {
     "description": "Połącz się z komputerem lub serwerem, który przyjmuje już połączenia RDP, VNC lub SSH, i używaj go w przeglądarce.",
@@ -30,14 +40,13 @@
     "pending": "Dodawanie…",
     "failed": "Nie dodano pulpitu zdalnego",
     "added": "Dodano: {name}",
-    "machines": {
-      "title": "Czy to jedna z Twoich maszyn wirtualnych?",
-      "description": "Nie dodawaj jej tutaj. Otwórz jej połączenia i tam dodaj RDP, VNC lub SSH, obok konsoli, którą już ma.",
-      "name": "Nazwa",
-      "host": "Agent",
-      "connections": "Połączenia",
-      "open": "Otwórz",
-      "openNamed": "Otwórz połączenia maszyny {name}"
+    "link": {
+      "action": "Powiąż z maszyną",
+      "machine": "Maszyna wirtualna",
+      "choose": "Wybierz maszynę",
+      "hint": "Połączenie będzie kartą obok konsoli maszyny, dla każdego, kto może sterować konsolą.",
+      "missing": "Wybierz maszynę, z którą chcesz powiązać połączenie.",
+      "remove": "Usuń powiązanie"
     }
   },
   "edit": {

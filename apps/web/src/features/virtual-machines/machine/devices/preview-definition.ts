@@ -1,5 +1,5 @@
 import { actionError, isActionResult, type ActionResult } from '@/shared/actions/action-result'
-import { virtualMachineRoute } from '../../console/use-console-info'
+import { virtualMachineRoute } from '@/shared/model/machines/virtual-machine-links'
 import type { VirtualMachineDefinition, VirtualMachineDefinitionChange } from '@/shared/contracts/virtual-machines'
 
 export type DefinitionPreview = { xml: string; definition: VirtualMachineDefinition }

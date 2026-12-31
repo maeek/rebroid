@@ -21,7 +21,17 @@
     "port": "端口",
     "portInvalid": "请输入 1 到 65535 之间的端口。",
     "name": "名称",
-    "nameInvalid": "请输入 {min, number} 到 {max, number} 个字符的名称。"
+    "nameInvalid": "请输入 {min, number} 到 {max, number} 个字符的名称。",
+    "linked": {
+      "addressFound": "留空则使用主机找到的地址。",
+      "addressAgentOutdated": "此主机的代理版本较旧，无法连接到它找到的地址，因此需要填写地址。",
+      "addressSshHost": "对于通过 SSH 连接的主机，始终需要填写地址。",
+      "addressNotFound": "Rebroid 无法连接到此主机找到的地址。",
+      "addressNoRelay": "无法填写地址，因为 stream-relay 服务不可用。",
+      "addressNoPermission": "填写地址需要「远程桌面：添加和更改」权限。",
+      "addressUnusable": "此连接没有可用的地址。",
+      "ownRdp": "该虚拟机的“控制台”标签页已提供 RDP，使用主机找到的地址和端口 3389。"
+    }
   },
   "new": {
     "description": "连接到已接受 RDP、VNC 或 SSH 的电脑或服务器，并在浏览器中使用它。",
@@ -30,14 +40,13 @@
     "pending": "正在添加…",
     "failed": "无法添加远程桌面",
     "added": "已添加 {name}",
-    "machines": {
-      "title": "它是你的虚拟机之一吗？",
-      "description": "不要在此处添加。请打开它的连接，在其已有的控制台旁添加 RDP、VNC 或 SSH。",
-      "name": "名称",
-      "host": "代理",
-      "connections": "连接",
-      "open": "打开",
-      "openNamed": "打开 {name} 的连接"
+    "link": {
+      "action": "关联到虚拟机",
+      "machine": "虚拟机",
+      "choose": "选择虚拟机",
+      "hint": "此连接会成为虚拟机控制台旁的一个标签页，供所有可以控制该控制台的人使用。",
+      "missing": "请选择要关联的虚拟机。",
+      "remove": "取消关联"
     }
   },
   "edit": {

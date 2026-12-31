@@ -38,7 +38,7 @@ beforeEach(() => {
   turnOn('feature.virtual-machines', 'feature.remote-desktops')
   signIn(permissions)
   vi.mocked(client.listMachines).mockResolvedValue({
-    hosts: [{ hostId: 'lab-1', name: 'Lab' }],
+    hosts: [{ hostId: 'lab-1', name: 'Lab', kind: 'agent' }],
     machines: [
       { hostId: 'lab-1', uuid: 'a', name: 'build', displayName: 'Build server', ownerUserId: 'anna' },
       { hostId: 'gone', uuid: 'b', name: 'test', displayName: null, ownerUserId: 'anna' },
@@ -49,7 +49,7 @@ beforeEach(() => {
 
 describe('loadConnectableMachines', () => {
   const own = [
-    { hostId: 'lab-1', hostName: 'Lab', uuid: 'a', name: 'Build server' },
+    { hostId: 'lab-1', hostName: 'Lab', hostKind: 'agent', uuid: 'a', name: 'Build server' },
     { hostId: 'gone', hostName: 'gone', uuid: 'b', name: 'test' }
   ]
 

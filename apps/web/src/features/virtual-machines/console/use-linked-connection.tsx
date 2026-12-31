@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { sameTarget } from '@/shared/ui/connection-access/same-target'
-import { connectionsRoute, machineConnectionsQuery } from './use-machine-connections'
+import { connectionRoute, machineConnectionsQuery } from '@/shared/ui/remote-desktop-form/machine-connections-query'
 import { useWorkflowQuestion } from './use-workflow-question'
 import type { RemoteDesktopTicket } from '@/shared/contracts/remote-desktops'
 import type { ConsolePlayerProps } from '@/shared/ui/console-player/console-player'
@@ -36,7 +36,7 @@ export const useLinkedConnection = ({
 }) => {
   const queryClient = useQueryClient()
   const query = machineConnectionsQuery(hostId, uuid)
-  const route = `${connectionsRoute(hostId, uuid)}/${encodeURIComponent(connection.id)}`
+  const route = connectionRoute({ hostId, uuid }, connection.id)
   const sessionsUrl = `${route}/sessions`
   const { protocol, host, port, name, username, signInId, options } = connection
   const workflow = useWorkflowQuestion({ machine: { hostId, uuid }, protocol, automation, asksAtOnce })

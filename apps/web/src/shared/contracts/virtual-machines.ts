@@ -175,7 +175,14 @@ export type VirtualMachineConsoleSession = {
 }
 
 /** A machine of the account itself, to which it may link a connection. */
-export type ConnectableMachine = { hostId: string; hostName: string; uuid: string; name: string }
+export type ConnectableMachine = {
+  hostId: string
+  hostName: string
+  /** How Rebroid reaches the host. Missing for one that it no longer knows. */
+  hostKind?: HostReadStatus['kind']
+  uuid: string
+  name: string
+}
 
 /** Volume image uploads go through the edge straight to the orchestrator, like backup uploads. */
 export const volumeUploadUrl = (hostId: string, poolUuid: string, name: string) =>
