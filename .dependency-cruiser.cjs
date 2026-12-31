@@ -88,9 +88,10 @@ const standsBesideTheDomains = [
   },
   {
     // The relay's client is shared by machine kinds and knows none of them.
+    // It reads itself what an administrator allows, so that no caller can widen it.
     name: "orchestrator-stream-relay-imports-only-platform-modules",
     severity: "error",
-    ...importsOnly(["stream-relay"], platformModules),
+    ...importsOnly(["stream-relay"], ["settings", ...platformModules]),
   },
   {
     // The bookkeeping of console sessions is plain code for any machine kind.
@@ -116,6 +117,7 @@ const standsBesideTheDomains = [
   },
   {
     // Rebroid manages nothing of a remote desktop, so no backend is there for it.
+    // Its settings are in the document that `settings` keeps.
     name: "orchestrator-remote-desktops-import-only-platform-modules",
     severity: "error",
     ...importsOnly(
@@ -123,6 +125,7 @@ const standsBesideTheDomains = [
       [
         "console-sessions",
         "saved-sign-ins",
+        "settings",
         "stream-relay",
         ...platformModules,
       ],

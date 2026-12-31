@@ -178,6 +178,7 @@ const serveBrowsers = async (kind: StreamKind, sources: Sources) => {
         streamRelay: { socketPath: sources.relayPath, sharedSecret: '-' },
       },
     }),
+    { readRemoteDesktopSettings: async () => ({ serverSshPort: null }) },
   );
   const server = createServer();
   const browsers = new WebSocketServer({
