@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { CreateAutomationTrigger } from '@rebroid/core/contracts/automation-triggers';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
 import { openScheduleWorld } from '../testing/schedule-world';
 import { machine, step } from '../testing/virtual-machine-run-world';
 
+const elsewhere = { ...machine, hostId: 'host-b' };
 const log = step('debug.log', { with: { message: 'Tick.' } });
 
 describe('schedules on virtual machines', () => {
@@ -71,6 +72,26 @@ describe('schedules on virtual machines', () => {
       target: { kind: 'device', id: 'phone' },
       targetDeviceId: 'phone',
       triggerConfig: { startPolicy: 'start-if-needed' },
+    });
+  });
+
+  it('refuses a change that was made for the same UUID on another host', async () => {
+    const { id } = await world.schedule();
+    const update = world.triggers.updateConfiguration.bind(world.triggers);
+    vi.spyOn(world.triggers, 'updateConfiguration').mockImplementationOnce(
+      async (...change) => {
+        // Somebody else moves the schedule meanwhile.
+        await world.service.update('owner', id, { target: elsewhere });
+        return update(...change);
+      },
+    );
+
+    await expect(
+      world.service.update('owner', id, { name: 'Renamed' }),
+    ).rejects.toThrow('target changed');
+    await expect(world.service.get('owner', id)).resolves.toMatchObject({
+      name: 'Nightly start',
+      target: elsewhere,
     });
   });
 

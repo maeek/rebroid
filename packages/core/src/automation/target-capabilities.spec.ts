@@ -12,6 +12,7 @@ import {
   targetCapabilities,
   unsupportedSteps,
   type TargetCapability,
+  type WorkflowTargetKind,
 } from "./target-capabilities";
 
 const needs: Record<string, readonly TargetCapability[]> = {
@@ -55,6 +56,17 @@ describe("target capabilities", () => {
     assert.deepEqual(unsupportedSteps(definition, needsOf, "device"), [
       { id: "start", uses: "machine.start" },
     ]);
+  });
+
+  it("keeps the states of a kind to that kind", () => {
+    const wait = (state: string) =>
+      workflow([{ id: state, uses: "machine.waitForState", with: { state } }]);
+    const refuses = (kind: WorkflowTargetKind, state: string) =>
+      unsupportedSteps(wait(state), needsOf, kind).length === 1;
+    assert.equal(refuses("container", "guest-agent"), true);
+    assert.equal(refuses("virtual-machine", "healthy"), true);
+    assert.equal(refuses("container", "healthy"), false);
+    assert.equal(refuses("virtual-machine", "guest-agent"), false);
   });
 
   it("leaves containers to administrators, as no permission stands for them", () => {

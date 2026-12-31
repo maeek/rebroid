@@ -1,7 +1,10 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { isRemoteDesktopHost } from "./remote-desktop-values";
-import { createRemoteDesktopSchema } from "./remote-desktops";
+import {
+  createRemoteDesktopSchema,
+  trustRemoteDesktopSchema,
+} from "./remote-desktops";
 
 const desktop = {
   name: "Office PC",
@@ -47,4 +50,13 @@ test("a remote desktop names a saved sign-in and never holds a secret", () => {
   assert.equal(creates({ username: "ada" }), true);
   assert.equal(creates({ signInId: "mine" }), false);
   assert.equal(creates({ options: { command: "a\nb" } }), false);
+});
+
+test("a fingerprint is one of a certificate or a host key", () => {
+  const trusts = (fingerprint: string) =>
+    trustRemoteDesktopSchema.safeParse({ fingerprint }).success;
+  assert.equal(trusts("a".repeat(64)), true);
+  assert.equal(trusts(`SHA256:${"A".repeat(43)}`), true);
+  assert.equal(trusts("A".repeat(64)), false);
+  assert.equal(trusts("SHA256:short"), false);
 });

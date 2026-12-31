@@ -147,6 +147,25 @@ describe('parseRecipe', () => {
     );
   });
 
+  it.each([
+    '',
+    ' ',
+    '.',
+    '..',
+    '../secret',
+    'a/b',
+    'a\nb',
+    'a\0',
+    'x'.repeat(256),
+  ])('refuses %j as the name of a volume or network', (name) => {
+    const read = (overrides: Record<string, unknown>) =>
+      fieldOf(() => parseRecipe(recipe(overrides), { forTemplate: false }));
+    expect(read({ cdrom: { poolUuid: pool, volume: name } })).toBe(
+      'cdrom.volume',
+    );
+    expect(read({ network: { kind: 'network', name } })).toBe('network.name');
+  });
+
   it('takes a bridge with a colon but not with a space', () => {
     const read = (name: string) =>
       fieldOf(() =>

@@ -211,6 +211,25 @@ describe('an upload without a stream', () => {
     ]);
   });
 
+  it.each(['path=..&name=a', 'path=/etc&name=a', 'name=a/b', 'name=..', ''])(
+    'is refused for %j',
+    async (query) => {
+      const id = await w.start();
+      const response = await server.inject({
+        method: 'POST',
+        url: `/container-workspaces/${id}/files?${query}`,
+        headers: {
+          'content-type': 'multipart/form-data; boundary=x',
+          'x-rebroid-workspace-caller': alice.userId,
+          'x-rebroid-workspace-scope': alice.scope,
+        },
+        payload: '',
+      });
+      expect(response.statusCode).toBe(400);
+      expect(w.relay.uploads).toEqual([]);
+    },
+  );
+
   it('is one of at most four at once, and says what a failure means', async () => {
     const id = await w.start();
     let fail: (error: Error) => void = () => undefined;

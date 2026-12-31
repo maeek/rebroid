@@ -87,6 +87,8 @@ describe('RDP sessions (Seam 1)', () => {
     return { error, x224, ...(await closing(viewer)) };
   };
 
+  const pinned = () => w.world.metadata.rdpOf(web).certificate;
+
   beforeAll(() => {
     Logger.overrideLogger(false);
   });
@@ -104,6 +106,39 @@ describe('RDP sessions (Seam 1)', () => {
 
   afterEach(async () => {
     await w.close();
+  });
+
+  describe('minting a session', () => {
+    const code = async (response: ReturnType<ConsoleWorld['mintRdp']>) => {
+      const answer = await response;
+      return [answer.statusCode, answer.json<{ code?: string }>().code];
+    };
+
+    it.each([
+      { control: true, clipboard: false },
+      { control: false, clipboard: true },
+      { control: false, clipboard: false },
+    ])('needs both rights, not only %j', async (capabilities) => {
+      expect(
+        await code(w.mintRdp(web, consoleCallers.alice, { capabilities })),
+      ).toEqual([403, 'rdp_needs_full_access']);
+    });
+
+    it('answers 409 console_unavailable_state for a machine that is shut off', async () => {
+      expect(await code(w.mintRdp(machines.db))).toEqual([
+        409,
+        'console_unavailable_state',
+      ]);
+    });
+
+    it('answers 422 for Rebroid’s own host without the relay, and still opens others', async () => {
+      w.relay.installed = false;
+
+      expect(await code(w.mintRdp())).toEqual([422, 'unsupported']);
+      expect(
+        (await w.mintRdp(machines.ci, consoleCallers.bob)).statusCode,
+      ).toBe(201);
+    });
   });
 
   describe('with a saved sign-in', () => {
@@ -144,6 +179,23 @@ describe('RDP sessions (Seam 1)', () => {
       w.openedSignIns.set(signInId, saved);
     });
 
+    it('gives it to the browser of the account that chose it, unless that asks for another', async () => {
+      Object.assign(w.settings, { maxPerMachine: 20, maxPerUser: 20 });
+      expect(await signInOf()).toBeNull();
+      expect((await choose(signInId)).json()).toEqual({ signInId });
+
+      expect(await usedBy()).toBe(signInId);
+      expect(await usedBy(admin)).toBeNull();
+      expect(await signInOf()).toEqual(saved);
+      expect(await signInOf({ askSignIn: true })).toBeNull();
+      expect(await signInOf({}, admin)).toBeNull();
+      expect((await w.mint(web)).json<{ signIn: unknown }>().signIn).toBeNull();
+
+      await choose(null);
+      expect(await usedBy()).toBeNull();
+      expect(await signInOf()).toBeNull();
+    });
+
     it('is for the address that it was chosen for, and another address ends the sessions', async () => {
       await choose(signInId);
       const { viewer } = await useRdp();
@@ -172,6 +224,59 @@ describe('RDP sessions (Seam 1)', () => {
       expect((await rdpAnswerOf(viewer)).error).toBe(1);
       expect(await closing(viewer)).toMatchObject({ reason: 'protocol_error' });
       expect(guest.requests).toEqual([]);
+    });
+  });
+
+  describe('the guest’s certificate', () => {
+    it('opens nothing when it changed, also at another address, until a person trusts it', async () => {
+      await useRdp();
+      const { fingerprint } = guest.certificate;
+      useGuest();
+      const changed = guest.certificate.fingerprint;
+
+      expect(await refusal(await connect())).toMatchObject({
+        error: 0x4001,
+        reason: 'identity_changed',
+      });
+      w.fake.setGuestAddresses(web.hostId, web.uuid, ['192.0.2.77']);
+      expect(await refusal(await connect())).toMatchObject({ error: 0x4001 });
+      expect(pinned()).toBe(fingerprint);
+      expect(guest.received).toHaveLength(0);
+
+      const trusted = await w.app.inject({
+        method: 'PUT',
+        url: `${w.machineUrl(web)}/console/rdp/certificate`,
+        headers: consoleCallers.alice,
+        payload: { fingerprint: changed },
+      });
+      expect(trusted.statusCode).toBe(200);
+
+      await useRdp();
+      expect(pinned()).toBe(changed);
+      expect(guest.received.toString()).toBe('credentials');
+    });
+  });
+
+  describe('what ends a session', () => {
+    it('tells the browser’s client about a workflow that starts before the session is open', async () => {
+      const sessionId = (await w.mintRdp()).json<MintedSession>().sessionId;
+      const response = await w.mintRdp();
+      w.automationState.activate(web, 'allow');
+      const asked = await w.connect(sessionId);
+      expect(await refusal(asked)).toMatchObject({
+        error: 0x4002,
+        reason: 'workflow',
+      });
+      w.automationState.deactivate(web);
+
+      useGuest({ answer: null });
+      const viewer = await w.connect(response.json<MintedSession>().sessionId);
+      viewer.send(clientRequest(connectionRequest));
+      await w.flush(30);
+      w.automationState.activate(web, 'block');
+
+      expect((await rdpAnswerOf(viewer)).error).toBe(0x4002);
+      expect(await closing(viewer)).toMatchObject({ reason: 'workflow' });
     });
   });
 

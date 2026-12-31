@@ -82,6 +82,16 @@ describe("operations", () => {
       return { session, giveUp, runs: () => runs };
     };
 
+    it("runs every waiting call once the others were given up", async () => {
+      const { session, giveUp, runs } = await busyHost();
+      const waiting = Array.from({ length: 3 * MAX_STREAMS }, () =>
+        session.call("test.change", [], { deadlineMs }),
+      );
+      await giveUp();
+      await Promise.all(waiting);
+      assert.equal(runs(), waiting.length);
+    });
+
     it("never sends a waiting call whose caller left or whose link ended", async () => {
       const { session, runs } = await busyHost();
       const controller = new AbortController();

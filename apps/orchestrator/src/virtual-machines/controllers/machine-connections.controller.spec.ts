@@ -26,8 +26,8 @@ import {
 } from '../testing/console-world';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
-const { web } = machines;
-const { alice } = consoleCallers;
+const { web, ci } = machines;
+const { alice, bob } = consoleCallers;
 
 const shell = {
   name: 'Shell',
@@ -110,6 +110,61 @@ describe('MachineConnectionsController', () => {
     await w.close();
   });
 
+  describe('what is saved', () => {
+    it('answers 404 outside the caller’s scope and for one of another machine', async () => {
+      const { id } = await create();
+      const session = `/${id}/sessions`;
+      const identity = `/${id}/identity`;
+      const trust = { fingerprint: first };
+
+      for (const [caller, ref] of [
+        [bob, web],
+        [bob, ci],
+      ] as const) {
+        const answers = await Promise.all([
+          send('PUT', `/${id}`, shell, caller, ref),
+          send('PUT', identity, trust, caller, ref),
+          send('POST', session, {}, caller, ref),
+          send('DELETE', `/${id}`, undefined, caller, ref),
+        ]);
+        expect(answers.map(({ statusCode }) => statusCode)).toEqual([
+          404, 404, 404, 404,
+        ]);
+      }
+      expect((await send('GET', '', undefined, bob)).statusCode).toBe(404);
+      expect((await send('POST', '', shell, bob)).statusCode).toBe(404);
+      expect((await list()).connections).toHaveLength(1);
+    });
+  });
+
+  describe('a changed one', () => {
+    it.each([
+      ['protocol', { protocol: 'vnc' }],
+      ['host', { host: 'other.example' }],
+      ['port', { port: 2222 }],
+    ])('forgets its identity with another %s', async (_label, change) => {
+      const { id } = await create();
+      const identity = identityOf(id);
+      await identity.pin(first);
+      await identity.accepts(second);
+
+      const response = await send('PUT', `/${id}`, { ...shell, ...change });
+
+      expect(response.json()).toMatchObject({
+        id,
+        ...shell,
+        ...change,
+        identity: { pinned: null, offered: null },
+      });
+      // A session of the old address that is still ending pins and offers nothing for the new one.
+      expect(await identity.pin(first)).toBe(false);
+      expect((await list()).connections[0].identity).toEqual({
+        pinned: null,
+        offered: null,
+      });
+    });
+  });
+
   describe('PUT identity', () => {
     it('trusts what the computer offered in the last minutes, and nothing else', async () => {
       const { id } = await create();
@@ -135,10 +190,37 @@ describe('MachineConnectionsController', () => {
   });
 
   describe('which addresses a new one can have', () => {
+    it('refuses the RDP that the console offers anyway, and no other', async () => {
+      const rdp = { ...found, protocol: 'rdp', port: 3389 };
+
+      expect(await refusal(send('POST', '', rdp))).toEqual([
+        409,
+        'machine_connection_duplicate',
+      ]);
+      await create({ ...rdp, port: 3390 });
+      await create({ ...rdp, host: '192.0.2.10' });
+      await create({ ...found, port: 3389 });
+    });
+
     describe('on a host with an agent', () => {
       beforeEach(async () => {
         await w.close();
         await start('agent');
+      });
+
+      it('takes found ones, and asks the agent once without reaching the guest', async () => {
+        const reached = vi.fn();
+        w.fake.useGuestEndpoints(() => {
+          reached();
+          throw new Error('Nothing connects here.');
+        });
+
+        expect((await list()).foundAddresses).toBe('available');
+        expect((await list(machines.db)).foundAddresses).toBe('available');
+        await create(found);
+
+        expect(w.fake.callCount('openGuest')).toBe(1);
+        expect(reached).not.toHaveBeenCalled();
       });
 
       it('says that an agent from before it needs an update, until it has it', async () => {

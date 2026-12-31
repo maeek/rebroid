@@ -9,6 +9,7 @@ import { hostIdOf, ORCHESTRATOR_NAME, sha256 } from "./identity";
 import {
   answerHello,
   type LinkWorld,
+  read,
   startLinkWorld,
   until,
 } from "./testing/link-world";
@@ -26,6 +27,8 @@ describe("enrolment", () => {
     world = await startLinkWorld();
   });
   afterAll(() => world.close());
+
+  const pong = { "test.ping": read(() => "pong") };
 
   it("sends nothing to a server that is not the token's", async () => {
     const { certificate, privateKeyPem } = createAuthority(new Date());
@@ -126,6 +129,33 @@ describe("enrolment", () => {
       "the second agent was accepted",
       () => !!world.directory.hosts.get("host-twice")?.keyHash,
     );
+  });
+
+  const keepsItsAgent = async (
+    { hostId, watch, session }: Awaited<ReturnType<LinkWorld["connectedHost"]>>,
+    keyHash: string | null | undefined,
+  ) => {
+    const record = world.directory.hosts.get(hostId);
+    assert.ok(record?.token);
+    assert.equal(record.keyHash, keyHash);
+    assert.equal(watch.session, session);
+    await session.call("test.ping", [], { deadlineMs: 1_000 });
+  };
+
+  it("leaves the host its agent when the new one speaks another protocol", async () => {
+    const old = await world.connectedHost(pong);
+    const { hostId, watch } = old;
+    const keyHash = world.directory.hosts.get(hostId)?.keyHash;
+    const next = await world.enrol(hostId);
+    const agent = await world.rawAgent(next);
+    answerHello(agent, { protocol: 2, version: "v9", instance: "x" });
+    assert.equal(await agent.refusal, "incompatible");
+    assert.ok(!watch.heard.some(({ status }) => status === "incompatible"));
+    await keepsItsAgent(old, keyHash);
+    assert.deepEqual(world.newAgentsRefused.at(-1), {
+      hostId,
+      reason: "incompatible",
+    });
   });
 
   it("does not let an agent in whose token was replaced while it was checked", async () => {

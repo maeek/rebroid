@@ -82,6 +82,57 @@ describe('readPrivateKey', () => {
     expect((await keyOf(encrypted, 'open')).type).toBe('ssh-ed25519');
   });
 
+  it('takes no rsa key that is slow to sign with', async () => {
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const jwk = privateKey.export({ format: 'jwk' });
+    const mpint = (value: Buffer) => {
+      const bytes = Buffer.concat([Buffer.from([0]), value]);
+      const length = Buffer.alloc(4);
+      length.writeUInt32BE(bytes.length);
+      return Buffer.concat([length, bytes]);
+    };
+    const string = (value: string | Buffer) => {
+      const bytes = Buffer.from(value as string);
+      const length = Buffer.alloc(4);
+      length.writeUInt32BE(bytes.length);
+      return Buffer.concat([length, bytes]);
+    };
+    const number = (name: 'n' | 'd' | 'qi' | 'q') =>
+      mpint(Buffer.from(jwk[name] as string, 'base64url'));
+    const p = Buffer.from(jwk.p as string, 'base64url');
+    const e = Buffer.from(jwk.e as string, 'base64url');
+    const keyWith = (numbers: { p?: Buffer; e?: Buffer }) =>
+      [
+        header,
+        Buffer.concat([
+          Buffer.from('openssh-key-v1\0'),
+          string('none'),
+          string('none'),
+          string(''),
+          Buffer.from([0, 0, 0, 1]),
+          string(string('ssh-rsa')),
+          string(
+            Buffer.concat([
+              Buffer.alloc(8, 1),
+              string('ssh-rsa'),
+              number('n'),
+              mpint(numbers.e ?? e),
+              number('d'),
+              number('qi'),
+              mpint(numbers.p ?? p),
+              number('q'),
+              string('comment'),
+            ]),
+          ),
+        ]).toString('base64'),
+        footer,
+      ].join('\n');
+
+    expect((await keyOf(keyWith({}))).type).toBe('ssh-rsa');
+    expect(await read(keyWith({ p: Buffer.alloc(4_000, 0xff) }))).toBe('key');
+    expect(await read(keyWith({ e: Buffer.alloc(9, 0xff) }))).toBe('key');
+  });
+
   it.each([
     ['nothing', ''],
     ['something else', 'not a key'],

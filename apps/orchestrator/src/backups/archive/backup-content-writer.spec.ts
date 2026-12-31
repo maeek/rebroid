@@ -114,6 +114,29 @@ describe('backup content', () => {
     });
   });
 
+  it.each([
+    0,
+    1,
+    ENCRYPTED_CHUNK_BYTES - 1,
+    ENCRYPTED_CHUNK_BYTES,
+    ENCRYPTED_CHUNK_BYTES + 1,
+    2 * ENCRYPTED_CHUNK_BYTES,
+  ])('brings back an entry of %i bytes', async (size) => {
+    const content = Buffer.alloc(size, 'rebroid');
+    await writeBackup({ 'apks/a.apk': content });
+
+    await withReader(async (reader) => {
+      const manifest = await reader.unlock({ passphrase });
+      await reader.verify(manifest);
+      expect((await reader.readEntry('apks/a.apk', size)).equals(content)).toBe(
+        true,
+      );
+      expect(await reader.readEntry('web/web.sqlite', 100)).toEqual(
+        Buffer.from(secret),
+      );
+    });
+  });
+
   it('opens again with the key of an earlier unlock', async () => {
     await writeBackup({});
     const key = await withReader(async (reader) => {

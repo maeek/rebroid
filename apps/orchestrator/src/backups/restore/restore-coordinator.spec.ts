@@ -576,6 +576,31 @@ describe('RestoreCoordinator', () => {
     expect(await readdir(join(layout.backupsDir, '.restore'))).toEqual([]);
   });
 
+  it('changes nothing when the staged files changed since the preflight', async () => {
+    await schedule();
+    await writeFile(
+      join(
+        preflightStagingDir(layout.backupsDir, 'preflight-1'),
+        'staged/web/mfa-encryption-key',
+      ),
+      'tampered',
+    );
+
+    const result = await coordinator().applyPending(signal());
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        status: 'failed',
+        preRestoreFolder: null,
+        error: expect.stringContaining('Nothing was changed.'),
+      }),
+    );
+    expect(await readRestoreResult(layout.backupsDir)).toEqual(result);
+    expect(await readRestoreMarker(layout.backupsDir)).toBeNull();
+    expect(volumes.calls).toEqual([]);
+    await expectCurrentStateUntouched();
+  });
+
   it("changes nothing when an operator's keyring file changed after the preflight", async () => {
     const operatorFile = join(root, 'operator-keyring');
     await writeFile(operatorFile, 'cd'.repeat(32));

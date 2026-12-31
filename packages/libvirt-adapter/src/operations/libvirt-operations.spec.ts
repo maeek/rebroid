@@ -114,4 +114,12 @@ describe.each(table)('$name', ({ name, spec, args, result }) => {
     );
     expect(accepted(spec.result, changed)).toEqual([]);
   });
+
+  it('drops result properties it does not know', () => {
+    const kept = extended(result).filter(
+      ({ value }) =>
+        JSON.stringify(spec.result.parse(value)) !== JSON.stringify(result),
+    );
+    expect(kept.map(({ what }) => what)).toEqual([]);
+  });
 });

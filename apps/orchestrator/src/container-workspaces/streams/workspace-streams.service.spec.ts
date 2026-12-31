@@ -8,6 +8,7 @@ import {
   openStreamWorld,
   type StreamWorld,
 } from './testing/stream-world';
+import { sandboxedOrigin } from './workspace-stream-session';
 import type { StreamUpload } from './workspace-stream-uploads';
 
 const refused = { code: 4001, reason: 'Invalid Token' };
@@ -80,6 +81,104 @@ describe('taking a ticket', () => {
 });
 
 describe('opening a stream', () => {
+  it.each<[string, (id: string) => Promise<[string | null, string?, string?]>]>(
+    [
+      ['no ticket', async () => [null]],
+      ['an unknown ticket', async () => ['x'.repeat(43)]],
+      [
+        'a used ticket',
+        async (id) => {
+          const { ticket, browser } = await w.open(id);
+          browser.terminate();
+          await w.flush();
+          return [ticket];
+        },
+      ],
+      [
+        'the ticket of an open stream',
+        async (id) => [(await w.open(id)).ticket],
+      ],
+      [
+        'an expired ticket',
+        async (id) => {
+          const { ticket } = await w.mint(id);
+          await advance(60_000);
+          return [ticket];
+        },
+      ],
+      [
+        'a page that is not sandboxed',
+        async (id) => [(await w.mint(id)).ticket, 'https://rebroid.test'],
+      ],
+      [
+        'another workspace',
+        async (id) => [
+          (await w.mint(id)).ticket,
+          sandboxedOrigin,
+          await w.start(),
+        ],
+      ],
+      [
+        'an account web refuses',
+        async (id) => {
+          w.web.refuses = true;
+          return [(await w.mint(id)).ticket];
+        },
+      ],
+      [
+        'an account that lost control',
+        async (id) => {
+          w.web.overrides = { rights: { control: false } };
+          return [(await w.mint(id)).ticket];
+        },
+      ],
+      [
+        'an answer about another account',
+        async (id) => {
+          w.web.overrides = { userId: 'bob' };
+          return [(await w.mint(id)).ticket];
+        },
+      ],
+      [
+        'a web app that does not answer',
+        async (id) => {
+          w.web.isDown = true;
+          return [(await w.mint(id)).ticket];
+        },
+      ],
+      [
+        'a revoked account',
+        async (id) => {
+          const { ticket } = await w.mint(id);
+          w.streams.revokeForUsers(['alice']);
+          return [ticket];
+        },
+      ],
+      [
+        'a workspace that started again',
+        async (id) => {
+          const { ticket } = await w.mint(id);
+          await w.workspaces.workspaces.stop(alice, id);
+          await w.workspaces.settled(id);
+          await w.workspaces.workspaces.start(alice, undefined, id);
+          await w.workspaces.settled(id);
+          return [ticket];
+        },
+      ],
+    ],
+  )('looks the same when it is refused for %s', async (_what, prepare) => {
+    const id = await w.start();
+    const [ticket, origin, workspaceId = id] = await prepare(id);
+    const opened = w.relay.streams.length;
+
+    const { browser, served } = w.connect(workspaceId, ticket, origin);
+    await served;
+
+    expect(browser.closedWith).toEqual(refused);
+    expect(browser.sent).toEqual([]);
+    expect(w.relay.streams).toHaveLength(opened);
+  });
+
   it('uses a ticket up also when it is refused', async () => {
     const id = await w.start();
     const { ticket } = await w.mint(id);
@@ -234,6 +333,32 @@ describe('uploading', () => {
       await failure(w.streams.upload(request, file('', { body }))),
     ).toEqual(tooLarge);
     expect(w.relay.uploads).toEqual([]);
+  });
+
+  it.each([
+    undefined,
+    '',
+    'a b',
+    'a\nb',
+    'a%0ab',
+    'a%7F',
+    'é',
+    'x'.repeat(1_025),
+    // Malformed, and ways out of Downloads.
+    'a%',
+    '..',
+    '../.bashrc',
+    'a/%2e%2e/%2E./.bashrc',
+    '%2e%2e%2f.bashrc',
+    'a/..%5C',
+  ])('refuses the path %j', async (path) => {
+    const id = await w.start();
+    const { ticket } = await w.open(id);
+    expect(
+      await failure(
+        w.streams.upload({ ticket, workspaceId: id }, file('', { path })),
+      ),
+    ).toEqual({ status: 400, code: 'validation' });
   });
 
   it('takes four files at once and ends them with the stream', async () => {

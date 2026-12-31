@@ -111,6 +111,27 @@ test("owner revocation closes admissions immediately and fences delayed authoriz
   await assert.rejects(pending, /Display session not found/);
 });
 
+test("an active viewer closes when current permissions no longer allow its grant", async (t) => {
+  const { access, grant } = setup();
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  let clipboard = true;
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+    Response.json({
+      ownerUserId: "alice",
+      capabilities: { control: false, clipboard, screenshot: false },
+    }),
+  );
+  const admission = await access.admit(grant.id, headersFor("alice"));
+  let notifyRevoked!: () => void;
+  const revoked = new Promise<void>((resolve) => {
+    notifyRevoked = resolve;
+  });
+  t.onTestFinished(admission.watch(notifyRevoked));
+  clipboard = false;
+  vi.advanceTimersByTime(10_000);
+  await revoked;
+});
+
 test("revoking one browser closes only its connection to a shared display session", async (t) => {
   const { access, grant, sessions } = setup();
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

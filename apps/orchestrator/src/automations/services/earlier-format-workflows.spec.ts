@@ -208,6 +208,22 @@ describe('saving a workflow that is stored in format v2', () => {
     setWorkflowKeyring(null);
   });
 
+  it('keeps the text and its webhook listeners when nothing or only a secret changed, however the client writes it', async () => {
+    await insertWithListener();
+    const { yaml, definition } = await world.queries.get('owner', id);
+    await update({ yaml });
+    await update({ definition });
+    await update({ definition: JSON.parse(saved) as object });
+    expect(await world.savedText(id)).toBe(saved);
+    const { inputRevision } = await world.queries.get('owner', id);
+    await update({ yaml, inputRevision, secretChanges: { token: 'secret' } });
+    expect(await world.savedText(id)).toBe(saved);
+    expect(await listenerNeedsReview()).toBe(false);
+    await expect(world.queries.get('owner', id)).resolves.toMatchObject({
+      configuredSecrets: ['token'],
+    });
+  });
+
   it('writes format v3 and marks its listeners when something changed', async () => {
     await insertWithListener();
     const { yaml } = await world.queries.get('owner', id);
@@ -231,5 +247,16 @@ describe('saving a workflow that is stored in format v2', () => {
       'android.assertTextExists',
       'debug.log',
     ]);
+  });
+
+  it('refuses a secret for the machine', async () => {
+    const definition = JSON.parse(saved) as object;
+    await expect(
+      world.service.create({
+        ownerUserId: 'owner',
+        definition: definition as never,
+        secretChanges: { machine_2: 'device-1' },
+      }),
+    ).rejects.toThrow('"machine_2" is the machine of the run.');
   });
 });

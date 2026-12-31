@@ -8,7 +8,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { HostSession } from "./agent-session";
 import { enrolAgent } from "./enrol";
 import { readEnrolmentToken } from "./enrolment-token";
-import { MAX_LINE_BYTES } from "./limits";
+import { MAX_LINE_BYTES, MAX_MESSAGE_BYTES } from "./limits";
 import {
   answerHello,
   change,
@@ -21,7 +21,11 @@ import {
   until,
   upload,
 } from "./testing/link-world";
-import { AgentLinkError, type ServedOperation } from "./types";
+import {
+  AgentLinkError,
+  OperationFailedError,
+  type ServedOperation,
+} from "./types";
 
 const deadlineMs = 5_000;
 const linkError = (kind: AgentLinkError["kind"]) => (error: unknown) =>
@@ -129,6 +133,37 @@ describe("a running agent", () => {
     assert.deepEqual(ended.slice(2).sort(), ["one", "three"]);
   });
 
+  it("serves several services and encodes each one's errors as its own", async () => {
+    const { hostId, identity } = world.identity();
+    const { watch } = world.accept(hostId);
+    const operations = (name: string) => ({
+      [`${name}.fail`]: change(() => {
+        throw new Error(`${name} failed`);
+      }),
+      [`${name}.large`]: read(() => "x".repeat(MAX_MESSAGE_BYTES)),
+    });
+    world.agentWith(identity, [
+      serviceOf(operations("first"), "first"),
+      serviceOf(operations("second"), "second"),
+    ]);
+    const session = await watch.connected();
+    assert.deepEqual(session.services, ["first", "second"]);
+    for (const name of ["first", "second"]) {
+      for (const operation of [`${name}.fail`, `${name}.large`]) {
+        await assert.rejects(
+          session.call(operation, [], { deadlineMs }),
+          (error) =>
+            error instanceof OperationFailedError && error.wire.type === name,
+          operation,
+        );
+      }
+    }
+    await assert.rejects(
+      session.call("third.fail", [], { deadlineMs }),
+      linkError("unsupported"),
+    );
+  });
+
   it("does not start when two services have the same operation", () => {
     const { identity } = world.identity();
     const operations = { "test.ping": read(() => "pong") };
@@ -160,6 +195,32 @@ describe("a running agent", () => {
       });
     });
     assert.deepEqual(frames, [{ type: "a" }, undefined]);
+  });
+
+  it("ends a feed whose reader is too far behind", async () => {
+    const hop = await slowHop(world.port, 0);
+    world.after(hop.close);
+    let sent = 0;
+    let isEnded = false;
+    const { session } = await world.connectedHost(
+      {
+        "test.watch": feed((send, signal) => {
+          signal.addEventListener("abort", () => (isEnded = true));
+          const timer = setInterval(() => {
+            if (signal.aborted) clearInterval(timer);
+            else send({ text: "x".repeat(200_000), index: (sent += 1) });
+          }, 1);
+        }),
+      },
+      hop.address,
+    );
+    session.watch("test.watch", { frame: () => undefined, closed: () => {} });
+    await until("the feed started", () => sent > 2);
+    hop.freeze();
+    const before = sent;
+    await until("the agent ended the feed", () => isEnded);
+    // The backlog, and what the sockets on the way took.
+    assert.ok((sent - before) * 0.2 < 20, `${sent - before} frames`);
   });
 
   it("notices a dead connection on both ends within 25 seconds", async () => {

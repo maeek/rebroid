@@ -132,6 +132,26 @@ describe('the edit of a container', () => {
     expectOldOneBack();
   });
 
+  it.each([
+    ['port is already allocated', /port of the host .* already in use/],
+    ['Address already in use', /fixed address .* already in use/],
+    [
+      'invalid mount config for type "bind": bind source path does not exist: /srv/x',
+      /does not exist on the host/,
+    ],
+    [`invalid environment variable: PASSWORD=${secret}`, /engine/],
+  ])(
+    'explains a failure and not in the words of the engine: %s',
+    async (text, why) => {
+      failOnce('create', () => true, text);
+      const { message } = await edit();
+      expect(message).toMatch(why);
+      expect(message).not.toContain(secret);
+      expect(message).not.toContain('/srv/x');
+      expectOldOneBack();
+    },
+  );
+
   describe('when the name of the image belongs to another one', () => {
     const next = `sha256:${fakeId('next')}`;
     const move = () => {
@@ -139,6 +159,22 @@ describe('the edit of a container', () => {
       old.RepoTags = [];
       state.images.push(fakeImage('postgres:17', {}, next));
     };
+
+    it('is refused until that is accepted', async () => {
+      move();
+      await expect(edit()).rejects.toMatchObject({
+        kind: 'conflict',
+        message: expect.stringContaining('another image') as string,
+      });
+      expect(fake.changes()).toEqual([]);
+      await expect(edit(changes, true)).resolves.toMatchObject({
+        phase: 'updated',
+      });
+      expect(state.container('db')).toMatchObject({
+        Image: next,
+        Config: { Image: 'postgres:17' },
+      });
+    });
 
     it('is undone when it moves just then', async () => {
       const create = state.create.bind(state);

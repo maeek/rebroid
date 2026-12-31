@@ -13,6 +13,7 @@ import { externalDeviceClient } from '@/server/orchestrator/external-devices/cli
 import { readAccessRules } from '@/server/persistence/access-rules-repository'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { allPermissionIds, defaultUserPermissions } from '@/shared/permissions/permissions'
+import { executionAuthorizationInput } from './authorization-input'
 import { authorizeAutomationExecution } from './authorize-execution'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
@@ -555,6 +556,17 @@ describe('execution authorization', () => {
       await expect(authorize([], { definition })).rejects.toThrow(
         'This workflow is for Android and cannot run on a Docker container.'
       )
+    })
+    it.each([
+      [{ kind: 'container', name: 'db' }, true],
+      [{ kind: 'container', name: 'db', id: 'c'.repeat(64) }, true],
+      [{ kind: 'container', name: '../db' }, false],
+      [{ kind: 'container', name: 'db', hostId: 'lab' }, false],
+      [{ kind: 'device', id: 'app' }, false]
+    ])('takes the target %o: %s', (target, valid) => {
+      const request = { ownerUserId: 'user', operation: 'attach', definition: { spec: {} }, target }
+      expect(executionAuthorizationInput.safeParse(request).success).toBe(valid)
+      expect(executionAuthorizationInput.safeParse({ ...request, targetDeviceId: 'app' }).success).toBe(false)
     })
   })
   it('checks permission when the profile was explicitly selected', async () => {

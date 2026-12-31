@@ -1,6 +1,7 @@
 import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
 import {
+  isSameTarget,
   storedTargetColumns,
   storedTargetOf,
   targetIdOf,
@@ -28,5 +29,16 @@ describe("the stored form of a machine", () => {
       assert.equal(targetKindOnHost(columns.targetHostId), columns.targetKind);
       assert.equal(columns.targetDeviceId, targetIdOf(targets[kind]));
     }
+  });
+
+  it("takes one id on two hosts or of two kinds for two machines", () => {
+    const machine = targets["virtual-machine"];
+    assert.ok(isSameTarget(machine, { ...machine }));
+    const other = { kind: "virtual-machine", hostId: "attic", uuid: id };
+    assert.equal(isSameTarget(machine, other as WorkflowTargetRef), false);
+    assert.equal(
+      isSameTarget(targets.device, targets["container-workspace"]),
+      false,
+    );
   });
 });

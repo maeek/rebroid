@@ -7,6 +7,7 @@ import { requireFeature } from '../../features'
 import {
   activateStoragePoolsAction,
   approveGuestToolsAction,
+  createDiskVolumeAction,
   createStoragePoolAction,
   downloadGuestToolsAction,
   removeStoragePoolAction,
@@ -144,6 +145,17 @@ describe('storage pool actions', () => {
     expect(lastCall().init.method).toBe('POST')
     expect(header('x-rebroid-vm-scope')).toBe('all')
     expect(JSON.parse(String(lastCall().init.body))).toEqual(input)
+  })
+
+  it.each([
+    ['name', '../x.qcow2', 20],
+    ['sizeGiB', 'data.qcow2', 513]
+  ])('refuses a disk by its %s before calling the orchestrator', async (field, name, sizeGiB) => {
+    expect(await createDiskVolumeAction({ hostId: 'lab-1', poolUuid, name, sizeGiB })).toMatchObject({
+      ok: false,
+      error: { code: 'validation', fieldErrors: { [field]: expect.any(Array) } }
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('refuses a creation by a non-administrator', async () => {

@@ -65,6 +65,51 @@ it('rejects the next command after Docker restarts the same container with uncha
   expect(tap).not.toHaveBeenCalled();
 });
 
+it('treats an omitted workflow profile name as default and rejects a different owner', async () => {
+  const getStored = vi
+    .fn()
+    .mockResolvedValueOnce({ ...target, profileName: null })
+    .mockResolvedValueOnce({ ...target, ownerUserId: 'another-owner' });
+  const observe = vi.fn().mockResolvedValue(observeRuntime());
+  const gate = new AndroidAppsRuntimeOperationGate(
+    { getStored } as never,
+    { observe } as never,
+  );
+
+  await expect(gate.run(target, undefined, async () => 'screen')).resolves.toBe(
+    'screen',
+  );
+  await expect(gate.run(target, undefined, vi.fn())).rejects.toThrow(
+    'The Android runtime changed during this workflow run.',
+  );
+  expect(observe).toHaveBeenCalledTimes(1);
+});
+
+it('defers an idle Stop while runtime work is admitted, leaving manual Stop free to interrupt', async () => {
+  const gate = new AndroidAppsRuntimeOperationGate(
+    { getStored: async () => target } as never,
+    { observe: async () => observeRuntime() } as never,
+  );
+  const cancel = vi.fn();
+  const action = vi.fn();
+  const stop = vi.fn();
+  const pending = gate.withCurrentRuntime(
+    target,
+    undefined,
+    async () => {
+      action();
+    },
+    cancel,
+  );
+  await gate.runIfIdle(target.id, stop);
+  expect(stop).not.toHaveBeenCalled();
+  expect(cancel).not.toHaveBeenCalled();
+  await pending;
+  expect(action).toHaveBeenCalledTimes(1);
+  await gate.runIfIdle(target.id, stop);
+  expect(stop).toHaveBeenCalledTimes(1);
+});
+
 it('reports a missing or foreign runtime as not running', async () => {
   const observe = vi
     .fn()

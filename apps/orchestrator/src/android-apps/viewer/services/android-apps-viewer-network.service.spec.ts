@@ -23,6 +23,7 @@ import { AndroidAppsViewerService } from './android-apps-viewer.service';
 import { AndroidAppsViewerNetworkService } from './android-apps-viewer-network.service';
 import { AndroidAppsViewerAdbTargetService } from './android-apps-viewer-adb-target.service';
 import { ViewerRuntimeChangedError } from '../utils/viewer-runtime';
+import { ConfigService } from '@nestjs/config';
 
 const connected = {
   configured: true,
@@ -470,8 +471,19 @@ describe('viewer firewall refresh', () => {
     expect(writer.recordViewerNetworkPolicy).not.toHaveBeenCalled();
     expect(sidecar.connectAdb).toHaveBeenCalled();
   });
+
+  it.each([{ containerId: 'replacement' }, { lastStartedAt: new Date(2000) }])(
+    'rejects a replaced runtime before refreshing or connecting (%o)',
+    async (change) => {
+      const { viewer, policy, sidecar } = setup({ ...runtime, ...change });
+      await expect(
+        viewer.prepareScrcpyAdbTarget(runtime, '172.18.0.2'),
+      ).rejects.toBeInstanceOf(ViewerRuntimeChangedError);
+      expect(policy.refreshViewerPolicy).not.toHaveBeenCalled();
+      expect(sidecar.connectAdb).not.toHaveBeenCalled();
+    },
+  );
 });
-import { ConfigService } from '@nestjs/config';
 
 describe('recovered viewer TCP ADB preparation', () => {
   const redroid = {

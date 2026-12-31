@@ -441,6 +441,15 @@ describe("RfbClient clipboard", () => {
     assert.equal(provided.action === "provide" && provided.text, "big paste");
   });
 
+  it("times out a write the server never requests and a read it never answers", async () => {
+    const { client } = await connect();
+    await assert.rejects(
+      client.writeText("x", { timeoutMs: 40 }),
+      RfbTimeoutError,
+    );
+    await assert.rejects(client.readText({ timeoutMs: 40 }), RfbTimeoutError);
+  });
+
   it("reports an unsupported clipboard when the server sends no capabilities", async () => {
     const { client } = await connect({ extendedClipboard: false });
     await assert.rejects(

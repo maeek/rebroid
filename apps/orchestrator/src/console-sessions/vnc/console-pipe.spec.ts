@@ -463,5 +463,43 @@ describe('console pipe', () => {
 
       expect(pipe.ended).toBeUndefined();
     });
+
+    it('closes when the browser’s input piles up unwritten past 1 MiB', async () => {
+      const server = createFakeRfbServer();
+      const inner = server.connect();
+      let stalled = false;
+      const held: (() => void)[] = [];
+      const upstream = new Duplex({
+        read() {
+          // Pushed from the inner stream below.
+        },
+        write(chunk: Buffer, _encoding, callback) {
+          if (stalled) held.push(() => inner.write(chunk, callback));
+          else inner.write(chunk, callback);
+        },
+        destroy(error, callback) {
+          inner.destroy();
+          callback(error);
+        },
+      });
+      inner.on('data', (chunk: Buffer) => upstream.push(chunk));
+      await upstreamSecurityHandshake(upstream);
+      const pipe = await established({ upstream });
+      const request = encodeFramebufferUpdateRequest(false, {
+        x: 0,
+        y: 0,
+        width: 1,
+        height: 1,
+      });
+      const frame = Buffer.concat(Array(52_000).fill(request) as Buffer[]);
+
+      stalled = true;
+      pipe.socket.receive(frame);
+      pipe.socket.receive(frame);
+      pipe.socket.receive(frame);
+
+      expect(await pipe.result).toBe('upstream_failed');
+      expect(held.length).toBeGreaterThan(0);
+    });
   });
 });

@@ -267,6 +267,29 @@ describe('downloading images', () => {
     expect(world.images.pulled).toHaveLength(2);
   });
 
+  it.each([
+    [
+      'the engine is silent',
+      () => (world.images.failure = engineAway()),
+      1,
+      'Docker is not reachable.',
+    ],
+    [
+      'the disk is full',
+      () => (world.disk.full = true),
+      0,
+      'The server disk is low.',
+    ],
+  ])('stops when %s', async (_reason, arrange, pulls, message) => {
+    await world.addTemplate({
+      name: 'Firefox',
+      image: { source: 'catalogue', id: 'firefox' },
+    });
+    arrange();
+    await expect(world.download()).rejects.toThrow(message);
+    expect(world.images.pulled).toHaveLength(pulls);
+  });
+
   it('stops when containers are turned off meanwhile', async () => {
     let finishPull = (): void => undefined;
     world.images.hold = new Promise<void>((resolve) => {

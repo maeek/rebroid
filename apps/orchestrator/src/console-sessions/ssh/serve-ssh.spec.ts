@@ -138,7 +138,63 @@ describe('serveSsh', () => {
     });
   });
 
+  describe('signing in', () => {
+    it('does not send a password again that a question already refused', async () => {
+      const server = new FakeSshServer([hostKey], (context) => {
+        const left = ['keyboard-interactive', 'password'] as const;
+        if (context.method !== 'keyboard-interactive') {
+          context.reject([...left]);
+          return;
+        }
+        context.prompt([{ prompt: 'Password: ', echo: false }], () =>
+          context.reject([...left]),
+        );
+      });
+      const s = start(server);
+      await s.signIn({ password: 'wrong' });
+
+      await expect(s.ended).resolves.toBe('sign_in_refused');
+      expect(server.methods).toEqual(['none', 'keyboard-interactive']);
+    });
+
+    it('stops a server that never stops asking', async () => {
+      const server = new FakeSshServer([hostKey], (context) => {
+        if (context.method !== 'keyboard-interactive') {
+          context.reject(['keyboard-interactive']);
+          return;
+        }
+        const ask = () => context.prompt('Again? ', ask);
+        ask();
+      });
+      const s = start(server);
+      await s.signIn({});
+      for (let question = 0; question < 10; question += 1) {
+        await s.next('prompts');
+        s.say({ type: 'answers', answers: ['yes'] });
+      }
+
+      await expect(s.ended).resolves.toBe('sign_in_refused');
+    });
+  });
+
   describe('what ends a session', () => {
+    const opened = async () => {
+      const server = new FakeSshServer([hostKey], passwordOnly('secret'));
+      const s = start(server);
+      await s.signIn({ password: 'secret' });
+      await s.next('ready');
+      await until(() => server.shell !== null);
+      return { ...s, server };
+    };
+
+    it('is a browser that breaks the protocol', async () => {
+      const { say, ended } = await opened();
+
+      say({ type: 'sign-in', password: 'secret' });
+
+      await expect(ended).resolves.toBe('protocol_error');
+    });
+
     it('is a server that cannot be reached', async () => {
       const server = new FakeSshServer([hostKey], passwordOnly('secret'));
       const { ended, told } = start(server, null, () =>

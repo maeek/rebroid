@@ -8,8 +8,13 @@ import {
   vi,
 } from 'vitest';
 import { Logger } from '@nestjs/common';
-import { encodeFramebufferUpdateRequest } from '@rebroid/rfb';
+import {
+  encodeFramebufferUpdateRequest,
+  encodeQemuExtendedKeyEvent,
+} from '@rebroid/rfb';
+import { EventEmitter } from 'node:events';
 import { Duplex, PassThrough } from 'node:stream';
+import type { WebSocket } from '@fastify/websocket';
 import {
   LibvirtAdapterError,
   type MachineRef,
@@ -77,6 +82,85 @@ describe('console sessions (Seam 1)', () => {
     await w.close();
   });
 
+  describe('minting a session', () => {
+    it('answers 404 for a machine outside the caller’s scope, like one that does not exist', async () => {
+      const others = await w.mint(machines.ci, consoleCallers.alice);
+      const unowned = await w.mint(machines.scratch, consoleCallers.alice);
+      const unknown = await w.mint(
+        { hostId: 'a', uuid: 'a0000000-0000-4000-8000-0000000000ff' },
+        consoleCallers.admin,
+      );
+
+      expect([others, unowned, unknown].map((r) => r.statusCode)).toEqual([
+        404, 404, 404,
+      ]);
+    });
+
+    describe('limits', () => {
+      it('answers 429 console_session_limit past the per-machine limit and takes sessions again once one closes', async () => {
+        w.settings.maxPerMachine = 1;
+        const { viewer } = await w.openConsole(
+          machines.web,
+          consoleCallers.admin,
+        );
+
+        const over = await w.mint(machines.web, consoleCallers.admin);
+        expect(over.statusCode).toBe(429);
+        expect(over.json().code).toBe('console_session_limit');
+        // Another machine is not affected.
+        expect(
+          (await w.mint(machines.scratch, consoleCallers.admin)).statusCode,
+        ).toBe(201);
+
+        viewer.close();
+        await closing(viewer);
+        // The in-memory WebSocket pair has no TCP end: the server gives up waiting for it after 30 seconds.
+        await advance(31_000);
+        expect(
+          (await w.mint(machines.web, consoleCallers.admin)).statusCode,
+        ).toBe(201);
+      });
+    });
+  });
+
+  describe('admitting the browser', () => {
+    it.each([
+      [
+        'machine_stopped',
+        1000,
+        'the machine stopped without an event',
+        () =>
+          w.fake.changeMachineQuietly('a', machines.web.uuid, (detail) => {
+            detail.state = 'shutoff';
+          }),
+      ],
+      [
+        'machine_stopped',
+        1000,
+        'the machine is in another run',
+        () => w.fake.loadSeed(seedA),
+      ],
+      [
+        'upstream_failed',
+        1011,
+        'the host does not answer',
+        () =>
+          w.fake.failNext('getRun', new LibvirtAdapterError('ConnectionLost')),
+      ],
+    ])(
+      'closes a browser web vouches for with %s (%i) when %s',
+      async (reason, code, _name, change) => {
+        const { sessionId } = await w.mintOk();
+        change();
+
+        expect(await closing(await w.connect(sessionId))).toEqual({
+          code,
+          reason,
+        });
+      },
+    );
+  });
+
   describe('the pipe', () => {
     it('closes machine_stopped when the run it was minted for is gone', async () => {
       const session = await w.mintOk();
@@ -123,6 +207,17 @@ describe('console sessions (Seam 1)', () => {
   describe('what ends a console at once', () => {
     const ref: MachineRef = machines.web;
 
+    it('forgets sessions nobody opened yet when the machine stops', async () => {
+      const { sessionId } = await w.mintOk();
+
+      w.fake.forceOffMachine(ref.hostId, ref.uuid);
+      await w.flush();
+      w.fake.startMachine(ref.hostId, ref.uuid);
+      await w.flush();
+
+      await expectDenied(sessionId);
+    });
+
     it('closes when the machine turns out to be in another run after the host resynced', async () => {
       const { viewer } = await w.openConsole();
 
@@ -158,6 +253,61 @@ describe('console sessions (Seam 1)', () => {
         code: 1011,
         reason: 'upstream_failed',
       });
+    });
+
+    it('ends what is bound to an earlier run after a resync, whatever else the machine has bound', async () => {
+      const live = (await w.consolePort.getConsoleInfo(ref)).runId as number;
+      const ended = { stale: vi.fn(), current: vi.fn() };
+      const watch = (runId: number, end: (reason: string) => void) => {
+        const letGo = w.service.watchRun({
+          hostId: ref.hostId,
+          uuid: ref.uuid,
+          runId,
+          end: (reason) => {
+            letGo();
+            end(reason);
+          },
+        });
+      };
+      // The current run is registered last: a check keyed by machine would keep only its id.
+      watch(live + 1000, ended.stale);
+      watch(live, ended.current);
+
+      w.fake.drop('a');
+      w.fake.restore('a');
+      await w.flush();
+
+      expect(ended.stale).toHaveBeenCalledWith('machine_stopped');
+      expect(ended.current).not.toHaveBeenCalled();
+    });
+
+    it('forgets sessions nobody opened yet when the host connection drops, and keeps open consoles', async () => {
+      const { viewer } = await w.openConsole();
+      const { sessionId } = await w.mintOk(
+        machines.scratch,
+        consoleCallers.admin,
+      );
+
+      w.fake.drop('a');
+      w.fake.restore('a');
+      await w.flush();
+
+      await expectDenied(sessionId);
+      expect(viewer.socket.readyState).toBe(1);
+    });
+
+    it('closes every console and refuses new ones when virtual machines are turned off', async () => {
+      const first = await w.openConsole(machines.web);
+      const pending = await w.mintOk(machines.web);
+
+      w.features.turnOff();
+      await w.flush();
+
+      expect(await closing(first.viewer)).toEqual({
+        code: 1008,
+        reason: 'revoked',
+      });
+      await expectDenied(pending.sessionId);
     });
 
     describe('POST /virtual-machines/console/sessions/revoke', () => {
@@ -222,6 +372,50 @@ describe('console sessions (Seam 1)', () => {
       });
     });
 
+    it('releases what the viewer holds pressed when an automation blocks its input', async () => {
+      const { viewer } = await w.openConsole(
+        machines.web,
+        consoleCallers.alice,
+        { control: true, clipboard: false },
+      );
+      const server = w.rfb.serverOf(machines.web);
+      viewer.send(encodeQemuExtendedKeyEvent(true, 0xffe3, 29));
+      await server.waitForMessage((m) => m.type === 'qemuExtendedKeyEvent');
+
+      w.automationState.activate(machines.ci, 'block');
+      w.automationState.activate(ref, 'allow');
+      await w.flush();
+      expect(server.messages).toHaveLength(1);
+      w.automationState.activate(ref, 'block');
+      await w.flush();
+
+      expect(server.messages).toHaveLength(2);
+      expect(server.messages[1]).toMatchObject({
+        type: 'qemuExtendedKeyEvent',
+        down: false,
+        keycode: 29,
+      });
+    });
+
+    it('closes the consoles of a machine or a host on request', async () => {
+      const web = await w.openConsole(machines.web);
+      const ci = await w.openConsole(machines.ci, consoleCallers.bob);
+
+      w.service.closeForHost('a', 'upstream_failed');
+      await w.flush();
+
+      expect(await closing(web.viewer)).toEqual({
+        code: 1011,
+        reason: 'upstream_failed',
+      });
+      expect(ci.viewer.socket.readyState).toBe(1);
+      w.service.closeForMachine(machines.ci, 'machine_stopped');
+      expect(await closing(ci.viewer)).toEqual({
+        code: 1000,
+        reason: 'machine_stopped',
+      });
+    });
+
     describe('while web is asked about the browser', () => {
       /** Holds web's answer; calling the result lets it answer. */
       const holdWeb = () => {
@@ -255,6 +449,33 @@ describe('console sessions (Seam 1)', () => {
         expect(w.service.openMachines()).toEqual([]);
         expect((await w.mint(machines.web)).statusCode).toBe(201);
       });
+    });
+
+    it('lets go of a session whose browser socket was closed before it connected', async () => {
+      w.settings.maxPerMachine = 1;
+      const openVnc = vi.spyOn(w.consolePort, 'openVnc');
+      const { sessionId } = await w.mintOk();
+      const admitted = await w.service.admit(sessionId, {
+        host: 'rebroid.test',
+        cookie: 'next-auth.session-token=abc',
+      });
+      if ('refused' in admitted)
+        throw new Error('The session was not admitted.');
+      const socket = Object.assign(new EventEmitter(), {
+        readyState: 3,
+        close: vi.fn(),
+        ping: vi.fn(),
+      });
+
+      await w.service.connect(socket as unknown as WebSocket, admitted);
+
+      expect(openVnc).not.toHaveBeenCalled();
+      expect(socket.close).not.toHaveBeenCalled();
+      // Its place in the limits is free again.
+      expect((await w.mint(machines.web)).statusCode).toBe(201);
+      expect(
+        await w.metric('rebroid_vm_console_closes_total', { reason: 'closed' }),
+      ).toBe(1);
     });
   });
 

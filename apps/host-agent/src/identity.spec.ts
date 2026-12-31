@@ -1,4 +1,4 @@
-import { describe, it, beforeAll, afterAll } from "vitest";
+import { describe, it, beforeAll, afterAll, vi } from "vitest";
 import { shortenDelays } from "../../../test/shorten-timers";
 import { strict as assert } from "node:assert";
 import { mkdtemp } from "node:fs/promises";
@@ -41,6 +41,47 @@ describe("obtainIdentity", () => {
     );
     assert.notEqual(next?.privateKey, identity.privateKey);
     assert.deepEqual(await readIdentity(dir), next);
+  });
+
+  it("keeps the stored identity when a new token is refused", async () => {
+    const { log, lines } = memoryLog();
+    const dir = await stateDir();
+    const identity = await obtainIdentity(
+      { stateDir: dir, token: orchestrator.token() },
+      log,
+      never,
+    );
+    const replaced = orchestrator.token();
+    orchestrator.token();
+    for (const token of [replaced, "x"]) {
+      assert.deepEqual(
+        await obtainIdentity({ stateDir: dir, token }, log, never),
+        identity,
+      );
+    }
+    assert.deepEqual(await readIdentity(dir), identity);
+    assert.ok(!lines.join().includes(replaced));
+  });
+
+  it("goes back to the stored identity when Rebroid stays away", async () => {
+    shortenDelays();
+    const { log, lines } = memoryLog();
+    const dir = await stateDir();
+    const identity = await obtainIdentity(
+      { stateDir: dir, token: orchestrator.token() },
+      log,
+      never,
+    );
+    const startedAt = Date.now();
+    vi.spyOn(Date, "now").mockImplementation(
+      () => startedAt + (lines.length - 1) * 70_000,
+    );
+    const token = orchestrator.token("http://127.0.0.1:1");
+    assert.deepEqual(
+      await obtainIdentity({ stateDir: dir, token }, log, never),
+      identity,
+    );
+    assert.equal(lines.length, 4);
   });
 
   it("tries again without a stored identity until it is stopped", async () => {

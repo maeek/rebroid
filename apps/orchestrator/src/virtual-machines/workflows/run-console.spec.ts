@@ -95,6 +95,34 @@ describe('the console of a run', () => {
   });
 
   describe('input', () => {
+    it('taps, double-clicks and scrolls with the buttons a VNC server knows', async () => {
+      await run.pointer.tap(10, 20);
+      await run.desktopInput.click({ x: 5, y: 6, button: 'right', clicks: 2 });
+      await run.desktopInput.scroll({
+        x: 7,
+        y: 8,
+        direction: 'down',
+        notches: 2,
+      });
+      await world.flush();
+
+      expect(pointerEvents(server)).toEqual([
+        [10, 20, 0],
+        [10, 20, 1],
+        [10, 20, 0],
+        [5, 6, 0],
+        [5, 6, 4],
+        [5, 6, 0],
+        [5, 6, 4],
+        [5, 6, 0],
+        [7, 8, 0],
+        [7, 8, 16],
+        [7, 8, 0],
+        [7, 8, 16],
+        [7, 8, 0],
+      ]);
+    });
+
     it('names the characters that the machine cannot take, and types none of the text', async () => {
       await expect(run.text.type('ok 漢')).rejects.toMatchObject({
         outcome: 'unsupported',
@@ -135,6 +163,44 @@ describe('the console of a run', () => {
   });
 
   describe('when the machine stops', () => {
+    it('keeps viewers out and takes the console again after a start of the run itself', async () => {
+      await run.screen.capture();
+      const before = run.screen.identity();
+      const change = run.expectEnd();
+      await stopMachine();
+      expect(viewersAre()).toBe('block');
+      await startMachine();
+      await change.over();
+      expect(viewersAre()).toBe('block');
+
+      await run.screen.capture();
+
+      expect(run.screen.identity()).not.toBe(before);
+    });
+
+    it('expects nothing after a change that the host refused', async () => {
+      await run.screen.capture();
+      run.expectEnd().refused();
+      await stopMachine();
+      await startMachine();
+
+      await expect(run.screen.capture()).rejects.toThrow('did not do this');
+    });
+
+    it('fails one step when somebody else did it, and goes on with the next', async () => {
+      await run.screen.capture();
+      await stopMachine();
+      await startMachine();
+
+      await expect(run.pointer.tap(1, 1)).rejects.toMatchObject({
+        outcome: 'failed',
+        message:
+          'The tap failed: the virtual machine was stopped or started again. The workflow did not do this.',
+      });
+      expect(pointerEvents(server)).toEqual([]);
+      await expect(run.screen.capture()).resolves.toBeDefined();
+    });
+
     it('says that part of an input may have been done when it stops meanwhile, and says it once', async () => {
       world.settings.keyPacingMs = 50;
       const typing = run.text

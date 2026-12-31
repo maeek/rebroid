@@ -1,4 +1,4 @@
-import { it, expect } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { workspaceImageIds } from '@rebroid/core/contracts/container-workspace-values';
 import {
   findWorkspaceImage,
@@ -7,6 +7,7 @@ import {
   workspaceImages,
 } from '../catalog/workspace-images';
 import {
+  isLockedDown,
   type WorkspaceContainerInput,
   workspaceContainerSpec,
   type WorkspaceStartup,
@@ -97,6 +98,31 @@ it('gives the container exactly these rights, limits and settings', () => {
   });
 });
 
+describe('what a template adds', () => {
+  it.each([
+    'SELKIES_MASTER_TOKEN',
+    'SELKIES_COMMAND_ENABLED',
+    'CUSTOM_PORT',
+    'START_DOCKER',
+    'DISABLE_SUDO',
+  ])('is never the variable %s', (name) => {
+    expect(() =>
+      specOf('browser', { environment: [{ name, value: 'secret-value' }] }),
+    ).toThrow(`A template cannot set the variable ${name}.`);
+  });
+
+  it.each([
+    ['behind a gateway', { egressGatewayId: 'vpn' }],
+    // The engine would otherwise look names up past the firewall.
+    ['for one that may connect to nothing', { allowInternet: false }],
+  ])('is public DNS servers %s', (_what, network) => {
+    expect(specOf('browser', {}, network).dnsServers).toEqual([
+      '1.1.1.1',
+      '9.9.9.9',
+    ]);
+  });
+});
+
 it('lets only the code tools lock memory, for their keyring', () => {
   const locking = workspaceImages
     .filter(({ id }) => specOf(id).capAdd?.includes('IPC_LOCK'))
@@ -113,4 +139,18 @@ it('names every image by its digest', () => {
     expect(digest).toMatch(/^sha256:[a-f0-9]{64}$/);
     expect(selkiesVersion).toBe('2.3.1');
   }
+});
+
+it.each([
+  ['HARDEN_DESKTOP=true', true],
+  ['HARDEN_OPENBOX=1', true],
+  ['DISABLE_OPEN_TOOLS=true', true],
+  ['DISABLE_TERMINALS=true', true],
+  ['DISABLE_MOUSE_BUTTONS=true', true],
+  ['HARDEN_DESKTOP=false', false],
+  ['HARDEN_DESKTOP=', false],
+  ['DISABLE_SUDO=true', false],
+  ['MY_HARDEN_DESKTOP=true', false],
+])('reads from %s whether the desktop is locked down', (entry, expected) => {
+  expect(isLockedDown([...specOf('browser').env, entry])).toBe(expected);
 });

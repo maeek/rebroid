@@ -7,11 +7,13 @@ import {
   isHostWritePath,
 } from "./limits";
 import {
+  blockJobSpeedSchema,
   createDiskVolumeSchema,
   createStoragePoolSchema,
   setStoragePoolAutostartSchema,
+  startBlockJobSchema,
 } from "./storage";
-import { accepted } from "./testing/bodies";
+import { accepted, type Change } from "./testing/bodies";
 
 const text = (length: number) => "x".repeat(length);
 
@@ -96,5 +98,49 @@ test("a new volume is a qcow2 or raw image of up to 512 GiB", () => {
       ["more", 1],
     ]),
     ["name", "name", "name", "sizeGiB"],
+  );
+});
+
+test("a block job takes null only for the base", () => {
+  const job = {
+    kind: "copy",
+    bandwidthMiBs: 10,
+    base: 1,
+    top: 2,
+    active: true,
+    expectedChainRevision: "a".repeat(64),
+    destination: { path: "/images/copy.raw", format: "raw" },
+    shallow: true,
+    reuseExternal: false,
+  };
+  const optional = Object.keys(job).filter((field) => field !== "kind");
+  assert.deepEqual(
+    accepted(startBlockJobSchema, job, [
+      ...optional.map((field): Change => [field, undefined]),
+      ["bandwidthMiBs", 1_000_000],
+      ...optional.map((field): Change => [field, null]),
+      ["kind", "backup"],
+      ["bandwidthMiBs", 1_000_001],
+      ["bandwidthMiBs", -1],
+      ["top", 1.5],
+      ["expectedChainRevision", "a".repeat(63)],
+      ["destination.path", "/"],
+      ["destination.path", "images"],
+      ["destination.path", "/a\nb"],
+      ["destination.path", "/images/"],
+      ["destination.format", "vmdk"],
+      ["destination.more", 1],
+      ["more", 1],
+    ]),
+    [...optional, "bandwidthMiBs", "base"],
+  );
+  assert.deepEqual(
+    accepted(blockJobSpeedSchema, { bandwidthMiBs: 1 }, [
+      ["bandwidthMiBs", 0],
+      ["bandwidthMiBs", 1_000_001],
+      ["bandwidthMiBs", null],
+      ["more", 1],
+    ]),
+    ["bandwidthMiBs"],
   );
 });

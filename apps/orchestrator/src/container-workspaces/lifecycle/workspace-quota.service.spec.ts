@@ -81,6 +81,27 @@ describe('the number of workspaces of an account', () => {
 });
 
 describe('the limits of workspaces alone', () => {
+  it('adds up the processors and the memory of those that run', async () => {
+    await open({ maxCpus: 2, maxMemoryMb: 4_096 });
+    await create({ settings: { cpus: 1.5, memoryMb: 1_024 } });
+    await world.addStopped(alice, { cpus: 2, memoryMb: 4_096 });
+    await expect(create({ settings: { cpus: 1 } })).rejects.toMatchObject(
+      refusedWith(
+        'workspace_limit_reached',
+        'The container needs 1 CPUs, and 0.5 of 2 are left.',
+      ),
+    );
+    await expect(
+      create({ settings: { memoryMb: 3_584 } }),
+    ).rejects.toMatchObject(
+      refusedWith(
+        'workspace_limit_reached',
+        'The container needs 3584 MB of memory, and 3072 of 4096 MB are left.',
+      ),
+    );
+    await create({ settings: { cpus: 0.5, memoryMb: 3_072 } });
+  });
+
   it('admits a start with the size that the template has now', async () => {
     await open({ maxCpus: 2, maxMemoryMb: 4_096 });
     const templateId = await world.addTemplate();

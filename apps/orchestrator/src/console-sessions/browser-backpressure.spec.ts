@@ -16,6 +16,15 @@ const setup = () => {
 describe('BrowserBackpressure', () => {
   beforeEach(() => vi.useFakeTimers());
 
+  it('pauses the source once more waits than may, and only once', () => {
+    const { flow, source } = setup();
+    flow.queued(minBytes);
+    expect(source.pause).not.toHaveBeenCalled();
+    flow.queued(1);
+    flow.queued(1);
+    expect(source.pause).toHaveBeenCalledTimes(1);
+  });
+
   it('resumes the source when half is left, and says how long it waited', () => {
     const { flow, source, onPaused } = setup();
     flow.queued(minBytes + 2);

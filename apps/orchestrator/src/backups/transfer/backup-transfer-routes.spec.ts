@@ -120,6 +120,22 @@ const download = (headers: Record<string, string> = {}, fileName = name) =>
   });
 
 describe('backup download', () => {
+  it('sends the whole file as an attachment after web authorizes it', async () => {
+    const response = await download();
+
+    expect(response.statusCode).toBe(200);
+    expect(response.rawPayload).toEqual(content);
+    expect(response.headers).toMatchObject({
+      'accept-ranges': 'bytes',
+      'content-length': '10',
+      'content-type': 'application/zip',
+      'content-disposition': `attachment; filename="${name}"`,
+      'cache-control': 'no-store',
+    });
+    expect(response.headers.etag).toBeDefined();
+    expect(authorized).toEqual([['download', name, true]]);
+  });
+
   it('tells web which request starts a download, so it is audited once', async () => {
     await download({ range: 'bytes=0-4' });
     await download({ range: 'bytes=5-' });

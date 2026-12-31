@@ -227,6 +227,25 @@ describe('BrowserEventStreamService', () => {
       expect(socket.close).toHaveBeenCalled();
     });
 
+    it.each<[string, Partial<BrowserGrant>]>([
+      ['another account', { userId: 'bob' }],
+      ['another scope', { scope: 'all' }],
+      ['another feed', { feeds: [docker] }],
+      ['one feed more', { feeds: [machines, docker] }],
+      ['one feed less', { feeds: [] }],
+    ])('ends the stream for %s, which starts over', (_, change) => {
+      const { service, connect, renew, machineFeed } = setup();
+      const socket = connect(alice);
+
+      renew(socket, service.createToken({ ...alice, ...change }).token);
+
+      expect(socket.close).toHaveBeenCalledWith(
+        1012,
+        'The access to live events changed.',
+      );
+      expect(machineFeed.openFor()).toEqual([]);
+    });
+
     it('refuses a used or an expired token', async () => {
       const { service, connect, open, renew } = setup();
       const used = service.createToken(alice).token;

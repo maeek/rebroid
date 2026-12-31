@@ -48,6 +48,42 @@ describe('fixed device addresses', () => {
     });
     expect(options.HostConfig.Sysctls).toBeUndefined();
   });
+
+  it('refuses to reuse a runtime whose fixed address differs', async () => {
+    const createContainer = vi.fn();
+    const inspect = (address: string) => ({
+      Config: { Cmd: [] },
+      HostConfig: { Privileged: true },
+      NetworkSettings: {
+        Networks: {
+          'app-network': { IPAMConfig: { IPv4Address: address } },
+        },
+      },
+    });
+    await expect(
+      provisioner(
+        createContainer,
+        { Id: 'existing' },
+        inspect('172.18.0.9'),
+      ).createApplicationContainer({
+        ...spec,
+        networkIpv4: '172.18.0.2',
+        requireMatchingConfiguration: true,
+      }),
+    ).rejects.toThrow('different configuration');
+    await expect(
+      provisioner(
+        createContainer,
+        { Id: 'existing' },
+        inspect('172.18.0.2'),
+      ).createApplicationContainer({
+        ...spec,
+        networkIpv4: '172.18.0.2',
+        requireMatchingConfiguration: true,
+      }),
+    ).resolves.toEqual({ id: 'existing' });
+    expect(createContainer).not.toHaveBeenCalled();
+  });
 });
 
 describe('container profiles', () => {

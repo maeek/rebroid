@@ -18,6 +18,12 @@ beforeEach(async () => {
 });
 afterEach(() => world.close());
 
+it('registers for its own feature', () => {
+  expect(world.features.registerShutdownHandler).toHaveBeenCalledWith(
+    expect.objectContaining({ feature: 'feature.remote-desktops' }),
+  );
+});
+
 it('counts and ends the open sessions, and keeps what people saved', async () => {
   const server = new FakeSshServer([testHostKey()], passwordOnly('secret'));
   world.relay.computers.set('pc.test:22', () => server.connect());

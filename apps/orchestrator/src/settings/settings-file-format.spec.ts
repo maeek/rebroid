@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   currentSettingsFileFormat,
+  hasSealedAiProviderKey,
   readSettingsFile,
 } from './settings-file-format';
 
@@ -39,5 +40,17 @@ describe('readSettingsFile', () => {
       /The settings file uses format 4, written by a newer Rebroid release/,
     );
     expect(() => readSettingsFile('[]')).toThrow('not a JSON object');
+  });
+});
+
+describe('hasSealedAiProviderKey', () => {
+  const file = (apiKey: unknown) =>
+    JSON.stringify({ aiProviders: [{ id: 'a', apiKey: null }, { apiKey }] });
+
+  it('finds sealed keys only and refuses a damaged file', () => {
+    expect(hasSealedAiProviderKey(file({ data: 'sealed' }))).toBe(true);
+    expect(hasSealedAiProviderKey(file('plain'))).toBe(false);
+    expect(hasSealedAiProviderKey('{}')).toBe(false);
+    expect(() => hasSealedAiProviderKey('{')).toThrow('not valid JSON');
   });
 });

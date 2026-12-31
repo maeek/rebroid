@@ -98,6 +98,10 @@ describe('host loop devices', () => {
   ] as const)('reports %s for %j on a host with %j', (drift, mapped, host) => {
     expect(loopDeviceDrift('hardened', mapped.map(mapping), host)).toBe(drift);
   });
+
+  it('ignores loop devices of a privileged container', () => {
+    expect(loopDeviceDrift('privileged', [], ['/dev/loop0'])).toBe('none');
+  });
 });
 
 describe('hardened seccomp profile', () => {

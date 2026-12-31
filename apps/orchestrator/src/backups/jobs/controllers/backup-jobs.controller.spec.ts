@@ -74,6 +74,21 @@ describe('BackupJobsController', () => {
   const post = (url: string, payload: object) =>
     server.inject({ method: 'POST', url: `/backups/${url}`, payload });
 
+  it('includes uploads unless asked not to', async () => {
+    const estimated = await post('estimate', {});
+    expect(estimated.statusCode).toBe(200);
+    expect(estimate).toHaveBeenLastCalledWith(true);
+    await post('estimate', { includeUploads: false });
+    expect(estimate).toHaveBeenLastCalledWith(false);
+
+    for (const body of [{ requestedBy }, { requestedBy, options: {} }]) {
+      const created = await post('jobs', body);
+      expect(created.statusCode).toBe(201);
+      expect(estimate).toHaveBeenLastCalledWith(true);
+      expect(created.json()).toMatchObject({ ownerLabel: 'Ada' });
+    }
+  });
+
   it('refuses a passphrase of 11 characters with the code and words of the service', async () => {
     const refused = await post('jobs', {
       requestedBy,

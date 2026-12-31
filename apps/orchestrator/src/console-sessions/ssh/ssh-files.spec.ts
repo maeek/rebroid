@@ -233,6 +233,19 @@ describe('the files behind an SSH terminal', () => {
     await expect(ended).resolves.toBe('closed');
   });
 
+  it('fails what is under way when the connection ends', async () => {
+    const { served, session, files, ended } = await start({
+      [`${home}/disk.img`]: bytesOf(5_000_000),
+    });
+    served.maxRead = 100;
+    const { body } = await files.open('disk.img');
+    const read = buffer(body);
+    session.abort('closed');
+    await ended;
+    await expect(read).rejects.toThrow();
+    await expect(files.list('')).rejects.toBeDefined();
+  });
+
   it('survives a computer that breaks SFTP', async () => {
     const served = new FakeSftpFiles({});
     served.onServe = (sftp) => {

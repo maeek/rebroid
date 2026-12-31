@@ -13,6 +13,23 @@ const options = {
 }
 
 describe('prepareStreamingMultipartUpload', () => {
+  it('rejects invalid content types and known oversized requests', () => {
+    const body = new ReadableStream<Uint8Array<ArrayBuffer>>()
+    expect(() =>
+      prepareStreamingMultipartUpload(request(body, { 'content-type': 'application/json' }), options)
+    ).toThrow(expect.objectContaining({ status: 400, message: 'missing' }))
+
+    expect(() =>
+      prepareStreamingMultipartUpload(
+        request(body, {
+          'content-type': 'multipart/form-data; boundary=test',
+          'content-length': String(1024 * 1024 + 5)
+        }),
+        options
+      )
+    ).toThrow(expect.objectContaining({ status: 413, message: 'too large' }))
+  })
+
   it('streams chunks and stops an unknown-length oversized body', async () => {
     const source = new ReadableStream<Uint8Array<ArrayBuffer>>({
       start(controller) {

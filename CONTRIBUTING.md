@@ -1299,7 +1299,7 @@ Add one when it fails for a defect that no other test, type, lint rule or schema
 
 - Test a module at the interface that others call, not its helpers: a helper's defects show there.
 - One test for each decision that can go wrong is enough.
-  Before you add a case, break the code it is about; when a test fails already, leave it out.
+  Before you add a case, break the code it is about, each part of a combined condition on its own; when a test fails already, leave it out.
 - What is only declared has no branch to break, so think of it on its own: permissions, a step's `losesData`, features of routes, limits of requests, and what an answer or a log must never hold.
   One test reads a whole table of them, such as `feature-flags/feature-guard-sweep.spec.ts`; add a new entry there.
 - Leave out what a library or the framework does, the wording and markup of a component, and what a fake or a mock returns.

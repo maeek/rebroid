@@ -151,6 +151,24 @@ describe('application lifecycle acknowledgements', () => {
     expect(listDueWebMaintenance(Date.now() + 120_000, 10)).toEqual([])
   })
 
+  it('keeps the icon when deletion cannot be confirmed', async () => {
+    vi.mocked(orchestratorAppCatalogClient.getApplication).mockRejectedValue(
+      new OrchestratorRequestError('Access denied', 403)
+    )
+    vi.mocked(orchestratorAppCatalogClient.deleteApplication).mockResolvedValue({
+      id,
+      deleted: false,
+      cleanupQueued: true,
+      removedData: true
+    })
+
+    await expect(requestApplicationDeletionAction(id)).resolves.toMatchObject({ ok: true })
+    const callback = vi.mocked(after).mock.calls[0]?.[0]
+    if (typeof callback !== 'function') throw new Error('Expected deferred cleanup')
+    await callback()
+    expect(removeStoredAppIcon).not.toHaveBeenCalled()
+  })
+
   it('preserves the stop permission and stable error code', async () => {
     vi.mocked(getCurrentUserContext).mockResolvedValue(accountContext({ ownerUserId: 'owner', permissions: {} }))
     await expect(requestApplicationStopAction(id)).resolves.toMatchObject({ ok: false, error: { code: 'forbidden' } })

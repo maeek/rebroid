@@ -69,6 +69,32 @@ describe('the update of a container', () => {
     });
   };
 
+  it.each([
+    [
+      'stops',
+      { State: { Running: false, ExitCode: 3 } },
+      'The new container stopped with exit code 3.',
+    ],
+    [
+      'fails its health check',
+      { State: { Running: true, Health: { Status: 'unhealthy' } } },
+      'The new container failed its own health check.',
+    ],
+    [
+      'starts over and over',
+      { RestartCount: 1 },
+      'The new container stopped with exit code undefined.',
+    ],
+  ])('brings the old one back when the new one %s', async (_case, now, why) => {
+    whenStarted((container) => Object.assign(container, now));
+    await expect(update()).resolves.toMatchObject({
+      phase: 'restored',
+      containerId: fakeId('db'),
+      message: why,
+    });
+    expectOldOneBack();
+  });
+
   it('stops nothing when the engine refuses the new container', async () => {
     fake.on(/^POST \/containers\/create$/, (_request, response) => {
       response.writeHead(409).end('{"message":"secret of the engine"}');

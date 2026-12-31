@@ -269,6 +269,25 @@ describe('managed containers', () => {
       const created = await containers.create(spec);
       expect(created).toBe(winner);
     });
+
+    it.each(foreign)(
+      'refuses a network and a volume with %s',
+      async (_, label) => {
+        const [network] = networks;
+        networks = [{ ...network, Labels: labelsOf('network', label) }];
+        await expect(containers.create(spec)).rejects.toThrow(
+          'Docker network workspace-net does not belong to this machine.',
+        );
+        networks = [network];
+        volumes = [
+          { Name: 'workspace-home', Labels: labelsOf('volume', label) },
+        ];
+        await expect(containers.create(spec)).rejects.toThrow(
+          'Docker volume workspace-home does not belong to this machine.',
+        );
+        expect(changes()).toEqual([]);
+      },
+    );
   });
 
   describe('using a container', () => {
@@ -370,6 +389,17 @@ describe('managed containers', () => {
 
     it("keeps the owner's network with the same subnet", async () => {
       await containers.createNetwork(owner, network);
+      expect(changes()).toEqual([]);
+    });
+
+    it('refuses the name when its network has another subnet', async () => {
+      await expect(
+        containers.createNetwork(owner, {
+          ...network,
+          subnet: '10.213.0.32/28',
+          gateway: '10.213.0.33',
+        }),
+      ).rejects.toThrow('another subnet');
       expect(changes()).toEqual([]);
     });
 

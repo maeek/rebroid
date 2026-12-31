@@ -184,6 +184,44 @@ describe('prepareStagedOrchestratorDatabase', () => {
     ]);
   });
 
+  it('marks external devices as needing to be attached again', async () => {
+    const staged = await stage('v0.7.0');
+
+    const summary = await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'rebroid',
+      uploadsDir: '/app/uploads',
+      imageExists: () => true,
+    });
+
+    expect(summary.externalDevices).toEqual([
+      { id: 'external-pixel-8', name: 'Pixel 8' },
+    ]);
+    const [device] = await query<{
+      attemptId: string | null;
+      connection: string;
+      trustDigest: string | null;
+    }>(
+      staged,
+      'SELECT attemptId, connection, trustDigest FROM external_android_devices',
+    );
+    expect(device.attemptId).toBeNull();
+    expect(device.trustDigest).toBe('f'.repeat(64));
+    expect(JSON.parse(device.connection)).toEqual({
+      displaySize: { width: 1080, height: 2400 },
+      profile: {
+        manufacturer: 'Google',
+        model: 'Pixel 8',
+        androidRelease: '16',
+        sdk: '36',
+      },
+      attemptId: null,
+      attachmentId: null,
+      state: 'disconnected',
+      failure: 'verification_required',
+      observedAt: null,
+    });
+  });
+
   it('stops the container workspaces and names their resources under the prefix of this host', async () => {
     const staged = await stage('v0.7.0');
     await query(
@@ -258,6 +296,68 @@ describe('prepareStagedOrchestratorDatabase', () => {
                '203.0.113.${gateway.slot}', 'NL')`,
       true,
     );
+
+  it('keeps routed devices on their gateway and forgets the source host containers and addresses', async () => {
+    const staged = await stage('v0.7.0');
+    await addGateway(staged, {
+      id: 'gateway-nl',
+      name: 'Netherlands',
+      slot: 1,
+    });
+    await query(
+      staged,
+      `UPDATE android_devices SET egressGatewayId = 'gateway-nl', networkIp = '172.18.0.2'
+       WHERE id = '${signal}'`,
+    );
+    await query(
+      staged,
+      `UPDATE android_devices SET networkIp = '172.19.0.2' WHERE id = '${banking}'`,
+    );
+
+    const summary = await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'restored',
+      uploadsDir: '/app/uploads',
+      imageExists: () => true,
+    });
+
+    expect(
+      await query(
+        staged,
+        'SELECT id, egressGatewayId, networkIp FROM android_devices ORDER BY name',
+      ),
+    ).toEqual([
+      { id: banking, egressGatewayId: null, networkIp: null },
+      { id: scratch, egressGatewayId: null, networkIp: null },
+      { id: signal, egressGatewayId: 'gateway-nl', networkIp: null },
+    ]);
+    expect(
+      await query(
+        staged,
+        `SELECT id, name, containerName, lastContainerId, egressNetworkName, routeTableSlot,
+                lastExitIp
+         FROM egress_gateways`,
+      ),
+    ).toEqual([
+      {
+        id: 'gateway-nl',
+        name: 'Netherlands',
+        containerName: 'vpn-1',
+        lastContainerId: null,
+        // Named under this host's resource prefix, like the device networks.
+        egressNetworkName: 'restored-egress-gatewaynl',
+        routeTableSlot: 1,
+        lastExitIp: '203.0.113.1',
+      },
+    ]);
+    expect(summary.egressRoutes).toEqual([
+      {
+        id: signal,
+        name: 'Signal',
+        gatewayName: 'Netherlands',
+        containerName: 'vpn-1',
+      },
+    ]);
+  });
 
   it('keeps the key of each host agent, clears open tokens and lists the agent hosts', async () => {
     const staged = await stage('v0.7.0');

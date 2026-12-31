@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { ForbiddenException } from '@nestjs/common';
 import { assertContainerArgsAccess } from './application-container-args-access';
 
 const defaults =
@@ -6,6 +7,19 @@ const defaults =
 
 describe('assertContainerArgsAccess', () => {
   const member = { administrator: false, privileged: true };
+
+  it.each([
+    'service.adb.listen_addrs=tcp:5555,tcp:6000',
+    'persist.adb.tcp.port=6000',
+    'ro.secure=1',
+    'androidboot.redroid_width=1080;reboot',
+    'androidboot.redroid_dpi=0',
+    'sleep',
+  ])('rejects %s from non-admins on a privileged device', (arg) => {
+    expect(() =>
+      assertContainerArgsAccess(`${defaults} ${arg}`, member),
+    ).toThrow(ForbiddenException);
+  });
 
   it('keeps arguments the device already has', () => {
     const current = `${defaults} androidboot.redroid_gpu_mode=host ro.custom=1`;

@@ -185,6 +185,35 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
   const stateOf = async (ref: MachineRef) =>
     (await world.model.readFresh(ref)).machine.state;
 
+  describe('whose machine', () => {
+    it.each([
+      ['of another account', machines.ci],
+      [
+        'that its host does not have',
+        { hostId: 'a', uuid: 'a0000000-0000-4000-8000-0000000000ff' },
+      ],
+    ])('does not find a machine %s', async (_, ref) => {
+      await expect(admit(ref)).rejects.toThrow('was not found');
+      await expect(prepare(ref)).rejects.toThrow('was not found');
+      expect(authorize).not.toHaveBeenCalled();
+    });
+
+    it('finds a machine for its owner only, by host and UUID in any case', async () => {
+      const find = ({ hostId, uuid }: MachineRef, ownerUserId = 'alice') =>
+        provider().find!(
+          { kind: 'virtual-machine', hostId, uuid: uuid.toUpperCase() },
+          ownerUserId,
+        );
+      await expect(find(machines.db)).resolves.toEqual({
+        offer: 'virtual-machine',
+      });
+      await expect(find(machines.db, 'bob')).rejects.toThrow('was not found');
+      await expect(find({ ...machines.db, hostId: 'b' })).rejects.toThrow(
+        'was not found',
+      );
+    });
+  });
+
   describe('asked by a schedule', () => {
     const tick = (ref: MachineRef = machines.db) => admit(ref, 'alice', true);
 
@@ -388,6 +417,13 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
   });
 
   describe('snapshots', () => {
+    const live = {
+      ...base,
+      name: 'live',
+      state: 'running',
+      memory: 'internal',
+    } as const;
+
     it('refuses a name that the machine has', async () => {
       const target = await prepare(machines.web);
       await expect(
@@ -413,6 +449,24 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
         message:
           'Deleting the snapshot "base" failed: the virtual machine or the snapshot was not found on its host.',
       });
+    });
+
+    it('counts a stopped machine that comes back running against the limit of its owner', async () => {
+      snapshotPort.list.mockResolvedValue([live]);
+      const target = await prepare(machines.db);
+      const revert = () =>
+        use(target, ({ snapshots }) => snapshots!.revert('live'));
+      // One slot is taken by a-web, which runs.
+      openDeviceLimit.mockResolvedValue(1);
+      await expect(revert()).rejects.toMatchObject({
+        response: { code: 'open_machine_quota_exceeded' },
+      });
+      expect(snapshotPort.revert).not.toHaveBeenCalled();
+
+      openDeviceLimit.mockResolvedValue(2);
+      await revert();
+      expect(openDeviceLimit).toHaveBeenLastCalledWith('alice');
+      expect(snapshotPort.revert).toHaveBeenCalledTimes(1);
     });
 
     it.each(['create', 'revert', 'delete'] as const)(

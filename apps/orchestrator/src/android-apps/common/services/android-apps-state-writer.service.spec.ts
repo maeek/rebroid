@@ -139,6 +139,25 @@ describe('AndroidAppsStateWriter', () => {
       expect(applications.updateViewerActivity).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['a stopped runtime', { status: AndroidApplicationStatus.Stopped }],
+      ['a missing container', { containerId: null }],
+      ['a replaced runtime', { containerId: 'container-2' }],
+    ])('rejects %s without writing', async (_label, patch) => {
+      applications.findOwnedViewerActivityRuntime.mockResolvedValue({
+        ...running,
+        ...patch,
+      });
+
+      await expect(
+        writer.recordOwnedViewerActivity('app-1', 'owner', runtimeKey),
+      ).rejects.toMatchObject({
+        status: 409,
+        response: { code: 'application_state_changed' },
+      });
+      expect(applications.updateViewerActivity).not.toHaveBeenCalled();
+    });
+
     it('writes activity bound to the verified runtime and owner', async () => {
       applications.findOwnedViewerActivityRuntime.mockResolvedValue(running);
       applications.updateViewerActivity.mockResolvedValue({ affected: 1 });

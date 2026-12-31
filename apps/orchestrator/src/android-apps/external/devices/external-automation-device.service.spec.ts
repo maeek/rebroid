@@ -87,6 +87,18 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
     expect(broker.inspect).not.toHaveBeenCalled();
   });
 
+  it('hides a missing device and a device of another owner', async () => {
+    await expect(service.assertCurrent(expected)).rejects.toMatchObject({
+      status: 404,
+    });
+    await store({ ownerUserId: 'someone-else' });
+    await expect(service.assertCurrent(expected)).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(broker.inspect).not.toHaveBeenCalled();
+    expect(metrics.externalStaleAttachment).not.toHaveBeenCalled();
+  });
+
   it('rejects a run queued without a verified attachment', async () => {
     await store();
     await expectStale({ ...expected, attachmentId: null });

@@ -467,6 +467,25 @@ describe('DockerNetworkRuntimeService', () => {
     expect(existingNetwork.remove).not.toHaveBeenCalled();
   });
 
+  it('accepts an ambiguous network attachment when inspection confirms it committed', async () => {
+    const engine = createEngine();
+    const service = new DockerNetworkRuntimeService(engine);
+    const error = new Error('socket hang up');
+    const network = {
+      connect: vi.fn().mockRejectedValue(error),
+      inspect: vi.fn().mockResolvedValue({
+        Containers: { 'container-id': {} },
+      }),
+    };
+    engine.docker.getNetwork.mockReturnValue(network);
+
+    await expect(
+      service.connectContainerToNetwork('container-id', 'app-network'),
+    ).resolves.toBeUndefined();
+    expect(network.connect).toHaveBeenCalledTimes(1);
+    expect(network.inspect).toHaveBeenCalledTimes(1);
+  });
+
   it('accepts a duplicate endpoint only when inspection reports the exact container ID', async () => {
     const engine = createEngine();
     const service = new DockerNetworkRuntimeService(engine);
@@ -535,6 +554,26 @@ describe('DockerNetworkRuntimeService', () => {
       service.disconnectContainerFromNetwork('container-id', 'app-network'),
     ).resolves.toBeUndefined();
     expect(inspect).toHaveBeenCalledTimes(2);
+  });
+
+  it('confirms a detach committed after Docker lost the response', async () => {
+    const engine = createEngine();
+    const disconnected = Object.assign(new Error('connection reset'), {
+      code: 'ECONNRESET',
+    });
+    const inspect = vi.fn().mockResolvedValue({ Containers: {} });
+    engine.docker.getNetwork.mockReturnValue({
+      disconnect: vi.fn().mockRejectedValue(disconnected),
+      inspect,
+    });
+
+    await expect(
+      new DockerNetworkRuntimeService(engine).disconnectContainerFromNetwork(
+        'container-id',
+        'app-network',
+      ),
+    ).resolves.toBeUndefined();
+    expect(inspect).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a missing network idempotent and surfaces unrelated detach errors', async () => {

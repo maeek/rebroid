@@ -307,6 +307,28 @@ describe('commands in containers', () => {
   );
 
   it.each([
+    '/home/me/docker/app',
+    '/home/me/.config/app',
+    '/var/home/me/app',
+    '/srv/x',
+    '/srv/etc',
+    '/opt/x',
+    '/mnt/x',
+    '/var/lib/myapp',
+    '/var/lib/docker-data',
+    '/var/log/shop',
+    '/library',
+    '/srv/x/.sshd',
+    '/etc/localtime',
+    '/etc/timezone',
+    '/dev/null',
+    '/dev/dri',
+    '/dev/ttyUSB0',
+  ])('allows them with %s mounted writable', (path) => {
+    expect(refusal(bind(path))).toBeNull();
+  });
+
+  it.each([
     '/etc/hostname',
     '/etc/hosts',
     '/etc/resolv.conf',

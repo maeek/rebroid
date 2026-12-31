@@ -114,6 +114,34 @@ it('runs the other schedules when one needs a permission the account lacks', asy
   expect(vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event.resourceId)).toEqual(['first', 'last'])
 })
 
+it('still pauses and renames a schedule whose workflow is now for virtual machines, and nothing more', async () => {
+  vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
+    machineInputs: [{ key: 'machine', type: 'virtual-machine' }],
+    definition: { spec: { inputs: [{ key: 'machine', type: 'virtual-machine', required: true }], steps: [] } }
+  } as unknown as Automation)
+  vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
+  vi.mocked(orchestratorAutomationsClient.updateTrigger).mockResolvedValue({
+    id: 'trigger',
+    target: { kind: 'device', id: 'app' }
+  } as AutomationTrigger)
+  vi.mocked(orchestratorAutomationsClient.getTrigger).mockResolvedValue({
+    automationId: 'workflow',
+    targetDeviceId: 'app',
+    target: { kind: 'device', id: 'app' }
+  } as AutomationTrigger)
+  await expect(
+    updateAutomationTriggerAction({ id: 'trigger', input: { name: 'Paused', enabled: false } })
+  ).resolves.toMatchObject({
+    ok: true
+  })
+  for (const changed of [{ targetDeviceId: 'other' }, { automationId: 'another' }])
+    await expect(updateAutomationTriggerAction({ id: 'trigger', input: changed })).resolves.toMatchObject({
+      ok: false,
+      error: { message: 'This workflow is for virtual machines and cannot run on a device.' }
+    })
+  expect(orchestratorAutomationsClient.updateTrigger).toHaveBeenCalledTimes(1)
+})
+
 describe('on a virtual machine', () => {
   const uuid = '1b671a64-40d5-491e-99b0-da01ff1f3341'
   const target = { kind: 'virtual-machine', hostId: 'lab', uuid } as const

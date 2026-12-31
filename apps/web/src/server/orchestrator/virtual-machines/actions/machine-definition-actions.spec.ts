@@ -121,4 +121,12 @@ describe('discardVirtualMachinePendingChangesAction', () => {
     )
     expect(JSON.parse(lastCall().init.body as string)).toEqual({ expectedRevision: revision })
   })
+
+  it('refuses another revision before calling the orchestrator', async () => {
+    expect(await discardVirtualMachinePendingChangesAction({ hostId, uuid, expectedRevision: 'x' })).toMatchObject({
+      ok: false,
+      error: { code: 'validation', fieldErrors: { expectedRevision: expect.any(Array) } }
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
 })

@@ -91,6 +91,17 @@ describe('AndroidAppsDisplaySidecarService viewer control', () => {
     },
   );
 
+  it('rejects a response without a positive execution acknowledgment', async () => {
+    fetchDisplay.mockResolvedValueOnce(
+      Response.json({ ok: true, session, command: 'home', executed: false }),
+    );
+
+    await expect(service.viewerControl(app, 'home')).rejects.toMatchObject({
+      response: { code: 'control_outcome_unknown' },
+    });
+    expect(fetchDisplay).toHaveBeenCalledTimes(2);
+  });
+
   it('treats an acknowledgment for another command as uncertain without replaying Home', async () => {
     fetchDisplay.mockResolvedValueOnce(
       Response.json({

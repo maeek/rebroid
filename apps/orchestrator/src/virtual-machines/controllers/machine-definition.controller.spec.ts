@@ -99,6 +99,44 @@ describe('machine definition routes', () => {
     expect(JSON.stringify(body)).not.toContain('console-secret');
   });
 
+  it('reserves advanced hardware for administrators even when an owner knows its id', async () => {
+    const expectedRevision = (await get(machines.web)).json().revision;
+    const add = {
+      expectedRevision,
+      devices: [
+        {
+          op: 'add',
+          kind: 'tpm',
+          xml: '<tpm model="tpm-crb"><backend type="emulator"/></tpm>',
+        },
+      ],
+    };
+    expect((await patch(machines.web, add, alice)).statusCode).toBe(422);
+    const saved = await patch(machines.web, add);
+    expect(saved.statusCode).toBe(200);
+    expect(saved.body).toContain('tpm:0');
+    expect((await get(machines.web, alice)).body).not.toContain('tpm:0');
+    const remove = {
+      expectedRevision: saved.json().revision,
+      devices: [{ op: 'remove', id: 'tpm:0' }],
+    };
+    expect((await patch(machines.web, remove, alice)).statusCode).toBe(422);
+    expect((await patch(machines.web, remove)).statusCode).toBe(200);
+  });
+
+  it('allows only administrators to discover host devices', async () => {
+    const path = url(machines.web) + '/host-devices';
+    expect(
+      (await server.inject({ method: 'GET', url: path, headers: alice }))
+        .statusCode,
+    ).toBe(404);
+    expect(
+      (
+        await server.inject({ method: 'GET', url: path, headers: admin })
+      ).json(),
+    ).toEqual([]);
+  });
+
   describe('an owner discarding what waits for the next start', () => {
     type Change = { resources?: object; devices: object[]; tuning?: object };
     const discardAfter = async (
@@ -124,6 +162,41 @@ describe('machine definition routes', () => {
       return { response, kept: now === saved };
     };
 
+    it.each<[string, Change]>([
+      [
+        'a disk limit',
+        {
+          devices: [
+            { op: 'update', id: 'disk:vda', fields: { readIopsSec: 100 } },
+          ],
+        },
+      ],
+      [
+        'a disk that was made read-only',
+        {
+          devices: [
+            { op: 'update', id: 'disk:vda', fields: { readOnly: true } },
+          ],
+        },
+      ],
+      ['a removed device', { devices: [{ op: 'remove', id: 'disk:sda' }] }],
+      ['processor shares', { devices: [], tuning: { shares: '512' } }],
+      [
+        'a limit next to a change of their own kind',
+        {
+          resources: { vcpus: 4, memoryMiB: 1024 },
+          devices: [],
+          tuning: { shares: '512' },
+        },
+      ],
+    ])('is refused for %s', async (_name, change) => {
+      const { response, kept } = await discardAfter(admin, change);
+
+      expect(response.statusCode).toBe(403);
+      expect(response.body).toContain('pending_reserved_hardware');
+      expect(kept).toBe(true);
+    });
+
     it('is allowed for what an owner may set', async () => {
       const { response, kept } = await discardAfter(alice, {
         resources: { vcpus: 4, memoryMiB: 1024 },
@@ -133,6 +206,47 @@ describe('machine definition routes', () => {
       expect(response.statusCode).toBe(200);
       expect(kept).toBe(false);
     });
+  });
+
+  it.each(['disk', 'interface', 'graphics'])(
+    'refuses an owner a new %s device, which connects to the defaults',
+    async (kind) => {
+      const { revision } = (await get(machines.web, alice)).json();
+
+      const response = await patch(
+        machines.web,
+        {
+          expectedRevision: revision,
+          devices: [{ op: 'add', id: 'new:0', kind, fields: {} }],
+        },
+        alice,
+      );
+
+      expect(response.statusCode).toBe(422);
+      expect(response.json().errors).toEqual([
+        { deviceId: 'new:0', field: null, code: 'rejected' },
+      ]);
+    },
+  );
+
+  it('refuses an owner a device the definition does not have', async () => {
+    const { revision } = (await get(machines.web, alice)).json();
+
+    const response = await patch(
+      machines.web,
+      {
+        expectedRevision: revision,
+        devices: [
+          { op: 'update', id: 'disk:vdz', fields: { file: '/etc/shadow' } },
+        ],
+      },
+      alice,
+    );
+
+    expect(response.statusCode).toBe(422);
+    expect(response.json().errors).toEqual([
+      { deviceId: 'disk:vdz', field: null, code: 'not_found' },
+    ]);
   });
 
   it('judges an owner’s change against the revision it is applied to', async () => {

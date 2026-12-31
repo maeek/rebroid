@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type { ScheduledTaskActionContribution } from '../contracts/scheduled-task-actions.port';
+import { withRetention } from '../contracts/scheduled-task-retention-payload';
 import { ScheduledTaskActionsService } from './scheduled-task-actions.service';
 import { jobLogRecorder } from '../../job-log/testing/job-log-recorder';
 
@@ -89,4 +90,26 @@ describe('scheduled task action registry', () => {
       ).toBeNull();
     });
   });
+});
+
+describe('retention payload helper', () => {
+  const cleanup = vi.fn();
+  const { normalizePayload, run } = withRetention(30, cleanup);
+
+  it.each([true, [1], -1, 3651])(
+    'rejects invalid saved retention (%j) before cleanup',
+    async (value) => {
+      const payload = { retentionDays: value };
+      expect(() => normalizePayload?.(payload)).toThrow(
+        'retentionDays must be an integer',
+      );
+      await expect(async () =>
+        run(payload, {
+          taskName: 'T',
+          job: jobLogRecorder().log.start({ kind: 'test' }),
+        }),
+      ).rejects.toThrow('retentionDays must be an integer');
+      expect(cleanup).not.toHaveBeenCalled();
+    },
+  );
 });

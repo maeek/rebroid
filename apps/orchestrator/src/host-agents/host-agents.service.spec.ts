@@ -144,6 +144,27 @@ describe('HostAgentsService', () => {
     expect(second.seen).toEqual(['connected']);
   });
 
+  it('tells everyone who follows a removed host that it has no agent', async () => {
+    await addHost('near');
+    await service.issueToken('near', rebroid.address);
+    const { token } = await service.issueToken('far', rebroid.address);
+    const libvirt = accept('far');
+    const docker = accept('far', 'docker');
+    run(await enrol(token));
+    await until(() => docker.seen.at(-1) === 'connected');
+
+    await removeHost('far');
+
+    expect(libvirt.seen.at(-1)).toBe('not-enrolled');
+    expect(docker.seen.at(-1)).toBe('not-enrolled');
+    expect(service.connectedAgent('far')).toBeNull();
+    expect(service.hosts().map(({ id }) => id)).toEqual(['near']);
+    const heard = [libvirt.seen.length, docker.seen.length];
+    libvirt.release();
+    docker.release();
+    expect([libvirt.seen.length, docker.seen.length]).toEqual(heard);
+  });
+
   it('knows the agent hosts, and tells when they changed', async () => {
     const far = {
       id: 'far',

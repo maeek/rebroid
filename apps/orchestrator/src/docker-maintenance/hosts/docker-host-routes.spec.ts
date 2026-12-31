@@ -313,6 +313,54 @@ describe('the routes of Docker resources by host', () => {
       message,
     });
   });
+
+  it('passes an edit and a copy on, and names no value it refuses', async () => {
+    const { app, send, localCalls, far } = routes;
+    const post = (host: string, path: string, payload: object) =>
+      app.inject({
+        method: 'POST',
+        url: `/platform/docker/hosts/${host}/${path}`,
+        payload,
+      });
+    const wrong = {
+      ...changes,
+      env: { set: { PASSWORD: 'hunter2\0' }, remove: [] },
+    };
+    for (const host of ['local', farHostId])
+      for (const [path, payload] of [
+        ['container-edits', { ...edit, changes: wrong }],
+        ['container-edits', { ...edit, changes: { privileged: true } }],
+        ['containers/db/copies', { ...copy, changes: wrong }],
+        ['containers/db/copies', { ...copy, name: '../db' }],
+      ] as const) {
+        const { statusCode, body } = await post(host, path, payload);
+        expect(statusCode).toBe(400);
+        expect(body).not.toContain('hunter2');
+      }
+    expect(localCalls()).toBe(0);
+    expect(far.engine.calls).toEqual([]);
+
+    await expect(
+      send('POST', 'hosts/local/container-edits'),
+    ).resolves.toMatchObject({
+      body: { args: ['db', { changes, acceptNewImage: false }] },
+    });
+    await send('POST', `hosts/${farHostId}/container-edits`);
+    await send('POST', `hosts/${farHostId}/containers/web/copies`);
+    expect(far.engine.calls).toEqual([
+      {
+        method: 'containers.startEdit',
+        args: [
+          { hostId: farHostId, id: 'db' },
+          { changes, acceptNewImage: false },
+        ],
+      },
+      {
+        method: 'containers.copy',
+        args: [{ hostId: farHostId, id: 'web' }, copy],
+      },
+    ]);
+  });
 });
 
 describeFeatureGuardSweep('Docker host feature guard', [

@@ -130,6 +130,19 @@ describe('inventory and enrollment', () => {
 })
 
 describe('device operations', () => {
+  it('rejects unknown actions and malformed device ids', async () => {
+    await expect(rejection(operate({ action: 'explode' }))).resolves.toMatchObject({ code: 'validation' })
+    await expect(rejection(operate({ action: 'refresh' }, 'device'))).resolves.toMatchObject({ code: 'validation' })
+    for (const input of [
+      { action: 'refresh', attachmentId },
+      { action: 'verify', proof: 'physical' },
+      { action: 'instructions', attemptId: attachmentId, proof: 'physical' },
+      { action: 'viewer', attachmentId, grants: ['control'] },
+      { action: 'connect', endpoint: 'phone' }
+    ])
+      await expect(rejection(operate(input))).resolves.toMatchObject({ code: 'validation' })
+  })
+
   it('requires enrollment to read instructions and records verification', async () => {
     const attemptId = attachmentId
     await expect(operate({ action: 'instructions', attemptId })).resolves.toBe(device)

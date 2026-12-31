@@ -53,3 +53,10 @@ it('reads every container for an administrator and only the owned ones for anyon
   await read(account(false))
   expect(list).toHaveBeenLastCalledWith({ userId: 'anna', scope: 'owner' })
 })
+
+it('reads nothing while the feature is off', async () => {
+  features.on = false
+
+  expect(await read()).toEqual([])
+  expect(list).not.toHaveBeenCalled()
+})

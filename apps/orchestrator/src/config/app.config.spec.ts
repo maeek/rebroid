@@ -72,6 +72,19 @@ describe('appConfig', () => {
         );
       },
     );
+
+    it.each([
+      [{ VM_CONSOLE_VIDEO: 'gpu' }],
+      [{ VM_CONSOLE_VIDEO: '/dev/dri/../sda' }],
+      [{ LIBVIRT_CONSOLE_SOCKET_DIRS: 'qemu' }],
+      [{ LIBVIRT_CONSOLE_SOCKET_DIRS: '/var/lib/libvirt/qemu,run' }],
+      [{ LIBVIRT_CONSOLE_SOCKET_DIRS: '/' }],
+      [{ LIBVIRT_CONSOLE_SOCKET_DIRS: '/srv/../' }],
+      [{ LIBVIRT_LOCAL_HOST_ENABLED: 'yes' }],
+      [{ LIBVIRT_SOCKET_DIR: 'run/libvirt' }],
+    ])('rejects an invalid setting at startup %#', (values) => {
+      withEnvironment(values, () => expect(() => load()).toThrow());
+    });
   });
 
   describe('stream relay', () => {

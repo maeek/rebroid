@@ -444,6 +444,33 @@ describe('RestorePreflightService', () => {
     expect(await preflightDirs()).toEqual([]);
   });
 
+  it('reports a refused backup and removes its staging', async () => {
+    await writeBackup();
+    const { service, stager } = await setup();
+    stager.failure = new RestoreRefusedError(
+      'backup_newer',
+      'This backup needs Rebroid v1.0.0.',
+      { requiredVersion: 'v1.0.0' },
+    );
+
+    const view = await settled(
+      service,
+      (await service.start({ fileName: backupName, passphrase: 'p' })).id,
+    );
+
+    expect(view).toEqual({
+      id: view.id,
+      status: 'failed',
+      fileName: backupName,
+      error: {
+        code: 'backup_newer',
+        message: 'This backup needs Rebroid v1.0.0.',
+        details: { requiredVersion: 'v1.0.0' },
+      },
+    });
+    expect(await preflightDirs()).toEqual([]);
+  });
+
   it('hides unexpected staging failures behind a generic message', async () => {
     await writeBackup();
     const { service, stager } = await setup();

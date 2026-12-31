@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { requireFeature } from '../features'
 import { OrchestratorRequestError } from '../request'
 import { orchestratorPlatformClient } from './client'
-import { checkEveryDockerHost, readDockerHostList, readDockerHosts } from './docker-hosts'
+import { askDockerHost, checkEveryDockerHost, readDockerHostList, readDockerHosts } from './docker-hosts'
 import type { DockerHost } from '@/shared/contracts/platform'
 
 vi.mock('next-intl/server', async () => {
@@ -53,6 +53,25 @@ describe('reading a list from every Docker host', () => {
     listHosts.mockResolvedValue([host('local', 'This host', { state: 'unreachable', reason: 'Away.' })])
     const failure = new OrchestratorRequestError('Offline', 503, 'request', { code: 'container_engine_unavailable' })
     await expect(readDockerHosts(() => Promise.reject(failure))).rejects.toBe(failure)
+  })
+
+  it('hides neither a fault of its own nor a request that was given up', async () => {
+    listHosts.mockResolvedValue([local, attic])
+    await expect(readDockerHosts(() => Promise.reject(new TypeError('fault')))).rejects.toThrow('fault')
+
+    const failure = new OrchestratorRequestError('Given up', 502)
+    await expect(readDockerHosts(() => Promise.reject(failure), AbortSignal.abort())).rejects.toBe(failure)
+  })
+})
+
+describe('asking one Docker host', () => {
+  const lostAnswer = 'The host did not answer, so the change may have been made.'
+  const refuse = (status: number, code: string) => () =>
+    Promise.reject(new OrchestratorRequestError(lostAnswer, status, 'request', { code }))
+
+  it('leaves every other failure to the texts of the console', async () => {
+    await expect(askDockerHost('local', refuse(503, 'unavailable'))).rejects.toBeInstanceOf(OrchestratorRequestError)
+    await expect(askDockerHost(remoteHostId, refuse(404, 'not_found'))).rejects.toBeInstanceOf(OrchestratorRequestError)
   })
 })
 

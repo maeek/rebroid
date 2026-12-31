@@ -14,6 +14,7 @@ import {
   alice,
   bob,
   openWorkspaceWorld,
+  type WorkspaceSettings,
   type WorkspaceWorld,
 } from '../testing/workspace-world';
 import { diskLowRefusal } from '../../host-disk/testing/fake-host-disk';
@@ -32,6 +33,10 @@ beforeEach(async () => {
 });
 afterEach(() => world.close());
 
+const reopen = async (settings: Partial<WorkspaceSettings>) => {
+  await world.close();
+  world = await openWorkspaceWorld(settings);
+};
 const create = (dto: Partial<CreateContainerWorkspace> = {}, caller = alice) =>
   world.create(caller, dto);
 /** A workspace that runs, with only what happens next in `calls`. */
@@ -88,6 +93,14 @@ describe('the network of a workspace', () => {
       'create network 10.213.0.32/28',
       'create network 10.213.0.48/28',
     ]);
+  });
+
+  it('refuses another workspace when every subnet is taken', async () => {
+    await reopen({ workspaceSubnets: ['192.168.40.0/24'], maxPerUser: 100 });
+    for (let made = 0; made < 16; made += 1) await world.addStopped();
+    await expect(create()).rejects.toMatchObject({
+      response: { code: 'workspace_network_unavailable' },
+    });
   });
 });
 

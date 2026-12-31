@@ -175,6 +175,33 @@ describe('APK catalog shared blob coordination', () => {
     );
   });
 
+  it.each(['partial', 'bad-content'])(
+    'restores damaged content when a reuse miss falls back to uploading',
+    async (damaged) => {
+      const stored = await service.upload(uploadRequest(), 'owner');
+      await writeFile(stored.filePath, damaged);
+
+      await expect(
+        service.findBySha256(stored.sha256, 'owner'),
+      ).resolves.toBeNull();
+      await expect(service.upload(uploadRequest(), 'owner')).resolves.toBe(
+        stored,
+      );
+      await expect(readFile(stored.filePath)).resolves.toEqual(
+        Buffer.from('apk-content'),
+      );
+    },
+  );
+
+  it('uses the current upload limit for a reuse lookup', async () => {
+    const stored = await service.upload(uploadRequest(), 'owner');
+    maxUploadBytes = stored.sizeBytes - 1;
+    await expect(
+      service.findBySha256(stored.sha256, 'owner'),
+    ).resolves.toBeNull();
+    await expect(service.getForOwner(stored.id, 'owner')).resolves.toBe(stored);
+  });
+
   it('allows another upload to refresh retryable analysis', async () => {
     analyzeDependencies.mockResolvedValueOnce({
       verdict: 'unknown',
@@ -211,6 +238,44 @@ describe('APK catalog shared blob coordination', () => {
     const [created] = await Promise.all([uploading, deleting, cleaning]);
     expect(records.map((record) => record.id)).toEqual([created.id]);
     await expect(readFile(created.filePath)).resolves.toEqual(
+      Buffer.from('apk-content'),
+    );
+  });
+
+  it('rechecks orphan candidates after an in-flight upload commits', async () => {
+    const orphan = await storage.withPersistedApk(
+      Readable.from([Buffer.from('apk-content')]),
+      1024,
+      async (stored) => stored,
+    );
+    const old = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    await utimes(orphan.filePath, old, old);
+    const entered = deferred();
+    const release = deferred();
+    analyze.mockImplementationOnce(async () => {
+      entered.resolve();
+      await release.promise;
+      return { packageName: 'com.example.app' };
+    });
+    const uploading = service.upload(uploadRequest(), 'owner');
+    await entered.promise;
+    const queued = deferred();
+    const withHash = storage.withHash.bind(storage);
+    vi.spyOn(storage, 'withHash').mockImplementationOnce(
+      (sha256, operation) => {
+        queued.resolve();
+        return withHash(sha256, operation);
+      },
+    );
+    const cleanup = storage.cleanupOrphanedFiles();
+    await queued.promise;
+    release.resolve();
+    await expect(cleanup).resolves.toBe(0);
+    await expect(uploading).resolves.toHaveProperty(
+      'filePath',
+      orphan.filePath,
+    );
+    await expect(readFile(orphan.filePath)).resolves.toEqual(
       Buffer.from('apk-content'),
     );
   });

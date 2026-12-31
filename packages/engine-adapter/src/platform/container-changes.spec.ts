@@ -44,6 +44,15 @@ describe('the environment', () => {
     ]);
   });
 
+  it('keeps every variable that is not named', () => {
+    expect(changed(own, env({ TZ: 'Europe/Warsaw', NEW: '' })).Env).toEqual([
+      'VERSION=2',
+      'EMPTY',
+      'TZ=Europe/Warsaw',
+      'NEW=',
+    ]);
+  });
+
   it('goes back to the value of the image, and removes an own one', () => {
     expect(changed(own, env({}, ['VERSION', 'TZ', 'GONE'])).Env).toEqual([
       'EMPTY',

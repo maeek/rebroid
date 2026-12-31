@@ -698,6 +698,22 @@ describe('FeatureFlagsService usage setup', () => {
     ).rejects.toMatchObject({ response: { code: 'usage_setup_completed' } });
   });
 
+  it('marks the setup done when the selection keeps every flag as it is', async () => {
+    const store = pending();
+    const service = await createService(store);
+    const done = vi.fn();
+    service.onUsageSetupDone(done);
+    expect(service.isUsageSetupPending()).toBe(true);
+    const manifest = await service.applyUsageSetup({
+      revision: 0,
+      selection: ['android', 'docker'],
+    });
+    expect(manifest.revision).toBe(0);
+    expect(service.getUsageSetup().status).toBe('done');
+    expect(service.isUsageSetupPending()).toBe(false);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     [[], { statusCode: 400, code: 'usage_selection_empty' }],
     [

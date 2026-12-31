@@ -30,6 +30,13 @@ describe('console session store', () => {
     return result.session;
   };
 
+  it('hands a session out once', () => {
+    const { id } = mint('alice', 'm1');
+
+    expect(store.claim(id, 1)?.id).toBe(id);
+    expect(store.claim(id, 1)).toBeNull();
+  });
+
   it('counts the other open sessions of a target, a user and in all', () => {
     const own = mint('alice', 'm1');
     const sameTarget = mint('bob', 'm1');

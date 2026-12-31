@@ -60,6 +60,28 @@ const saves = (patch: object) =>
 const savesSettings = (patch: object) =>
   saves({ settings: { ...template.settings, ...patch } });
 
+test("a template takes an image of the catalogue or an own one", () => {
+  assert.deepEqual(saveWorkspaceTemplateSchema.parse(template), template);
+  for (const reference of [
+    "firefox",
+    "linuxserver/firefox:latest",
+    "ghcr.io/example/desktop:1.0",
+    `localhost:5000/desktop@sha256:${"a".repeat(64)}`,
+  ])
+    assert.equal(saves({ image: { source: "own", reference } }), true);
+  for (const reference of [
+    "",
+    "a/../b",
+    "a//b",
+    "a b",
+    "a?x=1",
+    "A/b",
+    "a:b:c",
+  ])
+    assert.equal(saves({ image: { source: "own", reference } }), false);
+  assert.equal(saves({ image: { source: "own", id: "firefox" } }), false);
+});
+
 test("a template sets no variable that Rebroid depends on, and none twice", () => {
   const sets = (...names: string[]) =>
     savesSettings({

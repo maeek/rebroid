@@ -90,4 +90,18 @@ describe('shared Android TCP ADB preparation', () => {
     ).rejects.toThrow('setprop denied');
     expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
   });
+
+  it.each([0, 65536, 3.5, Number.NaN])(
+    'rejects invalid port %s before guest execution',
+    async (adbPort) => {
+      const { preparation, exec } = setup();
+      await expect(
+        preparation.prepare(
+          { ...target, adbPort },
+          new OperationDeadline(10_000),
+        ),
+      ).rejects.toThrow('valid TCP ADB port');
+      expect(exec.runWithOutput).not.toHaveBeenCalled();
+    },
+  );
 });

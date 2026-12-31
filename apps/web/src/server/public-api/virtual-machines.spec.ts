@@ -1,4 +1,4 @@
-import { runFailures } from '@rebroid/core/automation/run-failures'
+import { runFailures, virtualMachineNotFound } from '@rebroid/core/automation/run-failures'
 import { describe, expect, it, vi } from 'vitest'
 import { getDatabase } from '@/server/persistence/database'
 import { apiTokenScopes } from '@/shared/contracts/api-token'
@@ -35,6 +35,48 @@ describe('workflows on virtual machines through the public API', () => {
       )
       .all(outcome)
       .map(row => JSON.parse(row.details) as object)
+
+  const onMachine: [string, string, string, string, object][] = [
+    ['a run', `POST /automations/${workflowId}/api-runs`, 'POST', runs, { target }],
+    ['a new schedule', 'POST /automations/triggers', 'POST', '/schedules', { ...newSchedule, target }],
+    [
+      'another machine for a schedule',
+      'PATCH /automations/triggers/schedule',
+      'PATCH',
+      '/schedules/schedule',
+      { target }
+    ],
+    [
+      'a new listener',
+      'POST /workflow-webhooks/webhook/listeners',
+      'POST',
+      '/webhooks/webhook/listeners',
+      { ...newListener, target }
+    ],
+    [
+      'another machine for a listener',
+      'PATCH /workflow-webhooks/webhook/listeners/listener',
+      'PATCH',
+      '/webhooks/webhook/listeners/listener',
+      { revision: 1, workflowRevision: 0, target }
+    ]
+  ]
+
+  it.each(onMachine)('gives one answer for %s on any machine that is not there for the account', async (...given) => {
+    const [, upstream, method, path, body] = given
+    const credential = tokenFor(apiTokenScopes)
+    const answers = []
+    for (const message of [virtualMachineNotFound, runFailures.virtualMachineLost, runFailures.hostRemoved]) {
+      api.answers[upstream] = refusal(404, { code: 'not_found', message })
+      const answer = await send(credential, method, path, body)
+      delete answer.body.error?.requestId
+      answers.push(JSON.stringify(answer))
+    }
+    const missing = { code: 'not_found', message: 'Virtual machine not found.' }
+    expect(new Set(answers)).toEqual(
+      new Set([JSON.stringify({ status: 404, location: null, body: { error: missing } })])
+    )
+  })
 
   it.each([
     ['a profile', { profileMode: 'persistent', profileName: 'work' }],

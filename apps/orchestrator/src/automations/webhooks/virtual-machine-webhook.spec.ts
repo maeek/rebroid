@@ -30,6 +30,7 @@ import { WorkflowWebhooksService } from './workflow-webhooks.service';
 import { requestFingerprint } from './workflow-webhook';
 import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
+const onOtherHost = { ...machine, hostId: 'host-b' };
 const container = { kind: 'container', name: 'web' } as const;
 
 const open = async () => {
@@ -125,6 +126,42 @@ describe('webhooks on virtual machines', () => {
   afterEach(async () => {
     await world.db.destroy();
     setWorkflowKeyring(null);
+  });
+
+  it('runs the workflow on the machine of the listener, as its owner, and no other step repeats it', async () => {
+    const { listeners } = await world.listen();
+    expect(listeners).toMatchObject([
+      {
+        target: machine,
+        targetDeviceId: machine.uuid,
+        startPolicy: 'require-running',
+      },
+    ]);
+    const first = await world.deliver({ tag: 'v1' }, 'one');
+    const [run] = await world.runs();
+    expect(run).toMatchObject({
+      targetKind: 'virtual-machine',
+      targetHostId: 'host-a',
+      targetDeviceId: machine.uuid,
+      trigger: 'webhook',
+    });
+    expect(await world.finished(run.id)).toMatchObject({ status: 'success' });
+    expect(world.power.shutdown).toHaveBeenCalledTimes(1);
+    expect(world.authorization.assertAllowed).toHaveBeenLastCalledWith(
+      'owner',
+      expect.anything(),
+      machine,
+      { webhook: true, operation: 'attach' },
+    );
+
+    // The key is remembered after the run is over, and also once the listener names another machine.
+    await world.update(listeners[0].id, { target: onOtherHost });
+    await expect(world.deliver({ tag: 'v1' }, 'one')).resolves.toEqual(first);
+    await expect(world.deliver({ tag: 'v2' }, 'one')).rejects.toThrow(
+      'different payload',
+    );
+    expect(await world.runs()).toHaveLength(1);
+    expect(world.power.shutdown).toHaveBeenCalledTimes(1);
   });
 
   const refuseMachine = (message: string) => () =>

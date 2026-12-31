@@ -65,6 +65,21 @@ describe('application snapshot endpoint', () => {
     )
   })
 
+  it('forwards only well-formed ETags and keeps an untagged snapshot out of the cache', async () => {
+    vi.mocked(responseRequest).mockResolvedValue(Response.json(snapshot))
+    const response = await getSnapshot(id, { 'if-none-match': '"other", *' })
+    expect(responseRequest).toHaveBeenCalledWith(
+      `/devices/${id}/runtime/snapshot`,
+      expect.objectContaining({ headers: { 'x-rebroid-snapshot-owner': accountId } })
+    )
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+  })
+
+  it('rejects a malformed snapshot from the orchestrator', async () => {
+    vi.mocked(responseRequest).mockResolvedValue(Response.json({ ...snapshot, dataUrl: 'https://example.com' }))
+    expect((await getSnapshot()).status).toBe(502)
+  })
+
   it('does not bypass the orchestrator ownership check for an administrator', async () => {
     vi.mocked(responseRequest).mockRejectedValue(new OrchestratorRequestError('Snapshot unavailable', 404))
     const response = await getSnapshot()

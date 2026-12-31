@@ -209,6 +209,21 @@ describe('AndroidTargetPreparationService', () => {
       });
     });
 
+    it('rejects a running device on another profile', async () => {
+      const { port, world } = createService({
+        get: vi
+          .fn()
+          .mockResolvedValue(
+            managed({ profileMode: ApplicationProfileMode.Temporary }),
+          ),
+      });
+
+      await expect(prepare(world)).rejects.toThrow(
+        'Application is running with profile "default" (temporary)',
+      );
+      expect(port.captureAutomationTarget).not.toHaveBeenCalled();
+    });
+
     it('starts a stopped device with the requested profile and authorizes again before attaching', async () => {
       const get = vi
         .fn()

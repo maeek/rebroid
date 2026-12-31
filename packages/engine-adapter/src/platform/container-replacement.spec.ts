@@ -110,6 +110,33 @@ describe(replacementOf.name, () => {
     });
   });
 
+  it('takes along the volumes that nobody named', () => {
+    const volume = (Name: string, Destination: string, RW = true) => ({
+      Type: 'volume',
+      Name,
+      Destination,
+      RW,
+    });
+    expect(
+      configOf({
+        host: {
+          Binds: ['named:/named:rw'],
+          Mounts: [{ Type: 'volume', Target: '/mounted' }],
+        },
+        mounts: [
+          volume('named', '/named'),
+          volume('a1', '/data'),
+          volume('b2', '/read', false),
+          volume('c3', '/mounted'),
+          { Type: 'bind', Source: '/srv', Destination: '/srv' },
+        ],
+      }).HostConfig,
+    ).toMatchObject({
+      Binds: ['named:/named:rw', 'a1:/data:rw', 'b2:/read:ro'],
+      Mounts: [{ Type: 'volume', Target: '/mounted', Source: 'c3' }],
+    });
+  });
+
   it('finds the volume of a path however it was written', () => {
     const { HostConfig } = configOf({
       host: {

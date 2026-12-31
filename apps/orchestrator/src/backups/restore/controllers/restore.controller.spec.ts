@@ -8,6 +8,12 @@ import { RestoreController } from './restore.controller';
 
 const fileName = 'rebroid-backup-20261213T100000Z.zip';
 const preflightId = '6c0f3cb4-3c43-4b4f-9a43-58e0ad7b4f10';
+const requestedBy = { userId: 'admin', label: 'Ada' };
+const restore = {
+  preflightId,
+  keepCurrentDeviceData: true,
+  entryPoint: 'console',
+};
 
 describe('RestoreController', () => {
   let server: NestFastifyApplication;
@@ -42,5 +48,15 @@ describe('RestoreController', () => {
     expect(refused.json()).toMatchObject({ fields: ['passphrase'] });
     expect(refused.body).not.toContain('correct horse');
     expect(start).not.toHaveBeenCalled();
+  });
+
+  it('restores from a check, with a requester when there is one', async () => {
+    const accepted = await post('', { ...restore, requestedBy });
+    expect(accepted.statusCode).toBe(202);
+    expect(accepted.json()).toEqual({ state: 'quiescing' });
+    expect(request).toHaveBeenLastCalledWith({ ...restore, requestedBy });
+
+    expect((await post('', restore)).statusCode).toBe(202);
+    expect(request).toHaveBeenLastCalledWith({ ...restore, requestedBy: null });
   });
 });

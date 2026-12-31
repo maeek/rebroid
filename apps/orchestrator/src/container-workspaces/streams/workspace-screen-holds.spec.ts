@@ -69,6 +69,23 @@ it('holds nothing when the screen cannot be seen', async () => {
   expect(workspace.sent).toHaveLength(1);
 });
 
+it('ends with the workspace, so that people can use it after the next start', async () => {
+  const held = await hold();
+  expect(held.isOver()).toBe(false);
+  await w.workspaces.workspaces.stop(alice, id);
+  await w.workspaces.settled(id);
+  await w.flush();
+  expect(held.isOver()).toBe(true);
+  await w.workspaces.workspaces.start(alice, undefined, id);
+  await w.workspaces.settled(id);
+  await pause();
+  const { browser, workspace } = await w.open(id);
+  expect(holders()).toBe(0);
+  browser.receive('r,800x600,primary', false);
+  await w.flush();
+  expect(workspace.sent).toHaveLength(1);
+});
+
 it('says that a workflow uses the workspace, until the last hold is over', async () => {
   const shown: boolean[] = [];
   w.workspaces.changes.subscribe((change) => {

@@ -558,6 +558,60 @@ it('reads the failure code and request ID from the owner’s terminal event', as
   }
 });
 
+it('bounds a page of run history by payload bytes', async () => {
+  const { db, events, run } = await createRunPersistence();
+  try {
+    const append = (text: string) =>
+      events.appendWhileRunning({
+        runId: run.id,
+        ownerUserId: run.ownerUserId,
+        type: 'step.progress',
+        data: { text },
+      });
+    await append('é'.repeat(300_000));
+    await append('é'.repeat(300_000));
+    await append('x'.repeat(1_100_000));
+    await append('arrived after replay began');
+
+    const replay = (after: number) =>
+      events.listReplayPage(run.ownerUserId, run.id, after, 3);
+    await expect(replay(0)).resolves.toMatchObject([{ sequence: 1 }]);
+    await expect(replay(1)).resolves.toMatchObject([{ sequence: 2 }]);
+    await expect(replay(2)).resolves.toMatchObject([{ sequence: 3 }]);
+    await expect(replay(3)).resolves.toEqual([]);
+    await expect(
+      events.listReplayPage('other-owner', run.id, 0, 3),
+    ).resolves.toEqual([]);
+
+    const bus = new AutomationRunEventBus(events, { publish: vi.fn() });
+    const history = (after: number) =>
+      bus.listPage(run.ownerUserId, run.id, after);
+    await expect(history(0)).resolves.toMatchObject({
+      events: [{ sequence: 1 }],
+      nextAfter: 1,
+    });
+    await expect(history(1)).resolves.toMatchObject({
+      events: [{ sequence: 2 }],
+      nextAfter: 2,
+    });
+    await expect(history(2)).resolves.toMatchObject({
+      events: [{ sequence: 3 }],
+      nextAfter: 3,
+    });
+    await expect(history(3)).resolves.toMatchObject({
+      events: [{ sequence: 4 }],
+      nextAfter: null,
+    });
+    await expect(history(4)).resolves.toEqual({ events: [], nextAfter: null });
+    await expect(bus.listPage('other-owner', run.id, 0)).resolves.toEqual({
+      events: [],
+      nextAfter: null,
+    });
+  } finally {
+    await db.destroy();
+  }
+});
+
 it('projects ordered step results through the run and fences writes after cancellation', async () => {
   const { db, runs, events, run } = await createRunPersistence();
   try {

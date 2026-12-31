@@ -7,7 +7,7 @@ import { userService } from '@/server/auth/user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { updateAccountPolicy } from '@/server/persistence/account-policy-repository'
 import { deleteAccountSession, listActiveAccountSessions } from '@/server/persistence/account-sessions-repository'
-import { resetDatabaseForTests } from '@/server/persistence/database'
+import { getDatabase, resetDatabaseForTests } from '@/server/persistence/database'
 import { enqueueWebMaintenance } from '@/server/persistence/web-maintenance-repository'
 import { createViewerRevocationJob } from '@/server/users/viewer-revocation-job'
 import { completeTestAdministratorSetup, createTestSessionIdentity } from '@/test/test-administrator'
@@ -117,6 +117,14 @@ describe('container workspace authorization', () => {
     expect((await ask()).status).toBe(403)
   })
 
+  it.each([
+    ['a disabled account', 'disabled = 1'],
+    ['an account that must change its password', 'password_change_required = 1']
+  ])('refuses %s', async (_name, assignment) => {
+    getDatabase().prepare(`UPDATE users SET ${assignment} WHERE id = ?`).run(userId)
+    expect((await ask()).status).toBe(403)
+  })
+
   it('refuses an account past the deadline for two-factor authentication', async () => {
     updateAccountPolicy(policy => ({ ...policy, mfaRequirement: 'everyone', mfaGraceDays: 0, mfaRequiredSince: 0 }))
     expect((await ask()).status).toBe(403)
@@ -125,5 +133,12 @@ describe('container workspace authorization', () => {
   it('refuses an account whose streams are being revoked', async () => {
     enqueueWebMaintenance(createViewerRevocationJob([userId]))
     expect((await ask()).status).toBe(403)
+  })
+
+  // Next.js answers 500 for what a route throws, which the orchestrator takes as no answer.
+  it('throws when the account cannot be read, instead of refusing', async () => {
+    const failure = new Error('database is locked')
+    vi.spyOn(userService, 'getUserById').mockRejectedValue(failure)
+    await expect(ask()).rejects.toBe(failure)
   })
 })

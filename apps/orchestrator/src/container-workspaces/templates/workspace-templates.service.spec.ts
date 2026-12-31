@@ -68,6 +68,31 @@ describe('what an account sees', () => {
   });
 });
 
+describe('a template of another release', () => {
+  it.each([
+    [
+      'settings with more in them',
+      `settings = json_set(settings, '$.later', 1)`,
+    ],
+    ['settings that are no JSON', `settings = '{'`],
+    ['an image that is gone', `imageId = 'gone'`],
+  ])('is shown to administrators alone: %s', async (_what, change) => {
+    const { id } = await create({ name: 'Later' });
+    await world.db.query(
+      `UPDATE container_workspace_templates SET ${change} WHERE id = ?`,
+      [id],
+    );
+    expect(await namesFor(alice)).toEqual(['Work']);
+    const { management, image } = await world.templates.get(admin, id);
+    if (change.startsWith('settings')) expect(management?.settings).toBeNull();
+    else expect(image).toMatchObject({ id: 'gone', name: 'gone' });
+
+    // Saving it again repairs it.
+    await world.templates.update(admin, id, templateRequest({ name: 'Later' }));
+    expect(await namesFor(alice)).toEqual(['Later', 'Work']);
+  });
+});
+
 describe('the environment of a template', () => {
   const withPassword: TemplateChanges = {
     name: 'Office',

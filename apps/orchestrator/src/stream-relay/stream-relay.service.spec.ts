@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { shortenTimers } from '../../../../test/shorten-timers';
 import { Logger } from '@nestjs/common';
 import { type EventEmitter, once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -17,7 +18,10 @@ import { text } from 'node:stream/consumers';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { inspect } from 'node:util';
 import { type WebSocket, WebSocketServer } from 'ws';
-import { type StreamRelayPort } from './contracts/stream-relay.port';
+import {
+  StreamRelayError,
+  type StreamRelayPort,
+} from './contracts/stream-relay.port';
 import { StreamRelayService } from './stream-relay.service';
 
 const SECRET = 'test-relay-secret';
@@ -188,6 +192,12 @@ describe('health', () => {
     ).resolves.toBe('unavailable');
   });
 
+  it('gives up on a relay that does not answer', async () => {
+    shortenTimers(2_000, 50);
+    answer = () => undefined;
+    await expect(serviceAt(socketPath).health()).resolves.toBe('unavailable');
+  });
+
   it('passes on that its caller left', async () => {
     const left = new AbortController();
     answer = () => left.abort(new Error('left'));
@@ -206,6 +216,38 @@ describe('without a relay', () => {
 });
 
 describe.each(calls)('%s', (_name, call) => {
+  it.each([
+    [403, 'target_refused'],
+    [502, 'target_unreachable'],
+    [504, 'timeout'],
+    [503, 'busy'],
+    [502, 'upstream_refused'],
+    [404, 'not_found'],
+  ])('passes on the refusal %i %s', async (status, code) => {
+    refuseWith(status, JSON.stringify({ code }));
+    const error = await failureOf(call(serviceAt(socketPath)));
+    expect(error).toBeInstanceOf(StreamRelayError);
+    expect(error).toMatchObject({ code });
+  });
+
+  it('ends its connection when the caller leaves', async () => {
+    const left = new AbortController();
+    const reason = new Error('left');
+    const arrived = new Promise<Socket>((resolve) => {
+      answer = (request) => resolve(request.socket);
+      upgrade = (_request, socket) => {
+        socket.once('end', () => socket.end());
+        resolve(socket);
+      };
+    });
+    const failure = failureOf(call(serviceAt(socketPath), left.signal));
+    const socket = await arrived;
+    socket.resume();
+    left.abort(reason);
+    await expect(failure).resolves.toBe(reason);
+    if (!socket.destroyed) await closeOf(socket);
+  });
+
   it('asks nothing for a caller that already left', async () => {
     const reason = new Error('left');
     await expect(

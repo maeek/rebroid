@@ -12,6 +12,16 @@ describe('RdCleanPathExchange', () => {
   };
   const bytes = clientRequest(connectionRequest);
 
+  it('reads a request that comes in one message or byte by byte', async () => {
+    const whole = start();
+    whole.socket.receive(bytes);
+    const split = start();
+    for (const byte of bytes) split.socket.receive(Buffer.from([byte]));
+
+    await expect(whole.exchange.request).resolves.toEqual(bytes);
+    await expect(split.exchange.request).resolves.toEqual(bytes);
+  });
+
   it.each([
     ['text', (socket: FakeBrowserSocket) => socket.receive('hello', false)],
     ['another protocol', (socket: FakeBrowserSocket) => socket.receive('RFB')],

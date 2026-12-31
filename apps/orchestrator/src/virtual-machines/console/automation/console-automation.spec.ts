@@ -1,6 +1,14 @@
-import { describe, it, expect, beforeEach, afterEach, beforeAll } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
-import { clipboardFlag } from '@rebroid/rfb';
+import { clipboardFlag, qemuKeycode } from '@rebroid/rfb';
 import type { FakeRfbServer, FakeRfbServerOptions } from '@rebroid/rfb/testing';
 import { inflateSync } from 'node:zlib';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
@@ -32,6 +40,14 @@ const pointerTimeline = (server: FakeRfbServer) =>
       ? [`${message.x},${message.y},${message.buttons}`]
       : [],
   );
+
+/** The timeline a sequence of `+Code` and `-Code` words makes. */
+const keys = (words: string) =>
+  words.split(' ').map((word) => {
+    const keycode = qemuKeycode(word.slice(1));
+    if (keycode === undefined) throw new Error(`Unknown key ${word}`);
+    return `${word[0]}${keycode}`;
+  });
 
 /**
  * Plays the guest's side of the extended clipboard for a spec: answers a
@@ -133,6 +149,36 @@ describe('automation console (Seam 1)', () => {
     await w.close();
   });
 
+  describe('one connection per machine', () => {
+    it('refuses a bad resolution and a lease while virtual machines are off', async () => {
+      server();
+      expect(
+        await codeOf(acquire({ resolution: { width: 0, height: 200 } })),
+      ).toBe('invalid_argument');
+      expect(
+        await codeOf(acquire({ resolution: { width: 10.5, height: 200 } })),
+      ).toBe('invalid_argument');
+
+      w.features.turnOff();
+      expect(await codeOf(acquire())).toBe('feature_disabled');
+    });
+
+    it('stops at the most automation connections, counting machines and not leases', async () => {
+      w.settings.maxAutomation = 1;
+      server();
+      server({}, machines.ci);
+      const first = await acquire();
+      const second = await acquire();
+
+      expect(await codeOf(acquire({}, machines.ci))).toBe('automation_limit');
+
+      await first.release();
+      await second.release();
+      const lease = await acquire({}, machines.ci);
+      expect(lease.resolution).toEqual(logical);
+    });
+  });
+
   describe('resolution', () => {
     it('rejects a sequence with a pointer event outside the logical screen before sending any of it', async () => {
       const fake = server();
@@ -146,6 +192,17 @@ describe('automation console (Seam 1)', () => {
         await codeOf(lease.pointer([start, { x: 1, y: -1, buttons: 0 }])),
       ).toBe('invalid_argument');
       expect(pointerTimeline(fake)).toEqual([]);
+    });
+
+    it('refuses a different resolution while a lease holds one', async () => {
+      server();
+      const lease = await acquire();
+
+      expect(
+        await codeOf(acquire({ resolution: { width: 640, height: 480 } })),
+      ).toBe('console_resolution_conflict');
+      await expect(acquire()).resolves.toBeDefined();
+      await lease.release();
     });
   });
 
@@ -169,6 +226,43 @@ describe('automation console (Seam 1)', () => {
         'active/allow',
         'idle/allow',
       ]);
+    });
+  });
+
+  describe('keys', () => {
+    it('refuses an unknown key before sending anything', async () => {
+      const fake = server();
+      const lease = await acquire();
+
+      expect(
+        await codeOf(
+          lease.keys([
+            { code: 'KeyA', down: true },
+            { code: 'NoSuchKey', down: true },
+          ]),
+        ),
+      ).toBe('unknown_key');
+      expect(keyTimeline(fake)).toEqual([]);
+    });
+
+    it('releases the keys it holds when it is aborted halfway', async () => {
+      const fake = server();
+      const lease = await acquire({ keyPacingMs: 40 });
+      const controller = new AbortController();
+
+      const outcome = lease.keys(
+        [
+          { code: 'ShiftLeft', down: true },
+          { code: 'KeyA', down: true },
+          { code: 'KeyA', down: false },
+          { code: 'ShiftLeft', down: false },
+        ],
+        controller.signal,
+      );
+      setTimeout(() => controller.abort(new Error('stop')), 55);
+
+      await expect(outcome).rejects.toThrow('stop');
+      expect(keyTimeline(fake).slice(-2)).toEqual(keys('-KeyA -ShiftLeft'));
     });
   });
 
@@ -210,6 +304,57 @@ describe('automation console (Seam 1)', () => {
       const sent = keyTimeline(fake).length;
       await new Promise((resolve) => setTimeout(resolve, 40));
       expect(keyTimeline(fake)).toHaveLength(sent);
+    });
+
+    it('goes on when only the owner of another machine loses access', async () => {
+      server();
+      const lease = await acquire();
+      w.service.revokeForUsers(['nobody']);
+      await w.flush();
+      await expect(lease.screenshot()).resolves.toBeDefined();
+    });
+  });
+
+  describe('the review fixes', () => {
+    it('refuses a reference that is not a machine', async () => {
+      expect(await codeOf(acquire({}, { ...ref, uuid: 'not-a-uuid' }))).toBe(
+        'invalid_argument',
+      );
+      expect(await codeOf(acquire({}, { hostId: 'a/b', uuid: ref.uuid }))).toBe(
+        'invalid_argument',
+      );
+    });
+
+    it('refuses bad options before it opens the console', async () => {
+      const opens = vi.spyOn(w.consolePort, 'openVnc');
+      server();
+
+      for (const keyPacingMs of [-1, 1_001, Number.NaN]) {
+        expect(await codeOf(acquire({ keyPacingMs }))).toBe('invalid_argument');
+      }
+      expect(
+        await codeOf(acquire({ viewerInput: 'maybe' as unknown as 'allow' })),
+      ).toBe('invalid_argument');
+
+      expect(opens).not.toHaveBeenCalled();
+      expect(w.automationState.viewOf(ref).automation).toBe('idle');
+    });
+
+    it('ends an open that a stop event interrupts before the run is known', async () => {
+      const opens = vi.spyOn(w.consolePort, 'openVnc');
+      server();
+      const read = w.consolePort.getConsoleInfo.bind(w.consolePort);
+      vi.spyOn(w.consolePort, 'getConsoleInfo').mockImplementationOnce(
+        async (target, signal) => {
+          const info = await read(target, signal);
+          w.service.closeForMachine(ref, 'machine_stopped');
+          return info;
+        },
+      );
+
+      expect(await codeOf(acquire())).toBe('console_unavailable');
+
+      expect(opens).not.toHaveBeenCalled();
     });
   });
 });

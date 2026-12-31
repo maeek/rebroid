@@ -109,6 +109,18 @@ describe('lifecycle actions', () => {
       error: { code: 'not_found', status: 404 }
     })
   })
+
+  it('rejects an invalid machine id before calling the orchestrator', async () => {
+    expect(await startVirtualMachineAction({ hostId, uuid: 'not-a-uuid' })).toMatchObject({
+      ok: false,
+      error: { code: 'validation' }
+    })
+    expect(await startVirtualMachineAction({ hostId: '..', uuid })).toMatchObject({
+      ok: false,
+      error: { code: 'validation' }
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
 })
 
 describe('machine details', () => {

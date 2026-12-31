@@ -3,7 +3,11 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { orchestratorPlatformClient } from './client'
-import { editPlatformContainerAction, readPlatformContainerSettingsAction } from './container-actions'
+import {
+  copyPlatformContainerAction,
+  editPlatformContainerAction,
+  readPlatformContainerSettingsAction
+} from './container-actions'
 
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
@@ -16,13 +20,14 @@ vi.mock('./client', () => ({
   }
 }))
 
-const { startContainerEdit, getContainerSettings } = vi.mocked(orchestratorPlatformClient)
+const { startContainerEdit, copyContainer, getContainerSettings } = vi.mocked(orchestratorPlatformClient)
 const container = { hostId: 'local', id: 'db' }
 const changes = {
   env: { set: { PASSWORD: 'hunter2' }, remove: ['OLD'] },
   limits: { memoryBytes: null, nanoCpus: null }
 }
 const edit = { changes, acceptNewImage: false }
+const copy = { ...edit, name: 'db-2', start: true }
 
 const consoleOutput: unknown[] = []
 
@@ -46,6 +51,21 @@ it('says why an edit was refused, and audits nothing', async () => {
   })
   expect(recordAuditEvent).not.toHaveBeenCalled()
   expect(consoleOutput.join()).not.toContain('hunter2')
+})
+
+it('sends nothing that is not a setting, and repeats no value of it', async () => {
+  const wrong = { ...edit, changes: { env: { set: { PASSWORD: 'hunter2\0' }, remove: [] } } }
+  for (const result of [
+    await editPlatformContainerAction({ ...container, ...wrong }),
+    await copyPlatformContainerAction({ ...container, ...copy, ...wrong }),
+    await copyPlatformContainerAction({ ...container, ...copy, name: '../db' }),
+    await editPlatformContainerAction({ ...container, ...edit, changes: { privileged: true } as never })
+  ]) {
+    expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
+    expect(JSON.stringify(result)).not.toContain('hunter2')
+  }
+  expect(startContainerEdit).not.toHaveBeenCalled()
+  expect(copyContainer).not.toHaveBeenCalled()
 })
 
 it('shows settings to administrators only, and says when an agent is too old', async () => {

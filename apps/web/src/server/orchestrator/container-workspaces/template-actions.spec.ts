@@ -148,6 +148,22 @@ describe('workspace template actions', () => {
     expect(recordAuditEvent).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['an id that is not a UUID', () => saveWorkspaceTemplateAction({ id: '../platform', ...input })],
+    [
+      'a variable that belongs to Rebroid',
+      () =>
+        saveWorkspaceTemplateAction({
+          id: null,
+          ...input,
+          settings: { ...input.settings, environment: [{ name: 'PASSWORD', value: 'x' }] }
+        })
+    ]
+  ])('refuses %s before it calls the orchestrator', async (_name, run) => {
+    expect(await run()).toMatchObject({ ok: false, error: { code: 'validation' } })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('offers a template as it is stored, without the groups that are gone', async () => {
     const management = { ...template.management!, groupIds: ['readers', 'gone'] }
     fetchMock.mockImplementation(async () => Response.json({ ...template, enabled: false, management }))

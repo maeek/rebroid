@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, beforeAll } from 'vitest';
 import { Logger } from '@nestjs/common';
-import { type RemoteDesktops } from '@rebroid/core/contracts/remote-desktops';
+import {
+  type RemoteDesktops,
+  remoteDesktopSchema,
+} from '@rebroid/core/contracts/remote-desktops';
 import {
   callers,
   openRemoteDesktopWorld,
@@ -26,6 +29,48 @@ const names = async (caller?: Record<string, string>) =>
   (await world.ask('GET', '', undefined, caller))
     .json<RemoteDesktops>()
     .remoteDesktops.map(({ name }) => name);
+
+it('saves, shows, changes and deletes one, and connects to nothing', async () => {
+  const created = await world.ask('POST', '', request);
+  expect(created.statusCode).toBe(201);
+  const saved = remoteDesktopSchema.parse(created.json());
+  expect(created.json()).toEqual({
+    ...request,
+    color: null,
+    id: expect.any(String),
+    ownerUserId: 'alice',
+    username: '',
+    options: {
+      command: '',
+      viewOnly: false,
+      exclusive: false,
+      keyboardLayout: null,
+      effects: 'standard',
+    },
+    signInId: null,
+    identity: { pinned: null, offered: null },
+    lastOpenedAt: null,
+    createdAt: expect.any(String),
+    updatedAt: saved.createdAt,
+  });
+  expect((await world.ask('GET', `/${saved.id}`)).json()).toEqual(saved);
+  expect((await world.ask('GET', '')).json()).toEqual({
+    remoteDesktops: [saved],
+    available: true,
+  });
+
+  const changed = await world.ask('PUT', `/${saved.id}`, {
+    ...request,
+    name: 'Home',
+    port: 3390,
+  });
+  expect(changed.statusCode).toBe(200);
+  expect(changed.json()).toMatchObject({ name: 'Home', port: 3390 });
+
+  expect((await world.ask('DELETE', `/${saved.id}`)).statusCode).toBe(204);
+  expect((await world.ask('GET', `/${saved.id}`)).statusCode).toBe(404);
+  expect(world.relay.dialled).toEqual([]);
+});
 
 it('hides what belongs to somebody else, except from an administrator', async () => {
   const { id } = await world.save({ name: 'Of alice' });
@@ -67,6 +112,24 @@ it('hides what belongs to somebody else, except from an administrator', async ()
   });
   const removed = await world.ask('DELETE', `/${id}`, undefined, callers.admin);
   expect(removed.statusCode).toBe(204);
+});
+
+it('saves at most 50 for each account, also when they are asked for at once', async () => {
+  const answers = await Promise.all(
+    Array.from({ length: 52 }, () => world.ask('POST', '', request)),
+  );
+  const refused = answers.filter(({ statusCode }) => statusCode !== 201);
+  expect(
+    refused.map((answer) => [
+      answer.statusCode,
+      answer.json<{ code: string }>().code,
+    ]),
+  ).toEqual([
+    [409, 'remote_desktop_limit_reached'],
+    [409, 'remote_desktop_limit_reached'],
+  ]);
+  expect(await names()).toHaveLength(50);
+  await expect(world.save({}, callers.bob)).resolves.toBeDefined();
 });
 
 it('trusts no certificate that was not offered', async () => {

@@ -95,6 +95,21 @@ const newSshHost = { kind: 'ssh' as const, name: ' Lab ', address: 'kvm.example.
 const audited = () => vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event)
 
 describe('host actions', () => {
+  it('refuses an address that is not one before calling the orchestrator', async () => {
+    expect(await createHostAction({ ...newHost, address: 'kvm 1' })).toMatchObject({
+      ok: false,
+      error: {
+        code: 'validation',
+        fieldErrors: { address: ['Enter the address of Rebroid, such as https://rebroid.example.com.'] }
+      }
+    })
+    expect(
+      await enrolHostAction({ hostId: 'lab-1', address: 'https://rebroid.example.com/agents', docker: false })
+    ).toMatchObject({ ok: false })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(recordAuditEvent).not.toHaveBeenCalled()
+  })
+
   it('creates an SSH host and returns its key', async () => {
     answer({ host: ssh, enrolment: null, publicKey: key }, 201)
     expect(await createHostAction(newSshHost)).toMatchObject({
@@ -103,6 +118,25 @@ describe('host actions', () => {
     })
     expect(JSON.parse(String(lastCall().init.body))).toEqual({ ...newSshHost, name: 'Lab' })
     expect(audited()).toEqual([expect.objectContaining({ details: { kind: 'ssh' } })])
+  })
+
+  it.each([
+    { address: 'kvm 1' },
+    { address: 'root@kvm1' },
+    { username: 'two words' },
+    { username: '-oProxyCommand' },
+    { hostKeyFingerprint: 'MD5:00:11' },
+    { port: 0 },
+    { port: 65_536 },
+    { name: 'x'.repeat(81) },
+    { name: 'a\nb' },
+    { more: 1 }
+  ])('refuses an SSH host with %o before calling the orchestrator', async wrong => {
+    expect(await createHostAction({ ...newSshHost, ...wrong })).toMatchObject({
+      ok: false,
+      error: { code: 'validation', fieldErrors: { [Object.keys(wrong)[0]]: expect.any(Array) } }
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('pins the confirmed fingerprint, records it and returns the host read again', async () => {
@@ -136,6 +170,18 @@ describe('host actions', () => {
     expect(JSON.parse(String(lastCall().init.body))).toEqual({ address: 'rebroid.example.com:7443', docker: true })
     expect(audited()).toEqual([expect.objectContaining({ action: 'virtual_machine_host.enrol', resourceId: 'lab-1' })])
     expect(JSON.stringify(audited())).not.toContain('example-token')
+  })
+
+  it('leaves the pinned key to the action that accepts a key', async () => {
+    expect(await updateHostAction({ hostId: 'lab-1', hostKeyFingerprint: newKey } as never)).toMatchObject({
+      ok: false,
+      error: { fieldErrors: { hostKeyFingerprint: expect.any(Array) } }
+    })
+    expect(await acceptHostKeyAction({ hostId: 'lab-1', fingerprint: 'SHA256:new' })).toMatchObject({
+      ok: false,
+      error: { fieldErrors: { fingerprint: expect.any(Array) } }
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('records which fields changed, and a removal', async () => {

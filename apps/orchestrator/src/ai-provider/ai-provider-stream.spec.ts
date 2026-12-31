@@ -77,6 +77,13 @@ describe('provider stream limits', () => {
       consumeChatCompletionStream({ body: stream(Array(9).fill(frame)) }),
     ).rejects.toThrow('assistant content size');
   });
+
+  it('bounds the total stream including ignored frames', async () => {
+    const frame = ': ' + 'x'.repeat(1024 * 1024) + '\n\n';
+    await expect(
+      consumeChatCompletionStream({ body: stream(Array(32).fill(frame)) }),
+    ).rejects.toThrow('stream body size');
+  });
 });
 
 describe('chat completion streams', () => {

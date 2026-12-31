@@ -131,6 +131,26 @@ describe('workload containers', () => {
   });
 
   describe('switching them', () => {
+    it.each([
+      ['start', 'exited', 'start'],
+      ['stop', 'running', 'stop'],
+      ['restart', 'running', 'restart'],
+      ['restart', 'exited', 'restart'],
+      ['kill', 'running', 'kill?signal=SIGKILL'],
+    ] as const)(
+      'sends %s to a container that is %s, with its own stop time',
+      async (action, status, sent) => {
+        const { Id } = world.put({
+          state: { Status: status, Running: status === 'running' },
+          stopTimeout: 90,
+        });
+        await expect(
+          world.change({ id: Id, name: 'db' }, action),
+        ).resolves.toEqual({ changed: true });
+        expect(world.changes()).toEqual([`POST /containers/${Id}/${sent}`]);
+      },
+    );
+
     it.each(['pause', 'unpause'] as const)(
       'does not take a container that is off as done with %s',
       async (action) => {
@@ -227,6 +247,31 @@ describe('workload containers', () => {
         expect(world.changes()).toHaveLength(3);
       });
     });
+
+    it.each([
+      [
+        'the connection breaks',
+        (_request: unknown, response: { destroy: () => void }) =>
+          response.destroy(),
+      ],
+      [
+        'a proxy lost the engine',
+        (
+          _request: unknown,
+          response: { writeHead: (status: number) => { end: () => void } },
+        ) => response.writeHead(504).end(),
+      ],
+    ])(
+      'does not know what happened when %s, and sends nothing again',
+      async (_case, handle) => {
+        const ref = refOf(world.put());
+        world.on(/restart$/, handle as never);
+        await expect(failure(world.change(ref, 'restart'))).resolves.toBe(
+          'uncertain',
+        );
+        expect(world.changes()).toHaveLength(1);
+      },
+    );
 
     it('knows that nothing happened when the engine was gone before', async () => {
       const ref = refOf(world.put());

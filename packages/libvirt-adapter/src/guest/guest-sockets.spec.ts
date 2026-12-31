@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { once } from 'node:events';
 import {
   createServer,
@@ -10,6 +10,14 @@ import type { NetworkInterfaceInfo } from 'node:os';
 import { DirectGuestSockets } from './guest-sockets';
 
 const LOOPBACK = '127.0.0.1';
+
+const own = (
+  address: string,
+  family: 'IPv4' | 'IPv6',
+): NodeJS.Dict<NetworkInterfaceInfo[]> => ({
+  br0: [{ address, family } as NetworkInterfaceInfo],
+  down0: undefined,
+});
 
 describe('DirectGuestSockets', () => {
   // The guest is on this machine, so its loopback address must not count as one of the host's here.
@@ -53,6 +61,21 @@ describe('DirectGuestSockets', () => {
       kind: 'ConnectionLost',
       reason: 'guest_unreachable',
     });
+  });
+
+  it.each([
+    [LOOPBACK, own(LOOPBACK, 'IPv4')],
+    ['fd00:0:0::1', own('fd00::1', 'IPv6')],
+  ])('refuses %s when it is one of the host’s own', async (address, all) => {
+    const connections = vi.fn();
+    guest.on('connection', connections);
+    const guarded = new DirectGuestSockets(() => all);
+
+    await expect(guarded.open(address, port)).rejects.toMatchObject({
+      reason: 'guest_unreachable',
+    });
+    expect(connections).not.toHaveBeenCalled();
+    guest.off('connection', connections);
   });
 
   it('refuses a container of the host, except on the RDP port', async () => {

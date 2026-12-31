@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { authenticateApiToken } from '@/server/auth/api-tokens'
+import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { clearFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { writeAccessRules } from '@/server/persistence/access-rules-repository'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { previewFeature } from '@/shared/testing/preview-features'
-import { features, runId, target, usePublicMachineApi, workflowId } from '@/test/public-machine-api'
+import { androidWorkflowId, features, runId, target, usePublicMachineApi, workflowId } from '@/test/public-machine-api'
 import { admitAssistant } from './access'
 import { answerAssistant } from './handler'
 import { callTool, tools, toolsFor } from './tools'
@@ -343,6 +344,31 @@ describe('the tools of an assistant', () => {
           })
         })
       )
+    })
+
+    it('repeats a request on a device that reconnected as the same request', async () => {
+      const scopes: ApiTokenScope[] = [...assistant, 'runs:start']
+      const { actor, ...rest } = actorFor(scopes)
+      const tool = tools.find(({ name }) => name === 'run_workflow')!
+      const phone = '33333333-3333-4333-8333-333333333333'
+      const attachments = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', null]
+      api.answers[`POST /automations/${androidWorkflowId}/api-runs`] = { id: runId }
+      api.answers['GET /automations/commands'] = [command('android.key', ['pointer'])]
+      api.answers[`GET /devices/${phone}/viewer-runtime`] = Response.json({ message: 'Unknown.' }, { status: 404 })
+      const bodies = []
+      for (const attachmentId of attachments) {
+        vi.spyOn(externalDeviceClient, 'get').mockResolvedValue({
+          ownerUserId: actor.ownerUserId,
+          transport: 'usb',
+          connection: { state: attachmentId ? 'ready' : 'offline', attachmentId }
+        } as never)
+        const input = { workflowId: androidWorkflowId, target: { kind: 'device', id: phone }, key: 'first' }
+        const answer = await callTool(tool, tool.input.parse(input), { ...rest, actor }, 'request')
+        expect(answer.content[0]).toMatchObject({ text: expect.stringContaining('succeeded') })
+        bodies.push(api.changes.at(-1)?.body as { attachmentId?: string; requestDigest: string })
+      }
+      expect(bodies.map(({ attachmentId }) => attachmentId ?? null)).toEqual(attachments)
+      expect(new Set(bodies.map(({ requestDigest }) => requestDigest)).size).toBe(1)
     })
 
     it('does not save what does not pass the check, and says why', async () => {

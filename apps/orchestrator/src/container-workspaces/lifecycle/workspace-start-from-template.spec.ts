@@ -82,6 +82,47 @@ describe('what a start takes from the template', () => {
     expect(await world.settled(id)).toBe(true);
     expect(await allowed()).toEqual([]);
   });
+
+  it('is refused when this release cannot read it', async () => {
+    const templateId = await world.addTemplate();
+    await world.db.query(
+      `UPDATE container_workspace_templates SET settings = '{"later":true}' WHERE id = ?`,
+      [templateId],
+    );
+    await expect(world.create(admin, { templateId })).rejects.toMatchObject(
+      unavailable,
+    );
+  });
+});
+
+it('gives the environment, arguments and command to the container alone', async () => {
+  const told: unknown[] = [];
+  world.changes.subscribe((change) => told.push(change));
+  const { id } = await running({
+    settings: {
+      appArguments: '--app=https://secret-arguments.test',
+      environment: [{ name: 'API_KEY', value: 'secret-value' }],
+      command: ['secret-command'],
+    },
+  });
+  expect(specOf(id).env).toEqual(
+    expect.arrayContaining([
+      'CHROME_CLI=--app=https://secret-arguments.test',
+      'API_KEY=secret-value',
+    ]),
+  );
+  expect(specOf(id).command).toEqual(['secret-command']);
+
+  await world.changes.publish(id);
+  for (const place of [
+    await world.rows.find(id),
+    await viewOf(id),
+    await world.views.list(admin),
+    await world.templates.list(alice),
+    told,
+    logged,
+  ])
+    expect(JSON.stringify(place)).not.toContain('secret-');
 });
 
 describe('the firewall', () => {

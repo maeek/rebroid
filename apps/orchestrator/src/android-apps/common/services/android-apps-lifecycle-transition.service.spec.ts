@@ -130,6 +130,46 @@ describe('committed application changes', () => {
     await expect(rows.findOneBy({ id: app.id })).resolves.toBeNull();
   });
 
+  it.each([
+    ['viewer activity', { lastScrcpyActivityAt: new Date('2099-01-01') }],
+    ['disabled timeout', { inactivityTimeoutSeconds: -1 }],
+    ['extended timeout', { inactivityTimeoutSeconds: 3600 }],
+    ['replacement container', { containerId: 'next-container' }],
+    [
+      'restart in the same container',
+      { lastStartedAt: new Date('2099-01-01') },
+    ],
+  ] as const)(
+    'declines inactivity Stop after a change to %s',
+    async (_reason, change) => {
+      const rows = database.getRepository(AndroidApplication);
+      const candidate = {
+        id: app.id,
+        containerId: 'current-container',
+        lastStartedAt: new Date(Date.now() - 60_000),
+      };
+      await rows.update(app.id, {
+        ...candidate,
+        status: AndroidApplicationStatus.Running,
+        lifecycleStage: AndroidApplicationLifecycleStage.Ready,
+        inactivityTimeoutSeconds: 30,
+      });
+
+      await rows.update(app.id, change);
+
+      await expect(
+        transitions.admitInactiveStop(candidate),
+      ).resolves.toBeNull();
+      await expect(rows.findOneByOrFail({ id: app.id })).resolves.toMatchObject(
+        {
+          ...change,
+          status: AndroidApplicationStatus.Running,
+        },
+      );
+      expect(appendLifecycle).not.toHaveBeenCalled();
+    },
+  );
+
   it('admits an overdue runtime only once and leaves the last activity intact', async () => {
     const rows = database.getRepository(AndroidApplication);
     const candidate = {

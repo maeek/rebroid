@@ -13,6 +13,7 @@ import type { MachineConnection } from '@rebroid/core/virtual-machines/connectio
 import { type MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { createFakeRfbServer } from '@rebroid/rfb/testing';
+import { randomUUID } from 'node:crypto';
 import type { Duplex } from 'node:stream';
 import {
   connectionRequest,
@@ -34,10 +35,11 @@ import {
   type ConsoleWorld,
 } from '../../testing/console-world';
 import { rdpAnswerOf } from '../../testing/rdp-answer';
+import { attemptLimits } from '../../../console-sessions/connection-attempts';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const { web } = machines;
-const { alice, admin } = consoleCallers;
+const { alice, admin, bob } = consoleCallers;
 
 const username = 'user-of-the-guest';
 const password = 'pass-word-of-the-guest';
@@ -109,6 +111,11 @@ describe('sessions of linked remote desktops', () => {
     ref?: MachineRef,
   ) => send('POST', `/${id}/sessions`, payload, caller, ref);
 
+  const code = async (response: ReturnType<typeof mint>) => {
+    const answer = await response;
+    return [answer.statusCode, answer.json<{ code?: string }>().code];
+  };
+
   const connect = async (
     id: string,
     payload?: object,
@@ -146,6 +153,12 @@ describe('sessions of linked remote desktops', () => {
     await w.flush(30);
     return viewer;
   };
+
+  const all = [
+    ['ssh', shell, openSsh],
+    ['vnc', screen, openVnc],
+    ['rdp', desktop, openRdp],
+  ] as const;
 
   const useSsh = (key = hostKey) => {
     ssh = new FakeSshServer([key], passwordOnly(password));
@@ -187,7 +200,63 @@ describe('sessions of linked remote desktops', () => {
     await w.close();
   });
 
+  describe('minting one', () => {
+    it('answers 404 for one that is unknown, gone or outside the scope', async () => {
+      const id = await create(shell);
+
+      expect((await mint(id, {}, bob)).statusCode).toBe(404);
+      expect((await mint(randomUUID())).statusCode).toBe(404);
+      await send('DELETE', `/${id}`);
+      expect((await mint(id)).statusCode).toBe(404);
+    });
+
+    it('is refused when the relay is gone since it was saved', async () => {
+      const byName = await create(shell);
+      const id = await create(screen);
+      w.relay.installed = false;
+
+      expect(await code(mint(byName))).toEqual([
+        503,
+        'remote_desktop_unavailable',
+      ]);
+      expect(await code(mint(id))).toEqual([422, 'unsupported']);
+    });
+  });
+
   describe('opening one', () => {
+    it('gives the files of the computer to its own account while the shell is open', async () => {
+      ssh.files = new FakeSftpFiles({
+        '/home/ada/a.txt': Buffer.from('hello'),
+      });
+      const id = await create(shell);
+      const other = await create({ ...shell, name: 'Other', port: 23 });
+      const { sessionId } = (await mint(id)).json<RemoteDesktopSession>();
+      const ask = async (
+        path = '',
+        connection = id,
+        caller: object = alice,
+      ) => {
+        const url = `/${connection}/sessions/${sessionId}/files${path}`;
+        const answer = await send('GET', url, undefined, { ...caller });
+        return [answer.statusCode, answer.body];
+      };
+      const notOpen = [409, expect.stringContaining('remote_session_not_open')];
+      expect(await ask()).toEqual(notOpen);
+
+      const viewer = await w.connect(sessionId);
+      await viewer.told('sign-in-needed');
+      viewer.say({ type: 'sign-in', username, password });
+      await viewer.told('ready');
+      expect(await ask()).toEqual([200, expect.stringContaining('"a.txt"')]);
+      expect(await ask('/content?path=a.txt')).toEqual([200, 'hello']);
+      expect(await ask('', other)).toEqual(notOpen);
+      expect(await ask('', id, admin)).toEqual(notOpen);
+
+      ssh.shell?.end();
+      await closing(viewer);
+      expect(await ask()).toEqual(notOpen);
+    });
+
     it('signs in for the files alone, and starts neither a shell nor the command', async () => {
       ssh.files = new FakeSftpFiles({
         '/home/ada/a.txt': Buffer.from('hello'),
@@ -228,6 +297,24 @@ describe('sessions of linked remote desktops', () => {
       ]);
     });
 
+    it('refuses an account that guessed too often, however the computer is saved', async () => {
+      const id = await create(screen);
+      const again = await create({ ...screen, name: 'Again' });
+      for (let left = attemptLimits.failures; left > 0; left -= 1) {
+        const viewer = await connect(id);
+        await viewer.told('sign-in-needed');
+        viewer.say({ type: 'sign-in', password: 'wrong' });
+        await closing(viewer);
+      }
+
+      expect(await code(mint(id))).toEqual([429, 'rate_limited']);
+      expect(await code(mint(again))).toEqual([429, 'rate_limited']);
+      expect((await mint(id, {}, admin)).statusCode).toBe(201);
+      // Another port is another server.
+      const shellId = await create(shell);
+      expect((await mint(shellId)).statusCode).toBe(201);
+    });
+
     it('opens no session of an address that changed after it was minted', async () => {
       const id = await create(shell);
       const { sessionId } = (await mint(id)).json<RemoteDesktopSession>();
@@ -238,6 +325,58 @@ describe('sessions of linked remote desktops', () => {
       expect(await closing(viewer)).toMatchObject({ reason: 'denied' });
       expect(typed).toEqual([]);
     });
+  });
+
+  describe('what ends one', () => {
+    it.each(
+      all.flatMap(([protocol, connection, open]) =>
+        (
+          [
+            [
+              'machine_stopped',
+              () => w.fake.forceOffMachine(web.hostId, web.uuid),
+            ],
+            ['revoked', () => w.service.revokeForUsers(['alice'])],
+            ['revoked', () => w.features.turnOff()],
+            ['workflow', () => w.automationState.activate(web, 'block')],
+            ['workflow', () => w.automationState.blockForRun(web)],
+          ] as const
+        ).map(
+          ([reason, end]) => [protocol, reason, connection, open, end] as const,
+        ),
+      ),
+    )('closes %s with %s at once', async (_, reason, connection, open, end) => {
+      const viewer = await open(await create(connection));
+
+      end();
+      await w.flush();
+
+      expect(await closing(viewer)).toMatchObject({ reason });
+      expect(streams.every((stream) => stream.destroyed)).toBe(true);
+    });
+
+    it.each([
+      [
+        'changed',
+        (id: string) => send('PUT', `/${id}`, { ...shell, port: 2222 }),
+      ],
+      ['removed', (id: string) => send('DELETE', `/${id}`)],
+    ])(
+      'ends only the sessions of the one that is %s',
+      async (_label, change) => {
+        const id = await create(shell);
+        const viewer = await openSsh(id);
+        const other = await openVnc(await create(screen));
+        const own = await w.openConsole(web);
+
+        const { statusCode } = await change(id);
+
+        expect(statusCode).toBeLessThan(300);
+        expect(await closing(viewer)).toMatchObject({ reason: 'revoked' });
+        expect(other.socket.readyState).toBe(1);
+        expect(own.viewer.socket.readyState).toBe(1);
+      },
+    );
   });
 
   it('logs sessions by connection, without an address, identity or sign-in', async () => {

@@ -4,7 +4,7 @@ import { orchestratorAppCatalogClient as apps } from '../applications/catalog-cl
 import { externalDeviceClient as devices } from '../external-devices/client'
 import { OrchestratorRequestError } from '../request'
 import { orchestratorAutomationsClient as workflows } from './client'
-import { admitStart } from './start-admission'
+import { admitDeviceAgent, admitStart, admitSteps } from './start-admission'
 import type { PermissionId } from '@/shared/permissions/permissions'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
@@ -64,6 +64,12 @@ beforeEach(() => {
 })
 
 describe('a managed device', () => {
+  it('is bound to no connection, whoever asks', async () => {
+    for (const by of ['person', 'editor', 'token', 'assistant', 'plan'] as const)
+      await expect(admit({ by })).resolves.toMatchObject({ offer: 'device', attachmentId: undefined })
+    expect(devices.get).not.toHaveBeenCalled()
+  })
+
   it('needs the permissions for a start and for a profile, before anything is read', async () => {
     for (const by of ['person', 'token', 'plan'] as const) {
       await expect(
@@ -85,6 +91,8 @@ describe('a managed device', () => {
 })
 
 describe('a connected device', () => {
+  const conflict = { code: 'conflict' }
+
   it('takes no start and no profile, and needs the permission for such devices', async () => {
     connected('now')
     for (const choice of [{ startPolicy: 'start-if-needed' }, { profileName: 'work' }])
@@ -92,6 +100,16 @@ describe('a connected device', () => {
     await expect(admit({ by: 'plan' }, without('devices:use-external'))).rejects.toMatchObject({ code: 'forbidden' })
     connected('now', { ownerUserId: 'other' })
     await expect(admit({ by: 'plan' })).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  it('is offered to the device agent and to single steps on the connection that the person sees', async () => {
+    connected('now')
+    await expect(admitDeviceAgent(user, 'phone', 'now')).resolves.toBe('external-device')
+    await expect(admitDeviceAgent(user, 'phone', undefined)).rejects.toMatchObject(conflict)
+    const steps = (attachmentId?: string) =>
+      admitSteps(user, { target: device, attachmentId }, definitionFor('android'))
+    await expect(steps('now')).resolves.toBeUndefined()
+    await expect(steps('earlier')).rejects.toMatchObject(conflict)
   })
 })
 
@@ -132,5 +150,10 @@ describe('a stored plan', () => {
     await expect(admit({ by: 'plan', stored: true })).resolves.toBeDefined()
     const target = machines['virtual-machine']
     await expect(admit({ target, by: 'plan', stored: true })).rejects.toThrow('nothing.known')
+  })
+
+  it('is not saved while the orchestrator does not answer', async () => {
+    vi.mocked(apps.getViewerRuntime).mockRejectedValue(new OrchestratorRequestError('Unavailable', 503))
+    await expect(admit({ by: 'plan', stored: true })).rejects.toMatchObject({ status: 503 })
   })
 })

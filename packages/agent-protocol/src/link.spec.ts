@@ -232,6 +232,28 @@ describe("the agent link", () => {
     await watch.connected();
   });
 
+  it("refuses an agent whose services are malformed", async () => {
+    const { hostId, identity } = world.identity();
+    const { watch } = world.accept(hostId);
+    for (const services of [["-engine"], Array(17).fill("engine")]) {
+      const agent = await world.rawAgent(identity);
+      answerHello(agent, { ...hello(), services });
+      assert.equal(await agent.refusal, "incompatible");
+    }
+    const heard = watch.heard.filter(({ status }) => status === "incompatible");
+    assert.equal(heard.length, 1);
+  });
+
+  it("lets a side connection in only from the process that is connected", async () => {
+    const { hostId, identity } = world.identity();
+    const { watch } = world.accept(hostId);
+    answerHello(await world.rawAgent(identity));
+    await watch.connected();
+    const copied = await world.rawAgent(identity, "streams");
+    answerHello(copied);
+    assert.equal(await copied.refusal, "no-calls");
+  });
+
   it("lets a second agent in when the first no longer answers", async () => {
     shortenTimers(5_000, 200);
     const { hostId, identity } = world.identity();

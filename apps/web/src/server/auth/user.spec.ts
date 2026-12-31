@@ -49,6 +49,21 @@ describe('userService.changeOwnPassword', () => {
     await expect(userService.authenticate('user', 'replacement-password')).resolves.toBeNull()
   })
 
+  it('persists a zero minimum and accepts short credentials while requiring a password', async () => {
+    const admin = await administrator()
+    await expect(saveWebSettings({ passwordMinimumLength: 0 })).resolves.toMatchObject({ passwordMinimumLength: 0 })
+    await saveWebSettings({ removeDataOnDelete: false })
+    await expect(getWebSettings()).resolves.toMatchObject({ passwordMinimumLength: 0 })
+
+    await expect(createUser({ username: 'empty', password: '' })).rejects.toThrow('Password is required.')
+    const user = await createUser({ username: 'user', password: 'a' })
+    await userService.completeRequiredPasswordChange(user.id, 'a', 'b')
+    await expect(userService.changeOwnPassword(user.id, 'b', '')).rejects.toThrow('Password is required.')
+    await userService.changeOwnPassword(user.id, 'b', 'c')
+    await userService.updateUser(user.id, { password: 'd' }, admin)
+    await expect(userService.authenticate('user', 'd')).resolves.toMatchObject({ passwordChangeRequired: true })
+  })
+
   it('rejects invalid password policy values without replacing the saved minimum', async () => {
     await saveWebSettings({ passwordMinimumLength: 12 })
     for (const value of [undefined, null, '', '0', -1, 0.5, 129]) {
@@ -58,6 +73,12 @@ describe('userService.changeOwnPassword', () => {
       })
     }
     await expect(getWebSettings()).resolves.toMatchObject({ passwordMinimumLength: 12 })
+  })
+
+  it('rejects passwords longer than the policy maximum', async () => {
+    await expect(createUser({ username: 'user', password: 'a'.repeat(129) })).rejects.toThrow(
+      'Password must not exceed 128 characters.'
+    )
   })
 
   it('changes the password and invalidates existing sessions', async () => {
@@ -95,6 +116,13 @@ describe('userService.changeOwnPassword', () => {
     await expect(userService.authenticate('admin', 'initial-admin-password')).resolves.toMatchObject({
       passwordChangeRequired: false
     })
+  })
+
+  it.each(['users', 'admins'])('requires an admin-created member of %s to change their password', async group => {
+    const user = await createUser({ username: 'operator', password: 'original-password', groupIds: [group] })
+    const identity = createTestSessionIdentity(user)
+    await expect(userService.skipRequiredPasswordChange(identity)).rejects.toMatchObject({ code: 'forbidden' })
+    expect(checkAccountSession(identity)).toEqual({ passwordChangeRequired: true })
   })
 
   it('completes a required password change and invalidates provisional sessions', async () => {

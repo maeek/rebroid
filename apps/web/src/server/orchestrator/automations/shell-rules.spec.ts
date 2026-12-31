@@ -19,6 +19,12 @@ beforeEach(() => {
 })
 
 describe('the rules for shell commands of AI assistants', () => {
+  it('leaves people and tokens that do not control machines alone', () => {
+    rules({ shell: 'off' })
+    for (const scopes of [undefined, [], ['runs:start'] as const])
+      expect(() => assertShellRules(scopes, adb('reboot'))).not.toThrow()
+  })
+
   it('needs a scope of its own for any shell command, and none for other steps', () => {
     rules({ shell: 'any' })
     for (const step of [adb('ls'), exec(['ls']), agent])

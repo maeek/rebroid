@@ -42,6 +42,22 @@ describe('resolved application image authorization', () => {
     });
   });
 
+  it.each([
+    [undefined, 'redroid'],
+    ['redroid/redroid:latest', 'redroid'],
+    ['docker.io/redroid/redroid:latest', 'none'],
+    ['registry.example.com/redroid/redroid:latest', 'all'],
+    ['redroid/redroid-payload:latest', 'redroid'],
+  ] as const)(
+    'rejects create image %s for %s access',
+    async (containerImage, access) => {
+      await expect(
+        service.create({ name: 'Test app', containerImage }, undefined, access),
+      ).rejects.toMatchObject({ status: 403 });
+      expect(resolveKind).not.toHaveBeenCalled();
+    },
+  );
+
   it('rejects extra container arguments from non-admins on a privileged device', async () => {
     await expect(
       service.create(

@@ -228,6 +228,19 @@ describe('MachineProvisioningService create with a fixed address', () => {
       expect(network.reserved()).toEqual([]);
     });
 
+    it('waits for the host when it is away at that time', async () => {
+      await loseReply();
+      fake.drop('a');
+      await pass(minutes(10));
+      expect(world.store.ownerOf(ref())).toBe('alice');
+
+      fake.connect('a');
+      await pass(1_000);
+
+      expect(world.store.get(ref())).toBeUndefined();
+      expect(network.reserved()).toEqual([]);
+    });
+
     it('lets the owner create from a template again once the lost machine is settled', async () => {
       const fromTemplate = () =>
         service.createFromTemplate(alice, {
@@ -633,6 +646,17 @@ describe('MachineProvisioningService import', () => {
     const { machine } = await importFile(fileOf(), { start: true });
     expect(machine.state).toBe('running');
   });
+
+  it.each([lifecycleMachines.db, lifecycleMachines.archive])(
+    'replaces a UUID that a machine of any host has: $hostId',
+    async ({ uuid }) => {
+      const { machine } = await importFile(fileOf({ uuid }));
+      expect(machine.uuid).not.toBe(uuid);
+      expect(world.store.ownerOf({ hostId: 'a', uuid: machine.uuid })).toBe(
+        'alice',
+      );
+    },
+  );
 
   it('names the machines that have the address, the disk and the name', async () => {
     const address = seededWeb.interfaces[0].mac;

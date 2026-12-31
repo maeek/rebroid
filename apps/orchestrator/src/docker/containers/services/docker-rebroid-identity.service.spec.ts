@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { OperationDeadline } from '../../../common/operation-deadline';
+import {
+  OperationDeadline,
+  OperationDeadlineExceededError,
+} from '../../../common/operation-deadline';
 import {
   openFakeEngine,
   randomContainerId,
@@ -55,6 +58,14 @@ describe('finding the container that Rebroid runs in', () => {
     expect(world.calls).toEqual([]);
   });
 
+  it('does not take a silent engine for a missing container', async () => {
+    surroundings(true);
+    world.on(/./, () => undefined);
+    await expect(identity(id.slice(0, 12), 50)()).rejects.toThrow(
+      OperationDeadlineExceededError,
+    );
+  });
+
   describe('the running containers that share a mount with it', () => {
     const sharing = (path: string) =>
       new DockerRebroidIdentityService(
@@ -63,6 +74,11 @@ describe('finding the container that Rebroid runs in', () => {
         world.config,
       ).runningContainersSharing(path);
 
+    const volume = (Name: string) => ({
+      Type: 'volume' as const,
+      Name,
+      Destination: `/app/${Name}`,
+    });
     const folder = (Source: string) => ({
       Type: 'bind' as const,
       Source,
@@ -81,6 +97,15 @@ describe('finding the container that Rebroid runs in', () => {
       await expect(sharing('/app/data/database.sqlite')).resolves.toEqual([
         'rebroid',
       ]);
+    });
+
+    it('are none without a mount at the path, or outside of a container', async () => {
+      world.put({ id, name: 'restore', mounts: [volume('data')] });
+      world.put({ name: 'rebroid', mounts: [volume('data')] });
+      await expect(sharing('/app/database/file')).resolves.toEqual([]);
+
+      surroundings(false);
+      await expect(sharing('/app/data/file')).resolves.toEqual([]);
     });
   });
 });
