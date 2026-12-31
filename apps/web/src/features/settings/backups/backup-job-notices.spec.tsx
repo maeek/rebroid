@@ -30,7 +30,7 @@ describe('BackupOutcomeNotice', () => {
       />
     )
 
-    expect(screen.getByText('Backup created; 1 device was not started again')).toBeInTheDocument()
+    expect(screen.getByText('Backup created. 1 device was not started again')).toBeInTheDocument()
     expect(screen.getByText('Signal')).toBeInTheDocument()
     expect(screen.getByText(/Open device limit reached \(1\/1\)\./)).toBeInTheDocument()
   })
@@ -53,7 +53,7 @@ describe('BackupOutcomeNotice', () => {
         onDismiss={onDismiss}
       />
     )
-    expect(screen.getByText('Backup failed; 1 device was not started again')).toBeInTheDocument()
+    expect(screen.getByText('Backup failed. 1 device was not started again')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(onDismiss).toHaveBeenCalledTimes(1)
   })

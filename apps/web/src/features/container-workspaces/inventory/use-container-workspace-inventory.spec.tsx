@@ -106,7 +106,7 @@ it('acts on the chosen ones only, and says which files a stop and a delete take'
   expect(screen.getByRole('button', { name: 'start:' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'stop: Research browser, Scratch' })).toHaveAttribute(
     'title',
-    'The files in 1 container that keeps none are deleted and cannot be recovered.'
+    '1 container does not keep files. Its files are deleted and cannot be recovered.'
   )
   fireEvent.click(screen.getByRole('button', { name: 'delete: Research browser, Scratch' }))
   await waitFor(() =>

@@ -38,13 +38,13 @@ for (const width of [390, 768, 1440, 2048]) {
     const android = page.getByRole('region', { name: 'Android devices' })
     await android.getByRole('button', { name: /^Android devices/ }).click()
     const create = android.getByRole('listitem').filter({ hasText: 'Create devices of their own.' })
-    await expect(create).toContainText('Operations team 10 grants it, Auditors denied it.')
+    await expect(create).toContainText('Operations team 10 grants it, overriding the denial from Auditors.')
     await expect(android.getByRole('switch')).toHaveCount(0)
 
     await expect(page.getByText('From Operations team 10, the last group in the order.')).toBeVisible()
     await order.getByRole('button', { name: 'Remove Operations team 10' }).click()
     await expect(page.getByText('From Operations team 9, the last group in the order.')).toBeVisible()
-    await expect(create).toContainText('Operations team 9 grants it, Auditors denied it.')
+    await expect(create).toContainText('Operations team 9 grants it, overriding the denial from Auditors.')
     await expect(page.getByRole('region', { name: 'Unsaved changes' })).toBeVisible()
   })
 

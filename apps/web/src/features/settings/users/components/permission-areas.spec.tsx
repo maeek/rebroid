@@ -107,7 +107,7 @@ describe('EffectivePermissions', () => {
     expect(row('Start').getByText('No effect')).toBeVisible()
     expect(row('Start').getByText('No effect without View.')).toBeVisible()
     expect(row('Delete').getByText('Denied')).toBeVisible()
-    expect(row('Delete').getByText('Contractors denies it, Testers granted it.')).toBeVisible()
+    expect(row('Delete').getByText('Contractors denies it, overriding the grant from Testers.')).toBeVisible()
     expect(row('Restart').getByText('Not allowed')).toBeVisible()
     expect(row('Restart').getByText('No group grants it.')).toBeVisible()
   })

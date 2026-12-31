@@ -62,7 +62,7 @@ describe('ContainerTerminalSection', () => {
 
   it.each([
     ['one of Rebroid’s own services', { access: { ownService: true, hostAccess: null } }],
-    ['cannot tell which containers are its own', { access: null }],
+    ['cannot tell whether this container is its own', { access: null }],
     [
       'Open a container workspace from its own page',
       { container: { ...web, managed: true, labels: { 'com.rebroid.kind': 'container-workspace' } } }

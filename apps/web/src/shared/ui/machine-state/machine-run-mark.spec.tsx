@@ -52,7 +52,9 @@ it('warns before a change only while a run would be disturbed', () => {
   expect(screen.getByText(/It stops/)).toBeInTheDocument()
   expect(screen.getByText('The workflow “Nightly” is running here. This can make it fail.')).toBeInTheDocument()
   rerender(<RunAwareDescription machines={[phone, desk]}>They stop.</RunAwareDescription>)
-  expect(screen.getByText('Automations are running on 2 of them. This can make them fail.')).toBeInTheDocument()
+  expect(
+    screen.getByText('Automations are running on 2 of these machines. This can make them fail.')
+  ).toBeInTheDocument()
   rerender(<RunAwareDescription machines={[{ kind: 'managed', id: 'idle' }]}>It stops.</RunAwareDescription>)
   expect(screen.queryByText(/fail/)).toBeNull()
 })
