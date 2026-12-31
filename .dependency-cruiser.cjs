@@ -74,6 +74,7 @@ const standsBesideTheDomains = [
     ...importsOnly(vmDomains, [
       "console-sessions",
       "host-agents",
+      "host-metrics",
       "saved-sign-ins",
       "stream-relay",
       ...platformModules,

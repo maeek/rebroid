@@ -92,6 +92,7 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
   Remote desktops are `remote-desktops`, and those linked to a virtual machine are in `virtual-machines`.
   The kinds of machine never import each other.
   `docker`, `libvirt` and `host-metrics` use `host-agents/contracts`; `host-agents` imports none of them.
+  `docker-maintenance` and `virtual-machines` take their resource history from `host-metrics/contracts`; `host-metrics` imports no kind.
 - The sign-ins that accounts save for remote desktops are `saved-sign-ins`.
   `remote-desktops` and `virtual-machines` use them through its contract.
 - Consoles and container screens share the bookkeeping of sessions in `console-sessions`, which also holds the VNC, RDP and SSH protocol code and imports only `common`.

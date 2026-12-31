@@ -19,6 +19,7 @@ import { MACHINE_OWNERSHIP } from '../inventory/machine-ownership';
 import { newRecord } from '../metadata/machine-metadata.rules';
 import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import { MachineMetadataStore } from '../metadata/machine-metadata.store';
+import { MachineMetricsService } from '../metrics/machine-metrics.service';
 import { openMetadataDatabase } from '../testing/metadata-database';
 import { HostInventoryController } from './host-inventory.controller';
 import { HostsController } from './hosts.controller';
@@ -115,6 +116,12 @@ describe('virtual machines read API', () => {
         { provide: MACHINE_OWNERSHIP, useExisting: MachineMetadataStore },
         MachineMetadataService,
         PulseHistoryService,
+        {
+          provide: MachineMetricsService,
+          useValue: {
+            metrics: () => Promise.resolve({ state: 'measured', at: [] }),
+          },
+        },
         {
           provide: GuestToolsService,
           useValue: { approvedIn: () => Promise.resolve(['tools.iso']) },
