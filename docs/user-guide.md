@@ -163,6 +163,10 @@ Owners need the permission **Virtual machines: Delete**.
 
 With the console permission, **Machines** and **Overview** show a small picture of the screen of your running machines, refreshed about once a minute.
 
+Under **Performance**, the **Overview** tab shows what a machine uses now, or what it used in the last hour, 6 hours, day or week, also when it is off.
+The history is there for this server and for hosts with an agent, not for hosts connected over SSH.
+An administrator sets how often machines are measured and how long that is kept under **Administration → System → Metrics**.
+
 ### Console
 
 The **Console** tab shows the machine's screen, also while it installs or starts.

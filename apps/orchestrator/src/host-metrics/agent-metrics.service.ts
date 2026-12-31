@@ -18,6 +18,7 @@ import type {
   ContainerMetrics,
   ContainerUsageNow,
   HostMetrics,
+  MachineMetrics,
   MetricSettings,
   MetricSettingsState,
 } from '@rebroid/core/contracts/metrics';
@@ -27,6 +28,7 @@ import {
   type HostServiceOperation,
 } from '@rebroid/core/host-metrics/agent-operations';
 import { historyWindow } from '@rebroid/core/metric-history/history-window';
+import { machineMetricColumns } from '@rebroid/core/metric-history/machine-usage';
 import { hostMetricColumns } from '@rebroid/core/host-metrics/host-usage';
 import type { z } from 'zod';
 import { RequestRejectedError } from '../common/errors/request-rejected.error';
@@ -90,12 +92,13 @@ export class AgentMetricsService
 
   async hostMetrics(hostId: string, range: MetricRange): Promise<HostMetrics> {
     const state = this.stateOf(hostId);
-    if (state !== 'serving') return withoutHistory(state, range);
+    if (state !== 'serving') return withoutHostHistory(state, range);
     try {
       return await this.ask('host.metrics', hostId, range);
     } catch (error) {
       // It left while it was asked.
-      if (this.stateOf(hostId) === 'away') return withoutHistory('away', range);
+      if (this.stateOf(hostId) === 'away')
+        return withoutHostHistory('away', range);
       throw error;
     }
   }
@@ -111,6 +114,23 @@ export class AgentMetricsService
     range: MetricRange,
   ): Promise<ContainerMetrics> {
     return this.ask('host.containerMetrics', hostId, name, range);
+  }
+
+  async machineMetrics(
+    hostId: string,
+    uuid: string,
+    range: MetricRange,
+  ): Promise<MachineMetrics> {
+    const state = this.stateOf(hostId);
+    if (state !== 'serving') return withoutMachineHistory(state, range);
+    try {
+      return await this.ask('host.machineMetrics', hostId, uuid, range);
+    } catch (error) {
+      if (this.stateOf(hostId) === 'away')
+        return withoutMachineHistory('away', range);
+      if (isOutdated(error)) return withoutMachineHistory('unsupported', range);
+      throw error;
+    }
   }
 
   /** Tells every agent how to measure: now, and those that are away when they are back. */
@@ -149,12 +169,9 @@ export class AgentMetricsService
       await this.ask('host.configureMetrics', hostId, settings);
       host.configured = { settings };
     } catch (error) {
-      const cause = error instanceof Error ? error.cause : undefined;
-      const isOutdated =
-        cause instanceof AgentLinkError && cause.kind === 'unsupported';
       host.configured = {
         settings,
-        failure: isOutdated ? 'outdated' : 'failed',
+        failure: isOutdated(error) ? 'outdated' : 'failed',
       };
     }
   }
@@ -255,10 +272,17 @@ export class AgentMetricsService
 const isAway = ({ status }: AgentStatus) =>
   status === 'connecting' || status === 'disconnected';
 
-const withoutHistory = (
+/** Whether an agent did not know the operation it was asked for. */
+const isOutdated = (error: unknown) => {
+  const cause = error instanceof Error ? error.cause : undefined;
+  return cause instanceof AgentLinkError && cause.kind === 'unsupported';
+};
+
+const withoutHistory = <Column extends string>(
   state: 'away' | 'unsupported',
   range: MetricRange,
-): HostMetrics => {
+  columns: readonly Column[],
+) => {
   const now = new Date();
   const { from, bucketSeconds } = historyWindow(
     range,
@@ -271,10 +295,22 @@ const withoutHistory = (
     bucketSeconds,
     retentionDays: null,
     state,
-    now: null,
     at: [],
     history: Object.fromEntries(
-      hostMetricColumns.map((name) => [name, []]),
-    ) as unknown as HostMetrics['history'],
+      columns.map((name): [string, number[]] => [name, []]),
+    ) as Record<Column, number[]>,
   };
 };
+
+const withoutHostHistory = (
+  state: 'away' | 'unsupported',
+  range: MetricRange,
+): HostMetrics => ({
+  ...withoutHistory(state, range, hostMetricColumns),
+  now: null,
+});
+
+const withoutMachineHistory = (
+  state: 'away' | 'unsupported',
+  range: MetricRange,
+): MachineMetrics => withoutHistory(state, range, machineMetricColumns);

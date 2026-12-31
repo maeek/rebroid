@@ -90,6 +90,17 @@ describe('AgentMetricsService', () => {
     expect(call).not.toHaveBeenCalled();
   });
 
+  it('says why the history of a virtual machine is not there', async () => {
+    const read = () => service.machineMetrics(remote, 'a-machine', '1h');
+    await expect(read()).resolves.toMatchObject({ state: 'away', at: [] });
+    connect(['host']);
+    // An agent from before it measured virtual machines.
+    call.mockRejectedValue(new AgentLinkError('unsupported'));
+    await expect(read()).resolves.toMatchObject({ state: 'unsupported' });
+    call.mockRejectedValue(new AgentLinkError('timeout'));
+    await expect(read()).rejects.toMatchObject({ rejection: 'unavailable' });
+  });
+
   it('calls a host away that leaves while it is asked', async () => {
     connect(['host']);
     call.mockImplementation(() => {

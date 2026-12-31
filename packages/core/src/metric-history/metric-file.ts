@@ -4,6 +4,11 @@ import {
   containerMetricColumns,
   containerMetricTable,
 } from "./container-usage";
+import {
+  machineMetricColumns,
+  machineMetricTable,
+  machineSubjectTable,
+} from "./machine-usage";
 import type { MetricDatabase } from "./metric-samples";
 
 /** Makes the table, or adds the columns that an earlier version did not have. */
@@ -11,10 +16,11 @@ const prepare = (
   database: DatabaseSync,
   table: string,
   columns: readonly string[],
+  { subject, value } = { subject: "text", value: "real" },
 ) => {
   database.exec(
     `CREATE TABLE IF NOT EXISTS ${table} (
-       subject text NOT NULL,
+       subject ${subject} NOT NULL,
        at integer NOT NULL,
        PRIMARY KEY (subject, at)
      ) WITHOUT ROWID`,
@@ -27,7 +33,7 @@ const prepare = (
   );
   for (const column of columns)
     if (!present.has(column))
-      database.exec(`ALTER TABLE ${table} ADD COLUMN ${column} real`);
+      database.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${value}`);
 };
 
 /** A database file for samples alone, as an agent has one. `:memory:` keeps none. */
@@ -40,6 +46,16 @@ export const openMetricFile = (
     database.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL");
     prepare(database, hostMetricTable, hostMetricColumns);
     prepare(database, containerMetricTable, containerMetricColumns);
+    database.exec(
+      `CREATE TABLE IF NOT EXISTS ${machineSubjectTable} (
+         id integer PRIMARY KEY,
+         uuid text NOT NULL UNIQUE
+       )`,
+    );
+    prepare(database, machineMetricTable, machineMetricColumns, {
+      subject: "integer",
+      value: "integer",
+    });
   } catch (error) {
     database.close();
     throw error;

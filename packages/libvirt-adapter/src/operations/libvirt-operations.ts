@@ -82,6 +82,7 @@ export const libvirtOperations = {
       ...read([ref], results.machineStats.nullable()),
       agentTime: 'sampledAtMs',
     },
+    listMachineStats: read([hostId], listOf(results.machineStatsOfHost)),
     listNetworks: read([hostId], listOf(results.network)),
     getNetworkXml: read([ref], results.xml),
     listStoragePools: read([hostId], listOf(results.pool)),

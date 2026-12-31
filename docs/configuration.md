@@ -205,10 +205,10 @@ To move it, change `data-root` as the [Docker documentation](https://docs.docker
 
 | Variable                 | Default | Values      | Description                                                                                                                          |
 | ------------------------ | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `METRICS_RETENTION_DAYS` | `7`     | `1` to `90` | Days that the measurements of Rebroid's own host and its containers are kept for, until an administrator saves **System → Metrics**. |
+| `METRICS_RETENTION_DAYS` | `7`     | `1` to `90` | Days that the measurements of Rebroid's own host, its containers and its virtual machines are kept for, until an administrator saves **System → Metrics**. |
 
-The host and every running container are measured every 30 seconds, and every measurement is kept until it is too old.
-The history is in Rebroid's database, so [backups](operations.md#backups) include it: about 4 MB for the host and 2 MB for each container at the default.
+The host, every running container and every running virtual machine are measured every 30 seconds, and every measurement is kept until it is too old.
+The history is in Rebroid's database, so [backups](operations.md#backups) include it: about 4 MB for the host, 2 MB for each container and 1 MB for each virtual machine at the default.
 
 Every other host keeps its own history, with [the agent's own setting](#host-agent).
 
@@ -279,7 +279,7 @@ Set its variables where you start it: as `-e` options of `docker run`, or under 
 | `LIBVIRT_CONSOLE_SOCKET_DIRS` | `/var/lib/libvirt/qemu`  | Absolute paths in the container, comma-separated | Directories of the VNC sockets of the host's machines.                                                                                  |
 | `VM_CONSOLE_VIDEO`            | `auto`                   | `auto`, `software`, `off`, or a device such as `/dev/dri/renderD129` | What encodes the [consoles](deployment.md#smooth-consoles) of the host's machines as video. `auto` takes the first GPU in the container, or the CPU. `software` always takes the CPU. |
 | `DOCKER_SOCKET_PATH`          | `/var/run/docker.sock`   | Absolute path in the container                   | The host's Docker socket. Without it, the agent manages only virtual machines.                                                          |
-| `METRICS_RETENTION_DAYS`      | `7`                      | `1` to `90`                                      | Days that the measurements of the host and its containers are kept for, on the host, until an administrator saves **System → Metrics**. |
+| `METRICS_RETENTION_DAYS`      | `7`                      | `1` to `90`                                      | Days that the measurements of the host, its containers and its virtual machines are kept for, on the host, until an administrator saves **System → Metrics**. |
 | `REBROID_LOG_LEVEL`           | `info`                   | `error`, `warn`, `info`, `debug`                 | Log level of the agent.                                                                                                                 |
 
 ## `display-sidecar` and `external-adb`

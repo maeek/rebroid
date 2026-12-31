@@ -135,7 +135,7 @@
       "security": "Security"
     },
     "descriptions": {
-      "metrics": "How agents and containers are measured, and for how long.",
+      "metrics": "How agents, containers and virtual machines are measured, and for how long.",
       "storage": "Where data is kept, and how much space it takes.",
       "machines": "Every virtual machine on every connected agent.",
       "networks": "The networks that machines join, their addresses and rules.",

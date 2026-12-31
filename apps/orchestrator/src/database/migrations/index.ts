@@ -34,6 +34,7 @@ import { AddHostColors1800000041000 } from './1800000041000-add-host-colors';
 import { AddHostFeatures1800000042000 } from './1800000042000-add-host-features';
 import { AddJobs1800000043000 } from './1800000043000-add-jobs';
 import { AddGuestTools1800000044000 } from './1800000044000-add-guest-tools';
+import { AddMachineMetricSamples1800000045000 } from './1800000045000-add-machine-metric-samples';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -76,6 +77,7 @@ export const orchestratorMigrations = [
   AddHostFeatures1800000042000,
   AddJobs1800000043000,
   AddGuestTools1800000044000,
+  AddMachineMetricSamples1800000045000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

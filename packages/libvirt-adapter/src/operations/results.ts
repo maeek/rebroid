@@ -61,7 +61,10 @@ import type {
   MachineSnapshot,
   SnapshotLocation,
 } from '../contracts/libvirt-machine-snapshots';
-import type { MachineStats } from '../contracts/libvirt-machine-stats';
+import type {
+  MachineStats,
+  MachineStatsOfHost,
+} from '../contracts/libvirt-machine-stats';
 import type {
   BackingImage,
   BlockJob,
@@ -375,6 +378,10 @@ export const machineStats = schemaOf<MachineStats>()(
       }),
     ),
   }),
+);
+
+export const machineStatsOfHost = schemaOf<MachineStatsOfHost>()(
+  z.object({ uuid, stats: machineStats }),
 );
 
 export const consoleInfo = schemaOf<MachineConsoleInfo>()(

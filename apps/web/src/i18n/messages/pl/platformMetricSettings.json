@@ -1,6 +1,6 @@
 {
   "page": {
-    "description": "Jak agenci mierzą swoje hosty i kontenery. Z tych pomiarów korzystają wykresy na ich stronach i alerty.",
+    "description": "Jak agenci mierzą swoje hosty, kontenery i maszyny wirtualne. Z tych pomiarów korzystają wykresy na ich stronach i alerty.",
     "unavailableTitle": "Ustawienia metryk są niedostępne",
     "unavailableDescription": "Rebroid nie mógł wczytać ustawień pomiarów.",
     "saveFailed": "Nie udało się zapisać ustawień metryk."

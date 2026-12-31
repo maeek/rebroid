@@ -276,13 +276,16 @@ Virtual machines have no bulk delete, because each asks which of its disks go wi
 ### Resource history
 
 Every host measures itself and keeps its own history.
-The code for it is in `@rebroid/core`: `HostRecorder` in `host-metrics`, and `ContainerRecorder` and the storage in `metric-history`.
-The orchestrator runs both for its own host, and the host agent for its host.
+The code for it is in `@rebroid/core`: `HostRecorder` in `host-metrics`, and `ContainerRecorder`, `MachineRecorder` and the storage in `metric-history`.
+The orchestrator runs them for its own host, and the host agent for its host.
+Nobody measures the virtual machines of a host over SSH.
 
 - **Reading.** `readHost` reads `/proc`, `/sys` and the sizes of the mounted disks.
   It returns counters: the recorder works out shares and rates from two readings, and leaves them out after a restart of the host or a gap.
 - **What a container sees.** The kernel files are the host's, except for the network.
   A reading has network counters only where physical interfaces are visible, as for an agent with the host's network.
+- **Virtual machines.** `listMachineStats` of the libvirt inventory reads every running machine in one call, 20 s after the host and 10 s after the containers, and the next measurement waits for the end of the one before.
+  A machine that hangs during the call costs one sample of all of them: the next call passes over it.
 - **Settings.** `MetricSettingsService` keeps what an administrator chose: whether to store anything, how often to measure and for how many days.
   Until then every host uses its own `METRICS_RETENTION_DAYS`.
   An agent is told when it connects and when the choice changes, with the whole choice, and saves it in `metric-settings.json`, so that a restart deletes nothing that should be kept.
@@ -291,8 +294,9 @@ The orchestrator runs both for its own host, and the host agent for its host.
   The orchestrator has the tables in its main database, made by a migration.
   The agent has `metrics.sqlite` in its state directory, and `openMetricFile` adds columns that an older file lacks.
   A new column needs both.
+  The samples of virtual machines are whole numbers in the units of `machineMetricUnits`, under a number that stands for the UUID, which takes about a quarter of the space.
 - **Other hosts.** `host-metrics` asks an agent through the operations of its `host` service, listed in `@rebroid/core/host-metrics/agent-operations`.
-  `docker-maintenance/metrics` reaches them through `AGENT_METRICS`.
+  `docker-maintenance/metrics` and `virtual-machines/metrics` reach them through `AGENT_METRICS`.
   The orchestrator stores nothing of the answers.
   The containers list shows the last answer and renews it behind the page.
 - **In the console,** `shared/ui/platform/usage-history` draws the graphs.

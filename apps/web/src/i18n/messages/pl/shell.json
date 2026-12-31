@@ -135,7 +135,7 @@
       "security": "Bezpieczeństwo"
     },
     "descriptions": {
-      "metrics": "Jak mierzeni są agenci i kontenery oraz jak długo przechowywane są pomiary.",
+      "metrics": "Jak mierzeni są agenci, kontenery i maszyny wirtualne oraz jak długo przechowywane są pomiary.",
       "storage": "Gdzie są dane i ile zajmują miejsca.",
       "machines": "Wszystkie maszyny wirtualne na wszystkich połączonych agentach.",
       "networks": "Sieci, do których należą maszyny, ich adresy i reguły.",

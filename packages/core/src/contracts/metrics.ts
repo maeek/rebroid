@@ -8,7 +8,7 @@ import { isoDateTimeField } from "./fields";
 import { named, request } from "./schema";
 
 /**
- * What hosts and containers used, now and before. A history is one array of
+ * What hosts, containers and virtual machines used, now and before. A history is one array of
  * times and one array per value, with null where nothing was measured.
  */
 
@@ -29,7 +29,7 @@ const metricSettingsShape = {
     description: "How many days measurements are stored for.",
   }),
 };
-/** How every host measures itself and its containers. */
+/** How every host measures itself, its containers and its virtual machines. */
 export const updateMetricSettingsSchema = request(
   "UpdateMetricSettingsDto",
   metricSettingsShape,
@@ -167,3 +167,35 @@ export const containerUsageNowSchema = z.object({
   memoryBytes: z.number(),
 });
 export type ContainerUsageNow = z.output<typeof containerUsageNowSchema>;
+
+// Virtual machines
+
+const machineUsageShape = {
+  cpuPercent: maybe.meta({
+    description: "Of all virtual CPUs together, 0 to 100.",
+  }),
+  memoryBytes: maybe.meta({
+    description:
+      "What the guest uses. What the machine takes on its host when the guest does not say.",
+  }),
+  memoryTotalBytes: maybe.meta({ description: "What the guest sees." }),
+  receivedBytesPerSecond: maybe,
+  sentBytesPerSecond: maybe,
+  readBytesPerSecond: maybe,
+  writtenBytesPerSecond: maybe,
+};
+
+export const machineMetricsSchema = named("MachineMetricsDto", {
+  ...historyShape,
+  state: z.enum(["measured", "away", "unsupported"]).meta({
+    description:
+      "`away` while the agent, which keeps the history, is not connected. `unsupported` when the host is reached over SSH, or through an agent older than this.",
+  }),
+  history: named(
+    "MachineUsageHistoryDto",
+    Object.fromEntries(
+      Object.keys(machineUsageShape).map((name) => [name, values]),
+    ) as Record<keyof typeof machineUsageShape, typeof values>,
+  ),
+});
+export type MachineMetrics = z.output<typeof machineMetricsSchema>;

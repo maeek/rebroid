@@ -1,4 +1,9 @@
-import { Body, Get, HttpCode, Post, Put } from '@nestjs/common';
+import { Body, Get, HttpCode, Post, Put, Query } from '@nestjs/common';
+import {
+  type MachineMetrics,
+  metricRangeQuerySchema,
+  type MetricRangeQuery,
+} from '@rebroid/core/contracts/metrics';
 import {
   type MachineDetailResponse,
   type MachineList,
@@ -25,6 +30,7 @@ import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { machineDetailDto, machineSummaryDto } from '../dto/machine.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { MachineMetadataService } from '../metadata/machine-metadata.service';
+import { MachineMetricsService } from '../metrics/machine-metrics.service';
 import type { Caller } from '../scope/caller';
 import { CallerParam } from '../scope/caller.decorator';
 import { MachineRefParam } from '../scope/host-object-ref.decorator';
@@ -40,6 +46,7 @@ export class MachinesController {
     private readonly model: InventoryReadModel,
     private readonly metadata: MachineMetadataService,
     private readonly pulseHistory: PulseHistoryService,
+    private readonly usage: MachineMetricsService,
   ) {}
 
   @Get('machines')
@@ -104,6 +111,16 @@ export class MachinesController {
       host: hostReadStatusDto(host),
       stats: stats ? machineStatsDto(stats) : null,
     };
+  }
+
+  /** What a machine used before, also while it is not running. */
+  @Get('hosts/:hostId/machines/:uuid/metrics')
+  metrics(
+    @CallerParam() caller: Caller,
+    @MachineRefParam() ref: MachineRef,
+    @Query({ schema: metricRangeQuerySchema }) { range }: MetricRangeQuery,
+  ): Promise<MachineMetrics> {
+    return this.usage.metrics(caller, ref, range);
   }
 
   /**

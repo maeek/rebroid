@@ -22,6 +22,7 @@ import { GET as getMachinePendingChanges } from './machines/[hostId]/[uuid]/defi
 import { POST as forceOffMachine } from './machines/[hostId]/[uuid]/force-off/route'
 import { GET as getMachineGuest } from './machines/[hostId]/[uuid]/guest/route'
 import { GET as getMachineHealth } from './machines/[hostId]/[uuid]/health/route'
+import { GET as getMachineMetrics } from './machines/[hostId]/[uuid]/metrics/route'
 import { GET as getMachine } from './machines/[hostId]/[uuid]/route'
 import { GET as getMachineSnapshots } from './machines/[hostId]/[uuid]/snapshots/route'
 import { GET as getMachineStats } from './machines/[hostId]/[uuid]/stats/route'
@@ -45,6 +46,7 @@ vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
     getScreenshot: vi.fn(),
     getMachineXml: vi.fn(),
     getMachineStats: vi.fn(),
+    getMachineMetrics: vi.fn(),
     getPendingChanges: vi.fn(),
     getCompatibility: vi.fn(),
     getHealth: vi.fn(),
@@ -97,6 +99,7 @@ const routes: Route[] = [
   { name: 'machine console', call: () => get(getMachineConsole as never, machineParams), permission: 'view' },
   { name: 'machine XML', call: () => get(getMachineXml as never, machineParams), permission: 'view-backend-details' },
   { name: 'machine stats', call: () => get(getMachineStats as never, machineParams), permission: 'view' },
+  { name: 'machine metrics', call: () => get(getMachineMetrics as never, machineParams), permission: 'view' },
   {
     name: 'machine pending changes',
     call: () => get(getMachinePendingChanges as never, machineParams),
@@ -151,6 +154,7 @@ beforeEach(() => {
   vi.mocked(client.getConsoleInfo).mockResolvedValue(consoleInfo as never)
   vi.mocked(client.getMachineXml).mockResolvedValue({ host: hostStatus, xml: '<domain/>' } as never)
   vi.mocked(client.getMachineStats).mockResolvedValue({ host: hostStatus, stats: null } as never)
+  vi.mocked(client.getMachineMetrics).mockResolvedValue({ state: 'measured', at: [] } as never)
   vi.mocked(client.getPendingChanges).mockResolvedValue({ running: false, changes: [] } as never)
   vi.mocked(client.getCompatibility).mockResolvedValue({ checks: [] } as never)
   vi.mocked(client.getHealth).mockResolvedValue({ running: false, disks: [] } as never)

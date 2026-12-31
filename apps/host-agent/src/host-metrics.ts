@@ -24,6 +24,10 @@ import {
   ContainerRecorder,
   type ContainerSource,
 } from "@rebroid/core/metric-history/container-recorder";
+import {
+  MachineRecorder,
+  type MachineSource,
+} from "@rebroid/core/metric-history/machine-recorder";
 import { openMetricFile } from "@rebroid/core/metric-history/metric-file";
 import { readStateFile, writeStateFile } from "./identity-file";
 
@@ -82,21 +86,24 @@ export interface HostMetricsOptions {
   settings: MetricSettings;
   /** The container engine. Null on a host without one. */
   containers: ContainerSource | null;
+  /** The libvirt. It has nothing to measure on a host without one. */
+  machines: MachineSource;
   log: AgentLog;
   read?: typeof readHost;
 }
 
 /**
- * What the host and its containers use and used. The agent measures them by
- * itself and keeps the history in its own state, so it has no gap from a time
- * when Rebroid was away. Every agent serves the host, which needs no more than
- * `/proc` and `/sys`.
+ * What the host, its containers and its virtual machines use and used. The
+ * agent measures them by itself and keeps the history in its own state, so it
+ * has no gap from a time when Rebroid was away. Every agent serves the host,
+ * which needs no more than `/proc` and `/sys`.
  */
 export const hostMetrics = ({
   hostId,
   stateDir,
   settings: initial,
   containers,
+  machines: libvirt,
   log,
   read,
 }: HostMetricsOptions) => {
@@ -106,6 +113,7 @@ export const hostMetrics = ({
   const host = new HostRecorder(history, current, read && (() => read()));
   const engine =
     containers && new ContainerRecorder(history, current, containers);
+  const machines = new MachineRecorder(history, current, libvirt);
   const stops: (() => void)[] = [];
 
   const answers: Record<
@@ -121,6 +129,8 @@ export const hostMetrics = ({
       if (!engine) throw new Error("This host serves no containers.");
       return engine.metrics(name, range);
     },
+    "host.machineMetrics": (_host: string, uuid: string, range: MetricRange) =>
+      machines.metrics(uuid, range),
     "host.containerUsage": async () => engine?.usage() ?? [],
     "host.configureMetrics": async (_host: string, next: MetricSettings) => {
       // Saved first, or a restart would drop what the choice keeps.
@@ -156,12 +166,14 @@ export const hostMetrics = ({
     service,
     host,
     engine,
+    machines,
     start() {
       stops.push(
         host.start(warnOnce(log, "The host was not measured")),
         ...(engine
           ? [engine.start(warnOnce(log, "The containers were not measured"))]
           : []),
+        machines.start(warnOnce(log, "The virtual machines were not measured")),
       );
     },
     stop() {

@@ -2413,7 +2413,7 @@
         "unreachable": "The host is not reachable, so live performance is unavailable.",
         "noStats": "The host returned no statistics for this machine."
       },
-      "sampling": "Memory usage is measured inside the VM when a balloon driver is available. Otherwise, it shows the memory used on the host. Chart history is not saved."
+      "memorySource": "Memory usage is measured inside the VM when a balloon driver is available. Otherwise, it shows the memory used on the host."
     },
     "health": {
       "title": "Health",

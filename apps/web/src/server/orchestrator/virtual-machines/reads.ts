@@ -1,3 +1,4 @@
+import { metricRangeQuerySchema } from '@rebroid/core/contracts/metrics'
 import { updateMachineDefinitionSchema } from '@rebroid/core/virtual-machines/definition'
 import { pulsesRequestSchema } from '@rebroid/core/virtual-machines/stats'
 import 'server-only'
@@ -69,6 +70,18 @@ export const readMachineXml = async (hostIdParam: string, uuidParam: string) => 
 export const readMachineStats = async (hostIdParam: string, uuidParam: string) => {
   const { caller } = await authorizeVirtualMachines('view')
   return client.getMachineStats(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
+}
+
+/** What a machine used before, for the graphs on its page. */
+export const readMachineMetrics = async (
+  hostIdParam: string,
+  uuidParam: string,
+  query: { range?: string },
+  signal?: AbortSignal
+) => {
+  const { caller } = await authorizeVirtualMachines('view')
+  const { range } = parseRouteInput(metricRangeQuerySchema, query, 'Invalid range.')
+  return client.getMachineMetrics(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'), range, signal)
 }
 
 /** Recent CPU and memory of the machines and hosts a list shows, for its live charts. */

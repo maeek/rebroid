@@ -61,6 +61,13 @@ const main = async (): Promise<void> => {
       log,
     ),
     containers: engine?.containers ?? null,
+    machines: {
+      // Libvirt is away on a host without it, which is no failure to measure.
+      measure: async () =>
+        host.state().state === "connected"
+          ? host.ports.inventory.listMachineStats(hostId)
+          : [],
+    },
     log,
   });
   metrics.start();

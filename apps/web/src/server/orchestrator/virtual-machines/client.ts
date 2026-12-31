@@ -1,3 +1,4 @@
+import { machineMetricsSchema } from '@rebroid/core/contracts/metrics'
 import { screenPreviewSchema } from '@rebroid/core/contracts/shared-answers'
 import { consoleSessionSchema, machineConsoleInfoSchema } from '@rebroid/core/virtual-machines/console'
 import {
@@ -40,6 +41,7 @@ import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest } from '../request'
 import { scoped, scopedToLimit, type VirtualMachineCaller } from './caller'
 import { hostPath, machinePath } from './paths'
+import type { MetricRange } from '@/shared/contracts/metrics'
 import type {
   VirtualMachinePulsesRequest,
   VirtualMachineConsoleSessionMint,
@@ -80,6 +82,21 @@ export const orchestratorVirtualMachinesClient = {
 
   getMachineStats(caller: VirtualMachineCaller, hostId: string, uuid: string) {
     return emptyRequest(`${machinePath(hostId, uuid)}/stats`, machineStatsResponseSchema, scoped(caller))
+  },
+
+  /** What a machine used before. */
+  getMachineMetrics(
+    caller: VirtualMachineCaller,
+    hostId: string,
+    uuid: string,
+    range: MetricRange,
+    signal?: AbortSignal
+  ) {
+    return emptyRequest(
+      `${machinePath(hostId, uuid)}/metrics?range=${range}`,
+      machineMetricsSchema,
+      scoped(caller, signal)
+    )
   },
 
   /** What a running machine gets at its next start. */

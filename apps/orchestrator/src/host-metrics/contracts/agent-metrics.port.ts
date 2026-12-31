@@ -2,6 +2,7 @@ import type { MetricRange } from '@rebroid/core/contracts/metric-values';
 import type {
   ContainerMetrics,
   ContainerUsageNow,
+  MachineMetrics,
 } from '@rebroid/core/contracts/metrics';
 
 export const AGENT_METRICS = Symbol('AGENT_METRICS');
@@ -16,4 +17,10 @@ export interface AgentMetricsPort {
     name: string,
     range: MetricRange,
   ): Promise<ContainerMetrics>;
+  /** What a virtual machine used on a host, or why nobody can say. */
+  machineMetrics(
+    hostId: string,
+    uuid: string,
+    range: MetricRange,
+  ): Promise<MachineMetrics>;
 }

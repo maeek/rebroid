@@ -49,7 +49,10 @@ import { compatibilityOf } from '../insights/compatibility';
 import { runningDifferences } from '../definition/definition-differences';
 import { pendingChangesOf } from '../insights/definition-drift';
 import type { HostResources } from '../contracts/libvirt-host-resources';
-import type { MachineStats } from '../contracts/libvirt-machine-stats';
+import type {
+  MachineStats,
+  MachineStatsOfHost,
+} from '../contracts/libvirt-machine-stats';
 import type { LibvirtInventoryPort } from '../contracts/libvirt-inventory.port';
 import type {
   LibvirtMachineDefinitionPort,
@@ -104,6 +107,7 @@ export type InMemoryLibvirtCall =
   | 'getMachine'
   | 'getMachineXml'
   | 'getMachineStats'
+  | 'listMachineStats'
   | 'getConsoleInfo'
   | 'getRun'
   | 'screenshot'
@@ -1634,7 +1638,26 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       ref.uuid,
       signal,
     );
-    const { detail } = this.#storedMachine(host, ref.uuid);
+    return this.#statsOf(this.#storedMachine(host, ref.uuid).detail);
+  }
+
+  async listMachineStats(
+    hostId: HostId,
+    signal?: AbortSignal,
+  ): Promise<MachineStatsOfHost[]> {
+    const host = await this.#read(
+      'listMachineStats',
+      hostId,
+      undefined,
+      signal,
+    );
+    return [...host.machines.values()].flatMap(({ detail }) => {
+      const stats = this.#statsOf(detail);
+      return stats ? [{ uuid: detail.uuid, stats }] : [];
+    });
+  }
+
+  #statsOf(detail: MachineDetail): MachineStats | null {
     if (detail.state !== 'running') return null;
     // Counters grow with the clock, so two samples give a steady, non-zero rate.
     const now = Date.now();

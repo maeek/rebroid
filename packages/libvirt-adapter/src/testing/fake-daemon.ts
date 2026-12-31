@@ -99,7 +99,8 @@ interface Peer {
  * A libvirt daemon that speaks the RPC protocol and keeps libvirtd's limits:
  * at `MAX_CLIENT_REQUESTS` waiting calls it stops reading a connection,
  * keepalive included. The calls that take the job of a machine in `hung` get
- * no answer until `release`, or until the machine is forced off.
+ * no answer until `release`, or until the machine is forced off. The statistics
+ * of every machine wait for the first of them that no other call waits for.
  */
 export class FakeDaemon {
   readonly machines: FakeDaemonMachine[];
@@ -243,9 +244,11 @@ export class FakeDaemon {
         this.#frame(number, Type.reply, serial, answerStatus, answer),
       );
     };
-    const machine = this.machines.find(({ uuid }) =>
-      payload.includes(uuidBuffer(uuid)),
-    );
+    const machine = this.#isAboutAll(procedure, payload)
+      ? this.machines.find(
+          ({ uuid }) => this.hung.has(uuid) && !this.#busy(uuid),
+        )
+      : this.machines.find(({ uuid }) => payload.includes(uuidBuffer(uuid)));
     if (!machine || !this.#waits(procedure, machine)) {
       send(null);
       return;
@@ -264,6 +267,13 @@ export class FakeDaemon {
       peer.waiting.size,
     );
     this.most.total = Math.max(this.most.total, this.waiting());
+  }
+
+  /** Whether a payload asks for statistics without naming machines. */
+  #isAboutAll(procedure: Procedure, payload: Buffer): boolean {
+    return (
+      procedure === 'connectGetAllDomainStats' && payload.readUInt32BE(0) === 0
+    );
   }
 
   #busy(uuid: string): boolean {
@@ -351,6 +361,17 @@ export class FakeDaemon {
       case 'connectListAllStoragePools':
         return reply(list([pool]), int(1));
       case 'connectGetAllDomainStats':
+        if (this.#isAboutAll(procedure, payload))
+          return list(
+            this.machines
+              .filter(({ running }) => running)
+              .map((each) =>
+                reply(
+                  this.#domain(each),
+                  list([reply(text('cpu.time'), int(4), hyper(1n))]),
+                ),
+              ),
+          );
         return list([
           reply(
             this.#domain(found()),

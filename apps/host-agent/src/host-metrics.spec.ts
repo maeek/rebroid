@@ -61,6 +61,7 @@ const setup = async (t: TestContext, stateDir?: string) => {
       stateDir: directory,
       settings,
       containers,
+      machines: { measure: () => Promise.resolve([]) },
       log,
       read: () => Promise.resolve(reading),
       ...changes,

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { Visible } from '@/components/ui/visible'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -16,13 +16,19 @@ import {
   liveStatsSampleIntervalMs
 } from '@/shared/ui/platform/live-resources/live-stats-history'
 import { LineKey } from '@/shared/ui/platform/usage-history/history-chart'
+import { UsageRangeSwitch, type UsageView } from '@/shared/ui/platform/usage-history/usage-range-switch'
 import {
   appendMachinePerformanceSample,
   emptyMachinePerformanceHistory,
   summarizeMachinePerformance,
   type MachinePerformanceHistory
 } from './machine-performance-history'
-import type { VirtualMachineStatsRead, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
+import { MachineUsageHistory } from './machine-usage-history'
+import type {
+  HostReadStatus,
+  VirtualMachineStatsRead,
+  VirtualMachineSummary
+} from '@/shared/contracts/virtual-machines'
 import type { Metric } from '@/shared/ui/metric-colors'
 
 type MachineState = VirtualMachineSummary['state']
@@ -52,25 +58,26 @@ const RatePair = ({ incoming, outgoing }: { incoming: Rate; outgoing: Rate }) =>
 )
 
 /** Live CPU, memory, disk and network of a running machine, from libvirt's domain statistics. */
-export const MachinePerformanceSection = ({
+const MachineLivePerformance = ({
   hostId,
   uuid,
-  state
+  switcher
 }: {
   hostId: string
   uuid: string
-  state: MachineState
+  /** The choice between this and the stored history, where there is one. */
+  switcher?: ReactNode
 }) => {
   const t = useTranslations('virtualMachines.machine.performance')
+  const tLive = useTranslations('sharedUi.liveResources')
   const intl = useFormatter()
   const format = useFormatters()
   const failureText = useFailureText()
   const [paused, setPaused] = useState(false)
   const [history, setHistory] = useState<MachinePerformanceHistory>(emptyMachinePerformanceHistory)
   const [recorded, setRecorded] = useState<VirtualMachineStatsRead['stats']>(null)
-  const running = isVirtualMachineRunning(state)
   const { data, error } = usePollingQuery<VirtualMachineStatsRead>(
-    running ? ['virtual-machines', 'machine-stats', hostId, uuid] : null,
+    ['virtual-machines', 'machine-stats', hostId, uuid],
     ({ signal }) =>
       getBff(
         `/api/bff/virtual-machines/machines/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}/stats`,
@@ -85,8 +92,6 @@ export const MachinePerformanceSection = ({
     setRecorded(stats)
     setHistory(current => appendMachinePerformanceSample(current, stats, liveStatsHistoryLimit))
   }
-
-  if (!running) return null
 
   const percent = (value: number) =>
     intl.number(value / 100, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -104,6 +109,7 @@ export const MachinePerformanceSection = ({
   return (
     <LiveResourceFrame
       title={t('title')}
+      switcher={switcher}
       paused={paused}
       onPausedChange={setPaused}
       canClear={points.length > 0}
@@ -206,8 +212,59 @@ export const MachinePerformanceSection = ({
             }
           />
         </div>
-        <p className='text-xs text-foreground-muted'>{t('sampling')}</p>
+        <p className='text-xs text-foreground-muted'>
+          {t('memorySource')}
+          {switcher ? null : ` ${tLive('sampling')}`}
+        </p>
       </Visible>
     </LiveResourceFrame>
+  )
+}
+
+/**
+ * What a machine uses now, or used before. One that does not run has only its past, and one on a host over SSH, where
+ * nobody measures it, has only its present.
+ */
+export const MachinePerformanceSection = ({
+  hostId,
+  hostKind,
+  uuid,
+  state
+}: {
+  hostId: string
+  hostKind: HostReadStatus['kind']
+  uuid: string
+  state: MachineState
+}) => {
+  const [chosen, setChosen] = useState<UsageView>('live')
+  const running = isVirtualMachineRunning(state)
+  if (hostKind === 'ssh')
+    return running ? (
+      <MachineLivePerformance
+        hostId={hostId}
+        uuid={uuid}
+      />
+    ) : null
+  const view = chosen === 'live' && !running ? '1h' : chosen
+  const switcher = (
+    <UsageRangeSwitch
+      value={view}
+      live={running}
+      onValueChange={setChosen}
+    />
+  )
+  return view === 'live' ? (
+    <MachineLivePerformance
+      hostId={hostId}
+      uuid={uuid}
+      switcher={switcher}
+    />
+  ) : (
+    <MachineUsageHistory
+      hostId={hostId}
+      uuid={uuid}
+      range={view}
+      switcher={switcher}
+    />
   )
 }

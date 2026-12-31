@@ -1,7 +1,7 @@
 import type { HostId, MachineRef } from './libvirt-host';
 import type { HostResources } from './libvirt-host-resources';
 import type { MachineDetail } from './libvirt-machine';
-import type { MachineStats } from './libvirt-machine-stats';
+import type { MachineStats, MachineStatsOfHost } from './libvirt-machine-stats';
 import type { NetworkRef, NetworkSummary } from './libvirt-network';
 import type { StoragePoolSummary, VolumeSummary } from './libvirt-storage';
 import type { StoragePoolRef } from './libvirt-storage-pool-lifecycle.port';
@@ -48,6 +48,15 @@ export interface LibvirtInventoryPort {
     ref: MachineRef,
     signal?: AbortSignal,
   ): Promise<MachineStats | null>;
+  /**
+   * One sample of every active machine, in one call. A machine that is busy
+   * may lack values. `Timeout` when a machine hangs during the call; the next
+   * one goes on without it.
+   */
+  listMachineStats(
+    hostId: HostId,
+    signal?: AbortSignal,
+  ): Promise<MachineStatsOfHost[]>;
   listNetworks(hostId: HostId, signal?: AbortSignal): Promise<NetworkSummary[]>;
   /** The network's XML. `NotFound` when the network does not exist. */
   getNetworkXml(ref: NetworkRef, signal?: AbortSignal): Promise<string>;

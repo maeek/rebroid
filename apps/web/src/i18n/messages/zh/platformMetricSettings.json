@@ -1,6 +1,6 @@
 {
   "page": {
-    "description": "代理如何测量其主机和容器。各页面的图表和告警都使用这些测量数据。",
+    "description": "代理如何测量其主机、容器和虚拟机。各页面的图表和告警都使用这些测量数据。",
     "unavailableTitle": "指标设置不可用",
     "unavailableDescription": "Rebroid 无法加载测量设置。",
     "saveFailed": "无法保存指标设置。"

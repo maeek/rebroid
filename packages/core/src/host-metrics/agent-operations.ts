@@ -4,10 +4,11 @@ import {
   containerMetricsSchema,
   containerUsageNowSchema,
   hostMetricsSchema,
+  machineMetricsSchema,
   updateMetricSettingsSchema,
 } from "../contracts/metrics";
 
-/** The service of a host agent that tells what its host and the containers on it use and used. */
+/** The service of a host agent that tells what its host, and the containers and virtual machines on it, use and used. */
 export const HOST_SERVICE = "host";
 
 const hostId = z.string();
@@ -29,6 +30,8 @@ export const hostServiceOperations = {
     [hostId, z.string().min(1).max(255), range],
     containerMetricsSchema,
   ),
+  /** Of a virtual machine by its UUID. */
+  "host.machineMetrics": read([hostId, z.guid(), range], machineMetricsSchema),
   /** What the running containers use now. It comes from memory, and a list waits for it. */
   "host.containerUsage": read(
     [hostId],

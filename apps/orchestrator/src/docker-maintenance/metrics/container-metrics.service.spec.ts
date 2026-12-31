@@ -57,7 +57,7 @@ describe('ContainerMetricsService', () => {
           remote: () => ({ inventory: { listContainers: listRemote } }),
         },
       }),
-      { containerUsage, containerMetrics },
+      { containerUsage, containerMetrics, machineMetrics: vi.fn() },
     );
   });
   afterEach(async () => {

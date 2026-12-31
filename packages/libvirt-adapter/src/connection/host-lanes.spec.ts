@@ -200,6 +200,34 @@ it('frees the slot when a late reply arrives', async () => {
   await expect(outcome(calls.stats(slowOne))).resolves.toBe('ok');
 });
 
+it('loses one sample of every machine to one that hangs, and no more', async () => {
+  const { daemon, inventory, held } = await open(3);
+  const [, stuck] = daemon.machines;
+  daemon.hung.add(stuck.uuid);
+  const lost = outcome(inventory.listMachineStats('h'));
+  await settle(10_000);
+  await expect(lost).resolves.toBe('Timeout');
+
+  for (let sample = 0; sample < 2; sample += 1) {
+    const next = inventory.listMachineStats('h');
+    await answers();
+    await expect(next).resolves.toHaveLength(3);
+  }
+  // The lost call, which libvirt still works on.
+  expect(held('slow')).toBe(1);
+});
+
+it('leaves room on the lane when several machines hang', async () => {
+  const { daemon, inventory, held } = await open(4);
+  for (const { uuid } of daemon.machines) daemon.hung.add(uuid);
+  for (let sample = 0; sample < 4; sample += 1) {
+    const lost = outcome(inventory.listMachineStats('h'));
+    await settle(10_000);
+    await expect(lost).resolves.not.toBe('ok');
+  }
+  expect(held('slow')).toBe(2);
+});
+
 it('frees every slot when the connections close', async () => {
   const made = await open(3);
   const { daemon } = made;

@@ -21,7 +21,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 This version works with agents from v1.0.0. Until you [update them](docs/operations.md#update-an-agent), agents of v1.0.0 cannot:
 
 - restart, pause, kill, rename, edit, copy or update a container, connect one to a network, or show its processes
-- show what their host and its containers use, now and over time
+- show what their host and its containers use, now and over time, or what its virtual machines used
 - send consoles as video, or their sound
 - move the clipboard of a virtual machine from SPICE to the console, or insert and eject guest tools
 - give a backup the definitions of their storage
@@ -57,6 +57,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - **Use clipboard in Rebroid** on the **Console** tab of a virtual machine whose clipboard belongs to SPICE, as in machines made in virt-manager. It applies after a shutdown and a start.
 - Backups hold the libvirt definitions of virtual machines, networks and storage, for the case that you lose a host. **Download definitions** in the menu of a backup gives you the files. A restore does not change your hosts. See [Operations](docs/operations.md#definitions-of-virtual-machines).
 - Files over RDP: paste them with **Ctrl+V** or drop them on the screen.
+- The page of a virtual machine shows what it used in the last hour, 6 hours, day or week: CPU, memory, disks and network, also when it is off. This works on this server and on hosts with an agent, and the history takes about 1 MB for each machine at the default of 7 days.
 - The consoles of virtual machines are sent as video, so they stay smooth over slow and distant connections, and the picture is exact as soon as it rests. This works on this server and on hosts with an agent, over HTTPS. An AMD or Intel GPU can do the encoding, for which an older Compose file needs two more entries. See [Smooth consoles](docs/deployment.md#smooth-consoles).
 - Sound in the console of a virtual machine that has a sound card, with a **Sound** button in the toolbar. See [Console sound](docs/deployment.md#console-sound).
 - Import a virtual machine from a libvirt domain XML, such as one from virt-manager, Unraid or another Rebroid: **Import from file** on **Machines** takes it, for administrators. The page shows which disks and networks the host has, what it changes and what in the file reaches into the host. A missing disk does not stop the import. See the [user guide](docs/user-guide.md#import-and-export-a-virtual-machine).

@@ -7,6 +7,12 @@ export interface MetricDatabase {
 }
 
 export type Sample<Column extends string> = Record<Column, number | null>;
+/** What one of each value stands for in the table: 0.1 keeps tenths. */
+export type SampleUnits<Column extends string> = Readonly<
+  Record<Column, number>
+>;
+/** What samples are kept under: a name, or a number that stands for one. */
+export type SampleSubject = string | number;
 export interface SampleHistory<Column extends string> {
   at: number[];
   history: Record<Column, (number | null)[]>;
@@ -29,15 +35,22 @@ export class MetricSamples<Column extends string> {
     private readonly database: MetricDatabase,
     private readonly table: string,
     private readonly columns: readonly Column[],
+    /** For a table of whole numbers, which take a fraction of the space. Values are kept as measured without it. */
+    private readonly units?: SampleUnits<Column>,
   ) {
     this.columnList = columns.join(", ");
-    this.averages = columns.map((name) => `AVG(${name}) AS ${name}`).join(", ");
+    this.averages = columns
+      .map((name) => {
+        const unit = units ? ` * ${units[name]}` : "";
+        return `AVG(${name})${unit} AS ${name}`;
+      })
+      .join(", ");
   }
 
   /** Stores what was measured at `at`, in seconds. */
   async add(
     at: number,
-    samples: ReadonlyMap<string, Sample<Column>>,
+    samples: ReadonlyMap<SampleSubject, Sample<Column>>,
     { keepHistory, sampleSeconds }: MetricSettings,
   ) {
     if (!keepHistory || !samples.size) return;
@@ -48,7 +61,7 @@ export class MetricSamples<Column extends string> {
     const values = [...samples].flatMap(([subject, sample]) => [
       subject,
       time,
-      ...this.columns.map((name) => sample[name]),
+      ...this.columns.map((name) => this.stored(name, sample[name])),
     ]);
     await this.database.query(
       `INSERT OR REPLACE INTO ${this.table} (subject, at, ${this.columnList})
@@ -70,7 +83,7 @@ export class MetricSamples<Column extends string> {
   }
 
   async read(
-    subject: string,
+    subject: SampleSubject,
     { from, to, bucketSeconds }: HistoryWindow,
   ): Promise<SampleHistory<Column>> {
     const rows = await this.database.query<Sample<Column> & { bucket: number }>(
@@ -88,9 +101,15 @@ export class MetricSamples<Column extends string> {
     };
   }
 
+  private stored(name: Column, value: number | null) {
+    return this.units && value !== null
+      ? Math.round(value / this.units[name])
+      : value;
+  }
+
   /** Steps from one subject to the next in the key, instead of reading every sample. */
-  private async subjects(): Promise<string[]> {
-    const rows = await this.database.query<{ subject: string }>(
+  private async subjects(): Promise<SampleSubject[]> {
+    const rows = await this.database.query<{ subject: SampleSubject }>(
       `WITH RECURSIVE found(subject) AS (
          SELECT MIN(subject) FROM ${this.table}
          UNION ALL

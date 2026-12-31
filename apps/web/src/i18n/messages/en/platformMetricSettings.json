@@ -1,6 +1,6 @@
 {
   "page": {
-    "description": "How agents measure their hosts and containers. The graphs on their pages and the alerts use these measurements.",
+    "description": "How agents measure their hosts, containers and virtual machines. The graphs on their pages and the alerts use these measurements.",
     "unavailableTitle": "Metrics settings unavailable",
     "unavailableDescription": "Rebroid could not load the measurement settings.",
     "saveFailed": "Could not save the metrics settings."

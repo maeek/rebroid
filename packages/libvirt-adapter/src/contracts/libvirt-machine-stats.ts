@@ -42,3 +42,9 @@ export interface MachineStats {
   disks: MachineDiskStats[];
   interfaces: MachineInterfaceStats[];
 }
+
+/** One machine of a sample of them all. */
+export interface MachineStatsOfHost {
+  uuid: string;
+  stats: MachineStats;
+}

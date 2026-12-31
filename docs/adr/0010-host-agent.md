@@ -11,7 +11,8 @@ What is still to be measured is at the end.
 (Amended 2026-12-23: agents connect through nginx and reverse proxies, no longer to a port of their own.
 Amended 2026-12-24: part two for Docker.
 Amended 2026-12-29: agents keep the history of what they measure.
-Amended 2026-12-30: an agent can be added for Docker alone.)
+Amended 2026-12-30: an agent can be added for Docker alone.
+Amended 2026-12-31: agents keep the history of virtual machines too.)
 
 A remote **Host** runs one **Agent**.
 It talks to libvirt and Docker over their local sockets, reports what changes there, and is the only thing the orchestrator talks to on that host. libvirt over SSH stays for hosts where no agent can run.
@@ -71,7 +72,7 @@ The orchestrator keeps the last snapshot, marked stale, while a host is away (AD
 Machine definitions, pending changes, tuning and storage cost one round trip in part one.
 Later they are pushed too, and the agent then checks for changes libvirt sends no event for by reading locally.
 
-**An agent keeps what it measured.** It measures its host and the containers there every 30 seconds and keeps the samples in a database file in its own state, for as many days as its own setting says.
+**An agent keeps what it measured.** It measures its host and the containers and virtual machines there every 30 seconds and keeps the samples in a database file in its own state, for as many days as its own setting says.
 The orchestrator stores none of it and asks for a graph when somebody looks at one.
 So a host has no gap from a time when the connection or the orchestrator was down, and many hosts don't make the orchestrator's database and backups grow.
 The price is that the history of a host can't be read while it is away.

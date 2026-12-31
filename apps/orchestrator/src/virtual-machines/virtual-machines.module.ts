@@ -10,6 +10,7 @@ import { registerSessionWebSocket } from '../console-sessions/session-websocket'
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { HealthContributionsModule } from '../health/health-contributions.module';
+import { HostMetricsModule } from '../host-metrics/host-metrics.module';
 import { JobLogModule } from '../job-log/job-log.module';
 import { LibvirtModule } from '../libvirt/libvirt.module';
 import {
@@ -92,6 +93,7 @@ import { ActivityOutboxRow } from './persistence/activity-outbox.entity';
 import { ActivityOutboxRepository } from './persistence/activity-outbox.repository';
 import { MachineClaim } from './persistence/machine-claim.entity';
 import { MachineClaimRepository } from './persistence/machine-claim.repository';
+import { MachineMetricsService } from './metrics/machine-metrics.service';
 import { MachineMetadata } from './persistence/machine-metadata.entity';
 import { MachineMetadataRepository } from './persistence/machine-metadata.repository';
 import { VolumeUploadAuthorizationService } from './transfer/volume-upload-authorization.service';
@@ -123,6 +125,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     LibvirtModule,
     BrowserEventsModule,
     HealthContributionsModule,
+    HostMetricsModule,
     FeatureFlagsModule,
     MachineDefinitionsModule,
     MetricsModule,
@@ -195,6 +198,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     MachineDefinitionService,
     MachineInsightsService,
     PulseHistoryService,
+    MachineMetricsService,
     MachineSnapshotsService,
     MachineTemplateRepository,
     GuestToolsImageRepository,

@@ -32,7 +32,10 @@ import {
   type MachineState,
 } from '../contracts/libvirt-machine';
 import { pendingChangesOf } from '../insights/definition-drift';
-import type { MachineStats } from '../contracts/libvirt-machine-stats';
+import type {
+  MachineStats,
+  MachineStatsOfHost,
+} from '../contracts/libvirt-machine-stats';
 import type { NetworkRef, NetworkSummary } from '../contracts/libvirt-network';
 import type {
   StoragePoolState,
@@ -155,6 +158,8 @@ interface NodeStatCounts {
  */
 export class LibvirtInventoryService implements LibvirtInventoryPort {
   private readonly stats: SharedRead<string, MachineStats | null>;
+  /** Which of two places on the lane a sample of every machine takes. */
+  private statsPlace: 0 | 1 = 0;
   private readonly resources: SharedRead<HostId, HostResources>;
   private readonly nodeStatCounts = new Map<HostId, NodeStatCounts>();
 
@@ -363,8 +368,52 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
   }
 
   /**
-   * One machine per call: libvirt reads the machines of a call in turn, so one
-   * that hangs would keep the statistics of all the others.
+   * libvirt reads the machines of a call in turn, so one that hangs keeps the
+   * answer about all of them, for as long as it hangs. That call holds the job
+   * of the machine, and `NOWAIT` makes the next one pass over it. So after a
+   * timeout the next sample takes the other place on the lane instead of
+   * waiting for the lost one. There are two, so that these never fill the lane.
+   */
+  async listMachineStats(
+    _hostId: HostId,
+    signal?: AbortSignal,
+  ): Promise<MachineStatsOfHost[]> {
+    try {
+      return await this.host.call(
+        {
+          procedure: 'connectGetAllDomainStats',
+          lane: 'slow',
+          subject: `every machine, ${this.statsPlace}`,
+          signal,
+        },
+        async (client, callSignal) => {
+          const { retStats } = await client.connectGetAllDomainStats(
+            {
+              doms: [],
+              stats: MACHINE_STATS,
+              flags:
+                ConnectGetAllDomainStatsFlags.ACTIVE |
+                ConnectGetAllDomainStatsFlags.NOWAIT,
+            },
+            { signal: callSignal },
+          );
+          const sampledAtMs = Date.now();
+          return retStats.flatMap(({ dom, params }) => {
+            const stats = readMachineStats(params, sampledAtMs);
+            return stats ? [{ uuid: formatUuid(dom.uuid), stats }] : [];
+          });
+        },
+      );
+    } catch (error) {
+      if (error instanceof LibvirtAdapterError && error.kind === 'Timeout')
+        this.statsPlace = this.statsPlace === 0 ? 1 : 0;
+      throw error;
+    }
+  }
+
+  /**
+   * One machine per call, so that one that hangs does not keep a person who
+   * looks at another waiting.
    */
   private sampleMachineStats(uuid: string): Promise<MachineStats | null> {
     return this.host.call(

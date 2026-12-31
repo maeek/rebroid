@@ -2413,7 +2413,7 @@
         "unreachable": "Host jest nieosiągalny, więc wydajność na żywo jest niedostępna.",
         "noStats": "Host nie zwrócił statystyk tej maszyny."
       },
-      "sampling": "Jeśli maszyna ma sterownik balloon, wykres pokazuje zużycie pamięci wewnątrz niej. W przeciwnym razie pokazuje pamięć zajętą na hoście. Historia wykresów nie jest zapisywana."
+      "memorySource": "Jeśli maszyna ma sterownik balloon, wykres pokazuje zużycie pamięci wewnątrz niej. W przeciwnym razie pokazuje pamięć zajętą na hoście."
     },
     "health": {
       "title": "Kondycja",

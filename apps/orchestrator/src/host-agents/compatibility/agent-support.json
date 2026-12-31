@@ -135,9 +135,11 @@
       "host.configureMetrics",
       "host.containerMetrics",
       "host.containerUsage",
+      "host.machineMetrics",
       "host.metrics",
       "libvirt.console.takeClipboard",
       "libvirt.inventory.getStoragePoolXml",
+      "libvirt.inventory.listMachineStats",
       "libvirt.machineProvisioning.importMachine",
       "libvirt.machineProvisioning.planImport",
       "libvirt.machineStorage.setMedia"

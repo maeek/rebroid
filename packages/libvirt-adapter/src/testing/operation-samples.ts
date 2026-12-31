@@ -72,6 +72,37 @@ const machine: MachineDetail = {
   graphics: [{ type: 'vnc', listen: { kind: 'socket', path: null } }],
 };
 
+const machineStats = {
+  sampledAtMs: 1_700_000_000_000,
+  cpuTimeNs: 1,
+  vcpus: 2,
+  memory: {
+    currentBytes: 1,
+    maximumBytes: 2,
+    availableBytes: null,
+    usedBytes: null,
+    residentBytes: 5,
+  },
+  disks: [
+    {
+      target: 'vda',
+      readBytes: 1,
+      writeBytes: 2,
+      readRequests: 3,
+      writeRequests: null,
+    },
+  ],
+  interfaces: [
+    {
+      target: 'vnet0',
+      receivedBytes: 1,
+      sentBytes: 2,
+      receivedPackets: 3,
+      sentPackets: null,
+    },
+  ],
+};
+
 const network: NetworkSummary = {
   hostId,
   uuid,
@@ -169,38 +200,10 @@ export const operationSamples: OperationSamples = {
     },
     getMachine: { args: [ref], result: machine },
     getMachineXml: { args: [ref], result: '<domain/>' },
-    getMachineStats: {
-      args: [ref],
-      result: {
-        sampledAtMs: 1_700_000_000_000,
-        cpuTimeNs: 1,
-        vcpus: 2,
-        memory: {
-          currentBytes: 1,
-          maximumBytes: 2,
-          availableBytes: null,
-          usedBytes: null,
-          residentBytes: 5,
-        },
-        disks: [
-          {
-            target: 'vda',
-            readBytes: 1,
-            writeBytes: 2,
-            readRequests: 3,
-            writeRequests: null,
-          },
-        ],
-        interfaces: [
-          {
-            target: 'vnet0',
-            receivedBytes: 1,
-            sentBytes: 2,
-            receivedPackets: 3,
-            sentPackets: null,
-          },
-        ],
-      },
+    getMachineStats: { args: [ref], result: machineStats },
+    listMachineStats: {
+      args: [hostId],
+      result: [{ uuid, stats: machineStats }],
     },
     listNetworks: { args: [hostId], result: [network] },
     getNetworkXml: { args: [ref], result: '<network/>' },

@@ -46,6 +46,7 @@ const OverviewContent = () => {
       />
       <MachinePerformanceSection
         hostId={machine.hostId}
+        hostKind={host.kind}
         uuid={machine.uuid}
         state={machine.state}
       />
