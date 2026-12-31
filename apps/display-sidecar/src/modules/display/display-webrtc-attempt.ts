@@ -125,7 +125,7 @@ export class DisplayWebrtcAttempt {
 
   async run() {
     const { signal } = this.controller;
-    const { sessionId, sdp, maxFps } = this.options;
+    const { sdp } = this.options;
     let bootstrapAttachment: ScrcpyStreamAttachment | undefined;
     const detachBootstrap = () => {
       signal.removeEventListener("abort", detachBootstrap);

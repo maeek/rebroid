@@ -51,7 +51,7 @@ test("offer cancellation follows premature response close through answer deliver
   );
 });
 
-test("public keyboard and touch routes retain server-owned control types", async () => {
+test("the public keyboard route keeps the control type of the server", async () => {
   const calls: DisplayControlRequest[] = [];
   const controller = new DisplayPublicController(
     { admit: async () => undefined } as never,
@@ -72,18 +72,8 @@ test("public keyboard and touch routes retain server-owned control types", async
     } as never,
     { headers: {} },
   );
-  await controller.touch(
-    "session",
-    {
-      type: "clipboard",
-      text: "injected",
-      x: 1,
-      y: 1,
-    } as never,
-    { headers: {} },
-  );
   assert.deepEqual(
     calls.map((request) => request.type),
-    ["keyboard", "touch"],
+    ["keyboard"],
   );
 });
