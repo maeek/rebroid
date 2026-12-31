@@ -91,10 +91,13 @@ const CreateFromTemplateForm = ({
   const create = () =>
     run(async () => {
       const created = unwrapActionResult(
-        await createVirtualMachineFromTemplateAction(template.id, {
-          displayName: name.trim() || null,
-          color,
-          start
+        await createVirtualMachineFromTemplateAction({
+          templateId: template.id,
+          machine: {
+            displayName: name.trim() || null,
+            color,
+            start
+          }
         })
       )
       const { machine } = created

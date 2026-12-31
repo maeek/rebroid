@@ -42,7 +42,7 @@ export const useHostEnrolment = (initial?: VirtualMachineHostEnrolment) => {
     setPending(true)
     setError(null)
     try {
-      const result = await enrolHostAction(host.id, address, docker)
+      const result = await enrolHostAction({ hostId: host.id, address, docker })
       if (result.ok) {
         // A read from before the command would show the agent it replaces as the new one.
         await queryClient.cancelQueries({ queryKey: virtualMachineHostsQueryKey })

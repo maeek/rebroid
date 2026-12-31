@@ -92,7 +92,8 @@ describe('Add network', () => {
     fireEvent.change(within(dialog).getByLabelText('Last DHCP address'), { target: { value: '10.30.0.99' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add network' }))
     await waitFor(() => expect(actions.createVirtualMachineNetworkAction).toHaveBeenCalledTimes(1))
-    expect(actions.createVirtualMachineNetworkAction).toHaveBeenCalledWith('local', {
+    expect(actions.createVirtualMachineNetworkAction).toHaveBeenCalledWith({
+      hostId: 'local',
       name: 'lab',
       forward: 'nat',
       ipv4: { address: '10.30.0.1', prefix: 24, dhcp: { start: '10.30.0.10', end: '10.30.0.99' } },

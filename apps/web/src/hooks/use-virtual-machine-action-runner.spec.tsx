@@ -87,7 +87,7 @@ describe('lifecycle results', () => {
     await act(async () => {
       await result.current.run(target, 'start')
     })
-    expect(mocks.start).toHaveBeenCalledWith(target.hostId, target.uuid)
+    expect(mocks.start).toHaveBeenCalledWith({ hostId: target.hostId, uuid: target.uuid })
     expect(machines()?.map(machine => machine.state)).toEqual(['running', 'running'])
   })
 
@@ -160,7 +160,7 @@ describe('lifecycle results', () => {
     await act(async () => {
       await result.current.setAutostart(target, true)
     })
-    expect(mocks.autostart).toHaveBeenCalledWith(target.hostId, target.uuid, true)
+    expect(mocks.autostart).toHaveBeenCalledWith({ hostId: target.hostId, uuid: target.uuid, enabled: true })
     expect(machines()?.[0]?.autostart).toBe(true)
   })
 })

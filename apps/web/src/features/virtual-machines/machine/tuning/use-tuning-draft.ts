@@ -57,7 +57,7 @@ export const useTuningDraft = (hostId: string, uuid: string, enabled: boolean) =
     if (!change || count === 0) return true
     if (invalid) return false
     try {
-      const result = await updateVirtualMachineTuningAction(hostId, uuid, change)
+      const result = await updateVirtualMachineTuningAction({ hostId, uuid, change })
       if (!result.ok) {
         setErrors(result.error.fieldErrors ?? {})
         failureText.toast(t('failed'), new ActionResultError(result.error))

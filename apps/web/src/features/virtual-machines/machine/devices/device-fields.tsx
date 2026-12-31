@@ -184,7 +184,7 @@ export const DeviceFieldsForm = ({
     setPending(true)
     setFailure('')
     try {
-      const result = await createDiskVolumeAction(hostId, sources.poolUuid, diskName, sizeGiB)
+      const result = await createDiskVolumeAction({ hostId, poolUuid: sources.poolUuid, name: diskName, sizeGiB })
       if (!result.ok) {
         const error = new ActionResultError(result.error)
         // A translated reason stands alone. The general sentence for its code can contradict it: "refresh" does not free a name.

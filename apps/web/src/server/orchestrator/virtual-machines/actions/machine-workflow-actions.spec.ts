@@ -44,7 +44,10 @@ beforeEach(() => {
 
 describe('stop the workflow of a virtual machine', () => {
   it('cancels the run of the owner on this machine, not on one with its UUID on another host, and audits it', async () => {
-    await expect(stopMachineWorkflowAction('lab', uuid)).resolves.toMatchObject({ ok: true, data: { stopped: true } })
+    await expect(stopMachineWorkflowAction({ hostId: 'lab', uuid })).resolves.toMatchObject({
+      ok: true,
+      data: { stopped: true }
+    })
     expect(orchestratorAutomationsClient.cancelRun).toHaveBeenCalledExactlyOnceWith('alice', 'this')
     expect(recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -58,13 +61,16 @@ describe('stop the workflow of a virtual machine', () => {
 
   it('says that nothing ran', async () => {
     vi.mocked(orchestratorAutomationsClient.listActiveRuns).mockResolvedValue([])
-    await expect(stopMachineWorkflowAction('lab', uuid)).resolves.toMatchObject({ ok: true, data: { stopped: false } })
+    await expect(stopMachineWorkflowAction({ hostId: 'lab', uuid })).resolves.toMatchObject({
+      ok: true,
+      data: { stopped: false }
+    })
     expect(recordAuditEvent).not.toHaveBeenCalled()
   })
 
   it('refuses everyone else', async () => {
     signIn(false)
-    await expect(stopMachineWorkflowAction('lab', uuid)).resolves.toMatchObject({ ok: false })
+    await expect(stopMachineWorkflowAction({ hostId: 'lab', uuid })).resolves.toMatchObject({ ok: false })
     expect(orchestratorAutomationsClient.cancelRun).not.toHaveBeenCalled()
   })
 })

@@ -246,7 +246,7 @@ describe('VmConsole', () => {
       requestId: 'request-id'
     })
     await renderConsole(detail('running'), admin, { canStopWorkflow: true }).onStopAutomation?.()
-    expect(stopMachineWorkflowAction).toHaveBeenCalledWith(hostId, uuid)
+    expect(stopMachineWorkflowAction).toHaveBeenCalledWith({ hostId, uuid })
   })
 
   it('says when the workflow could not be stopped, also when the web app does not answer', async () => {

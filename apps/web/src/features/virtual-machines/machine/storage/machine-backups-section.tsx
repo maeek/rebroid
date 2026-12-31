@@ -95,7 +95,7 @@ const RunningBackup = ({
         disabled={inline.pending}
         onClick={() =>
           void inline.run(
-            () => abortVirtualMachineJobAction(machine.hostId, machine.uuid),
+            () => abortVirtualMachineJobAction({ hostId: machine.hostId, uuid: machine.uuid }),
             () => t('cancelled'),
             { failed: t('cancelFailed') }
           )
@@ -128,12 +128,12 @@ const BackupPoints = ({
   const remove = async (checkpoint: VirtualMachineCheckpoint) => {
     const ok = await mutation.run(
       () =>
-        deleteVirtualMachineCheckpointAction(
-          machine.hostId,
-          machine.uuid,
-          checkpoint.name,
-          hasChildren ? children : 'none'
-        ),
+        deleteVirtualMachineCheckpointAction({
+          hostId: machine.hostId,
+          uuid: machine.uuid,
+          name: checkpoint.name,
+          children: hasChildren ? children : 'none'
+        }),
       () => t('delete.done', { name: checkpoint.name })
     )
     if (ok) setDeleting(null)
@@ -257,7 +257,7 @@ const GuestFilesystems = ({
   const [confirming, setConfirming] = useState(false)
   const set = (frozen: boolean, through: StorageMutation) =>
     through.run(
-      () => setVirtualMachineFilesystemsFrozenAction(machine.hostId, machine.uuid, frozen),
+      () => setVirtualMachineFilesystemsFrozenAction({ hostId: machine.hostId, uuid: machine.uuid, frozen }),
       result => t(frozen ? 'frozen' : 'thawed', { count: result.count }),
       // The dialog that freezes shows its own failure.
       frozen ? undefined : { failed: t('thawFailed') }

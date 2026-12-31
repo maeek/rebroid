@@ -83,7 +83,14 @@ it('says which speeds a running job takes', async () => {
   )
   expect(setVirtualMachineBlockJobSpeedAction).not.toHaveBeenCalled()
   setSpeed('8')
-  await waitFor(() => expect(setVirtualMachineBlockJobSpeedAction).toHaveBeenCalledWith('lab-1', 'u', 'vda', 8))
+  await waitFor(() =>
+    expect(setVirtualMachineBlockJobSpeedAction).toHaveBeenCalledWith({
+      hostId: 'lab-1',
+      uuid: 'u',
+      disk: 'vda',
+      bandwidthMiBs: 8
+    })
+  )
   expect(screen.queryByText(/Enter a whole number/)).not.toBeInTheDocument()
 })
 

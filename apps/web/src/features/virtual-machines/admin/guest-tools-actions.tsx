@@ -25,7 +25,9 @@ export const useGuestToolsApproval = (pool: VolumePool | null) => {
     run(
       async () => {
         if (!pool) return
-        unwrapActionResult(await approveGuestToolsAction(pool.hostId, pool.uuid, name, approved))
+        unwrapActionResult(
+          await approveGuestToolsAction({ hostId: pool.hostId, poolUuid: pool.uuid, volumeName: name, approved })
+        )
         toast({
           title: t(approved ? 'approved' : 'withdrawn', { name }),
           description: t(approved ? 'approvedDescription' : 'withdrawnDescription'),
@@ -54,7 +56,12 @@ const DownloadForm = ({ pool, onOpenChange }: { pool: VolumePool; onOpenChange: 
   const submit = () =>
     run(async () => {
       const { volume } = unwrapActionResult(
-        await downloadGuestToolsAction(pool.hostId, pool.uuid, { url: link, sha256: hash.toLowerCase() || null })
+        await downloadGuestToolsAction({
+          hostId: pool.hostId,
+          poolUuid: pool.uuid,
+          url: link,
+          sha256: hash.toLowerCase() || null
+        })
       )
       toast({ title: t('started', { name: volume }), description: t('startedDescription'), variant: 'success' })
       onOpenChange(false)

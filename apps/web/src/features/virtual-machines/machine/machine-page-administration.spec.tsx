@@ -348,15 +348,15 @@ describe('machine page for an administrator', () => {
     expect(within(dialog).getByRole('region', { name: 'Input device' })).toBeVisible()
     fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }))
     await waitFor(() =>
-      expect(updateVirtualMachineDefinitionAction).toHaveBeenCalledWith(
-        previewDetail.machine.hostId,
-        previewDetail.machine.uuid,
-        {
+      expect(updateVirtualMachineDefinitionAction).toHaveBeenCalledWith({
+        hostId: previewDetail.machine.hostId,
+        uuid: previewDetail.machine.uuid,
+        change: {
           expectedRevision: 'r1',
           resources: { vcpus: 6, memoryMiB: 8192 },
           devices: [{ op: 'add', id: 'new:0', kind: 'input', xml: '<input type="keyboard" bus="usb"/>' }]
         }
-      )
+      })
     )
   })
 
@@ -551,7 +551,9 @@ describe('machine page for an administrator', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Release' }))
     const confirm = await screen.findByRole('dialog', { name: 'Release Build server?' })
     fireEvent.click(within(confirm).getByRole('button', { name: 'Release' }))
-    await waitFor(() => expect(releaseVirtualMachineAction).toHaveBeenCalledWith('local', previewDetail.machine.uuid))
+    await waitFor(() =>
+      expect(releaseVirtualMachineAction).toHaveBeenCalledWith({ hostId: 'local', uuid: previewDetail.machine.uuid })
+    )
   })
 
   it('shuts a running machine down from the header and asks before forcing it off', async () => {
@@ -566,7 +568,9 @@ describe('machine page for an administrator', () => {
     const shutdownDialog = await screen.findByRole('dialog', { name: 'Shut down Build server?' })
     expect(shutdownVirtualMachineAction).not.toHaveBeenCalled()
     fireEvent.click(within(shutdownDialog).getByRole('button', { name: 'Shut down' }))
-    await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith('local', previewDetail.machine.uuid))
+    await waitFor(() =>
+      expect(shutdownVirtualMachineAction).toHaveBeenCalledWith({ hostId: 'local', uuid: previewDetail.machine.uuid })
+    )
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }))

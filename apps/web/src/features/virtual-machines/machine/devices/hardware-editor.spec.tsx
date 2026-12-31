@@ -155,7 +155,14 @@ it('creates a volume from disk settings and stages its attachment', async () => 
   fireEvent.click(screen.getByRole('button', { name: 'Create disk' }))
   fireEvent.change(screen.getByLabelText('Disk name'), { target: { value: 'new.qcow2' } })
   fireEvent.click(screen.getByRole('button', { name: 'Create disk' }))
-  await waitFor(() => expect(createDiskVolumeAction).toHaveBeenCalledWith('host', 'pool-id', 'new.qcow2', 20))
+  await waitFor(() =>
+    expect(createDiskVolumeAction).toHaveBeenCalledWith({
+      hostId: 'host',
+      poolUuid: 'pool-id',
+      name: 'new.qcow2',
+      sizeGiB: 20
+    })
+  )
   expect(change).toHaveBeenCalledWith('volume', 'new.qcow2')
   expect(change).toHaveBeenCalledWith('format', 'qcow2')
 })

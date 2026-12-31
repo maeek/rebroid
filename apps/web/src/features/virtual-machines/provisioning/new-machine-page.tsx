@@ -82,13 +82,16 @@ const CreateForm = ({ hosts: source }: { hosts?: NewMachineHosts }) => {
     await run(
       async () => {
         const created = unwrapActionResult(
-          await createVirtualMachineAction(hostId, {
-            name: hostName,
-            displayName: displayName.trim() || null,
-            color,
-            recipe,
-            xml,
-            start
+          await createVirtualMachineAction({
+            hostId,
+            machine: {
+              name: hostName,
+              displayName: displayName.trim() || null,
+              color,
+              recipe,
+              xml,
+              start
+            }
           })
         )
         const { machine } = created

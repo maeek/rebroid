@@ -129,7 +129,7 @@ export const HostPageClient = ({
   useReloadOnConnect(host?.state.state)
   if (!host) return null
   const rename = async (name: string) => {
-    cache.replace(unwrapActionResult(await updateHostAction(host.id, { name })))
+    cache.replace(unwrapActionResult(await updateHostAction({ hostId: host.id, name })))
     // Every list of the console names it.
     router.refresh()
   }

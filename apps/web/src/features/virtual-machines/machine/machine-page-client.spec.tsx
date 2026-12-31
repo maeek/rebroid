@@ -382,7 +382,7 @@ describe('actions of the machine', () => {
     const dialog = await screen.findByRole('dialog')
     expect(shutdownVirtualMachineAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Shut down' }))
-    await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith(hostId, uuid))
+    await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith({ hostId, uuid }))
     await waitFor(() => expect(screen.getAllByText('Shutting down').length).toBeGreaterThan(0))
   })
 
@@ -514,9 +514,13 @@ describe('edit dialog', () => {
     fireEvent.keyDown(tags, { key: 'Enter' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     await waitFor(() =>
-      expect(updateVirtualMachineDetailsAction).toHaveBeenCalledWith(hostId, uuid, {
-        displayName: 'Builder',
-        tags: ['ci', 'linux', 'qa']
+      expect(updateVirtualMachineDetailsAction).toHaveBeenCalledWith({
+        hostId,
+        uuid,
+        details: {
+          displayName: 'Builder',
+          tags: ['ci', 'linux', 'qa']
+        }
       })
     )
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit machine' })).toBeNull())
@@ -578,7 +582,9 @@ describe('Console tab', () => {
     const german = await screen.findByRole('option', { name: 'German' })
     fireEvent.pointerDown(german, { pointerType: 'mouse' })
     fireEvent.click(german)
-    await waitFor(() => expect(setVirtualMachineKeyboardLayoutAction).toHaveBeenCalledWith(hostId, uuid, 'de'))
+    await waitFor(() =>
+      expect(setVirtualMachineKeyboardLayoutAction).toHaveBeenCalledWith({ hostId, uuid, keyboardLayout: 'de' })
+    )
   })
 
   it('lists linked connections only for an account that may use them', () => {
@@ -602,7 +608,7 @@ describe('Console tab', () => {
     // The heading has one of its own.
     fireEvent.click(screen.getAllByRole('button', { name: 'Shut down' }).at(-1)!)
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Shut down' }))
-    await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith(hostId, uuid))
+    await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith({ hostId, uuid }))
   })
 
   it('offers console setup when it is needed, and says when it applies', async () => {
@@ -615,7 +621,7 @@ describe('Console tab', () => {
       }
     })
     fireEvent.click(screen.getByRole('button', { name: 'Set up console' }))
-    await waitFor(() => expect(setUpVirtualMachineConsoleAction).toHaveBeenCalledWith(hostId, uuid))
+    await waitFor(() => expect(setUpVirtualMachineConsoleAction).toHaveBeenCalledWith({ hostId, uuid }))
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Console setup saved', variant: 'success' }))
     )
@@ -639,7 +645,7 @@ describe('Console tab', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Use the clipboard in Rebroid?' })
     expect(takeVirtualMachineClipboardAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Use clipboard in Rebroid' }))
-    await waitFor(() => expect(takeVirtualMachineClipboardAction).toHaveBeenCalledWith(hostId, uuid))
+    await waitFor(() => expect(takeVirtualMachineClipboardAction).toHaveBeenCalledWith({ hostId, uuid }))
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Console setup saved', variant: 'success' }))
     )
@@ -779,7 +785,7 @@ describe('Autostart on the overview', () => {
     const toggle = screen.getByRole('switch', { name: 'Autostart' })
     expect(toggle).toBeChecked()
     fireEvent.click(toggle)
-    await waitFor(() => expect(setVirtualMachineAutostartAction).toHaveBeenCalledWith(hostId, uuid, false))
+    await waitFor(() => expect(setVirtualMachineAutostartAction).toHaveBeenCalledWith({ hostId, uuid, enabled: false }))
   })
 
   it('does not change autostart while the host does not answer', () => {

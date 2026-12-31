@@ -70,9 +70,13 @@ const CreateSnapshotForm = ({ machine, taken, close }: CreateSnapshotProps & { c
     await run(
       async () => {
         const created = unwrapActionResult(
-          await createVirtualMachineSnapshotAction(machine.hostId, machine.uuid, {
-            name: shownName.trim(),
-            description: description.trim() || undefined
+          await createVirtualMachineSnapshotAction({
+            hostId: machine.hostId,
+            uuid: machine.uuid,
+            snapshot: {
+              name: shownName.trim(),
+              description: description.trim() || undefined
+            }
           })
         )
         await queryClient.invalidateQueries({ queryKey: machineSnapshotsQueryKey(machine.hostId, machine.uuid) })
@@ -278,7 +282,9 @@ export const MachineSnapshotsSection = ({ machine }: { machine: Machine }) => {
 
   const revert = (snapshot: VirtualMachineSnapshot) =>
     run(async () => {
-      unwrapActionResult(await revertVirtualMachineSnapshotAction(machine.hostId, machine.uuid, snapshot.name))
+      unwrapActionResult(
+        await revertVirtualMachineSnapshotAction({ hostId: machine.hostId, uuid: machine.uuid, name: snapshot.name })
+      )
       await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })])
       setReverting(null)
       toast({ title: t('revert.done', { name: snapshot.name }), variant: 'success' })
@@ -286,7 +292,9 @@ export const MachineSnapshotsSection = ({ machine }: { machine: Machine }) => {
 
   const remove = (snapshot: VirtualMachineSnapshot) =>
     run(async () => {
-      unwrapActionResult(await deleteVirtualMachineSnapshotAction(machine.hostId, machine.uuid, snapshot.name))
+      unwrapActionResult(
+        await deleteVirtualMachineSnapshotAction({ hostId: machine.hostId, uuid: machine.uuid, name: snapshot.name })
+      )
       await refresh()
       setDeleting(null)
       toast({ title: t('delete.done', { name: snapshot.name }), variant: 'success' })

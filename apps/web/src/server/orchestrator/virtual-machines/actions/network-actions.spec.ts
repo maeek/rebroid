@@ -77,7 +77,7 @@ describe('network actions', () => {
 
   it('puts the autostart flag', async () => {
     answerWithNetwork()
-    expect(await setVirtualMachineNetworkAutostartAction(hostId, uuid, false)).toMatchObject({ ok: true })
+    expect(await setVirtualMachineNetworkAutostartAction({ hostId, uuid, enabled: false })).toMatchObject({ ok: true })
     expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/networks/${uuid}/autostart`)
     expect(lastCall().init.method).toBe('PUT')
     expect(JSON.parse(String(lastCall().init.body))).toEqual({ enabled: false })
@@ -92,7 +92,7 @@ describe('network actions', () => {
       ok: false,
       error: { code: 'forbidden', status: 403 }
     })
-    expect(await setVirtualMachineNetworkAutostartAction(hostId, uuid, true)).toMatchObject({ ok: false })
+    expect(await setVirtualMachineNetworkAutostartAction({ hostId, uuid, enabled: true })).toMatchObject({ ok: false })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(recordAuditEvent).not.toHaveBeenCalled()
   })
@@ -186,7 +186,7 @@ describe('network actions', () => {
 
     it('posts the settings and returns the created network', async () => {
       fetchMock.mockResolvedValueOnce(Response.json({ host: hostStatus, network, incomplete: [] }, { status: 201 }))
-      expect(await createVirtualMachineNetworkAction(hostId, input)).toMatchObject({
+      expect(await createVirtualMachineNetworkAction({ hostId, ...input })).toMatchObject({
         ok: true,
         data: { incomplete: [], network: { uuid } }
       })
@@ -199,12 +199,12 @@ describe('network actions', () => {
     })
 
     it('rejects settings that are not a NAT or isolated network before calling the orchestrator', async () => {
-      expect(await createVirtualMachineNetworkAction(hostId, { ...input, forward: 'route' } as never)).toMatchObject({
+      expect(await createVirtualMachineNetworkAction({ hostId, ...input, forward: 'route' as never })).toMatchObject({
         ok: false,
         error: { code: 'validation' }
       })
       expect(
-        await createVirtualMachineNetworkAction(hostId, { ...input, ipv4: { ...input.ipv4, prefix: 31 } })
+        await createVirtualMachineNetworkAction({ hostId, ...input, ipv4: { ...input.ipv4, prefix: 31 } })
       ).toMatchObject({ ok: false })
       expect(fetchMock).not.toHaveBeenCalled()
     })
@@ -213,7 +213,7 @@ describe('network actions', () => {
       ['a long name', { name: 'x'.repeat(64) }, 'name'],
       ['an unknown field of a part', { ipv4: { ...input.ipv4, gateway: '192.168.50.1' } }, 'ipv4.gateway']
     ])('names the field of %s', async (_label, change, field) => {
-      expect(await createVirtualMachineNetworkAction(hostId, { ...input, ...change })).toMatchObject({
+      expect(await createVirtualMachineNetworkAction({ hostId, ...input, ...change })).toMatchObject({
         ok: false,
         error: { code: 'validation', fieldErrors: { [field]: [expect.any(String)] } }
       })
@@ -224,7 +224,7 @@ describe('network actions', () => {
       fetchMock.mockResolvedValueOnce(
         Response.json({ code: 'conflict', message: 'raw upstream detail' }, { status: 409 })
       )
-      const result = await createVirtualMachineNetworkAction(hostId, input)
+      const result = await createVirtualMachineNetworkAction({ hostId, ...input })
       expect(result).toMatchObject({ ok: false, error: { code: 'conflict', status: 409 } })
       expect(JSON.stringify(result)).not.toContain('raw upstream detail')
     })
@@ -241,7 +241,7 @@ describe('network actions', () => {
 
     it('refuses create and delete for an account that is not an administrator', async () => {
       signIn(false)
-      expect(await createVirtualMachineNetworkAction(hostId, input)).toMatchObject({ ok: false })
+      expect(await createVirtualMachineNetworkAction({ hostId, ...input })).toMatchObject({ ok: false })
       expect(await onlyResult(removeVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({ ok: false })
       expect(fetchMock).not.toHaveBeenCalled()
     })

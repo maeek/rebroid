@@ -59,11 +59,11 @@ const lifecycleActions = {
   start: startVirtualMachineAction,
   resume: resumeVirtualMachineAction,
   shutdown: shutdownVirtualMachineAction,
-  'force-off': forceOffVirtualMachine,
+  'force-off': ({ hostId, uuid }: VirtualMachineTarget) => forceOffVirtualMachine(hostId, uuid),
   pause: pauseVirtualMachineAction,
   reboot: rebootVirtualMachineAction,
   reset: resetVirtualMachineAction
-} as const satisfies Record<VirtualMachineLifecycleAction, (hostId: string, uuid: string) => Promise<unknown>>
+} as const satisfies Record<VirtualMachineLifecycleAction, (target: VirtualMachineTarget) => Promise<unknown>>
 
 const bulkActions = { start: startVirtualMachinesAction, shutdown: shutdownVirtualMachinesAction } as const
 
@@ -231,7 +231,7 @@ export const useVirtualMachineActionRunner = () => {
         track(
           target,
           action,
-          () => lifecycleActions[action](target.hostId, target.uuid),
+          () => lifecycleActions[action]({ hostId: target.hostId, uuid: target.uuid }),
           applyLifecycle(target, action)
         ),
       /**
@@ -291,14 +291,14 @@ export const useVirtualMachineActionRunner = () => {
         track(
           target,
           'autostart',
-          () => setVirtualMachineAutostartAction(target.hostId, target.uuid, enabled),
+          () => setVirtualMachineAutostartAction({ hostId: target.hostId, uuid: target.uuid, enabled }),
           applyResponse
         ),
       updateDetails: (target: VirtualMachineTarget, details: VirtualMachineMetadataInput) =>
         track(
           target,
           'details',
-          () => updateVirtualMachineDetailsAction(target.hostId, target.uuid, details),
+          () => updateVirtualMachineDetailsAction({ hostId: target.hostId, uuid: target.uuid, details }),
           ({ displayName, icon, color, tags, note }: VirtualMachineAnnotation, since) =>
             patchMachineSince(queryClient, since, target, machine => ({
               ...machine,
@@ -313,21 +313,21 @@ export const useVirtualMachineActionRunner = () => {
         track(
           target,
           'consoleSetup',
-          () => setUpVirtualMachineConsoleAction(target.hostId, target.uuid),
+          () => setUpVirtualMachineConsoleAction({ hostId: target.hostId, uuid: target.uuid }),
           () => undefined
         ),
       takeClipboard: (target: VirtualMachineTarget) =>
         track(
           target,
           'consoleClipboard',
-          () => takeVirtualMachineClipboardAction(target.hostId, target.uuid),
+          () => takeVirtualMachineClipboardAction({ hostId: target.hostId, uuid: target.uuid }),
           () => undefined
         ),
       setKeyboardLayout: (target: VirtualMachineTarget, keyboardLayout: VirtualMachineKeyboardLayout) =>
         track(
           target,
           'keyboardLayout',
-          () => setVirtualMachineKeyboardLayoutAction(target.hostId, target.uuid, keyboardLayout),
+          () => setVirtualMachineKeyboardLayoutAction({ hostId: target.hostId, uuid: target.uuid, keyboardLayout }),
           () => undefined
         ),
       /** What the machine is busy with until its request returns, if anything. */

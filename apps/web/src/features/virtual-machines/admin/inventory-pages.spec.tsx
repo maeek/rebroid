@@ -103,7 +103,11 @@ describe('autostart in the list of networks and of storage', () => {
     const autostart = within(row('isolated-lab')).getByRole('switch', { name: 'Autostart of isolated-lab' })
     expect(autostart).not.toBeChecked()
     fireEvent.click(autostart)
-    expect(networkActions.setVirtualMachineNetworkAutostartAction).toHaveBeenCalledWith('local', 'n-2', true)
+    expect(networkActions.setVirtualMachineNetworkAutostartAction).toHaveBeenCalledWith({
+      hostId: 'local',
+      uuid: 'n-2',
+      enabled: true
+    })
     expect(autostart).toHaveAttribute('aria-disabled', 'true')
     expect(autostart).toHaveAttribute('aria-busy', 'true')
     await waitFor(() => expect(autostart).not.toHaveAttribute('aria-disabled', 'true'))
@@ -310,7 +314,10 @@ describe('VolumesPageClient', () => {
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: inactive?.name } })
     fireEvent.click(confirm)
     await waitFor(() =>
-      expect(poolActions.removeStoragePoolAction).toHaveBeenCalledWith(inactive?.hostId, inactive?.uuid)
+      expect(poolActions.removeStoragePoolAction).toHaveBeenCalledWith({
+        hostId: inactive?.hostId,
+        poolUuid: inactive?.uuid
+      })
     )
   })
 
@@ -340,12 +347,12 @@ describe('VolumesPageClient', () => {
     fireEvent.contextMenu(row(disc.name))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Approve as guest tools' }))
     await waitFor(() =>
-      expect(poolActions.approveGuestToolsAction).toHaveBeenCalledWith(
-        previewVolumes.pool?.hostId,
-        previewVolumes.pool?.uuid,
-        disc.name,
-        true
-      )
+      expect(poolActions.approveGuestToolsAction).toHaveBeenCalledWith({
+        hostId: previewVolumes.pool?.hostId,
+        poolUuid: previewVolumes.pool?.uuid,
+        volumeName: disc.name,
+        approved: true
+      })
     )
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: `${disc.name} approved` })))
     rerender(page(true))
@@ -370,11 +377,12 @@ describe('VolumesPageClient', () => {
     fireEvent.change(link, { target: { value: 'https://example.org/tools.iso' } })
     fireEvent.click(submit)
     await waitFor(() =>
-      expect(poolActions.downloadGuestToolsAction).toHaveBeenCalledWith(
-        previewVolumes.pool?.hostId,
-        previewVolumes.pool?.uuid,
-        { url: 'https://example.org/tools.iso', sha256: null }
-      )
+      expect(poolActions.downloadGuestToolsAction).toHaveBeenCalledWith({
+        hostId: previewVolumes.pool?.hostId,
+        poolUuid: previewVolumes.pool?.uuid,
+        url: 'https://example.org/tools.iso',
+        sha256: null
+      })
     )
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Downloading virtio-win.iso' }))

@@ -273,8 +273,7 @@ describe('a machine template', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(bar()).toHaveTextContent('Changes saved'))
     expect(saveVirtualMachineTemplateAction).toHaveBeenCalledWith(
-      'template-1',
-      expect.objectContaining({ name: 'Ubuntu desktop' })
+      expect.objectContaining({ id: 'template-1', name: 'Ubuntu desktop' })
     )
     expect(push).not.toHaveBeenCalled()
   })

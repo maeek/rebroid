@@ -131,7 +131,9 @@ describe('host actions', () => {
         fieldErrors: { address: ['Enter the address of Rebroid, such as https://rebroid.example.com.'] }
       }
     })
-    expect(await enrolHostAction('lab-1', 'https://rebroid.example.com/agents', false)).toMatchObject({ ok: false })
+    expect(
+      await enrolHostAction({ hostId: 'lab-1', address: 'https://rebroid.example.com/agents', docker: false })
+    ).toMatchObject({ ok: false })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(recordAuditEvent).not.toHaveBeenCalled()
   })
@@ -168,7 +170,10 @@ describe('host actions', () => {
   it('pins the confirmed fingerprint, records it and returns the host read again', async () => {
     answer(null, 204)
     answer([ssh])
-    expect(await acceptHostKeyAction('lab-1', newKey)).toMatchObject({ ok: true, data: { id: 'lab-1' } })
+    expect(await acceptHostKeyAction({ hostId: 'lab-1', fingerprint: newKey })).toMatchObject({
+      ok: true,
+      data: { id: 'lab-1' }
+    })
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
     expect(new URL(url).pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/accept-host-key')
     expect(JSON.parse(String(init.body))).toEqual({ fingerprint: newKey })
@@ -219,10 +224,12 @@ describe('host actions', () => {
 
   it('makes a new command and records it without the command', async () => {
     answer(enrolment)
-    expect(await enrolHostAction('lab-1', 'rebroid.example.com:7443', true)).toMatchObject({
-      ok: true,
-      data: enrolment
-    })
+    expect(await enrolHostAction({ hostId: 'lab-1', address: 'rebroid.example.com:7443', docker: true })).toMatchObject(
+      {
+        ok: true,
+        data: enrolment
+      }
+    )
     expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/enrolment')
     expect(JSON.parse(String(lastCall().init.body))).toEqual({ address: 'rebroid.example.com:7443', docker: true })
     expect(audited()).toEqual([expect.objectContaining({ action: 'virtual_machine_host.enrol', resourceId: 'lab-1' })])
@@ -231,24 +238,24 @@ describe('host actions', () => {
 
   it('updates only the fields given', async () => {
     answer(host)
-    const result = await updateHostAction('lab-1', { enabled: false })
+    const result = await updateHostAction({ hostId: 'lab-1', enabled: false })
     expect(result).toMatchObject({ ok: true, data: { id: 'lab-1' } })
     expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/lab-1')
     expect(lastCall().init.method).toBe('PATCH')
     expect(JSON.parse(String(lastCall().init.body))).toEqual({ enabled: false })
-    expect(await updateHostAction('lab-1', {})).toMatchObject({ ok: false, error: { code: 'validation' } })
-    expect(await updateHostAction('lab-1', { username: 'two words' })).toMatchObject({
+    expect(await updateHostAction({ hostId: 'lab-1' })).toMatchObject({ ok: false, error: { code: 'validation' } })
+    expect(await updateHostAction({ hostId: 'lab-1', username: 'two words' })).toMatchObject({
       ok: false,
       error: { fieldErrors: { username: ['Use letters, digits, dots, dashes and underscores.'] } }
     })
   })
 
   it('leaves the pinned key to the action that accepts a key', async () => {
-    expect(await updateHostAction('lab-1', { hostKeyFingerprint: newKey })).toMatchObject({
+    expect(await updateHostAction({ hostId: 'lab-1', hostKeyFingerprint: newKey })).toMatchObject({
       ok: false,
       error: { fieldErrors: { hostKeyFingerprint: expect.any(Array) } }
     })
-    expect(await acceptHostKeyAction('lab-1', 'SHA256:new')).toMatchObject({
+    expect(await acceptHostKeyAction({ hostId: 'lab-1', fingerprint: 'SHA256:new' })).toMatchObject({
       ok: false,
       error: { fieldErrors: { fingerprint: expect.any(Array) } }
     })
@@ -274,7 +281,7 @@ describe('host actions', () => {
 
   it('records which fields changed, and a removal', async () => {
     answer(host)
-    await updateHostAction('lab-1', { name: 'Lab', enabled: false })
+    await updateHostAction({ hostId: 'lab-1', name: 'Lab', enabled: false })
     answer(null, 204)
     expect(await removeHostAction('lab-1')).toMatchObject({ ok: true })
     expect(lastCall().init.method).toBe('DELETE')
@@ -292,7 +299,7 @@ describe('host actions', () => {
 
   it('changes a host while virtual machines or Docker is on', async () => {
     vi.mocked(requireAnyFeature).mockRejectedValue(new Error('features off'))
-    expect(await updateHostAction('lab-1', { name: 'Lab 2' })).toMatchObject({ ok: false })
+    expect(await updateHostAction({ hostId: 'lab-1', name: 'Lab 2' })).toMatchObject({ ok: false })
     expect(requireAnyFeature).toHaveBeenCalledWith(['feature.virtual-machines', 'feature.docker'], 'api')
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -314,9 +321,9 @@ describe('host actions for an account that is not an administrator', () => {
 
   it.each([
     ['createHost', () => createHostAction(newHost)],
-    ['updateHost', () => updateHostAction('lab-1', { enabled: false })],
-    ['enrolHost', () => enrolHostAction('lab-1', 'rebroid.example.com', false)],
-    ['acceptHostKey', () => acceptHostKeyAction('lab-1', newKey)],
+    ['updateHost', () => updateHostAction({ hostId: 'lab-1', enabled: false })],
+    ['enrolHost', () => enrolHostAction({ hostId: 'lab-1', address: 'rebroid.example.com', docker: false })],
+    ['acceptHostKey', () => acceptHostKeyAction({ hostId: 'lab-1', fingerprint: newKey })],
     ['rekeyHost', () => rekeyHostAction('lab-1')],
     ['reconnectHost', () => reconnectHostAction('lab-1')],
     ['removeHost', () => removeHostAction('lab-1')]

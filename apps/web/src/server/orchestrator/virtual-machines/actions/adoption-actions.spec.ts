@@ -115,7 +115,9 @@ describe('adopting a machine', () => {
     expect(await machinesFor('ada')).toEqual([])
 
     signIn('root', true)
-    const result = await adoptVirtualMachineAction(hostId, uuid, {
+    const result = await adoptVirtualMachineAction({
+      hostId,
+      uuid,
       ownerUserId: 'ada',
       displayName: 'Build box',
       icon: 'ubuntu'
@@ -130,7 +132,9 @@ describe('adopting a machine', () => {
 
   it('reports a partial failure when the name and icon cannot be saved', async () => {
     vi.stubGlobal('fetch', fakeOrchestrator(records, { failMetadata: true }))
-    const result = await adoptVirtualMachineAction(hostId, uuid, {
+    const result = await adoptVirtualMachineAction({
+      hostId,
+      uuid,
       ownerUserId: 'ada',
       displayName: 'Build box',
       icon: 'ubuntu'
@@ -149,7 +153,9 @@ describe('adopting a machine', () => {
   it('fails outright, without a second call, when the owner cannot be set', async () => {
     const orchestrator = fakeOrchestrator(records)
     vi.stubGlobal('fetch', orchestrator)
-    const result = await adoptVirtualMachineAction(hostId, '9d2f1b7e-0c3a-4d58-8e61-aa00bb11cc22', {
+    const result = await adoptVirtualMachineAction({
+      hostId,
+      uuid: '9d2f1b7e-0c3a-4d58-8e61-aa00bb11cc22',
       ownerUserId: 'ada',
       displayName: null,
       icon: null
@@ -161,7 +167,9 @@ describe('adopting a machine', () => {
   it('refuses an owner that cannot view machines', async () => {
     const orchestrator = fakeOrchestrator(records)
     vi.stubGlobal('fetch', orchestrator)
-    const result = await adoptVirtualMachineAction(hostId, uuid, {
+    const result = await adoptVirtualMachineAction({
+      hostId,
+      uuid,
       ownerUserId: 'nobody',
       displayName: null,
       icon: null
@@ -178,9 +186,9 @@ describe('adopting a machine', () => {
     vi.stubGlobal('fetch', orchestrator)
     signIn('ada', false)
     for (const result of [
-      await adoptVirtualMachineAction(hostId, uuid, { ownerUserId: 'ada', displayName: null, icon: null }),
-      await assignVirtualMachineOwnerAction(hostId, uuid, 'ada'),
-      await releaseVirtualMachineAction(hostId, otherUuid)
+      await adoptVirtualMachineAction({ hostId, uuid, ownerUserId: 'ada', displayName: null, icon: null }),
+      await assignVirtualMachineOwnerAction({ hostId, uuid, ownerUserId: 'ada' }),
+      await releaseVirtualMachineAction({ hostId, uuid: otherUuid })
     ])
       expect(result).toMatchObject({ ok: false, error: { code: 'forbidden' } })
     expect(orchestrator).not.toHaveBeenCalled()
@@ -189,18 +197,22 @@ describe('adopting a machine', () => {
   it('validates the name and icon before any call', async () => {
     const orchestrator = fakeOrchestrator(records)
     vi.stubGlobal('fetch', orchestrator)
-    const tooLong = await adoptVirtualMachineAction(hostId, uuid, {
+    const tooLong = await adoptVirtualMachineAction({
+      hostId,
+      uuid,
       ownerUserId: 'ada',
       displayName: 'x'.repeat(65),
       icon: null
     })
-    const badIcon = await adoptVirtualMachineAction(hostId, uuid, {
+    const badIcon = await adoptVirtualMachineAction({
+      hostId,
+      uuid,
       ownerUserId: 'ada',
       displayName: null,
       icon: 'beos' as never
     })
     const { displayName: _, ...withoutName } = { ownerUserId: 'ada', displayName: null, icon: null }
-    const noName = await adoptVirtualMachineAction(hostId, uuid, withoutName as never)
+    const noName = await adoptVirtualMachineAction({ hostId, uuid, ...withoutName } as never)
     expect(noName).toMatchObject({ ok: false, error: { code: 'validation' } })
     expect(tooLong).toMatchObject({ ok: false, error: { code: 'validation' } })
     expect(badIcon).toMatchObject({ ok: false, error: { code: 'validation' } })
@@ -211,7 +223,7 @@ describe('adopting a machine', () => {
 describe('transferring and releasing a machine', () => {
   it('moves a machine from one owner Machines to another', async () => {
     vi.stubGlobal('fetch', fakeOrchestrator(records))
-    expect(await assignVirtualMachineOwnerAction(hostId, otherUuid, 'ada')).toMatchObject({
+    expect(await assignVirtualMachineOwnerAction({ hostId, uuid: otherUuid, ownerUserId: 'ada' })).toMatchObject({
       ok: true,
       data: { ownerUserId: 'ada' }
     })
@@ -223,7 +235,7 @@ describe('transferring and releasing a machine', () => {
     records[1].displayName = 'Database'
     vi.stubGlobal('fetch', fakeOrchestrator(records))
     signIn('root', true)
-    expect(await releaseVirtualMachineAction(hostId, otherUuid)).toMatchObject({
+    expect(await releaseVirtualMachineAction({ hostId, uuid: otherUuid })).toMatchObject({
       ok: true,
       data: { ownerUserId: null, displayName: 'Database' }
     })

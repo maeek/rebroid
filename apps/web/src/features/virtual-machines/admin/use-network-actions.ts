@@ -90,7 +90,11 @@ export const useNetworkActions = () => {
         change(networks, 'remove', refresh),
       setAutostart: (network: VirtualMachineNetwork, enabled: boolean) =>
         track([hostResourceKey(network)], async () => {
-          const result = await setVirtualMachineNetworkAutostartAction(network.hostId, network.uuid, enabled)
+          const result = await setVirtualMachineNetworkAutostartAction({
+            hostId: network.hostId,
+            uuid: network.uuid,
+            enabled
+          })
           if (isActionFailure(result)) failure.toast(t('failure.autostart'), new ActionResultError(result.error))
           else
             toast({

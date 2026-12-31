@@ -348,11 +348,11 @@ describe('NetworkPageClient', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.click(screen.getByRole('switch', { name: 'Autostart' }))
     await waitFor(() =>
-      expect(setVirtualMachineNetworkAutostartAction).toHaveBeenCalledWith(
-        'local',
-        previewStoppedNetworkPage.network?.uuid,
-        true
-      )
+      expect(setVirtualMachineNetworkAutostartAction).toHaveBeenCalledWith({
+        hostId: 'local',
+        uuid: previewStoppedNetworkPage.network?.uuid,
+        enabled: true
+      })
     )
   })
 

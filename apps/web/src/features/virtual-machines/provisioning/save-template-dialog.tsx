@@ -30,7 +30,8 @@ const SaveTemplateForm = ({ hostId, recipe, suggestedName, close }: SaveTemplate
     if (!details.name.trim()) return
     await run(async () => {
       const template = unwrapActionResult(
-        await saveVirtualMachineTemplateAction(null, {
+        await saveVirtualMachineTemplateAction({
+          id: null,
           name: details.name.trim(),
           description: details.description.trim(),
           hostId,

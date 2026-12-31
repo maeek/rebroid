@@ -61,7 +61,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('updateVirtualMachineDefinitionAction', () => {
   it('patches the definition and returns it with when it applies', async () => {
     answer(updated)
-    const result = await updateVirtualMachineDefinitionAction(hostId, uuid, change)
+    const result = await updateVirtualMachineDefinitionAction({ hostId, uuid, change })
     expect(result).toMatchObject({ ok: true, data: { appliesAt: 'next-start', revision: updated.revision } })
     const call = lastCall()
     expect(call.url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/machines/${uuid}/definition`)
@@ -76,14 +76,14 @@ describe('updateVirtualMachineDefinitionAction', () => {
       false
     )
     answer(updated)
-    const result = await updateVirtualMachineDefinitionAction(hostId, uuid, change)
+    const result = await updateVirtualMachineDefinitionAction({ hostId, uuid, change })
     expect(result).toMatchObject({ ok: true })
     expect(lastCall().headers.get('x-rebroid-vm-scope')).toBe('owner')
   })
 
   it('needs the edit-details permission', async () => {
     signIn(permissionsFor('virtual-machines:view', 'virtual-machines:view-backend-details'), false)
-    expect(await updateVirtualMachineDefinitionAction(hostId, uuid, change)).toMatchObject({
+    expect(await updateVirtualMachineDefinitionAction({ hostId, uuid, change })).toMatchObject({
       ok: false,
       error: { code: 'forbidden' }
     })
@@ -91,12 +91,20 @@ describe('updateVirtualMachineDefinitionAction', () => {
   })
 
   it('rejects malformed input before calling the orchestrator', async () => {
-    const badRevision = await updateVirtualMachineDefinitionAction(hostId, uuid, { ...change, expectedRevision: 'x' })
-    const badOp = await updateVirtualMachineDefinitionAction(hostId, uuid, {
-      ...change,
-      devices: [{ op: 'explode' as never }]
+    const badRevision = await updateVirtualMachineDefinitionAction({
+      hostId,
+      uuid,
+      change: { ...change, expectedRevision: 'x' }
     })
-    const badMachine = await updateVirtualMachineDefinitionAction(hostId, 'nope', change)
+    const badOp = await updateVirtualMachineDefinitionAction({
+      hostId,
+      uuid,
+      change: {
+        ...change,
+        devices: [{ op: 'explode' as never }]
+      }
+    })
+    const badMachine = await updateVirtualMachineDefinitionAction({ hostId, uuid: 'nope', change })
     for (const result of [badRevision, badOp, badMachine]) {
       expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
     }
@@ -108,7 +116,9 @@ describe('updateVirtualMachineDefinitionAction', () => {
     ['change.devices.0.more', { devices: [{ op: 'remove', id: 'disk:vda', more: 1 }] }],
     ['change.resources.more', { resources: { vcpus: 1, memoryMiB: 512, more: 1 } }]
   ])('names %s when it is not allowed', async (field, part) => {
-    expect(await updateVirtualMachineDefinitionAction(hostId, uuid, { ...change, ...part } as never)).toMatchObject({
+    expect(
+      await updateVirtualMachineDefinitionAction({ hostId, uuid, change: { ...change, ...part } as never })
+    ).toMatchObject({
       ok: false,
       error: { code: 'validation', fieldErrors: { [field]: [expect.any(String)] } }
     })
@@ -118,7 +128,7 @@ describe('updateVirtualMachineDefinitionAction', () => {
   it('takes a stored tuning value that is longer than a change may send', async () => {
     const tuning = { bootOrder: 'x'.repeat(16_385) }
     answer({ ...updated, tuning })
-    expect(await updateVirtualMachineDefinitionAction(hostId, uuid, change)).toMatchObject({
+    expect(await updateVirtualMachineDefinitionAction({ hostId, uuid, change })).toMatchObject({
       ok: true,
       data: { tuning }
     })
@@ -139,7 +149,7 @@ describe('updateVirtualMachineDefinitionAction', () => {
       },
       422
     )
-    const result = await updateVirtualMachineDefinitionAction(hostId, uuid, change)
+    const result = await updateVirtualMachineDefinitionAction({ hostId, uuid, change })
     expect(result).toMatchObject({
       ok: false,
       error: {
@@ -157,7 +167,7 @@ describe('updateVirtualMachineDefinitionAction', () => {
 
   it('maps a stale revision to a conflict', async () => {
     answer({ code: 'definition_conflict', message: 'The machine’s definition changed since it was read.' }, 409)
-    expect(await updateVirtualMachineDefinitionAction(hostId, uuid, change)).toMatchObject({
+    expect(await updateVirtualMachineDefinitionAction({ hostId, uuid, change })).toMatchObject({
       ok: false,
       error: { code: 'conflict', status: 409 }
     })
@@ -167,7 +177,9 @@ describe('updateVirtualMachineDefinitionAction', () => {
 describe('discardVirtualMachinePendingChangesAction', () => {
   it('sends the revision that was read', async () => {
     answer(updated)
-    expect(await discardVirtualMachinePendingChangesAction(hostId, uuid, revision)).toMatchObject({ ok: true })
+    expect(await discardVirtualMachinePendingChangesAction({ hostId, uuid, expectedRevision: revision })).toMatchObject(
+      { ok: true }
+    )
     expect(lastCall().url.pathname).toBe(
       `/api/v1/virtual-machines/hosts/${hostId}/machines/${uuid}/definition/pending/discard`
     )
@@ -175,7 +187,7 @@ describe('discardVirtualMachinePendingChangesAction', () => {
   })
 
   it('refuses another revision before calling the orchestrator', async () => {
-    expect(await discardVirtualMachinePendingChangesAction(hostId, uuid, 'x')).toMatchObject({
+    expect(await discardVirtualMachinePendingChangesAction({ hostId, uuid, expectedRevision: 'x' })).toMatchObject({
       ok: false,
       error: { code: 'validation', fieldErrors: { expectedRevision: expect.any(Array) } }
     })

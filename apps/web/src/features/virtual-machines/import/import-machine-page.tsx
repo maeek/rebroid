@@ -124,13 +124,16 @@ const ImportForm = ({
     await run(
       async () => {
         const created = unwrapActionResult(
-          await importVirtualMachineAction(hostId, {
-            xml: text.xml,
-            name: hostName,
-            displayName: shownName === hostName ? null : shownName,
-            color,
-            ownerUserId: ownerOverride ?? undefined,
-            start: starting
+          await importVirtualMachineAction({
+            hostId,
+            machine: {
+              xml: text.xml,
+              name: hostName,
+              displayName: shownName === hostName ? null : shownName,
+              color,
+              ownerUserId: ownerOverride ?? undefined,
+              start: starting
+            }
           })
         )
         const { machine } = created

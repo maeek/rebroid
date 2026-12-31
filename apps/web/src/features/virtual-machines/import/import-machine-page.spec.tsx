@@ -127,13 +127,16 @@ describe('importing a virtual machine', () => {
 
     fireEvent.click(createButton())
     await waitFor(() => expect(push).toHaveBeenCalledOnce())
-    expect(importVirtualMachineAction).toHaveBeenCalledExactlyOnceWith('lab-1', {
-      xml,
-      name: 'web',
-      displayName: null,
-      color: null,
-      ownerUserId: undefined,
-      start: false
+    expect(importVirtualMachineAction).toHaveBeenCalledExactlyOnceWith({
+      hostId: 'lab-1',
+      machine: {
+        xml,
+        name: 'web',
+        displayName: null,
+        color: null,
+        ownerUserId: undefined,
+        start: false
+      }
     })
   })
 
@@ -150,7 +153,7 @@ describe('importing a virtual machine', () => {
     fireEvent.click(start)
     fireEvent.click(createButton())
     await waitFor(() => expect(importVirtualMachineAction).toHaveBeenCalledOnce())
-    expect(vi.mocked(importVirtualMachineAction).mock.lastCall?.[1]).toMatchObject({ start: false })
+    expect(vi.mocked(importVirtualMachineAction).mock.lastCall?.[0]).toMatchObject({ machine: { start: false } })
   })
 
   it('names the machine that has the same disk', async () => {
@@ -238,10 +241,10 @@ describe('importing a virtual machine', () => {
     expect(vi.mocked(sendBff).mock.lastCall?.[0]).toBe('/api/bff/virtual-machines/hosts/lab-2/machines/import/plan')
     fireEvent.click(createButton())
     await waitFor(() => expect(importVirtualMachineAction).toHaveBeenCalledOnce())
-    expect(vi.mocked(importVirtualMachineAction).mock.lastCall).toMatchObject([
-      'lab-2',
-      { name: 'web', displayName: 'Web server' }
-    ])
+    expect(vi.mocked(importVirtualMachineAction).mock.lastCall?.[0]).toMatchObject({
+      hostId: 'lab-2',
+      machine: { name: 'web', displayName: 'Web server' }
+    })
   })
 
   it('leaves editing the XML as the way out when the file cannot be planned', async () => {

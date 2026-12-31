@@ -107,7 +107,7 @@ const JobCard = ({
     progress === null ? t('starting') : t('progress', { done: formatBytes(job.current), total: formatBytes(job.end) })
   const end = (pivot: boolean) =>
     mutation.run(
-      () => endVirtualMachineBlockJobAction(machine.hostId, machine.uuid, disk.target, pivot),
+      () => endVirtualMachineBlockJobAction({ hostId: machine.hostId, uuid: machine.uuid, disk: disk.target, pivot }),
       () => t(pivot ? 'pivoted' : 'ended', { disk: disk.target }),
       { failed: t(pivot ? 'pivotFailed' : 'endFailed') }
     )
@@ -116,7 +116,13 @@ const JobCard = ({
     setSpeedInvalid(value === null)
     if (value === null) return
     const ok = await mutation.run(
-      () => setVirtualMachineBlockJobSpeedAction(machine.hostId, machine.uuid, disk.target, value),
+      () =>
+        setVirtualMachineBlockJobSpeedAction({
+          hostId: machine.hostId,
+          uuid: machine.uuid,
+          disk: disk.target,
+          bandwidthMiBs: value
+        }),
       () => t('speedSet', { disk: disk.target }),
       { failed: t('speedFailed') }
     )

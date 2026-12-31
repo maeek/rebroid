@@ -73,9 +73,10 @@ describe('AddPoolDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add storage' }))
 
     await waitFor(() => expect(actions.createStoragePoolAction).toHaveBeenCalledTimes(1))
-    const [hostId, input] = actions.createStoragePoolAction.mock.calls[0] as [string, unknown]
-    expect(hostId).toBe('local')
-    expect(input).toEqual({ name: 'images', type: 'dir', path: '/var/lib/images', autostart: true, start: true })
+    expect(actions.createStoragePoolAction).toHaveBeenCalledWith({
+      hostId: 'local',
+      pool: { name: 'images', type: 'dir', path: '/var/lib/images', autostart: true, start: true }
+    })
     await waitFor(() => expect(refresh).toHaveBeenCalled())
   })
 
@@ -87,7 +88,7 @@ describe('AddPoolDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add storage' }))
 
     await waitFor(() => expect(actions.createStoragePoolAction).toHaveBeenCalled())
-    expect(actions.createStoragePoolAction.mock.calls[0][1]).toMatchObject({ autostart: false, start: false })
+    expect(actions.createStoragePoolAction.mock.calls[0][0]).toMatchObject({ pool: { autostart: false, start: false } })
   })
 
   it('shows a name already in use on the name field', async () => {

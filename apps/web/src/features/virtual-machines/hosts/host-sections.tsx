@@ -339,7 +339,7 @@ export const HostConnectionSection = ({
     toDraft: draftOf,
     save: async (draft, before) => {
       const changed = changedFields(draft, before)
-      const saved = unwrapActionResult(await updateHostAction(host.id, changesOf(draft, changed)))
+      const saved = unwrapActionResult(await updateHostAction({ hostId: host.id, ...changesOf(draft, changed) }))
       cache.replace(saved)
       // Its name and color show in every list of the console.
       if (changed.includes('name') || changed.includes('color')) router.refresh()

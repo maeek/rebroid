@@ -89,7 +89,7 @@ describe('the heading of an agent', () => {
     const field = screen.getByRole('textbox', { name: 'Name' })
     fireEvent.change(field, { target: { value: ' Attic ' } })
     fireEvent.keyDown(field, { key: 'Enter' })
-    await waitFor(() => expect(updateHostAction).toHaveBeenCalledWith(lab.id, { name: 'Attic' }))
+    await waitFor(() => expect(updateHostAction).toHaveBeenCalledWith({ hostId: lab.id, name: 'Attic' }))
     await waitFor(() => expect(refresh).toHaveBeenCalled())
   })
 
@@ -100,7 +100,7 @@ describe('the heading of an agent', () => {
     expect(screen.queryByRole('radio', { name: /automatic/i })).toBeNull()
     fireEvent.click(screen.getByRole('radio', { name: 'Pink' }))
     fireEvent.click(await screen.findByRole('button', { name: /^Save/ }))
-    await waitFor(() => expect(updateHostAction).toHaveBeenCalledWith(lab.id, { color: 'pink' }))
+    await waitFor(() => expect(updateHostAction).toHaveBeenCalledWith({ hostId: lab.id, color: 'pink' }))
     await waitFor(() => expect(refresh).toHaveBeenCalled())
   })
 
@@ -204,7 +204,7 @@ describe('a connected host with an agent', () => {
 
     fireEvent.click(within(bar).getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(updateHostAction).toHaveBeenCalled())
-    expect(updateHostAction).toHaveBeenCalledWith('lab-1', { name: 'Lab one', enabled: false })
+    expect(updateHostAction).toHaveBeenCalledWith({ hostId: 'lab-1', name: 'Lab one', enabled: false })
     await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Lab one'))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull())
   })
@@ -286,7 +286,7 @@ describe('host states', () => {
     })
     fireEvent.click(within(off).getByRole('button', { name: 'Enable' }))
     expect(await screen.findByText('Connecting to Lab 2')).toBeInTheDocument()
-    expect(updateHostAction).toHaveBeenCalledWith('lab-2', { enabled: true })
+    expect(updateHostAction).toHaveBeenCalledWith({ hostId: 'lab-2', enabled: true })
     expect(screen.queryByRole('button', { name: 'Enable' })).toBeNull()
   })
 
@@ -336,7 +336,9 @@ describe('the agent section', () => {
     )
     expect(enrolHostAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'New enrolment command' }))
-    await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', false))
+    await waitFor(() =>
+      expect(enrolHostAction).toHaveBeenCalledWith({ hostId: 'lab-1', address: 'rebroid.example.com', docker: false })
+    )
     expect(await within(section()).findByLabelText(commandField)).toHaveProperty('textContent', hostEnrolment().command)
     expect(section()).toHaveTextContent('First remove the agent that runs on the host: docker rm -f rebroid-host-agent')
     // The agent that is connected now is the old one, also after its connection was lost and came back.
@@ -415,7 +417,9 @@ describe('the agent section', () => {
       fireEvent.click(box()!)
       enterAddress()
       renew()
-      await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', true))
+      await waitFor(() =>
+        expect(enrolHostAction).toHaveBeenCalledWith({ hostId: 'lab-1', address: 'rebroid.example.com', docker: true })
+      )
     })
 
     it('keeps it for a host whose agent serves it, also once that agent is gone', async () => {
@@ -428,7 +432,9 @@ describe('the agent section', () => {
       enterAddress()
       renew()
       fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'New enrolment command' }))
-      await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', true))
+      await waitFor(() =>
+        expect(enrolHostAction).toHaveBeenCalledWith({ hostId: 'lab-1', address: 'rebroid.example.com', docker: true })
+      )
       expect(await screen.findByText('Unreachable')).toBeInTheDocument()
       expect(box()).toBeChecked()
     })
@@ -438,7 +444,9 @@ describe('the agent section', () => {
       expect(box()).toBeNull()
       enterAddress()
       renew()
-      await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', true))
+      await waitFor(() =>
+        expect(enrolHostAction).toHaveBeenCalledWith({ hostId: 'lab-1', address: 'rebroid.example.com', docker: true })
+      )
     })
 
     it('says that virtual machines turned on later need a new command', () => {
@@ -454,7 +462,9 @@ describe('the agent section', () => {
       expect(box()).toBeNull()
       enterAddress()
       renew()
-      await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', false))
+      await waitFor(() =>
+        expect(enrolHostAction).toHaveBeenCalledWith({ hostId: 'lab-1', address: 'rebroid.example.com', docker: false })
+      )
     })
   })
 
@@ -505,7 +515,7 @@ describe('the local host', () => {
     fireEvent.click(within(bar).getByRole('button', { name: /^Save/ }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Basement' })).toBeInTheDocument()
-    expect(updateHostAction).toHaveBeenCalledWith('local', { name: 'Basement' })
+    expect(updateHostAction).toHaveBeenCalledWith({ hostId: 'local', name: 'Basement' })
   })
 
   it('shows live resources only while the host is connected', async () => {
@@ -636,7 +646,9 @@ describe('a host while only Docker is on', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'New enrolment command' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'New enrolment command' }))
-    await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', true))
+    await waitFor(() =>
+      expect(enrolHostAction).toHaveBeenCalledWith({ hostId: 'lab-1', address: 'rebroid.example.com', docker: true })
+    )
   })
 })
 
@@ -731,7 +743,7 @@ describe('the features of an agent', () => {
     expect(screen.getByRole('switch', { name: 'Docker' })).toBeChecked()
     fireEvent.click(screen.getByRole('switch', { name: 'Virtual machines' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(updateHostAction).toHaveBeenCalledWith('lab-1', { virtualMachines: false }))
+    await waitFor(() => expect(updateHostAction).toHaveBeenCalledWith({ hostId: 'lab-1', virtualMachines: false }))
   })
 
   it('cannot turn on the Docker that an agent does not serve', () => {

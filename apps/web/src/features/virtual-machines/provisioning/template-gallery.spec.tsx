@@ -60,10 +60,10 @@ it.each([
   expect(screen.queryAllByRole('switch', { name: 'Start after creating' })).toHaveLength(mayStart ? 1 : 0)
   fireEvent.click(screen.getByRole('button', { name: 'Create machine' }))
   await waitFor(() =>
-    expect(createVirtualMachineFromTemplateAction).toHaveBeenCalledWith(
-      template.id,
-      expect.objectContaining({ start: mayStart })
-    )
+    expect(createVirtualMachineFromTemplateAction).toHaveBeenCalledWith({
+      templateId: template.id,
+      machine: expect.objectContaining({ start: mayStart })
+    })
   )
 })
 

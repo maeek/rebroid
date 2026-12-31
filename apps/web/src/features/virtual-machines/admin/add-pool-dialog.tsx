@@ -65,12 +65,15 @@ const AddPoolForm = ({ hosts, defaultHostId, onOpenChange, onCreated }: AddPoolP
     if (!ready) return
     await run(async () => {
       const { pool } = unwrapActionResult(
-        await createStoragePoolAction(hostId, {
-          name,
-          type: 'dir',
-          path,
-          autostart: draft.autostart,
-          start: draft.start
+        await createStoragePoolAction({
+          hostId,
+          pool: {
+            name,
+            type: 'dir',
+            path,
+            autostart: draft.autostart,
+            start: draft.start
+          }
         })
       )
       toast({ title: t('created', { name: pool.name }), variant: 'success' })

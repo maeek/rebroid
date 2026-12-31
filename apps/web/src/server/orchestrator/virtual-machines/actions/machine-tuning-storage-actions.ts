@@ -11,178 +11,93 @@ import {
 } from '@rebroid/core/virtual-machines/storage'
 import { updateMachineTuningSchema } from '@rebroid/core/virtual-machines/tuning'
 import { z } from 'zod'
-import { runSafeAction } from '@/server/actions/safe-action'
-import { parseActionInput } from '@/server/actions/validated-action'
+import { serverAction } from '@/server/actions/server-action'
 import { routeResourceId } from '@/server/http/route-input'
 import { authorizeVirtualMachines } from '../caller'
 import { machineTuningStorageClient as client } from '../machine-tuning-storage-client'
-import type {
-  VirtualMachineBackupRequest,
-  VirtualMachineBlockJobRequest,
-  VirtualMachineCheckpoint,
-  VirtualMachineCheckpointRequest,
-  VirtualMachineTuningChange,
-  VirtualMachineTuningUpdate
-} from '@/shared/contracts/virtual-machines'
 
 const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
+const diskOf = target.extend({ disk: diskTargetSchema })
 
-/** Applies tuning changes in one scope. A refused part comes back as a field error keyed by its path. Administrators. */
-export const updateVirtualMachineTuningAction = async (
-  hostId: string,
-  uuid: string,
-  change: VirtualMachineTuningChange
-) =>
-  runSafeAction<VirtualMachineTuningUpdate>(
-    async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ change: updateMachineTuningSchema }), { hostId, uuid, change })
-      return client.updateTuning(caller, input.hostId, input.uuid, input.change)
-    },
-    { fallbackMessage: 'Could not apply the tuning.' }
-  )
+/** Everything here is for administrators. */
+const access = () => authorizeVirtualMachines('admin')
 
-/** Grows a running machine's disk to `bytes`. Administrators. */
-export const resizeVirtualMachineDiskAction = async (hostId: string, uuid: string, disk: string, bytes: number) =>
-  runSafeAction<void>(
-    async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ disk: diskTargetSchema, ...resizeDiskSchema.shape }), {
-        hostId,
-        uuid,
-        disk,
-        bytes
-      })
-      await client.resizeDisk(caller, input.hostId, input.uuid, input.disk, input.bytes)
-    },
-    { fallbackMessage: 'Could not resize the disk.' }
-  )
+/** Applies tuning changes in one scope. A refused part comes back as a field error keyed by its path. */
+export const updateVirtualMachineTuningAction = serverAction({
+  access,
+  input: target.extend({ change: updateMachineTuningSchema }),
+  run: ({ hostId, uuid, change }, { caller }) => client.updateTuning(caller, hostId, uuid, change),
+  failure: 'Could not apply the tuning.'
+})
 
-/** Starts a pull, rebase, commit or copy on a running machine's disk. Administrators. */
-export const startVirtualMachineBlockJobAction = async (
-  hostId: string,
-  uuid: string,
-  disk: string,
-  job: VirtualMachineBlockJobRequest
-) =>
-  runSafeAction(
-    async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ disk: diskTargetSchema, job: startBlockJobSchema }), {
-        hostId,
-        uuid,
-        disk,
-        job
-      })
-      return client.startBlockJob(caller, input.hostId, input.uuid, input.disk, input.job)
-    },
-    { fallbackMessage: 'Could not start the disk job.' }
-  )
+/** Grows a running machine's disk to `bytes`. */
+export const resizeVirtualMachineDiskAction = serverAction({
+  access,
+  input: diskOf.extend(resizeDiskSchema.shape),
+  run: ({ hostId, uuid, disk, bytes }, { caller }) => client.resizeDisk(caller, hostId, uuid, disk, bytes),
+  failure: 'Could not resize the disk.'
+})
 
-/** Changes a block job's speed limit; 0 removes it. Administrators. */
-export const setVirtualMachineBlockJobSpeedAction = async (
-  hostId: string,
-  uuid: string,
-  disk: string,
-  bandwidthMiBs: number
-) =>
-  runSafeAction<void>(
-    async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ disk: diskTargetSchema, ...blockJobSpeedSchema.shape }), {
-        hostId,
-        uuid,
-        disk,
-        bandwidthMiBs
-      })
-      await client.setBlockJobSpeed(caller, input.hostId, input.uuid, input.disk, input.bandwidthMiBs)
-    },
-    { fallbackMessage: 'Could not change the job speed.' }
-  )
+/** Starts a pull, rebase, commit or copy on a running machine's disk. */
+export const startVirtualMachineBlockJobAction = serverAction({
+  access,
+  input: diskOf.extend({ job: startBlockJobSchema }),
+  run: ({ hostId, uuid, disk, job }, { caller }) => client.startBlockJob(caller, hostId, uuid, disk, job),
+  failure: 'Could not start the disk job.'
+})
 
-/** Ends a block job; `pivot` switches a ready copy or active commit over to its new image. Administrators. */
-export const endVirtualMachineBlockJobAction = async (hostId: string, uuid: string, disk: string, pivot: boolean) =>
-  runSafeAction<void>(
-    async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ disk: diskTargetSchema, pivot: z.boolean() }), {
-        hostId,
-        uuid,
-        disk,
-        pivot
-      })
-      await client.endBlockJob(caller, input.hostId, input.uuid, input.disk, input.pivot)
-    },
-    { fallbackMessage: 'Could not end the disk job.' }
-  )
+/** Changes a block job's speed limit; 0 removes it. */
+export const setVirtualMachineBlockJobSpeedAction = serverAction({
+  access,
+  input: diskOf.extend(blockJobSpeedSchema.shape),
+  run: ({ hostId, uuid, disk, bandwidthMiBs }, { caller }) =>
+    client.setBlockJobSpeed(caller, hostId, uuid, disk, bandwidthMiBs),
+  failure: 'Could not change the job speed.'
+})
 
-export const createVirtualMachineCheckpointAction = async (
-  hostId: string,
-  uuid: string,
-  request: VirtualMachineCheckpointRequest
-) =>
-  runSafeAction<VirtualMachineCheckpoint>(
-    async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ request: createCheckpointSchema }), { hostId, uuid, request })
-      return client.createCheckpoint(caller, input.hostId, input.uuid, input.request)
-    },
-    { fallbackMessage: 'Could not create the checkpoint.' }
-  )
+/** Ends a block job; `pivot` switches a ready copy or active commit over to its new image. */
+export const endVirtualMachineBlockJobAction = serverAction({
+  access,
+  input: diskOf.extend({ pivot: z.boolean() }),
+  run: ({ hostId, uuid, disk, pivot }, { caller }) => client.endBlockJob(caller, hostId, uuid, disk, pivot),
+  failure: 'Could not end the disk job.'
+})
 
-export const deleteVirtualMachineCheckpointAction = async (
-  hostId: string,
-  uuid: string,
-  name: string,
-  children: 'none' | 'children' | 'children-only'
-) =>
-  runSafeAction<void>(
-    async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(
-        target.extend({ name: checkpointNameSchema, children: z.enum(['none', 'children', 'children-only']) }),
-        { hostId, uuid, name, children }
-      )
-      await client.deleteCheckpoint(caller, input.hostId, input.uuid, input.name, input.children)
-    },
-    { fallbackMessage: 'Could not delete the checkpoint.' }
-  )
+export const createVirtualMachineCheckpointAction = serverAction({
+  access,
+  input: target.extend({ request: createCheckpointSchema }),
+  run: ({ hostId, uuid, request }, { caller }) => client.createCheckpoint(caller, hostId, uuid, request),
+  failure: 'Could not create the checkpoint.'
+})
 
-/** Starts a push-mode backup into a directory on the machine's host. Administrators. */
-export const beginVirtualMachineBackupAction = async (
-  hostId: string,
-  uuid: string,
-  request: VirtualMachineBackupRequest
-) =>
-  runSafeAction<void>(
-    async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ request: beginBackupSchema }), { hostId, uuid, request })
-      await client.beginBackup(caller, input.hostId, input.uuid, input.request)
-    },
-    { fallbackMessage: 'Could not start the backup.' }
-  )
+export const deleteVirtualMachineCheckpointAction = serverAction({
+  access,
+  input: target.extend({ name: checkpointNameSchema, children: z.enum(['none', 'children', 'children-only']) }),
+  run: ({ hostId, uuid, name, children }, { caller }) => client.deleteCheckpoint(caller, hostId, uuid, name, children),
+  failure: 'Could not delete the checkpoint.'
+})
 
-/** Cancels the machine's running job, such as a backup. Administrators. */
-export const abortVirtualMachineJobAction = async (hostId: string, uuid: string) =>
-  runSafeAction<void>(
-    async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target, { hostId, uuid })
-      await client.abortJob(caller, input.hostId, input.uuid)
-    },
-    { fallbackMessage: 'Could not cancel the job.' }
-  )
+/** Starts a push-mode backup into a directory on the machine's host. */
+export const beginVirtualMachineBackupAction = serverAction({
+  access,
+  input: target.extend({ request: beginBackupSchema }),
+  run: ({ hostId, uuid, request }, { caller }) => client.beginBackup(caller, hostId, uuid, request),
+  failure: 'Could not start the backup.'
+})
 
-/** Freezes or thaws the guest's filesystems through the guest agent. Administrators. */
-export const setVirtualMachineFilesystemsFrozenAction = async (hostId: string, uuid: string, frozen: boolean) =>
-  runSafeAction<{ count: number }>(
-    async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ frozen: z.boolean() }), { hostId, uuid, frozen })
-      return input.frozen
-        ? client.freezeFilesystems(caller, input.hostId, input.uuid)
-        : client.thawFilesystems(caller, input.hostId, input.uuid)
-    },
-    { fallbackMessage: 'Could not change the guest filesystems.' }
-  )
+/** Cancels the machine's running job, such as a backup. */
+export const abortVirtualMachineJobAction = serverAction({
+  access,
+  input: target,
+  run: ({ hostId, uuid }, { caller }) => client.abortJob(caller, hostId, uuid),
+  failure: 'Could not cancel the job.'
+})
+
+/** Freezes or thaws the guest's filesystems through the guest agent. */
+export const setVirtualMachineFilesystemsFrozenAction = serverAction({
+  access,
+  input: target.extend({ frozen: z.boolean() }),
+  run: ({ hostId, uuid, frozen }, { caller }) =>
+    frozen ? client.freezeFilesystems(caller, hostId, uuid) : client.thawFilesystems(caller, hostId, uuid),
+  failure: 'Could not change the guest filesystems.'
+})

@@ -101,7 +101,9 @@ export const useDefinitionWrites = ({
         async () => {
           setFieldErrors({})
           setConflict(false)
-          const appliesAt = store(unwrapActionResult(await updateVirtualMachineDefinitionAction(hostId, uuid, change)))
+          const appliesAt = store(
+            unwrapActionResult(await updateVirtualMachineDefinitionAction({ hostId, uuid, change }))
+          )
           void queryClient.invalidateQueries({ queryKey: ['virtual-machines'], exact: false, refetchType: 'inactive' })
           onSaved()
           // The definition's new revision remounts this editor; tuning kept above it is applied after.
@@ -125,7 +127,9 @@ export const useDefinitionWrites = ({
     discardPending: () =>
       runDiscard(
         async () => {
-          const stored = unwrapActionResult(await discardVirtualMachinePendingChangesAction(hostId, uuid, revision))
+          const stored = unwrapActionResult(
+            await discardVirtualMachinePendingChangesAction({ hostId, uuid, expectedRevision: revision })
+          )
           tuning?.reset()
           store(stored)
           void tuning?.refresh()

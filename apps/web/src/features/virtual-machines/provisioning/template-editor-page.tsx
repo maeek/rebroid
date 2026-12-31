@@ -88,7 +88,8 @@ const Editor = ({ template, hosts: source }: { template: VirtualMachineTemplate 
     await run(
       async () => {
         const { name } = unwrapActionResult(
-          await saveVirtualMachineTemplateAction(template?.id ?? null, {
+          await saveVirtualMachineTemplateAction({
+            id: template?.id ?? null,
             name: details.name.trim(),
             description: details.description.trim(),
             hostId,

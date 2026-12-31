@@ -97,7 +97,7 @@ export const useMachineOwnership = (accounts: readonly VirtualMachineAccount[]) 
         run(
           target,
           t('failure.adopt'),
-          () => adoptVirtualMachineAction(target.hostId, target.uuid, details),
+          () => adoptVirtualMachineAction({ hostId: target.hostId, uuid: target.uuid, ...details }),
           ({ annotation, details: saved, detailsError }) => {
             patch(target, annotation)
             const name = annotation.displayName ?? virtualMachineName(target)
@@ -124,7 +124,7 @@ export const useMachineOwnership = (accounts: readonly VirtualMachineAccount[]) 
         run(
           target,
           t('failure.assign'),
-          () => assignVirtualMachineOwnerAction(target.hostId, target.uuid, ownerUserId),
+          () => assignVirtualMachineOwnerAction({ hostId: target.hostId, uuid: target.uuid, ownerUserId }),
           annotation => {
             patch(target, annotation)
             toast({
@@ -138,7 +138,7 @@ export const useMachineOwnership = (accounts: readonly VirtualMachineAccount[]) 
         run(
           target,
           t('failure.release'),
-          () => releaseVirtualMachineAction(target.hostId, target.uuid),
+          () => releaseVirtualMachineAction({ hostId: target.hostId, uuid: target.uuid }),
           annotation => {
             patch(target, annotation)
             toast({

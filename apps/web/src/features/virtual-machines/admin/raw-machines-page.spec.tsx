@@ -217,7 +217,9 @@ describe('adopting a machine', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Adopt' }))
 
     await waitFor(() =>
-      expect(adoptVirtualMachineAction).toHaveBeenCalledWith('local', bsd.uuid, {
+      expect(adoptVirtualMachineAction).toHaveBeenCalledWith({
+        hostId: 'local',
+        uuid: bsd.uuid,
         ownerUserId: 'grace',
         displayName: 'Old BSD',
         icon: 'freebsd',
@@ -245,7 +247,9 @@ describe('adopting a machine', () => {
     choose(dialog, /Owner/, 'Ada Lovelace (ada)')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Adopt' }))
     await waitFor(() =>
-      expect(adoptVirtualMachineAction).toHaveBeenCalledWith('local', bsd.uuid, {
+      expect(adoptVirtualMachineAction).toHaveBeenCalledWith({
+        hostId: 'local',
+        uuid: bsd.uuid,
         ownerUserId: 'ada',
         displayName: null,
         icon: null,
@@ -323,7 +327,13 @@ describe('transferring and releasing a machine', () => {
     choose(dialog, /Owner/, 'Ada Lovelace (ada)')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Change owner' }))
 
-    await waitFor(() => expect(assignVirtualMachineOwnerAction).toHaveBeenCalledWith('local', windows.uuid, 'ada'))
+    await waitFor(() =>
+      expect(assignVirtualMachineOwnerAction).toHaveBeenCalledWith({
+        hostId: 'local',
+        uuid: windows.uuid,
+        ownerUserId: 'ada'
+      })
+    )
     await waitFor(() => expect(within(row('win11-test')).getByText('Ada Lovelace')).toBeVisible())
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Owner of win11-test changed', variant: 'success' })
@@ -341,7 +351,7 @@ describe('transferring and releasing a machine', () => {
     expect(releaseVirtualMachineAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Release' }))
 
-    await waitFor(() => expect(releaseVirtualMachineAction).toHaveBeenCalledWith('local', build.uuid))
+    await waitFor(() => expect(releaseVirtualMachineAction).toHaveBeenCalledWith({ hostId: 'local', uuid: build.uuid }))
     await waitFor(() => expect(within(row('build-ubuntu')).getAllByText('--').length).toBeGreaterThan(0))
     expect(within(row('build-ubuntu')).getByText('Build server')).toBeVisible()
   })
@@ -356,7 +366,7 @@ describe('lifecycle from the list', () => {
     )
     renderPage()
     fireEvent.click(within(row('legacy-bsd')).getByRole('button', { name: 'Start legacy-bsd' }))
-    await waitFor(() => expect(startVirtualMachineAction).toHaveBeenCalledWith('local', bsd.uuid))
+    await waitFor(() => expect(startVirtualMachineAction).toHaveBeenCalledWith({ hostId: 'local', uuid: bsd.uuid }))
   })
 
   it('opens the row menu on a stale host with the actions disabled and the reason shown', async () => {
@@ -406,7 +416,9 @@ describe('lifecycle from the list', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Shut down Build server?' })
     expect(shutdownVirtualMachineAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Shut down' }))
-    await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith('local', build.uuid))
+    await waitFor(() =>
+      expect(shutdownVirtualMachineAction).toHaveBeenCalledWith({ hostId: 'local', uuid: build.uuid })
+    )
   })
 
   it('shuts selected machines down in one request after confirming, and keeps the failed one selected', async () => {

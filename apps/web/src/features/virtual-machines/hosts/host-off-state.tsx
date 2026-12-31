@@ -17,7 +17,7 @@ export const HostOffState = ({ host }: { host: VirtualMachineHost }) => {
   const enable = () =>
     run(
       async () => {
-        cache.replace(unwrapActionResult(await updateHostAction(host.id, { enabled: true })))
+        cache.replace(unwrapActionResult(await updateHostAction({ hostId: host.id, enabled: true })))
         void cache.refresh()
       },
       { failed: t('off.enableFailed') }

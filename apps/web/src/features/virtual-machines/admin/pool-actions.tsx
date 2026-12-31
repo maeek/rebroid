@@ -87,7 +87,7 @@ export const RemovePoolDialog = ({
     setPending(true)
     setError(null)
     try {
-      unwrapActionResult(await removeStoragePoolAction(pool.hostId, pool.uuid))
+      unwrapActionResult(await removeStoragePoolAction({ hostId: pool.hostId, poolUuid: pool.uuid }))
     } catch (failure) {
       setError(failureText.message(failure, t('failed')))
       setPending(false)

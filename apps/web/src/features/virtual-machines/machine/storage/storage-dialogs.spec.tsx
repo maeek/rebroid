@@ -63,7 +63,7 @@ describe.each([
       />
     ),
     beginVirtualMachineBackupAction,
-    { destinationDir: '/var/backups' },
+    { request: { destinationDir: '/var/backups' } },
     'Enter an absolute path below /, without “..” or control characters.'
   ],
   [
@@ -77,7 +77,7 @@ describe.each([
       />
     ),
     startVirtualMachineBlockJobAction,
-    { destination: { path: '/var/backups', format: 'qcow2' } },
+    { job: { destination: { path: '/var/backups', format: 'qcow2' } } },
     'Enter the absolute path of a file, without “..” or control characters.'
   ]
 ])('the host path of %s', (_label, field, button, dialog, action, sent, refusal) => {
@@ -91,7 +91,7 @@ describe.each([
   it('is sent without the spaces around it', () => {
     render(dialog())
     submit(field, button, ' /var/backups ')
-    expect(vi.mocked(action).mock.calls[0].at(-1)).toMatchObject(sent)
+    expect(vi.mocked(action).mock.calls[0][0]).toMatchObject(sent)
   })
 })
 
@@ -125,7 +125,7 @@ describe('the disk job form', () => {
       disk={disk}
     />
   )
-  const sent = () => vi.mocked(startVirtualMachineBlockJobAction).mock.lastCall?.at(-1)
+  const sent = () => vi.mocked(startVirtualMachineBlockJobAction).mock.lastCall?.[0].job
   const speed = (value: string) =>
     fireEvent.input(screen.getByRole('spinbutton', { name: /^Speed limit/ }), { target: { value } })
 
@@ -207,7 +207,7 @@ describe('a commit', () => {
     await waitFor(() => expect(screen.queryByRole('option')).not.toBeInTheDocument())
   }
   const start = () => fireEvent.click(screen.getByRole('button', { name: 'Start' }))
-  const sent = () => vi.mocked(startVirtualMachineBlockJobAction).mock.lastCall?.at(-1)
+  const sent = () => vi.mocked(startVirtualMachineBlockJobAction).mock.lastCall?.[0].job
   const openCommit = (shown = withChain(chain)) => {
     const view = render(dialog(shown))
     fireEvent.click(screen.getByRole('radio', { name: 'Commit' }))

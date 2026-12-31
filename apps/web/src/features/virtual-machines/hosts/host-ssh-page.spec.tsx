@@ -102,7 +102,9 @@ describe('a connected SSH host', () => {
     fireEvent.change(screen.getByLabelText('Port'), { target: { value: '2222' } })
     fireEvent.change(screen.getByLabelText('User'), { target: { value: 'rebroid' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(updateHostAction).toHaveBeenCalledWith('lab-1', { port: 2222, username: 'rebroid' }))
+    await waitFor(() =>
+      expect(updateHostAction).toHaveBeenCalledWith({ hostId: 'lab-1', port: 2222, username: 'rebroid' })
+    )
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull())
   })
 
@@ -212,7 +214,9 @@ describe('SSH host states', () => {
       const dialog = await screen.findByRole('dialog', { name: 'Accept the new key of Lab 2?' })
       expect(acceptHostKeyAction).not.toHaveBeenCalled()
       fireEvent.click(within(dialog).getByRole('button', { name: 'Accept new key' }))
-      await waitFor(() => expect(acceptHostKeyAction).toHaveBeenCalledWith('lab-2', 'SHA256:new'))
+      await waitFor(() =>
+        expect(acceptHostKeyAction).toHaveBeenCalledWith({ hostId: 'lab-2', fingerprint: 'SHA256:new' })
+      )
     })
 
     it('keeps the confirmation open with the failure when the key cannot be accepted', async () => {
@@ -421,7 +425,7 @@ describe('switching an SSH host to an agent', () => {
     expect(dialog).toHaveTextContent('SSH remains active until the agent connects.')
     createCommand(dialog)
     expect(await within(dialog).findByLabelText(commandField)).toHaveProperty('textContent', hostEnrolment().command)
-    expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', false)
+    expect(enrolHostAction).toHaveBeenCalledWith({ hostId: 'lab-1', address: 'rebroid.example.com', docker: false })
     const reads = () => vi.mocked(getBff).mock.calls.filter(([url]) => String(url).endsWith('/hosts')).length
     const before = reads()
     await waitFor(() => expect(reads()).toBeGreaterThan(before), { timeout: 5000 })
@@ -438,7 +442,9 @@ describe('switching an SSH host to an agent', () => {
     expect(within(dialog).getByRole('checkbox', { name: 'Virtual machines' })).toHaveAttribute('aria-disabled', 'true')
     fireEvent.click(box)
     createCommand(dialog)
-    await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', true))
+    await waitFor(() =>
+      expect(enrolHostAction).toHaveBeenCalledWith({ hostId: 'lab-1', address: 'rebroid.example.com', docker: true })
+    )
   })
 
   it('offers no Docker while it is off', async () => {
@@ -447,7 +453,9 @@ describe('switching an SSH host to an agent', () => {
     const dialog = await openDialog()
     expect(within(dialog).queryByRole('checkbox', { name: 'Docker' })).toBeNull()
     createCommand(dialog)
-    await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', false))
+    await waitFor(() =>
+      expect(enrolHostAction).toHaveBeenCalledWith({ hostId: 'lab-1', address: 'rebroid.example.com', docker: false })
+    )
   })
 
   it('shows the agent once it took the host over, and the page becomes one of an agent host', async () => {

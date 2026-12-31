@@ -55,7 +55,7 @@ const ResizeDiskForm = ({ machine, mutation, close, disk }: FormProps & { disk: 
     setSubmitted(true)
     if (problem || bytes === null) return
     const ok = await mutation.run(
-      () => resizeVirtualMachineDiskAction(machine.hostId, machine.uuid, disk.target, bytes),
+      () => resizeVirtualMachineDiskAction({ hostId: machine.hostId, uuid: machine.uuid, disk: disk.target, bytes }),
       () => t('done', { disk: disk.target, size: formatBytes(bytes) }),
       { fallback: t('failed') }
     )
@@ -185,7 +185,13 @@ const BlockJobForm = ({
     setChainChanged(false)
     if (pathProblem || commitProblem || speedMiBs === null) return
     const ok = await mutation.run(
-      () => startVirtualMachineBlockJobAction(machine.hostId, machine.uuid, disk.target, request(disk)),
+      () =>
+        startVirtualMachineBlockJobAction({
+          hostId: machine.hostId,
+          uuid: machine.uuid,
+          disk: disk.target,
+          job: request(disk)
+        }),
       () => t('done', { disk: disk.target }),
       { fallback: t('failed') }
     )
@@ -460,11 +466,15 @@ const CheckpointForm = ({ machine, mutation, close, disks, taken, running }: For
     if (problem || noDisks) return
     const ok = await mutation.run(
       () =>
-        createVirtualMachineCheckpointAction(machine.hostId, machine.uuid, {
-          name: shownName.trim(),
-          description: description.trim() || undefined,
-          disks: disks.map(disk => ({ target: disk.target, include: !excluded.has(disk.target) })),
-          quiesce: running && quiesce ? true : undefined
+        createVirtualMachineCheckpointAction({
+          hostId: machine.hostId,
+          uuid: machine.uuid,
+          request: {
+            name: shownName.trim(),
+            description: description.trim() || undefined,
+            disks: disks.map(disk => ({ target: disk.target, include: !excluded.has(disk.target) })),
+            quiesce: running && quiesce ? true : undefined
+          }
         }),
       checkpoint => t('done', { name: checkpoint.name }),
       { fallback: t('failed') }
@@ -574,11 +584,15 @@ const BackupForm = ({
     if (directoryProblem || noDisks) return
     const ok = await mutation.run(
       () =>
-        beginVirtualMachineBackupAction(machine.hostId, machine.uuid, {
-          destinationDir: directory.trim(),
-          disks: disks.map(disk => ({ target: disk.target, include: !excluded.has(disk.target) })),
-          incrementalFrom: from === FULL ? undefined : from,
-          checkpointName: mark ? checkpointName : undefined
+        beginVirtualMachineBackupAction({
+          hostId: machine.hostId,
+          uuid: machine.uuid,
+          request: {
+            destinationDir: directory.trim(),
+            disks: disks.map(disk => ({ target: disk.target, include: !excluded.has(disk.target) })),
+            incrementalFrom: from === FULL ? undefined : from,
+            checkpointName: mark ? checkpointName : undefined
+          }
         }),
       () => t('started'),
       { fallback: t('failed') }

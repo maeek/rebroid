@@ -55,7 +55,7 @@ const KeyChangedNotice = ({ host }: { host: VirtualMachineHost }) => {
     const { presented } = change
     if (!presented) return
     await run(async () => {
-      cache.replace(unwrapActionResult(await acceptHostKeyAction(host.id, presented)))
+      cache.replace(unwrapActionResult(await acceptHostKeyAction({ hostId: host.id, fingerprint: presented })))
       void cache.refresh()
       setConfirming(false)
       toast({ title: toasts('accepted'), variant: 'success' })

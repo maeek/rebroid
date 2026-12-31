@@ -145,7 +145,11 @@ const DeleteMachineForm = ({ machine, onDeleted, close }: DeleteMachineProps & {
             : []
         })
         const { failed } = unwrapActionResult(
-          await deleteVirtualMachineAction(machine.hostId, machine.uuid, { volumes, forceOff })
+          await deleteVirtualMachineAction({
+            hostId: machine.hostId,
+            uuid: machine.uuid,
+            removal: { volumes, forceOff }
+          })
         )
         await queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })
         if (failed.length > 0) {

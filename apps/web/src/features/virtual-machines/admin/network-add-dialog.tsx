@@ -70,7 +70,7 @@ const NetworkAddForm = ({ hosts, initialHost, onOpenChange, onCreated }: Network
     if (!hostId || problems.length > 0) return
     await run(async () => {
       const { network, incomplete } = unwrapActionResult(
-        await createVirtualMachineNetworkAction(hostId, networkDraftInput(draft))
+        await createVirtualMachineNetworkAction({ hostId, ...networkDraftInput(draft) })
       )
       onOpenChange(false)
       toast({

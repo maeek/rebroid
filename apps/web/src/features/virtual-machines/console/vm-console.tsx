@@ -187,7 +187,7 @@ export const VmConsole = ({
   const stopWorkflow = async () => {
     try {
       // The stream says when the console is free.
-      unwrapActionResult(await stopMachineWorkflowAction(hostId, uuid))
+      unwrapActionResult(await stopMachineWorkflowAction({ hostId, uuid }))
     } catch (error) {
       failure.toast(t('automation.stopFailed'), error)
     }

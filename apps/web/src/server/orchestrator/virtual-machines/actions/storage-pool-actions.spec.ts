@@ -112,7 +112,9 @@ describe('storage pool actions', () => {
 
   it('approves guest tools and starts their download', async () => {
     answer(null, 204)
-    expect(await approveGuestToolsAction('lab-1', poolUuid, 'tools.iso', true)).toMatchObject({ ok: true })
+    expect(
+      await approveGuestToolsAction({ hostId: 'lab-1', poolUuid, volumeName: 'tools.iso', approved: true })
+    ).toMatchObject({ ok: true })
     expect(lastCall().url.pathname).toBe(
       `/api/v1/virtual-machines/hosts/lab-1/storage-pools/${poolUuid}/volumes/tools.iso/guest-tools`
     )
@@ -120,7 +122,7 @@ describe('storage pool actions', () => {
 
     const url = 'https://example.org/tools.iso'
     answer({ volume: 'tools.iso', sizeBytes: 40_000 }, 202)
-    expect(await downloadGuestToolsAction('lab-1', poolUuid, { url, sha256: null })).toMatchObject({
+    expect(await downloadGuestToolsAction({ hostId: 'lab-1', poolUuid, url, sha256: null })).toMatchObject({
       ok: true,
       data: { volume: 'tools.iso' }
     })
@@ -133,9 +135,11 @@ describe('storage pool actions', () => {
 
   it('leaves guest tools to administrators', async () => {
     signIn(false)
-    expect(await approveGuestToolsAction('lab-1', poolUuid, 'tools.iso', true)).toMatchObject({ ok: false })
     expect(
-      await downloadGuestToolsAction('lab-1', poolUuid, { url: 'https://example.org/tools.iso', sha256: null })
+      await approveGuestToolsAction({ hostId: 'lab-1', poolUuid, volumeName: 'tools.iso', approved: true })
+    ).toMatchObject({ ok: false })
+    expect(
+      await downloadGuestToolsAction({ hostId: 'lab-1', poolUuid, url: 'https://example.org/tools.iso', sha256: null })
     ).toMatchObject({ ok: false })
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -160,7 +164,7 @@ describe('storage pool actions', () => {
 
   it('removes a pool', async () => {
     answer(null, 204)
-    expect(await removeStoragePoolAction('lab-1', poolUuid)).toMatchObject({ ok: true })
+    expect(await removeStoragePoolAction({ hostId: 'lab-1', poolUuid })).toMatchObject({ ok: true })
     expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/lab-1/storage-pools/${poolUuid}`)
     expect(lastCall().init.method).toBe('DELETE')
   })
@@ -233,7 +237,10 @@ describe('storage pool actions', () => {
       { statusCode: 409, code: 'invalid_state', message: 'The object is not in a state that allows this action.' },
       409
     )
-    expect(await removeStoragePoolAction('lab-1', poolUuid)).toMatchObject({ ok: false, error: { status: 409 } })
+    expect(await removeStoragePoolAction({ hostId: 'lab-1', poolUuid })).toMatchObject({
+      ok: false,
+      error: { status: 409 }
+    })
   })
 
   it('refuses a malformed pool before calling the orchestrator', async () => {
@@ -252,7 +259,7 @@ describe('storage pool actions', () => {
   it('creates a pool and sends the validated body', async () => {
     answer({ host, pool }, 201)
     const input = { name: 'images', type: 'dir', path: '/var/lib/images', autostart: true, start: false } as const
-    expect(await createStoragePoolAction('lab-1', input)).toMatchObject({
+    expect(await createStoragePoolAction({ hostId: 'lab-1', pool: input })).toMatchObject({
       ok: true,
       data: { pool: { uuid: poolUuid } }
     })
@@ -264,12 +271,15 @@ describe('storage pool actions', () => {
 
   it('reports a name in use as a conflict without raw upstream text', async () => {
     answer({ statusCode: 409, code: 'invalid_state', message: 'A storage pool with this name already exists.' }, 409)
-    const result = await createStoragePoolAction('lab-1', {
-      name: 'images',
-      type: 'dir',
-      path: '/var/lib/images',
-      autostart: false,
-      start: false
+    const result = await createStoragePoolAction({
+      hostId: 'lab-1',
+      pool: {
+        name: 'images',
+        type: 'dir',
+        path: '/var/lib/images',
+        autostart: false,
+        start: false
+      }
     })
     expect(result).toMatchObject({ ok: false, error: { code: 'conflict', status: 409 } })
   })
@@ -282,21 +292,26 @@ describe('storage pool actions', () => {
     ['another type', { type: 'netfs' }],
     ['an extra field', { extra: true }]
   ])('refuses %s before calling the orchestrator', async (_label, change) => {
-    const result = await createStoragePoolAction('lab-1', {
-      name: 'images',
-      type: 'dir',
-      path: '/var/lib/images',
-      autostart: false,
-      start: false,
-      ...change
-    } as never)
+    const result = await createStoragePoolAction({
+      hostId: 'lab-1',
+      pool: {
+        name: 'images',
+        type: 'dir',
+        path: '/var/lib/images',
+        autostart: false,
+        start: false,
+        ...change
+      } as never
+    })
     expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('creates a disk with its name and size', async () => {
     answer(null, 204)
-    expect(await createDiskVolumeAction('lab-1', poolUuid, 'data.qcow2', 20)).toMatchObject({ ok: true })
+    expect(await createDiskVolumeAction({ hostId: 'lab-1', poolUuid, name: 'data.qcow2', sizeGiB: 20 })).toMatchObject({
+      ok: true
+    })
     expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/lab-1/storage-pools/${poolUuid}/volumes`)
     expect(JSON.parse(String(lastCall().init.body))).toEqual({ name: 'data.qcow2', sizeGiB: 20 })
   })
@@ -305,7 +320,7 @@ describe('storage pool actions', () => {
     ['name', '../x.qcow2', 20],
     ['sizeGiB', 'data.qcow2', 513]
   ])('refuses a disk by its %s before calling the orchestrator', async (field, name, sizeGiB) => {
-    expect(await createDiskVolumeAction('lab-1', poolUuid, name, sizeGiB)).toMatchObject({
+    expect(await createDiskVolumeAction({ hostId: 'lab-1', poolUuid, name, sizeGiB })).toMatchObject({
       ok: false,
       error: { code: 'validation', fieldErrors: { [field]: expect.any(Array) } }
     })
@@ -314,12 +329,15 @@ describe('storage pool actions', () => {
 
   it('refuses a creation by a non-administrator', async () => {
     signIn(false)
-    const result = await createStoragePoolAction('lab-1', {
-      name: 'images',
-      type: 'dir',
-      path: '/var/lib/images',
-      autostart: false,
-      start: false
+    const result = await createStoragePoolAction({
+      hostId: 'lab-1',
+      pool: {
+        name: 'images',
+        type: 'dir',
+        path: '/var/lib/images',
+        autostart: false,
+        start: false
+      }
     })
     expect(result).toMatchObject({ ok: false })
     expect(fetchMock).not.toHaveBeenCalled()
@@ -327,7 +345,7 @@ describe('storage pool actions', () => {
 
   it('is for administrators only and needs the feature', async () => {
     signIn(false)
-    expect(await removeStoragePoolAction('lab-1', poolUuid)).toMatchObject({ ok: false })
+    expect(await removeStoragePoolAction({ hostId: 'lab-1', poolUuid })).toMatchObject({ ok: false })
     expect(fetchMock).not.toHaveBeenCalled()
     signIn(true)
     vi.mocked(requireFeature).mockRejectedValue(new Error('disabled'))

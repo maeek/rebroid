@@ -65,7 +65,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('create a machine from a template', () => {
   it('returns the machine with the steps that failed after creating it', async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ host, machine, incomplete: ['autostart'] }, { status: 201 }))
-    expect(await createVirtualMachineFromTemplateAction(templateId, { start: true })).toMatchObject({
+    expect(await createVirtualMachineFromTemplateAction({ templateId, machine: { start: true } })).toMatchObject({
       ok: true,
       data: { machine: { uuid: machine.uuid }, incomplete: ['autostart'] }
     })
@@ -78,7 +78,7 @@ describe('create a machine from a template without the permission to start machi
   beforeEach(() => signIn(false, { ...fullPermissions, 'virtual-machines:start': false }))
 
   it('refuses to start it', async () => {
-    expect(await createVirtualMachineFromTemplateAction(templateId, { start: true })).toMatchObject({
+    expect(await createVirtualMachineFromTemplateAction({ templateId, machine: { start: true } })).toMatchObject({
       ok: false,
       error: { code: 'forbidden' }
     })
@@ -87,7 +87,9 @@ describe('create a machine from a template without the permission to start machi
 
   it('creates it off', async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ host, machine, incomplete: [] }, { status: 201 }))
-    expect(await createVirtualMachineFromTemplateAction(templateId, { start: false })).toMatchObject({ ok: true })
+    expect(await createVirtualMachineFromTemplateAction({ templateId, machine: { start: false } })).toMatchObject({
+      ok: true
+    })
     expect(sentBody()).toMatchObject({ start: false })
   })
 })
@@ -99,12 +101,15 @@ describe('what the provisioning actions send', () => {
     fetchMock.mockResolvedValueOnce(Response.json({ host, machine, incomplete: [] }, { status: 201 }))
     // The orchestrator says in words that this is too little memory.
     const small = { ...recipe, memoryMib: 1 }
-    const result = await createVirtualMachineAction('lab-1', {
-      name: 'web-01',
-      displayName: ' Web ',
-      recipe: small,
-      xml: null,
-      start: true
+    const result = await createVirtualMachineAction({
+      hostId: 'lab-1',
+      machine: {
+        name: 'web-01',
+        displayName: ' Web ',
+        recipe: small,
+        xml: null,
+        start: true
+      }
     })
     expect(result).toMatchObject({ ok: true })
     expect(sentBody()).toEqual({
@@ -120,47 +125,63 @@ describe('what the provisioning actions send', () => {
   it.each([
     [
       'a machine',
-      () => createVirtualMachineAction('lab-1', { name: 'x'.repeat(65), recipe, start: true }),
+      () => createVirtualMachineAction({ hostId: 'lab-1', machine: { name: 'x'.repeat(65), recipe, start: true } }),
       'machine.name'
     ],
     [
       'a machine with an unknown recipe field',
       () =>
-        createVirtualMachineAction('lab-1', {
-          name: 'web-01',
-          recipe: { ...recipe, network: { ...recipe.network, more: 1 } },
-          start: true
-        } as never),
+        createVirtualMachineAction({
+          hostId: 'lab-1',
+          machine: {
+            name: 'web-01',
+            recipe: { ...recipe, network: { ...recipe.network, more: 1 } },
+            start: true
+          } as never
+        }),
       'machine.recipe.network.more'
     ],
     [
       'a machine from a template',
-      () => createVirtualMachineFromTemplateAction(templateId, { displayName: 'x'.repeat(65), start: true }),
+      () =>
+        createVirtualMachineFromTemplateAction({ templateId, machine: { displayName: 'x'.repeat(65), start: true } }),
       'machine.displayName'
     ],
-    ['an import', () => importVirtualMachineAction('lab-1', { xml: '', name: 'web-01', start: false }), 'machine.xml'],
-    ['a template', () => saveVirtualMachineTemplateAction(null, { ...template, name: 'x'.repeat(81) }), 'name'],
+    [
+      'an import',
+      () => importVirtualMachineAction({ hostId: 'lab-1', machine: { xml: '', name: 'web-01', start: false } }),
+      'machine.xml'
+    ],
+    ['a template', () => saveVirtualMachineTemplateAction({ id: null, ...template, name: 'x'.repeat(81) }), 'name'],
     [
       'a template with an unknown recipe field',
-      () => saveVirtualMachineTemplateAction(null, { ...template, recipe: { ...recipe, more: 1 } } as never),
+      () => saveVirtualMachineTemplateAction({ id: null, ...template, recipe: { ...recipe, more: 1 } as never }),
       'recipe.more'
     ],
     [
       'a deletion',
       () =>
-        deleteVirtualMachineAction('lab-1', machine.uuid, {
-          volumes: [{ poolUuid, volume: 'x'.repeat(256) }],
-          forceOff: false
+        deleteVirtualMachineAction({
+          hostId: 'lab-1',
+          uuid: machine.uuid,
+          removal: {
+            volumes: [{ poolUuid, volume: 'x'.repeat(256) }],
+            forceOff: false
+          }
         }),
       'removal.volumes.0.volume'
     ],
     [
       'a deletion with an unknown volume field',
       () =>
-        deleteVirtualMachineAction('lab-1', machine.uuid, {
-          volumes: [{ poolUuid, volume: 'a.qcow2', more: 1 }],
-          forceOff: false
-        } as never),
+        deleteVirtualMachineAction({
+          hostId: 'lab-1',
+          uuid: machine.uuid,
+          removal: {
+            volumes: [{ poolUuid, volume: 'a.qcow2', more: 1 }],
+            forceOff: false
+          } as never
+        }),
       'removal.volumes.0.more'
     ]
   ])('refuses %s', async (_, act, field) => {
@@ -181,12 +202,15 @@ describe.each([
   [
     'from scratch',
     (owner: { ownerUserId?: string | null }) =>
-      createVirtualMachineAction('lab-1', { name: 'web-01', recipe, start: false, ...owner })
+      createVirtualMachineAction({ hostId: 'lab-1', machine: { name: 'web-01', recipe, start: false, ...owner } })
   ],
   [
     'from a file',
     (owner: { ownerUserId?: string | null }) =>
-      importVirtualMachineAction('lab-1', { xml: '<domain/>', name: 'web-01', start: false, ...owner })
+      importVirtualMachineAction({
+        hostId: 'lab-1',
+        machine: { xml: '<domain/>', name: 'web-01', start: false, ...owner }
+      })
   ]
 ])('the owner of a machine %s', (_, make) => {
   beforeEach(() => {
@@ -214,9 +238,9 @@ describe.each([
 describe('import a machine without being an administrator', () => {
   it('neither plans nor creates it', async () => {
     await expect(planVirtualMachineImport('lab-1', { xml: '<domain/>' })).rejects.toMatchObject({ status: 403 })
-    expect(await importVirtualMachineAction('lab-1', { xml: '<domain/>', name: 'web-01', start: false })).toMatchObject(
-      { ok: false, error: { code: 'forbidden' } }
-    )
+    expect(
+      await importVirtualMachineAction({ hostId: 'lab-1', machine: { xml: '<domain/>', name: 'web-01', start: false } })
+    ).toMatchObject({ ok: false, error: { code: 'forbidden' } })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

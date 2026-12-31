@@ -24,9 +24,10 @@ const destination = { path: '/images/copy.raw', format: 'raw' as const }
 const backup = { disks, destinationDir: '/var/backups' }
 const fetchMock = vi.fn()
 
-const startJob = (job: Parameters<typeof startVirtualMachineBlockJobAction>[3]) =>
-  startVirtualMachineBlockJobAction(hostId, uuid, 'vda', job)
-const tune = (change: object) => updateVirtualMachineTuningAction(hostId, uuid, { scope: 'both', ...change })
+const startJob = (job: Parameters<typeof startVirtualMachineBlockJobAction>[0]['job']) =>
+  startVirtualMachineBlockJobAction({ hostId, uuid, disk: 'vda', job })
+const tune = (change: object) =>
+  updateVirtualMachineTuningAction({ hostId, uuid, change: { scope: 'both', ...change } })
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -72,26 +73,34 @@ describe('machine tuning and storage actions', () => {
     ['job.bandwidthMiBs', () => startJob({ kind: 'pull', bandwidthMiBs: 1_000_001 })],
     ['job.destination.path', () => startJob({ kind: 'copy', destination: { ...destination, path: '/' } })],
     ['job.destination.more', () => startJob({ kind: 'copy', destination: { ...destination, more: 1 } as never })],
-    ['disk', () => resizeVirtualMachineDiskAction(hostId, uuid, '../vda', 1)],
-    ['bytes', () => resizeVirtualMachineDiskAction(hostId, uuid, 'vda', 0)],
-    ['bandwidthMiBs', () => setVirtualMachineBlockJobSpeedAction(hostId, uuid, 'vda', 1_000_001)],
+    ['disk', () => resizeVirtualMachineDiskAction({ hostId, uuid, disk: '../vda', bytes: 1 })],
+    ['bytes', () => resizeVirtualMachineDiskAction({ hostId, uuid, disk: 'vda', bytes: 0 })],
+    [
+      'bandwidthMiBs',
+      () => setVirtualMachineBlockJobSpeedAction({ hostId, uuid, disk: 'vda', bandwidthMiBs: 1_000_001 })
+    ],
     [
       'request.description',
-      () => createVirtualMachineCheckpointAction(hostId, uuid, { name: 'cp-1', description: 'x'.repeat(1001) })
+      () =>
+        createVirtualMachineCheckpointAction({ hostId, uuid, request: { name: 'cp-1', description: 'x'.repeat(1001) } })
     ],
     [
       'request.disks.0.more',
       () =>
-        createVirtualMachineCheckpointAction(hostId, uuid, {
-          name: 'cp-1',
-          disks: [{ ...disks[0], more: 1 } as never]
+        createVirtualMachineCheckpointAction({
+          hostId,
+          uuid,
+          request: {
+            name: 'cp-1',
+            disks: [{ ...disks[0], more: 1 } as never]
+          }
         })
     ],
     [
       'request.destinationDir',
-      () => beginVirtualMachineBackupAction(hostId, uuid, { ...backup, destinationDir: '/a\nb' })
+      () => beginVirtualMachineBackupAction({ hostId, uuid, request: { ...backup, destinationDir: '/a\nb' } })
     ],
-    ['request.more', () => beginVirtualMachineBackupAction(hostId, uuid, { ...backup, more: 1 } as never)]
+    ['request.more', () => beginVirtualMachineBackupAction({ hostId, uuid, request: { ...backup, more: 1 } as never })]
   ])('refuses a wrong %s before calling the orchestrator', async (field, run) => {
     expect(await run()).toMatchObject({
       ok: false,

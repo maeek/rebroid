@@ -115,7 +115,10 @@ it('starts a stopped machine from its quick action', () => {
   machineActions.start.mockResolvedValue(actionOk(machineResponse('running')))
   gallery()
   fireEvent.click(screen.getByRole('button', { name: 'Start — Windows 11 test' }))
-  expect(machineActions.start).toHaveBeenCalledWith('local', expect.stringMatching(/-000000000002$/))
+  expect(machineActions.start).toHaveBeenCalledWith({
+    hostId: 'local',
+    uuid: expect.stringMatching(/-000000000002$/)
+  })
 })
 
 it('asks before forcing a machine off and runs it once confirmed', async () => {

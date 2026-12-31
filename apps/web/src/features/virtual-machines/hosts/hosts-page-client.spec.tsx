@@ -395,7 +395,7 @@ describe('adding a host', () => {
       'textContent',
       'docker run second'
     )
-    expect(enrolHostAction).toHaveBeenCalledWith('lab-3', 'rebroid.example.com', false)
+    expect(enrolHostAction).toHaveBeenCalledWith({ hostId: 'lab-3', address: 'rebroid.example.com', docker: false })
   })
 
   it('shows the command with the Docker socket once Docker is chosen, and asks for it', async () => {
@@ -418,7 +418,7 @@ describe('adding a host', () => {
     fireEvent.click(await within(dialog).findByRole('button', { name: 'New enrolment command' }))
     await issued(dialog)
     expect(createHostAction).toHaveBeenCalledWith(expect.objectContaining({ kind: 'agent', docker: true }))
-    expect(enrolHostAction).toHaveBeenCalledWith('lab-3', 'rebroid.example.com', true)
+    expect(enrolHostAction).toHaveBeenCalledWith({ hostId: 'lab-3', address: 'rebroid.example.com', docker: true })
   })
 
   it('adds an agent for Docker alone, and none for nothing', async () => {

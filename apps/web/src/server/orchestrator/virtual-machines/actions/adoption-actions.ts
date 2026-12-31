@@ -3,8 +3,8 @@
 import { accountIdSchema } from '@rebroid/core/contracts/accounts'
 import { updateMachineMetadataSchema } from '@rebroid/core/virtual-machines/metadata'
 import { z } from 'zod'
-import { runSafeAction, toActionError } from '@/server/actions/safe-action'
-import { parseActionInput } from '@/server/actions/validated-action'
+import { toActionError } from '@/server/actions/safe-action'
+import { serverAction } from '@/server/actions/server-action'
 import { routeResourceId } from '@/server/http/route-input'
 import { assertVirtualMachineOwner } from '../assert-owner'
 import { authorizeVirtualMachines } from '../caller'
@@ -27,58 +27,46 @@ export type AdoptVirtualMachineResult = {
   detailsError?: ActionError
 }
 
+const access = () => authorizeVirtualMachines('admin')
+
 /**
  * Gives an unowned machine an owner, then its display name, icon and color. The two orchestrator calls are not one
  * transaction: if the second fails, the machine stays owned under its libvirt name and the result says so.
  */
-export const adoptVirtualMachineAction = async (
-  hostId: string,
-  uuid: string,
-  details: { ownerUserId: string } & Pick<VirtualMachineAnnotation, 'displayName' | 'icon' | 'color'>
-) =>
-  runSafeAction<AdoptVirtualMachineResult>(
-    async requestId => {
-      const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(adoptInput, { hostId, uuid, ...details })
-      await assertVirtualMachineOwner(input.ownerUserId)
-      const owned = await client.setOwner(caller, input.hostId, input.uuid, input.ownerUserId)
-      try {
-        const annotation = await client.updateMetadata(caller, input.hostId, input.uuid, {
-          displayName: input.displayName,
-          icon: input.icon,
-          color: input.color
-        })
-        return { annotation, details: 'saved' as const }
-      } catch (error) {
-        return {
-          annotation: owned,
-          details: 'failed' as const,
-          detailsError: toActionError(error, requestId, 'Could not save the name and icon.')
-        }
+export const adoptVirtualMachineAction = serverAction({
+  access,
+  input: adoptInput,
+  run: async ({ hostId, uuid, ownerUserId, ...details }, { caller }, requestId): Promise<AdoptVirtualMachineResult> => {
+    await assertVirtualMachineOwner(ownerUserId)
+    const owned = await client.setOwner(caller, hostId, uuid, ownerUserId)
+    try {
+      return { annotation: await client.updateMetadata(caller, hostId, uuid, details), details: 'saved' }
+    } catch (error) {
+      return {
+        annotation: owned,
+        details: 'failed',
+        detailsError: toActionError(error, requestId, 'Could not save the name and icon.')
       }
-    },
-    { fallbackMessage: 'Could not adopt the virtual machine.' }
-  )
+    }
+  },
+  failure: 'Could not adopt the virtual machine.'
+})
 
 /** Transfers an owned machine to another account, or assigns one to an unowned machine. */
-export const assignVirtualMachineOwnerAction = async (hostId: string, uuid: string, ownerUserId: string) =>
-  runSafeAction<VirtualMachineAnnotation>(
-    async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(ownerInput, { hostId, uuid, ownerUserId })
-      await assertVirtualMachineOwner(input.ownerUserId)
-      return client.setOwner(caller, input.hostId, input.uuid, input.ownerUserId)
-    },
-    { fallbackMessage: 'Could not change the owner.' }
-  )
+export const assignVirtualMachineOwnerAction = serverAction({
+  access,
+  input: ownerInput,
+  run: async ({ hostId, uuid, ownerUserId }, { caller }) => {
+    await assertVirtualMachineOwner(ownerUserId)
+    return client.setOwner(caller, hostId, uuid, ownerUserId)
+  },
+  failure: 'Could not change the owner.'
+})
 
 /** Clears the owner. The machine's name, icon, tags and note stay; it leaves its owner's Machines. */
-export const releaseVirtualMachineAction = async (hostId: string, uuid: string) =>
-  runSafeAction<VirtualMachineAnnotation>(
-    async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target, { hostId, uuid })
-      return client.setOwner(caller, input.hostId, input.uuid, null)
-    },
-    { fallbackMessage: 'Could not release the virtual machine.' }
-  )
+export const releaseVirtualMachineAction = serverAction({
+  access,
+  input: target,
+  run: ({ hostId, uuid }, { caller }) => client.setOwner(caller, hostId, uuid, null),
+  failure: 'Could not release the virtual machine.'
+})
