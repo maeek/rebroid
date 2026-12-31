@@ -1,6 +1,6 @@
 import type { Duplex } from "node:stream";
 import { rfbLimits, securityType } from "./constants";
-import { vncAuthResponse } from "./des";
+import { vncAuthResponse } from "./vnc-auth";
 import {
   RfbAuthenticationError,
   RfbProtocolError,

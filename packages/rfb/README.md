@@ -4,7 +4,7 @@ A TypeScript library for the RFB (VNC) protocol, as specified in [RFC 6143](http
 It contains no Rebroid concepts and is licensed AGPL-3.0-or-later.
 
 It has no runtime dependencies.
-DES, which VNC Authentication needs, is vendored because Node 26's OpenSSL 3 build has no DES.
+VNC Authentication needs DES, which OpenSSL 3 no longer offers, so it uses Node's triple DES with one key three times, which gives the same result.
 
 ## Usage
 

@@ -8,7 +8,7 @@ import {
   securityType,
   serverMessageType,
 } from "../constants";
-import { vncAuthResponse } from "../des";
+import { vncAuthResponse } from "../vnc-auth";
 import { versionString, type RfbVersion } from "../handshake";
 import {
   encodePixelFormat,
