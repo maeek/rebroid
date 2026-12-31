@@ -10,7 +10,7 @@ import {
   shouldRetryWithoutStreamControl,
 } from "./scrcpy-compatibility";
 
-test("parses compatibility properties, services, encoders, and diagnostics", () => {
+test("parses compatibility properties, services, and diagnostics", () => {
   const probe = parseCompatibilityProbe(
     [
       "== props ==",
@@ -25,15 +25,12 @@ test("parses compatibility properties, services, encoders, and diagnostics", () 
       "settings=found",
       "display=found",
       "SurfaceFlinger=found",
-      "== encoders ==",
-      "c2.android.avc.encoder",
     ].join("\n"),
     "unrelated\nInputManagerGlobal failed to load",
   );
 
   assert.equal(probe.androidSdk, 35);
   assert.equal(probe.services.input, "missing");
-  assert.deepEqual(probe.encoders, ["c2.android.avc.encoder"]);
   assert.deepEqual(probe.diagnostics, ["InputManagerGlobal failed to load"]);
 });
 

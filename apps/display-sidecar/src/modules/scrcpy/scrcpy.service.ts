@@ -417,16 +417,16 @@ export class ScrcpyService implements OnModuleDestroy {
     options: ScrcpyStreamOptions,
     registerStop: (stop: () => Promise<void>) => void,
   ): Promise<ScrcpyAttemptResult> {
-    const mode = this.config.externalAdbEnabled
-      ? "forward"
-      : this.config.scrcpyTunnelMode;
-    if (mode) {
-      return this.streamRawVideoAttemptWithTunnel(options, registerStop, mode);
+    if (this.config.externalAdbEnabled) {
+      return this.streamRawVideoAttemptWithTunnel(
+        options,
+        registerStop,
+        "forward",
+      );
     }
 
-    // Preserve the known-good startup path. Reverse tunneling changes scrcpy
-    // server/socket timing enough to break some Redroid starts, so it remains
-    // an explicit SCRCPY_TUNNEL_MODE=reverse override rather than auto-first.
+    // Preserve the known-good startup path. The order and timing of scrcpy's
+    // sockets decide whether some Redroid versions start.
     try {
       return await this.streamRawVideoAttemptWithTunnel(
         options,
@@ -465,9 +465,7 @@ export class ScrcpyService implements OnModuleDestroy {
 
   shouldWaitForStreamControl(sessionId: string) {
     return (
-      this.config.scrcpyControlChannel &&
-      this.sources.has(sessionId) &&
-      !this.controls.isUnavailable(sessionId)
+      this.sources.has(sessionId) && !this.controls.isUnavailable(sessionId)
     );
   }
 
@@ -479,19 +477,6 @@ export class ScrcpyService implements OnModuleDestroy {
   sendKeyboardEvent(sessionId: string, event: KeyboardControlPayload) {
     const payloads = this.controlCodec.keyboardEventPayloads(event);
     return payloads ? this.writeControlMessages(sessionId, payloads) : true;
-  }
-
-  sendTouchEvent(sessionId: string, event: TouchControlPayload) {
-    const payloads = this.controlCodec.touchEventPayloads(event);
-    return payloads
-      ? this.writeControlMessages(
-          sessionId,
-          payloads,
-          event.action !== "pointer",
-          event.action === "pointer" &&
-            (event.eventType === "up" || event.eventType === "cancel"),
-        )
-      : false;
   }
 
   sendScrollEvent(sessionId: string, event: ScrollControlPayload) {
@@ -569,12 +554,10 @@ export class ScrcpyService implements OnModuleDestroy {
     sessionId: string,
     payloads: Buffer[],
     queueOnReconnect = true,
-    isPointerRelease = false,
   ) {
     return this.controls.write(
       sessionId,
       payloads,
-      isPointerRelease,
       () => queueOnReconnect && this.shouldWaitForStreamControl(sessionId),
     );
   }

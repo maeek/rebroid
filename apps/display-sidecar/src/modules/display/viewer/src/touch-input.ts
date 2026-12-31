@@ -67,18 +67,13 @@ export function setupTouchInput({
   );
 
   const send = (contact: Contact, size: VideoSize, eventType: PointerPhase) =>
-    controlChannel.send(
-      {
-        type: "touch",
-        action: "pointer",
-        eventType,
-        pointerId: contact.id,
-        ...contact.point,
-        videoWidth: size.width,
-        videoHeight: size.height,
-      },
-      "touch",
-    );
+    controlChannel.sendPointer({
+      eventType,
+      pointerId: contact.id,
+      ...contact.point,
+      videoWidth: size.width,
+      videoHeight: size.height,
+    });
 
   const finishPointer = (id: number, phase: "up" | "cancel") => {
     const pointer = pointers.get(id);

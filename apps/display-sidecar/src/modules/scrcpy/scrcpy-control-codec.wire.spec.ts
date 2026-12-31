@@ -218,77 +218,8 @@ test("scroll events encode position and fixed-point deltas", () => {
   );
 });
 
-test("taps, swipes and finger pointers encode as generic-finger touch events", () => {
+test("finger pointers encode as generic-finger touch events", () => {
   const size = { videoWidth: 1080, videoHeight: 1920 };
-  assert.deepEqual(
-    hex(codec.touchEventPayloads({ action: "tap", x: 100, y: 200, ...size })),
-    [
-      wire(
-        "02",
-        "00",
-        FINGER,
-        AT_100_200,
-        SIZE_1080_1920,
-        "ffff",
-        "00000000",
-        "00000000",
-      ),
-      wire(
-        "02",
-        "01",
-        FINGER,
-        AT_100_200,
-        SIZE_1080_1920,
-        "0000",
-        "00000000",
-        "00000000",
-      ),
-    ],
-  );
-  assert.deepEqual(
-    hex(
-      codec.touchEventPayloads({
-        action: "swipe",
-        x1: 10,
-        y1: 20,
-        x2: 30,
-        y2: 40,
-        ...size,
-      }),
-    ),
-    [
-      wire(
-        "02",
-        "00",
-        FINGER,
-        "0000000a 00000014",
-        SIZE_1080_1920,
-        "ffff",
-        "00000000",
-        "00000000",
-      ),
-      wire(
-        "02",
-        "02",
-        FINGER,
-        "0000001e 00000028",
-        SIZE_1080_1920,
-        "ffff",
-        "00000000",
-        "00000000",
-      ),
-      wire(
-        "02",
-        "01",
-        FINGER,
-        "0000001e 00000028",
-        SIZE_1080_1920,
-        "0000",
-        "00000000",
-        "00000000",
-      ),
-    ],
-  );
   assert.deepEqual(
     hex(
       codec.touchEventPayloads({
@@ -338,7 +269,8 @@ test("taps, swipes and finger pointers encode as generic-finger touch events", (
   );
   assert.equal(
     codec.touchEventPayloads({
-      action: "tap",
+      action: "pointer",
+      eventType: "down",
       x: 1,
       y: 1,
       videoWidth: 0,

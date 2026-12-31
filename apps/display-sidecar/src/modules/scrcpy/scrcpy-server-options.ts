@@ -1,8 +1,7 @@
-import type { ScrcpyStreamOptions, ScrcpyTunnelMode } from "./scrcpy.types";
+import type { ScrcpyStreamOptions } from "./scrcpy.types";
 
 type ScrcpyServerSettings = {
   version: string;
-  logLevel: string;
   controlEnabled: boolean;
   videoEncoder?: string;
   passive?: boolean;
@@ -25,19 +24,12 @@ type ScrcpyServerStreamOptions = Pick<
 export function buildScrcpyServerOptions(
   options: ScrcpyServerStreamOptions,
   scid: string,
-  tunnelMode: ScrcpyTunnelMode,
-  {
-    version,
-    logLevel,
-    controlEnabled,
-    videoEncoder,
-    passive,
-  }: ScrcpyServerSettings,
+  { version, controlEnabled, videoEncoder, passive }: ScrcpyServerSettings,
 ): string[] {
   const serverOptions = [
     version,
     `scid=${scid}`,
-    `log_level=${logLevel}`,
+    "log_level=debug",
     "video=true",
     `audio=${options.audio ? "true" : "false"}`,
     `audio_codec=${options.audioCodec ?? "opus"}`,
@@ -49,7 +41,7 @@ export function buildScrcpyServerOptions(
     `power_on=${!passive}`,
     "send_device_meta=false",
     "send_frame_meta=true",
-    `send_dummy_byte=${tunnelMode === "reverse" ? "false" : "true"}`,
+    "send_dummy_byte=true",
     "send_stream_meta=true",
     `max_size=${options.maxSize}`,
     `video_bit_rate=${options.bitrate}`,
@@ -75,9 +67,7 @@ export function buildScrcpyServerOptions(
     serverOptions.push(`display_id=${options.displayId}`);
   }
 
-  if (tunnelMode !== "reverse") {
-    serverOptions.push("tunnel_forward=true");
-  }
+  serverOptions.push("tunnel_forward=true");
 
   const codecOptions: string[] = [];
   if (options.iFrameInterval && options.iFrameInterval > 0) {

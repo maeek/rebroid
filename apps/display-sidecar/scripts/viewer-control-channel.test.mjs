@@ -82,7 +82,7 @@ test("only the parent can change presentation and compact mode releases an activ
     getVideoSize: () => ({ width: 100, height: 200 }),
     controlChannel: {
       canSendLiveInput: () => true,
-      send: async (message) => {
+      sendPointer: async (message) => {
         sent.push(message);
       },
     },
@@ -197,10 +197,7 @@ test("a hidden viewer closes controls and opens them once on return", async (t) 
   const socket = FakeWebSocket.instances.at(-1);
   socket.open();
   socket.reply({ type: "control-ready" });
-  const down = channel.send(
-    { type: "touch", action: "pointer", eventType: "down", x: 1, y: 2 },
-    "touch",
-  );
+  const down = channel.sendPointer({ eventType: "down", x: 1, y: 2 });
   const failed = assert.rejects(down, /suspended/i);
   assert.equal(socket.messages[0].eventType, "down");
   setVisibility("hidden");
@@ -393,7 +390,7 @@ async function inputFixture(t) {
     controlChannel: {
       canSendLiveInput: () => true,
       sendScroll: (payload) => sent.push({ type: "scroll", ...payload }),
-      send: async (message) => sent.push(message),
+      sendPointer: async (message) => sent.push(message),
     },
     lifecycle: {
       hasDemand: () => true,
@@ -455,10 +452,7 @@ test("both transports carry scroll and two contacts stay on their original live 
   assert.equal(rtc.messages.at(-1).type, "scroll");
 
   const pointer = (eventType, pointerId) =>
-    channel.send(
-      { type: "touch", action: "pointer", eventType, pointerId },
-      "touch",
-    );
+    channel.sendPointer({ eventType, pointerId });
   const down = [pointer("down", 2), pointer("down", 5)];
   for (const message of rtc.messages.slice(-2))
     rtc.reply({ id: message.id, ok: true });
@@ -592,10 +586,7 @@ test("a discrete command waits for its own reply and never retries a sent comman
   activeSocket.open();
   activeSocket.reply({ type: "control-ready" });
   const pointer = (eventType, pointerId) =>
-    channel.send(
-      { type: "touch", action: "pointer", eventType, pointerId },
-      "touch",
-    );
+    channel.sendPointer({ eventType, pointerId });
   const pending = [pointer("down", 2), pointer("down", 5)];
   for (let index = 0; index < 28; index++) {
     pending.push(channel.send({ type: "action", command: "home" }, "actions"));
@@ -941,7 +932,7 @@ test("desktop mouse input hovers, right-clicks and releases one press at a time"
     getVideoSize: () => ({ width: 1920, height: 1080 }),
     controlChannel: {
       canSendLiveInput: () => true,
-      send: async (message) => {
+      sendPointer: async (message) => {
         sent.push(message);
       },
       sendHover: (message) => hovers.push(message),

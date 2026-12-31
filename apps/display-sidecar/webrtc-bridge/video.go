@@ -57,13 +57,11 @@ func streamH264(
 			}
 			continue
 		}
-		packetizationStarted := time.Now()
 		payload := unit.data
 		if len(unit.config) != 0 {
 			payload = slices.Concat(unit.config, unit.data)
 		}
 		fragments := payloader.Payload(videoRTPMTU-12, payload) // Fixed RTP header is 12 bytes.
-		metrics.packetizationLatency.observe(time.Since(packetizationStarted))
 		if len(fragments) == 0 {
 			metrics.videoDropped.Add(1)
 			if err := recovery.rejectUnwrittenFrame(frame.timestampUs, time.Now()); err != nil {

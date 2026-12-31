@@ -5,10 +5,7 @@ import { displaySessionSchema } from "@rebroid/core/contracts/android-runtime";
 import { isoDateTimeField } from "@rebroid/core/contracts/fields";
 import { named, request } from "@rebroid/core/contracts/schema";
 import { z } from "zod";
-import {
-  keyboardControlSchema,
-  touchControlSchema,
-} from "../shared/display-control.types";
+import { keyboardControlSchema } from "../shared/display-control.types";
 
 // Only `revokeDisplaySessionsSchema` and `clipboardRequestSchema` refuse a body.
 // The others document one: the services check what they use of it.
@@ -106,11 +103,6 @@ export const clipboardRequestSchema = z.discriminatedUnion("action", [
 export const displayKeyboardSchema = named(
   "DisplayKeyboardDto",
   keyboardControlSchema.shape,
-);
-
-export const displayTouchSchema = named(
-  "DisplayTouchDto",
-  touchControlSchema.shape,
 );
 
 export const displayWebrtcOfferSchema = named("DisplayWebrtcOfferDto", {

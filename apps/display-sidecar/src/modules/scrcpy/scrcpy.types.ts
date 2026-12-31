@@ -9,7 +9,7 @@ export const scrcpyVideoConfigurationChangedCloseCode = 4001;
 type ScrcpyVideoCodec = "h264";
 // "raw" asks the device for PCM, which the sidecar encodes to Opus itself.
 export type ScrcpyAudioCodec = "opus" | "raw";
-export type ScrcpyTunnelMode = "direct" | "reverse" | "forward";
+export type ScrcpyTunnelMode = "direct" | "forward";
 type ScrcpyCompatibilityMode =
   "normal" | "audio-disabled" | "stream-control-disabled";
 
@@ -26,18 +26,9 @@ export interface ScrcpyVideoReset {
 
 export interface ScrcpyMediaSinkSnapshot {
   sourceVideoFrames: number;
-  sourceVideoBytes?: number;
-  sourceKeyFrames?: number;
-  lastKeyFrameBytes?: number;
-  sourceFrameSizeP95Bytes?: number;
-  sourceInterFrameP95Ms?: number;
-  lastVideoSequence?: number;
   video: MediaQueueSnapshot;
   audio: MediaQueueSnapshot;
   scrcpyReadToSinkWriteP95Ms?: number;
-  scrcpyReadToSinkWriteP99Ms?: number;
-  eventLoopUtilization?: number;
-  gcPauseP95Ms?: number;
 }
 
 export interface ScrcpyMediaSink {

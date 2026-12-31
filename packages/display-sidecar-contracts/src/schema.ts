@@ -438,23 +438,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/rebroid/display/public/sessions/{id}/touch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Send a touch event for the signed-in owner of a display session. */
-        post: operations["DisplayPublicController_touch"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/rebroid/external-adb/devices/{id}/attachments/{attachmentId}/screenshot": {
         parameters: {
             query?: never;
@@ -1068,34 +1051,6 @@ export interface components {
             ctrlKey?: boolean;
             metaKey?: boolean;
             shiftKey?: boolean;
-        };
-        DisplayTouchDto: {
-            /** @enum {string} */
-            action?: "tap" | "swipe" | "pointer";
-            /** @enum {string} */
-            eventType?: "down" | "move" | "up" | "cancel";
-            pointerId?: number;
-            /**
-             * @description A live mouse pointer. A move with no buttons pressed is a hover.
-             * @enum {string}
-             */
-            pointerType?: "mouse";
-            /** @description Pressed buttons as an Android mask: 1 primary, 2 secondary, 4 tertiary. */
-            buttons?: number;
-            /**
-             * @description The button a down or up event presses or releases, as the same mask.
-             * @enum {number}
-             */
-            actionButton?: 1 | 2 | 4;
-            x?: number;
-            y?: number;
-            x1?: number;
-            y1?: number;
-            x2?: number;
-            y2?: number;
-            videoWidth?: number;
-            videoHeight?: number;
-            durationMs?: number;
         };
         ExternalScreenshotDto: {
             pngBase64: string;
@@ -1996,32 +1951,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DisplayKeyboardDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DisplayCommandResultDto"];
-                };
-            };
-        };
-    };
-    DisplayPublicController_touch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Display session id. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DisplayTouchDto"];
             };
         };
         responses: {

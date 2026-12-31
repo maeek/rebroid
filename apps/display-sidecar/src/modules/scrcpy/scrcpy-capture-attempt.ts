@@ -22,7 +22,6 @@ import {
   ScrcpyPacketParser,
   type ScrcpyPacket,
 } from "./scrcpy-packet-parser";
-import type { ReverseSocketAcceptor } from "./scrcpy-reverse-socket-acceptor";
 import { scrcpyServerJar } from "./scrcpy-server-jar";
 import { ScrcpyStreamLiveness } from "./scrcpy-stream-liveness";
 import { ScrcpyVideoPacketStats } from "./scrcpy-video-packet-stats";
@@ -37,7 +36,6 @@ import type {
 } from "./scrcpy.types";
 
 const STREAM_HEARTBEAT_INTERVAL_MS = 5_000;
-const REVERSE_SOCKET_ACCEPT_TIMEOUT_MS = 5_000;
 const AUXILIARY_SOCKET_CONNECT_TIMEOUT_MS = 2_000;
 
 function audioStreamLabel(options: ScrcpyStreamOptions) {
@@ -76,9 +74,7 @@ export class ScrcpyCaptureAttempt {
 
   // Device-side resources, in acquisition order.
   private serverPushStarted = false;
-  private reverseAcceptor: ReverseSocketAcceptor | null = null;
   private localPort = 0;
-  private reverseActive = false;
   private forwardActive = false;
   private serverLaunch: ScrcpyServerLaunch | null = null;
   private directConnection: DirectAdbConnection | null = null;
@@ -138,13 +134,7 @@ export class ScrcpyCaptureAttempt {
       this.serverPushStarted = true;
       await adb.pushFile(udid, config.scrcpyServerPath, this.serverJar);
       this.assertOwnsSource();
-      if (tunnelMode === "reverse") {
-        this.reverseAcceptor =
-          await this.host.sockets.createReverseSocketAcceptor();
-        this.localPort = this.reverseAcceptor.port;
-        await adb.reverse(udid, this.localSocket, `tcp:${this.localPort}`);
-        this.reverseActive = true;
-      } else if (tunnelMode === "forward") {
+      if (tunnelMode === "forward") {
         this.localPort = await adb.forwardToAvailablePort(
           udid,
           this.localSocket,
@@ -164,14 +154,7 @@ export class ScrcpyCaptureAttempt {
 
       // Sockets are acquired in scrcpy's order: video, then audio, then control.
       let connectedVideo: ForwardedVideoSocket;
-      if (tunnelMode === "reverse") {
-        connectedVideo = {
-          socket: await this.reverseAcceptor!.acceptSocket(
-            REVERSE_SOCKET_ACCEPT_TIMEOUT_MS,
-          ),
-          initialPayload: Buffer.alloc(0),
-        };
-      } else if (tunnelMode === "direct") {
+      if (tunnelMode === "direct") {
         connectedVideo = await this.host.sockets.connectToDirectAdbVideoSocket(
           this.directConnection!,
           this.socketName,
@@ -193,7 +176,7 @@ export class ScrcpyCaptureAttempt {
           this.openAuxiliarySocket("audio"),
         );
       }
-      const controlRequested = scrcpyControlEnabled(this.config, options);
+      const controlRequested = scrcpyControlEnabled(options);
       if (controlRequested) {
         this.controlSocket = await this.connectOptionalSocket("control", () =>
           this.openAuxiliarySocket("control"),
@@ -201,8 +184,7 @@ export class ScrcpyCaptureAttempt {
       }
       this.adoptControlSocket(controlRequested);
 
-      await this.removeTunnels(" after connect");
-      await this.reverseAcceptor?.stopAccepting();
+      await this.removeForward(" after connect");
       this.assertOwnsSource();
       if (videoSocket.destroyed) {
         throw new Error("scrcpy video socket closed during startup.");
@@ -249,7 +231,6 @@ export class ScrcpyCaptureAttempt {
       this.options,
       this.scid,
       this.socketName,
-      this.tunnelMode,
       this.serverJar,
     );
     this.serverLaunch = launch;
@@ -294,11 +275,6 @@ export class ScrcpyCaptureAttempt {
   private async openAuxiliarySocket(
     label: "audio" | "control",
   ): Promise<ScrcpySocket> {
-    if (this.tunnelMode === "reverse") {
-      return this.reverseAcceptor!.acceptSocket(
-        REVERSE_SOCKET_ACCEPT_TIMEOUT_MS,
-      );
-    }
     if (this.tunnelMode === "direct") {
       return this.host.sockets.connectToDirectAdbSocket(
         this.directConnection!,
@@ -338,43 +314,21 @@ export class ScrcpyCaptureAttempt {
       } else if (this.ownsSource()) {
         this.markControlUnavailable();
       }
-    } else if (this.config.scrcpyControlChannel && this.ownsSource()) {
+    } else if (this.ownsSource()) {
       this.markControlUnavailable();
     }
   }
 
-  private async removeTunnel(
-    kind: string,
-    remove: () => Promise<unknown>,
-    stage: string,
-  ) {
+  private async removeForward(stage = "") {
+    if (!this.forwardActive) return;
     try {
-      await remove();
+      await this.adb.removeForward(this.udid, this.localPort);
     } catch (error) {
       this.host.logger.debug(
-        `[${this.logPrefix}] adb ${kind} cleanup skipped${stage}: ${errorMessage(error)}`,
+        `[${this.logPrefix}] adb forward cleanup skipped${stage}: ${errorMessage(error)}`,
       );
     }
-  }
-
-  private async removeTunnels(stage = "") {
-    if (this.forwardActive) {
-      const port = this.localPort;
-      await this.removeTunnel(
-        "forward",
-        () => this.adb.removeForward(this.udid, port),
-        stage,
-      );
-      this.forwardActive = false;
-    }
-    if (this.reverseActive) {
-      await this.removeTunnel(
-        "reverse",
-        () => this.adb.removeReverse(this.udid, this.localSocket),
-        stage,
-      );
-      this.reverseActive = false;
-    }
+    this.forwardActive = false;
   }
 
   /** Registers the control socket for viewer input and reports a missing audio socket. */
@@ -414,7 +368,7 @@ export class ScrcpyCaptureAttempt {
       bitrate: options.bitrate,
       iFrameInterval: options.iFrameInterval ?? 1,
       audio: options.audio,
-      control: scrcpyControlEnabled(this.config, options),
+      control: scrcpyControlEnabled(options),
     };
     this.sink.sendStatus({
       type: "ready",
@@ -745,8 +699,7 @@ export class ScrcpyCaptureAttempt {
         "detached server cleanup",
       );
     }
-    await this.removeTunnels();
-    await this.reverseAcceptor?.close();
+    await this.removeForward();
     if (this.serverPushStarted) {
       // Also remove partial uploads and jars whose server never started.
       await this.adb

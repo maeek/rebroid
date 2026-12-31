@@ -132,74 +132,19 @@ export class ScrcpyControlCodec {
       return null;
     }
 
-    if (event.action === "swipe") {
-      const from = this.touchPoint(event.x1, event.y1);
-      const to = this.touchPoint(event.x2, event.y2);
-      return [
-        this.serializeTouch(
-          MOTION_EVENT_ACTION_DOWN,
-          from.x,
-          from.y,
-          videoWidth,
-          videoHeight,
-          1,
-        ),
-        this.serializeTouch(
-          MOTION_EVENT_ACTION_MOVE,
-          to.x,
-          to.y,
-          videoWidth,
-          videoHeight,
-          1,
-        ),
-        this.serializeTouch(
-          MOTION_EVENT_ACTION_UP,
-          to.x,
-          to.y,
-          videoWidth,
-          videoHeight,
-          0,
-        ),
-      ];
-    }
+    if (event.pointerType === "mouse") return [this.mousePayload(event)];
 
-    if (event.action === "pointer" && event.pointerType === "mouse") {
-      return [this.mousePayload(event)];
-    }
-
-    if (event.action === "pointer") {
-      const point = this.touchPoint(event.x, event.y);
-      const action = motionEventAction(event.eventType);
-      return [
-        this.serializeTouch(
-          action,
-          point.x,
-          point.y,
-          videoWidth,
-          videoHeight,
-          action === MOTION_EVENT_ACTION_UP ? 0 : 1,
-          event.pointerId === undefined ? undefined : BigInt(event.pointerId),
-        ),
-      ];
-    }
-
-    const point = this.touchPoint(event.x ?? event.x1, event.y ?? event.y1);
+    const point = this.touchPoint(event.x, event.y);
+    const action = motionEventAction(event.eventType);
     return [
       this.serializeTouch(
-        MOTION_EVENT_ACTION_DOWN,
+        action,
         point.x,
         point.y,
         videoWidth,
         videoHeight,
-        1,
-      ),
-      this.serializeTouch(
-        MOTION_EVENT_ACTION_UP,
-        point.x,
-        point.y,
-        videoWidth,
-        videoHeight,
-        0,
+        action === MOTION_EVENT_ACTION_UP ? 0 : 1,
+        event.pointerId === undefined ? undefined : BigInt(event.pointerId),
       ),
     ];
   }

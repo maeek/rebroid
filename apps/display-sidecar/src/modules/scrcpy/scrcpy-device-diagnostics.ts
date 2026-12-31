@@ -26,7 +26,6 @@ const COMPATIBILITY_PROBE_PROPERTIES = [
   "ro.product.model",
   "ro.build.id",
   "ro.redroid.version",
-  "ro.build.flavor",
 ] as const;
 
 /** Probes device display compatibility and logs device diagnostics after failures. */
@@ -41,10 +40,9 @@ export class ScrcpyDeviceDiagnostics {
   ) {}
 
   /**
-   * Reads the device's build properties and, unless `quick`, its services,
-   * encoders and recent display logs. Stream startup takes the quick probe:
-   * the encoder list and logcat cost seconds on a freshly booted device and
-   * only matter after a failure.
+   * Reads the device's build properties and, unless `quick`, its services and
+   * recent display logs. Stream startup takes the quick probe: the logs cost
+   * seconds on a freshly booted device and only matter after a failure.
    */
   async collectCompatibilityProbe(
     udid: string,
@@ -139,7 +137,7 @@ export class ScrcpyDeviceDiagnostics {
     sink.sendStatus({
       type: "compatibility",
       mode: options.compatibilityMode ?? "normal",
-      control: scrcpyControlEnabled(this.config, options),
+      control: scrcpyControlEnabled(options),
       audio: options.audio,
       message:
         details.message ?? compatibilityModeMessage(options.compatibilityMode),
@@ -152,10 +150,6 @@ export class ScrcpyDeviceDiagnostics {
     logPrefix: string,
     reason: string,
   ) {
-    if (!this.config.scrcpyLogcatOnServerExit) {
-      return;
-    }
-
     const now = Date.now();
     const last = this.lastLogcatDiagnosticsAt.get(udid) ?? 0;
     if (now - last < SCRCPY_LOGCAT_INTERVAL_MS) {
@@ -193,8 +187,7 @@ export class ScrcpyDeviceDiagnostics {
       reason.startsWith("display server exited") ||
       reason.startsWith("display server launcher exited") ||
       reason.includes("display stream socket") ||
-      reason.includes("display stream first keyframe") ||
-      reason.includes("display control socket")
+      reason.includes("display stream first keyframe")
     );
   }
 }
@@ -212,7 +205,5 @@ function compatibilityProbeCommand(quick = false) {
     ...props,
     'echo "== services =="',
     `for svc in ${compatibilityProbeServices.join(" ")}; do if service check "$svc" 2>/dev/null | grep -qi found; then echo "$svc=found"; else echo "$svc=missing"; fi; done`,
-    'echo "== encoders =="',
-    'cmd media.codec list 2>/dev/null | grep -Ei "encoder|avc|hevc|h264|h265" | head -80 || dumpsys media.codec 2>/dev/null | grep -Ei "encoder|avc|hevc|h264|h265" | head -80 || true',
   ].join("; ");
 }

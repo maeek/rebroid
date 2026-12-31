@@ -32,10 +32,6 @@ export class ScrcpyControlRegistry {
     return this.sockets.get(sessionId);
   }
 
-  has(sessionId: string) {
-    return this.sockets.has(sessionId);
-  }
-
   set(sessionId: string, active: ActiveControlSocket) {
     this.sockets.set(sessionId, active);
   }
@@ -94,15 +90,10 @@ export class ScrcpyControlRegistry {
    * Writes to the live control socket, or queues the payloads when
    * `canQueue` says a control socket is expected to return.
    */
-  write(
-    sessionId: string,
-    payloads: Buffer[],
-    isPointerRelease: boolean,
-    canQueue: () => boolean,
-  ) {
+  write(sessionId: string, payloads: Buffer[], canQueue: () => boolean) {
     const active = this.sockets.get(sessionId);
     if (active && !active.socket.destroyed && active.socket.writable) {
-      return this.writePayloads(active, payloads, undefined, isPointerRelease);
+      return this.writePayloads(active, payloads);
     }
     if (canQueue()) {
       return this.queue.enqueue(sessionId, payloads);
@@ -118,7 +109,7 @@ export class ScrcpyControlRegistry {
     onSubmit?: () => void,
   ): Promise<true> {
     // Keep a multi-message command together at admission so expiry cannot
-    // drop the up phase of a tap after its down phase was submitted.
+    // drop the up phase of a key after its down phase was submitted.
     const payload =
       payloads.length === 1 ? payloads[0]! : Buffer.concat(payloads);
     return new Promise<true>((resolve, reject) => {

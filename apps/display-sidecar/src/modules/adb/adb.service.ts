@@ -15,24 +15,16 @@ import {
   type AdbCommandResult,
 } from "./adb-command-runner";
 import { inputAndroidText } from "./adb-focused-text-input";
-import {
-  keyboardCommand,
-  quoteAdbShellArgument,
-  touchCommand,
-} from "./adb-input";
+import { keyboardCommand, quoteAdbShellArgument } from "./adb-input";
 import {
   androidKeyCode,
-  getDisplaySize,
   rotateDisplayTo,
   swipeArgs,
   viewerAction,
 } from "./adb-device-controls";
 import { emptyAdbResult, type AdbShell } from "./adb-shell";
 import { dumpUiHierarchy } from "./adb-ui-dump";
-import type {
-  KeyboardControlPayload,
-  TouchControlPayload,
-} from "../shared/display-control.types";
+import type { KeyboardControlPayload } from "../shared/display-control.types";
 export type { AdbChildProcess } from "./adb-command-runner";
 
 /** Records how long each named phase took, including phases that throw. */
@@ -267,19 +259,6 @@ export class AdbService implements AdbShell {
     );
   }
 
-  async reverse(
-    udid: string,
-    remote: string,
-    local: string,
-    timeoutMs = 10_000,
-  ) {
-    return this.adb(["-s", udid, "reverse", remote, local], timeoutMs);
-  }
-
-  async removeReverse(udid: string, remote: string, timeoutMs = 5_000) {
-    return this.adb(["-s", udid, "reverse", "--remove", remote], timeoutMs);
-  }
-
   spawnAdb(args: string[]): AdbChildProcess {
     return this.runner.spawn(args);
   }
@@ -290,12 +269,6 @@ export class AdbService implements AdbShell {
 
   async keyboardEvent(udid: string, event: KeyboardControlPayload) {
     const args = keyboardCommand(event);
-    return args ? this.shell(udid, args, 5_000) : emptyAdbResult();
-  }
-
-  async touchEvent(udid: string, event: TouchControlPayload) {
-    const displaySize = await getDisplaySize(this, udid).catch(() => null);
-    const args = touchCommand(event, displaySize);
     return args ? this.shell(udid, args, 5_000) : emptyAdbResult();
   }
 

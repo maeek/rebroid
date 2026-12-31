@@ -56,6 +56,8 @@ export type ControlChannel = {
     onVideoReset?: (remainingMs: number) => void,
     canControl?: boolean,
   ) => void;
+  /** Sends a phase of a touch or of a mouse press. */
+  sendPointer: (payload: JsonRecord) => Promise<void>;
   send: (
     messagePayload: JsonRecord,
     fallbackPath: string,

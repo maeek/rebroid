@@ -17,18 +17,11 @@ export interface ScrcpyPacket {
   keyFrame: boolean;
 }
 
-interface ScrcpySessionPacket {
-  width: number;
-  height: number;
-  clientResized: boolean;
-}
-
 interface ScrcpyPacketParserOptions {
   expectedCodec: number;
   allowSessionPackets: boolean;
   onPacket: (packet: ScrcpyPacket) => void;
   onDisabled?: () => void;
-  onSessionPacket?: (packet: ScrcpySessionPacket) => void;
 }
 
 export class ScrcpyPacketParser {
@@ -72,11 +65,6 @@ export class ScrcpyPacketParser {
         if (!this.options.allowSessionPackets) {
           throw new Error("Unexpected scrcpy session packet in audio stream");
         }
-        this.options.onSessionPacket?.({
-          width: this.pendingHeader.readUInt32BE(4),
-          height: this.pendingHeader.readUInt32BE(8),
-          clientResized: (this.pendingHeader[3] & 0x1) !== 0,
-        });
         this.pendingHeader = null;
         continue;
       }

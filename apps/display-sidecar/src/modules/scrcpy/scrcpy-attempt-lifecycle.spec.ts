@@ -183,21 +183,15 @@ const keyFramePacket = videoPacket((1n << 61n) | 42n, "00000001658884");
 const startedVideo = Buffer.concat([codecHeader, configPacket, keyFramePacket]);
 
 type FailingStep =
-  | "ensureConnected"
-  | "pushFile"
-  | "forward"
-  | "reverse"
-  | "video"
-  | "audio"
-  | "control";
+  "ensureConnected" | "pushFile" | "forward" | "video" | "audio" | "control";
 
 interface HarnessOptions {
   tunnel: ScrcpyTunnelMode;
   audio?: boolean;
   audioCodec?: ScrcpyAudioCodec;
   control?: boolean;
-  launchMode?: "shell" | "detached";
-  logcatOnServerExit?: boolean;
+  /** An external device, where the server stays attached to its launcher. By default every forward tunnel. */
+  external?: boolean;
   initialVideo?: Buffer;
   fail?: Partial<Record<FailingStep, Error>>;
   sinkWriteError?: Error;
@@ -220,6 +214,7 @@ function createHarness(t: TestContext, options: HarnessOptions) {
   const server = new FakeServerProcess(log);
   const statuses: Array<Record<string, unknown>> = [];
   let sinkOpen = true;
+  let pushedJar = "";
   const fail = (step: FailingStep) => {
     const error = options.fail?.[step];
     if (error) throw error;
@@ -287,8 +282,13 @@ function createHarness(t: TestContext, options: HarnessOptions) {
         log.push("adb.ensureConnected");
         fail("ensureConnected");
       },
-      pushFile: async () => {
+      pushFile: async (_udid: string, _local: string, remote: string) => {
         log.push("adb.pushFile");
+        assert.match(
+          remote,
+          /^\/data\/local\/tmp\/rebroid-scrcpy-[a-f0-9-]+\.jar$/,
+        );
+        pushedJar = remote;
         options.duringPush?.(harness);
         fail("pushFile");
       },
@@ -300,15 +300,15 @@ function createHarness(t: TestContext, options: HarnessOptions) {
       removeForward: async (_udid: string, port: number) => {
         log.push(`adb.removeForward(${port})`);
       },
-      reverse: async (_udid: string, _remote: string, local: string) => {
-        log.push(`adb.reverse(${local})`);
-        fail("reverse");
-      },
-      removeReverse: async () => {
-        log.push("adb.removeReverse");
-      },
       shell: async (_udid: string, args: string[]) => {
-        log.push(args[0] === "rm" ? "adb.removeJar" : "adb.stopDetachedServer");
+        if (args[0] === "rm") {
+          // The attempt swallows a failed removal, so a wrong path shows in the log.
+          log.push(
+            args.at(-1) === pushedJar ? "adb.removeJar" : "adb.removeWrongJar",
+          );
+        } else {
+          log.push("adb.stopDetachedServer");
+        }
         return { stdout: "", stderr: "", exitCode: 0 };
       },
       logcat: async () => {
@@ -324,11 +324,7 @@ function createHarness(t: TestContext, options: HarnessOptions) {
     {
       scrcpyVersion: "5.0.1",
       scrcpyServerPath: "/opt/scrcpy-server",
-      scrcpyServerLogLevel: "info",
-      scrcpyControlChannel: true,
-      scrcpyServerLaunchMode: options.launchMode ?? "shell",
-      scrcpyLogcatOnServerExit: options.logcatOnServerExit ?? false,
-      externalAdbEnabled: false,
+      externalAdbEnabled: options.external ?? options.tunnel === "forward",
       audioEncoderPath: "/nonexistent/rebroid-test-opus-encoder",
     } as never,
   );
@@ -378,28 +374,6 @@ function createHarness(t: TestContext, options: HarnessOptions) {
     log.push(`connect.${label}(direct ${timeoutMs}ms)`);
     return auxiliarySocket(label);
   }) as never;
-  const accepted: FailingStep[] = ["video", ...auxiliary];
-  service["sockets"].createReverseSocketAcceptor = (async () => {
-    log.push("acceptor.listen");
-    return {
-      port: 4100,
-      acceptSocket: async (timeoutMs: number) => {
-        const label = accepted.shift() as "video" | "audio" | "control";
-        log.push(`acceptor.accept.${label}(${timeoutMs}ms)`);
-        if (label === "video") {
-          options.duringVideoConnect?.(harness);
-          fail("video");
-          return sockets.video;
-        }
-        return auxiliarySocket(label);
-      },
-      stopAccepting: () => log.push("acceptor.stopAccepting"),
-      close: async () => {
-        log.push("acceptor.close");
-      },
-    };
-  }) as never;
-
   const source = {
     profileKey: "fixture",
     profile: { bitrate: 0, audio: false },
@@ -568,7 +542,7 @@ test(
         },
       },
     );
-    assert.ok(harness.service["controls"].has("display"));
+    assert.ok(harness.service["controls"].get("display"));
 
     await harness.stop();
     const result = await attempt;
@@ -588,7 +562,7 @@ test(
       result.bytesForwarded,
       configPacket.byteLength - 12 + keyFramePacket.byteLength - 12,
     );
-    assert.equal(harness.service["controls"].has("display"), false);
+    assert.equal(harness.service["controls"].get("display"), undefined);
 
     const released = harness.log.length;
     await harness.stop("again");
@@ -606,7 +580,7 @@ test(
   async (t) => {
     const harness = createHarness(t, {
       tunnel: "forward",
-      launchMode: "detached",
+      external: false,
       control: false,
     });
     const attempt = harness.start();
@@ -662,9 +636,7 @@ test(
   async (t) => {
     const harness = createHarness(t, {
       tunnel: "direct",
-      launchMode: "detached",
       audio: true,
-      logcatOnServerExit: true,
       duringVideoConnect: ({ server }) => {
         server.emit("close", 1, null);
       },
@@ -705,14 +677,15 @@ test(
     const attempt = harness.start();
     await waitFor(() => harness.log.includes("registerStop"), "streaming");
     const startup = [...harness.log];
-    assert.deepEqual(startup.slice(0, 18), [
+    assert.deepEqual(startup.slice(0, 19), [
       "stream.setActualEncoder(scrcpy-android-mediacodec)",
       "adb.ensureConnected",
       "adb.pushFile",
-      "adb.spawnServer(shell)",
+      "adb.spawnServer(detached)",
       "server.on(error)",
       "server.stderr.on(data)",
       "server.stdout.on(data)",
+      "server.once(close)",
       "direct.connect",
       "connect.video(direct)",
       "connect.audio(direct 2000ms)",
@@ -737,19 +710,20 @@ test(
       "heartbeat.clear",
       "direct.destroy",
       "server.kill(SIGTERM)",
+      "adb.stopDetachedServer",
       "adb.removeJar",
     ]);
   },
 );
 
 test(
-  "reverse attempt continues without an auxiliary socket it could not accept",
+  "an attempt continues without an auxiliary socket it could not open",
   { timeout: 5_000 },
   async (t) => {
     const harness = createHarness(t, {
-      tunnel: "reverse",
+      tunnel: "direct",
       audio: true,
-      fail: { audio: new Error("Timed out waiting for scrcpy reverse socket") },
+      fail: { audio: new Error("Timed out connecting to the audio socket") },
     });
     const attempt = harness.start();
     await waitFor(() => harness.log.includes("registerStop"), "streaming");
@@ -758,26 +732,28 @@ test(
       "stream.setActualEncoder(scrcpy-android-mediacodec)",
       "adb.ensureConnected",
       "adb.pushFile",
-      "acceptor.listen",
-      "adb.reverse(tcp:4100)",
-      "adb.spawnServer(shell)",
+      "adb.spawnServer(detached)",
       "server.on(error)",
       "server.stderr.on(data)",
       "server.stdout.on(data)",
-      "acceptor.accept.video(5000ms)",
-      "acceptor.accept.audio(5000ms)",
-      "acceptor.accept.control(5000ms)",
+      "server.once(close)",
+      "direct.connect",
+      "connect.video(direct)",
+      "connect.audio(direct 2000ms)",
+      "connect.control(direct 2000ms)",
       "control.setNoDelay",
       "control.on(data)",
-      "adb.removeReverse",
-      "acceptor.stopAccepting",
       "status.audio-disabled",
       "activity",
       "status.ready",
       "heartbeat.start",
       "registerStop",
       "liveness.start",
-      // Reverse tunnels carry no handshake byte, so no media is buffered yet.
+      "activity",
+      "sink.video(config)",
+      "activity",
+      "liveness.clear",
+      "sink.video(key)",
       "video.on(data)",
       "video.resume",
       "control.on(data)",
@@ -785,7 +761,6 @@ test(
       "video.once(error)",
       "control.once(close)",
       "control.once(error)",
-      "server.once(close)",
     ]);
     assert.equal(
       harness.service["streamSessions"].isAudioDisabled("display"),
@@ -800,71 +775,9 @@ test(
       "video.destroy",
       "control.destroy",
       "heartbeat.clear",
-      "liveness.clear",
+      "direct.destroy",
       "server.kill(SIGTERM)",
-      "acceptor.close",
-      "adb.removeJar",
-    ]);
-  },
-);
-
-test(
-  "reverse video accept timeout releases the server, tunnel, acceptor and jar in order",
-  { timeout: 5_000 },
-  async (t) => {
-    const harness = createHarness(t, {
-      tunnel: "reverse",
-      fail: {
-        video: new Error(
-          "Timed out waiting for scrcpy reverse socket on 127.0.0.1:4100",
-        ),
-      },
-    });
-    await assert.rejects(
-      harness.start(),
-      /Timed out waiting for scrcpy reverse socket/,
-    );
-    await settle();
-    assert.deepEqual(harness.log, [
-      "stream.setActualEncoder(scrcpy-android-mediacodec)",
-      "adb.ensureConnected",
-      "adb.pushFile",
-      "acceptor.listen",
-      "adb.reverse(tcp:4100)",
-      "adb.spawnServer(shell)",
-      "server.on(error)",
-      "server.stderr.on(data)",
-      "server.stdout.on(data)",
-      "acceptor.accept.video(5000ms)",
-      "stream.invalidateVideoBootstrap",
-      "stream.setVideoReset()",
-      "server.kill(SIGTERM)",
-      "adb.removeReverse",
-      "acceptor.close",
-      "adb.removeJar",
-    ]);
-  },
-);
-
-test(
-  "a failed reverse tunnel closes its acceptor and jar without launching",
-  { timeout: 5_000 },
-  async (t) => {
-    const harness = createHarness(t, {
-      tunnel: "reverse",
-      fail: { reverse: new Error("adb reverse failed") },
-    });
-    await assert.rejects(harness.start(), /^Error: adb reverse failed$/);
-    await settle();
-    assert.deepEqual(harness.log, [
-      "stream.setActualEncoder(scrcpy-android-mediacodec)",
-      "adb.ensureConnected",
-      "adb.pushFile",
-      "acceptor.listen",
-      "adb.reverse(tcp:4100)",
-      "stream.invalidateVideoBootstrap",
-      "stream.setVideoReset()",
-      "acceptor.close",
+      "adb.stopDetachedServer",
       "adb.removeJar",
     ]);
   },
@@ -1001,7 +914,6 @@ test(
   async (t) => {
     const harness = createHarness(t, {
       tunnel: "forward",
-      logcatOnServerExit: true,
     });
     const attempt = harness.start();
     await waitFor(() => harness.log.includes("registerStop"), "streaming");

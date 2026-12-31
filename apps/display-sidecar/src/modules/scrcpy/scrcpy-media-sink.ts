@@ -1,5 +1,5 @@
 import type { ScrcpyPacket } from "./scrcpy-packet-parser";
-import { performance, PerformanceObserver } from "node:perf_hooks";
+import { performance } from "node:perf_hooks";
 import {
   audioMediaFrame,
   encodeRebroidMediaFrame,
@@ -33,12 +33,6 @@ interface QueuedScrcpyMediaSinkOptions {
 
 export class QueuedScrcpyMediaSink implements ScrcpyMediaSink {
   private sourceVideoFrames = 0;
-  private sourceVideoBytes = 0;
-  private sourceKeyFrames = 0;
-  private lastKeyFrameBytes = 0;
-  private readonly sourceFrameSizes: number[] = [];
-  private readonly sourceInterFrameMs: number[] = [];
-  private lastSourceTimestampUs: bigint | null = null;
   private videoSequence = 0;
   private audioSequence = 0;
   private videoReset?: ScrcpyVideoReset;
@@ -46,19 +40,8 @@ export class QueuedScrcpyMediaSink implements ScrcpyMediaSink {
   private readonly videoQueue: GopAwareVideoQueue;
   private closed = false;
   private readonly videoRelayLatenciesMs: number[] = [];
-  private previousEventLoopUtilization = performance.eventLoopUtilization();
-  private readonly gcPausesMs: number[] = [];
-  private readonly gcObserver = new PerformanceObserver((entries) => {
-    for (const entry of entries.getEntries()) {
-      this.gcPausesMs.push(entry.duration);
-      if (this.gcPausesMs.length > 600) {
-        this.gcPausesMs.shift();
-      }
-    }
-  });
 
   constructor(private readonly options: QueuedScrcpyMediaSinkOptions) {
-    this.gcObserver.observe({ entryTypes: ["gc"] });
     this.audioQueue = new BoundedAudioQueue((packet, discontinuity) =>
       this.options.writeAudio(
         encodeRebroidMediaFrame(
@@ -94,7 +77,6 @@ export class QueuedScrcpyMediaSink implements ScrcpyMediaSink {
       this.closed = true;
       this.videoQueue.close();
       this.audioQueue.close();
-      this.gcObserver.disconnect();
       listener(code, reason);
     });
   }
@@ -123,30 +105,7 @@ export class QueuedScrcpyMediaSink implements ScrcpyMediaSink {
     packet: ScrcpyPacket,
     completion?: (error?: Error, delivered?: boolean) => void,
   ): VideoQueueOverflow | void {
-    if (!packet.config) {
-      this.sourceVideoFrames += 1;
-      this.sourceVideoBytes += packet.data.byteLength;
-      this.sourceFrameSizes.push(packet.data.byteLength);
-      if (this.sourceFrameSizes.length > 600) {
-        this.sourceFrameSizes.shift();
-      }
-      if (packet.keyFrame) {
-        this.sourceKeyFrames += 1;
-        this.lastKeyFrameBytes = packet.data.byteLength;
-      }
-      if (
-        this.lastSourceTimestampUs !== null &&
-        packet.timestampUs >= this.lastSourceTimestampUs
-      ) {
-        this.sourceInterFrameMs.push(
-          Number(packet.timestampUs - this.lastSourceTimestampUs) / 1_000,
-        );
-        if (this.sourceInterFrameMs.length > 600) {
-          this.sourceInterFrameMs.shift();
-        }
-      }
-      this.lastSourceTimestampUs = packet.timestampUs;
-    }
+    if (!packet.config) this.sourceVideoFrames += 1;
     const enqueuedAt = performance.now();
     return this.videoQueue.push(
       packet,
@@ -170,22 +129,9 @@ export class QueuedScrcpyMediaSink implements ScrcpyMediaSink {
   snapshot(): ScrcpyMediaSinkSnapshot {
     return {
       sourceVideoFrames: this.sourceVideoFrames,
-      sourceVideoBytes: this.sourceVideoBytes,
-      sourceKeyFrames: this.sourceKeyFrames,
-      lastKeyFrameBytes: this.lastKeyFrameBytes,
-      sourceFrameSizeP95Bytes: this.percentile(this.sourceFrameSizes, 0.95),
-      sourceInterFrameP95Ms: this.percentile(this.sourceInterFrameMs, 0.95),
-      lastVideoSequence:
-        this.videoSequence === 0 ? undefined : (this.videoSequence - 1) >>> 0,
       video: this.videoQueue.snapshot(),
       audio: this.audioQueue.snapshot(),
       scrcpyReadToSinkWriteP95Ms: this.videoRelayLatencyP95(),
-      scrcpyReadToSinkWriteP99Ms: this.percentile(
-        this.videoRelayLatenciesMs,
-        0.99,
-      ),
-      eventLoopUtilization: this.sampleEventLoopUtilization(),
-      gcPauseP95Ms: this.percentile(this.gcPausesMs, 0.95),
     };
   }
 
@@ -196,7 +142,6 @@ export class QueuedScrcpyMediaSink implements ScrcpyMediaSink {
     this.closed = true;
     this.videoQueue.close();
     this.audioQueue.close();
-    this.gcObserver.disconnect();
     return true;
   }
 
@@ -212,23 +157,9 @@ export class QueuedScrcpyMediaSink implements ScrcpyMediaSink {
   }
 
   private videoRelayLatencyP95(): number {
-    return this.percentile(this.videoRelayLatenciesMs, 0.95);
-  }
-
-  private percentile(values: number[], percentileValue: number): number {
-    if (values.length === 0) {
-      return 0;
-    }
-    const sorted = [...values].sort((left, right) => left - right);
-    const index = Math.ceil(sorted.length * percentileValue) - 1;
-    return sorted[Math.max(0, index)] ?? 0;
-  }
-
-  private sampleEventLoopUtilization(): number {
-    const sample = performance.eventLoopUtilization(
-      this.previousEventLoopUtilization,
+    const sorted = [...this.videoRelayLatenciesMs].sort(
+      (left, right) => left - right,
     );
-    this.previousEventLoopUtilization = performance.eventLoopUtilization();
-    return sample.utilization;
+    return sorted[Math.ceil(sorted.length * 0.95) - 1] ?? 0;
   }
 }

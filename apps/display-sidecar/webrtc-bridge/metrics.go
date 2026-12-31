@@ -13,20 +13,18 @@ import (
 )
 
 type bridgeMetrics struct {
-	videoInputFrames     atomic.Uint64
-	videoFrames          atomic.Uint64
-	videoDropped         atomic.Uint64
-	audioFrames          atomic.Uint64
-	rtpPackets           atomic.Uint64
-	rtpBytes             atomic.Uint64
-	rtpSendErrors        atomic.Uint64
-	nacks                atomic.Uint64
-	plis                 atomic.Uint64
-	idlePlisIgnored      atomic.Uint64
-	videoFeedback        receiverFeedback
-	audioFeedback        receiverFeedback
-	packetizationLatency latencySamples
-	rtpWriteLatency      latencySamples
+	videoInputFrames atomic.Uint64
+	videoFrames      atomic.Uint64
+	videoDropped     atomic.Uint64
+	audioFrames      atomic.Uint64
+	rtpPackets       atomic.Uint64
+	rtpSendErrors    atomic.Uint64
+	nacks            atomic.Uint64
+	plis             atomic.Uint64
+	idlePlisIgnored  atomic.Uint64
+	videoFeedback    receiverFeedback
+	audioFeedback    receiverFeedback
+	rtpWriteLatency  latencySamples
 }
 
 type latencySamples struct {
@@ -58,7 +56,6 @@ func (samples *latencySamples) takeP95() float64 {
 
 type receiverFeedback struct {
 	packetsLost atomic.Uint64
-	jitter      atomic.Uint64
 }
 
 type rtpWriter interface {
@@ -82,7 +79,6 @@ func (metrics *bridgeMetrics) rtpSender(track rtpWriter, payloadType uint8, ssrc
 		}
 		packet.SequenceNumber++
 		metrics.rtpPackets.Add(1)
-		metrics.rtpBytes.Add(uint64(len(payload)))
 		return nil
 	}
 }
@@ -152,49 +148,33 @@ func handleRTCPPacket(packet rtcp.Packet, ssrc uint32, metrics *bridgeMetrics, f
 				continue
 			}
 			feedback.packetsLost.Store(uint64(report.TotalLost))
-			feedback.jitter.Store(uint64(report.Jitter))
 		}
 	}
 }
 
 func metricSnapshot(metrics *bridgeMetrics, peerStats webrtc.StatsReport) map[string]float64 {
 	snapshot := map[string]float64{
-		"videoInputFrames":   float64(metrics.videoInputFrames.Load()),
-		"videoFrames":        float64(metrics.videoFrames.Load()),
-		"videoDropped":       float64(metrics.videoDropped.Load()),
-		"audioFrames":        float64(metrics.audioFrames.Load()),
-		"rtpPackets":         float64(metrics.rtpPackets.Load()),
-		"rtpBytes":           float64(metrics.rtpBytes.Load()),
-		"rtpSendErrors":      float64(metrics.rtpSendErrors.Load()),
-		"nacks":              float64(metrics.nacks.Load()),
-		"plis":               float64(metrics.plis.Load()),
-		"idlePlisIgnored":    float64(metrics.idlePlisIgnored.Load()),
-		"packetsLost":        float64(metrics.videoFeedback.packetsLost.Load()),
-		"jitterRtp":          float64(metrics.videoFeedback.jitter.Load()),
-		"packetizationP95Ms": metrics.packetizationLatency.takeP95(),
-		"rtpWriteP95Ms":      metrics.rtpWriteLatency.takeP95(),
+		"videoInputFrames": float64(metrics.videoInputFrames.Load()),
+		"videoFrames":      float64(metrics.videoFrames.Load()),
+		"videoDropped":     float64(metrics.videoDropped.Load()),
+		"audioFrames":      float64(metrics.audioFrames.Load()),
+		"rtpPackets":       float64(metrics.rtpPackets.Load()),
+		"rtpSendErrors":    float64(metrics.rtpSendErrors.Load()),
+		"nacks":            float64(metrics.nacks.Load()),
+		"plis":             float64(metrics.plis.Load()),
+		"idlePlisIgnored":  float64(metrics.idlePlisIgnored.Load()),
+		"packetsLost":      float64(metrics.videoFeedback.packetsLost.Load()),
+		"rtpWriteP95Ms":    metrics.rtpWriteLatency.takeP95(),
 	}
 	for _, entry := range peerStats {
-		switch stat := entry.(type) {
-		case webrtc.OutboundRTPStreamStats:
-			if stat.Kind != "video" {
-				continue
-			}
-			snapshot["retransmittedPackets"] = float64(stat.RetransmittedPacketsSent)
-			snapshot["retransmittedBytes"] = float64(stat.RetransmittedBytesSent)
-			snapshot["packetsDiscardedOnSend"] = float64(stat.PacketsDiscardedOnSend)
-			snapshot["packetsSent"] = float64(stat.PacketsSent)
-			snapshot["rtpSendDelayTotalMs"] = stat.TotalPacketSendDelay * 1_000
-		case webrtc.RemoteInboundRTPStreamStats:
-			if stat.Kind != "video" {
-				continue
-			}
-			if stat.PacketsLost >= 0 {
-				snapshot["packetsLost"] = float64(stat.PacketsLost)
-			}
-			snapshot["jitterMs"] = stat.Jitter * 1_000
-			snapshot["roundTripTimeMs"] = stat.RoundTripTime * 1_000
+		stat, ok := entry.(webrtc.RemoteInboundRTPStreamStats)
+		if !ok || stat.Kind != "video" {
+			continue
 		}
+		if stat.PacketsLost >= 0 {
+			snapshot["packetsLost"] = float64(stat.PacketsLost)
+		}
+		snapshot["roundTripTimeMs"] = stat.RoundTripTime * 1_000
 	}
 	return snapshot
 }
@@ -215,11 +195,6 @@ func reportBridgeMetrics(metrics *bridgeMetrics, peer *webrtc.PeerConnection, st
 			}
 			snapshot["bridgeInputFps"] = (snapshot["videoInputFrames"] - previous["videoInputFrames"]) / elapsed
 			snapshot["rtpSentFps"] = (snapshot["videoFrames"] - previous["videoFrames"]) / elapsed
-			packetDelta := snapshot["packetsSent"] - previous["packetsSent"]
-			if packetDelta > 0 {
-				snapshot["rtpSendDelayMs"] =
-					(snapshot["rtpSendDelayTotalMs"] - previous["rtpSendDelayTotalMs"]) / packetDelta
-			}
 			emit(stdoutMessage{
 				Type:    "metrics",
 				Metrics: snapshot,

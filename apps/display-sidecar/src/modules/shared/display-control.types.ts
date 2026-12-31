@@ -31,7 +31,7 @@ export function printableKeyboardText(event: KeyboardControlPayload) {
 }
 
 export const touchControlSchema = z.object({
-  action: z.enum(["tap", "swipe", "pointer"]).optional(),
+  action: z.literal("pointer"),
   eventType: z.enum(["down", "move", "up", "cancel"]).optional(),
   pointerId: z.int().min(0).max(0x7fffffff).optional(),
   pointerType: z.literal("mouse").optional().meta({
@@ -48,13 +48,8 @@ export const touchControlSchema = z.object({
   }),
   x: coordinate.optional(),
   y: coordinate.optional(),
-  x1: coordinate.optional(),
-  y1: coordinate.optional(),
-  x2: coordinate.optional(),
-  y2: coordinate.optional(),
   videoWidth: videoDimension.optional(),
   videoHeight: videoDimension.optional(),
-  durationMs: z.int().min(0).max(60_000).optional(),
 });
 export type TouchControlPayload = z.output<typeof touchControlSchema>;
 

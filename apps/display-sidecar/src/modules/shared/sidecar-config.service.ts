@@ -39,16 +39,7 @@ const environmentSchema = z.object({
   EXTERNAL_ADB_TCP_ENDPOINTS: z.string().optional(),
   EXTERNAL_ADB_DEVICE_INTERFACE: z.string().trim().optional(),
   EXTERNAL_ADB_USB_PORTS: z.string().optional(),
-  ADB_TEXT_OUTPUT_MAX_BYTES: optionalInteger(1_024, 64 * 1024 * 1024),
-  ADB_BINARY_OUTPUT_MAX_BYTES: optionalInteger(1_024, 512 * 1024 * 1024),
-  SCRCPY_TUNNEL_MODE: z.enum(["direct", "forward", "reverse"]).optional(),
-  SCRCPY_SERVER_LOG_LEVEL: z
-    .enum(["verbose", "debug", "info", "warn", "error"])
-    .optional(),
-  SCRCPY_CONTROL_CHANNEL: z.enum(["true", "false"]).optional(),
   SCRCPY_VIDEO_ENCODER: optionalVideoEncoder,
-  SCRCPY_LOGCAT_ON_SERVER_EXIT: z.enum(["true", "false"]).optional(),
-  SCRCPY_SERVER_LAUNCH_MODE: z.enum(["shell", "detached"]).optional(),
   SCRCPY_VERSION: z
     .string()
     .trim()
@@ -158,20 +149,10 @@ export class SidecarConfigService {
       .map((item) => item.trim())
       .filter(Boolean),
   );
-  readonly adbTextOutputMaxBytes =
-    environment.ADB_TEXT_OUTPUT_MAX_BYTES ?? 2 * 1024 * 1024;
+  readonly adbTextOutputMaxBytes = 2 * 1024 * 1024;
   readonly adbBinaryOutputMaxBytes =
-    environment.ADB_BINARY_OUTPUT_MAX_BYTES ??
     (this.externalAdbEnabled ? 12 : 64) * 1024 * 1024;
-  readonly scrcpyTunnelMode = environment.SCRCPY_TUNNEL_MODE;
-  readonly scrcpyServerLogLevel =
-    environment.SCRCPY_SERVER_LOG_LEVEL ?? "debug";
-  readonly scrcpyControlChannel =
-    environment.SCRCPY_CONTROL_CHANNEL !== "false";
   readonly scrcpyVideoEncoder = environment.SCRCPY_VIDEO_ENCODER;
-  readonly scrcpyLogcatOnServerExit =
-    environment.SCRCPY_LOGCAT_ON_SERVER_EXIT !== "false";
-  readonly scrcpyServerLaunchMode = environment.SCRCPY_SERVER_LAUNCH_MODE;
 
   get hasSharedSecret() {
     return this.sharedSecret.length > 0;

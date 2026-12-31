@@ -47,21 +47,16 @@ export function setupMouseInput({
   );
 
   const send = (current: Press, eventType: "down" | "move" | "up" | "cancel") =>
-    controlChannel.send(
-      {
-        type: "touch",
-        action: "pointer",
-        pointerType: "mouse",
-        eventType,
-        pointerId: current.contactId,
-        ...current.point,
-        videoWidth: current.size.width,
-        videoHeight: current.size.height,
-        buttons: eventType === "up" ? 0 : current.actionButton,
-        actionButton: current.actionButton,
-      },
-      "touch",
-    );
+    controlChannel.sendPointer({
+      pointerType: "mouse",
+      eventType,
+      pointerId: current.contactId,
+      ...current.point,
+      videoWidth: current.size.width,
+      videoHeight: current.size.height,
+      buttons: eventType === "up" ? 0 : current.actionButton,
+      actionButton: current.actionButton,
+    });
 
   const finish = (phase: "up" | "cancel") => {
     const current = press;

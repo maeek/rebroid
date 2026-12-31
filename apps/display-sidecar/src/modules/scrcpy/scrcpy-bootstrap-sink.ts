@@ -7,7 +7,6 @@ import type {
 
 const emptySnapshot = (): ScrcpyMediaSinkSnapshot => ({
   sourceVideoFrames: 0,
-  sourceVideoBytes: 0,
   video: {
     queuedFrames: 0,
     queuedBytes: 0,

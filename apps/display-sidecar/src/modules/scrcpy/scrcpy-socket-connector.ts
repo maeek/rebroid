@@ -6,22 +6,17 @@ import {
   SCRCPY_LOG_CONTEXT,
   SCRCPY_SOCKET_CONNECT_TIMEOUT_MS as SOCKET_CONNECT_TIMEOUT_MS,
 } from "./scrcpy-attempt-host";
-import { createReverseSocketAcceptor } from "./scrcpy-reverse-socket-acceptor";
 import type { ForwardedVideoSocket, ScrcpySocket } from "./scrcpy.types";
 
 const SCRCPY_CONNECT_RETRY_DELAY_MS = 100;
 
 /**
- * Acquires scrcpy sockets over each tunnel: forwarded TCP ports, the direct
- * ADB transport, and reverse-tunnel acceptors. Retry timing is protected.
+ * Acquires scrcpy sockets over each tunnel: forwarded TCP ports and the direct
+ * ADB transport. Retry timing is protected.
  */
 @Injectable()
 export class ScrcpySocketConnector {
   private readonly logger = new Logger(SCRCPY_LOG_CONTEXT);
-
-  createReverseSocketAcceptor() {
-    return createReverseSocketAcceptor();
-  }
 
   /**
    * Retries a forwarded TCP connection until it opens. With `handshake`, it

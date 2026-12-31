@@ -127,17 +127,3 @@ async function setUserRotation(adb: AdbShell, udid: string, rotation: string) {
     5_000,
   );
 }
-
-export async function getDisplaySize(adb: AdbShell, udid: string) {
-  const result = await adb.shell(udid, ["wm", "size"], 5_000);
-  const matches = [...result.stdout.matchAll(/(\d+)x(\d+)/g)];
-  const match = matches[matches.length - 1];
-  if (!match) {
-    return null;
-  }
-
-  return {
-    width: Number(match[1]),
-    height: Number(match[2]),
-  };
-}

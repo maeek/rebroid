@@ -20,8 +20,7 @@ const controlSchema = z.discriminatedUnion("type", [
     .refine(
       (touch) =>
         touch.pointerId === undefined ||
-        (touch.action === "pointer" &&
-          touch.eventType !== undefined &&
+        (touch.eventType !== undefined &&
           touch.videoWidth !== undefined &&
           touch.videoHeight !== undefined &&
           touch.x !== undefined &&

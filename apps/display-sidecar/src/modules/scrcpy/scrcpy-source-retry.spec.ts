@@ -56,7 +56,6 @@ function createRun({
     {} as never,
     {
       scrcpyVersion: "5.0.1",
-      scrcpyControlChannel: true,
       externalAdbEnabled: false,
       audioEncoderPath: "/nonexistent/rebroid-test-opus-encoder",
     } as never,

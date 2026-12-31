@@ -85,12 +85,7 @@ test("parses a packet split across every header and payload boundary", () => {
   assert.deepEqual([...packets[0]!.data], [...payload]);
 });
 
-test("parses and skips video session packets", () => {
-  const sessions: Array<{
-    width: number;
-    height: number;
-    clientResized: boolean;
-  }> = [];
+test("skips video session packets", () => {
   const packets: ScrcpyPacket[] = [];
   const session = Buffer.alloc(12);
   session[0] = 0x80;
@@ -101,7 +96,6 @@ test("parses and skips video session packets", () => {
   const parser = new ScrcpyPacketParser({
     expectedCodec: SCRCPY_CODEC_H264,
     allowSessionPackets: true,
-    onSessionPacket: (packet) => sessions.push(packet),
     onPacket: (packet) => packets.push(packet),
   });
 
@@ -114,9 +108,6 @@ test("parses and skips video session packets", () => {
     ]),
   );
 
-  assert.deepEqual(sessions, [
-    { width: 1080, height: 1920, clientResized: true },
-  ]);
   assert.equal(packets.length, 1);
   assert.deepEqual([...packets[0]!.data], [...payload]);
 });

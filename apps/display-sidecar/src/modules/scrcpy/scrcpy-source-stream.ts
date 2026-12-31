@@ -229,12 +229,6 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
     const snapshots = this.openConsumers().map(({ sink }) => sink.snapshot());
     return {
       sourceVideoFrames: this.sourceVideoFrames,
-      sourceVideoBytes: snapshots[0]?.sourceVideoBytes ?? 0,
-      sourceKeyFrames: snapshots[0]?.sourceKeyFrames ?? 0,
-      lastKeyFrameBytes: snapshots[0]?.lastKeyFrameBytes ?? 0,
-      sourceFrameSizeP95Bytes: snapshots[0]?.sourceFrameSizeP95Bytes ?? 0,
-      sourceInterFrameP95Ms: snapshots[0]?.sourceInterFrameP95Ms ?? 0,
-      lastVideoSequence: snapshots[0]?.lastVideoSequence,
       video: snapshots[0]?.video ?? emptyQueue(true),
       audio: snapshots[0]?.audio ?? emptyQueue(false),
       scrcpyReadToSinkWriteP95Ms: Math.max(
@@ -242,20 +236,6 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
         ...snapshots.map(
           (snapshot) => snapshot.scrcpyReadToSinkWriteP95Ms ?? 0,
         ),
-      ),
-      scrcpyReadToSinkWriteP99Ms: Math.max(
-        0,
-        ...snapshots.map(
-          (snapshot) => snapshot.scrcpyReadToSinkWriteP99Ms ?? 0,
-        ),
-      ),
-      eventLoopUtilization: Math.max(
-        0,
-        ...snapshots.map((snapshot) => snapshot.eventLoopUtilization ?? 0),
-      ),
-      gcPauseP95Ms: Math.max(
-        0,
-        ...snapshots.map((snapshot) => snapshot.gcPauseP95Ms ?? 0),
       ),
     };
   }

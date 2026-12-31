@@ -6,7 +6,7 @@ import { ScrcpyService } from "./scrcpy.service";
 import type { ActiveControlSocket } from "./scrcpy-attempt-host";
 import type { ScrcpySocket } from "./scrcpy.types";
 
-const config = { scrcpyVersion: "5.0.1", scrcpyControlChannel: true } as never;
+const config = { scrcpyVersion: "5.0.1" } as never;
 
 test("closing a source forgets its control socket, fallback mark and queued input", async () => {
   const controls = new ScrcpyControlRegistry();
@@ -59,7 +59,7 @@ test("closing a source forgets its control socket, fallback mark and queued inpu
 
   service.closeSession("display");
 
-  assert.equal(controls.has("display"), false);
+  assert.equal(controls.get("display"), undefined);
   assert.equal(service.hasActiveControl("display"), false);
   assert.equal(service.shouldWaitForStreamControl("display"), false);
   assert.equal(controls.isUnavailable("other"), true);

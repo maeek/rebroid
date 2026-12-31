@@ -7,7 +7,6 @@ import {
 } from "@nestjs/common";
 import { ScrcpyBootstrapSink } from "../scrcpy/scrcpy-bootstrap-sink";
 import { ScrcpyVideoBootstrapTimeoutError } from "../scrcpy/scrcpy-source-stream";
-import { supportsH264PixelRate } from "../scrcpy/scrcpy-h264-profile";
 import { createRelayMetricsSampler } from "./display-relay-metrics";
 import { QueuedScrcpyMediaSink } from "../scrcpy/scrcpy-media-sink";
 import { scrcpyVideoConfigurationChangedCloseCode } from "../scrcpy/scrcpy.types";
@@ -173,18 +172,6 @@ export class DisplayWebrtcAttempt {
       this.failureStage = "source_codec_incompatible";
       this.assertBootstrapHasDimensions(bootstrap);
       const negotiatedProfile = this.negotiateH264Profile(sdp, bootstrap);
-      if (
-        !supportsH264PixelRate(
-          bootstrap.profileLevelId,
-          bootstrap.width!,
-          bootstrap.height!,
-          maxFps,
-        )
-      ) {
-        this.logger.warn(
-          `[webrtc:${sessionId}:${this.attemptId}] encoder SPS ${bootstrap.profileLevelId} declares a lower macroblock rate than ${bootstrap.width}x${bootstrap.height}@${maxFps}; continuing because scrcpy max_fps is a variable-frame-rate cap`,
-        );
-      }
       return await this.negotiate(
         bootstrap,
         detachBootstrap,

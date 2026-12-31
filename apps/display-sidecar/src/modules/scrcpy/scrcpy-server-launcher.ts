@@ -7,16 +7,14 @@ import {
   type ScrcpyServerLaunch,
 } from "./scrcpy-attempt-host";
 import { buildScrcpyServerOptions } from "./scrcpy-server-options";
-import type { ScrcpyStreamOptions, ScrcpyTunnelMode } from "./scrcpy.types";
+import type { ScrcpyStreamOptions } from "./scrcpy.types";
 
 export const scrcpyShellQuote = (value: string) =>
   `'${value.replace(/'/g, `'\\''`)}'`;
 
 /** Whether a stream asks scrcpy for its control socket. */
-export const scrcpyControlEnabled = (
-  config: SidecarConfigService,
-  options: ScrcpyStreamOptions,
-) => config.scrcpyControlChannel && options.control !== false;
+export const scrcpyControlEnabled = (options: ScrcpyStreamOptions) =>
+  options.control !== false;
 
 /** Launches and stops the scrcpy server process on the device. */
 @Injectable()
@@ -38,13 +36,11 @@ export class ScrcpyServerLauncher {
     options: ScrcpyStreamOptions,
     scid: string,
     socketName: string,
-    tunnelMode: ScrcpyTunnelMode,
     serverClasspath: string,
   ): ScrcpyServerLaunch {
-    const serverOptions = buildScrcpyServerOptions(options, scid, tunnelMode, {
+    const serverOptions = buildScrcpyServerOptions(options, scid, {
       version: this.config.scrcpyVersion,
-      logLevel: this.config.scrcpyServerLogLevel,
-      controlEnabled: scrcpyControlEnabled(this.config, options),
+      controlEnabled: scrcpyControlEnabled(options),
       videoEncoder: this.config.scrcpyVideoEncoder,
       passive: this.config.externalAdbEnabled,
     });
@@ -56,7 +52,7 @@ export class ScrcpyServerLauncher {
       ...serverOptions,
     ];
 
-    const detached = this.shouldLaunchDetached(tunnelMode);
+    const detached = !this.config.externalAdbEnabled;
     const quoted = [
       `CLASSPATH=${scrcpyShellQuote(serverClasspath)}`,
       ...serverCommand.map((part) => scrcpyShellQuote(part)),
@@ -69,12 +65,6 @@ export class ScrcpyServerLauncher {
       `[scrcpy:${options.udid}:${socketName}] ${command.join(" ")}`,
     );
     return { process: this.adb.spawnAdb(command), detached };
-  }
-
-  private shouldLaunchDetached(tunnelMode: ScrcpyTunnelMode) {
-    const launchMode = this.config.scrcpyServerLaunchMode;
-    if (this.config.externalAdbEnabled || launchMode === "shell") return false;
-    return launchMode === "detached" || tunnelMode !== "reverse";
   }
 
   async stopDetachedServer(udid: string, scid: string, logPrefix: string) {

@@ -65,8 +65,6 @@ test(
       } as never,
       {
         scrcpyVersion: "5.0.1",
-        scrcpyControlChannel: true,
-        scrcpyTunnelMode: "direct",
       } as never,
     );
     service["diagnostics"].collectCompatibilityProbe = async () =>

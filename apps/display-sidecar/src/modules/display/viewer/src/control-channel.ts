@@ -281,13 +281,6 @@ class ViewerControlChannel {
     const signal = this.demand.signal;
     const id = this.nextRequestId();
     const payload = { ...messagePayload, id };
-    if (
-      messagePayload.type === "touch" &&
-      messagePayload.action === "pointer"
-    ) {
-      this.recordPointer(messagePayload);
-      return this.sendPointer(payload, id);
-    }
     if (this.inFlight + this.activePointers.size >= maxInFlight)
       throw new Error("The viewer control queue is full.");
     this.inFlight += 1;
@@ -361,7 +354,18 @@ class ViewerControlChannel {
       throw new Error("Live pointer controls are reconnecting.");
   }
 
-  private async sendPointer(payload: JsonRecord, requestId: string) {
+  /** Sends a phase of a pointer, only over a live channel. */
+  async sendPointer(messagePayload: JsonRecord): Promise<void> {
+    if (!this.lifecycle.hasDemand())
+      throw new Error("The viewer is not active.");
+    const requestId = this.nextRequestId();
+    const payload: JsonRecord = {
+      ...messagePayload,
+      type: "touch",
+      action: "pointer",
+      id: requestId,
+    };
+    this.recordPointer(payload);
     const id = typeof payload.pointerId === "number" ? payload.pointerId : -1;
     const pointer = this.activePointers.get(id);
     const event = payload.eventType;
@@ -652,6 +656,7 @@ export function createControlChannel(
     connect: () => channel.connect(),
     useDataChannels: (reliable, movement, onVideoReset, canControl) =>
       channel.useDataChannels(reliable, movement, onVideoReset, canControl),
+    sendPointer: (payload) => channel.sendPointer(payload),
     send: (messagePayload, fallbackPath, fallbackPayload) =>
       channel.send(messagePayload, fallbackPath, fallbackPayload),
   };

@@ -173,14 +173,13 @@ func TestRTCPFeedbackRequestsGOPRecoveryAndCountsLoss(t *testing.T) {
 	handleRTCPPacket(&rtcp.ReceiverReport{Reports: []rtcp.ReceptionReport{{
 		SSRC:      11,
 		TotalLost: 7,
-		Jitter:    90,
 	}}}, 11, metrics, &metrics.videoFeedback, recovery, func(stdoutMessage) {})
 
 	generation := recovery.generation
 	if metrics.nacks.Load() != 3 || metrics.plis.Load() != 2 {
 		t.Fatalf("unexpected NACK/PLI metrics: %d/%d", metrics.nacks.Load(), metrics.plis.Load())
 	}
-	if metrics.videoFeedback.packetsLost.Load() != 7 || metrics.videoFeedback.jitter.Load() != 90 {
+	if metrics.videoFeedback.packetsLost.Load() != 7 {
 		t.Fatalf("unexpected receiver report metrics")
 	}
 	if generation != 1 {
@@ -201,14 +200,14 @@ func TestVideoRecoveryExpiresAfterOneAndAHalfSecondsOfPTS(t *testing.T) {
 func TestVideoMetricsUseOnlyMatchingFeedback(t *testing.T) {
 	metrics := &bridgeMetrics{}
 	mixed := &rtcp.ReceiverReport{Reports: []rtcp.ReceptionReport{
-		{SSRC: 11, TotalLost: 7, Jitter: 90},
-		{SSRC: 22, TotalLost: 200, Jitter: 480},
+		{SSRC: 11, TotalLost: 7},
+		{SSRC: 22, TotalLost: 200},
 	}}
 	emit := func(stdoutMessage) {}
 	handleRTCPPacket(mixed, 11, metrics, &metrics.videoFeedback, nil, emit)
 	handleRTCPPacket(mixed, 22, metrics, &metrics.audioFeedback, nil, emit)
 	snapshot := metricSnapshot(metrics, nil)
-	if snapshot["packetsLost"] != 7 || snapshot["jitterRtp"] != 90 || metrics.audioFeedback.packetsLost.Load() != 200 {
+	if snapshot["packetsLost"] != 7 || metrics.audioFeedback.packetsLost.Load() != 200 {
 		t.Fatalf("expected video fallback with separate audio feedback, got %v", snapshot)
 	}
 }

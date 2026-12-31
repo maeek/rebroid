@@ -142,29 +142,20 @@ export class DisplayControlService {
       );
     }
     if (request.type === "touch") {
-      if (
-        request.action === "pointer" &&
-        request.pointerId !== undefined &&
-        !connection
-      ) {
+      if (!connection) {
         throw new BadRequestException(
           "Live contacts require a viewer connection.",
         );
       }
       return this.withFallback(
         session,
-        request.action === "pointer" && connection
-          ? this.scrcpy.sendLivePointer(sessionId, request, connection)
-          : this.scrcpy.sendTouchEvent(sessionId, request),
+        this.scrcpy.sendLivePointer(sessionId, request, connection),
         () => {
-          if (request.action === "pointer") {
-            throw new ConflictException({
-              statusCode: 409,
-              code: "control_reconnecting",
-              message: "Live pointer controls are unavailable.",
-            });
-          }
-          return this.adb.touchEvent(udid, request);
+          throw new ConflictException({
+            statusCode: 409,
+            code: "control_reconnecting",
+            message: "Live pointer controls are unavailable.",
+          });
         },
       );
     }

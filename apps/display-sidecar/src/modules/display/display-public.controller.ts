@@ -20,17 +20,13 @@ import {
   displayActionSchema,
   displayCommandResultSchema,
   displayKeyboardSchema,
-  displayTouchSchema,
   displayWebrtcAnswerSchema,
   displayWebrtcOfferSchema,
   type DisplayAction,
   type DisplayWebrtcOffer,
   clipboardRequestSchema,
 } from "./display.schemas";
-import type {
-  KeyboardControlPayload,
-  TouchControlPayload,
-} from "../shared/display-control.types";
+import type { KeyboardControlPayload } from "../shared/display-control.types";
 import { DisplayControlService } from "./display-control.service";
 import { DisplayViewerAccessService } from "./display-viewer-access.service";
 import { DisplayWebrtcService } from "./display-webrtc.service";
@@ -155,24 +151,6 @@ export class DisplayPublicController {
     return {
       ok: true,
       ...(await this.controls.execute(id, { ...body, type: "keyboard" })),
-    };
-  }
-
-  @Post("touch")
-  @ApiOperation({
-    summary: "Send a touch event for the signed-in owner of a display session.",
-  })
-  @ApiParam({ name: "id", description: "Display session id." })
-  @ApiOkResponse({ standardSchema: displayCommandResultSchema })
-  async touch(
-    @Param("id") id: string,
-    @Body({ schema: displayTouchSchema }) body: TouchControlPayload,
-    @Req() request: { headers: IncomingHttpHeaders },
-  ) {
-    await this.access.admit(id, request.headers);
-    return {
-      ok: true,
-      ...(await this.controls.execute(id, { ...body, type: "touch" })),
     };
   }
 }

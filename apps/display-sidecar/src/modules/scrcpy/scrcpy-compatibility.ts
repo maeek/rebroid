@@ -31,7 +31,6 @@ export interface ScrcpyCompatibilityProbe {
     (typeof compatibilityProbeServices)[number],
     "found" | "missing" | "unknown"
   >;
-  encoders: string[];
   diagnostics: string[];
 }
 
@@ -48,17 +47,12 @@ export const parseCompatibilityProbe = (
   const services = Object.fromEntries(
     compatibilityProbeServices.map((service) => [service, "unknown"]),
   ) as ScrcpyCompatibilityProbe["services"];
-  const encoders: string[] = [];
   let section = "";
 
   for (const rawLine of output.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line) continue;
-    if (
-      line === "== props ==" ||
-      line === "== services ==" ||
-      line === "== encoders =="
-    ) {
+    if (line === "== props ==" || line === "== services ==") {
       section = line;
       continue;
     }
@@ -73,10 +67,6 @@ export const parseCompatibilityProbe = (
         services[name] =
           line.slice(separator + 1) === "found" ? "found" : "missing";
       }
-      continue;
-    }
-    if (section === "== encoders ==" && encoders.length < 80) {
-      encoders.push(line);
     }
   }
 
@@ -89,7 +79,6 @@ export const parseCompatibilityProbe = (
     buildId: props.get("ro.build.id") ?? "",
     redroidVersion: props.get("ro.redroid.version") ?? "",
     services,
-    encoders,
     diagnostics: logcat
       .split(/\r?\n/)
       .filter((line) => displayDiagnosticPattern.test(line))

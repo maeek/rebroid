@@ -14,9 +14,16 @@ import { ScrcpyControlDispatchError } from "../scrcpy/scrcpy-control-dispatch-er
 const requests: DisplayControlRequest[] = [
   { type: "action", command: "home" },
   { type: "keyboard", eventType: "keydown", key: "a" },
-  { type: "touch", action: "tap", x: 10, y: 20 },
   { type: "clipboard", text: "hello" },
 ];
+
+const pointer = {
+  type: "touch",
+  action: "pointer",
+  eventType: "up",
+  x: 12,
+  y: 15,
+} satisfies DisplayControlRequest;
 
 const scroll = {
   type: "scroll",
@@ -47,7 +54,6 @@ const service = (
   const adb = {
     viewerAction: async () => ({}),
     keyboardEvent: async () => ({}),
-    touchEvent: async () => ({}),
   } as unknown as AdbService;
   const clipboard = {
     write: async () => ({ supported: true }),
@@ -55,7 +61,7 @@ const service = (
   const scrcpy = {
     sendViewerAction: () => handledByStream,
     sendKeyboardEvent: () => handledByStream,
-    sendTouchEvent: () => handledByStream,
+    sendLivePointer: () => handledByStream,
     sendScrollEvent: () => handledByStream,
     sendClipboard: () => handledByStream,
     shouldWaitForStreamControl: () => reconnecting,
@@ -113,7 +119,7 @@ test("a video-only display grant denies device controls and clipboard", async ()
     {} as never,
     {} as never,
   );
-  for (const request of [...requests, scroll]) {
+  for (const request of [...requests, pointer, scroll]) {
     const capability = request.type === "clipboard" ? "clipboard" : "control";
     await assert.rejects(controls.execute(grant.id, request), {
       message: `Display session does not allow ${capability}.`,
@@ -256,15 +262,18 @@ test("unknown control types cannot fall through to clipboard execution", async (
   );
 });
 
-test("does not acknowledge a live pointer phase as executed by ADB", async () => {
+test("a pointer needs a viewer connection and is never sent over ADB", async () => {
+  const { signal } = new AbortController();
+  assert.equal(
+    (await service(true).execute("session", pointer, signal)).transport,
+    "stream-control",
+  );
   await assert.rejects(
-    service(false).execute("session", {
-      type: "touch",
-      action: "pointer",
-      eventType: "up",
-      x: 12,
-      y: 15,
-    }),
+    service(true).execute("session", pointer),
+    /require a viewer connection/,
+  );
+  await assert.rejects(
+    service(false).execute("session", pointer, signal),
     (error: unknown) =>
       JSON.stringify(
         (error as { getResponse: () => unknown }).getResponse(),
