@@ -256,11 +256,6 @@ export type RevokedRemoteDesktopSessions = z.output<
   typeof revokedRemoteDesktopSessionsSchema
 >;
 
-export const removedRemoteDesktopOwnersSchema = named(
-  "RemovedRemoteDesktopOwnersDto",
-  { removed: z.number() },
-);
-
 /** What web answers the orchestrator about the account of a session, asked when it opens and while it is open. */
 export const remoteDesktopAccessSchema = z.object({
   userId: z.string(),

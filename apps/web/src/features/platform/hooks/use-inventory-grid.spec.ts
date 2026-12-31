@@ -33,7 +33,7 @@ const names = ({ current }: ReturnType<typeof show>) => current.grid.items.map((
 beforeEach(() => openAddress('/admin/docker/networks'))
 
 it('shows a shared address with its filters, its search and its order', () => {
-  openAddress('/admin/docker/networks?driver=bridge&q=e&sort=name%3Adesc')
+  openAddress('/admin/docker/networks?driver=bridge&q=we&sort=name%3Adesc')
   expect(names(show())).toEqual(['web'])
   openAddress('/admin/docker/networks?driver=bridge&sort=name%3Adesc')
   const list = show()

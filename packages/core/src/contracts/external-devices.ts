@@ -252,11 +252,6 @@ export const externalAdminSessionSchema = named("ExternalAdminSessionDto", {
 });
 export type ExternalAdminSession = z.output<typeof externalAdminSessionSchema>;
 
-export const externalViewerRevocationSchema = named(
-  "ExternalViewerRevocationDto",
-  { released: z.int() },
-);
-
 // Requests
 
 const deviceName = z.string().trim().min(2).max(100);

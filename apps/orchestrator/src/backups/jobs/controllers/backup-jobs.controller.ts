@@ -20,23 +20,6 @@ import {
 import type { FastifyRequest } from 'fastify';
 import { BackupJobService } from '../services/backup-job.service';
 
-const webSnapshotBody = {
-  schema: {
-    type: 'object',
-    required: ['database', 'webSchemaVersion'],
-    properties: {
-      database: { type: 'string', format: 'binary' },
-      icons: {
-        type: 'array',
-        items: { type: 'string', format: 'binary' },
-        description: 'Device icon files, each named by its filename.',
-      },
-      mfaKey: { type: 'string' },
-      webSchemaVersion: { type: 'integer', minimum: 1 },
-    },
-  },
-};
-
 @Controller('backups')
 export class BackupJobsController {
   constructor(private readonly jobs: BackupJobService) {}

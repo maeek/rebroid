@@ -139,21 +139,6 @@ export const webhookDeliveryReceiptSchema = named("WebhookDeliveryReceiptDto", {
   deliveryId: uuidField,
 });
 
-export const webhookKeyUnavailableSchema = named("WebhookKeyUnavailableDto", {
-  statusCode: z.literal(503),
-  code: z.literal("webhook_key_unavailable"),
-  message: z.string(),
-});
-
-export const webhookMethodNotAllowedSchema = named(
-  "WebhookMethodNotAllowedDto",
-  {
-    statusCode: z.literal(405),
-    code: z.literal("webhook_method_not_allowed"),
-    allowedMethods: z.array(z.enum(webhookMethods)),
-  },
-);
-
 // Requests
 
 export const renameWebhookSchema = request("RenameWebhookDto", {

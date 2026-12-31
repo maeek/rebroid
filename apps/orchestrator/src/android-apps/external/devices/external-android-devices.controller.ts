@@ -16,7 +16,6 @@ import {
 import {
   checkExternalTcpEndpointSchema,
   connectExternalDeviceSchema,
-  externalDeviceSchema,
   forgetExternalDeviceTrustsSchema,
   pairWirelessExternalDeviceSchema,
   registerExternalDeviceSchema,
@@ -30,7 +29,6 @@ import {
   parseRuntimeQuotaHeader,
   runtimeQuotaHeaders,
 } from '@rebroid/core/machines/runtime-quota';
-import { z } from 'zod';
 import { OpenMachineQuota } from '../../../open-machine-ledger/contracts/open-machine-quota.decorator';
 import { ExternalAndroidDeviceDto } from './external-android-device.dto';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
@@ -40,7 +38,6 @@ import {
 } from './external-device-actor';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
-const devicesSchema = z.array(externalDeviceSchema);
 type ActorHeaders = ExternalDeviceActorHeaders;
 const actorFrom = externalDeviceActor;
 

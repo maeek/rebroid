@@ -22,7 +22,6 @@ import {
   renameWebhookSchema,
   updateWebhookListenerSchema,
   updateWebhookSettingsSchema,
-  webhookKeyUnavailableSchema,
   type CreateWebhook,
   type CreateWebhookListener,
   type DeliverWebhook,
@@ -36,8 +35,6 @@ import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { WorkflowWebhooksRepository } from '../persistence/workflow-webhooks.repository';
 import { WorkflowWebhooksService } from '../webhooks/workflow-webhooks.service';
-
-const keyUnavailable = { standardSchema: webhookKeyUnavailableSchema };
 
 @Controller('workflow-webhooks')
 export class WorkflowWebhooksController {

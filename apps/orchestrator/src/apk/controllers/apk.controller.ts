@@ -27,16 +27,6 @@ import { presentUploadedApk } from '../dto/uploaded-apk-response.dto';
 import { ApkCatalogService } from '../services/apk-catalog.service';
 import { ApkLibraryService } from '../services/apk-library.service';
 
-const apkUploadBody = {
-  schema: {
-    type: 'object',
-    required: ['apk'],
-    properties: {
-      apk: { type: 'string', format: 'binary' },
-    },
-  },
-};
-
 @Controller('apk-uploads')
 export class ApkController {
   constructor(
