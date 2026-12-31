@@ -145,6 +145,45 @@ describe('orchestrator request helpers', () => {
     })
   })
 
+  it('keeps the code of a refusal whose other parts do not read, and any code it does not know', async () => {
+    const body = { code: 'later_code', message: 7, fields: ['name', 7], retryable: 'yes', details: 'none' }
+    vi.mocked(global.fetch).mockResolvedValue(
+      new Response(JSON.stringify(body), { status: 409, statusText: 'Conflict' })
+    )
+    const { request } = await import('./request')
+    await expect(request('/devices', undefined, okSchema)).rejects.toMatchObject({
+      message: 'Conflict',
+      details: { code: 'later_code', fields: ['name'], retryable: undefined, devices: undefined }
+    })
+  })
+
+  it('names the refused parts of a machine definition', async () => {
+    const errors = [
+      { deviceId: 'disk-1', field: 'size', code: 'too_small' },
+      { code: 'no_boot', field: 7 },
+      { field: 'x' }
+    ]
+    vi.mocked(global.fetch).mockResolvedValue(errorResponse({ code: 'definition_invalid', message: 'No', errors }, 400))
+    const { request } = await import('./request')
+    await expect(request('/devices', undefined, okSchema)).rejects.toMatchObject({
+      details: {
+        definitionErrors: [
+          { deviceId: 'disk-1', field: 'size', code: 'too_small' },
+          { deviceId: null, field: null, code: 'no_boot' }
+        ]
+      }
+    })
+  })
+
+  it.each(['<h1>Bad gateway</h1>', '"text"', 'null'])('says the status when the body is no error: %s', async body => {
+    vi.mocked(global.fetch).mockResolvedValue(new Response(body, { status: 502, statusText: 'Bad Gateway' }))
+    const { request } = await import('./request')
+    await expect(request('/devices', undefined, okSchema)).rejects.toMatchObject({
+      message: 'Bad Gateway',
+      status: 502
+    })
+  })
+
   it('sends JSON content-type for JSON mutations', async () => {
     const { jsonRequest } = await import('./request')
 

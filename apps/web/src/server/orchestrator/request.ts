@@ -1,6 +1,6 @@
 import { orchestratorSecretHeader } from '@rebroid/core/access/headers'
 import 'server-only'
-import { ZodError } from 'zod'
+import { z, ZodError } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { logger } from '@/server/observability/logger'
 import { getRequestId } from '@/server/observability/request-id'
@@ -9,19 +9,6 @@ import { parseResponse, type ResponseParser } from '@/server/orchestrator/respon
 import { egressUserKinds, type EgressRoutedDevice } from '@/shared/contracts/egress-gateways'
 
 const orchestratorSharedSecret = process.env.ORCHESTRATOR_SHARED_SECRET?.trim()
-
-const getErrorMessage = (error: unknown, fallback: string) => {
-  if (!error || typeof error !== 'object' || !('message' in error)) {
-    return fallback
-  }
-
-  const message = error.message
-  if (Array.isArray(message)) {
-    return message.join(', ')
-  }
-
-  return typeof message === 'string' ? message : fallback
-}
 
 export class OrchestratorRequestError extends Error {
   constructor(
@@ -55,64 +42,63 @@ export const isFeatureOffError = (error: unknown) =>
   error instanceof OrchestratorRequestError &&
   (error.details?.code === 'feature_disabled' || error.details?.code === 'feature_unsupported')
 
-const isNamedDevice = (value: unknown): value is { id: string; name: string; kind?: unknown } =>
-  typeof value === 'object' &&
-  value !== null &&
-  typeof (value as Record<string, unknown>).id === 'string' &&
-  typeof (value as Record<string, unknown>).name === 'string'
+/** A part of an error that does not read is left out, and never hides the others. */
+const part = <Schema extends z.ZodType>(schema: Schema) => schema.optional().catch(undefined)
 
-const blockingDevices = (details: unknown) => {
-  if (!details || typeof details !== 'object') return undefined
-  const devices = (details as Record<string, unknown>).devices
-  if (!Array.isArray(devices)) return undefined
-  return devices.filter(isNamedDevice).map(({ id, name, kind }): EgressRoutedDevice => {
-    const known = egressUserKinds.find(candidate => candidate === kind)
-    return known ? { id, name, kind: known } : { id, name }
-  })
+/** The entries of a list that read. */
+const entries = <Schema extends z.ZodType>(entry: Schema) =>
+  z.array(z.unknown()).transform(values =>
+    values.flatMap(value => {
+      const read = entry.safeParse(value)
+      return read.success ? [read.data] : []
+    })
+  )
+
+const blockingDevice = z.object({ id: z.string(), name: z.string(), kind: part(z.enum(egressUserKinds)) })
+
+const definitionError = z.object({
+  deviceId: z.string().nullable().catch(null),
+  field: z.string().nullable().catch(null),
+  code: z.string()
+})
+
+/** What a refusal of the orchestrator can say. Any code is read, so that a new one is no failure. */
+const errorBodySchema = z.object({
+  message: part(z.union([z.string(), z.array(z.unknown()).transform(messages => messages.join(', '))])),
+  code: part(z.string()),
+  fields: part(entries(z.string())),
+  retryable: part(z.boolean()),
+  allowedMethods: part(entries(z.string())),
+  details: part(z.object({ devices: part(entries(blockingDevice)) })),
+  errors: part(entries(definitionError)),
+  freeGb: part(z.number()),
+  minimumGb: part(z.number()),
+  restartAvailable: part(z.boolean()),
+  restartRequired: part(z.boolean())
+})
+
+const readErrorBody = (text: string): z.infer<typeof errorBodySchema> => {
+  try {
+    return errorBodySchema.parse(JSON.parse(text))
+  } catch {
+    // A proxy in between answers with a page of its own.
+    return {}
+  }
 }
-
-const definitionErrors = (body: Record<string, unknown>) => {
-  if (!Array.isArray(body.errors)) return undefined
-  return body.errors.flatMap((entry: unknown) => {
-    if (typeof entry !== 'object' || entry === null) return []
-    const { deviceId, field, code } = entry as Record<string, unknown>
-    if (typeof code !== 'string') return []
-    return [
-      {
-        deviceId: typeof deviceId === 'string' ? deviceId : null,
-        field: typeof field === 'string' ? field : null,
-        code
-      }
-    ]
-  })
-}
-
-const diskSpace = ({ code, freeGb, minimumGb }: Record<string, unknown>) =>
-  code === 'host_disk_low' && typeof freeGb === 'number' && typeof minimumGb === 'number'
-    ? { freeGb, minimumGb }
-    : undefined
 
 const parseResponseError = (response: Response, text: string, requestId: string) => {
-  let body: unknown
-  try {
-    body = JSON.parse(text) as unknown
-  } catch {
-    body = null
-  }
-  const details = body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
-  const devices = blockingDevices(details.details)
-  const disk = diskSpace(details)
-  return new OrchestratorRequestError(getErrorMessage(body, response.statusText), response.status, requestId, {
-    code: typeof details.code === 'string' ? details.code : undefined,
-    fields: Array.isArray(details.fields) ? details.fields.filter(field => typeof field === 'string') : undefined,
-    ...(typeof details.retryable === 'boolean' && { retryable: details.retryable }),
-    ...(devices && { devices }),
-    ...(disk && { disk }),
-    ...(details.code === 'definition_invalid' && { definitionErrors: definitionErrors(details) }),
-    ...((details.restartAvailable === true || details.restartRequired === true) && { restartNeeded: true }),
-    ...(Array.isArray(details.allowedMethods) && {
-      allowedMethods: details.allowedMethods.filter(method => typeof method === 'string')
-    })
+  const { message = response.statusText, freeGb, minimumGb, ...body } = readErrorBody(text)
+  const { code, fields, retryable, allowedMethods } = body
+  return new OrchestratorRequestError(message, response.status, requestId, {
+    code,
+    fields,
+    retryable,
+    allowedMethods,
+    devices: body.details?.devices,
+    disk:
+      code === 'host_disk_low' && freeGb !== undefined && minimumGb !== undefined ? { freeGb, minimumGb } : undefined,
+    definitionErrors: code === 'definition_invalid' ? body.errors : undefined,
+    restartNeeded: body.restartAvailable || body.restartRequired || undefined
   })
 }
 
