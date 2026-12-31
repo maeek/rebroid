@@ -1,26 +1,40 @@
 'use server'
 
-import { approveGuestToolsSchema, downloadGuestToolsSchema } from '@rebroid/core/virtual-machines/guest-tools'
+import {
+  approveGuestToolsSchema,
+  downloadGuestToolsSchema,
+  guestToolsDownloadSchema
+} from '@rebroid/core/virtual-machines/guest-tools'
 import {
   createDiskVolumeSchema,
   createStoragePoolSchema,
-  setStoragePoolAutostartSchema
+  setStoragePoolAutostartSchema,
+  storagePoolActionResponseSchema
 } from '@rebroid/core/virtual-machines/storage'
 import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
 import { serverAction } from '@/server/actions/server-action'
 import { routeResourceId } from '@/server/http/route-input'
+import { encodePathSegment } from '../../path-segment'
+import { emptyRequest, jsonRequest, jsonRequestVoid, requestVoid } from '../../request'
 import { authorizeAdminChange, recordInventoryChange } from '../admin-change'
-import { orchestratorVirtualMachinesClient as client } from '../client'
+import { scoped } from '../caller'
+import { hostPath } from '../paths'
 import type { VirtualMachineStoragePoolAction } from '@/shared/contracts/virtual-machines'
 
 const target = z.strictObject({ hostId: routeResourceId, poolUuid: z.uuid() })
 const volumeTarget = target.extend({ volumeName: z.string().min(1).max(255) })
 
 type PoolTarget = z.infer<typeof target>
+type VolumeTarget = z.infer<typeof volumeTarget>
 
 const ref = ({ hostId, poolUuid }: PoolTarget) => ({ hostId, id: poolUuid })
 const volumeRef = ({ hostId, poolUuid }: PoolTarget, name: string) => ({ hostId, id: `${poolUuid}/${name}`, name })
+
+const poolPath = ({ hostId, poolUuid }: PoolTarget) =>
+  `${hostPath(hostId)}/storage-pools/${encodePathSegment(poolUuid)}`
+const volumePath = ({ volumeName, ...pool }: VolumeTarget) =>
+  `${poolPath(pool)}/volumes/${encodePathSegment(volumeName)}`
 
 /** Libvirt takes one change of a host's pools at a time. */
 const onePoolAtATime = { concurrency: 1 }
@@ -30,7 +44,10 @@ const poolAction = (action: VirtualMachineStoragePoolAction, failure: string) =>
     access: authorizeAdminChange,
     input: target,
     run: async (pool, account) => {
-      const changed = await client.runPoolAction(account.caller, pool.hostId, pool.poolUuid, action)
+      const changed = await emptyRequest(`${poolPath(pool)}/actions/${action}`, storagePoolActionResponseSchema, {
+        method: 'POST',
+        ...scoped(account.caller)
+      })
       recordInventoryChange(account, `pool.${action}`, { ...ref(pool), name: changed.pool.name })
       return changed
     },
@@ -50,7 +67,13 @@ const setPoolAutostart = serverAction({
   access: authorizeAdminChange,
   input: target.extend(setStoragePoolAutostartSchema.shape),
   run: async ({ enabled, ...pool }, account) => {
-    const changed = await client.setPoolAutostart(account.caller, pool.hostId, pool.poolUuid, enabled)
+    const changed = await jsonRequest(
+      `${poolPath(pool)}/autostart`,
+      'PUT',
+      { enabled },
+      storagePoolActionResponseSchema,
+      scoped(account.caller)
+    )
     recordInventoryChange(account, 'pool.autostart', { ...ref(pool), name: changed.pool.name }, { enabled })
     return changed
   },
@@ -65,7 +88,7 @@ export const removeStoragePoolAction = serverAction({
   access: authorizeAdminChange,
   input: target,
   run: async (pool, account) => {
-    await client.removePool(account.caller, pool.hostId, pool.poolUuid)
+    await requestVoid(poolPath(pool), { method: 'DELETE', ...scoped(account.caller) })
     recordInventoryChange(account, 'pool.delete', ref(pool))
   },
   failure: 'Could not remove the storage.'
@@ -82,19 +105,32 @@ export const createStoragePoolAction = serverAction({
     }
   },
   run: async ({ hostId, pool }, account) => {
-    const created = await client.createPool(account.caller, hostId, pool)
+    const created = await jsonRequest(
+      `${hostPath(hostId)}/storage-pools`,
+      'POST',
+      pool,
+      storagePoolActionResponseSchema,
+      scoped(account.caller)
+    )
     recordInventoryChange(account, 'pool.create', { hostId, id: created.pool.uuid, name: created.pool.name })
     return created
   },
   failure: 'Could not add the storage.'
 })
 
+/** A delete may take 30 s, wait as long for another one of the same pool, and then read the pool again. */
+const volumeDeleteTimeoutMs = 75_000
+
 const removeVolume = serverAction({
   access: authorizeAdminChange,
   input: volumeTarget,
-  run: async ({ hostId, poolUuid, volumeName }, account) => {
-    await client.removeVolume(account.caller, hostId, poolUuid, volumeName)
-    recordInventoryChange(account, 'volume.delete', volumeRef({ hostId, poolUuid }, volumeName), { poolUuid })
+  run: async (volume, account) => {
+    await requestVoid(volumePath(volume), {
+      method: 'DELETE',
+      timeoutMs: volumeDeleteTimeoutMs,
+      ...scoped(account.caller)
+    })
+    recordInventoryChange(account, 'volume.delete', volumeRef(volume, volume.volumeName), { poolUuid: volume.poolUuid })
   },
   failure: 'Could not delete the volume.'
 })
@@ -112,9 +148,9 @@ export const removeVolumesAction = async (hostId: string, poolUuid: string, volu
 export const createDiskVolumeAction = serverAction({
   access: authorizeAdminChange,
   input: target.extend(createDiskVolumeSchema.shape),
-  run: async ({ hostId, poolUuid, name, sizeGiB }, account) => {
-    await client.createVolume(account.caller, hostId, poolUuid, name, sizeGiB)
-    recordInventoryChange(account, 'volume.create', volumeRef({ hostId, poolUuid }, name), { poolUuid, sizeGiB })
+  run: async ({ name, sizeGiB, ...pool }, account) => {
+    await jsonRequestVoid(`${poolPath(pool)}/volumes`, 'POST', { name, sizeGiB }, scoped(account.caller))
+    recordInventoryChange(account, 'volume.create', volumeRef(pool, name), { poolUuid: pool.poolUuid, sizeGiB })
   },
   failure: 'Could not create the disk.'
 })
@@ -123,23 +159,36 @@ export const createDiskVolumeAction = serverAction({
 export const approveGuestToolsAction = serverAction({
   access: authorizeAdminChange,
   input: volumeTarget.extend(approveGuestToolsSchema.shape),
-  run: async ({ hostId, poolUuid, volumeName, approved }, account) => {
-    await client.approveGuestTools(account.caller, hostId, poolUuid, volumeName, approved)
-    recordInventoryChange(account, 'volume.guest_tools', volumeRef({ hostId, poolUuid }, volumeName), {
-      poolUuid,
+  run: async ({ approved, ...volume }, account) => {
+    await jsonRequestVoid(`${volumePath(volume)}/guest-tools`, 'PUT', { approved }, scoped(account.caller))
+    recordInventoryChange(account, 'volume.guest_tools', volumeRef(volume, volume.volumeName), {
+      poolUuid: volume.poolUuid,
       enabled: approved
     })
   },
   failure: 'Could not change the guest tools.'
 })
 
-/** Starts the download of an ISO image that becomes guest tools once it is complete. */
+/** The orchestrator waits 20 s for the server behind a link. */
+const downloadAnswerTimeoutMs = 30_000
+
+/**
+ * Starts the download of an ISO image that becomes guest tools once it is complete. It answers once the server behind
+ * the link has said what it sends; a job goes on with it.
+ */
 export const downloadGuestToolsAction = serverAction({
   access: authorizeAdminChange,
   input: target.extend(downloadGuestToolsSchema.shape),
   run: async ({ hostId, poolUuid, ...download }, account) => {
-    const started = await client.downloadGuestTools(account.caller, hostId, poolUuid, download)
-    recordInventoryChange(account, 'volume.guest_tools_download', volumeRef({ hostId, poolUuid }, started.volume), {
+    const pool = { hostId, poolUuid }
+    const started = await jsonRequest(
+      `${poolPath(pool)}/guest-tools/download`,
+      'POST',
+      download,
+      guestToolsDownloadSchema,
+      { timeoutMs: downloadAnswerTimeoutMs, ...scoped(account.caller) }
+    )
+    recordInventoryChange(account, 'volume.guest_tools_download', volumeRef(pool, started.volume), {
       poolUuid,
       url: download.url
     })

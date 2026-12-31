@@ -219,6 +219,8 @@ It checks access before the input, so a refused account learns nothing about its
 An action takes one value: an id, or an object such as `{ id, input }`.
 A change to one Docker host uses `dockerHostAction` (`server/orchestrator/platform/platform-audit.ts`), which also asks for an administrator and records the change in the audit log.
 Use `runSafeAction` only for an action without input, or where the permission depends on the input.
+A client below `server/orchestrator` holds reads and the requests that several places send.
+In the virtual machine actions, a request that only one action sends is written in that action.
 
 ### Bulk actions
 

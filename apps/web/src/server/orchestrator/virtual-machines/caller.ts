@@ -1,4 +1,5 @@
 import { vmCallerHeaders } from '@rebroid/core/access/headers'
+import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
 import 'server-only'
 import { forbiddenError, assertPlatformAdmin } from '@/server/auth/permission-errors'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
@@ -9,7 +10,7 @@ import { virtualMachineAbilities, type VirtualMachineAbilities } from '@/shared/
 /** Who an orchestrator request is for: the account, and whether it sees every machine or only its own. */
 export type VirtualMachineCaller = { userId: string; scope: 'all' | 'owner' }
 
-export const virtualMachineCallerHeaders = ({ userId, scope }: VirtualMachineCaller) => ({
+const virtualMachineCallerHeaders = ({ userId, scope }: VirtualMachineCaller) => ({
   [vmCallerHeaders.user]: userId,
   [vmCallerHeaders.scope]: scope
 })
@@ -18,6 +19,11 @@ export const virtualMachineCallerHeaders = ({ userId, scope }: VirtualMachineCal
 export const scoped = (caller: VirtualMachineCaller, signal?: AbortSignal) => ({
   headers: virtualMachineCallerHeaders(caller),
   signal
+})
+
+/** The same for a call that may start a machine: the orchestrator refuses a start past the open-machine limit. */
+export const scopedToLimit = (caller: VirtualMachineCaller, maxOpenMachines: number | null) => ({
+  headers: { ...virtualMachineCallerHeaders(caller), ...runtimeQuotaHeaderValues({ maxOpenApps: maxOpenMachines }) }
 })
 
 /** What a read needs: a permission on the machines the account owns, or administrator access. */

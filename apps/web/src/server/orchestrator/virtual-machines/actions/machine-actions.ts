@@ -1,18 +1,33 @@
 'use server'
 
-import { updateConsoleSettingsSchema } from '@rebroid/core/virtual-machines/console'
+import {
+  consoleSettingsSchema,
+  consoleSetupResponseSchema,
+  updateConsoleSettingsSchema
+} from '@rebroid/core/virtual-machines/console'
 import {
   discardPendingDefinitionSchema,
+  machineDefinitionUpdateResponseSchema,
   updateMachineDefinitionSchema
 } from '@rebroid/core/virtual-machines/definition'
-import { createMachineSnapshotSchema, setMachineAutostartSchema } from '@rebroid/core/virtual-machines/machines'
+import {
+  createMachineSnapshotSchema,
+  machineActionResponseSchema,
+  machineSnapshotSchema,
+  setMachineAutostartSchema
+} from '@rebroid/core/virtual-machines/machines'
 import { updateMachineMetadataSchema } from '@rebroid/core/virtual-machines/metadata'
 import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
 import { serverAction } from '@/server/actions/server-action'
 import { routeResourceId } from '@/server/http/route-input'
-import { authorizeVirtualMachines } from '../caller'
+import { groupDefinitionErrors } from '@/shared/model/virtual-machines/machine-definition-errors'
+import { encodePathSegment } from '../../path-segment'
+import { emptyRequest, jsonRequest, requestVoid } from '../../request'
+import { authorizeVirtualMachines, scoped, scopedToLimit } from '../caller'
 import { orchestratorVirtualMachinesClient as client } from '../client'
+import { machinePath } from '../paths'
+import { refusedAsFieldErrors } from '../refused-changes'
 import type { VirtualMachineLifecycleAction } from '@/shared/contracts/virtual-machines'
 
 const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
@@ -58,7 +73,14 @@ export const resumeVirtualMachineAction = lifecycleAction('resume', 'start', 'Co
 export const setVirtualMachineAutostartAction = serverAction({
   access: () => authorizeVirtualMachines('changeAutostart'),
   input: target.extend(setMachineAutostartSchema.shape),
-  run: ({ hostId, uuid, enabled }, { caller }) => client.setAutostart(caller, hostId, uuid, enabled),
+  run: ({ hostId, uuid, enabled }, { caller }) =>
+    jsonRequest(
+      `${machinePath(hostId, uuid)}/autostart`,
+      'PUT',
+      { enabled },
+      machineActionResponseSchema,
+      scoped(caller)
+    ),
   failure: 'Could not change autostart.'
 })
 
@@ -72,26 +94,35 @@ export const updateVirtualMachineDetailsAction = serverAction({
   failure: 'Could not save the machine details.'
 })
 
+const consoleSetup = (part: 'setup' | 'clipboard', failure: string) =>
+  serverAction({
+    access: () => authorizeVirtualMachines('configureConsole'),
+    input: target,
+    run: ({ hostId, uuid }, { caller }) =>
+      emptyRequest(`${machinePath(hostId, uuid)}/console/${part}`, consoleSetupResponseSchema, {
+        method: 'POST',
+        ...scoped(caller)
+      }),
+    failure
+  })
+
 /** Edits the stored definition so the console works. A running machine gets the change at its next start. */
-export const setUpVirtualMachineConsoleAction = serverAction({
-  access: () => authorizeVirtualMachines('configureConsole'),
-  input: target,
-  run: ({ hostId, uuid }, { caller }) => client.setUpConsole(caller, hostId, uuid),
-  failure: 'Could not set up the console.'
-})
+export const setUpVirtualMachineConsoleAction = consoleSetup('setup', 'Could not set up the console.')
 
 /** Moves the clipboard from SPICE to the console, in the stored definition as the console setup does. */
-export const takeVirtualMachineClipboardAction = serverAction({
-  access: () => authorizeVirtualMachines('configureConsole'),
-  input: target,
-  run: ({ hostId, uuid }, { caller }) => client.takeConsoleClipboard(caller, hostId, uuid),
-  failure: 'Could not set up the clipboard.'
-})
+export const takeVirtualMachineClipboardAction = consoleSetup('clipboard', 'Could not set up the clipboard.')
 
 export const setVirtualMachineKeyboardLayoutAction = serverAction({
   access: () => authorizeVirtualMachines('configureConsole'),
   input: target.extend(updateConsoleSettingsSchema.shape),
-  run: ({ hostId, uuid, keyboardLayout }, { caller }) => client.setKeyboardLayout(caller, hostId, uuid, keyboardLayout),
+  run: ({ hostId, uuid, keyboardLayout }, { caller }) =>
+    jsonRequest(
+      `${machinePath(hostId, uuid)}/console/settings`,
+      'PUT',
+      { keyboardLayout },
+      consoleSettingsSchema,
+      scoped(caller)
+    ),
   failure: 'Could not change the keyboard layout.'
 })
 
@@ -104,35 +135,67 @@ export const setVirtualMachineKeyboardLayoutAction = serverAction({
 export const updateVirtualMachineDefinitionAction = serverAction({
   access: () => authorizeVirtualMachines('editDetails'),
   input: target.extend({ change: updateMachineDefinitionSchema }),
-  run: ({ hostId, uuid, change }, { caller }) => client.updateDefinition(caller, hostId, uuid, change),
+  run: ({ hostId, uuid, change }, { caller }) =>
+    refusedAsFieldErrors(
+      () =>
+        jsonRequest(
+          `${machinePath(hostId, uuid)}/definition`,
+          'PATCH',
+          change,
+          machineDefinitionUpdateResponseSchema,
+          scoped(caller)
+        ),
+      'Some of the hardware changes were refused.',
+      groupDefinitionErrors
+    ),
   failure: 'Could not save the hardware changes.'
 })
 
-/** Drops the hardware changes a running machine waits to get at its next start. */
+/** Drops the hardware changes a running machine waits for: the configuration it runs with is stored again. */
 export const discardVirtualMachinePendingChangesAction = serverAction({
   access: () => authorizeVirtualMachines('editDetails'),
   input: target.extend(discardPendingDefinitionSchema.shape),
   run: ({ hostId, uuid, expectedRevision }, { caller }) =>
-    client.discardPendingDefinition(caller, hostId, uuid, expectedRevision),
+    refusedAsFieldErrors(
+      () =>
+        jsonRequest(
+          `${machinePath(hostId, uuid)}/definition/pending/discard`,
+          'POST',
+          { expectedRevision },
+          machineDefinitionUpdateResponseSchema,
+          scoped(caller)
+        ),
+      'The waiting changes could not be dropped.',
+      groupDefinitionErrors
+    ),
   failure: 'Could not drop the waiting changes.'
 })
 
-/** Takes a snapshot of the machine's disks, and of its memory while it runs. */
+/** Takes a snapshot of the machine's disks, and of its memory while it runs. A taken name is a 409 `snapshot_exists`. */
 export const createVirtualMachineSnapshotAction = serverAction({
   access: () => authorizeVirtualMachines('manageSnapshots'),
   input: target.extend({ snapshot: createMachineSnapshotSchema }),
-  run: ({ hostId, uuid, snapshot }, { caller }) => client.createSnapshot(caller, hostId, uuid, snapshot),
+  run: ({ hostId, uuid, snapshot }, { caller }) =>
+    jsonRequest(`${machinePath(hostId, uuid)}/snapshots`, 'POST', snapshot, machineSnapshotSchema, scoped(caller)),
   failure: 'Could not take the snapshot.'
 })
 
 const snapshotTarget = target.extend({ name: createMachineSnapshotSchema.shape.name })
+const snapshotPath = ({ hostId, uuid, name }: z.infer<typeof snapshotTarget>) =>
+  `${machinePath(hostId, uuid)}/snapshots/${encodePathSegment(name)}`
 
-/** Returns the machine to a snapshot. What happened since is lost. */
+/**
+ * Returns the machine to a snapshot. What happened since is lost. A revert that brings a stopped machine back running
+ * counts against the open-machine limit.
+ */
 export const revertVirtualMachineSnapshotAction = serverAction({
   access: () => authorizeVirtualMachines('manageSnapshots'),
   input: snapshotTarget,
-  run: ({ hostId, uuid, name }, { caller, maxOpenMachines }) =>
-    client.revertSnapshot(caller, hostId, uuid, name, maxOpenMachines),
+  run: (snapshot, { caller, maxOpenMachines }) =>
+    emptyRequest(`${snapshotPath(snapshot)}/revert`, machineActionResponseSchema, {
+      method: 'POST',
+      ...scopedToLimit(caller, maxOpenMachines)
+    }),
   failure: 'Could not revert to the snapshot.'
 })
 
@@ -140,6 +203,6 @@ export const revertVirtualMachineSnapshotAction = serverAction({
 export const deleteVirtualMachineSnapshotAction = serverAction({
   access: () => authorizeVirtualMachines('manageSnapshots'),
   input: snapshotTarget,
-  run: ({ hostId, uuid, name }, { caller }) => client.deleteSnapshot(caller, hostId, uuid, name),
+  run: (snapshot, { caller }) => requestVoid(snapshotPath(snapshot), { method: 'DELETE', ...scoped(caller) }),
   failure: 'Could not delete the snapshot.'
 })

@@ -2,22 +2,32 @@
 
 import {
   beginBackupSchema,
+  blockJobResponseSchema,
   blockJobSpeedSchema,
   checkpointNameSchema,
   createCheckpointSchema,
   diskTargetSchema,
+  filesystemCountSchema,
+  machineCheckpointSchema,
   resizeDiskSchema,
   startBlockJobSchema
 } from '@rebroid/core/virtual-machines/storage'
-import { updateMachineTuningSchema } from '@rebroid/core/virtual-machines/tuning'
+import { machineTuningUpdateResponseSchema, updateMachineTuningSchema } from '@rebroid/core/virtual-machines/tuning'
 import { z } from 'zod'
 import { serverAction } from '@/server/actions/server-action'
 import { routeResourceId } from '@/server/http/route-input'
-import { authorizeVirtualMachines } from '../caller'
-import { machineTuningStorageClient as client } from '../machine-tuning-storage-client'
+import { encodePathSegment } from '../../path-segment'
+import { jsonRequest, jsonRequestVoid, requestVoid } from '../../request'
+import { authorizeVirtualMachines, scoped } from '../caller'
+import { machinePath } from '../paths'
+import { byField, refusedAsFieldErrors } from '../refused-changes'
 
 const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
 const diskOf = target.extend({ disk: diskTargetSchema })
+
+const storagePath = ({ hostId, uuid }: z.infer<typeof target>) => `${machinePath(hostId, uuid)}/storage`
+const diskPath = ({ disk, ...machine }: z.infer<typeof diskOf>) =>
+  `${storagePath(machine)}/disks/${encodePathSegment(disk)}`
 
 /** Everything here is for administrators. */
 const access = () => authorizeVirtualMachines('admin')
@@ -26,7 +36,19 @@ const access = () => authorizeVirtualMachines('admin')
 export const updateVirtualMachineTuningAction = serverAction({
   access,
   input: target.extend({ change: updateMachineTuningSchema }),
-  run: ({ hostId, uuid, change }, { caller }) => client.updateTuning(caller, hostId, uuid, change),
+  run: ({ hostId, uuid, change }, { caller }) =>
+    refusedAsFieldErrors(
+      () =>
+        jsonRequest(
+          `${machinePath(hostId, uuid)}/tuning`,
+          'PATCH',
+          change,
+          machineTuningUpdateResponseSchema,
+          scoped(caller)
+        ),
+      'Some of the tuning changes were refused.',
+      byField('change')
+    ),
   failure: 'Could not apply the tuning.'
 })
 
@@ -34,7 +56,8 @@ export const updateVirtualMachineTuningAction = serverAction({
 export const resizeVirtualMachineDiskAction = serverAction({
   access,
   input: diskOf.extend(resizeDiskSchema.shape),
-  run: ({ hostId, uuid, disk, bytes }, { caller }) => client.resizeDisk(caller, hostId, uuid, disk, bytes),
+  run: ({ bytes, ...disk }, { caller }) =>
+    jsonRequestVoid(`${diskPath(disk)}/resize`, 'POST', { bytes }, scoped(caller)),
   failure: 'Could not resize the disk.'
 })
 
@@ -42,7 +65,8 @@ export const resizeVirtualMachineDiskAction = serverAction({
 export const startVirtualMachineBlockJobAction = serverAction({
   access,
   input: diskOf.extend({ job: startBlockJobSchema }),
-  run: ({ hostId, uuid, disk, job }, { caller }) => client.startBlockJob(caller, hostId, uuid, disk, job),
+  run: ({ job, ...disk }, { caller }) =>
+    jsonRequest(`${diskPath(disk)}/job`, 'POST', job, blockJobResponseSchema, scoped(caller)),
   failure: 'Could not start the disk job.'
 })
 
@@ -50,8 +74,8 @@ export const startVirtualMachineBlockJobAction = serverAction({
 export const setVirtualMachineBlockJobSpeedAction = serverAction({
   access,
   input: diskOf.extend(blockJobSpeedSchema.shape),
-  run: ({ hostId, uuid, disk, bandwidthMiBs }, { caller }) =>
-    client.setBlockJobSpeed(caller, hostId, uuid, disk, bandwidthMiBs),
+  run: ({ bandwidthMiBs, ...disk }, { caller }) =>
+    jsonRequestVoid(`${diskPath(disk)}/job`, 'PATCH', { bandwidthMiBs }, scoped(caller)),
   failure: 'Could not change the job speed.'
 })
 
@@ -59,21 +83,27 @@ export const setVirtualMachineBlockJobSpeedAction = serverAction({
 export const endVirtualMachineBlockJobAction = serverAction({
   access,
   input: diskOf.extend({ pivot: z.boolean() }),
-  run: ({ hostId, uuid, disk, pivot }, { caller }) => client.endBlockJob(caller, hostId, uuid, disk, pivot),
+  run: ({ pivot, ...disk }, { caller }) =>
+    requestVoid(`${diskPath(disk)}/job${pivot ? '?pivot=true' : ''}`, { method: 'DELETE', ...scoped(caller) }),
   failure: 'Could not end the disk job.'
 })
 
 export const createVirtualMachineCheckpointAction = serverAction({
   access,
   input: target.extend({ request: createCheckpointSchema }),
-  run: ({ hostId, uuid, request }, { caller }) => client.createCheckpoint(caller, hostId, uuid, request),
+  run: ({ request, ...machine }, { caller }) =>
+    jsonRequest(`${storagePath(machine)}/checkpoints`, 'POST', request, machineCheckpointSchema, scoped(caller)),
   failure: 'Could not create the checkpoint.'
 })
 
 export const deleteVirtualMachineCheckpointAction = serverAction({
   access,
   input: target.extend({ name: checkpointNameSchema, children: z.enum(['none', 'children', 'children-only']) }),
-  run: ({ hostId, uuid, name, children }, { caller }) => client.deleteCheckpoint(caller, hostId, uuid, name, children),
+  run: ({ name, children, ...machine }, { caller }) =>
+    requestVoid(`${storagePath(machine)}/checkpoints/${encodePathSegment(name)}?children=${children}`, {
+      method: 'DELETE',
+      ...scoped(caller)
+    }),
   failure: 'Could not delete the checkpoint.'
 })
 
@@ -81,7 +111,8 @@ export const deleteVirtualMachineCheckpointAction = serverAction({
 export const beginVirtualMachineBackupAction = serverAction({
   access,
   input: target.extend({ request: beginBackupSchema }),
-  run: ({ hostId, uuid, request }, { caller }) => client.beginBackup(caller, hostId, uuid, request),
+  run: ({ request, ...machine }, { caller }) =>
+    jsonRequestVoid(`${storagePath(machine)}/backup`, 'POST', request, scoped(caller)),
   failure: 'Could not start the backup.'
 })
 
@@ -89,7 +120,7 @@ export const beginVirtualMachineBackupAction = serverAction({
 export const abortVirtualMachineJobAction = serverAction({
   access,
   input: target,
-  run: ({ hostId, uuid }, { caller }) => client.abortJob(caller, hostId, uuid),
+  run: (machine, { caller }) => requestVoid(`${storagePath(machine)}/job`, { method: 'DELETE', ...scoped(caller) }),
   failure: 'Could not cancel the job.'
 })
 
@@ -97,7 +128,13 @@ export const abortVirtualMachineJobAction = serverAction({
 export const setVirtualMachineFilesystemsFrozenAction = serverAction({
   access,
   input: target.extend({ frozen: z.boolean() }),
-  run: ({ hostId, uuid, frozen }, { caller }) =>
-    frozen ? client.freezeFilesystems(caller, hostId, uuid) : client.thawFilesystems(caller, hostId, uuid),
+  run: ({ frozen, ...machine }, { caller }) =>
+    jsonRequest(
+      `${storagePath(machine)}/filesystems/${frozen ? 'freeze' : 'thaw'}`,
+      'POST',
+      {},
+      filesystemCountSchema,
+      scoped(caller)
+    ),
   failure: 'Could not change the guest filesystems.'
 })

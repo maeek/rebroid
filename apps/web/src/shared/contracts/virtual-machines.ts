@@ -3,12 +3,7 @@ import type { ConsoleSession, ConsoleSettings, MachineConsoleInfo } from '@rebro
 import type { MachineDefinition, UpdateMachineDefinition } from '@rebroid/core/virtual-machines/definition'
 import type { MachineDetail, MachineSummary } from '@rebroid/core/virtual-machines/machines'
 import type { NetworkDhcpLeaseList, NetworkList } from '@rebroid/core/virtual-machines/networks'
-import type {
-  CreateMachine,
-  MachineRecipe,
-  RemovalPlan,
-  SaveMachineTemplate
-} from '@rebroid/core/virtual-machines/provisioning'
+import type { MachineRecipe, RemovalPlan } from '@rebroid/core/virtual-machines/provisioning'
 import type {
   MachineCompatibility,
   MachinePendingChanges,
@@ -53,7 +48,6 @@ export type {
 } from '@rebroid/core/virtual-machines/hosts'
 
 export type {
-  CreateMachineSnapshot as VirtualMachineSnapshotInput,
   /** What a lifecycle action or an autostart change returns: the machine read again, with its host's freshness. */
   MachineActionResponse as VirtualMachineActionResponse,
   MachineList as VirtualMachineList,
@@ -68,8 +62,6 @@ export type {
 } from '@rebroid/core/virtual-machines/metadata'
 
 export type {
-  /** The settings of a network to define, as the orchestrator takes them. */
-  CreateNetwork as CreateVirtualMachineNetworkInput,
   /** A network's stored definition: XML, revision, structured settings and whether the running network differs. */
   NetworkConfig as VirtualMachineNetworkConfig,
   /** A stored change: the definition read again and whether the running network took it. */
@@ -82,13 +74,10 @@ export type {
 } from '@rebroid/core/virtual-machines/networks'
 
 export type {
-  CreateMachineFromTemplate as VirtualMachineCreateFromTemplateInput,
   /** A created machine read again; `incomplete` names the steps after creating it that failed (autostart). */
   CreateMachineResponse as VirtualMachineCreateResponse,
   /** What a host offers a new machine: its limits, the presets, running pools with their volumes, and networks. */
   CreationOptions as VirtualMachineCreationOptions,
-  DeleteMachine as VirtualMachineDeleteInput,
-  ImportMachine as VirtualMachineImportInput,
   /** What a domain XML becomes on a host: its parts, what the host lacks and what the import changes. */
   MachineImportPlan as VirtualMachineImportPlan,
   /** What a new machine is made of: its system preset, hardware, disk, installation image and network. */
@@ -115,10 +104,6 @@ export type {
 } from '@rebroid/core/virtual-machines/stats'
 
 export type {
-  BeginBackup as VirtualMachineBackupRequest,
-  CreateCheckpoint as VirtualMachineCheckpointRequest,
-  /** What defining a pool takes. Only directory pools exist so far. */
-  CreateStoragePool as CreateStoragePoolInput,
   MachineCheckpoint as VirtualMachineCheckpoint,
   /** A machine's disks with backing chains and block jobs, checkpoints and the running job. Administrators only. */
   MachineStorage as VirtualMachineStorage,
@@ -197,8 +182,6 @@ export const volumeUploadUrl = (hostId: string, poolUuid: string, name: string) 
   `/virtual-machines/transfer/volumes?${new URLSearchParams({ host: hostId, pool: poolUuid, name }).toString()}`
 
 export type VirtualMachineOsPresetId = MachineRecipe['osPreset']
-export type VirtualMachineCreateInput = CreateMachine & { recipe: MachineRecipe }
-export type VirtualMachineTemplateInput = SaveMachineTemplate & { recipe: MachineRecipe }
 /** A machine's disks, the volumes behind them, and which of those the caller may delete with it. */
 export type VirtualMachineRemovalPlan = { disks: VirtualMachineRemovalDisk[] }
 type RemovalPlanDisk = RemovalPlan['disks'][number]

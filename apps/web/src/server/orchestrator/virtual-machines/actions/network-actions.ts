@@ -1,7 +1,10 @@
 'use server'
 
 import {
+  createNetworkResponseSchema,
   createNetworkSchema,
+  networkActionResponseSchema,
+  networkConfigUpdateResponseSchema,
   setNetworkAutostartSchema,
   updateNetworkConfigSchema
 } from '@rebroid/core/virtual-machines/networks'
@@ -11,9 +14,13 @@ import { runSafeAction } from '@/server/actions/safe-action'
 import { serverAction } from '@/server/actions/server-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
+import { encodePathSegment } from '../../path-segment'
+import { emptyRequest, jsonRequest, requestVoid } from '../../request'
 import { authorizeAdminChange, recordInventoryChange } from '../admin-change'
-import { orchestratorVirtualMachinesClient as client } from '../client'
+import { scoped } from '../caller'
+import { hostPath } from '../paths'
 import { readNetworkMachines } from '../reads'
+import { byField, refusedAsFieldErrors } from '../refused-changes'
 import type {
   VirtualMachineNetworkAction,
   VirtualMachineNetworkConfigChange,
@@ -29,13 +36,17 @@ const xmlChange = updateNetworkConfigSchema.omit({ settings: true }).required()
 type NetworkTarget = z.infer<typeof target>
 
 const ref = ({ hostId, uuid }: NetworkTarget) => ({ hostId, id: uuid })
+const networkPath = ({ hostId, uuid }: NetworkTarget) => `${hostPath(hostId)}/networks/${encodePathSegment(uuid)}`
 
 const networkAction = (action: VirtualMachineNetworkAction, failure: string) =>
   serverAction({
     access: authorizeAdminChange,
     input: target,
     run: async (network, account) => {
-      const changed = await client.runNetworkAction(account.caller, network.hostId, network.uuid, action)
+      const changed = await emptyRequest(`${networkPath(network)}/actions/${action}`, networkActionResponseSchema, {
+        method: 'POST',
+        ...scoped(account.caller)
+      })
       recordInventoryChange(account, `network.${action}`, { ...ref(network), name: changed.network.name })
       return changed
     },
@@ -69,7 +80,18 @@ export const updateVirtualMachineNetworkConfigAction = async (
       const account = await authorizeAdminChange()
       const input = parseActionInput(target, { hostId, uuid })
       const parsed = parseActionInput(change?.xml === undefined ? settingsChange : xmlChange, change)
-      const updated = await client.updateNetworkConfig(account.caller, input.hostId, input.uuid, parsed)
+      const updated = await refusedAsFieldErrors(
+        () =>
+          jsonRequest(
+            `${networkPath(input)}/config`,
+            'PUT',
+            parsed,
+            networkConfigUpdateResponseSchema,
+            scoped(account.caller)
+          ),
+        'Some of the network settings were refused.',
+        byField('settings')
+      )
       recordInventoryChange(account, 'network.update', { ...ref(input), name: updated.config.name })
       return updated
     },
@@ -80,7 +102,13 @@ export const setVirtualMachineNetworkAutostartAction = serverAction({
   access: authorizeAdminChange,
   input: target.extend(setNetworkAutostartSchema.shape),
   run: async ({ enabled, ...network }, account) => {
-    const changed = await client.setNetworkAutostart(account.caller, network.hostId, network.uuid, enabled)
+    const changed = await jsonRequest(
+      `${networkPath(network)}/autostart`,
+      'PUT',
+      { enabled },
+      networkActionResponseSchema,
+      scoped(account.caller)
+    )
     recordInventoryChange(account, 'network.autostart', { ...ref(network), name: changed.network.name }, { enabled })
     return changed
   },
@@ -92,7 +120,13 @@ export const createVirtualMachineNetworkAction = serverAction({
   access: authorizeAdminChange,
   input: createNetworkSchema.extend({ hostId: routeResourceId }),
   run: async ({ hostId, ...network }, account) => {
-    const created = await client.createNetwork(account.caller, hostId, network)
+    const created = await jsonRequest(
+      `${hostPath(hostId)}/networks`,
+      'POST',
+      network,
+      createNetworkResponseSchema,
+      scoped(account.caller)
+    )
     recordInventoryChange(account, 'network.create', { ...ref(created.network), name: created.network.name })
     return created
   },
@@ -103,7 +137,7 @@ const removeNetwork = serverAction({
   access: authorizeAdminChange,
   input: target,
   run: async (network, account) => {
-    await client.removeNetwork(account.caller, network.hostId, network.uuid)
+    await requestVoid(networkPath(network), { method: 'DELETE', ...scoped(account.caller) })
     recordInventoryChange(account, 'network.delete', ref(network))
   },
   failure: 'Could not delete the network. Stop it first.'
