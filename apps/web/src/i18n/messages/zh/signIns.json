@@ -33,6 +33,7 @@
   "choice": {
     "label": "登录信息",
     "ask": "每次询问",
+    "new": "新的登录信息",
     "newPassword": "新密码",
     "newKey": "新密钥或证书",
     "askKeyHint": "连接时，Rebroid 会询问密码或私钥。",

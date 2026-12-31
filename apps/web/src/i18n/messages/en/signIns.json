@@ -33,6 +33,7 @@
   "choice": {
     "label": "Sign-in",
     "ask": "Ask each time",
+    "new": "New sign-in",
     "newPassword": "New password",
     "newKey": "New key or certificate",
     "askKeyHint": "Rebroid asks for a password or a private key when you connect.",

@@ -116,6 +116,9 @@ export const setCertificate = (key: ParsedKey, { blob }: SshCertificate) => {
 };
 
 // ---- ssh2 ----
+// It has no way to sign in with a certificate, so this uses parts of it that
+// another version may change. The version is pinned in the catalog, and the
+// spec beside this file says when they are gone.
 
 /** Two numbers from the DER that OpenSSL signs with, as SSH writes them. */
 const ecdsaSignatureOf = (der: Buffer): Buffer => {

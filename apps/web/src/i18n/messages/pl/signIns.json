@@ -33,6 +33,7 @@
   "choice": {
     "label": "Logowanie",
     "ask": "Pytaj za każdym razem",
+    "new": "Nowe logowanie",
     "newPassword": "Nowe hasło",
     "newKey": "Nowy klucz lub certyfikat",
     "askKeyHint": "Rebroid pyta o hasło lub klucz prywatny podczas łączenia.",

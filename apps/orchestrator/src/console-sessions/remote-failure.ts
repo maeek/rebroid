@@ -8,9 +8,8 @@ interface RelayRefusal {
   problem?: RemoteDesktopProblem;
 }
 
-export const reasonOfProblem = (
-  problem: RemoteDesktopProblem,
-): ConsoleCloseReason => `remote_${problem}`;
+const reasonOfProblem = (problem: RemoteDesktopProblem): ConsoleCloseReason =>
+  `remote_${problem}`;
 
 /** The reason that a session ends with when the relay does not connect, or null when nothing is known about the computer. */
 export const remoteFailureOf = ({

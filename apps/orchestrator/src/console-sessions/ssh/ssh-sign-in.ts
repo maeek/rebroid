@@ -77,10 +77,13 @@ export class SshSignIn {
     /** The saved sign-in, while only the passphrase of its key is missing. */
     let locked: SignIn | null = null;
     for (let keys = 0; keys < maxKeys; keys += 1) {
-      const typed = await this.exchange.askSignIn(
-        locked ? 'passphrase' : 'username-password',
-        { problem, command: this.command },
-      );
+      // Whoever saved the sign-in chose it for this command already.
+      const typed = await (locked
+        ? this.exchange.askSignIn('passphrase', { problem })
+        : this.exchange.askSignIn('username-password', {
+            problem,
+            command: this.command,
+          }));
       const signIn: SignIn = locked
         ? { ...locked, passphrase: typed.passphrase }
         : typed;
