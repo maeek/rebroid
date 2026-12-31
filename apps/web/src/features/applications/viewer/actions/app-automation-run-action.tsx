@@ -90,13 +90,16 @@ export const AppAutomationRunAction = ({
     if (!selectedWorkflow) return
     await start(
       () =>
-        runAutomationAction(selectedWorkflow.id, {
-          targetDeviceId: app.id,
-          ...inputs.payload,
-          ...(canPinProfile
-            ? { profileMode, profileName: profileName.trim() || 'default' }
-            : { useCurrentProfile: true }),
-          startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running'
+        runAutomationAction({
+          id: selectedWorkflow.id,
+          input: {
+            targetDeviceId: app.id,
+            ...inputs.payload,
+            ...(canPinProfile
+              ? { profileMode, profileName: profileName.trim() || 'default' }
+              : { useCurrentProfile: true }),
+            startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running'
+          }
         }),
       {
         started: result => {

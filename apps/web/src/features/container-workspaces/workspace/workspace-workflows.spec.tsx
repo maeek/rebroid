@@ -48,7 +48,10 @@ it('reads the runs of this container and starts a workflow for apps and desktops
   )
   fireEvent.click(screen.getAllByRole('button', { name: 'Run workflow' }).at(-1)!)
   await waitFor(() =>
-    expect(runOnMachineAction).toHaveBeenCalledWith('sign-in', { target: { kind: 'container-workspace', id: 'w1' } })
+    expect(runOnMachineAction).toHaveBeenCalledWith({
+      id: 'sign-in',
+      input: { target: { kind: 'container-workspace', id: 'w1' } }
+    })
   )
 })
 

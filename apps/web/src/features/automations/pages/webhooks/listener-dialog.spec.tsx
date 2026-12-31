@@ -86,11 +86,15 @@ describe('editing listener inputs', () => {
     rerender(form(2, 5))
     fireEvent.click(screen.getByRole('button', { name: 'Save listener' }))
     await waitFor(() =>
-      expect(updateWebhookListenerAction).toHaveBeenCalledWith('endpoint', 'listener', {
-        revision: 1,
-        workflowRevision: 4,
-        mappings: { release: '/release/tag' },
-        values: {}
+      expect(updateWebhookListenerAction).toHaveBeenCalledWith({
+        id: 'endpoint',
+        listenerId: 'listener',
+        listener: {
+          revision: 1,
+          workflowRevision: 4,
+          mappings: { release: '/release/tag' },
+          values: {}
+        }
       })
     )
   })
@@ -109,12 +113,16 @@ describe('editing listener inputs', () => {
     expect(screen.getByLabelText('signingKey secret')).toHaveAttribute('type', 'password')
     fireEvent.click(screen.getByRole('button', { name: 'Save listener' }))
     await waitFor(() =>
-      expect(updateWebhookListenerAction).toHaveBeenCalledWith('endpoint', 'listener', {
-        revision: 1,
-        workflowRevision: 4,
-        values: {},
-        mappings: { release: '/tag' },
-        secretChanges: { signingKey: 'sample replacement' }
+      expect(updateWebhookListenerAction).toHaveBeenCalledWith({
+        id: 'endpoint',
+        listenerId: 'listener',
+        listener: {
+          revision: 1,
+          workflowRevision: 4,
+          values: {},
+          mappings: { release: '/tag' },
+          secretChanges: { signingKey: 'sample replacement' }
+        }
       })
     )
   })
@@ -134,12 +142,16 @@ describe('editing listener inputs', () => {
     expect(within(screen.getByRole('group', { name: 'Input bindings' })).getAllByRole('combobox')[0]).toHaveFocus()
     fireEvent.click(screen.getByRole('button', { name: 'Save listener' }))
     await waitFor(() =>
-      expect(updateWebhookListenerAction).toHaveBeenCalledWith('endpoint', 'listener', {
-        revision: 1,
-        workflowRevision: 4,
-        mappings: { release: '/tag' },
-        values: {},
-        secretChanges: { signingKey: null }
+      expect(updateWebhookListenerAction).toHaveBeenCalledWith({
+        id: 'endpoint',
+        listenerId: 'listener',
+        listener: {
+          revision: 1,
+          workflowRevision: 4,
+          mappings: { release: '/tag' },
+          values: {},
+          secretChanges: { signingKey: null }
+        }
       })
     )
   })
@@ -213,12 +225,15 @@ describe('the machine of a listener', () => {
     await pick(/^Machine/, /^Spare server/)
     fireEvent.click(dialog.getByRole('button', { name: 'Add listener' }))
     await waitFor(() =>
-      expect(addWebhookListenerAction).toHaveBeenCalledWith('endpoint', {
-        workflowId: 'virtual-machine',
-        workflowRevision: 4,
-        target: { kind: 'virtual-machine', hostId: 'attic', uuid: 'uuid' },
-        mappings: {},
-        values: {}
+      expect(addWebhookListenerAction).toHaveBeenCalledWith({
+        id: 'endpoint',
+        listener: {
+          workflowId: 'virtual-machine',
+          workflowRevision: 4,
+          target: { kind: 'virtual-machine', hostId: 'attic', uuid: 'uuid' },
+          mappings: {},
+          values: {}
+        }
       })
     )
   })
@@ -230,10 +245,10 @@ describe('the machine of a listener', () => {
     await pick(/^Machine/, /^Shop phone/)
     fireEvent.click(dialog.getByRole('button', { name: 'Add listener' }))
     await waitFor(() =>
-      expect(addWebhookListenerAction).toHaveBeenCalledWith(
-        'endpoint',
-        expect.objectContaining({ target: { kind: 'device', id: 'd' }, startPolicy: 'require-running' })
-      )
+      expect(addWebhookListenerAction).toHaveBeenCalledWith({
+        id: 'endpoint',
+        listener: expect.objectContaining({ target: { kind: 'device', id: 'd' }, startPolicy: 'require-running' })
+      })
     )
   })
 
@@ -254,11 +269,15 @@ describe('the machine of a listener', () => {
     await pick(/^Machine/, /^Build server/)
     fireEvent.click(dialog.getByRole('button', { name: 'Save listener' }))
     await waitFor(() => expect(updateWebhookListenerAction).toHaveBeenCalledOnce())
-    expect(updateWebhookListenerAction).toHaveBeenLastCalledWith('endpoint', 'listener', {
-      revision: 1,
-      workflowRevision: 4,
-      mappings: {},
-      values: {}
+    expect(updateWebhookListenerAction).toHaveBeenLastCalledWith({
+      id: 'endpoint',
+      listenerId: 'listener',
+      listener: {
+        revision: 1,
+        workflowRevision: 4,
+        mappings: {},
+        values: {}
+      }
     })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'Edit listener' }))
@@ -266,11 +285,11 @@ describe('the machine of a listener', () => {
     await pick(/^Machine/, /^Spare server/)
     fireEvent.click(again.getByRole('button', { name: 'Save listener' }))
     await waitFor(() =>
-      expect(updateWebhookListenerAction).toHaveBeenLastCalledWith(
-        'endpoint',
-        'listener',
-        expect.objectContaining({ target: { kind: 'virtual-machine', hostId: 'attic', uuid: 'uuid' } })
-      )
+      expect(updateWebhookListenerAction).toHaveBeenLastCalledWith({
+        id: 'endpoint',
+        listenerId: 'listener',
+        listener: expect.objectContaining({ target: { kind: 'virtual-machine', hostId: 'attic', uuid: 'uuid' } })
+      })
     )
   })
 
@@ -311,6 +330,6 @@ describe('the machine of a listener', () => {
     expect(dialog.getByText('Could not load virtual machines')).toBeVisible()
     fireEvent.click(dialog.getByRole('button', { name: 'Save listener' }))
     await waitFor(() => expect(updateWebhookListenerAction).toHaveBeenCalledOnce())
-    expect(vi.mocked(updateWebhookListenerAction).mock.lastCall?.[2]).not.toHaveProperty('target')
+    expect(vi.mocked(updateWebhookListenerAction).mock.lastCall?.[0].listener).not.toHaveProperty('target')
   })
 })

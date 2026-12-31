@@ -55,8 +55,11 @@ it('reads the runs of this machine and starts a workflow for virtual machines on
   fireEvent.click(screen.getAllByRole('button', { name: 'Run workflow' }).at(-1)!)
 
   await waitFor(() =>
-    expect(runOnMachineAction).toHaveBeenCalledWith('nightly', {
-      target: { kind: 'virtual-machine', hostId: 'lab', uuid: 'web' }
+    expect(runOnMachineAction).toHaveBeenCalledWith({
+      id: 'nightly',
+      input: {
+        target: { kind: 'virtual-machine', hostId: 'lab', uuid: 'web' }
+      }
     })
   )
   await waitFor(() => expect(window.location.search).toBe('?run=run-1'))

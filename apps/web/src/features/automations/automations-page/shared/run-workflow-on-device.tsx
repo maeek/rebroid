@@ -114,7 +114,7 @@ function WorkflowMachineChoices({ workflowId, close }: { workflowId: string; clo
     afterClosingBackEntry(() => router.push(href))
   }
   const run = (machine: Exclude<WorkflowRunMachine, { kind: 'managed' | 'external' }>) =>
-    start(() => runOnMachineAction(workflowId, { target: machineTarget(machine), ...inputs.payload }), {
+    start(() => runOnMachineAction({ id: workflowId, input: { target: machineTarget(machine), ...inputs.payload } }), {
       started: result => navigate(workflowTraceHref(workflowId, result.id)),
       staleInputs: () => {
         inputs.setValues({})

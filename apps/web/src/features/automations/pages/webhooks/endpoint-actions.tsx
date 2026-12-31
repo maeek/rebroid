@@ -36,7 +36,11 @@ function CreateWebhookForm({ onIssued }: { onIssued: (issued: Issued) => void })
       pending={pending}
       failure={failure}
       onSubmit={() =>
-        void run(async () => onIssued(unwrapActionResult(await createWebhookAction(name.trim(), methods, expiresAt))))
+        void run(async () =>
+          onIssued(
+            unwrapActionResult(await createWebhookAction({ name: name.trim(), allowedMethods: methods, expiresAt }))
+          )
+        )
       }
     >
       <FormField
@@ -251,7 +255,7 @@ export function RemoveListener({
                 danger: true,
                 description: t('removeListener.description', { name }),
                 confirm: async () => {
-                  unwrapActionResult(await removeWebhookListenerAction(endpointId, listenerId))
+                  unwrapActionResult(await removeWebhookListenerAction({ id: endpointId, listenerId }))
                   router.refresh()
                 }
               }

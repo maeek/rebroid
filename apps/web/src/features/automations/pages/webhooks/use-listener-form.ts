@@ -55,8 +55,12 @@ export const useListenerForm = (
         const listener = { workflowRevision, ...target.request(), ...listenerBindings(inputs, bindings, saved) }
         unwrapActionResult(
           saved
-            ? await updateWebhookListenerAction(endpointId, saved.id, { revision: saved.revision, ...listener })
-            : await addWebhookListenerAction(endpointId, { workflowId, ...listener })
+            ? await updateWebhookListenerAction({
+                id: endpointId,
+                listenerId: saved.id,
+                listener: { revision: saved.revision, ...listener }
+              })
+            : await addWebhookListenerAction({ id: endpointId, listener: { workflowId, ...listener } })
         )
         onSaved()
       })

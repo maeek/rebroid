@@ -50,7 +50,7 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
   const onRename =
     endpoint && enabled
       ? async (value: string) => {
-          unwrapActionResult(await renameWebhookAction(endpoint.id, value))
+          unwrapActionResult(await renameWebhookAction({ id: endpoint.id, name: value }))
           router.refresh()
         }
       : undefined

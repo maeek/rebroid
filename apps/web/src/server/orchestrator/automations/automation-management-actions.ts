@@ -5,7 +5,7 @@ import { cutText } from '@rebroid/core/text/cut-text'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
-import { runSafeAction } from '@/server/actions/safe-action'
+import { serverAction } from '@/server/actions/server-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { adHocAiRunPrompt, finalAiRunEvent } from '@/shared/model/ad-hoc-ai-run-events'
@@ -24,10 +24,8 @@ import { aiModelSelection, automationId, workflowRevision, workflowSecretChanges
 import { assertAssistantMay } from './assistant-rules'
 import { orchestratorAutomationsClient } from './client'
 import { openWorkflowDraft } from './workflow-draft'
-import type { AutomationRunEvent, DraftAutomationYamlInput, SaveAutomationInput } from '@/shared/contracts/automation'
+import type { AutomationRunEvent, DraftAutomationYamlInput } from '@/shared/contracts/automation'
 
-const workflowTarget = z.object({ id: automationId })
-const optionalWorkflowTarget = z.object({ id: automationId.nullable() })
 const draftFromRunInput = z.strictObject({ runId: automationId, ...aiModelSelection })
 
 const draftFromStream = async (ownerUserId: string, input: DraftAutomationYamlInput): Promise<AutomationYamlDraft> => {
@@ -152,56 +150,56 @@ export const draftWorkflowFromAdHocRunAction = async (request: {
   return draft
 }
 
-const saveWorkflowInput = z.strictObject({
-  yaml: workflowYaml,
-  inputRevision: workflowRevision.optional(),
-  secretChanges: workflowSecretChanges.optional()
+const requireWorkflowEditor = async () => {
+  const user = await requireAutomationUser('automations:manage')
+  assertAssistantMay(user.scopes, 'saveWorkflows')
+  return user
+}
+
+/** Creates a workflow, or replaces the one with this id. */
+export const saveAutomationAction = serverAction({
+  access: requireWorkflowEditor,
+  input: z.strictObject({
+    id: automationId.nullable(),
+    yaml: workflowYaml,
+    inputRevision: workflowRevision.optional(),
+    secretChanges: workflowSecretChanges.optional()
+  }),
+  invalid: { fieldMessages: { yaml: 'Enter workflow YAML of up to 250,000 characters.' } },
+  failure: 'Could not save the workflow.',
+  run: async ({ id, yaml, ...bindings }, user) => {
+    const validation = await validatePermittedWorkflowYaml(user, yaml)
+    if (!validation.valid || !validation.definition) {
+      const message = validation.errors[0] ?? 'Automation YAML is invalid.'
+      throw new PublicActionError(message, { code: 'validation', status: 400, fieldErrors: { yaml: [message] } })
+    }
+    const payload = { yaml: validation.yaml ?? yaml, ...bindings }
+    const automation = id
+      ? await orchestratorAutomationsClient.update(user.ownerUserId, id, payload)
+      : await orchestratorAutomationsClient.create(user.ownerUserId, payload)
+    revalidatePath(pagePath('/automations/workflows'))
+    revalidatePath(pagePath('/automations/workflows/[id]', { id: automation.id }))
+    recordAutomationAudit(
+      user.ownerUserId,
+      id ? 'automation.update' : 'automation.create',
+      automation.id,
+      automation.name,
+      id ? { fields: bindings.secretChanges === undefined ? ['yaml'] : ['yaml', 'secretChanges'] } : undefined
+    )
+    return automation
+  }
 })
 
-export const saveAutomationAction = async (workflowId: string | null, input: SaveAutomationInput) =>
-  runSafeAction(
-    async () => {
-      const { id } = parseActionInput(optionalWorkflowTarget, { id: workflowId })
-      const { yaml, ...bindings } = parseActionInput(saveWorkflowInput, input, {
-        fieldMessages: { yaml: 'Enter workflow YAML of up to 250,000 characters.' }
-      })
-      const user = await requireAutomationUser('automations:manage')
-      assertAssistantMay(user.scopes, 'saveWorkflows')
-      const validation = await validatePermittedWorkflowYaml(user, yaml)
-      if (!validation.valid || !validation.definition) {
-        const message = validation.errors[0] ?? 'Automation YAML is invalid.'
-        throw new PublicActionError(message, { code: 'validation', status: 400, fieldErrors: { yaml: [message] } })
-      }
-      const payload = { yaml: validation.yaml ?? yaml, ...bindings }
-      const automation = id
-        ? await orchestratorAutomationsClient.update(user.ownerUserId, id, payload)
-        : await orchestratorAutomationsClient.create(user.ownerUserId, payload)
-      revalidatePath(pagePath('/automations/workflows'))
-      revalidatePath(pagePath('/automations/workflows/[id]', { id: automation.id }))
-      recordAutomationAudit(
-        user.ownerUserId,
-        id ? 'automation.update' : 'automation.create',
-        automation.id,
-        automation.name,
-        id ? { fields: bindings.secretChanges === undefined ? ['yaml'] : ['yaml', 'secretChanges'] } : undefined
-      )
-      return automation
-    },
-    { fallbackMessage: 'Could not save the workflow.', logLabel: 'saveAutomationAction failed' }
-  )
-
-export const deleteAutomationAction = async (workflowId: string) =>
-  runSafeAction(
-    async () => {
-      const { id } = parseActionInput(workflowTarget, { id: workflowId })
-      const user = await requireAutomationUser('automations:manage')
-      assertAssistantMay(user.scopes, 'saveWorkflows')
-      const automation = await orchestratorAutomationsClient.remove(user.ownerUserId, id)
-      revalidatePath(pagePath('/automations/workflows'))
-      recordAutomationAudit(user.ownerUserId, 'automation.delete', automation.id, automation.name)
-      return automation
-    },
-    { fallbackMessage: 'Could not delete the workflow.', logLabel: 'deleteAutomationAction' }
-  )
+export const deleteAutomationAction = serverAction({
+  access: requireWorkflowEditor,
+  input: automationId,
+  failure: 'Could not delete the workflow.',
+  run: async (id, user) => {
+    const automation = await orchestratorAutomationsClient.remove(user.ownerUserId, id)
+    revalidatePath(pagePath('/automations/workflows'))
+    recordAutomationAudit(user.ownerUserId, 'automation.delete', automation.id, automation.name)
+    return automation
+  }
+})
 
 export const deleteAutomationsAction = async (workflowIds: string[]) => runBulk(workflowIds, deleteAutomationAction)

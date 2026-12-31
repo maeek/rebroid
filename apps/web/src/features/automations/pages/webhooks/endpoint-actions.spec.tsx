@@ -41,7 +41,11 @@ it('shows the secret URL once and navigates to the independent endpoint ID', asy
   fireEvent.click(within(create).getByRole('checkbox', { name: 'PATCH' }))
   fireEvent.change(within(create).getByLabelText('Expires at'), { target: { value: '2090-06-10T12:30' } })
   fireEvent.click(submit)
-  expect(createWebhookAction).toHaveBeenCalledWith('Release', ['PATCH'], new Date('2090-06-10T12:30').toISOString())
+  expect(createWebhookAction).toHaveBeenCalledWith({
+    name: 'Release',
+    allowedMethods: ['PATCH'],
+    expiresAt: new Date('2090-06-10T12:30').toISOString()
+  })
   const reveal = await screen.findByRole('dialog', { name: 'Copy webhook URL' })
   expect(within(reveal).getByText(window.location.origin + '/hooks/server-issued-test-capability')).toBeVisible()
   expect(within(reveal).queryByRole('link')).toBeNull()

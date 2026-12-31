@@ -73,10 +73,10 @@ describe('App run workflow dialog', () => {
     await waitFor(() => expect(dialog.getByRole('combobox', { name: 'Workflow' })).toHaveValue('Selected workflow'))
     expect(runAutomationAction).not.toHaveBeenCalled()
     fireEvent.click(dialog.getByRole('button', { name: 'Run workflow' }))
-    expect(runAutomationAction).toHaveBeenCalledWith(
-      requested.id,
-      expect.objectContaining({ targetDeviceId: previewApp.id })
-    )
+    expect(runAutomationAction).toHaveBeenCalledWith({
+      id: requested.id,
+      input: expect.objectContaining({ targetDeviceId: previewApp.id })
+    })
   })
   it('requires a new selection when the requested workflow is no longer available', async () => {
     vi.mocked(getBff).mockResolvedValue([previewWorkflow])
@@ -96,10 +96,13 @@ describe('App run workflow dialog', () => {
     expect(within(dialog).getByRole('combobox', { name: 'Profile' })).toBeDisabled()
     expect(within(dialog).getByRole('switch', { name: 'Start app if needed' })).toHaveAttribute('aria-disabled', 'true')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Run workflow' }))
-    expect(runAutomationAction).toHaveBeenCalledExactlyOnceWith(previewWorkflow.id, {
-      targetDeviceId: previewApp.id,
-      startPolicy: 'require-running',
-      useCurrentProfile: true
+    expect(runAutomationAction).toHaveBeenCalledExactlyOnceWith({
+      id: previewWorkflow.id,
+      input: {
+        targetDeviceId: previewApp.id,
+        startPolicy: 'require-running',
+        useCurrentProfile: true
+      }
     })
   })
   it('uses the same profile and start controls as triggers and preserves the execution payload', async () => {
@@ -118,11 +121,14 @@ describe('App run workflow dialog', () => {
     expect(within(dialog).getByRole('combobox', { name: 'Profile' })).toHaveTextContent('default')
     fireEvent.click(within(dialog).getByRole('switch', { name: 'Start app if needed' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Run workflow' }))
-    expect(runAutomationAction).toHaveBeenCalledExactlyOnceWith(previewWorkflow.id, {
-      targetDeviceId: previewApp.id,
-      profileMode: 'persistent',
-      profileName: 'default',
-      startPolicy: 'require-running'
+    expect(runAutomationAction).toHaveBeenCalledExactlyOnceWith({
+      id: previewWorkflow.id,
+      input: {
+        targetDeviceId: previewApp.id,
+        profileMode: 'persistent',
+        profileName: 'default',
+        startPolicy: 'require-running'
+      }
     })
     expect(within(dialog).getByRole('button', { name: 'Queuing…' })).toBeDisabled()
     expect(within(dialog).getByRole('combobox', { name: 'Workflow' })).toBeDisabled()
@@ -148,13 +154,13 @@ describe('App run workflow dialog', () => {
     const field = await within(dialog).findByLabelText('pin')
     fireEvent.change(field, { target: { value: 'fixture' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Run workflow' }))
-    expect(runAutomationAction).toHaveBeenCalledWith(
-      option.id,
-      expect.objectContaining({
+    expect(runAutomationAction).toHaveBeenCalledWith({
+      id: option.id,
+      input: expect.objectContaining({
         inputs: { pin: 'fixture' },
         inputRevision: 0
       })
-    )
+    })
     await waitFor(() => expect(within(dialog).getByLabelText('pin')).toHaveAttribute('type', 'text'))
     expect(within(dialog).getByLabelText('pin')).toHaveValue('')
   })

@@ -84,14 +84,15 @@ const schedule: SaveAutomationTriggerInput = {
   triggerConfig: { cronExpression: '0 2 * * *' }
 }
 const attempts = {
-  save: () => saveAutomationAction(null, { yaml: 'kind: Workflow' }),
-  update: () => saveAutomationAction('workflow', { yaml: 'kind: Workflow' }),
-  run: () => runOnMachineAction('workflow', { target }),
-  'run of a draft': () => runOnMachineAction('workflow', { target }, 'kind: Workflow'),
+  save: () => saveAutomationAction({ id: null, yaml: 'kind: Workflow' }),
+  update: () => saveAutomationAction({ id: 'workflow', yaml: 'kind: Workflow' }),
+  run: () => runOnMachineAction({ id: 'workflow', input: { target } }),
+  'run of a draft': () => runOnMachineAction({ id: 'workflow', input: { target }, yaml: 'kind: Workflow' }),
   'new schedule': () => createAutomationTriggerAction(schedule),
-  'new name of a schedule': () => updateAutomationTriggerAction('trigger', { name: 'Other' }),
-  'resumed schedule': () => updateAutomationTriggerAction('trigger', { enabled: true }),
-  'schedule moved to a device': () => updateAutomationTriggerAction('trigger', { targetDeviceId: 'app' }),
+  'new name of a schedule': () => updateAutomationTriggerAction({ id: 'trigger', input: { name: 'Other' } }),
+  'resumed schedule': () => updateAutomationTriggerAction({ id: 'trigger', input: { enabled: true } }),
+  'schedule moved to a device': () =>
+    updateAutomationTriggerAction({ id: 'trigger', input: { targetDeviceId: 'app' } }),
   'run of a schedule': () => runAutomationTriggerAction('trigger')
 }
 const changes = [
@@ -166,7 +167,7 @@ describe.each([
 
   it('still pauses and deletes', async () => {
     for (const change of [
-      updateAutomationTriggerAction('trigger', { enabled: false }),
+      updateAutomationTriggerAction({ id: 'trigger', input: { enabled: false } }),
       deleteAutomationTriggerAction('trigger'),
       deleteAutomationAction('workflow')
     ])
@@ -246,7 +247,9 @@ describe('workflows for containers and an administrator', () => {
       kind: 'managed',
       runtimeId: null
     })
-    await expect(runAutomationFromEditorAction('workflow', { targetDeviceId: 'app' })).resolves.toMatchObject({
+    await expect(
+      runAutomationFromEditorAction({ id: 'workflow', input: { targetDeviceId: 'app' } })
+    ).resolves.toMatchObject({
       ok: false,
       error: { message: 'This workflow is for Docker containers and cannot run on a device.' }
     })

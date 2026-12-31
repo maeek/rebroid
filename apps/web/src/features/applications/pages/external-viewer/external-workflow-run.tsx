@@ -77,17 +77,20 @@ export function ExternalWorkflowRun({
 
   const submit = async () => {
     if (!selectedWorkflow || active) return
-    await start(() => runAutomationAction(workflow, { targetDeviceId: deviceId, attachmentId, ...inputs.payload }), {
-      started: result => {
-        inputs.setValues({})
-        setRun(result)
-      },
-      staleInputs: () => {
-        inputs.setValues({})
-        router.refresh()
-      },
-      failed: t('startFailed')
-    })
+    await start(
+      () => runAutomationAction({ id: workflow, input: { targetDeviceId: deviceId, attachmentId, ...inputs.payload } }),
+      {
+        started: result => {
+          inputs.setValues({})
+          setRun(result)
+        },
+        staleInputs: () => {
+          inputs.setValues({})
+          router.refresh()
+        },
+        failed: t('startFailed')
+      }
+    )
   }
 
   return (

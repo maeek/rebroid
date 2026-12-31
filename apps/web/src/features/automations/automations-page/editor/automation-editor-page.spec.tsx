@@ -285,7 +285,7 @@ it('saves the exact YAML on the first click without waiting for the background c
   fireEvent.change(editor, { target: { value: editedYaml } })
   fireEvent.click(saveButton())
   expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled()
-  expect(saveAutomationAction).toHaveBeenCalledExactlyOnceWith(savedWorkflow.id, { yaml: editedYaml })
+  expect(saveAutomationAction).toHaveBeenCalledExactlyOnceWith({ id: savedWorkflow.id, yaml: editedYaml })
   expect(sendBff).not.toHaveBeenCalled()
 
   request.resolve(actionOk(saved))
@@ -332,7 +332,7 @@ it('omits a pending secret replacement when its declaration is removed in YAML',
   expect(saveAutomationAction).not.toHaveBeenCalled()
   fireEvent.click(confirmation.getByRole('button', { name: 'Remove and save' }))
   await waitFor(() =>
-    expect(saveAutomationAction).toHaveBeenCalledExactlyOnceWith(savedWorkflow.id, { yaml: savedYaml })
+    expect(saveAutomationAction).toHaveBeenCalledExactlyOnceWith({ id: savedWorkflow.id, yaml: savedYaml })
   )
 })
 
@@ -362,7 +362,7 @@ it('requires confirmation before saving the removal of a configured secret input
     within(await screen.findByRole('dialog', confirmationDialog)).getByRole('button', { name: 'Remove and save' })
   )
   await waitFor(() =>
-    expect(saveAutomationAction).toHaveBeenCalledExactlyOnceWith(savedWorkflow.id, { yaml: savedYaml })
+    expect(saveAutomationAction).toHaveBeenCalledExactlyOnceWith({ id: savedWorkflow.id, yaml: savedYaml })
   )
 })
 
@@ -394,7 +394,8 @@ it.each(['replacement', 'removal'])('omits an undone secret %s from the actual w
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
   fireEvent.click(saveButton())
   await waitFor(() =>
-    expect(saveAutomationAction).toHaveBeenCalledExactlyOnceWith(workflow.id, {
+    expect(saveAutomationAction).toHaveBeenCalledExactlyOnceWith({
+      id: workflow.id,
       inputRevision: 4,
       yaml: workflow.yaml
     })
@@ -447,13 +448,13 @@ it.each([false, true])(
     }
     fireEvent.click(saveButton())
     await waitFor(() => expect(saveAutomationAction).toHaveBeenCalledTimes(1))
-    const payload = vi.mocked(saveAutomationAction).mock.calls[0][1]
+    const payload = vi.mocked(saveAutomationAction).mock.calls[0][0]
     if (redo) {
       expect(payload).toHaveProperty('secretChanges', { pin: 'sample-pin' })
       expect(payload.yaml).toContain('$input: pin')
       expect(payload.yaml).not.toContain('sample-pin')
     } else {
-      expect(payload).toEqual({ yaml: workflow.yaml })
+      expect(payload).toEqual({ id: workflow.id, yaml: workflow.yaml })
     }
   }
 )
@@ -510,8 +511,8 @@ it('tests unsaved changes on a device without saving or leaving the editor', asy
   await waitFor(() => expect(run).toBeEnabled())
   fireEvent.click(run)
   await waitFor(() => expect(runAutomationFromEditorAction).toHaveBeenCalledTimes(1))
-  const [workflowId, request, yaml] = vi.mocked(runAutomationFromEditorAction).mock.calls[0]
-  expect(workflowId).toBe(savedWorkflow.id)
+  const [{ id, input: request, yaml }] = vi.mocked(runAutomationFromEditorAction).mock.calls[0]
+  expect(id).toBe(savedWorkflow.id)
   expect(request).toMatchObject({ targetDeviceId: 'device-1', useCurrentProfile: true })
   expect(yaml).toContain(name)
   expect(saveAutomationAction).not.toHaveBeenCalled()
@@ -545,7 +546,7 @@ it.each([
   expect(screen.getByText(shown)).toBeVisible()
   fireEvent.click(saveButton())
   await waitFor(() => expect(saveAutomationAction).toHaveBeenCalled())
-  const { yaml } = vi.mocked(saveAutomationAction).mock.calls[0][1]
+  const { yaml } = vi.mocked(saveAutomationAction).mock.calls[0][0]
   expect(yaml).toContain(`uses: ${uses}`)
   expect(yaml).toContain(`type: ${type}`)
 })

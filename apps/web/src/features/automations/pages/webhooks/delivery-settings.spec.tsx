@@ -23,5 +23,7 @@ it('preserves an expiry changed in another session when saving only methods', as
   fireEvent.click(section.getByRole('checkbox', { name: 'GET' }))
   rerender(form({ ...settings, expiresAt: '2099-12-10T00:00:00.000Z' }))
   fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
-  await waitFor(() => expect(updateWebhookSettingsAction).toHaveBeenCalledWith('hook', { allowedMethods: ['GET'] }))
+  await waitFor(() =>
+    expect(updateWebhookSettingsAction).toHaveBeenCalledWith({ id: 'hook', settings: { allowedMethods: ['GET'] } })
+  )
 })

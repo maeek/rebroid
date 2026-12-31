@@ -49,7 +49,7 @@ export function DeliverySettings({
     save: async (draft, saved) => {
       if (!saved) return saved
       const changed = unwrapActionResult(
-        await updateWebhookSettingsAction(saved.id, changesOf(draft, settingsOf(saved)))
+        await updateWebhookSettingsAction({ id: saved.id, settings: changesOf(draft, settingsOf(saved)) })
       )
       router.refresh()
       return changed

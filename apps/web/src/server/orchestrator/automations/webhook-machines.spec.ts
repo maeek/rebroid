@@ -38,12 +38,15 @@ const signIn = (permissions: PermissionId[] = everything) =>
     permissions: Object.fromEntries(permissions.map(permission => [permission, true]))
   } as Awaited<ReturnType<typeof getCurrentUserContext>>)
 const add = (fields: Partial<NewWebhookListener> = {}) =>
-  addWebhookListenerAction('webhook', {
-    workflowId: 'workflow',
-    workflowRevision: 0,
-    target,
-    mappings: {},
-    ...fields
+  addWebhookListenerAction({
+    id: 'webhook',
+    listener: {
+      workflowId: 'workflow',
+      workflowRevision: 0,
+      target,
+      mappings: {},
+      ...fields
+    }
   })
 const edit = { revision: 1, workflowRevision: 0 }
 
@@ -92,7 +95,9 @@ describe('the machine of a webhook listener', () => {
   ])('refuses an account that may not %s, for a new machine and for another one', async (_, missing) => {
     signIn(everything.filter(permission => permission !== missing))
     await expect(add()).resolves.toMatchObject({ ok: false, error: { code: 'forbidden' } })
-    await expect(updateWebhookListenerAction('webhook', 'listener', { ...edit, target })).resolves.toMatchObject({
+    await expect(
+      updateWebhookListenerAction({ id: 'webhook', listenerId: 'listener', listener: { ...edit, target } })
+    ).resolves.toMatchObject({
       ok: false,
       error: { code: 'forbidden' }
     })
@@ -120,9 +125,13 @@ describe('the machine of a webhook listener', () => {
   it('leaves the machine alone when an edit names none, and does not know a listener that is gone', async () => {
     signIn(['automations:manage'])
     const change = { ...edit, mappings: {} }
-    await expect(updateWebhookListenerAction('webhook', 'listener', change)).resolves.toMatchObject({ ok: true })
+    await expect(
+      updateWebhookListenerAction({ id: 'webhook', listenerId: 'listener', listener: change })
+    ).resolves.toMatchObject({ ok: true })
     expect(webhookClient.updateListener).toHaveBeenCalledWith('owner', 'webhook', 'listener', change)
-    await expect(updateWebhookListenerAction('webhook', 'other', change)).resolves.toMatchObject({
+    await expect(
+      updateWebhookListenerAction({ id: 'webhook', listenerId: 'other', listener: change })
+    ).resolves.toMatchObject({
       ok: false,
       error: { code: 'not_found' }
     })
@@ -131,7 +140,7 @@ describe('the machine of a webhook listener', () => {
 
   it('asks a person who enables a webhook for nothing about its machines', async () => {
     signIn(['automations:manage'])
-    await expect(setWebhookEnabledAction('webhook', true)).resolves.toMatchObject({ ok: true })
+    await expect(setWebhookEnabledAction({ id: 'webhook', enabled: true })).resolves.toMatchObject({ ok: true })
     expect(webhookClient.get).not.toHaveBeenCalled()
   })
 })

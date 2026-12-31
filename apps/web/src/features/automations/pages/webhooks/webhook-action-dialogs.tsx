@@ -131,7 +131,7 @@ export function RenameWebhookDialog({
   async function submit() {
     if (!name.trim()) return
     await run(async () => {
-      unwrapActionResult(await renameWebhookAction(endpoint.id, name.trim()))
+      unwrapActionResult(await renameWebhookAction({ id: endpoint.id, name: name.trim() }))
       setOpen(false)
       router.refresh()
     })

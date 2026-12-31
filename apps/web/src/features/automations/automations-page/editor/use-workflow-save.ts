@@ -67,7 +67,8 @@ export const useWorkflowSave = ({
       setRemoval({ keys: removed, thenTest })
       return
     }
-    const result = await saveAutomationAction(automation?.id ?? null, {
+    const result = await saveAutomationAction({
+      id: automation?.id ?? null,
       yaml,
       ...(automation?.inputRevision !== undefined && { inputRevision: automation.inputRevision }),
       ...(Object.keys(changed).length > 0 && { secretChanges: changed })

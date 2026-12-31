@@ -365,7 +365,10 @@ describe('Triggers editor workflow', () => {
     fireEvent.change(description, { target: { value: '' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
     await waitFor(() =>
-      expect(updateAutomationTriggerAction).toHaveBeenCalledWith(previewTrigger.id, { description: null })
+      expect(updateAutomationTriggerAction).toHaveBeenCalledWith({
+        id: previewTrigger.id,
+        input: { description: null }
+      })
     )
   })
 
@@ -427,8 +430,11 @@ describe('Triggers editor workflow', () => {
     fireEvent.click(await screen.findByRole('option', { name: /Owned worker/ }))
     fireEvent.click(save)
     await waitFor(() =>
-      expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(previewTrigger.id, {
-        target: { kind: 'device', id: 'owned' }
+      expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith({
+        id: previewTrigger.id,
+        input: {
+          target: { kind: 'device', id: 'owned' }
+        }
       })
     )
   })
@@ -547,14 +553,20 @@ describe('Triggers editor workflow', () => {
       fireEvent.click(dialog.getByRole('switch', { name: /^Enabled/ }))
       fireEvent.click(dialog.getByRole('button', { name: 'Save changes' }))
       await waitFor(() =>
-        expect(updateAutomationTriggerAction).toHaveBeenLastCalledWith(previewTrigger.id, { enabled: false })
+        expect(updateAutomationTriggerAction).toHaveBeenLastCalledWith({
+          id: previewTrigger.id,
+          input: { enabled: false }
+        })
       )
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
       dialog = await openForm('Morning inventory', 'Edit schedule')
       await choose(dialog.getByRole('combobox', { name: /^Machine/ }), /^Build server/)
       fireEvent.click(dialog.getByRole('button', { name: 'Save changes' }))
       await waitFor(() =>
-        expect(updateAutomationTriggerAction).toHaveBeenLastCalledWith(previewTrigger.id, { target: onLab })
+        expect(updateAutomationTriggerAction).toHaveBeenLastCalledWith({
+          id: previewTrigger.id,
+          input: { target: onLab }
+        })
       )
     })
 
@@ -567,11 +579,14 @@ describe('Triggers editor workflow', () => {
       await choose(field, new RegExp(`^${applicationPreview.name}`))
       fireEvent.click(dialog.getByRole('button', { name: 'Save changes' }))
       await waitFor(() =>
-        expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(previewTrigger.id, {
-          target: { kind: 'device', id: applicationPreview.id },
-          profileMode: 'persistent',
-          profileName: 'default',
-          triggerConfig: { startPolicy: 'start-if-needed' }
+        expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith({
+          id: previewTrigger.id,
+          input: {
+            target: { kind: 'device', id: applicationPreview.id },
+            profileMode: 'persistent',
+            profileName: 'default',
+            triggerConfig: { startPolicy: 'start-if-needed' }
+          }
         })
       )
     })
@@ -723,9 +738,12 @@ describe('Triggers editor workflow', () => {
     expect(updateAutomationTriggerAction).not.toHaveBeenCalled()
     fireEvent.click(dialog.getByRole('button', { name: 'Save changes' }))
     await waitFor(() =>
-      expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(trigger.id, {
-        inputRevision: 7,
-        triggerConfig: { inputs: hasTextInput ? { region: 'west', newName: 'ready' } : {} }
+      expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith({
+        id: trigger.id,
+        input: {
+          inputRevision: 7,
+          triggerConfig: { inputs: hasTextInput ? { region: 'west', newName: 'ready' } : {} }
+        }
       })
     )
   })
@@ -766,9 +784,12 @@ describe('Triggers editor workflow', () => {
     expect(updateAutomationTriggerAction).not.toHaveBeenCalled()
     fireEvent.click(dialog.getByRole('button', { name: 'Save changes' }))
     await waitFor(() =>
-      expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(trigger.id, {
-        inputRevision: 9,
-        secretChanges: { retired: null }
+      expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith({
+        id: trigger.id,
+        input: {
+          inputRevision: 9,
+          secretChanges: { retired: null }
+        }
       })
     )
   })

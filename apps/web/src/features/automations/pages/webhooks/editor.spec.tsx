@@ -60,7 +60,7 @@ it('renames from the page heading and preserves the draft on failure', async () 
   expect(input).toHaveValue(' Production ')
   fireEvent.keyDown(input, { key: 'Enter' })
   await waitFor(() => expect(refresh).toHaveBeenCalledOnce())
-  expect(renameWebhookAction).toHaveBeenLastCalledWith('hook', 'Production')
+  expect(renameWebhookAction).toHaveBeenLastCalledWith({ id: 'hook', name: 'Production' })
   rerender(
     <WebhookEditorPage
       {...props}
@@ -231,11 +231,11 @@ it('reviews the exact skipped listener, also when its machine is gone, and requi
   expect(screen.getByRole('dialog', { name: 'Edit listener' })).toBeVisible()
   fireEvent.click(dialog.getByRole('button', { name: 'Save listener' }))
   await waitFor(() =>
-    expect(updateWebhookListenerAction).toHaveBeenCalledWith(
-      'hook',
-      'second',
-      expect.objectContaining({ workflowRevision: 7 })
-    )
+    expect(updateWebhookListenerAction).toHaveBeenCalledWith({
+      id: 'hook',
+      listenerId: 'second',
+      listener: expect.objectContaining({ workflowRevision: 7 })
+    })
   )
   expect(screen.getByText('Listener removed')).toBeVisible()
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

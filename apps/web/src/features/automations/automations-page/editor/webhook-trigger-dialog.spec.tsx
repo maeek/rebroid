@@ -71,12 +71,15 @@ it('adds a webhook that starts a workflow on a virtual machine', async () => {
   fireEvent.click(await screen.findByRole('option', { name: /^Build server/ }))
   fireEvent.click(add)
   await waitFor(() =>
-    expect(addWebhookListenerAction).toHaveBeenCalledWith('hook', {
-      workflowId: 'w',
-      workflowRevision: 1,
-      target: { kind: 'virtual-machine', hostId: 'lab', uuid: 'uuid' },
-      mappings: {},
-      values: {}
+    expect(addWebhookListenerAction).toHaveBeenCalledWith({
+      id: 'hook',
+      listener: {
+        workflowId: 'w',
+        workflowRevision: 1,
+        target: { kind: 'virtual-machine', hostId: 'lab', uuid: 'uuid' },
+        mappings: {},
+        values: {}
+      }
     })
   )
 })
@@ -107,7 +110,7 @@ it('keeps the new URL when the trigger fails, and does not create a second webho
   fireEvent.click(screen.getByRole('button', { name: 'Add trigger' }))
   await waitFor(() => expect(addWebhookListenerAction).toHaveBeenCalledTimes(2))
   expect(createWebhookAction).toHaveBeenCalledOnce()
-  expect(vi.mocked(addWebhookListenerAction).mock.calls.map(([id]) => id)).toEqual(['hook', 'hook'])
+  expect(vi.mocked(addWebhookListenerAction).mock.calls.map(([{ id }]) => id)).toEqual(['hook', 'hook'])
 })
 
 it('offers a schedule but no webhook for a workflow for containers', () => {

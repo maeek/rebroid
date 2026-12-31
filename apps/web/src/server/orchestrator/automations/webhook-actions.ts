@@ -11,7 +11,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
-import { parseActionInput } from '@/server/actions/validated-action'
+import { serverAction } from '@/server/actions/server-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { pagePath } from '@/shared/navigation/path'
@@ -23,13 +23,7 @@ import { admitStart } from './start-admission'
 import { targetAuditDetails } from './target-audit'
 import { assertMayUseKind } from './target-permissions'
 import { webhookClient } from './webhook-client'
-import type { NewWebhookListener, UpdateWebhookListener, WebhookSettings } from '@/shared/contracts/webhooks'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
-import type { WebhookMethod } from '@rebroid/core/automation/webhook'
-
-const endpointTarget = z.object({ id: automationId })
-const listenerTarget = endpointTarget.extend({ listenerId: automationId })
-const webhookName = createWebhookSchema.shape.name
 
 type AutomationUser = Awaited<ReturnType<typeof requireAutomationUser>>
 
@@ -67,158 +61,166 @@ const assertTokenMayOpenWebhook = async (user: AutomationUser, id: string) => {
   for (const { target } of listeners) assertMayUseKind(user, target.kind)
 }
 
-const read = <T>(fn: (owner: string) => Promise<T>) =>
-  runSafeAction(
-    async () => {
-      const actor = await requireAutomationUser('automations:manage')
-      return fn(actor.ownerUserId)
-    },
-    { fallbackMessage: 'Could not load webhooks.', logLabel: 'webhook.read' }
-  )
+const requireWebhookManager = () => requireAutomationUser('automations:manage')
 
-const change = <T>(
-  action: string,
-  fn: (owner: string, user: AutomationUser) => Promise<{ value: T; id: string; details?: Record<string, unknown> }>
-) =>
-  runSafeAction(
-    async () => {
-      const user = await requireAutomationUser('automations:manage')
-      const { id, value, details } = await fn(user.ownerUserId, user)
-      recordAutomationAudit(user.ownerUserId, action, id, 'Webhook', details)
-      revalidatePath(pagePath('/automations/webhooks'))
-      revalidatePath(pagePath('/automations/webhooks/[id]', { id }))
-      return value
-    },
-    { fallbackMessage: 'Could not save the webhook change.', logLabel: action }
-  )
+/** Names a change of a webhook in the audit log, and has the pages that show it read again. */
+const webhookChanged = (user: AutomationUser, action: string, id: string, details?: Record<string, unknown>) => {
+  recordAutomationAudit(user.ownerUserId, `webhook.${action}`, id, 'Webhook', details)
+  revalidatePath(pagePath('/automations/webhooks'))
+  revalidatePath(pagePath('/automations/webhooks/[id]', { id }))
+}
 
-export const listWebhooksAction = async () => read(owner => webhookClient.list(owner))
-export const listWebhookDeliveriesAction = async (endpointId: string) =>
-  read(owner => {
-    const { id } = parseActionInput(endpointTarget, { id: endpointId })
-    return webhookClient.deliveries(owner, id)
+const changeFailed = 'Could not save the webhook change.'
+
+export const listWebhooksAction = async () =>
+  runSafeAction(async () => webhookClient.list((await requireWebhookManager()).ownerUserId), {
+    fallbackMessage: 'Could not load webhooks.',
+    logLabel: 'webhook.read'
   })
 
-export const createWebhookAction = async (
-  requestedName: string,
-  requestedMethods?: WebhookMethod[],
-  requestedExpiry?: string | null
-) =>
-  change('webhook.create', async owner => {
-    const { name, allowedMethods, expiresAt } = parseActionInput(createWebhookSchema, {
-      name: requestedName,
-      allowedMethods: requestedMethods,
-      expiresAt: requestedExpiry
-    })
-    const value = await webhookClient.create(owner, name, allowedMethods, expiresAt)
-    return { value, id: value.endpoint.id }
-  })
-export const renameWebhookAction = async (endpointId: string, requestedName: string) =>
-  change('webhook.rename', async owner => {
-    const { id, name } = parseActionInput(endpointTarget.extend({ name: webhookName }), {
-      id: endpointId,
-      name: requestedName
-    })
-    return { value: await webhookClient.rename(owner, id, name), id }
-  })
-export const updateWebhookSettingsAction = async (endpointId: string, requested: Partial<WebhookSettings>) =>
-  change('webhook.settings', async (owner, user) => {
-    const { id } = parseActionInput(endpointTarget, { id: endpointId })
-    const settings = parseActionInput(updateWebhookSettingsSchema, requested)
+export const listWebhookDeliveriesAction = serverAction({
+  access: requireWebhookManager,
+  input: automationId,
+  failure: 'Could not load webhooks.',
+  run: (id, { ownerUserId }) => webhookClient.deliveries(ownerUserId, id)
+})
+
+export const createWebhookAction = serverAction({
+  access: requireWebhookManager,
+  input: createWebhookSchema,
+  failure: changeFailed,
+  run: async ({ name, allowedMethods, expiresAt }, user) => {
+    const created = await webhookClient.create(user.ownerUserId, name, allowedMethods, expiresAt)
+    webhookChanged(user, 'create', created.endpoint.id)
+    return created
+  }
+})
+
+export const renameWebhookAction = serverAction({
+  access: requireWebhookManager,
+  input: createWebhookSchema.pick({ name: true }).extend({ id: automationId }),
+  failure: changeFailed,
+  run: async ({ id, name }, user) => {
+    const renamed = await webhookClient.rename(user.ownerUserId, id, name)
+    webhookChanged(user, 'rename', id)
+    return renamed
+  }
+})
+
+export const updateWebhookSettingsAction = serverAction({
+  access: requireWebhookManager,
+  input: z.strictObject({ id: automationId, settings: updateWebhookSettingsSchema }),
+  failure: changeFailed,
+  run: async ({ id, settings }, user) => {
     await assertTokenMayOpenWebhook(user, id)
-    return { value: await webhookClient.updateSettings(owner, id, settings), id }
-  })
-export const copyWebhookLinkAction = async (endpointId: string) =>
-  runSafeAction(
-    async () => {
-      const { id } = parseActionInput(endpointTarget, { id: endpointId })
-      const { ownerUserId } = await requireAutomationUser('automations:manage')
-      try {
-        const { capability } = await webhookClient.copyUrl(ownerUserId, id)
-        recordAutomationAudit(ownerUserId, 'webhook.copy-url', id, 'Webhook')
-        return { deliveryPath: '/hooks/' + encodeURIComponent(capability) }
-      } catch (error) {
-        if (error instanceof OrchestratorRequestError && error.status === 409) {
-          throw new PublicActionError(
-            'This webhook predates saved links. Rotate its URL once and update your sender to enable copying.',
-            { code: 'conflict', status: 409 }
-          )
-        }
-        throw error
+    const saved = await webhookClient.updateSettings(user.ownerUserId, id, settings)
+    webhookChanged(user, 'settings', id)
+    return saved
+  }
+})
+
+export const copyWebhookLinkAction = serverAction({
+  access: requireWebhookManager,
+  input: automationId,
+  failure: 'Could not copy the webhook link.',
+  run: async (id, { ownerUserId }) => {
+    try {
+      const { capability } = await webhookClient.copyUrl(ownerUserId, id)
+      recordAutomationAudit(ownerUserId, 'webhook.copy-url', id, 'Webhook')
+      return { deliveryPath: '/hooks/' + encodeURIComponent(capability) }
+    } catch (error) {
+      if (error instanceof OrchestratorRequestError && error.status === 409) {
+        throw new PublicActionError(
+          'This webhook predates saved links. Rotate its URL once and update your sender to enable copying.',
+          { code: 'conflict', status: 409 }
+        )
       }
-    },
-    { fallbackMessage: 'Could not copy the webhook link.', logLabel: 'webhook.copy-url' }
-  )
-export const rotateWebhookAction = async (endpointId: string) =>
-  change('webhook.rotate', async (owner, user) => {
-    const { id } = parseActionInput(endpointTarget, { id: endpointId })
-    await assertTokenMayOpenWebhook(user, id)
-    return { value: await webhookClient.rotate(owner, id), id }
-  })
-export const setWebhookEnabledAction = async (endpointId: string, requestedEnabled: boolean) =>
-  change(requestedEnabled ? 'webhook.enable' : 'webhook.disable', async (owner, user) => {
-    const { id, enabled } = parseActionInput(endpointTarget.extend({ enabled: z.boolean() }), {
-      id: endpointId,
-      enabled: requestedEnabled
-    })
-    if (enabled) await assertTokenMayOpenWebhook(user, id)
-    return { value: await webhookClient.setEnabled(owner, id, enabled), id }
-  })
-export const deleteWebhookAction = async (endpointId: string) =>
-  change('webhook.delete', async owner => {
-    const { id } = parseActionInput(endpointTarget, { id: endpointId })
-    return { value: await webhookClient.remove(owner, id), id }
-  })
-export const setWebhooksEnabledAction = async (endpointIds: string[], enabled: boolean) =>
-  runBulk(endpointIds, id => setWebhookEnabledAction(id, enabled))
-export const deleteWebhooksAction = async (endpointIds: string[]) => runBulk(endpointIds, deleteWebhookAction)
-export const addWebhookListenerAction = async (endpointId: string, request: NewWebhookListener) =>
-  runSafeAction(
-    async () => {
-      const { id } = parseActionInput(endpointTarget, { id: endpointId })
-      const input = parseActionInput(createWebhookListenerSchema, request)
-      const user = await requireAutomationUser('automations:manage')
-      const target = scheduleTarget(input)!
-      await assertPickedMachine(user, input.workflowId, target, input)
-      const result = await webhookClient.addListener(user.ownerUserId, id, input).catch(refuseMachine)
-      recordAutomationAudit(user.ownerUserId, 'webhook.listener.add', id, 'Webhook', {
-        workflowId: input.workflowId,
-        ...(await listenerAuditDetails(user, target))
-      })
-      revalidatePath(pagePath('/automations/webhooks'))
-      revalidatePath(pagePath('/automations/webhooks/[id]', { id }))
-      return result
-    },
-    { fallbackMessage: 'Could not add the webhook listener.', logLabel: 'webhook.listener.add' }
-  )
-
-export const removeWebhookListenerAction = async (endpointId: string, requestedListenerId: string) =>
-  change('webhook.listener.remove', async owner => {
-    const { id, listenerId } = parseActionInput(listenerTarget, { id: endpointId, listenerId: requestedListenerId })
-    return {
-      value: await webhookClient.removeListener(owner, id, listenerId),
-      id
+      throw error
     }
-  })
+  }
+})
 
-export const updateWebhookListenerAction = async (
-  endpointId: string,
-  requestedListenerId: string,
-  request: UpdateWebhookListener
-) =>
-  change('webhook.listener.update', async (owner, user) => {
-    const { id, listenerId } = parseActionInput(listenerTarget, { id: endpointId, listenerId: requestedListenerId })
-    const input = parseActionInput(updateWebhookListenerSchema, request)
-    const { listeners } = await webhookClient.get(owner, id)
-    const current = listeners.find(listener => listener.id === listenerId)
+export const rotateWebhookAction = serverAction({
+  access: requireWebhookManager,
+  input: automationId,
+  failure: changeFailed,
+  run: async (id, user) => {
+    await assertTokenMayOpenWebhook(user, id)
+    const issued = await webhookClient.rotate(user.ownerUserId, id)
+    webhookChanged(user, 'rotate', id)
+    return issued
+  }
+})
+
+export const setWebhookEnabledAction = serverAction({
+  access: requireWebhookManager,
+  input: z.strictObject({ id: automationId, enabled: z.boolean() }),
+  failure: changeFailed,
+  run: async ({ id, enabled }, user) => {
+    if (enabled) await assertTokenMayOpenWebhook(user, id)
+    const saved = await webhookClient.setEnabled(user.ownerUserId, id, enabled)
+    webhookChanged(user, enabled ? 'enable' : 'disable', id)
+    return saved
+  }
+})
+
+export const deleteWebhookAction = serverAction({
+  access: requireWebhookManager,
+  input: automationId,
+  failure: changeFailed,
+  run: async (id, user) => {
+    const removed = await webhookClient.remove(user.ownerUserId, id)
+    webhookChanged(user, 'delete', id)
+    return removed
+  }
+})
+
+export const setWebhooksEnabledAction = async (endpointIds: string[], enabled: boolean) =>
+  runBulk(endpointIds, id => setWebhookEnabledAction({ id, enabled }))
+
+export const deleteWebhooksAction = async (endpointIds: string[]) => runBulk(endpointIds, deleteWebhookAction)
+
+export const addWebhookListenerAction = serverAction({
+  access: requireWebhookManager,
+  input: z.strictObject({ id: automationId, listener: createWebhookListenerSchema }),
+  failure: 'Could not add the webhook listener.',
+  run: async ({ id, listener }, user) => {
+    const target = scheduleTarget(listener)!
+    await assertPickedMachine(user, listener.workflowId, target, listener)
+    const added = await webhookClient.addListener(user.ownerUserId, id, listener).catch(refuseMachine)
+    webhookChanged(user, 'listener.add', id, {
+      workflowId: listener.workflowId,
+      ...(await listenerAuditDetails(user, target))
+    })
+    return added
+  }
+})
+
+export const removeWebhookListenerAction = serverAction({
+  access: requireWebhookManager,
+  input: z.strictObject({ id: automationId, listenerId: automationId }),
+  failure: changeFailed,
+  run: async ({ id, listenerId }, user) => {
+    const removed = await webhookClient.removeListener(user.ownerUserId, id, listenerId)
+    webhookChanged(user, 'listener.remove', id)
+    return removed
+  }
+})
+
+export const updateWebhookListenerAction = serverAction({
+  access: requireWebhookManager,
+  input: z.strictObject({ id: automationId, listenerId: automationId, listener: updateWebhookListenerSchema }),
+  failure: changeFailed,
+  run: async ({ id, listenerId, listener }, user) => {
+    const { listeners } = await webhookClient.get(user.ownerUserId, id)
+    const current = listeners.find(candidate => candidate.id === listenerId)
     if (!current) throw new PublicActionError('Listener not found.', { code: 'not_found', status: 404 })
     // Saving also approves the workflow as it is now for the machine it already has.
     assertMayUseKind(user, current.target.kind)
-    const target = scheduleTarget(input)
-    if (target) await assertPickedMachine(user, current.workflowId, target, input)
-    return {
-      value: await webhookClient.updateListener(owner, id, listenerId, input).catch(refuseMachine),
-      id,
-      ...(target && { details: await listenerAuditDetails(user, target) })
-    }
-  })
+    const target = scheduleTarget(listener)
+    if (target) await assertPickedMachine(user, current.workflowId, target, listener)
+    const saved = await webhookClient.updateListener(user.ownerUserId, id, listenerId, listener).catch(refuseMachine)
+    webhookChanged(user, 'listener.update', id, target && (await listenerAuditDetails(user, target)))
+    return saved
+  }
+})

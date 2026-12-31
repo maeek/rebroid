@@ -80,7 +80,7 @@ export function useScheduleMutations({
       trigger.id,
       () =>
         toggleFeedback.save(trigger.id, async () => {
-          unwrapActionResult(await updateAutomationTriggerAction(trigger.id, { enabled }))
+          unwrapActionResult(await updateAutomationTriggerAction({ id: trigger.id, input: { enabled } }))
           router.refresh()
         }),
       t('updateFailed')

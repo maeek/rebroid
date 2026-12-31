@@ -133,7 +133,7 @@ it('renames from the inventory menu, preserves the draft on failure, and restore
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('Name unavailable')
   expect(name).toHaveValue(' Production ')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Save name' }))
-  expect(renameWebhookAction).toHaveBeenCalledWith('public-id', 'Production')
+  expect(renameWebhookAction).toHaveBeenCalledWith({ id: 'public-id', name: 'Production' })
   await waitFor(() => expect(trigger).toHaveFocus())
 })
 

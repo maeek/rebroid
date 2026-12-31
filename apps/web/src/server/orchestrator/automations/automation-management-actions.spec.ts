@@ -36,7 +36,7 @@ describe('workflow update input', () => {
       })
     )
     expect(preview.status).toBe(403)
-    await expect(saveAutomationAction('workflow', input)).resolves.toMatchObject({
+    await expect(saveAutomationAction({ id: 'workflow', ...input })).resolves.toMatchObject({
       ok: false,
       error: { code: 'forbidden' }
     })
@@ -44,7 +44,8 @@ describe('workflow update input', () => {
   })
   it('rejects alternate definitions before forwarding to the backend', async () => {
     await expect(
-      saveAutomationAction('workflow', {
+      saveAutomationAction({
+        id: 'workflow',
         definition: {
           spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [{ uses: 'android.adbShell' }] }
         }

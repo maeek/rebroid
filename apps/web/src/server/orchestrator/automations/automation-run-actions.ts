@@ -2,8 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { runSafeAction } from '@/server/actions/safe-action'
-import { parseActionInput } from '@/server/actions/validated-action'
+import { serverAction } from '@/server/actions/server-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { pagePath } from '@/shared/navigation/path'
 import { OrchestratorRequestError } from '../request'
@@ -32,15 +31,14 @@ import { machineRefusalError } from './run-refusal'
 import { admitDeviceAgent, admitStart } from './start-admission'
 import { startSteps } from './step-runs'
 import { targetAuditDetails } from './target-audit'
-import type {
-  RunAdHocAiAutomationInput,
-  RunAutomationInput,
-  RunAutomationStepInput,
-  RunOnMachineInput,
-  SuggestAdHocAiPromptsInput
-} from '@/shared/contracts/automation'
 
 type AutomationUser = Awaited<ReturnType<typeof requireAutomationUser>>
+
+const requireAiUser = async () => {
+  const user = await requireAutomationUser('automations:run')
+  assertAutomationPermission(user, 'automations:run-ai')
+  return user
+}
 
 /** Requests a run. Inputs that changed since the form was read are an answer, so the form can ask for them again. */
 const requestRun = (ownerUserId: string, id: string, input: Parameters<typeof orchestratorAutomationsClient.run>[2]) =>
@@ -65,246 +63,214 @@ const readDraftDefinition = async (user: AutomationUser, yaml: string) => {
   return validation.definition
 }
 
-export const runAutomationAction = async (workflowId: string, request: RunAutomationInput) =>
-  runSafeAction(
-    async () => {
-      const { id, input } = parseActionInput(
-        z.object({ id: automationId, input: runWorkflowInput }),
-        { id: workflowId, input: request },
-        { fieldMessages: { 'input.shortcutInvocation': shortcutOnlyRunMessage } }
-      )
-      const user = await requireAutomationUser('automations:run')
-      const { workflow: automation } = await admitStart(user, {
-        workflowId: id,
-        target: { kind: 'device', id: input.targetDeviceId },
-        device: input,
-        by: 'person'
-      })
-      const run = await requestRun(user.ownerUserId, id, input)
-      if ('staleInputs' in run) return run
-      revalidatePath(pagePath('/automations/workflows'))
-      revalidatePath(pagePath('/automations/workflows/[id]', { id }))
-      recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {
-        runId: run.id,
-        targetDeviceId: run.targetDeviceId,
-        targetProfileMode: run.targetProfileMode,
-        targetProfileName: run.targetProfileName
-      })
-      return run
-    },
-    { fallbackMessage: 'Workflow could not be started.', logLabel: 'Run workflow failed' }
-  )
+export const runAutomationAction = serverAction({
+  access: () => requireAutomationUser('automations:run'),
+  input: z.strictObject({ id: automationId, input: runWorkflowInput }),
+  invalid: { fieldMessages: { 'input.shortcutInvocation': shortcutOnlyRunMessage } },
+  failure: 'Workflow could not be started.',
+  run: async ({ id, input }, user) => {
+    const { workflow: automation } = await admitStart(user, {
+      workflowId: id,
+      target: { kind: 'device', id: input.targetDeviceId },
+      device: input,
+      by: 'person'
+    })
+    const run = await requestRun(user.ownerUserId, id, input)
+    if ('staleInputs' in run) return run
+    revalidatePath(pagePath('/automations/workflows'))
+    revalidatePath(pagePath('/automations/workflows/[id]', { id }))
+    recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {
+      runId: run.id,
+      targetDeviceId: run.targetDeviceId,
+      targetProfileMode: run.targetProfileMode,
+      targetProfileName: run.targetProfileName
+    })
+    return run
+  }
+})
 
 /**
  * Runs a workflow from its editor, and keeps the editor open. With a draft, it runs the editor's unsaved YAML once in
  * place of the stored definition, which does not change; that needs editing as well as running, and the draft's own
  * steps are checked against the account's permissions. An external device runs on its current verified connection.
  */
-export const runAutomationFromEditorAction = async (workflowId: string, request: RunAutomationInput, draft?: string) =>
-  runSafeAction(
-    async () => {
-      const { id, input, yaml } = parseActionInput(
-        z.object({ id: automationId, input: runWorkflowInput, yaml: workflowDraftYaml.optional() }),
-        { id: workflowId, input: request, yaml: draft },
-        { fieldMessages: { 'input.shortcutInvocation': shortcutOnlyRunMessage } }
-      )
-      const user = await requireAutomationUser('automations:run')
-      const definition = yaml === undefined ? undefined : await readDraftDefinition(user, yaml)
-      const { workflow: automation, attachmentId } = await admitStart(user, {
-        workflowId: id,
-        target: { kind: 'device', id: input.targetDeviceId },
-        device: input,
-        by: 'editor',
-        draft: definition
-      })
-      const run = await requestRun(user.ownerUserId, id, {
-        ...input,
-        ...(attachmentId && { attachmentId }),
-        ...(yaml !== undefined && { draftYaml: yaml })
-      })
-      if ('staleInputs' in run) return run
-      revalidatePath(pagePath('/automations/workflows/[id]', { id }))
-      recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {
-        runId: run.id,
-        ...(yaml !== undefined && { draft: true }),
-        targetDeviceId: run.targetDeviceId,
-        targetProfileMode: run.targetProfileMode,
-        targetProfileName: run.targetProfileName
-      })
-      return run
-    },
-    { fallbackMessage: 'Workflow could not be started.', logLabel: 'Run workflow from editor failed' }
-  )
+export const runAutomationFromEditorAction = serverAction({
+  access: () => requireAutomationUser('automations:run'),
+  input: z.strictObject({ id: automationId, input: runWorkflowInput, yaml: workflowDraftYaml.optional() }),
+  invalid: { fieldMessages: { 'input.shortcutInvocation': shortcutOnlyRunMessage } },
+  failure: 'Workflow could not be started.',
+  run: async ({ id, input, yaml }, user) => {
+    const definition = yaml === undefined ? undefined : await readDraftDefinition(user, yaml)
+    const { workflow: automation, attachmentId } = await admitStart(user, {
+      workflowId: id,
+      target: { kind: 'device', id: input.targetDeviceId },
+      device: input,
+      by: 'editor',
+      draft: definition
+    })
+    const run = await requestRun(user.ownerUserId, id, {
+      ...input,
+      ...(attachmentId && { attachmentId }),
+      ...(yaml !== undefined && { draftYaml: yaml })
+    })
+    if ('staleInputs' in run) return run
+    revalidatePath(pagePath('/automations/workflows/[id]', { id }))
+    recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {
+      runId: run.id,
+      ...(yaml !== undefined && { draft: true }),
+      targetDeviceId: run.targetDeviceId,
+      targetProfileMode: run.targetProfileMode,
+      targetProfileName: run.targetProfileName
+    })
+    return run
+  }
+})
 
 /**
  * Runs a workflow on a machine that is not a device, or the editor's unsaved YAML in its place. The orchestrator
  * decides whether the machine is there for the account and whether its feature is on; here the account and the steps
  * are checked for this kind of machine.
  */
-export const runOnMachineAction = async (workflowId: string, request: RunOnMachineInput, draft?: string) =>
-  runSafeAction(
-    async () => {
-      const { id, input, yaml } = parseActionInput(
-        z.object({ id: automationId, input: runOnMachineInput, yaml: workflowDraftYaml.optional() }),
-        { id: workflowId, input: request, yaml: draft }
-      )
-      const user = await requireAutomationUser('automations:run')
-      const definition = yaml === undefined ? undefined : await readDraftDefinition(user, yaml)
-      const { workflow: automation } = await admitStart(user, {
-        workflowId: id,
-        target: input.target,
-        by: 'person',
-        draft: definition
-      })
-      const run = await requestRun(user.ownerUserId, id, {
-        ...input,
-        ...(yaml !== undefined && { draftYaml: yaml })
-      })
-      if ('staleInputs' in run) return run
-      revalidatePath(pagePath('/automations/workflows'))
-      revalidatePath(pagePath('/automations/workflows/[id]', { id }))
-      recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {
-        runId: run.id,
-        ...(yaml !== undefined && { draft: true }),
-        ...(await targetAuditDetails(user, input.target, run.targetContainerId))
-      })
-      return run
-    },
-    { fallbackMessage: 'Workflow could not be started.', logLabel: 'Run workflow on a machine failed' }
-  )
+export const runOnMachineAction = serverAction({
+  access: () => requireAutomationUser('automations:run'),
+  input: z.strictObject({ id: automationId, input: runOnMachineInput, yaml: workflowDraftYaml.optional() }),
+  failure: 'Workflow could not be started.',
+  run: async ({ id, input, yaml }, user) => {
+    const definition = yaml === undefined ? undefined : await readDraftDefinition(user, yaml)
+    const { workflow: automation } = await admitStart(user, {
+      workflowId: id,
+      target: input.target,
+      by: 'person',
+      draft: definition
+    })
+    const run = await requestRun(user.ownerUserId, id, {
+      ...input,
+      ...(yaml !== undefined && { draftYaml: yaml })
+    })
+    if ('staleInputs' in run) return run
+    revalidatePath(pagePath('/automations/workflows'))
+    revalidatePath(pagePath('/automations/workflows/[id]', { id }))
+    recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {
+      runId: run.id,
+      ...(yaml !== undefined && { draft: true }),
+      ...(await targetAuditDetails(user, input.target, run.targetContainerId))
+    })
+    return run
+  }
+})
 
 /**
  * Tries one workflow step on a running device, a virtual machine or a container workspace. Like a draft test run it
  * needs editing as well as running. The step is checked against the account's command permissions, and it never starts
  * the device or picks a profile.
  */
-export const runAutomationStepAction = async (request: RunAutomationStepInput) =>
-  runSafeAction(
-    async () => {
-      const input = parseActionInput(runAutomationStepInput, request)
-      const user = await requireAutomationUser('automations:run')
-      assertAutomationPermission(user, 'automations:manage')
-      const { uses, with: stepInput, timeoutMs, ...machine } = input
-      const run = await startSteps(user, machine, [{ uses, with: stepInput, timeoutMs }])
-      recordAutomationAudit(user.ownerUserId, 'automation.step.run', run.automationId, 'Step trial', {
-        runId: run.id,
-        uses: input.uses,
-        ...('target' in input ? await targetAuditDetails(user, input.target) : { targetDeviceId: run.targetDeviceId })
-      })
-      return run
-    },
-    { fallbackMessage: 'Workflow step could not be started.', logLabel: 'Run workflow step failed' }
-  )
+export const runAutomationStepAction = serverAction({
+  access: async () => {
+    const user = await requireAutomationUser('automations:run')
+    assertAutomationPermission(user, 'automations:manage')
+    return user
+  },
+  input: runAutomationStepInput,
+  failure: 'Workflow step could not be started.',
+  run: async (input, user) => {
+    const { uses, with: stepInput, timeoutMs, ...machine } = input
+    const run = await startSteps(user, machine, [{ uses, with: stepInput, timeoutMs }])
+    recordAutomationAudit(user.ownerUserId, 'automation.step.run', run.automationId, 'Step trial', {
+      runId: run.id,
+      uses: input.uses,
+      ...('target' in input ? await targetAuditDetails(user, input.target) : { targetDeviceId: run.targetDeviceId })
+    })
+    return run
+  }
+})
 
-export const runAdHocAiAutomationAction = async (request: RunAdHocAiAutomationInput) =>
-  runSafeAction(
-    async () => {
-      const input = parseActionInput(runAdHocAiInput, request)
-      const user = await requireAutomationUser('automations:run')
-      assertAutomationPermission(user, 'automations:run-ai')
-      if (input.startPolicy === 'start-if-needed') {
-        assertAutomationPermission(user, 'applications:start')
-        assertRunProfilePermission(user, input)
+export const runAdHocAiAutomationAction = serverAction({
+  access: requireAiUser,
+  input: runAdHocAiInput,
+  failure: 'AI automation could not start.',
+  run: async (input, user) => {
+    if (input.startPolicy === 'start-if-needed') {
+      assertAutomationPermission(user, 'applications:start')
+      assertRunProfilePermission(user, input)
+    }
+    const rawShellRequested = input.rawShellPolicy === 'allowlisted'
+    if (rawShellRequested) assertRawShellPermission(user, await orchestratorAutomationsClient.listCommands())
+    const offer = await admitDeviceAgent(user, input.targetDeviceId, input.attachmentId)
+    await assertDeviceCommand(user, offer, 'ai.run')
+    if (offer === 'external-device') {
+      if (
+        input.startPolicy === 'start-if-needed' ||
+        input.profileMode ||
+        input.profileName ||
+        input.rawShellPolicy === 'allowlisted'
+      ) {
+        throw new PublicActionError('External device AI uses the verified connection and its typed tools.', {
+          code: 'validation'
+        })
       }
-      const rawShellRequested = input.rawShellPolicy === 'allowlisted'
-      if (rawShellRequested) assertRawShellPermission(user, await orchestratorAutomationsClient.listCommands())
-      const offer = await admitDeviceAgent(user, input.targetDeviceId, input.attachmentId)
-      await assertDeviceCommand(user, offer, 'ai.run')
-      if (offer === 'external-device') {
-        if (
-          input.startPolicy === 'start-if-needed' ||
-          input.profileMode ||
-          input.profileName ||
-          input.rawShellPolicy === 'allowlisted'
-        ) {
-          throw new PublicActionError('External device AI uses the verified connection and its typed tools.', {
-            code: 'validation'
-          })
-        }
-      }
-      const capabilities = await listPermittedDefaultAiCapabilities(user, offer)
-      const run = await orchestratorAutomationsClient.runAdHocAi(user.ownerUserId, {
-        ...input,
-        capabilities,
-        rawShellPolicy: rawShellRequested ? 'allowlisted' : 'deny'
-      })
-      revalidatePath(pagePath('/automations/workflows'))
-      recordAutomationAudit(user.ownerUserId, 'automation.ai.run', run.automationId, 'Ad-hoc AI automation', {
-        runId: run.id,
-        targetDeviceId: run.targetDeviceId,
-        rawShellPolicy: rawShellRequested ? 'allowlisted' : 'deny'
-      })
-      return run
-    },
-    { fallbackMessage: 'AI automation could not start.', logLabel: 'Run AI automation failed' }
-  )
+    }
+    const capabilities = await listPermittedDefaultAiCapabilities(user, offer)
+    const run = await orchestratorAutomationsClient.runAdHocAi(user.ownerUserId, {
+      ...input,
+      capabilities,
+      rawShellPolicy: rawShellRequested ? 'allowlisted' : 'deny'
+    })
+    revalidatePath(pagePath('/automations/workflows'))
+    recordAutomationAudit(user.ownerUserId, 'automation.ai.run', run.automationId, 'Ad-hoc AI automation', {
+      runId: run.id,
+      targetDeviceId: run.targetDeviceId,
+      rawShellPolicy: rawShellRequested ? 'allowlisted' : 'deny'
+    })
+    return run
+  }
+})
 
-export const suggestAdHocAiPromptsAction = async (request: SuggestAdHocAiPromptsInput) =>
-  runSafeAction(
-    async () => {
-      const input = parseActionInput(suggestAdHocAiPromptsInput, request)
-      const user = await requireAutomationUser('automations:run')
-      assertAutomationPermission(user, 'automations:run-ai')
-      const offer = await admitDeviceAgent(user, input.targetDeviceId, input.attachmentId)
-      await assertDeviceCommand(user, offer, 'ai.run')
-      return orchestratorAutomationsClient.suggestAdHocAiPrompts(user.ownerUserId, {
-        ...input,
-        allowedTools: await listPermittedDefaultAiCapabilities(user, offer)
-      })
-    },
-    { fallbackMessage: 'Prompt suggestions could not be generated.', logLabel: 'Suggest AI prompts failed' }
-  )
+export const suggestAdHocAiPromptsAction = serverAction({
+  access: requireAiUser,
+  input: suggestAdHocAiPromptsInput,
+  failure: 'Prompt suggestions could not be generated.',
+  run: async (input, user) => {
+    const offer = await admitDeviceAgent(user, input.targetDeviceId, input.attachmentId)
+    await assertDeviceCommand(user, offer, 'ai.run')
+    return orchestratorAutomationsClient.suggestAdHocAiPrompts(user.ownerUserId, {
+      ...input,
+      allowedTools: await listPermittedDefaultAiCapabilities(user, offer)
+    })
+  }
+})
 
-export const cancelAutomationRunAction = async (requestedRunId: string) =>
-  runSafeAction(
-    async () => {
-      const { runId } = parseActionInput(z.object({ runId: automationId }), { runId: requestedRunId })
-      const user = await requireAutomationUser('automations:run')
-      const run = await orchestratorAutomationsClient.cancelRun(user.ownerUserId, runId)
-      revalidatePath(pagePath('/automations/workflows'))
-      revalidatePath(pagePath('/automations/workflows/[id]', { id: run.automationId }))
-      return run
-    },
-    { fallbackMessage: 'Workflow run could not be canceled.', logLabel: 'Cancel workflow run failed' }
-  )
+export const cancelAutomationRunAction = serverAction({
+  access: () => requireAutomationUser('automations:run'),
+  input: automationId,
+  failure: 'Workflow run could not be canceled.',
+  run: async (runId, user) => {
+    const run = await orchestratorAutomationsClient.cancelRun(user.ownerUserId, runId)
+    revalidatePath(pagePath('/automations/workflows'))
+    revalidatePath(pagePath('/automations/workflows/[id]', { id: run.automationId }))
+    return run
+  }
+})
 
-export const listAdHocAiAutomationRunHistoryAction = async (
-  requestedTargetDeviceId: string,
-  requestedLimit = 20,
-  requestedAttachmentId?: string
-) =>
-  runSafeAction(
-    async () => {
-      const { targetDeviceId, limit, attachmentId } = parseActionInput(
-        adHocRunTarget.extend({ limit: z.int().min(1).max(100) }),
-        { targetDeviceId: requestedTargetDeviceId, limit: requestedLimit, attachmentId: requestedAttachmentId }
-      )
-      const user = await requireAutomationUser('automations:run')
-      assertAutomationPermission(user, 'automations:run-ai')
-      await admitDeviceAgent(user, targetDeviceId, attachmentId)
-      return attachmentId
-        ? orchestratorAutomationsClient.listAdHocAiRunHistory(user.ownerUserId, targetDeviceId, limit, attachmentId)
-        : orchestratorAutomationsClient.listAdHocAiRunHistory(user.ownerUserId, targetDeviceId, limit)
-    },
-    { fallbackMessage: 'AI conversation could not be loaded.', logLabel: 'List AI run history failed' }
-  )
+export const listAdHocAiAutomationRunHistoryAction = serverAction({
+  access: requireAiUser,
+  input: adHocRunTarget.extend({ limit: z.int().min(1).max(100).default(20) }),
+  failure: 'AI conversation could not be loaded.',
+  run: async ({ targetDeviceId, limit, attachmentId }, user) => {
+    await admitDeviceAgent(user, targetDeviceId, attachmentId)
+    return attachmentId
+      ? orchestratorAutomationsClient.listAdHocAiRunHistory(user.ownerUserId, targetDeviceId, limit, attachmentId)
+      : orchestratorAutomationsClient.listAdHocAiRunHistory(user.ownerUserId, targetDeviceId, limit)
+  }
+})
 
-export const clearAdHocAiAutomationRunsAction = async (
-  requestedTargetDeviceId: string,
-  requestedAttachmentId?: string
-) =>
-  runSafeAction(
-    async () => {
-      const { targetDeviceId, attachmentId } = parseActionInput(adHocRunTarget, {
-        targetDeviceId: requestedTargetDeviceId,
-        attachmentId: requestedAttachmentId
-      })
-      const user = await requireAutomationUser('automations:run')
-      assertAutomationPermission(user, 'automations:run-ai')
-      await admitDeviceAgent(user, targetDeviceId, attachmentId)
-      return attachmentId
-        ? orchestratorAutomationsClient.clearAdHocAiRuns(user.ownerUserId, targetDeviceId, attachmentId)
-        : orchestratorAutomationsClient.clearAdHocAiRuns(user.ownerUserId, targetDeviceId)
-    },
-    { fallbackMessage: 'AI conversation could not be cleared.', logLabel: 'Clear AI runs failed' }
-  )
+export const clearAdHocAiAutomationRunsAction = serverAction({
+  access: requireAiUser,
+  input: adHocRunTarget,
+  failure: 'AI conversation could not be cleared.',
+  run: async ({ targetDeviceId, attachmentId }, user) => {
+    await admitDeviceAgent(user, targetDeviceId, attachmentId)
+    return attachmentId
+      ? orchestratorAutomationsClient.clearAdHocAiRuns(user.ownerUserId, targetDeviceId, attachmentId)
+      : orchestratorAutomationsClient.clearAdHocAiRuns(user.ownerUserId, targetDeviceId)
+  }
+})

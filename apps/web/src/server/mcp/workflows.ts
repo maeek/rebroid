@@ -93,7 +93,7 @@ export const saveWorkflow = defineTool({
     visitAutomationSteps(definition.spec.steps, step => {
       if ('uses' in step && losing.has(step.uses)) stepsThatLoseData.add(step.uses)
     })
-    const { id, name } = await actionData(saveAutomationAction(workflowId ?? null, { yaml }))
+    const { id, name } = await actionData(saveAutomationAction({ id: workflowId ?? null, yaml }))
     return json({ id, name, ...(stepsThatLoseData.size > 0 && { stepsThatLoseData: [...stepsThatLoseData] }) })
   }
 })

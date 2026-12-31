@@ -102,7 +102,7 @@ export function useWebhookActions(enabled: boolean, finalFocus: FinalFocus, inEd
           ? t('actions.disableDescription', { name: endpoint.name })
           : t('actions.enableDescription', { name: endpoint.name }),
         confirm: async () => {
-          unwrapActionResult(await setWebhookEnabledAction(endpoint.id, !endpoint.enabled))
+          unwrapActionResult(await setWebhookEnabledAction({ id: endpoint.id, enabled: !endpoint.enabled }))
           router.refresh()
         }
       }),

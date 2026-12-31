@@ -156,9 +156,9 @@ function TestRunDialog({
     const draft = unsaved && draftYaml !== null ? draftYaml : undefined
     const request = () =>
       isDevice(target)
-        ? runAutomationFromEditorAction(
-            workflow.id,
-            {
+        ? runAutomationFromEditorAction({
+            id: workflow.id,
+            input: {
               targetDeviceId: target.id,
               ...entered,
               ...(target.kind === 'managed' && {
@@ -166,9 +166,9 @@ function TestRunDialog({
                 startPolicy: startIfNeeded ? 'start-if-needed' : 'require-running'
               })
             },
-            draft
-          )
-        : runOnMachineAction(workflow.id, { target: machineTarget(target), ...entered }, draft)
+            yaml: draft
+          })
+        : runOnMachineAction({ id: workflow.id, input: { target: machineTarget(target), ...entered }, yaml: draft })
     await start(request, {
       started: result => {
         rememberTarget(workflowMachineKey(target))

@@ -240,7 +240,7 @@ describe('useAiAgentChatSession', () => {
       admitRun(actionOk(run))
       await Promise.all([start, clear])
     })
-    expect(actions.clearAdHocAiAutomationRunsAction).toHaveBeenCalledWith(app.id)
+    expect(actions.clearAdHocAiAutomationRunsAction).toHaveBeenCalledWith({ targetDeviceId: app.id })
     expect(result.current.turns).toEqual([])
     expect(onRunStarted).not.toHaveBeenCalled()
   })

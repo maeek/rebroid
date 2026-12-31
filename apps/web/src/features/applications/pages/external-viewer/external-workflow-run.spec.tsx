@@ -95,11 +95,14 @@ it('discards entered values on a revision change and submits new values with the
   vi.mocked(runAutomationAction).mockResolvedValue(actionOk({ staleInputs: true }))
   fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))
   await waitFor(() =>
-    expect(runAutomationAction).toHaveBeenCalledExactlyOnceWith('workflow', {
-      targetDeviceId: 'phone',
-      attachmentId: 'attachment',
-      inputRevision: 5,
-      inputs: { pin: 'public fixture' }
+    expect(runAutomationAction).toHaveBeenCalledExactlyOnceWith({
+      id: 'workflow',
+      input: {
+        targetDeviceId: 'phone',
+        attachmentId: 'attachment',
+        inputRevision: 5,
+        inputs: { pin: 'public fixture' }
+      }
     })
   )
   await waitFor(() => expect(said()).toMatch(/Workflow inputs changed/))

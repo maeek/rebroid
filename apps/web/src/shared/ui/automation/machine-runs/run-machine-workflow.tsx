@@ -24,10 +24,10 @@ import type { ContainerWorkspaceTargetRef, VirtualMachineTargetRef } from '@rebr
 type Machine = VirtualMachineTargetRef | ContainerWorkspaceTargetRef
 
 /** Asks the server to start a workflow. The features hand it in, because shared UI calls nothing of the server. */
-export type RunOnMachine = (
-  workflowId: string,
+export type RunOnMachine = (request: {
+  id: string
   input: RunOnMachineInput
-) => Promise<ActionResult<AutomationRun | { staleInputs: true }>>
+}) => Promise<ActionResult<AutomationRun | { staleInputs: true }>>
 
 /** Starts one of the account's workflows for this kind of machine on this machine. */
 export const RunMachineWorkflow = ({
@@ -57,25 +57,18 @@ export const RunMachineWorkflow = ({
 
   const run = async () => {
     if (!workflow) return
-    await start(
-      () =>
-        runOnMachine(workflow.id, {
-          target: machine,
-          ...inputs.payload
-        }),
-      {
-        started: result => {
-          onRunStarted(result, workflow.name)
-          close()
-        },
-        staleInputs: () => {
-          inputs.setValues({})
-          retry()
-        },
-        failed: t('failed'),
-        fallback: t('failedFallback')
-      }
-    )
+    await start(() => runOnMachine({ id: workflow.id, input: { target: machine, ...inputs.payload } }), {
+      started: result => {
+        onRunStarted(result, workflow.name)
+        close()
+      },
+      staleInputs: () => {
+        inputs.setValues({})
+        retry()
+      },
+      failed: t('failed'),
+      fallback: t('failedFallback')
+    })
   }
 
   let notice = null

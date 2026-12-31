@@ -108,13 +108,13 @@ export const integrationOperations = [
     '/webhooks',
     'Create a webhook endpoint',
     { response: issued, body: webhookName.extend(deliverySettings.partial().shape), status: 201 },
-    async (_, body) => actionData(createWebhookAction(body.name, body.allowedMethods, body.expiresAt))
+    async (_, body) => actionData(createWebhookAction(body))
   ),
   webhooks.patch(
     '/webhooks/{id}/name',
     'Rename a webhook',
     { response: endpoint, body: webhookName },
-    async ({ params }, body) => actionData(renameWebhookAction(params.id, body.name))
+    async ({ params }, body) => actionData(renameWebhookAction({ id: params.id, name: body.name }))
   ),
   webhooks.patch(
     '/webhooks/{id}/settings',
@@ -124,13 +124,13 @@ export const integrationOperations = [
       body: deliverySettings.partial().refine(value => Object.keys(value).length > 0),
       scopeNote: machineScopeNote
     },
-    async ({ params }, body) => actionData(updateWebhookSettingsAction(params.id, body))
+    async ({ params }, body) => actionData(updateWebhookSettingsAction({ id: params.id, settings: body }))
   ),
   webhooks.patch(
     '/webhooks/{id}',
     'Enable or disable deliveries',
     { response: endpoint, body: z.strictObject({ enabled: z.boolean() }), scopeNote: machineScopeNote },
-    async ({ params }, body) => actionData(setWebhookEnabledAction(params.id, body.enabled))
+    async ({ params }, body) => actionData(setWebhookEnabledAction({ id: params.id, enabled: body.enabled }))
   ),
   webhooks.post(
     '/webhooks/{id}/rotate',
@@ -150,7 +150,7 @@ export const integrationOperations = [
     { response: endpoint, body: listener.refine(namesOneMachine), status: 201, scopeNote: machineScopeNote },
     async ({ params }, body) => {
       assertNoDeviceOptions(body.target, body)
-      return actionData(addWebhookListenerAction(params.id, body))
+      return actionData(addWebhookListenerAction({ id: params.id, listener: body }))
     }
   ),
   webhooks.patch(
@@ -167,14 +167,14 @@ export const integrationOperations = [
     },
     async ({ params }, body) => {
       assertNoDeviceOptions(body.target, body)
-      return actionData(updateWebhookListenerAction(params.id, params.listenerId, body))
+      return actionData(updateWebhookListenerAction({ id: params.id, listenerId: params.listenerId, listener: body }))
     }
   ),
   webhooks.delete(
     '/webhooks/{id}/listeners/{listenerId}',
     'Remove a workflow listener',
     { response: endpoint },
-    async ({ params }) => actionData(removeWebhookListenerAction(params.id, params.listenerId))
+    async ({ params }) => actionData(removeWebhookListenerAction({ id: params.id, listenerId: params.listenerId }))
   ),
   webhooks.get(
     '/webhooks/{id}/deliveries',

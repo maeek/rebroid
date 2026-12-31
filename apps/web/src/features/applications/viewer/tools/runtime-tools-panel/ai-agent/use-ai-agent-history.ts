@@ -32,8 +32,10 @@ export const useAiAgentHistory = ({
     queryFn: async () => {
       const version = conversationVersionRef.current
       const history = attachmentId
-        ? unwrapActionResult(await listAdHocAiAutomationRunHistoryAction(appId, 20, attachmentId))
-        : unwrapActionResult(await listAdHocAiAutomationRunHistoryAction(appId, 20))
+        ? unwrapActionResult(
+            await listAdHocAiAutomationRunHistoryAction({ targetDeviceId: appId, limit: 20, attachmentId })
+          )
+        : unwrapActionResult(await listAdHocAiAutomationRunHistoryAction({ targetDeviceId: appId, limit: 20 }))
       // A conversation that was reset meanwhile keeps its own turns.
       if (version !== conversationVersionRef.current) return true
       const orderedTurns = sortChatTurnsByRunCreatedAt(history.map(item => chatTurnFromRun(item.run, item.events)))

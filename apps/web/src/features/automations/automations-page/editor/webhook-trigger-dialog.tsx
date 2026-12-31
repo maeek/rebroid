@@ -95,7 +95,9 @@ export function AddTriggerDialog({
       async () => {
         if (source === 'existing') return endpointId
         if (created) return created.id
-        const { endpoint, capability } = unwrapActionResult(await createWebhookAction(name.trim(), methods, expiresAt))
+        const { endpoint, capability } = unwrapActionResult(
+          await createWebhookAction({ name: name.trim(), allowedMethods: methods, expiresAt })
+        )
         // Kept before the listener is added: the URL is shown once, and a second try must not create a second webhook.
         setCreated({ id: endpoint.id, name: endpoint.name, url: webhookUrl(capability) })
         return endpoint.id

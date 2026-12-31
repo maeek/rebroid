@@ -157,14 +157,22 @@ it('requires and forwards the reviewed workflow revision on public listener writ
   expect(add).not.toHaveBeenCalled()
   expect(update).not.toHaveBeenCalled()
   await addOperation.execute(context, { ...create, workflowRevision: 0 })
-  expect(add).toHaveBeenCalledWith(endpoint.id, { ...create, workflowRevision: 0 })
+  expect(add).toHaveBeenCalledWith({ id: endpoint.id, listener: { ...create, workflowRevision: 0 } })
   await updateOperation.execute(context, { ...edit, workflowRevision: 7 })
-  expect(update).toHaveBeenCalledWith(endpoint.id, 'listener', { ...edit, workflowRevision: 7 })
+  expect(update).toHaveBeenCalledWith({
+    id: endpoint.id,
+    listenerId: 'listener',
+    listener: { ...edit, workflowRevision: 7 }
+  })
   // One machine, in one way.
   const target = { kind: 'virtual-machine', hostId: 'lab', uuid: '7f0c6d4e-2f3b-4c1d-9a5e-0b1c2d3e4f50' }
   const both = { targetDeviceId: create.targetDeviceId, target, workflowRevision: 7 }
   await expect(addOperation.execute(context, { ...create, ...both })).rejects.toMatchObject({ status: 400 })
   await expect(updateOperation.execute(context, { ...edit, ...both })).rejects.toMatchObject({ status: 400 })
   await updateOperation.execute(context, { ...edit, target, workflowRevision: 7 })
-  expect(update).toHaveBeenLastCalledWith(endpoint.id, 'listener', { ...edit, target, workflowRevision: 7 })
+  expect(update).toHaveBeenLastCalledWith({
+    id: endpoint.id,
+    listenerId: 'listener',
+    listener: { ...edit, target, workflowRevision: 7 }
+  })
 })

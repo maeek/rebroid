@@ -172,7 +172,7 @@ export const workflowOperations = [
     'Create a workflow from YAML',
     { response: receipt, body: writeWorkflow, status: 201, scopeNote: machineScopeNote },
     async (_, body) => {
-      const { id } = await actionData(saveAutomationAction(null, body))
+      const { id } = await actionData(saveAutomationAction({ id: null, ...body }))
       return { id }
     }
   ),
@@ -181,7 +181,7 @@ export const workflowOperations = [
     'Replace workflow YAML and update saved inputs',
     { response: receipt, body: writeWorkflow, scopeNote: machineScopeNote },
     async ({ params }, body) => {
-      await actionData(saveAutomationAction(params.id, body))
+      await actionData(saveAutomationAction({ id: params.id, ...body }))
       return { id: params.id }
     }
   ),
@@ -276,7 +276,7 @@ export const workflowOperations = [
     },
     async ({ params }, input) => {
       assertNoDeviceOptions(input.target, { ...input, startPolicy: input.triggerConfig?.startPolicy })
-      return actionData(updateAutomationTriggerAction(params.id, input))
+      return actionData(updateAutomationTriggerAction({ id: params.id, input }))
     }
   ),
   workflows.delete('/schedules/{id}', 'Delete a scheduled trigger', { response: scheduleView }, async ({ params }) =>

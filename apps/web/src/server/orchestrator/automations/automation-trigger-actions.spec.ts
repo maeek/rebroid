@@ -61,7 +61,10 @@ beforeEach(() => {
 
 it('checks the saved profile for omitted fields in a trigger patch', async () => {
   await expect(
-    updateAutomationTriggerAction('trigger', { enabled: true, profileName: undefined, profileMode: undefined })
+    updateAutomationTriggerAction({
+      id: 'trigger',
+      input: { enabled: true, profileName: undefined, profileMode: undefined }
+    })
   ).resolves.toMatchObject({ ok: false, error: { code: 'forbidden' } })
   expect(orchestratorAppCatalogClient.getViewerRuntime).not.toHaveBeenCalled()
   expect(orchestratorAutomationsClient.updateTrigger).not.toHaveBeenCalled()
@@ -78,7 +81,10 @@ it('preserves explicit profile clears and audits only fields sent to the orchest
     name: 'Daily',
     target: { kind: 'device', id: 'app' }
   } as AutomationTrigger)
-  await updateAutomationTriggerAction('trigger', { profileMode: null, profileName: null, description: undefined })
+  await updateAutomationTriggerAction({
+    id: 'trigger',
+    input: { profileMode: null, profileName: null, description: undefined }
+  })
   expect(orchestratorAutomationsClient.updateTrigger).toHaveBeenCalledWith('owner', 'trigger', {
     profileMode: null,
     profileName: null
@@ -111,7 +117,7 @@ it('rejects malformed schedules before authorizing, reading the workflow or savi
     }
   })
   await expect(
-    updateAutomationTriggerAction('trigger', { triggerConfig: { cronExpression: 'x'.repeat(121) } })
+    updateAutomationTriggerAction({ id: 'trigger', input: { triggerConfig: { cronExpression: 'x'.repeat(121) } } })
   ).resolves.toMatchObject({ ok: false, error: { code: 'validation' } })
   expect(getCurrentUserContext).not.toHaveBeenCalled()
   expect(orchestratorAutomationsClient.getTrigger).not.toHaveBeenCalled()
@@ -191,11 +197,13 @@ it('still pauses and renames a schedule whose workflow is now for virtual machin
     targetDeviceId: 'app',
     target: { kind: 'device', id: 'app' }
   } as AutomationTrigger)
-  await expect(updateAutomationTriggerAction('trigger', { name: 'Paused', enabled: false })).resolves.toMatchObject({
+  await expect(
+    updateAutomationTriggerAction({ id: 'trigger', input: { name: 'Paused', enabled: false } })
+  ).resolves.toMatchObject({
     ok: true
   })
   for (const changed of [{ targetDeviceId: 'other' }, { automationId: 'another' }])
-    await expect(updateAutomationTriggerAction('trigger', changed)).resolves.toMatchObject({
+    await expect(updateAutomationTriggerAction({ id: 'trigger', input: changed })).resolves.toMatchObject({
       ok: false,
       error: { message: 'This workflow is for virtual machines and cannot run on a device.' }
     })
@@ -278,7 +286,9 @@ describe('on a virtual machine', () => {
     await expect(createAutomationTriggerAction(input)).resolves.toMatchObject(refused)
     signIn('automations:manage', 'virtual-machines:view')
     await expect(createAutomationTriggerAction(input)).resolves.toMatchObject(refused)
-    await expect(updateAutomationTriggerAction('trigger', { enabled: true })).resolves.toMatchObject(refused)
+    await expect(updateAutomationTriggerAction({ id: 'trigger', input: { enabled: true } })).resolves.toMatchObject(
+      refused
+    )
     expect(orchestratorAutomationsClient.createTrigger).not.toHaveBeenCalled()
     expect(orchestratorAutomationsClient.updateTrigger).not.toHaveBeenCalled()
   })
@@ -288,17 +298,19 @@ describe('on a virtual machine', () => {
     const refused = { ok: false, error: { code: 'validation' } }
     await expect(createAutomationTriggerAction({ ...input, targetDeviceId: 'app' })).resolves.toMatchObject(refused)
     await expect(createAutomationTriggerAction(untargeted)).resolves.toMatchObject(refused)
-    await expect(updateAutomationTriggerAction('trigger', { target, targetDeviceId: 'app' })).resolves.toMatchObject(
-      refused
-    )
+    await expect(
+      updateAutomationTriggerAction({ id: 'trigger', input: { target, targetDeviceId: 'app' } })
+    ).resolves.toMatchObject(refused)
     expect(getCurrentUserContext).not.toHaveBeenCalled()
   })
 
   it('keeps a schedule editable after its workflow changed type, but not on another host or workflow', async () => {
     workflowFor('android')
-    await expect(updateAutomationTriggerAction('trigger', { name: 'Renamed' })).resolves.toMatchObject({ ok: true })
+    await expect(updateAutomationTriggerAction({ id: 'trigger', input: { name: 'Renamed' } })).resolves.toMatchObject({
+      ok: true
+    })
     for (const changed of [{ target: { ...target, hostId: 'attic' } }, { automationId: 'another' }])
-      await expect(updateAutomationTriggerAction('trigger', changed)).resolves.toMatchObject({
+      await expect(updateAutomationTriggerAction({ id: 'trigger', input: changed })).resolves.toMatchObject({
         ok: false,
         error: { message: 'This workflow is for Android and cannot run on a virtual machine.' }
       })
@@ -322,17 +334,21 @@ describe('on a virtual machine', () => {
 
   it('pauses a schedule that the account may no longer run', async () => {
     signIn('automations:manage')
-    await expect(updateAutomationTriggerAction('trigger', { enabled: false })).resolves.toMatchObject({ ok: true })
+    await expect(updateAutomationTriggerAction({ id: 'trigger', input: { enabled: false } })).resolves.toMatchObject({
+      ok: true
+    })
     // The form sends the revision it was opened with.
-    await expect(updateAutomationTriggerAction('trigger', { inputRevision: 0, enabled: false })).resolves.toMatchObject(
-      { ok: true }
-    )
+    await expect(
+      updateAutomationTriggerAction({ id: 'trigger', input: { inputRevision: 0, enabled: false } })
+    ).resolves.toMatchObject({ ok: true })
     expect(orchestratorAutomationsClient.updateTrigger).toHaveBeenLastCalledWith('owner', 'trigger', {
       inputRevision: 0,
       enabled: false
     })
     expect(orchestratorAutomationsClient.get).not.toHaveBeenCalled()
-    await expect(updateAutomationTriggerAction('trigger', { inputRevision: 0, enabled: true })).resolves.toMatchObject({
+    await expect(
+      updateAutomationTriggerAction({ id: 'trigger', input: { inputRevision: 0, enabled: true } })
+    ).resolves.toMatchObject({
       ok: false
     })
   })
@@ -353,11 +369,11 @@ it('edits a schedule whose device is gone, and refuses a new device that does no
     id: 'trigger',
     target: { kind: 'device', id: 'app' }
   } as AutomationTrigger)
-  const edit = () => updateAutomationTriggerAction('trigger', { name: 'Renamed' })
+  const edit = () => updateAutomationTriggerAction({ id: 'trigger', input: { name: 'Renamed' } })
   vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockRejectedValue(new OrchestratorRequestError('Gone', 404))
   await expect(edit()).resolves.toMatchObject({ ok: true })
   await expect(
-    updateAutomationTriggerAction('trigger', { target: { kind: 'device', id: 'other' } })
+    updateAutomationTriggerAction({ id: 'trigger', input: { target: { kind: 'device', id: 'other' } } })
   ).resolves.toMatchObject({ ok: false })
   vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockRejectedValue(new OrchestratorRequestError('Away', 503))
   await expect(edit()).resolves.toMatchObject({ ok: false })

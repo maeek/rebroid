@@ -154,7 +154,9 @@ export function useScheduleEditor({
     setSaving(true)
     try {
       if (form.id && baseline) {
-        unwrapActionResult(await updateAutomationTriggerAction(form.id, triggerFormUpdatePayload(form, baseline)))
+        unwrapActionResult(
+          await updateAutomationTriggerAction({ id: form.id, input: triggerFormUpdatePayload(form, baseline) })
+        )
       } else {
         unwrapActionResult(await createAutomationTriggerAction(triggerFormSavePayload(form)))
       }

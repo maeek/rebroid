@@ -301,8 +301,11 @@ export const useAiAgentRunActions = ({
     setError(null)
     try {
       await pendingStart.current?.catch(() => undefined)
-      if (app.attachmentId) unwrapActionResult(await clearAdHocAiAutomationRunsAction(app.id, app.attachmentId))
-      else unwrapActionResult(await clearAdHocAiAutomationRunsAction(app.id))
+      if (app.attachmentId)
+        unwrapActionResult(
+          await clearAdHocAiAutomationRunsAction({ targetDeviceId: app.id, attachmentId: app.attachmentId })
+        )
+      else unwrapActionResult(await clearAdHocAiAutomationRunsAction({ targetDeviceId: app.id }))
     } catch (clearError) {
       setError(clearError instanceof Error ? clearError.message : 'AI conversation could not be cleared.')
     } finally {

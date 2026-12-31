@@ -82,10 +82,13 @@ it.each([
   expect(dialog.queryByRole('switch')).toBeNull()
   fireEvent.click(dialog.getByRole('button', { name: 'Run' }))
   await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/automations/workflows/my-workflow/runs/run-1'))
-  expect(runOnMachineAction).toHaveBeenCalledExactlyOnceWith('my-workflow', {
-    target,
-    inputs: { version: '1.2' },
-    inputRevision: 3
+  expect(runOnMachineAction).toHaveBeenCalledExactlyOnceWith({
+    id: 'my-workflow',
+    input: {
+      target,
+      inputs: { version: '1.2' },
+      inputRevision: 3
+    }
   })
 })
 
