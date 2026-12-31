@@ -5,6 +5,7 @@ import {
   environmentCsv,
   environmentNumber,
 } from './environment-values';
+import { defaultRedroidImage } from '@rebroid/core/android/redroid-runtime';
 import { metricRetentionDays } from '@rebroid/core/contracts/metric-values';
 import {
   consoleSocketDirsOf,
@@ -37,7 +38,7 @@ export const buildAppConfigSections = (
   streamRelay: streamRelaySection(env, sharedSecret),
   networkPolicy: networkPolicySection(env),
   container: {
-    image: env.CONTAINER_IMAGE ?? 'redroid/redroid:14.0.0-latest',
+    image: env.CONTAINER_IMAGE ?? defaultRedroidImage,
   },
   redroid: redroidSection(env),
   displaySidecar: displaySidecarSection(env, resourcePrefix),

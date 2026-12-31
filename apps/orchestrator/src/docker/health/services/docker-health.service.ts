@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { release } from 'node:os';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerSidecarService } from '../../sidecar/services/docker-sidecar.service';
 import { ServiceHealth } from '../../docker.types';
+import { androidKernelNote, readKernelListings } from '../utils/android-kernel';
 import { assessRuntimeSuitability } from '../utils/runtime-suitability';
 import type { DockerHealthPort } from '../../contracts/docker-health.port';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
@@ -53,10 +55,15 @@ export class DockerHealthService
     options?: DockerOperationOptions,
   ): Promise<string | null> {
     try {
-      const health = assessRuntimeSuitability(await this.engine.info(options), {
+      const info = await this.engine.info(options);
+      const health = assessRuntimeSuitability(info, {
         adbAppRule: this.adbAppRule,
       });
-      return health.ok ? null : health.message;
+      if (!health.ok) return health.message;
+      // This process sees the kernel of the engine's host only when both run on the same one.
+      return info.KernelVersion?.trim() === release()
+        ? androidKernelNote(await readKernelListings())
+        : null;
     } catch {
       return null;
     }

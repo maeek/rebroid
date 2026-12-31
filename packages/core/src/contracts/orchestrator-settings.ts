@@ -38,7 +38,7 @@ export const orchestratorSettingsSchema = named("OrchestratorSettingsDto", {
   // The deployment may set one that the form would refuse.
   defaultContainerImage: z
     .string()
-    .meta({ example: "redroid/redroid:14.0.0-latest" }),
+    .meta({ example: "redroid/redroid:16.0.0-latest" }),
   dockerImageRegistry,
   services: named("OptionalServicesSettingsDto", {
     ocr: ocrServiceSettingsSchema,
@@ -54,7 +54,7 @@ export const updateOrchestratorSettingsSchema = request(
     .object({
       ...sharedFields,
       defaultContainerImage: defaultImageReferenceSchema.meta({
-        example: "redroid/redroid:14.0.0-latest",
+        example: "redroid/redroid:16.0.0-latest",
       }),
       dockerImageRegistry,
       services: request(

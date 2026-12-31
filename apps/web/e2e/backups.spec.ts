@@ -270,10 +270,11 @@ test('a restore check shows its progress, then the report and the confirmation',
   await capture(page, 'restore-confirm')
 })
 
-test('the setup screen offers a restore for a moved instance', async ({ page }) => {
+test('the first setup offers a restore for a moved instance', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=backups-setup')
-  await expect(page.getByRole('heading', { name: 'Moving from another host?' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Restore from backup' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Moving from another server?' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Choose backup' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Start without a backup' })).toBeVisible()
   await capture(page, 'setup')
 })
 

@@ -113,15 +113,15 @@ it('hides the skip option when the account must replace its password', () => {
   expect(screen.queryByRole('button', { name: 'Skip password change' })).not.toBeInTheDocument()
 })
 
-it('shows Restore from backup only when the entry offers it', () => {
+it('says that more steps follow only in the first setup', () => {
   const { rerender } = render(
     <RequiredPasswordChangePageClient
       {...props}
       canSkip={false}
-      restore={<button type='button'>Restore from backup</button>}
+      firstStep
     />
   )
-  expect(screen.getByRole('button', { name: 'Restore from backup' })).toBeInTheDocument()
+  expect(screen.getByRole('navigation', { name: 'Setup steps' })).toHaveTextContent('Step 1 of 4: Password')
 
   rerender(
     <RequiredPasswordChangePageClient
@@ -129,7 +129,7 @@ it('shows Restore from backup only when the entry offers it', () => {
       canSkip={false}
     />
   )
-  expect(screen.queryByRole('button', { name: 'Restore from backup' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('navigation', { name: 'Setup steps' })).not.toBeInTheDocument()
 })
 
 it.each([

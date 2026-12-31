@@ -116,6 +116,7 @@
       "after": "{name} stays on egress gateway {gateway} and has no internet until container {container} runs on this host."
     },
     "agentHost": "Host {name} returns with the agent it had at the time of the backup. An agent enrolled later needs a new command.",
+    "missingGpu": "The Android settings use the GPU {device}, which this server does not have. Devices will not start until you change Rendering mode under Administration → Android → Defaults.",
     "startsEmpty": "{count, plural, one {{names} starts without its files: neither the backup nor this server has them.} other {{names} start without their files: neither the backup nor this server has them.}}",
     "namesAndMore": "{names} and {count, number} more"
   },
@@ -358,13 +359,13 @@
     }
   },
   "setup": {
-    "heading": "Moving from another host?",
-    "description": "Restore a backup to bring back its accounts, machines, workflows and settings. Its own accounts replace this one.",
+    "drop": "Drop a Rebroid backup here, or choose the file.",
+    "choose": "Choose backup",
+    "replaces": "Its accounts replace this one, so you sign in with an account from the backup. Rebroid checks the file first and shows what it holds.",
     "uploadingTitle": "Uploading {fileName}",
     "uploadingDescription": "{percent, number}% sent. Keep this page open.",
     "cancelUpload": "Cancel upload",
     "uploadProgress": "Upload progress",
-    "restoreFromBackup": "Restore from backup",
     "checkAgain": "Check {fileName} again",
     "uploadFailedTitle": "Could not upload the backup"
   }

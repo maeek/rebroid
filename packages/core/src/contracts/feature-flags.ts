@@ -27,6 +27,10 @@ export const featureSupportSchema = named("FeatureSupportDto", {
   status: z.enum(["available", "not_configured", "missing", "unreachable"]),
   /** Short and for people. It carries no secrets and no raw upstream errors. */
   message: z.string().meta({ example: "Docker engine answers." }),
+  warning: z.literal(true).optional().meta({
+    description:
+      "Set while the feature is available, but the message names something that will probably keep it from working.",
+  }),
 });
 export type FeatureSupport = z.output<typeof featureSupportSchema>;
 

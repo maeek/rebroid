@@ -42,7 +42,10 @@ describe('ScheduledTasksController', () => {
         ScheduledTasksService,
         ScheduledTaskActionsService,
         { provide: JOB_LOG, useValue: jobLogRecorder().log },
-        { provide: FeatureFlagsService, useValue: {} },
+        {
+          provide: FeatureFlagsService,
+          useValue: { onUsageSetupDone: () => () => true },
+        },
         { provide: ScheduledTasksRepository, useValue: tasks },
         {
           provide: ScheduledTaskCronRegistryService,

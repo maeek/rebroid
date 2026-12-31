@@ -7,7 +7,8 @@ import {
   androidDeviceRemovalSchema,
   androidDeviceSchema,
   androidDeviceSummarySchema,
-  defaultImagePlayServicesSchema
+  defaultImagePlayServicesSchema,
+  hostGraphicsSchema
 } from '@rebroid/core/contracts/android-devices'
 import { androidDeviceViewerTargetSchema } from '@rebroid/core/contracts/android-runtime'
 import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
@@ -74,6 +75,11 @@ export const orchestratorAppCatalogClient = {
 
   defaultImagePlayServices() {
     return emptyRequest('/devices/default-image/play-services', defaultImagePlayServicesSchema)
+  },
+
+  /** The GPUs of Rebroid's own server that its devices could render with. */
+  getHostGraphics() {
+    return emptyRequest('/devices/host-graphics', hostGraphicsSchema)
   },
 
   listApplications(ownerUserId?: string) {

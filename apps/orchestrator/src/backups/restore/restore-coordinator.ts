@@ -864,6 +864,9 @@ export class RestoreCoordinator {
         ({ id, ...route }) => ({ deviceId: id, ...route }),
       ),
       agentHosts: staging.orchestrator.agentHosts,
+      ...(staging.missingRenderDevice && {
+        missingRenderDevice: staging.missingRenderDevice,
+      }),
       ...volumes,
     };
   }

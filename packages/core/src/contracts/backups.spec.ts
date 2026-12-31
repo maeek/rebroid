@@ -76,6 +76,7 @@ const warnings = {
     },
   ],
   agentHosts: [{ id: "workshop", name: "Workshop" }],
+  missingRenderDevice: "/dev/dri/renderD129",
   startsEmpty: [{ kind: "container-workspace", id: "web", name: "Browser" }],
 };
 const report = {
@@ -277,10 +278,11 @@ test("a running check reports its progress and a failed one its error", () => {
   }
 });
 
-test("a result stored by an older version has no gateway routes, agent hosts or empty machines", () => {
+test("a result stored by an older version has no gateway routes, agent hosts, missing graphics card or empty machines", () => {
   const {
     egressRoutes: _routes,
     agentHosts: _hosts,
+    missingRenderDevice: _device,
     startsEmpty: _empty,
     ...older
   } = result.warnings;

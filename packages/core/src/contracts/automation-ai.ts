@@ -87,7 +87,7 @@ export const suggestAdHocAiPromptsSchema = request("SuggestAdHocAiPromptsDto", {
   ...aiTargetFields,
   providerId: aiModelSelectionFields.providerId,
   modelId: aiModelSelectionFields.modelId,
-  appName: z.string().min(1).max(200).meta({ example: "Android 14" }),
+  appName: z.string().min(1).max(200).meta({ example: "Android 16" }),
   currentPrompt: z
     .string()
     .max(AUTOMATION_AI_MESSAGE_MAX_LENGTH)

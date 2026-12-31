@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { defaultAndroidVersion } from '@rebroid/core/android/redroid-runtime'
 import { IconDeviceFloppy } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -25,6 +26,9 @@ type RecipeSectionProps = {
   disabled?: boolean
   loading?: boolean
 }
+
+const templateVersions = ['16', '15', '14', '13']
+
 export const RecipeSection = ({
   images,
   imagesFailed = false,
@@ -39,7 +43,7 @@ export const RecipeSection = ({
   loading = false
 }: RecipeSectionProps) => {
   const t = useTranslations('platformImageBuilder.recipe')
-  const [template, setTemplate] = useState('14')
+  const [template, setTemplate] = useState<string>(defaultAndroidVersion)
   return (
     <PlatformResourceSection
       surface='plain'
@@ -62,8 +66,14 @@ export const RecipeSection = ({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value='14'>{t('templateOption', { version: '14' })}</SelectItem>
-            <SelectItem value='13'>{t('templateOption', { version: '13' })}</SelectItem>
+            {templateVersions.map(version => (
+              <SelectItem
+                key={version}
+                value={version}
+              >
+                {t('templateOption', { version })}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </FormField>

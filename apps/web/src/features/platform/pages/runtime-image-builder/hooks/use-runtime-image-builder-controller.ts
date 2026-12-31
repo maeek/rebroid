@@ -22,7 +22,7 @@ import {
   contextIdsFromRecipe,
   defaultBuilderValues,
   recipeToValues,
-  templateDockerfile,
+  templateValues,
   type BuilderValues
 } from '../model/builder-values'
 import { maxSelectedContextFiles, mergeContextFiles } from '../model/context-selection'
@@ -128,20 +128,8 @@ export const useRuntimeImageBuilderController = ({
     !removingContextFileId
 
   const patchValues = (patch: Partial<BuilderValues>) => setValues(current => ({ ...current, ...patch }))
-  const applyTemplate = (androidVersion: string) => {
-    const baseImage = `redroid/redroid:${androidVersion}.0.0-latest`
-    setValues(current => ({
-      ...current,
-      name: `Redroid ${androidVersion} microG overlay`,
-      targetImage: `local/redroid-microg:${androidVersion}`,
-      baseImage,
-      androidVersion,
-      runtimeKind: 'redroid',
-      gmsMode: 'microg',
-      signatureSpoofing: 'external_required',
-      dockerfile: templateDockerfile(baseImage)
-    }))
-  }
+  const applyTemplate = (androidVersion: string) =>
+    setValues(current => ({ ...current, ...templateValues(androidVersion) }))
 
   const handleUpload = async () => {
     if (!uploadFile) return

@@ -13,6 +13,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - Backups no longer hold the data of Android devices, which made them large and needed the devices stopped. [Copy the volumes](docs/operations.md#files-and-disks-of-machines) of devices that you want to keep. Backups you already have still restore with their device data.
 - Backups have a new format, which v1.0.0 and earlier cannot read. Backups you already have still restore.
 - If your nginx reverse proxy is based on `deploy/examples/nginx-reverse-proxy.conf`, compare it with the new version. The old one made browsers load every page uncompressed, about three times as large. At least remove `proxy_set_header Accept-Encoding "";` from `location /`. The new one also turns on HTTP/2 and keeps connections to Rebroid open.
+- New virtual Android devices run Android 16 instead of 14. Devices you already have keep their version. An installation that has saved its settings, as the first setup does, keeps the default image it has: change it under **Administration → Android → Defaults**. Android 16 needs the `loop` kernel module. See [ReDroid host checks](docs/deployment.md#redroid-host-checks).
 
 ### Agents
 
@@ -27,6 +28,9 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 
 ### Added
 
+- The first setup has four steps: password, backup, features and settings. You can go back, and features and settings are saved together at the end. **Containers** and **Remote desktops** can be turned on there too. The last step asks only what matters for your choice: the GPU for Android, when unused devices stop, whether to download Android now, real phones, the first apps for containers and the checks over the internet. It also says when the server has another time zone than your browser.
+- The first setup and the **Features** page warn when the kernel of the server lacks `binder` or `loop`, which Android needs.
+- The check before a restore, and its result, say when the server lacks the GPU that the Android settings of the backup use.
 - The **Features** page and the first setup show what each feature needs from Docker Compose, as a `compose.override.yaml` to copy, and link to its documentation. The first setup shows its choices side by side, with a picture each.
 - Workflows for apps and desktops in containers. Steps start, stop and restart a container you own, wait for its state, take screenshots, find text on the screen, click, scroll, drag, press keys and type. While a workflow uses the screen, people who watch cannot click, type or change its size. Schedules, webhooks and shortcuts run them too, and so does the public API with the new token scope `container-workspaces:use`. A container that was started before the upgrade takes clicks and keys after its next start.
 - A **Workflows** tab on the page of an app or desktop in a container: run a workflow on it, try a step and see its run history. The screen says when a workflow uses it.
@@ -96,6 +100,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - The check before a restore shows everything that comes back, such as accounts, containers, hosts and workflows, and names the machines that will start without their files.
 - **Administration** no longer ends its recent machines with a large **New machine** tile, which could end up alone in a row. It still shows while there are no recent machines, and **+** beside **Machines** in the sidebar adds one at any time.
 - Android screens are streamed with scrcpy 5.2.
+- Rebroid looks for new releases and newer images only after the first setup is finished, where you can turn both off.
 
 ### Fixed
 

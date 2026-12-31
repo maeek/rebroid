@@ -16,6 +16,7 @@ import { ExternalAndroidDevicesService } from './external/devices/external-andro
 import { ExternalAndroidDevicesModule } from './external/external-android-devices.module';
 import { AndroidFeatureShutdownService } from './feature/android-feature-shutdown.service';
 import { AndroidFeatureSupportService } from './feature/android-feature-support.service';
+import { HostGraphicsService } from './feature/host-graphics.service';
 import { AndroidSecurityAuditContribution } from './feature/android-security-audit.contribution';
 import { AppConfigModule } from '../config/app-config.module';
 import { DockerModule } from '../docker/docker.module';
@@ -74,6 +75,7 @@ const androidAppsAutomationProvider = {
     InactivityService,
     AndroidFeatureShutdownService,
     AndroidFeatureSupportService,
+    HostGraphicsService,
     AndroidSecurityAuditContribution,
     AndroidConfiguredDisplay,
     AndroidDevicesInRuns,

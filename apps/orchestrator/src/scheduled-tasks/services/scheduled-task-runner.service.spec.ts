@@ -31,8 +31,10 @@ describe('scheduled task execution reservation', () => {
   let runner: ScheduledTaskRunnerService;
   const run = jest.fn();
   const unregisterTask = jest.fn();
+  let held = false;
 
   beforeEach(async () => {
+    held = false;
     database = await new SerializedSqliteDataSource({
       type: 'better-sqlite3',
       database: ':memory:',
@@ -42,7 +44,10 @@ describe('scheduled task execution reservation', () => {
     tasks = new ScheduledTasksRepository(database.getRepository(ScheduledTask));
     runner = new ScheduledTaskRunnerService(
       tasks,
-      { run } as unknown as ScheduledTaskActionsService,
+      {
+        run,
+        isHeldBySetup: () => held,
+      } as unknown as ScheduledTaskActionsService,
       { unregisterTask } as unknown as ScheduledTaskCronRegistryService,
     );
     run.mockReset().mockResolvedValue(undefined);
@@ -89,6 +94,21 @@ describe('scheduled task execution reservation', () => {
       expect(run).not.toHaveBeenCalled();
     },
   );
+
+  it('leaves out a scheduled run that waits for the setup, but not Run now', async () => {
+    held = true;
+    const tick = { cronExpression: '0 3 * * *', isCurrent: () => true };
+    await runner.runTask('task-1', tick);
+    expect(run).not.toHaveBeenCalled();
+    await expect(tasks.findById('task-1')).resolves.toMatchObject({
+      lastStatus: ScheduledTaskLastStatus.NeverRun,
+    });
+    await runner.runTask('task-1');
+    expect(run).toHaveBeenCalledTimes(1);
+    held = false;
+    await runner.runTask('task-1', tick);
+    expect(run).toHaveBeenCalledTimes(2);
+  });
 
   it('rejects a stale authorized action at update, run and removal', async () => {
     const service = new ScheduledTasksService(

@@ -940,7 +940,7 @@ describe('FeatureFlagsService usage setup', () => {
       settings({ status: 'pending', completedAt: null, completedBy: null }),
     );
 
-  it('offers Docker, Android and Virtual machines with their support and the current defaults selected', async () => {
+  it('offers each way to use Rebroid with its support and the current defaults selected', async () => {
     const service = await createService(pending(), [
       {
         features: ['feature.virtual-machines'],
@@ -984,11 +984,27 @@ describe('FeatureFlagsService usage setup', () => {
           selected: false,
           requires: [],
         },
+        {
+          id: 'container-workspaces',
+          flags: ['feature.container-workspaces'],
+          support: { status: 'available', message: '' },
+          selectable: true,
+          selected: false,
+          requires: ['docker'],
+        },
+        {
+          id: 'remote-desktops',
+          flags: ['feature.remote-desktops'],
+          support: { status: 'available', message: '' },
+          selectable: true,
+          selected: false,
+          requires: [],
+        },
       ],
     });
   });
 
-  it('sets the three flags, leaves the others alone and marks the setup done once', async () => {
+  it('sets the flags of the options, leaves the others alone and marks the setup done once', async () => {
     const store = pending();
     const service = await createService(store);
     const manifest = await service.applyUsageSetup({
@@ -1016,12 +1032,17 @@ describe('FeatureFlagsService usage setup', () => {
   it('marks the setup done when the selection keeps every flag as it is', async () => {
     const store = pending();
     const service = await createService(store);
+    const done = jest.fn();
+    service.onUsageSetupDone(done);
+    expect(service.isUsageSetupPending()).toBe(true);
     const manifest = await service.applyUsageSetup({
       revision: 0,
       selection: ['android', 'docker'],
     });
     expect(manifest.revision).toBe(0);
     expect(service.getUsageSetup().status).toBe('done');
+    expect(service.isUsageSetupPending()).toBe(false);
+    expect(done).toHaveBeenCalledTimes(1);
   });
 
   it.each([

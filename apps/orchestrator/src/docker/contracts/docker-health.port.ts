@@ -8,7 +8,7 @@ export interface DockerHealthPort {
   runtimeSuitabilityHealth(
     options?: DockerOperationOptions,
   ): Promise<ServiceHealth>;
-  /** Why the engine may not suit Android devices, or null when it suits them or cannot be inspected. */
+  /** Why the engine or its kernel may not suit Android devices, or null when they do or cannot be inspected. */
   runtimeSuitabilityNote(
     options?: DockerOperationOptions,
   ): Promise<string | null>;

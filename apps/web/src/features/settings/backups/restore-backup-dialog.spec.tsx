@@ -255,6 +255,16 @@ describe('RestoreBackupDialog', () => {
     ).toBeVisible()
   })
 
+  it('says before restoring that this server lacks the GPU of the backup', async () => {
+    const otherGpu: RestorePreflight = {
+      ...passed,
+      report: { ...report, warnings: { ...report.warnings, missingRenderDevice: '/dev/dri/renderD129' } }
+    }
+    renderDialog(fakeApi({ getPreflight: vi.fn().mockResolvedValue(otherGpu) }))
+    await checkBackup()
+    expect(await screen.findByText(/renderD129/)).toBeVisible()
+  })
+
   it('asks for the passphrase again when it is wrong', async () => {
     const api = fakeApi({
       getPreflight: vi.fn().mockResolvedValue({

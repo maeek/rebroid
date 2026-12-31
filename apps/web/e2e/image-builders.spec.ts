@@ -39,7 +39,7 @@ for (const width of [390, 768, 1440, 2048]) {
         await page.getByRole('combobox', { name: 'Starter template' }).click()
         await page.getByRole('option', { name: 'Android 13 · microG overlay' }).click()
         await expect(page.getByRole('textbox', { name: 'Target image', exact: true })).toHaveValue(
-          'local/redroid-microg:14'
+          'local/redroid-microg:16'
         )
         await page.getByRole('button', { name: 'Apply template', exact: true }).click()
         await expect(page.getByRole('textbox', { name: 'Target image', exact: true })).toHaveValue(

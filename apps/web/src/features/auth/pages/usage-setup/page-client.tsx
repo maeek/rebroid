@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { usageSetupOptionIds } from '@rebroid/core/capabilities/index'
-import { IconLogout, IconRefresh } from '@tabler/icons-react'
+import { setupOptions } from '@rebroid/core/capabilities/index'
+import { IconRefresh } from '@tabler/icons-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -12,13 +12,15 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { chosenSurfaceClassName, controlHoverClassName, controlSurfaceClassName } from '@/components/ui/surface'
 import { AuthHeading } from '@/features/auth/components/auth-panel'
+import { SetupStepActions, SetupStepper } from '@/features/auth/components/setup-steps'
+import { useSetupDraft } from '@/features/auth/first-setup/setup-draft'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { cn } from '@/lib/utils'
-import { applyUsageSetupAction, refreshUsageSetupSupportAction } from '@/server/orchestrator/settings/actions'
+import { refreshUsageSetupSupportAction } from '@/server/orchestrator/settings/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { featurePresentations, setupPresentations } from '@/shared/capabilities'
 import { neededComposeParts } from '@/shared/capabilities/deployment'
-import { pagePath } from '@/shared/navigation/path'
+import { backupSetupPath, settingsSetupPath } from '@/shared/model/auth-return-path'
 import { DeploymentSetupLinks } from '@/shared/ui/deployment-setup/deployment-setup'
 import { KindArtwork, type KindArtworkId } from '@/shared/ui/kind-artwork'
 import { initialUsageSelection, reconcileUsageSelection, toggleUsageOption } from './usage-selection'
@@ -30,24 +32,35 @@ type UsageSetupPageProps = { loading: true } | { loading?: false; setup: UsageSe
 const optionArtwork = {
   docker: 'docker',
   android: 'android',
-  'virtual-machines': 'virtual-machine'
+  'virtual-machines': 'virtual-machine',
+  'container-workspaces': 'container-workspace',
+  'remote-desktops': 'remote-desktop'
 } as const satisfies Record<UsageSetupOptionId, KindArtworkId>
 
 /**
- * Phones have room for the text only. Wider pages put the picture beside it, and once three tiles fit next to each other
- * the picture stands on top.
+ * Phones have room for the text only. From two tiles in a row the picture stands on top. What the others need comes
+ * last, in a tile as wide as the page with the picture beside the text.
  */
-const tilesClassName = 'grid gap-3 @3xl/setup:grid-cols-3 @3xl/setup:gap-5'
-const tileClassName = cn(
-  controlSurfaceClassName,
-  'flex min-w-0 flex-col gap-3 rounded-panel p-4 @lg/setup:p-6 @3xl/setup:gap-5'
-)
-const tileBodyClassName =
-  'grid flex-1 content-start gap-x-6 gap-y-6 @lg/setup:grid-cols-[11rem_minmax(0,1fr)] @lg/setup:items-center @3xl/setup:grid-cols-1'
-const tileArtworkClassName = 'hidden min-w-0 @lg/setup:block @3xl/setup:-mx-3'
+const tilesClassName = 'grid gap-3 @2xl/setup:grid-cols-2 @2xl/setup:gap-5 @6xl/setup:grid-cols-4'
+const wideTileClassName = '@2xl/setup:col-span-full'
+const tileClassName = cn(controlSurfaceClassName, 'flex min-w-0 flex-col gap-3 rounded-panel p-4 @lg/setup:p-6')
+const tileBodyClassName = 'grid flex-1 content-start gap-6'
+const wideTileBodyClassName = '@2xl/setup:grid-cols-[11rem_minmax(0,1fr)] @2xl/setup:items-center'
+const tileArtworkClassName = 'hidden min-w-0 @2xl/setup:block'
+const wideTileLinksClassName = '@2xl/setup:ps-[12.5rem]'
+
+type TileOption = { id: UsageSetupOptionId; requires: readonly UsageSetupOptionId[] }
+
+const requiredByOthers = (options: readonly TileOption[], id: UsageSetupOptionId) =>
+  options.some(({ requires }) => requires.includes(id))
+
+/** What others need, such as Docker, goes to the end. */
+const inTileOrder = <Option extends TileOption>(options: readonly Option[]) =>
+  options.toSorted((a, b) => Number(requiredByOthers(options, a.id)) - Number(requiredByOthers(options, b.id)))
 
 const UsageTile = ({
   option,
+  wide,
   composeParts,
   checked,
   clearedBy,
@@ -55,6 +68,7 @@ const UsageTile = ({
   onToggle
 }: {
   option: UsageSetupOption
+  wide: boolean
   /** What it needs from the Compose file. */
   composeParts: readonly ComposePartId[]
   checked: boolean
@@ -72,6 +86,7 @@ const UsageTile = ({
       data-chosen={checked || undefined}
       className={cn(
         tileClassName,
+        wide && wideTileClassName,
         chosenSurfaceClassName,
         'motion-safe:transition-colors',
         !disabled && !unavailable && controlHoverClassName
@@ -79,7 +94,11 @@ const UsageTile = ({
     >
       <label
         htmlFor={checkboxId}
-        className={cn(tileBodyClassName, 'cursor-pointer has-[[data-disabled]]:cursor-not-allowed')}
+        className={cn(
+          tileBodyClassName,
+          wide && wideTileBodyClassName,
+          'cursor-pointer has-[[data-disabled]]:cursor-not-allowed'
+        )}
       >
         {/* The picture of what is picked is switched on. */}
         <span
@@ -95,7 +114,7 @@ const UsageTile = ({
           <span className='flex min-h-6 items-center gap-3'>
             <Icon
               aria-hidden
-              className={cn('size-6 shrink-0 text-foreground-muted @lg/setup:hidden', checked && 'text-primary')}
+              className={cn('size-6 shrink-0 text-foreground-muted @2xl/setup:hidden', checked && 'text-primary')}
             />
             <span
               className={cn(
@@ -124,14 +143,14 @@ const UsageTile = ({
               </span>
             ) : null}
             {option.support.message ? (
-              <span className={cn(option.support.status !== 'available' && 'text-warning')}>
+              <span className={cn((option.support.status !== 'available' || option.support.warning) && 'text-warning')}>
                 {unavailable ? t('unavailable', { message: option.support.message }) : option.support.message}
               </span>
             ) : null}
           </span>
         </span>
       </label>
-      <div className='@lg/setup:ps-[12.5rem] @3xl/setup:ps-0'>
+      <div className={cn(wide && wideTileLinksClassName)}>
         <DeploymentSetupLinks
           name={t(`${messages}.title`)}
           docs={featurePresentations[option.flags[0]].docs}
@@ -145,69 +164,67 @@ const UsageTile = ({
 
 const LoadingTiles = () => (
   <div className={tilesClassName}>
-    {usageSetupOptionIds.map(id => (
-      <div
-        key={id}
-        aria-hidden='true'
-        className={tileClassName}
-      >
-        <div className={tileBodyClassName}>
-          <div className={tileArtworkClassName}>
-            <Skeleton className='aspect-[7/4] w-full' />
-          </div>
-          <div className='grid gap-2'>
-            <Skeleton className='h-6 w-32' />
-            <Skeleton className='h-4 w-full' />
-            <Skeleton className='h-4 w-2/3' />
+    {inTileOrder(setupOptions).map(({ id }) => {
+      const wide = requiredByOthers(setupOptions, id)
+      return (
+        <div
+          key={id}
+          aria-hidden='true'
+          className={cn(tileClassName, wide && wideTileClassName)}
+        >
+          <div className={cn(tileBodyClassName, wide && wideTileBodyClassName)}>
+            <div className={tileArtworkClassName}>
+              <Skeleton className='aspect-[7/4] w-full' />
+            </div>
+            <div className='grid gap-2'>
+              <Skeleton className='h-6 w-32' />
+              <Skeleton className='h-4 w-full' />
+              <Skeleton className='h-4 w-2/3' />
+            </div>
           </div>
         </div>
-      </div>
-    ))}
+      )
+    })}
   </div>
 )
 
-/** The usage setup: the initial administrator picks what the install is for, and the choice sets feature flags. */
+/** The third step of the first setup: what the install is for. The choice is kept for the last step, which saves it. */
 export const UsageSetupPageClient = (props: UsageSetupPageProps) => {
   const t = useTranslations('auth.usageSetup')
+  const tSteps = useTranslations('auth.setupSteps')
   const failureText = useFailureText()
   const router = useRouter()
   const [setup, setSetup] = useState(props.loading ? null : props.setup)
-  const [selection, setSelection] = useState(() => initialUsageSelection(setup?.options ?? []))
-  const [pendingAction, setPendingAction] = useState<'continue' | 'check' | null>(null)
+  const { draft, update } = useSetupDraft()
+  const options = setup?.options ?? []
+  const selection = draft.selection ? reconcileUsageSelection(options, draft.selection) : initialUsageSelection(options)
+  const [checking, setChecking] = useState(false)
 
   // An option stands for its features here: Docker's tile says whether this deployment has Docker.
   const isSupported = (key: FeatureFlagKey) =>
     setup?.options.find(option => option.flags.includes(key))?.selectable ?? true
 
   const checkAgain = async () => {
-    if (!setup || pendingAction) return
-    setPendingAction('check')
+    if (!setup || checking) return
+    setChecking(true)
     try {
-      const next = unwrapActionResult(await refreshUsageSetupSupportAction())
-      setSetup(next)
-      setSelection(current => reconcileUsageSelection(next.options, current))
+      setSetup(unwrapActionResult(await refreshUsageSetupSupportAction()))
+      update({ selection })
     } catch (checkError) {
       failureText.toast(t('errorTitle'), checkError)
     } finally {
-      setPendingAction(null)
+      setChecking(false)
     }
   }
 
-  const submit = async () => {
-    if (!setup || pendingAction || selection.selected.length === 0) return
-    setPendingAction('continue')
-    try {
-      unwrapActionResult(await applyUsageSetupAction({ revision: setup.revision, selection: [...selection.selected] }))
-      router.replace(pagePath('/machines'))
-      router.refresh()
-    } catch (submitError) {
-      failureText.toast(t('errorTitle'), submitError)
-      setPendingAction(null)
-    }
+  const goOn = () => {
+    update({ selection })
+    router.push(settingsSetupPath)
   }
 
   return (
     <div className='@container/setup grid min-w-0 gap-6 sm:gap-8'>
+      <SetupStepper current='features' />
       <AuthHeading
         title={t('title')}
         description={
@@ -227,58 +244,53 @@ export const UsageSetupPageClient = (props: UsageSetupPageProps) => {
           aria-label={t('options.label')}
           className={tilesClassName}
         >
-          {setup.options.map(option => (
+          {inTileOrder(setup.options).map(option => (
             <UsageTile
               key={option.id}
               option={option}
+              wide={requiredByOthers(setup.options, option.id)}
               composeParts={neededComposeParts(option.flags, isSupported)}
               checked={selection.selected.includes(option.id)}
               clearedBy={selection.clearedBy[option.id]}
-              disabled={pendingAction !== null}
-              onToggle={() => setSelection(current => toggleUsageOption(setup.options, current, option.id))}
+              disabled={checking}
+              onToggle={() => update({ selection: toggleUsageOption(setup.options, selection, option.id) })}
             />
           ))}
         </div>
       ) : (
         <LoadingTiles />
       )}
-      <div className='grid gap-2 @lg/setup:flex @lg/setup:items-center'>
-        <MutationButton
+      <SetupStepActions disabled={checking}>
+        <Button
           type='button'
           size='lg'
           variant={setup ? 'primary' : 'secondary'}
           className='@lg/setup:min-w-40'
-          disabled={!setup || selection.selected.length === 0 || pendingAction !== null}
-          pending={pendingAction === 'continue'}
-          pendingLabel={t('continuePending')}
-          onClick={() => void submit()}
+          disabled={!setup || selection.selected.length === 0 || checking}
+          onClick={goOn}
         >
           {t('continue')}
-        </MutationButton>
+        </Button>
+        <Button
+          asChild
+          size='lg'
+          variant='outline'
+        >
+          <Link href={backupSetupPath}>{tSteps('back')}</Link>
+        </Button>
         <MutationButton
           type='button'
           size='lg'
           variant='outline'
-          disabled={!setup || pendingAction !== null}
-          pending={pendingAction === 'check'}
+          disabled={!setup || checking}
+          pending={checking}
           pendingLabel={t('checkAgainPending')}
           onClick={() => void checkAgain()}
         >
           <IconRefresh className='size-4' />
           {t('checkAgain')}
         </MutationButton>
-        <Button
-          type='button'
-          size='lg'
-          variant='ghost'
-          className='@lg/setup:ms-auto'
-          disabled={pendingAction !== null}
-          onClick={() => void signOut({ callbackUrl: pagePath('/login'), redirect: true })}
-        >
-          <IconLogout className='size-4' />
-          {t('signOut')}
-        </Button>
-      </div>
+      </SetupStepActions>
     </div>
   )
 }

@@ -58,6 +58,8 @@ export class ScheduledTasksService
 {
   private readonly logger = new Logger(ScheduledTasksService.name);
   private afterStart?: NodeJS.Timeout;
+  private startedLongAgo = false;
+  private stopWaitingForSetup?: () => void;
 
   constructor(
     private readonly tasks: ScheduledTasksRepository,
@@ -76,17 +78,27 @@ export class ScheduledTasksService
 
   onApplicationBootstrap() {
     this.afterStart = setTimeout(() => {
-      this.runAfterStart().catch((error: unknown) =>
-        this.logger.warn(
-          `The tasks that follow a start could not run: ${getErrorMessage(error)}`,
-        ),
-      );
+      this.startedLongAgo = true;
+      this.followStart();
     }, afterStartMs);
     this.afterStart.unref();
+    // Until then the timer above finds the setup done.
+    this.stopWaitingForSetup = this.actions.onSetupDone(() => {
+      if (this.startedLongAgo) this.followStart();
+    });
   }
 
   onModuleDestroy() {
     clearTimeout(this.afterStart);
+    this.stopWaitingForSetup?.();
+  }
+
+  private followStart() {
+    this.runAfterStart().catch((error: unknown) =>
+      this.logger.warn(
+        `The tasks that follow a start could not run: ${getErrorMessage(error)}`,
+      ),
+    );
   }
 
   /** As if their time had come, so one that is off or whose feature is off stays quiet. */

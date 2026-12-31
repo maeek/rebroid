@@ -4,7 +4,13 @@ import type { Route } from 'next'
 export const loginPath = pagePath('/login')
 export const requiredPasswordChangePath = pagePath('/setup/password')
 export const mfaSetupPath = pagePath('/setup/mfa')
+/** What the initial administrator goes through once after the password, in this order. Nothing is saved before the last. */
+export const backupSetupPath = pagePath('/setup/backup')
 export const usageSetupPath = pagePath('/setup/usage')
+export const settingsSetupPath = pagePath('/setup/settings')
+
+export const isFirstSetupPath = (pathname: string) =>
+  [backupSetupPath, usageSetupPath, settingsSetupPath].some(path => path === pathname)
 
 // Only console pages are valid sign-in destinations. Public hooks, API routes and auth
 // callbacks can carry credentials or have side effects when visited.

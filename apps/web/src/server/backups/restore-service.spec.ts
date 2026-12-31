@@ -211,7 +211,7 @@ describe('setupRestoreOffered', () => {
     await expect(setupRestoreOffered()).resolves.toBe(false)
 
     vi.mocked(orchestratorBackupsClient.setupEligibility).mockRejectedValue(new Error('down'))
-    await expect(setupRestoreOffered()).resolves.toBe(false)
+    await expect(setupRestoreOffered()).resolves.toBe(true)
 
     vi.mocked(findSetupAdministrator).mockResolvedValue(null)
     await expect(setupRestoreOffered()).resolves.toBe(false)

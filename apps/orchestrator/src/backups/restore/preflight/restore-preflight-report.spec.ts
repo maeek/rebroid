@@ -157,6 +157,16 @@ describe('buildRestorePreflightReport warnings', () => {
   });
 });
 
+it('warns of a GPU that this server does not have', () => {
+  const missingRenderDevice = '/dev/dri/renderD129';
+  const warningsOf = (staged: RestoreStagingResult) =>
+    buildRestorePreflightReport('backup.zip', staged, current).warnings;
+  expect(warningsOf({ ...staging, missingRenderDevice })).toMatchObject({
+    missingRenderDevice,
+  });
+  expect(warningsOf(staging)).not.toHaveProperty('missingRenderDevice');
+});
+
 describe('buildRestorePreflightReport machines', () => {
   const restored = {
     ...staging,

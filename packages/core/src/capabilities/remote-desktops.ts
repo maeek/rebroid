@@ -12,6 +12,11 @@ export const remoteDesktops = defineCapability({
       dependencies: [],
     },
   },
+  setup: {
+    id: "remote-desktops",
+    features: ["feature.remote-desktops"],
+    requires: [],
+  },
   shutdownItems: ["remote-desktop-session"],
   services: ["stream-relay"],
 });

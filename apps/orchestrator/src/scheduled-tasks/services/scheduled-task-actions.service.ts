@@ -117,6 +117,19 @@ export class ScheduledTaskActionsService implements ScheduledTaskActionRegistryP
     return this.actions.get(type)?.runAfterStart === true;
   }
 
+  /** Whether its tasks may not run by themselves yet. **Run now** still works. */
+  isHeldBySetup(type: string) {
+    return (
+      this.actions.get(type)?.waitsForSetup === true &&
+      this.features.isUsageSetupPending()
+    );
+  }
+
+  /** Calls back when the tasks that waited for the setup may run. */
+  onSetupDone(listener: () => void) {
+    return this.features.onUsageSetupDone(listener);
+  }
+
   predefinedTasks(): PredefinedScheduledTask[] {
     return [...this.actions.values()].flatMap((action) =>
       (action.predefined ?? []).map((task) => ({

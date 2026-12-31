@@ -280,8 +280,9 @@ A backup made by v1.0.0 or earlier may hold the data of devices, and its restore
 For such a backup, **Keep current device data** copies the current data of the devices first, so that a failed restore can put it back.
 Turn it off only when there isn't enough space.
 
-**On a new host.** Install Rebroid, sign in with the initial administrator password and choose **Restore from backup**.
-It is offered only while the new instance is empty.
+**On a new host.** Install Rebroid, sign in with the initial administrator password and drop the backup on the **Backup** step of the setup.
+The step is there only while the new instance is empty.
+If the check says that the server lacks the GPU of the backup, choose another under **Administration → Android → Defaults** after the restore.
 
 **From the command line.** Use this when the console is unavailable.
 It takes the name of a file in the `backups` volume:

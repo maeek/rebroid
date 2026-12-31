@@ -1,3 +1,4 @@
+import { defaultRedroidImage } from '@rebroid/core/android/redroid-runtime'
 import { sourceLocale } from '@/i18n/locales'
 import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
 import { viewerStreamingPresetBitrates } from '@/shared/model/settings/viewer-streaming-preset'
@@ -62,7 +63,7 @@ export const defaultWebSettingsResponse: WebSettingsResponse = {
 export const defaultRuntimeSettingsResponse: OrchestratorSettingsResponse = {
   androidRendering: { mode: 'software', renderDevice: null },
   androidContainerSecurity: { profile: 'privileged', cgroupnsMode: 'private' },
-  defaultContainerImage: 'redroid/redroid:14.0.0-latest',
+  defaultContainerImage: defaultRedroidImage,
   dockerImageRegistry: null,
   removeRuntimeOnStop: false,
   defaultInactivityTimeoutSeconds: 900,

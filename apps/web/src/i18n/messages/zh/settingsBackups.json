@@ -116,6 +116,7 @@
       "after": "{name} 使用出口网关 {gateway}，在容器 {container} 于本主机上运行之前无法访问互联网。"
     },
     "agentHost": "还原后，主机 {name} 使用的是备份时的代理。之后登记的代理需要新的命令。",
+    "missingGpu": "Android 设置使用此服务器没有的 GPU {device}。在「管理 → Android → 默认值」中更改「渲染模式」之前，设备无法启动。",
     "startsEmpty": "{count, plural, other {{names} 启动时将没有其文件：备份和此服务器上都没有这些文件。}}",
     "namesAndMore": "{names} 以及另外 {count, number} 个"
   },
@@ -358,13 +359,13 @@
     }
   },
   "setup": {
-    "heading": "从其他主机迁移？",
-    "description": "还原备份以恢复其账户、机器、工作流和设置。它自带的账户会替换当前的账户。",
+    "drop": "将 Rebroid 备份拖放到此处，或选择文件。",
+    "choose": "选择备份",
+    "replaces": "备份中的账户会替换当前账户，因此你需要使用备份中的账户登录。Rebroid 会先检查文件并显示其中的内容。",
     "uploadingTitle": "正在上传 {fileName}",
     "uploadingDescription": "已发送 {percent, number}%。请保持此页面打开。",
     "cancelUpload": "取消上传",
     "uploadProgress": "上传进度",
-    "restoreFromBackup": "从备份还原",
     "checkAgain": "再次检查 {fileName}",
     "uploadFailedTitle": "无法上传备份"
   }

@@ -555,6 +555,13 @@ Like the frames they draw hardware or windows in fixed graphite, and the accent 
 Where a picture stands on something to pick, it is grey and dimmed until that is picked.
 They scale with their box in container units, and phones that lack the room show the icon of the kind instead.
 
+### Steps
+
+A task with a fixed order, such as the first setup or adding a host, shows its steps in one line above the heading (`components/ui/stepper`).
+Phones show the current step alone.
+The steps are not links: **Back** and the primary button below the page move between them.
+In the first setup every step is a page of its own, a choice is kept while people go back and forth, and only the last step saves.
+
 ### Console player
 
 The screen of a virtual machine, a remote desktop and a container (`shared/ui/console-player`).

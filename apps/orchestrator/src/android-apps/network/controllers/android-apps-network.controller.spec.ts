@@ -13,6 +13,7 @@ import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
+import { HostGraphicsService } from '../../feature/host-graphics.service';
 import { AndroidAppsLifecycleService } from '../../lifecycle/services/android-apps-lifecycle.service';
 import { AndroidAppsNetworkPolicyService } from '../services/android-apps-network-policy.service';
 import { AndroidAppsRuntimeNetworkService } from '../services/android-apps-runtime-network.service';
@@ -69,6 +70,7 @@ describe('application network policy', () => {
           ),
         },
         { provide: AndroidAppsLifecycleService, useValue: {} },
+        { provide: HostGraphicsService, useValue: {} },
 
         {
           provide: AndroidAppsRuntimeNetworkService,

@@ -55,6 +55,7 @@ const createService = ({
     listActions: jest.fn(() => []),
     normalizePayload: jest.fn((_type, payload) => payload ?? null),
     run: jest.fn(async () => ({})),
+    onSetupDone: jest.fn(() => () => true),
     ...actions,
   } as unknown as ScheduledTaskActionsService;
   const cronRegistry = {
@@ -238,6 +239,35 @@ describe('ScheduledTasksService', () => {
       expect(jest.mocked(taskRunner.runTask).mock.calls).toEqual([
         ['task-2', expect.objectContaining({ cronExpression: '0 3 * * *' })],
       ]);
+      service.onModuleDestroy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('runs them again when the setup is finished after that minute, and not before it', async () => {
+    jest.useFakeTimers();
+    try {
+      let finishSetup = () => {};
+      const { service, taskRunner } = createService({
+        repository: { findAll: jest.fn(async () => [task()]) },
+        actions: {
+          runsAfterStart: () => true,
+          onSetupDone: (listener) => {
+            finishSetup = listener;
+            return () => true;
+          },
+        },
+      });
+      service.onApplicationBootstrap();
+      finishSetup();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(taskRunner.runTask).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(taskRunner.runTask).toHaveBeenCalledTimes(1);
+      finishSetup();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(taskRunner.runTask).toHaveBeenCalledTimes(2);
       service.onModuleDestroy();
     } finally {
       jest.useRealTimers();

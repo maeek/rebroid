@@ -61,6 +61,7 @@ export interface RestorePreflightReport {
     | 'reattachDevices'
     | 'egressRoutes'
     | 'agentHosts'
+    | 'missingRenderDevice'
     | 'startsEmpty'
   > & { apiTokens: number };
 }
@@ -219,6 +220,9 @@ export const buildRestorePreflightReport = (
         ...route,
       })),
       agentHosts: orchestrator.agentHosts,
+      ...(staging.missingRenderDevice && {
+        missingRenderDevice: staging.missingRenderDevice,
+      }),
       ...(current.volumeNames && {
         startsEmpty: machinesStartingEmpty(staging, current.volumeNames),
       }),

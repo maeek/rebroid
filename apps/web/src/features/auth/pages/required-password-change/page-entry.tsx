@@ -1,25 +1,25 @@
-import { Suspense, type ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 import { AuthPage } from '@/features/auth/components/auth-page'
+import { firstPaintBudgetMs, settleWithin } from '@/lib/async/settle-within'
 import { getAuthenticatedUser } from '@/server/auth/authorization'
 import { canSkipRequiredPasswordChange } from '@/server/auth/user-model'
-import { setupRestoreOffered } from '@/server/backups/restore-service'
+import { findSetupAdministrator } from '@/server/backups/setup-administrator'
+import { loadUsageSetupPending } from '@/server/orchestrator/features'
 import { getWebSettings } from '@/server/web-settings/store'
 import { safeReturnPath } from '@/shared/model/auth-return-path'
 import { firstSearchParamValue } from '@/shared/model/search-params'
 import { RequiredPasswordChangePageClient } from './page-client'
 
-/** Asks the orchestrator, so it comes after the form, which is in use without it. */
-const OfferedRestore = async ({ children }: { children: ReactNode }) =>
-  (await setupRestoreOffered()) ? children : null
+/** Whether more steps follow. The form does not wait long for the answer, because it works without it. */
+const startsSetup = async (isPlatformAdmin: boolean) => {
+  if (!isPlatformAdmin || !(await findSetupAdministrator())) return false
+  return (await settleWithin(loadUsageSetupPending(), firstPaintBudgetMs))?.value ?? false
+}
 
 export const RequiredPasswordChangePageEntry = async ({
-  searchParams,
-  restore
+  searchParams
 }: {
   searchParams: Promise<{ returnTo?: string | string[] }>
-  /** Restore from backup, shown only to the initial administrator of an empty instance. */
-  restore?: ReactNode
 }) => {
   const returnTo = safeReturnPath(firstSearchParamValue((await searchParams).returnTo))
   const [user, settings] = await Promise.all([getAuthenticatedUser(), getWebSettings()])
@@ -36,13 +36,7 @@ export const RequiredPasswordChangePageEntry = async ({
         canSkip={canSkipRequiredPasswordChange(user)}
         returnTo={returnTo}
         passwordMinimumLength={settings.passwordMinimumLength}
-        restore={
-          restore && user.isPlatformAdmin ? (
-            <Suspense fallback={null}>
-              <OfferedRestore>{restore}</OfferedRestore>
-            </Suspense>
-          ) : undefined
-        }
+        firstStep={await startsSetup(user.isPlatformAdmin)}
       />
     </AuthPage>
   )

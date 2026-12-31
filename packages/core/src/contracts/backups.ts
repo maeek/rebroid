@@ -166,6 +166,11 @@ const restoreWarningFields = {
     description:
       "Libvirt hosts that return with the agent they had at the time of the backup.",
   }),
+  missingRenderDevice: z.string().optional().meta({
+    description:
+      "The graphics card that the backup's Android settings use and this server does not have. Devices do not start until that setting is changed. Left out when nothing is missing.",
+    example: "/dev/dri/renderD128",
+  }),
   startsEmpty: z
     .array(named("RestoreEmptyMachineDto", restoreMachineFields))
     .optional()

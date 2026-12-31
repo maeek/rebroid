@@ -20,8 +20,8 @@ import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 const INFO_DEADLINE_MS = 3_000;
 
 /**
- * Android is unsupported while Docker is. This adds only a note on runtime suitability, such as a rootless engine
- * or Docker Desktop.
+ * Android is unsupported while Docker is. This adds only a note on runtime suitability, such as a rootless engine,
+ * Docker Desktop or a kernel without binder.
  */
 @Injectable()
 export class AndroidFeatureSupportService
@@ -53,6 +53,8 @@ export class AndroidFeatureSupportService
       signal,
       deadline: new OperationDeadline(INFO_DEADLINE_MS),
     });
-    return { status: 'available', message: note ?? '' };
+    return note
+      ? { status: 'available', message: note, warning: true }
+      : { status: 'available', message: '' };
   }
 }

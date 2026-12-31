@@ -9,6 +9,8 @@ export const accountArea = defineArea({
     '/login': { title: 'signIn' },
     '/setup/password': { title: 'passwordChange' },
     '/setup/mfa': { title: 'mfaSetup' },
-    '/setup/usage': { title: 'usageSetup' }
+    '/setup/backup': { title: 'backupSetup' },
+    '/setup/usage': { title: 'usageSetup' },
+    '/setup/settings': { title: 'settingsSetup' }
   }
 })

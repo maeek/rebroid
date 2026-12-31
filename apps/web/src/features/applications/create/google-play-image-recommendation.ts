@@ -15,6 +15,8 @@ export const recommendGooglePlayImage = (images: PlatformImage[], selectedRefere
     const leftRank = recommendationRank(left, selectedMetadata?.androidVersion ?? null)
     const rightRank = recommendationRank(right, selectedMetadata?.androidVersion ?? null)
     if (leftRank !== rightRank) return leftRank - rightRank
+    const versions = androidVersionOf(right) - androidVersionOf(left)
+    if (versions !== 0) return versions
     return Date.parse(right.createdAt) - Date.parse(left.createdAt)
   })
   return candidates[0] ?? null
@@ -29,7 +31,9 @@ const recommendationRank = (image: PlatformImage, selectedAndroidVersion: string
   ) {
     return 0
   }
-  if (metadata.androidVersion === '14') return 1
-  if (metadata.androidVersion === '13') return 2
-  return 3
+  return 1
 }
+
+/** Zero for an image that does not say it, so that it comes last. */
+const androidVersionOf = (image: PlatformImage) =>
+  Number.parseInt(resolvePlatformImageRuntimeMetadata(image).metadata.androidVersion ?? '', 10) || 0

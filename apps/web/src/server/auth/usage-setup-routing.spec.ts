@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { usageSetupPath } from '@/shared/model/auth-return-path'
+import { backupSetupPath, settingsSetupPath, usageSetupPath } from '@/shared/model/auth-return-path'
 import { pagePath } from '@/shared/navigation/path'
 import { usageSetupRedirectPath } from './usage-setup-routing'
 
@@ -12,13 +12,19 @@ const initialAdministrator = {
 }
 
 describe('usage setup route enforcement', () => {
-  it('sends the initial administrator to the usage setup while it is pending', () => {
-    expect(usageSetupRedirectPath(initialAdministrator)).toBe(usageSetupPath)
+  it('sends the initial administrator to the first step while the setup is pending', () => {
+    expect(usageSetupRedirectPath(initialAdministrator)).toBe(backupSetupPath)
   })
 
-  it('lets the initial administrator stay on the usage setup', () => {
-    expect(usageSetupRedirectPath({ ...initialAdministrator, pathname: usageSetupPath })).toBeNull()
-  })
+  it.each([backupSetupPath, usageSetupPath, settingsSetupPath])(
+    'lets the initial administrator stay on %s, and nobody else',
+    pathname => {
+      expect(usageSetupRedirectPath({ ...initialAdministrator, pathname })).toBeNull()
+      expect(usageSetupRedirectPath({ ...initialAdministrator, setupAdministrator: false, pathname })).toBe(
+        pagePath('/machines')
+      )
+    }
+  )
 
   it('leaves the required password change in charge until it is done', () => {
     expect(usageSetupRedirectPath({ ...initialAdministrator, passwordChangeRequired: true })).toBeNull()

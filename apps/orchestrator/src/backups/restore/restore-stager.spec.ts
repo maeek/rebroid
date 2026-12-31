@@ -365,6 +365,16 @@ describe('RestoreStager', () => {
     await expect(stage()).resolves.toMatchObject({ stagingDir });
   });
 
+  it('names the GPU of the backup that this server does not have', async () => {
+    const renderDevice = '/dev/dri/renderD9999';
+    const result = await stage({
+      settings: JSON.stringify({
+        androidRendering: { mode: 'host', renderDevice },
+      }),
+    });
+    expect(result.missingRenderDevice).toBe(renderDevice);
+  });
+
   it('takes the settings of an earlier release, whose AI provider keys are plain', async () => {
     const settings = JSON.stringify({
       formatVersion: 1,

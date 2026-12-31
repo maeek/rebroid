@@ -16,6 +16,7 @@ export const remoteDesktops: CapabilityPresentation<typeof capability.remoteDesk
       backup: { holds: ['remoteDesktops'], keys: ['savedSignIns'] }
     }
   },
+  setup: { 'remote-desktops': { Icon: IconDevicesPc, messages: 'options.remoteDesktops' } },
   machineKinds: {
     'remote-desktop': {
       feature: 'feature.remote-desktops',

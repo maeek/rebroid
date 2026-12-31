@@ -122,7 +122,7 @@ const mountingContainer: PlatformContainer = {
   id: 'a'.repeat(64),
   shortId: 'a'.repeat(12),
   names: ['rebroid-app-6a0d2f51'],
-  image: 'redroid/redroid:14.0.0-latest',
+  image: 'redroid/redroid:16.0.0-latest',
   imageId: `sha256:${'b'.repeat(64)}`,
   command: '/init',
   createdAt: at(24 * 9),

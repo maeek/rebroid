@@ -19,7 +19,7 @@ export const pullImageSchema = request("PullContainerImageDto", {
     .string()
     .min(3)
     .max(512)
-    .meta({ example: "redroid/redroid:14.0.0-latest" }),
+    .meta({ example: "redroid/redroid:16.0.0-latest" }),
   hostId: z
     .union([z.literal("local"), z.uuid()])
     .default("local")
@@ -110,17 +110,17 @@ export type ImageBuildCacheState = (typeof imageBuildCacheStates)[number];
 export const createImageBuildRecipeSchema = request(
   "CreateContainerImageRecipeDto",
   {
-    name: displayNameField.meta({ example: "Redroid 14 microG overlay" }),
+    name: displayNameField.meta({ example: "Redroid 16 microG overlay" }),
     targetImage: z
       .string()
       .min(3)
       .max(256)
-      .meta({ example: "local/redroid-microg:14" }),
+      .meta({ example: "local/redroid-microg:16" }),
     baseImage: z
       .string()
       .min(3)
       .max(256)
-      .meta({ example: "redroid/redroid:14.0.0-latest" }),
+      .meta({ example: "redroid/redroid:16.0.0-latest" }),
     runtimeKind: z
       .enum(runtimeImageKinds)
       .optional()
@@ -130,7 +130,7 @@ export const createImageBuildRecipeSchema = request(
       .max(24)
       .nullable()
       .optional()
-      .meta({ example: "14" }),
+      .meta({ example: "16" }),
     architecture: z
       .string()
       .max(32)
@@ -161,10 +161,10 @@ export type StartImageBuild = z.output<typeof startImageBuildSchema>;
 
 const buildDefinitionFields = {
   id: z.string(),
-  targetImage: z.string().meta({ example: "local/redroid-microg:14" }),
-  baseImage: z.string().meta({ example: "redroid/redroid:14.0.0-latest" }),
+  targetImage: z.string().meta({ example: "local/redroid-microg:16" }),
+  baseImage: z.string().meta({ example: "redroid/redroid:16.0.0-latest" }),
   runtimeKind: z.enum(runtimeImageKinds),
-  androidVersion: z.string().nullable().meta({ example: "14" }),
+  androidVersion: z.string().nullable().meta({ example: "16" }),
   architecture: z.string().nullable().meta({ example: "amd64" }),
   gmsMode: z.enum(runtimeImageGmsModes),
   signatureSpoofing: z.enum(runtimeImageSignatureSpoofingStates),
@@ -176,7 +176,7 @@ const buildDefinitionFields = {
 
 export const imageBuildRecipeSchema = named("ContainerImageBuildRecipe", {
   ...buildDefinitionFields,
-  name: z.string().meta({ example: "Redroid 14 microG overlay" }),
+  name: z.string().meta({ example: "Redroid 16 microG overlay" }),
 });
 export type ImageBuildRecipe = z.output<typeof imageBuildRecipeSchema>;
 
@@ -216,7 +216,7 @@ export const imageBuildJobSchema = named("ContainerImageBuildJob", {
   validationResults: z.record(z.string(), z.unknown()),
   logTail: z
     .string()
-    .meta({ example: "Step 1/4 : FROM redroid/redroid:14.0.0-latest" }),
+    .meta({ example: "Step 1/4 : FROM redroid/redroid:16.0.0-latest" }),
   imageId: z.string().nullable(),
   error: z.string().nullable(),
   startedAt: isoDateTimeField.nullable(),
@@ -244,7 +244,7 @@ export const startGappsBuildSchema = request("StartGappsBuildDto", {
     .string()
     .regex(/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,254}$/)
     .optional()
-    .meta({ example: "local/redroid-gapps:14" }),
+    .meta({ example: "local/redroid-gapps:16" }),
 });
 export type StartGappsBuild = z.output<typeof startGappsBuildSchema>;
 

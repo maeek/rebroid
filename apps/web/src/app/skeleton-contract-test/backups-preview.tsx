@@ -1,5 +1,5 @@
 import { AuthPage } from '@/features/auth/components/auth-page'
-import { RequiredPasswordChangePageClient } from '@/features/auth/pages/required-password-change/page-client'
+import { SetupBackupPageClient } from '@/features/auth/pages/setup-backup/page-client'
 import { BackupsPage } from '@/features/settings/backups/backups-page'
 import { SetupRestore } from '@/features/settings/backups/setup-restore'
 import type { BackupFile, BackupJob, BackupOptions, BackupsOverview, RestoreResult } from '@/shared/contracts/backups'
@@ -124,18 +124,12 @@ const overviews: Record<string, () => BackupsOverview> = {
   restored: () => ({ files, jobs: [], restoreResult })
 }
 
-/** The Backups page and the setup-screen restore with fixture data; the e2e spec mocks their BFF calls. */
+/** The Backups page and the backup step of the first setup with fixture data; the e2e spec mocks their BFF calls. */
 export const BackupsPreview = ({ state }: { state: string }) => {
   if (state === 'setup')
     return (
-      <AuthPage>
-        <RequiredPasswordChangePageClient
-          displayName='Administrator'
-          username='admin'
-          canSkip={false}
-          passwordMinimumLength={12}
-          restore={<SetupRestore />}
-        />
+      <AuthPage wide>
+        <SetupBackupPageClient restore={<SetupRestore />} />
       </AuthPage>
     )
   return <BackupsPage {...(overviews[state] ?? overviews.list)()} />

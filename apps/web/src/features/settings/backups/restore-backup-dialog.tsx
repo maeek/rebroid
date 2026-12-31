@@ -36,6 +36,7 @@ import {
   restoreSpaceShortfall,
   restorePreflightFailure,
   restoreSpaceNeeded,
+  missingGpuWarning,
   startsEmptyWarning,
   type BackupsTranslator,
   RestorePreflightFailure
@@ -161,6 +162,7 @@ const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
     ...warnings.reattachDevices.map(device => t('reattach', { name: device.name })),
     ...(warnings.egressRoutes ?? []).map(route => egressRouteWarning(tBackups, route, 'before')),
     ...(warnings.agentHosts ?? []).map(host => tBackups('restoreResult.agentHost', { name: host.name })),
+    ...missingGpuWarning(tBackups, warnings.missingRenderDevice),
     ...startsEmptyWarning(tBackups, format, warnings.startsEmpty)
   ]
   return (

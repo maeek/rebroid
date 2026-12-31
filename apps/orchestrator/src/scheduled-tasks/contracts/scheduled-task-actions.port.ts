@@ -61,6 +61,12 @@ export interface ScheduledTaskActionContribution {
    * well, for an action that fills what is only kept in memory.
    */
   runAfterStart?: boolean;
+  /**
+   * It asks somebody outside this server, so its tasks do not run by
+   * themselves before the administrator has finished the setup, which offers
+   * to turn them off.
+   */
+  waitsForSetup?: boolean;
 }
 
 /**

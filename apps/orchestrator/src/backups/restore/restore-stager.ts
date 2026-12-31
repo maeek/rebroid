@@ -44,6 +44,7 @@ import {
   stateItems,
 } from '../archive/state-items';
 import { prepareStagedOrchestratorDatabase } from './orchestrator-staged-preparer';
+import { missingRenderDeviceOf } from './missing-render-device';
 import { stagingSpaceNeeded } from './preflight/restore-space';
 import { operatorKeyringPath } from './restore-layout';
 import {
@@ -251,9 +252,13 @@ export class RestoreStager implements RestoreStagerPort {
       );
     });
     // The restored settings file must be one this release reads.
-    await readFile(at(stagedPath(STATE_ITEMS.orchestratorSettings)), 'utf-8')
+    const settings = await readFile(
+      at(stagedPath(STATE_ITEMS.orchestratorSettings)),
+      'utf-8',
+    )
       .then(readSettingsFile, (error: unknown) => {
         if (!isMissingFileError(error)) throw error;
+        return undefined;
       })
       .catch((error: unknown) => {
         throw new RestoreRefusedError(
@@ -261,6 +266,8 @@ export class RestoreStager implements RestoreStagerPort {
           `The backed-up orchestrator settings could not be read: ${getErrorMessage(error)}`,
         );
       });
+    const missingRenderDevice = await missingRenderDeviceOf(settings);
+    const missing = missingRenderDevice ? { missingRenderDevice } : {};
 
     request.onPhase?.('recording');
     const record: RestoreStagingRecord = {
@@ -274,6 +281,7 @@ export class RestoreStager implements RestoreStagerPort {
       manifest,
       web,
       orchestrator,
+      ...missing,
       stagedChecksums: await checksumTree(stagingDir, STAGED_ROOT),
     };
     await writeRestoreStaging(record);
@@ -282,6 +290,7 @@ export class RestoreStager implements RestoreStagerPort {
       manifest,
       web,
       orchestrator,
+      ...missing,
       stagedChecksums: record.stagedChecksums,
     };
   }

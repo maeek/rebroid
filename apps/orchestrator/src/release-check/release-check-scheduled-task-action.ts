@@ -19,6 +19,7 @@ export class ReleaseCheckScheduledTaskAction {
         'Ask GitHub whether there is a newer release of Rebroid, and tell administrators in the sidebar. Nothing is downloaded or updated.',
       run: () => releases.checkOnSchedule(),
       runAfterStart: true,
+      waitsForSetup: true,
       predefined: [
         {
           key: 'check-rebroid-release',

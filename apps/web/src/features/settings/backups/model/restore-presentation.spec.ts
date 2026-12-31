@@ -173,6 +173,15 @@ describe('restoreResultWarnings', () => {
     ])
   })
 
+  it('says that the GPU of the Android settings is not in this server', () => {
+    const [line, ...rest] = restoreResultWarnings(t, format, {
+      ...result,
+      warnings: { ...result.warnings, missingRenderDevice: '/dev/dri/renderD129' }
+    })
+    expect(line).toContain('/dev/dri/renderD129')
+    expect(rest).toEqual([])
+  })
+
   it('names each host with an agent', () => {
     expect(
       restoreResultWarnings(t, format, {

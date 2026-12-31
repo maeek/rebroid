@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useState, type ReactNode } from 'react'
+import { FormEvent, useState } from 'react'
 import { IconLogout } from '@tabler/icons-react'
 import { signIn, signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AuthPanel } from '@/features/auth/components/auth-panel'
+import { SetupStepper } from '@/features/auth/components/setup-steps'
 import { useFailureText } from '@/hooks/use-failure-text'
 import {
   completeRequiredPasswordChangeAction,
@@ -30,8 +31,8 @@ type RequiredPasswordChangeProps =
       passwordMinimumLength: number
       returnTo?: Route
       canSkip: boolean
-      /** Restore from backup, offered to the initial administrator of an empty instance. */
-      restore?: ReactNode
+      /** Whether it is the first step of the setup, which the initial administrator goes through once. */
+      firstStep?: boolean
       navigate?: (path: Route) => void
     }
 
@@ -198,7 +199,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
     </form>
   )
 
-  return (
+  const panel = (
     <AuthPanel
       title={t('title')}
       description={
@@ -210,7 +211,13 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
       }
     >
       {props.loading ? <FormLoadingBoundary>{form}</FormLoadingBoundary> : form}
-      {props.loading ? null : props.restore}
     </AuthPanel>
+  )
+  if (props.loading || !props.firstStep) return panel
+  return (
+    <div className='grid min-w-0 gap-5'>
+      <SetupStepper current='password' />
+      {panel}
+    </div>
   )
 }

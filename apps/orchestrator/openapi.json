@@ -1889,6 +1889,28 @@
         ]
       }
     },
+    "/api/v1/devices/host-graphics": {
+      "get": {
+        "operationId": "AndroidAppsController_hostGraphics",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostGraphicsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the GPUs of this server that Android devices can use.",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
     "/api/v1/devices/default-image/play-services": {
       "get": {
         "operationId": "AndroidAppsController_defaultImagePlayServices",
@@ -20547,7 +20569,7 @@
           },
           "defaultContainerImage": {
             "type": "string",
-            "example": "redroid/redroid:14.0.0-latest"
+            "example": "redroid/redroid:16.0.0-latest"
           },
           "dockerImageRegistry": {
             "nullable": true,
@@ -20735,7 +20757,7 @@
             "minLength": 3,
             "maxLength": 512,
             "pattern": "^[\\w./:@[\\]-]+$",
-            "example": "redroid/redroid:14.0.0-latest"
+            "example": "redroid/redroid:16.0.0-latest"
           },
           "dockerImageRegistry": {
             "nullable": true,
@@ -21954,6 +21976,13 @@
           "message": {
             "type": "string",
             "example": "Docker engine answers."
+          },
+          "warning": {
+            "description": "Set while the feature is available, but the message names something that will probably keep it from working.",
+            "type": "boolean",
+            "enum": [
+              true
+            ]
           }
         },
         "required": [
@@ -22181,7 +22210,9 @@
             "enum": [
               "docker",
               "android",
-              "virtual-machines"
+              "virtual-machines",
+              "container-workspaces",
+              "remote-desktops"
             ]
           },
           "flags": {
@@ -22225,7 +22256,9 @@
               "enum": [
                 "docker",
                 "android",
-                "virtual-machines"
+                "virtual-machines",
+                "container-workspaces",
+                "remote-desktops"
               ]
             }
           }
@@ -22248,14 +22281,16 @@
             "example": 3
           },
           "selection": {
-            "maxItems": 3,
+            "maxItems": 5,
             "type": "array",
             "items": {
               "type": "string",
               "enum": [
                 "docker",
                 "android",
-                "virtual-machines"
+                "virtual-machines",
+                "container-workspaces",
+                "remote-desktops"
               ]
             }
           },
@@ -23500,6 +23535,48 @@
         ],
         "additionalProperties": false
       },
+      "HostGraphicsDto": {
+        "type": "object",
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostGraphicsDeviceDto"
+            }
+          }
+        },
+        "required": [
+          "devices"
+        ]
+      },
+      "HostGraphicsDeviceDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The value of `androidRendering.renderDevice`.",
+            "example": "/dev/dri/renderD128"
+          },
+          "vendor": {
+            "type": "string",
+            "enum": [
+              "amd",
+              "intel",
+              "nvidia",
+              "other"
+            ]
+          },
+          "usable": {
+            "type": "boolean",
+            "description": "False when Android cannot render on it, as with the proprietary NVIDIA driver."
+          }
+        },
+        "required": [
+          "path",
+          "vendor",
+          "usable"
+        ]
+      },
       "DefaultImagePlayServicesDto": {
         "type": "object",
         "properties": {
@@ -23531,7 +23608,7 @@
             "type": "string"
           },
           "containerImage": {
-            "example": "redroid/redroid:14.0.0-latest",
+            "example": "redroid/redroid:16.0.0-latest",
             "type": "string",
             "minLength": 1,
             "maxLength": 512
@@ -24950,7 +25027,7 @@
           },
           "containerImage": {
             "description": "Runtime image for the next start. A change recreates the container and keeps profile data.",
-            "example": "redroid/redroid:14.0.0-latest",
+            "example": "redroid/redroid:16.0.0-latest",
             "type": "string",
             "minLength": 1,
             "maxLength": 512
@@ -27484,7 +27561,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200,
-            "example": "Android 14"
+            "example": "Android 16"
           },
           "currentPrompt": {
             "example": "Turn on dark mode",
@@ -31561,7 +31638,7 @@
             "type": "string",
             "minLength": 3,
             "maxLength": 512,
-            "example": "redroid/redroid:14.0.0-latest"
+            "example": "redroid/redroid:16.0.0-latest"
           },
           "hostId": {
             "default": "local",
@@ -31681,11 +31758,11 @@
           },
           "targetImage": {
             "type": "string",
-            "example": "local/redroid-microg:14"
+            "example": "local/redroid-microg:16"
           },
           "baseImage": {
             "type": "string",
-            "example": "redroid/redroid:14.0.0-latest"
+            "example": "redroid/redroid:16.0.0-latest"
           },
           "runtimeKind": {
             "type": "string",
@@ -31696,7 +31773,7 @@
           },
           "androidVersion": {
             "nullable": true,
-            "example": "14",
+            "example": "16",
             "type": "string"
           },
           "architecture": {
@@ -31737,7 +31814,7 @@
           },
           "name": {
             "type": "string",
-            "example": "Redroid 14 microG overlay"
+            "example": "Redroid 16 microG overlay"
           }
         },
         "required": [
@@ -31763,19 +31840,19 @@
             "type": "string",
             "minLength": 2,
             "maxLength": 120,
-            "example": "Redroid 14 microG overlay"
+            "example": "Redroid 16 microG overlay"
           },
           "targetImage": {
             "type": "string",
             "minLength": 3,
             "maxLength": 256,
-            "example": "local/redroid-microg:14"
+            "example": "local/redroid-microg:16"
           },
           "baseImage": {
             "type": "string",
             "minLength": 3,
             "maxLength": 256,
-            "example": "redroid/redroid:14.0.0-latest"
+            "example": "redroid/redroid:16.0.0-latest"
           },
           "runtimeKind": {
             "default": "redroid",
@@ -31786,7 +31863,7 @@
             ]
           },
           "androidVersion": {
-            "example": "14",
+            "example": "16",
             "nullable": true,
             "type": "string",
             "maxLength": 24
@@ -32003,7 +32080,7 @@
             ]
           },
           "targetImage": {
-            "example": "local/redroid-gapps:14",
+            "example": "local/redroid-gapps:16",
             "type": "string",
             "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,254}$"
           }
@@ -32021,11 +32098,11 @@
           },
           "targetImage": {
             "type": "string",
-            "example": "local/redroid-microg:14"
+            "example": "local/redroid-microg:16"
           },
           "baseImage": {
             "type": "string",
-            "example": "redroid/redroid:14.0.0-latest"
+            "example": "redroid/redroid:16.0.0-latest"
           },
           "runtimeKind": {
             "type": "string",
@@ -32036,7 +32113,7 @@
           },
           "androidVersion": {
             "nullable": true,
-            "example": "14",
+            "example": "16",
             "type": "string"
           },
           "architecture": {
@@ -32135,7 +32212,7 @@
           },
           "logTail": {
             "type": "string",
-            "example": "Step 1/4 : FROM redroid/redroid:14.0.0-latest"
+            "example": "Step 1/4 : FROM redroid/redroid:16.0.0-latest"
           },
           "imageId": {
             "nullable": true,
@@ -32208,19 +32285,19 @@
             "type": "string",
             "minLength": 2,
             "maxLength": 120,
-            "example": "Redroid 14 microG overlay"
+            "example": "Redroid 16 microG overlay"
           },
           "targetImage": {
             "type": "string",
             "minLength": 3,
             "maxLength": 256,
-            "example": "local/redroid-microg:14"
+            "example": "local/redroid-microg:16"
           },
           "baseImage": {
             "type": "string",
             "minLength": 3,
             "maxLength": 256,
-            "example": "redroid/redroid:14.0.0-latest"
+            "example": "redroid/redroid:16.0.0-latest"
           },
           "runtimeKind": {
             "default": "redroid",
@@ -32231,7 +32308,7 @@
             ]
           },
           "androidVersion": {
-            "example": "14",
+            "example": "16",
             "nullable": true,
             "type": "string",
             "maxLength": 24
@@ -32764,6 +32841,11 @@
               "$ref": "#/components/schemas/RestoreNamedDeviceDto"
             }
           },
+          "missingRenderDevice": {
+            "description": "The graphics card that the backup's Android settings use and this server does not have. Devices do not start until that setting is changed. Left out when nothing is missing.",
+            "example": "/dev/dri/renderD128",
+            "type": "string"
+          },
           "startsEmpty": {
             "description": "Machines that keep files, but whose files are neither in the backup nor on this server. Left out when the volumes could not be listed.",
             "type": "array",
@@ -33166,6 +33248,11 @@
             "items": {
               "$ref": "#/components/schemas/RestoreNamedDeviceDto"
             }
+          },
+          "missingRenderDevice": {
+            "description": "The graphics card that the backup's Android settings use and this server does not have. Devices do not start until that setting is changed. Left out when nothing is missing.",
+            "example": "/dev/dri/renderD128",
+            "type": "string"
           },
           "startsEmpty": {
             "description": "Machines that keep files, but whose files are neither in the backup nor on this server. Left out when the volumes could not be listed.",

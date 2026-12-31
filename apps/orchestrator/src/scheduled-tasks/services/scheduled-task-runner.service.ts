@@ -61,6 +61,7 @@ export class ScheduledTaskRunnerService {
         tick &&
         (!tick.isCurrent() ||
           !task.enabled ||
+          this.actions.isHeldBySetup(task.actionType) ||
           task.cronExpression !== tick.cronExpression)
       ) {
         return;

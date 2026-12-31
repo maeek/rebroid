@@ -7,7 +7,12 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ProtectedLayout from '@/app/(protected)/layout'
 import { getAuthenticatedUser } from '@/server/auth/authorization'
-import { requiredPasswordChangePath, usageSetupPath } from '@/shared/model/auth-return-path'
+import {
+  backupSetupPath,
+  requiredPasswordChangePath,
+  settingsSetupPath,
+  usageSetupPath
+} from '@/shared/model/auth-return-path'
 import { LiveEventsProvider } from '@/shared/model/live/live-events-provider'
 import { withIntl } from '@/test/intl-provider'
 import { loadFeatureFlags } from './features'
@@ -94,7 +99,9 @@ describe('protected layout feature reads', () => {
   it.each([
     ['a page of the console', '/machines', account, true],
     ['the required password change', requiredPasswordChangePath, { ...account, passwordChangeRequired: true }, false],
-    ['the usage setup', usageSetupPath, account, false]
+    ['the backup step', backupSetupPath, account, false],
+    ['the choice of features', usageSetupPath, account, false],
+    ['the settings step', settingsSetupPath, account, false]
   ])('opens the live stream for %s: %#', async (_, pathname, user, enabled) => {
     vi.mocked(headers).mockResolvedValue(new Headers({ 'x-pathname': pathname }))
     vi.mocked(getAuthenticatedUser).mockResolvedValue(user)

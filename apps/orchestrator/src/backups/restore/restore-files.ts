@@ -52,6 +52,8 @@ export interface RestoreResult {
     }>;
     /** Libvirt hosts that came back with the agent they had at the time of the backup. */
     agentHosts: Array<{ id: string; name: string }>;
+    /** The GPU that the restored Android settings use and this server lacks. */
+    missingRenderDevice?: string;
     /** Machines whose files are neither in the backup nor on this server. Absent when the volumes could not be listed. */
     startsEmpty?: RestoredMachine[];
     untrackedVolumes: string[];

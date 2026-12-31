@@ -116,6 +116,7 @@
       "after": "Urządzenie {name} pozostaje przy bramie wyjściowej {gateway} i nie ma internetu, dopóki kontener {container} nie zostanie uruchomiony na tym hoście."
     },
     "agentHost": "Host {name} wraca z agentem z chwili utworzenia kopii. Agent zarejestrowany później wymaga nowego polecenia.",
+    "missingGpu": "Ustawienia Androida używają GPU {device}, którego ten serwer nie ma. Urządzenia nie uruchomią się, dopóki nie zmienisz opcji Tryb renderowania w Administracja → Android → Ustawienia domyślne.",
     "startsEmpty": "{count, plural, one {{names} uruchomi się bez swoich plików: nie ma ich w kopii zapasowej ani na tym serwerze.} other {{names} uruchomią się bez swoich plików: nie ma ich w kopii zapasowej ani na tym serwerze.}}",
     "namesAndMore": "{names} i {count, number} więcej"
   },
@@ -358,13 +359,13 @@
     }
   },
   "setup": {
-    "heading": "Przenosisz się z innego hosta?",
-    "description": "Przywróć kopię zapasową, aby odzyskać jej konta, maszyny, przepływy pracy i ustawienia. Jej konta zastąpią to konto.",
+    "drop": "Upuść tutaj kopię zapasową Rebroida albo wybierz plik.",
+    "choose": "Wybierz kopię zapasową",
+    "replaces": "Jej konta zastąpią to konto, więc zalogujesz się kontem z kopii. Rebroid najpierw sprawdza plik i pokazuje, co zawiera.",
     "uploadingTitle": "Przesyłanie {fileName}",
     "uploadingDescription": "Wysłano {percent, number}%. Nie zamykaj tej strony.",
     "cancelUpload": "Anuluj przesyłanie",
     "uploadProgress": "Postęp przesyłania",
-    "restoreFromBackup": "Przywróć z kopii zapasowej",
     "checkAgain": "Sprawdź ponownie {fileName}",
     "uploadFailedTitle": "Nie udało się przesłać kopii zapasowej"
   }

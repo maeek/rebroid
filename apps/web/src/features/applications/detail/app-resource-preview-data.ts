@@ -28,7 +28,7 @@ export const previewApp: AppDefinition = {
   statusMessage: 'Android did not finish starting.',
   statusDetail: null,
   ownerUserId: 'preview-owner',
-  containerImage: 'redroid/redroid:14.0.0-latest',
+  containerImage: 'redroid/redroid:16.0.0-latest',
   runtimeKind: 'redroid',
   containerName: 'inventory-worker',
   containerId: null,

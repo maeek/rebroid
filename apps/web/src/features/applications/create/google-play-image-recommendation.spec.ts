@@ -37,12 +37,20 @@ const image = ({
 })
 
 describe('recommendGooglePlayImage', () => {
-  it('prefers matching Android amd64 before Android 14 and 13 fallbacks', () => {
+  it('prefers the Android version of the selected image to a newer one', () => {
     const selected = image({ id: 'selected', androidVersion: '13', gmsMode: 'none' })
     const android14 = image({ id: 'gapps-14', androidVersion: '14' })
     const android13 = image({ id: 'gapps-13', androidVersion: '13' })
 
     expect(recommendGooglePlayImage([selected, android14, android13], 'local/selected:latest')?.id).toBe('gapps-13')
+  })
+
+  it('falls back to the newest Android version, not the newest build', () => {
+    const selected = image({ id: 'selected', androidVersion: '12', gmsMode: 'none' })
+    const android16 = image({ id: 'gapps-16', androidVersion: '16' })
+    const android14 = image({ id: 'gapps-14', androidVersion: '14', createdAt: '2026-02-01T00:00:00.000Z' })
+
+    expect(recommendGooglePlayImage([selected, android14, android16], 'local/selected:latest')?.id).toBe('gapps-16')
   })
 
   it('does not recommend switching to the already selected image when default capabilities are unknown', () => {

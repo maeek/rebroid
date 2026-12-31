@@ -22,6 +22,7 @@ export const containerWorkspaces: CapabilityPresentation<typeof capability.conta
         }
       }
     },
+    setup: { 'container-workspaces': { Icon: IconAppWindow, messages: 'options.containerWorkspaces' } },
     machineKinds: {
       'container-workspace': {
         feature: 'feature.container-workspaces',

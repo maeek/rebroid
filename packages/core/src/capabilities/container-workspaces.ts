@@ -12,6 +12,11 @@ export const containerWorkspaces = defineCapability({
       dependencies: ["feature.docker"],
     },
   },
+  setup: {
+    id: "container-workspaces",
+    features: ["feature.container-workspaces"],
+    requires: ["docker"],
+  },
   shutdownItems: ["container-workspace"],
   securityChecks: ["workspace_lan_access"],
   services: ["stream-relay"],

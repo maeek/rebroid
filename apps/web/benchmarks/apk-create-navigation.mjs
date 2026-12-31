@@ -52,7 +52,7 @@ const job = {
 }
 const preset = {
   androidVersion: '14',
-  baseImage: 'redroid/redroid:14.0.0-latest',
+  baseImage: 'redroid/redroid:16.0.0-latest',
   sourceBranch: 'upsilon',
   defaultTargetImage: image
 }

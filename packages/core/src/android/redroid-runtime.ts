@@ -13,6 +13,14 @@ export const runtimeFileUploadLimit = {
   message: `File upload exceeds the ${runtimeFileUploadLimitMiB} MB limit.`,
 } as const;
 
+/** The Android version of new devices, and what a custom image starts from. */
+export const defaultAndroidVersion = "16";
+
+export const redroidImageOf = (androidVersion: string) =>
+  `redroid/redroid:${androidVersion}.0.0-latest`;
+
+export const defaultRedroidImage = redroidImageOf(defaultAndroidVersion);
+
 export const androidRenderingModes = ["software", "host"] as const;
 
 export interface AndroidRenderingSettings {

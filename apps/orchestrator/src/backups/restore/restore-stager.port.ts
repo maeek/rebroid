@@ -29,6 +29,8 @@ export interface RestoreStagingResult {
   manifest: BackupManifest;
   web: StagedWebSummary;
   orchestrator: PreparedOrchestratorSummary;
+  /** The GPU of the backed-up Android settings, when this server does not have it. */
+  missingRenderDevice?: string;
   /** Relative path inside stagingDir to its SHA-256, for every staged file. */
   stagedChecksums: Record<string, string>;
 }

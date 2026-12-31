@@ -138,6 +138,9 @@ export class FeatureFlagsService
   private readonly subscribers = new SettingsSubscribers(
     FeatureFlagsService.name,
   );
+  private readonly setupDone = new SettingsSubscribers(
+    FeatureFlagsService.name,
+  );
   private readonly settings: PersistedSettingsSection<Section>;
   private readonly disableBlockers = new Set<FeatureDisableBlocker>();
   private readonly supportProbes = new Set<FeatureSupportProbe>();
@@ -173,8 +176,13 @@ export class FeatureFlagsService
     this.unsubscribe = await this.settings.subscribeWithCurrent(
       (section, initial) => {
         if (!initial && !this.sectionChanged(section)) return;
+        const finished =
+          !initial &&
+          this.isUsageSetupPending() &&
+          section.setup.status === 'done';
         this.section = section;
         this.rebuild(!initial);
+        if (finished) this.setupDone.notify();
       },
     );
   }
@@ -192,6 +200,7 @@ export class FeatureFlagsService
   onModuleDestroy() {
     this.unsubscribe?.();
     this.subscribers.clear();
+    this.setupDone.clear();
     if (this.probeTimer) clearInterval(this.probeTimer);
     for (const teardown of this.teardowns.values()) teardown.controller.abort();
   }
@@ -340,6 +349,16 @@ export class FeatureFlagsService
       await this.commit(dto.revision, this.withDisabledDependents(dto.changes));
       return this.getManifest();
     });
+  }
+
+  /** Whether nobody has said yet what this install is for, or restored a backup instead. */
+  isUsageSetupPending() {
+    return this.section.setup.status === 'pending';
+  }
+
+  /** Calls back once the setup is finished, also when it changed no feature. */
+  onUsageSetupDone(listener: () => void) {
+    return this.setupDone.subscribe(listener);
   }
 
   getUsageSetup(): UsageSetup {

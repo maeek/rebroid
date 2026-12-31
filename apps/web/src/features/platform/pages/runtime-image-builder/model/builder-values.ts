@@ -1,3 +1,4 @@
+import { defaultAndroidVersion, redroidImageOf } from '@rebroid/core/android/redroid-runtime'
 import type { ContainerImageBuildRecipe } from '@/shared/contracts/platform'
 import type {
   RuntimeImageGmsMode,
@@ -17,7 +18,7 @@ export type BuilderValues = {
   dockerfile: string
 }
 
-export const templateDockerfile = (baseImage: string) => `FROM ${baseImage}
+const templateDockerfile = (baseImage: string) => `FROM ${baseImage}
 
 # microG overlay expects a base image whose Android framework already supports signature spoofing.
 USER root
@@ -27,16 +28,24 @@ RUN chmod 0644 /system/priv-app/GmsCore/GmsCore.apk \\
     /system/etc/permissions/privapp-permissions-microg.xml
 `
 
+/** What the starter template sets for an Android version. */
+export const templateValues = (androidVersion: string): Omit<BuilderValues, 'architecture'> => {
+  const baseImage = redroidImageOf(androidVersion)
+  return {
+    name: `Redroid ${androidVersion} microG overlay`,
+    targetImage: `local/redroid-microg:${androidVersion}`,
+    baseImage,
+    runtimeKind: 'redroid',
+    androidVersion,
+    gmsMode: 'microg',
+    signatureSpoofing: 'external_required',
+    dockerfile: templateDockerfile(baseImage)
+  }
+}
+
 export const defaultBuilderValues: BuilderValues = {
-  name: 'Redroid 14 microG overlay',
-  targetImage: 'local/redroid-microg:14',
-  baseImage: 'redroid/redroid:14.0.0-latest',
-  runtimeKind: 'redroid',
-  androidVersion: '14',
-  architecture: 'amd64',
-  gmsMode: 'microg',
-  signatureSpoofing: 'external_required',
-  dockerfile: templateDockerfile('redroid/redroid:14.0.0-latest')
+  ...templateValues(defaultAndroidVersion),
+  architecture: 'amd64'
 }
 
 export const contextIdsFromRecipe = (recipe: ContainerImageBuildRecipe) => {

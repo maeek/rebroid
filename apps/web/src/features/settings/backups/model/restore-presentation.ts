@@ -157,6 +157,10 @@ export const startsEmptyWarning = (
       ]
     : []
 
+/** The GPU that the restored Android settings use and this server lacks, in one line, or none. */
+export const missingGpuWarning = (t: BackupsTranslator, device: RestoreResult['warnings']['missingRenderDevice']) =>
+  device ? [t('restoreResult.missingGpu', { device })] : []
+
 /** What still needs attention after a restore, one line each. */
 export const restoreResultWarnings = (t: BackupsTranslator, format: ListFormatter, result: RestoreResult) => {
   const { warnings } = result
@@ -169,6 +173,7 @@ export const restoreResultWarnings = (t: BackupsTranslator, format: ListFormatte
   for (const device of warnings.reattachDevices) lines.push(t('restoreResult.warnings.reattach', { name: device.name }))
   for (const route of warnings.egressRoutes ?? []) lines.push(egressRouteWarning(t, route, 'after'))
   for (const host of warnings.agentHosts ?? []) lines.push(t('restoreResult.agentHost', { name: host.name }))
+  lines.push(...missingGpuWarning(t, warnings.missingRenderDevice))
   lines.push(...startsEmptyWarning(t, format, warnings.startsEmpty))
   for (const volume of warnings.untrackedVolumes) lines.push(t('restoreResult.warnings.untrackedVolume', { volume }))
   if (result.status === 'succeeded' && !result.deviceDataRollbackAvailable)

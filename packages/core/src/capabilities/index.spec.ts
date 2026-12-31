@@ -92,6 +92,16 @@ test("a setup option needs only options that exist", () => {
       features: ["feature.virtual-machines"],
       requires: [],
     },
+    {
+      id: "container-workspaces",
+      features: ["feature.container-workspaces"],
+      requires: ["docker"],
+    },
+    {
+      id: "remote-desktops",
+      features: ["feature.remote-desktops"],
+      requires: [],
+    },
   ]);
   assert.deepEqual(
     usageSetupOptionIds,

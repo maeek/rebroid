@@ -339,6 +339,23 @@ export type DefaultImagePlayServices = z.output<
   typeof defaultImagePlayServicesSchema
 >;
 
+export const hostGraphicsSchema = named("HostGraphicsDto", {
+  devices: z.array(
+    named("HostGraphicsDeviceDto", {
+      path: z.string().meta({
+        description: "The value of `androidRendering.renderDevice`.",
+        example: "/dev/dri/renderD128",
+      }),
+      vendor: openEnum(["amd", "intel", "nvidia", "other"]),
+      usable: z.boolean().meta({
+        description:
+          "False when Android cannot render on it, as with the proprietary NVIDIA driver.",
+      }),
+    }),
+  ),
+});
+export type HostGraphics = z.output<typeof hostGraphicsSchema>;
+
 export const networkPolicyReconciliationSchema = named(
   "NetworkPolicyReconciliationDto",
   {
@@ -385,7 +402,7 @@ const createFields = {
   }),
   containerImage: containerImageField
     .optional()
-    .meta({ example: "redroid/redroid:14.0.0-latest" }),
+    .meta({ example: "redroid/redroid:16.0.0-latest" }),
   inactivityTimeoutSeconds: inactivityTimeoutField.optional(),
   memoryLimitMb: memoryLimitField.optional(),
   cpuLimitCpus: cpuLimitField.optional(),
@@ -426,7 +443,7 @@ export const updateAndroidDeviceSchema = request(
     containerImage: containerImageField.optional().meta({
       description:
         "Runtime image for the next start. A change recreates the container and keeps profile data.",
-      example: "redroid/redroid:14.0.0-latest",
+      example: "redroid/redroid:16.0.0-latest",
     }),
     inactivityTimeoutSeconds: inactivityTimeoutField.optional(),
     memoryLimitMb: memoryLimitField.nullable().optional(),

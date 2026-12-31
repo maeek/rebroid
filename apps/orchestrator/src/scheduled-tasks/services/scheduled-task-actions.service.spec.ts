@@ -10,9 +10,10 @@ import { jobLogRecorder } from '../../job-log/testing/job-log-recorder';
 const gate = 'feature.ocr' as const;
 
 const createRegistry = (enabled = true) => {
-  const state = { enabled };
+  const state = { enabled, setupPending: false };
   const features = {
     isEnabled: jest.fn(() => state.enabled),
+    isUsageSetupPending: () => state.setupPending,
     assertEnabled: jest.fn(() => {
       if (!state.enabled) throw new FeatureDisabledException(gate);
     }),
@@ -47,6 +48,18 @@ describe('scheduled task action registry', () => {
       { type: 'a', label: 'A', description: 'First.', capability: gate },
       { type: 'b', label: 'B', description: 'Second.', capability: gate },
     ]);
+  });
+
+  it('holds only the actions that wait for the setup, and only until it is done', () => {
+    const { registry, state } = createRegistry();
+    registry.register(action({ type: 'asks', waitsForSetup: true }));
+    registry.register(action({ type: 'cleans' }));
+    state.setupPending = true;
+    expect(registry.isHeldBySetup('asks')).toBe(true);
+    expect(registry.isHeldBySetup('cleans')).toBe(false);
+    expect(registry.isHeldBySetup('unknown')).toBe(false);
+    state.setupPending = false;
+    expect(registry.isHeldBySetup('asks')).toBe(false);
   });
 
   it('rejects a duplicate type or predefined key at registration', () => {

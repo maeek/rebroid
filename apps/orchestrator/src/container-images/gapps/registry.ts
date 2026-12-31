@@ -1,4 +1,5 @@
 import {
+  redroidImageOf,
   supportedGappsAndroidVersions,
   type SupportedGappsAndroidVersion,
 } from '@rebroid/core/android/redroid-runtime';
@@ -32,7 +33,7 @@ export function registerBuilders(builders: GappsBuilder[]) {
         preset: {
           androidVersion,
           ...source,
-          baseImage: `redroid/redroid:${androidVersion}.0.0-latest`,
+          baseImage: redroidImageOf(androidVersion),
           defaultTargetImage: `local/redroid-gapps:${androidVersion}`,
           workflow: {
             builderId: builder.id,

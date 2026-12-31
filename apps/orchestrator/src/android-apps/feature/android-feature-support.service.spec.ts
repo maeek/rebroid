@@ -25,6 +25,7 @@ it.each([
   await expect(probe.probe(new AbortController().signal)).resolves.toEqual({
     status: 'available',
     message,
+    ...(message && { warning: true }),
   });
   expect(runtimeSuitabilityNote).toHaveBeenCalledTimes(engine ? 1 : 0);
   service.onModuleDestroy();

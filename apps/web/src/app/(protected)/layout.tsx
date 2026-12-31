@@ -15,7 +15,7 @@ import { usageSetupRedirectPath } from '@/server/auth/usage-setup-routing'
 import { findSetupAdministrator } from '@/server/backups/setup-administrator'
 import { loadFeatureFlags, loadUsageSetupPending } from '@/server/orchestrator/features'
 import { readShellHosts } from '@/server/orchestrator/virtual-machines/shell-hosts'
-import { mfaSetupPath, usageSetupPath } from '@/shared/model/auth-return-path'
+import { isFirstSetupPath, mfaSetupPath } from '@/shared/model/auth-return-path'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { HostColorsProvider } from '@/shared/model/hosts/host-colors-context'
 import { LiveEventsProvider } from '@/shared/model/live/live-events-provider'
@@ -51,7 +51,7 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   if (usageSetupRedirect) {
     redirect(usageSetupRedirect)
   }
-  const setupScreen = user.passwordChangeRequired || pathname === usageSetupPath
+  const setupScreen = user.passwordChangeRequired || isFirstSetupPath(pathname)
 
   // Flag-gated navigation and controls belong in the first paint, or they push the layout around when the flags
   // arrive. A slow orchestrator must not hold the page, though: past the budget the manifest streams in instead.

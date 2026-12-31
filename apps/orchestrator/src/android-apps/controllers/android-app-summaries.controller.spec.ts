@@ -9,6 +9,7 @@ import { AndroidAppsLifecycleService } from '../lifecycle/services/android-apps-
 import type { AndroidApplicationsRepository } from '../persistence/android-applications.repository';
 import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
 import { AndroidAppsRuntimeStateReconciler } from '../common/services/android-apps-runtime-state-reconciler.service';
+import { HostGraphicsService } from '../feature/host-graphics.service';
 import { AndroidAppsController } from './android-apps.controller';
 import type { EgressGatewaysPort } from '../../egress-gateways/contracts/egress-gateways.port';
 
@@ -58,11 +59,23 @@ describe('application summary query', () => {
           ),
         },
         { provide: AndroidAppsRuntimeStateReconciler, useValue: {} },
+        {
+          provide: HostGraphicsService,
+          useValue: { read: async () => ({ devices: [] }) },
+        },
       ],
     });
   });
 
   afterAll(() => server.close());
+
+  it('lists the GPUs of the server, and does not take the address for a device', async () => {
+    const response = await server.inject({
+      method: 'GET',
+      url: '/devices/host-graphics',
+    });
+    expect(response.json()).toEqual({ devices: [] });
+  });
 
   it('requires the managed kind before dispatching provisioning', async () => {
     for (const kind of [undefined, 'external', null]) {

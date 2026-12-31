@@ -44,7 +44,7 @@ test('Configuration adapts the identity, runtime summary and limits to the avail
 
     const environment = page.getByRole('region', { name: 'Android environment', exact: true })
     await expect(environment.getByRole('combobox', { name: 'Android image' })).toHaveValue(
-      'redroid/redroid:14.0.0-latest'
+      'redroid/redroid:16.0.0-latest'
     )
     await expect(environment).toContainText('1080 × 2340 px')
     await expect(environment.getByRole('link', { name: 'Network', exact: true })).toHaveAttribute(

@@ -4,9 +4,11 @@ import { useRef, useState } from 'react'
 import { IconRestore } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { FileDropZone } from '@/components/ui/file-drop-zone'
 import { OperationProgress } from '@/components/ui/operation-progress'
-import { Surface } from '@/components/ui/surface'
+import { panelSurfaceClassName, Surface } from '@/components/ui/surface'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { cn } from '@/lib/utils'
 import { pagePath } from '@/shared/navigation/path'
 import { setupRestoreApi } from './model/restore-api'
 import { uploadBackupFile } from './model/upload-backup-file'
@@ -14,8 +16,8 @@ import { RestoreBackupDialog } from './restore-backup-dialog'
 import { RestoringScreen } from './restoring-screen'
 
 /**
- * Restore from backup on the setup screen of a fresh install: the initial administrator uploads a backup
- * made on another host, checks it and restores it instead of setting the instance up from scratch.
+ * The backup step of a fresh install: the initial administrator drops or chooses a backup made on another
+ * host, checks it and restores it instead of setting the instance up from scratch.
  */
 export const SetupRestore = () => {
   const t = useTranslations('settingsBackups.setup')
@@ -70,19 +72,7 @@ export const SetupRestore = () => {
     )
 
   return (
-    <section
-      aria-labelledby='setup-restore-heading'
-      className='grid gap-3 border-t border-surface-border pt-5'
-    >
-      <div className='grid gap-1'>
-        <h2
-          id='setup-restore-heading'
-          className='text-base font-medium'
-        >
-          {t('heading')}
-        </h2>
-        <p className='text-sm text-foreground-muted'>{t('description')}</p>
-      </div>
+    <>
       <input
         ref={fileInput}
         type='file'
@@ -96,50 +86,60 @@ export const SetupRestore = () => {
           if (file) void uploadFile(file)
         }}
       />
-      {upload ? (
-        <div className='grid gap-2 text-sm'>
-          <div className='flex flex-wrap items-center justify-between gap-2'>
-            <p
-              role='status'
-              className='min-w-0 font-medium [overflow-wrap:anywhere]'
-            >
-              {t('uploadingTitle', { fileName: upload.fileName })}
-            </p>
-            <Button
-              size='sm'
-              variant='outline'
-              onClick={() => uploadAbort.current?.abort()}
-            >
-              {t('cancelUpload')}
-            </Button>
+      <FileDropZone
+        disabled={upload !== null}
+        onFiles={([file]) => void uploadFile(file)}
+        className={cn(panelSurfaceClassName, 'grid min-h-52 content-center gap-4 p-6 sm:p-8')}
+      >
+        {upload ? (
+          <div className='mx-auto grid w-full max-w-xl gap-2 text-sm'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <p
+                role='status'
+                className='min-w-0 font-medium [overflow-wrap:anywhere]'
+              >
+                {t('uploadingTitle', { fileName: upload.fileName })}
+              </p>
+              <Button
+                size='sm'
+                variant='outline'
+                onClick={() => uploadAbort.current?.abort()}
+              >
+                {t('cancelUpload')}
+              </Button>
+            </div>
+            <OperationProgress
+              value={upload.percent}
+              label={t('uploadProgress')}
+            />
+            <p className='text-foreground-muted'>{t('uploadingDescription', { percent: upload.percent })}</p>
           </div>
-          <OperationProgress
-            value={upload.percent}
-            label={t('uploadProgress')}
-          />
-          <p className='text-foreground-muted'>{t('uploadingDescription', { percent: upload.percent })}</p>
-        </div>
-      ) : (
-        <div className='flex flex-wrap gap-2'>
-          <Button
-            type='button'
-            variant='outline'
-            onClick={() => fileInput.current?.click()}
-          >
-            <IconRestore className='size-4' />
-            {t('restoreFromBackup')}
-          </Button>
-          {fileName && !dialogOpen ? (
-            <Button
-              type='button'
-              variant='ghost'
-              onClick={() => setDialogOpen(true)}
-            >
-              {t('checkAgain', { fileName })}
-            </Button>
-          ) : null}
-        </div>
-      )}
+        ) : (
+          <div className='grid justify-items-center gap-4 text-center'>
+            <p className='text-sm'>{t('drop')}</p>
+            <div className='flex flex-wrap justify-center gap-2'>
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => fileInput.current?.click()}
+              >
+                <IconRestore className='size-4' />
+                {t('choose')}
+              </Button>
+              {fileName && !dialogOpen ? (
+                <Button
+                  type='button'
+                  variant='ghost'
+                  onClick={() => setDialogOpen(true)}
+                >
+                  {t('checkAgain', { fileName })}
+                </Button>
+              ) : null}
+            </div>
+            <p className='max-w-xl text-sm text-foreground-muted'>{t('replaces')}</p>
+          </div>
+        )}
+      </FileDropZone>
       <RestoreBackupDialog
         open={dialogOpen}
         fileName={fileName}
@@ -151,6 +151,6 @@ export const SetupRestore = () => {
           setRestoring(true)
         }}
       />
-    </section>
+    </>
   )
 }

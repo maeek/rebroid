@@ -27,6 +27,7 @@ export class ImageUpdatesScheduledTaskAction {
       run: (_payload, { taskName, startedByUserId }) =>
         updates.checkEverywhere({ taskName, startedByUserId }),
       runAfterStart: true,
+      waitsForSetup: true,
       predefined: [
         {
           key: 'check-image-updates',

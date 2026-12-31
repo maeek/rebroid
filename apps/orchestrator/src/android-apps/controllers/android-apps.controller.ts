@@ -30,6 +30,7 @@ import {
   cloneAndroidDeviceSchema,
   createManagedAndroidDeviceSchema,
   defaultImagePlayServicesSchema,
+  hostGraphicsSchema,
   listAndroidDeviceNavigationSchema,
   listAndroidDevicesQuerySchema,
   listAndroidDeviceSummariesQuerySchema,
@@ -39,6 +40,7 @@ import {
   type CloneAndroidDevice,
   type CreateManagedAndroidDevice,
   type DefaultImagePlayServices,
+  type HostGraphics,
   type ListAndroidDeviceNavigation,
   type ListAndroidDevicesQuery,
   type ListAndroidDeviceSummariesQuery,
@@ -58,6 +60,7 @@ import {
 import { AndroidApplicationResponseDto } from '../common/dto/android-application-response.dto';
 import { AndroidDeviceViewerTargetDto } from '../common/dto/android-application-viewer-runtime.dto';
 import { AndroidApplicationSummaryResponseDto } from '../common/dto/android-application-summary-response.dto';
+import { HostGraphicsService } from '../feature/host-graphics.service';
 import { AndroidAppsLifecycleService } from '../lifecycle/services/android-apps-lifecycle.service';
 import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
 import {
@@ -75,7 +78,17 @@ export class AndroidAppsController {
   constructor(
     private readonly lifecycle: AndroidAppsLifecycleService,
     private readonly queries: AndroidAppsQueryService,
+    private readonly graphics: HostGraphicsService,
   ) {}
+
+  @Get('host-graphics')
+  @ApiOperation({
+    summary: 'List the GPUs of this server that Android devices can use.',
+  })
+  @ApiOkResponse({ standardSchema: hostGraphicsSchema })
+  hostGraphics(): Promise<HostGraphics> {
+    return this.graphics.read();
+  }
 
   @Get('default-image/play-services')
   @ApiOperation({

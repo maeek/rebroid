@@ -83,27 +83,38 @@ docker compose exec rebroid cat /app/web-data/initial-admin-password
 
 Open `https://localhost:3443` and sign in as `admin`.
 From another computer, set up [LAN access](#lan-access) first.
-Set a new password or choose **Skip password change**.
-Once `admin` has a new password, Rebroid deletes the file with the first one.
-To move an instance from another host, choose **Restore from backup** here.
-See [Restore a backup](operations.md#restore-a-backup).
+The setup has four steps, and nothing of the last two is saved until you choose **Finish setup**:
 
-Then choose what Rebroid runs.
-You can select more than one:
+1. **Password.** Set a new one or choose **Skip password change**.
+   Once `admin` has a new password, Rebroid deletes the file with the first one.
+2. **Backup.** To move an instance from another host, drop its backup here.
+   A restore replaces the accounts and skips the other steps.
+   See [Restore a backup](operations.md#restore-a-backup).
+   Otherwise choose **Start without a backup**.
+3. **Features.** Choose what Rebroid runs, one or more of the list below.
+4. **Settings.** The few that depend on your hardware and your choice, such as the GPU for Android, when unused devices stop, the first apps for containers and the checks over the internet.
+   You can change all of them later.
 
-- **Android**: virtual Android devices and connected phones.
+The features are:
+
+- **Android**: virtual Android devices.
   It selects Docker too, which it needs.
-- **Docker**: the containers, images, networks and volumes of this host.
-  [Containers](#containers) and the Docker of [other hosts](#virtual-machine-hosts) need it too.
+  A warning says when the kernel of the server lacks something that Android needs.
+  See [ReDroid host checks](#redroid-host-checks).
 - **Virtual machines**: machines on this host or on other libvirt hosts, which you add afterwards.
+- **Containers**: browsers, apps and Linux desktops in [containers](#containers).
+  It selects Docker too.
+- **Remote desktops**: your other computers over RDP, VNC or SSH.
+- **Docker**: the containers, images, networks and volumes of this host.
+  The Docker of [other hosts](#virtual-machine-hosts) needs it too.
 
 An option that is not available says why.
 For example, `Docker socket not found at <path>` means that the socket is not mounted into the `rebroid` service, and `the engine is not responding` that Docker or Podman is not running.
 **Set up** beside it shows what to add to your Compose setup.
 Do that and choose **Check again**.
 
-Rebroid asks this once.
-Change it later under **Administration → System → Features**.
+Rebroid asks this once, and looks for new releases and images over the internet only after you finish.
+Change the features later under **Administration → System → Features**.
 **Compose file** there shows what a feature needs, as a `compose.override.yaml` that fits the quick start and the full stack.
 
 ## HTTPS
@@ -654,7 +665,7 @@ The [Restricted and Hardened](#android-container-profiles) profiles need the fir
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ip_tables`, `ip6_tables`, `iptable_filter`, `ip6table_filter` | Keeping apps on a device away from its control port. Without them, devices with the default [profile](#android-container-profiles) fail to start with "Could not block apps on the device from connecting to it". |
 | `xt_owner`, `xt_addrtype`                                      | Keeping apps away from the other local ports of the device too. Without them, devices still start, and **Health** shows a warning.                                                                                |
-| `loop`                                                         | Android 16.                                                                                                                                                                                                       |
+| `loop`                                                         | Android 16, the version of new devices.                                                                                                                                                                           |
 
 Load them now and at every start:
 
@@ -677,7 +688,8 @@ Other images may work.
 ## Android GPU rendering on Linux
 
 Android renders in software by default.
-To use the host's GPU:
+The first setup offers the AMD and Intel GPUs that it finds.
+To use the host's GPU later:
 
 1. On the host, find the GPU's render node with `ls -l /dev/dri/renderD*`.
    With several GPUs, `ls -l /dev/dri/by-path` tells them apart.
