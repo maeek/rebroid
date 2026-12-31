@@ -134,9 +134,7 @@ export class DisplayViewerAccessService {
     const cookie = headers.cookie
       ?.split(";")
       .map((part) => part.trim())
-      .filter((part) =>
-        /^(?:__Host-)?rebroid-session=/.test(part),
-      )
+      .filter((part) => /^(?:__Host-)?rebroid-session=/.test(part))
       .join("; ");
     if (!host || !origin || !cookie) throw new UnauthorizedException();
     let expected: string;

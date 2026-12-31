@@ -206,7 +206,10 @@ async function main() {
     ]);
 
   // The certificate is self-signed, and this only ever talks to this machine.
-  const https = (path, { method = "GET", jar = new Map(), form, json } = {}) => {
+  const https = (
+    path,
+    { method = "GET", jar = new Map(), form, json } = {},
+  ) => {
     console.log(`$ ${method} https://localhost:${port}${path}`);
     if (dryRun) return Promise.resolve({ status: 0, body: "" });
     return new Promise((resolve, reject) => {
