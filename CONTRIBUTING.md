@@ -1012,7 +1012,7 @@ Inside it, call the `...InTransaction` methods; a nested `run` waits for itself.
 ### AI assistants (MCP)
 
 `POST /api/mcp` in `web` lets an AI assistant use machines with an API token.
-[ADR-0013](docs/adr/0013-mcp-server.md) has the reasons.
+[ADR-0013](docs/adr/0013-mcp-server.md) and [ADR-0015](docs/adr/0015-assistants-manage-within-rules.md) have the reasons.
 `server/mcp/handler.ts` is the only file that knows the MCP SDK.
 `access.ts` lets a request in, `tools.ts` lists the tools and writes the audit entry of each call, and the other files hold the tools.
 
@@ -1032,9 +1032,19 @@ Inside it, call the `...InTransaction` methods; a nested `run` waits for itself.
   Everybody else gets a run without its pictures.
 - **Limits of tokens** are in `shared/model/settings/access-rules.ts`.
   `assertShellRules` applies them to steps that run a command, in `act` and in workflows.
-  What an administrator can block for assistants is in `assistant-actions.ts` beside it, and `assistant-rules.ts` applies it.
-  A test asks of every new step whether it belongs to one of these actions.
-  Give one that creates or deletes something an action of its own, and consider having it off at first.
+  What an administrator can allow assistants is in `assistant-rules.ts` beside it, and `server/orchestrator/automations/assistant-rules.ts` applies it.
+  A test asks of every new step which rule it belongs to.
+- **Actions.** `actions.ts` makes them from the operations of `server/public-api`, so a new operation is an action too.
+  Its `assistant` says which rule it needs, what it is called and whether it can lose data.
+  Use `when` for an operation that does several things, `also` for a field that does more than the action, `administrator` and `permissions` so that only accounts that can use it are offered it, and `secret` when its answer must not be kept.
+  The operation itself still checks everything: these fields only decide what is offered.
+- **Who acts.** An operation runs with the owner of the token as its actor (`server/auth/operation-actor.ts`).
+  Server code that serves the console and the API asks `getActingUser` or `requireActingAdmin`.
+  `requireAdmin` takes the browser session alone and guards what no token may do.
+- **A new rule** needs its text in `settingsAssistants.json` and in the refusals of `assistant-rules.ts`.
+  Put it in the level where a person would look for it, and never widen what an existing rule allows.
+- **Files.** `transfers.ts` gives out addresses that work once (`transfer-tickets.ts`).
+  They pass the edge without buffering, in a location of their own in `nginx.conf.template`.
 - An answer is cut at 48,000 characters, because clients refuse longer ones.
 
 ### Backup and restore

@@ -2,6 +2,7 @@
 
 Status: accepted on 2026-12-29.
 It builds on ADR-0011.
+[ADR-0015](0015-assistants-manage-within-rules.md) changes what an assistant can do and what an administrator can block.
 
 An AI that a person already uses, such as Claude Code, works with their Android devices, virtual machines and containers through Rebroid.
 That AI does the thinking.

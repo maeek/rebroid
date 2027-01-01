@@ -48,7 +48,7 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
   Guest tools are a disc that an administrator approved and a person inserts and runs; Rebroid only puts it in the drive, and everyone who can see the machine may.
   Prefer maintained open source for streaming over writing our own.
 - Workflows run on Android devices, virtual machines, container workspaces and, for administrators, Docker containers.
-  Webhooks never start one on a Docker container, and API tokens only while an administrator allows it on the **API access** page.
+  Webhooks never start one on a Docker container, and API tokens only while an administrator allows it, on the **AI assistants** page for assistants and on **API access** for others.
   On a virtual machine they use its screen over VNC, and on a container workspace through the relay.
   The AI agent works on Android only.
   A workflow declares its machine type and never one machine.
@@ -56,6 +56,10 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
 - An outside AI assistant uses the same steps over MCP (`server/mcp` in web), as an API token and never as more.
   A step that can lose data is marked `losesData` in its command and runs there only through `act_irreversibly`.
   See ADR-0013.
+- An assistant manages Rebroid through the operations of the public API, within the rules that an administrator sets (ADR-0015).
+  Every operation there names its rule, and one that can lose data is marked and runs only through `manage_irreversibly`.
+  Nothing is left out because it is risky: give it a rule of its own instead.
+  What could lift an assistant's limits stays with the browser session and uses `requireAdmin`, never `requireActingAdmin`.
 - Pages can move freely: old paths are not redirected.
 
 ## Code placement
@@ -149,6 +153,8 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
 - `com.rebroid.kind` names the kind of machine a container belongs to.
   A missing label means `android`, and no engine filter uses it.
 - Android, volume sizes, orphans, terminals and image builds are on Rebroid's own host only.
+- An API token never changes what is Rebroid's own.
+  A route that changes a Docker resource takes its host from `DockerHostResourcesService.changes(hostId, byApiToken)`, and a request that does not say it comes from the console counts as one of a token.
 - An agent serves named engine operations and never proxies the Docker socket.
   The patterns for ids in `packages/engine-adapter/src/operations/args.ts` are a security boundary.
 

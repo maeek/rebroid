@@ -789,12 +789,13 @@ Pass an item's `target` to a run, a schedule or a webhook listener.
 
 Tokens do not reach other Docker containers at first.
 An administrator can allow it with **Other Docker containers** under **Administration → Integrations → API access**.
-Then a token of an administrator with the scope `containers:use` can start workflows on them.
+Then a token of an administrator with the scope `containers:use` can start workflows on them, and start or stop them when it also has `docker:write`.
+For AI assistants the rules on the **AI assistants** page count instead.
 Rebroid's own containers stay refused.
 
 ## AI assistants
 
-An assistant such as Claude Code can see and use your machines, and make and run workflows.
+An assistant such as Claude Code can see and use your machines, make and run workflows, and manage what you can manage: create a machine, upload an APK, or update a container.
 It connects over MCP, with an API token of yours.
 
 1. An administrator turns on **AI assistants (MCP)** under **Administration → Features**.
@@ -810,17 +811,29 @@ It connects over MCP, with an API token of yours.
 - While the assistant uses a machine, nobody else can click or type there, except on an Android device: what you do there can disturb it.
   Each use is a run, which you can stop like that of a workflow.
 - Steps that can lose data, such as forcing a machine off, stopping a container or uninstalling an app, have a tool of their own, `act_irreversibly`.
-  Let your assistant ask you before it uses that one and `run_workflow`.
+  Deleting a machine or a volume goes through `manage_irreversibly`.
+  Let your assistant ask you before it uses these two and `run_workflow`.
 - Text on a screen can try to give the assistant orders.
   Do not leave it alone with a machine that is signed in to something important.
 - Shell commands need **Control and shell** in the token.
-  Which ones may run is set for all assistants under **Administration → Integrations → API access**.
   At first only a short list of commands that read is allowed.
-- On the same page an administrator decides what assistants may do at most: start or stop machines, use snapshots, change apps, files and network access, run and save workflows, and use AI providers.
-  Everything there is allowed at first.
-  A blocked action is refused in workflows that the assistant starts too.
-  No assistant can create or delete a machine.
+- Large files do not pass through the conversation: the assistant gets an address that takes or gives one file within 10 minutes.
 - What each assistant did is in the audit log, without the text it typed.
+
+### What assistants can do
+
+Administrators decide it for all assistants under **Administration → Integrations → AI assistants**.
+
+- Choose a starting point: look only, use machines, manage machines, or everything.
+  At first assistants can manage machines, and have no access to Docker, hosts and the administration of Rebroid.
+- Change the level of an area, or open it to allow single actions.
+  Actions that can lose data are marked.
+- Shell commands are on the same page: none, those on two lists, or all.
+- **Check a token** shows which of the allowed actions work with the token of somebody, and why the others do not.
+
+A token never does more than its scopes and its owner allow, and a blocked action is refused in workflows that the assistant saves or starts too.
+No assistant can change this page, API tokens, passwords, multi-factor authentication or sessions, restore a backup, or touch Rebroid's own containers.
+An account that an assistant creates has no password that anybody knows: set one under **Users** before the person signs in.
 
 An assistant that runs on its vendor's servers, such as Claude on the web, can only connect when your Rebroid is reachable from the internet.
 
