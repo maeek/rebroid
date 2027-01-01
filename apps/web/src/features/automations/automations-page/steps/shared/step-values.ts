@@ -39,7 +39,7 @@ export const entriesOf = (items: AutomationForEachForm['items'], values: Values)
 }
 
 /** The result that a reference names, if it is known. */
-export const outputOf = (ref: AutomationValueRef, values: Values) =>
+const outputOf = (ref: AutomationValueRef, values: Values) =>
   ref.source === 'stepOutput'
     ? values.get(ref.stepId)?.outputs?.find(output => output.key === ref.outputKey)
     : undefined

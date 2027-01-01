@@ -18,7 +18,7 @@
     "step": "<strong>{step}</strong>：{objects}",
     "machine": "运行所在的机器",
     "later": "运行时找到的对象",
-    "more": "另外 {count} 个"
+    "more": "另外 {count, number} 个"
   },
   "assistant": {
     "badge": "由助手更改",

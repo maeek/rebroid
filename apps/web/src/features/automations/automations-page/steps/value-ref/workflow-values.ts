@@ -34,7 +34,7 @@ const endValue = (key: string) =>
   key === 'run.failed' || key === 'run.outcome' || key === 'run.error' || key === 'run.leftBehind'
 
 /** The names of the values of a run that exist at this place. */
-export const useRunValues = () => {
+const useRunValues = () => {
   const { atEnd } = useContext(StepSurroundingsContext)
   const machineType = useContext(WorkflowMachineTypeContext)
   return useMemo(

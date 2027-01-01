@@ -29,7 +29,7 @@ import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { StepUnavailable, WorkflowCommand } from '@/shared/contracts/workflow-steps'
 
 const blocks = ['condition', 'switch', 'repeat', 'forEach', 'machines', 'always', 'ref'] as const
-export type StepBlock = (typeof blocks)[number]
+type StepBlock = (typeof blocks)[number]
 
 /** A step that people can add: an action by its `uses`, or a block by its name. */
 export type StepEntry = {

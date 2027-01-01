@@ -339,7 +339,12 @@ describe('webhooks of workflows without a machine', () => {
       spec: { inputs?: unknown[] };
     };
     definition.spec.inputs = [
-      { key: 'template', type: 'resource', kind: 'vm-template', required: true },
+      {
+        key: 'template',
+        type: 'resource',
+        kind: 'vm-template',
+        required: true,
+      },
     ];
     workflow.definitionJson = JSON.stringify(definition);
     await world.db.getRepository(Automation).save(workflow);
@@ -349,9 +354,9 @@ describe('webhooks of workflows without a machine', () => {
         ...bindings,
       } as Parameters<typeof world.service.addListener>[2]);
 
-    await expect(
-      add({ mappings: { template: '/template' } }),
-    ).rejects.toThrow('must match declared');
+    await expect(add({ mappings: { template: '/template' } })).rejects.toThrow(
+      'must match declared',
+    );
     await expect(add({ values: { template: 'ubuntu' } })).rejects.toThrow(
       'name an object',
     );

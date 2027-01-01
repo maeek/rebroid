@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { hasText, searchFilter } from './list-page'
 
 /** As many as a search of a log looks through, which is all that is read of the log of a device or a container. */
-export const searchedLines = 1_000
+const searchedLines = 1_000
 
 /** How every operation with a log is asked for less of it. */
 export const logLinesQuery = {

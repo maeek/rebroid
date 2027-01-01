@@ -18,7 +18,7 @@
     "step": "<strong>{step}</strong>: {objects}",
     "machine": "the machine it runs on",
     "later": "what it finds during the run",
-    "more": "{count} more"
+    "more": "{count, number} more"
   },
   "assistant": {
     "badge": "Changed by an assistant",

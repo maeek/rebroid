@@ -27,7 +27,7 @@ export type WorkflowProblem = {
 }
 
 /** A block that needs steps, a list or machines before it can run. */
-export type EmptyPart = 'workflow' | 'steps' | 'then' | 'case' | 'cases' | 'machines' | 'list' | 'target'
+type EmptyPart = 'workflow' | 'steps' | 'then' | 'case' | 'cases' | 'machines' | 'list' | 'target'
 
 /** The words of a problem, in the active language. */
 export type ProblemWords = {
@@ -46,7 +46,7 @@ export type ProblemWords = {
 }
 
 /** An object that a step names and that no longer exists. */
-export type GoneObject = { stepKey: string; field: string; label: string }
+type GoneObject = { stepKey: string; field: string; label: string }
 
 const emptyPartsOf = (step: AutomationStepForm): EmptyPart[] => {
   switch (step.kind) {
@@ -76,7 +76,7 @@ const emptyPartsOf = (step: AutomationStepForm): EmptyPart[] => {
 }
 
 /** The fields that the settings of a block show its missing parts at. */
-export const partFields: Partial<Record<EmptyPart, string>> = { machines: 'on', list: 'forEach', target: 'target' }
+const partFields: Partial<Record<EmptyPart, string>> = { machines: 'on', list: 'forEach', target: 'target' }
 
 const isEmpty = (value: unknown) => value === undefined || value === null || value === ''
 

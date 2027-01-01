@@ -18,7 +18,7 @@ import {
 } from '@rebroid/core/automation/workflow-inputs';
 import { isRecord } from '../../common/object-record';
 
-export type AvailableStepOutputs = ReadonlyMap<
+type AvailableStepOutputs = ReadonlyMap<
   string,
   readonly AutomationCommandOutputMetadata[]
 >;

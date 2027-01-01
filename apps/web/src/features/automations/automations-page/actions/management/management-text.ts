@@ -20,7 +20,7 @@ const nameParts = (uses: string) => {
  * they have one text by their own name, and those that do not are told apart by the step, its verb, the object they
  * are in, or the area.
  */
-export const fieldKeys = (uses: string, path: Path) => {
+const fieldKeys = (uses: string, path: Path) => {
   const { area, verb } = nameParts(uses)
   const leaf = path.at(-1) ?? ''
   const parent = path.at(-2)

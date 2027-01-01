@@ -1,6 +1,9 @@
 import type { ContainerMountInput } from '@rebroid/core/contracts/docker';
 import type { EngineRef } from '@rebroid/engine-adapter/contracts';
 
+/** The id of Rebroid's own host in a ref. */
+export { LOCAL_ENGINE_HOST } from '@rebroid/engine-adapter/contracts';
+
 export const DOCKER_ORDINARY_RESOURCES = Symbol('DOCKER_ORDINARY_RESOURCES');
 
 /**

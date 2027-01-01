@@ -30,7 +30,7 @@ export const toolOf = ({ op, losesData }: NamedAction): (typeof actionTools)[num
 }
 
 /** The actions that the token can use now. */
-export const offeredActions = async (actor: ApiTokenActor) => {
+const offeredActions = async (actor: ApiTokenActor) => {
   const features = await loadFeatureFlags()
   const { scopes, isPlatformAdmin } = actor
   const given = personalTokenScopeOptions(isPlatformAdmin)

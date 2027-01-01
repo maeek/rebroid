@@ -14,7 +14,7 @@ export type StepBinding =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-export const bindingOf = (value: unknown): StepBinding | null => {
+const bindingOf = (value: unknown): StepBinding | null => {
   if (!isRecord(value)) return null
   if (Object.hasOwn(value, '$input')) {
     const key = workflowInputKey(value)
@@ -44,7 +44,7 @@ export const visitBindings = (
 const stepNames = /\{\{|\{steps\.([^{}.]+)\.([^{}]*)\}/g
 
 /** Names the steps in a text by their new ids. */
-export const renameInText = (text: string, ids: ReadonlyMap<string, string>) =>
+const renameInText = (text: string, ids: ReadonlyMap<string, string>) =>
   text.replace(stepNames, (source, id?: string, output?: string) => {
     const next = id === undefined ? undefined : ids.get(id)
     return next === undefined ? source : `{steps.${next}.${output}}`

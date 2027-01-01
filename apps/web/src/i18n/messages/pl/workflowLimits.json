@@ -18,7 +18,7 @@
     "step": "<strong>{step}</strong>: {objects}",
     "machine": "maszyna, na której działa",
     "later": "to, co znajdzie podczas uruchomienia",
-    "more": "jeszcze {count}"
+    "more": "jeszcze {count, number}"
   },
   "assistant": {
     "badge": "Zmienione przez asystenta",

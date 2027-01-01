@@ -359,7 +359,7 @@ export interface AndroidInstalledApk {
   fileName: string;
 }
 
-export interface AndroidShellPort {
+interface AndroidShellPort {
   run(
     command: string,
     limits: AndroidOperationLimits,

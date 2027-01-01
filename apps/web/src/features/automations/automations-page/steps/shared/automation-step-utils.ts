@@ -12,7 +12,7 @@ import type { AutomationStepForm } from '../../editor/step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { AutomationConditionExpression, AutomationValueRef } from '@rebroid/core/automation/definition'
 
-export type CatalogLabelFn = ReturnType<typeof useCatalogLabel>
+type CatalogLabelFn = ReturnType<typeof useCatalogLabel>
 export type StepsTranslator = ReturnType<typeof useTranslations<'automationSteps'>>
 
 /** Translators the pure step helpers need, from `useStepText()`. */

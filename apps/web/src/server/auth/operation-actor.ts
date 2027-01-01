@@ -28,7 +28,7 @@ export type OperationActor = {
 }
 
 /** Whether a change was sent to the orchestrator at all, and whether it confirmed one. */
-export type OrchestratorChanges = { sent: boolean; made: boolean }
+type OrchestratorChanges = { sent: boolean; made: boolean }
 
 export type WorkflowOfActor = {
   runId: string

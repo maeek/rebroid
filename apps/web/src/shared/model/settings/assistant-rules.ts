@@ -7,7 +7,7 @@ import type { PermissionId } from '@/shared/permissions/permissions'
 import type { WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
 
 /** How much of an area is allowed. A level holds the rules of those before it. */
-export const assistantLevels = ['off', 'view', 'standard', 'full'] as const
+const assistantLevels = ['off', 'view', 'standard', 'full'] as const
 export type AssistantLevel = (typeof assistantLevels)[number]
 
 type RuleDefinition = {

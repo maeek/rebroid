@@ -38,7 +38,7 @@ const isRecord = (value: unknown): value is Values =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** Whether the field gets its value only when the step runs. */
-export const isBound = (value: unknown) => hasActionInputBinding(value) || (isRecord(value) && '$input' in value)
+const isBound = (value: unknown) => hasActionInputBinding(value) || (isRecord(value) && '$input' in value)
 
 /** Names nothing that is there. It only has the form of a ref. */
 const someObject = { hostId: 'later', uuid: 'later', id: 'later', name: 'later' } as unknown as ManagedRef

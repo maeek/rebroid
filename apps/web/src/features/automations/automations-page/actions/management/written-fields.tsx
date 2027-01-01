@@ -191,7 +191,7 @@ function WrittenObject({ path, schema, value, onChange }: WrittenProps) {
 }
 
 /** The control of a value, without its label. */
-export function WrittenControl({ path, schema, value, onChange, ...attributes }: WrittenProps) {
+function WrittenControl({ path, schema, value, onChange, ...attributes }: WrittenProps) {
   const { command, root, text } = useFormState()
   const t = useTranslations('managementSteps.form')
   const choices = choicesOf(schema)

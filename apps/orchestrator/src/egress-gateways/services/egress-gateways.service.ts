@@ -9,7 +9,6 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { egressRouteTable } from '@rebroid/core/firewall/policy';
-import { LOCAL_ENGINE_HOST } from '@rebroid/engine-adapter/contracts';
 import { randomUUID } from 'node:crypto';
 import { errorBody } from '../../common/errors/error-body';
 import { getErrorMessage } from '../../common/error-message';
@@ -24,6 +23,7 @@ import {
 } from '../../docker/contracts/docker-egress-networks.port';
 import {
   DOCKER_ORDINARY_RESOURCES,
+  LOCAL_ENGINE_HOST,
   type DockerOrdinaryResourcesPort,
 } from '../../docker/contracts/docker-ordinary-resources.port';
 import {

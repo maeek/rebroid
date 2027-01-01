@@ -12,7 +12,7 @@ type Output = AutomationCommandOutputMetadata
 type StepFacts = Exclude<WorkflowFacet, { not: string }>
 
 /** What an answer that is a list itself is called. */
-export const listKey = 'items'
+const listKey = 'items'
 /** What the machine is called that an answer names in `target`. */
 const machineKey = 'machine'
 
@@ -28,7 +28,7 @@ const kindOfListAt = (path: string) =>
   pathResources.find(resource => !resource.body && resource.path.replace(/(?:\/\{\w+\})+$/, '') === path)?.kind
 
 /** What the lists in an answer hold, by their path. */
-export const listKindsOf = (action: NamedAction): Readonly<Record<string, ManagedKind>> => {
+const listKindsOf = (action: NamedAction): Readonly<Record<string, ManagedKind>> => {
   const { op } = action
   const kind = op.method === 'GET' ? kindOfListAt(op.path) : undefined
   return {

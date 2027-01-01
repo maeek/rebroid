@@ -331,7 +331,14 @@ module.exports = {
       name: "no-circular",
       severity: "error",
       from: {},
-      to: { circular: true, dependencyTypesNot: ["type-only"] },
+      to: {
+        circular: true,
+        dependencyTypesNot: ["type-only"],
+        // An import() in the circle runs after its modules are loaded. Saving a
+        // workflow needs one: it checks steps made of every operation of the
+        // public API, and saving a workflow is one of them.
+        viaOnly: { dependencyTypesNot: ["dynamic-import"] },
+      },
     },
     {
       name: "no-unresolved-imports",
