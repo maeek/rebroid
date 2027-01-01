@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { IconCheck } from '@tabler/icons-react'
+import { IconCheck, IconX } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -10,6 +10,7 @@ import { StateTransition } from '@/components/ui/state-transition'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import { DetailFields } from '@/shared/ui/detail-fields'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
@@ -68,16 +69,24 @@ export const BuildRunPanel = ({
       contentClassName='gap-5'
       actions={
         running && !starting ? (
-          <MutationButton
-            type='button'
-            variant='ghost'
-            animate
+          <PageBarAction
+            place='section'
+            icon={IconX}
+            label={t('actions.cancelBuild')}
             pending={cancelling}
-            pendingLabel={t('actions.cancelling')}
             onClick={onCancel}
           >
-            {t('actions.cancelBuild')}
-          </MutationButton>
+            <MutationButton
+              type='button'
+              variant='ghost'
+              animate
+              pending={cancelling}
+              pendingLabel={t('actions.cancelling')}
+              onClick={onCancel}
+            >
+              {t('actions.cancelBuild')}
+            </MutationButton>
+          </PageBarAction>
         ) : undefined
       }
     >

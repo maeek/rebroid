@@ -47,6 +47,7 @@
     },
     "failed": "工作流运行失败",
     "viewFailedStep": "查看失败的步骤",
+    "failedStepShort": "失败的步骤",
     "failedStep": "失败的步骤 {number, number, ::group-off} · {label}",
     "commandMayRun": "Rebroid 已停止等待。该命令可能仍在容器中运行。",
     "fields": {
@@ -70,6 +71,8 @@
     "trigger": "{trigger, select, manual {手动} schedule {计划} webhook {Webhook} api {API} other {{trigger}}}"
   },
   "page": {
+    "edit": "编辑",
+    "editWorkflow": "编辑工作流",
     "workflowRun": "工作流运行",
     "runHistory": "运行历史",
     "startedBy": "发起者：<source></source>",

@@ -1,6 +1,14 @@
 'use client'
 
-import { createContext, useContext, type ComponentProps, type ElementType, type ReactNode, type Ref } from 'react'
+import {
+  createContext,
+  useContext,
+  useState,
+  type ComponentProps,
+  type ElementType,
+  type ReactNode,
+  type Ref
+} from 'react'
 import { IconChevronLeft, IconLoader2 } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -27,7 +35,7 @@ type PageBarButtonProps = {
   accent?: boolean
   pending?: boolean
   ref?: Ref<HTMLButtonElement>
-} & Pick<ComponentProps<'button'>, 'aria-controls' | 'aria-pressed' | 'disabled' | 'onClick' | 'title'>
+} & Pick<ComponentProps<'button'>, 'aria-controls' | 'aria-pressed' | 'disabled' | 'form' | 'onClick' | 'title'>
 
 export const PageBarButton = ({
   icon,
@@ -40,7 +48,7 @@ export const PageBarButton = ({
 }: PageBarButtonProps) => (
   <button
     {...props}
-    type='button'
+    type={props.form ? 'submit' : 'button'}
     aria-label={name}
     aria-busy={pending || undefined}
     disabled={disabled || pending}
@@ -53,6 +61,25 @@ export const PageBarButton = ({
   </button>
 )
 
+/** A tool that opens another page. */
+export const PageBarLink = ({
+  href,
+  icon,
+  label,
+  name
+}: Pick<PageBarButtonProps, 'icon' | 'label' | 'name'> & { href: Route }) => (
+  <Link
+    href={href}
+    aria-label={name}
+    className={destinationClassName}
+  >
+    <MobileNavigationLabel
+      icon={icon}
+      label={label}
+    />
+  </Link>
+)
+
 const ReturnLink = ({ page }: { page: AppPath }) => {
   const t = useTranslations('sharedUi.pageActionBar')
   const pageName = useTranslations('shell.navigation.pages')
@@ -62,16 +89,12 @@ const ReturnLink = ({ page }: { page: AppPath }) => {
         const parent = pagesToReturnTo(page).find(isVisible) ?? '/machines'
         const label = pageName(appPage(parent).title)
         return (
-          <Link
+          <PageBarLink
             href={parent as Route}
-            aria-label={t('backTo', { page: label })}
-            className={destinationClassName}
-          >
-            <MobileNavigationLabel
-              icon={IconChevronLeft}
-              label={label}
-            />
-          </Link>
+            icon={IconChevronLeft}
+            label={label}
+            name={t('backTo', { page: label })}
+          />
         )
       }}
     </VisiblePages>
@@ -116,6 +139,39 @@ export const PageBarSlot = ({ ref }: { ref: Ref<HTMLDivElement> }) => (
     className={cn(takeover.place, 'contents')}
   />
 )
+
+/** A page whose tools stand in its bar on a phone: those of its heading, of its open section and for trying it out. */
+export const PageWithBar = ({
+  page,
+  enabled = true,
+  tools,
+  children
+}: {
+  page: AppPath
+  /** Without it the page keeps the tabs of the navigation, and its actions stay where they are written. */
+  enabled?: boolean
+  /** What only the bar has, after the rest. */
+  tools?: ReactNode
+  children: ReactNode
+}) => {
+  const inBar = useDesktopViewport() === false && enabled
+  const [heading, setHeading] = useState<HTMLDivElement | null>(null)
+  const [section, setSection] = useState<HTMLDivElement | null>(null)
+  const [test, setTest] = useState<HTMLDivElement | null>(null)
+  return (
+    <PageBarPlacesContext value={inBar ? { heading, section, test } : null}>
+      {children}
+      {enabled ? (
+        <PageActionBar page={page}>
+          <PageBarSlot ref={setHeading} />
+          <PageBarSlot ref={setSection} />
+          <PageBarSlot ref={setTest} />
+          {tools}
+        </PageActionBar>
+      ) : null}
+    </PageBarPlacesContext>
+  )
+}
 
 /** Whether the page has this place in a bar, and so leaves out what stands there. */
 export const useInPageBar = (place: PageBarPlace) => useContext(PageBarPlacesContext)?.[place] !== undefined

@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, type ComponentProps, type ReactNode } from 'react'
+import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { IconPlus } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -17,6 +18,7 @@ import { remoteDesktopHref, remoteDesktopProtocolNames } from '@/shared/model/ma
 import { virtualMachineConnectionsHref } from '@/shared/model/machines/virtual-machine-links'
 import { hostResourceKey } from '@/shared/model/virtual-machines/host-resource-key'
 import { loadingConnectionAccess } from '@/shared/ui/connection-access/use-connection-access'
+import { PageBarAction, PageWithBar } from '@/shared/ui/page/page-action-bar'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import {
@@ -44,11 +46,14 @@ const Header = ({ protocol }: { protocol: RemoteDesktopProtocol }) => {
 }
 
 const Panel = ({
+  form,
   pending,
   waiting = false,
   machine,
   ...fields
 }: ComponentProps<typeof RemoteDesktopFields> & {
+  /** The id of the form it stands in. Undefined while the page loads. */
+  form?: string
   pending: boolean
   /** The form cannot be sent yet. */
   waiting?: boolean
@@ -68,16 +73,26 @@ const Panel = ({
         protocolChosen
         disabled={pending}
       />
-      <div className='flex justify-end'>
-        <MutationButton
-          type='submit'
-          disabled={waiting}
-          pending={pending}
-          pendingLabel={t('pending')}
-        >
-          {t('submit')}
-        </MutationButton>
-      </div>
+      <PageBarAction
+        place='heading'
+        icon={IconPlus}
+        label={t('submit')}
+        accent
+        form={form}
+        disabled={waiting || !form}
+        pending={pending}
+      >
+        <div className='flex justify-end'>
+          <MutationButton
+            type='submit'
+            disabled={waiting}
+            pending={pending}
+            pendingLabel={t('pending')}
+          >
+            {t('submit')}
+          </MutationButton>
+        </div>
+      </PageBarAction>
     </Section>
   )
 }
@@ -116,6 +131,7 @@ export const NewRemoteDesktopPage = ({
   const router = useRouter()
   const queryClient = useQueryClient()
   const failure = useFailureText()
+  const formId = useId()
   const { data: available } = useStreamed(availableSource)
   const { data: ownMachines = [] } = useStreamed(ownMachinesSource)
   const { key, setKey, machine, link, error } = useMachineLink(ownMachines)
@@ -142,69 +158,75 @@ export const NewRemoteDesktopPage = ({
     return form.submitted && !machine ? t('link.missing') : undefined
   }
   return (
-    <StandardPage>
-      <Header protocol={protocol} />
-      <PageContent>
-        <DiffuseTransition
-          state={available === false ? 'missing' : null}
-          gap='1.5rem'
-        >
-          {available === false ? <RelayMissingNotice /> : null}
-        </DiffuseTransition>
-        <form
-          noValidate
-          onSubmit={event => void form.submit(event)}
-        >
-          <Panel
-            draft={form.draft}
-            onChange={form.change}
-            invalid={form.invalid}
-            access={form.access}
-            accessInvalid={form.accessInvalid}
-            pending={form.pending}
-            waiting={machine !== undefined && !link?.reach}
-            link={link}
-            addressAction={
-              key === null && ownMachines.length > 0 ? (
-                <LinkMachineButton
-                  disabled={form.pending}
-                  onClick={() => setKey('')}
-                />
-              ) : undefined
-            }
-            machine={
-              key === null ? undefined : (
-                <LinkedMachineField
-                  machines={ownMachines}
-                  value={key}
-                  error={machineError()}
-                  disabled={form.pending}
-                  onChange={setKey}
-                  onUnlink={() => setKey(null)}
-                />
-              )
-            }
-          />
-        </form>
-      </PageContent>
-    </StandardPage>
+    <PageWithBar page={`/machines/new/${protocol}`}>
+      <StandardPage>
+        <Header protocol={protocol} />
+        <PageContent>
+          <DiffuseTransition
+            state={available === false ? 'missing' : null}
+            gap='1.5rem'
+          >
+            {available === false ? <RelayMissingNotice /> : null}
+          </DiffuseTransition>
+          <form
+            id={formId}
+            noValidate
+            onSubmit={event => void form.submit(event)}
+          >
+            <Panel
+              form={formId}
+              draft={form.draft}
+              onChange={form.change}
+              invalid={form.invalid}
+              access={form.access}
+              accessInvalid={form.accessInvalid}
+              pending={form.pending}
+              waiting={machine !== undefined && !link?.reach}
+              link={link}
+              addressAction={
+                key === null && ownMachines.length > 0 ? (
+                  <LinkMachineButton
+                    disabled={form.pending}
+                    onClick={() => setKey('')}
+                  />
+                ) : undefined
+              }
+              machine={
+                key === null ? undefined : (
+                  <LinkedMachineField
+                    machines={ownMachines}
+                    value={key}
+                    error={machineError()}
+                    disabled={form.pending}
+                    onChange={setKey}
+                    onUnlink={() => setKey(null)}
+                  />
+                )
+              }
+            />
+          </form>
+        </PageContent>
+      </StandardPage>
+    </PageWithBar>
   )
 }
 
 export const NewRemoteDesktopLoading = ({ protocol }: { protocol: RemoteDesktopProtocol }) => (
-  <StandardPage>
-    <Header protocol={protocol} />
-    <PageContent>
-      <FormLoadingBoundary>
-        <Panel
-          draft={{ ...newRemoteDesktopDraft, protocol }}
-          onChange={() => undefined}
-          invalid={[]}
-          access={loadingConnectionAccess}
-          pending={false}
-          loading
-        />
-      </FormLoadingBoundary>
-    </PageContent>
-  </StandardPage>
+  <PageWithBar page={`/machines/new/${protocol}`}>
+    <StandardPage>
+      <Header protocol={protocol} />
+      <PageContent>
+        <FormLoadingBoundary>
+          <Panel
+            draft={{ ...newRemoteDesktopDraft, protocol }}
+            onChange={() => undefined}
+            invalid={[]}
+            access={loadingConnectionAccess}
+            pending={false}
+            loading
+          />
+        </FormLoadingBoundary>
+      </PageContent>
+    </StandardPage>
+  </PageWithBar>
 )

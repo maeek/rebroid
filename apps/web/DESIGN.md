@@ -524,7 +524,7 @@ An action that cannot run now is disabled with its reason (`disabledReason`), or
   A page opts in with `useMarkIdentity`.
   With reduced motion it changes at once.
 - **Mobile:** a 3.5rem bottom bar above the safe area; hidden while a device fills the screen.
-- **The tools of a page on a phone** (`shared/ui/page/page-action-bar`) take the place of the tabs for as long as the page is open, where people stay on a page to work on one thing: a machine, a Docker container or a workflow.
+- **The tools of a page on a phone** (`shared/ui/page/page-action-bar`) take the place of the tabs for as long as the page is open, where people stay on a page to work on one thing: a machine, a Docker container, a workflow, one of its runs, an image to build or a new connection.
   A list, a page of settings and a page to read keep the tabs.
   - The first place is the way back to the list the page belongs to, with the name of that list.
     The last is the navigation's own **More**, which then has **Shortcuts** too.
@@ -534,7 +534,11 @@ An action that cannot run now is disabled with its reason (`disabledReason`), or
     Undo and redo are in its toolbar.
   - On the page of a Docker container they are **Restart**, **Start** or **Stop**, and one of the open section: **Follow** for logs, **Connect** for networks, and **Connect**, **Disconnect** or **Reconnect** for the terminal.
     Pausing the list of processes stays in the page, because **Pause** beside **Stop** would read as pausing the container.
-  - `PageBarAction` puts the main action of a heading or section in the bar instead of in the page, never in both.
+  - On the page of a run they are **Stop run** while it is active, and then **Failed step** and **Run**, with **Edit** for the workflow.
+    A run whose workflow is gone keeps the tabs, because it has no list of its own to go back to.
+  - The image builders have **Build image** and **Cancel build**, and the form of a new connection has **Add connection**.
+  - `PageWithBar` gives a page its bar and the places in it.
+    `PageBarAction` puts the main action of a heading or section in the bar instead of in the page, never in both.
   - Bars that come and go (unsaved changes, a selection, the summary of a new machine) cover it while they are there.
 
 ### Device Viewer (signature component)

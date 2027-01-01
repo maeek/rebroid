@@ -125,7 +125,7 @@ export const Notice = ({
           <FailureDetails requestId={requestId}>{details}</FailureDetails>
         </div>
         {actions || actionsRetry ? (
-          <div className='col-start-2 flex min-w-0 flex-wrap items-center gap-2 @min-[26rem]:col-start-3 @min-[26rem]:self-center'>
+          <div className='col-start-2 flex min-w-0 flex-wrap items-center gap-2 empty:hidden @min-[26rem]:col-start-3 @min-[26rem]:self-center'>
             {actions}
             {actionsRetry}
           </div>

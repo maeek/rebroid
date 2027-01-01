@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react'
 import { containerCommandUses } from '@rebroid/core/automation/command-registry'
-import { IconFileText, IconListCheck, IconListDetails, IconPlayerStop } from '@tabler/icons-react'
+import { IconAlertTriangle, IconFileText, IconListCheck, IconListDetails, IconPlayerStop } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -17,6 +17,7 @@ import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-u
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
 import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-summary-panel'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import { AutomationRunSteps, elapsedMs } from './automation-run-steps'
 import type { AutomationRun } from '@/shared/contracts/automation'
 
@@ -69,6 +70,10 @@ export function AutomationRunTrace({
   const failedStep = run.stepResults[failureIndex]
   const authorizationFailure = useRunAuthorizationFailure(run.failureCode, run.targetKind, run.error)
   const clearStepFocus = useCallback(() => setJumpToFailure(false), [])
+  const showFailedStep = () => {
+    setJumpToFailure(true)
+    setTab('steps')
+  }
   const showStepOcrEvents = useCallback((step: { stepId: string; path?: string | null }) => {
     setOcrStep(step)
     setTab('events')
@@ -83,16 +88,24 @@ export function AutomationRunTrace({
         ariaLabel={t('tabsLabel')}
         actions={
           active ? (
-            <MutationButton
-              animate
-              variant='secondary'
-              size='sm'
+            <PageBarAction
+              place='heading'
+              icon={IconPlayerStop}
+              label={t('stop')}
               pending={stopping}
-              pendingLabel={t('stopping')}
               onClick={() => void stop()}
             >
-              <IconPlayerStop className='size-4' /> {t('stop')}
-            </MutationButton>
+              <MutationButton
+                animate
+                variant='secondary'
+                size='sm'
+                pending={stopping}
+                pendingLabel={t('stopping')}
+                onClick={() => void stop()}
+              >
+                <IconPlayerStop className='size-4' /> {t('stop')}
+              </MutationButton>
+            </PageBarAction>
           ) : undefined
         }
       >
@@ -138,17 +151,22 @@ export function AutomationRunTrace({
             }
             actions={
               failedStep ? (
-                <Button
-                  type='button'
-                  variant='secondary'
-                  size='sm'
-                  onClick={() => {
-                    setJumpToFailure(true)
-                    setTab('steps')
-                  }}
+                <PageBarAction
+                  place='section'
+                  icon={IconAlertTriangle}
+                  label={t('failedStepShort')}
+                  name={t('viewFailedStep')}
+                  onClick={showFailedStep}
                 >
-                  {t('viewFailedStep')}
-                </Button>
+                  <Button
+                    type='button'
+                    variant='secondary'
+                    size='sm'
+                    onClick={showFailedStep}
+                  >
+                    {t('viewFailedStep')}
+                  </Button>
+                </PageBarAction>
               ) : undefined
             }
           >

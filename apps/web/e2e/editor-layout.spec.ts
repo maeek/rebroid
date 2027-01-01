@@ -143,7 +143,7 @@ test('create app gives the phone bar to navigation until the form is edited, the
   }
 })
 
-test('phone editors reserve the top-right primary action while loading', async ({ page }) => {
+test('image builders keep the place of their primary action while loading', async ({ page }) => {
   for (const [editor, label] of [
     ['builder-gapps', 'Build image'],
     ['builder-custom', 'Build image']
@@ -160,16 +160,19 @@ test('phone editors reserve the top-right primary action while loading', async (
         const action = page.getByRole('button', { name: label, exact: true })
         await expect(action).toBeVisible()
         if (loading) await expect(action).toBeDisabled()
+        const bar = page.getByRole('toolbar', { name: 'Page actions' })
         const nav = (await breadcrumb.boundingBox())!
         const save = (await action.boundingBox())!
         const title = (await heading.boundingBox())!
         if (width < 640) {
           expect(title.width).toBeLessThanOrEqual(1)
-          expect(save.y + save.height / 2).toBeCloseTo(nav.y + nav.height / 2)
-          expect(save.x + save.width).toBeCloseTo(width - 16)
-          expect(save.height).toBe(36)
-          boxes.push({ top: save.y - nav.y, width: save.width })
+          await expect(bar.getByRole('button', { name: label, exact: true })).toBeVisible()
+          await expect(bar.getByRole('link', { name: 'Back to Images' })).toBeVisible()
+          expect(save.y).toBeGreaterThan(900 / 2)
+          expect(save.height).toBeGreaterThanOrEqual(44)
+          boxes.push({ top: save.y, width: save.width })
         } else {
+          await expect(bar).toHaveCount(0)
           expect(title.width).toBeGreaterThan(1)
           expect(save.y).toBeGreaterThan(nav.y)
         }

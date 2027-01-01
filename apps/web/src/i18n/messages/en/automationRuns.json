@@ -47,6 +47,7 @@
     },
     "failed": "Workflow run failed",
     "viewFailedStep": "View failed step",
+    "failedStepShort": "Failed step",
     "failedStep": "Failed step {number, number, ::group-off} · {label}",
     "commandMayRun": "Rebroid stopped waiting. The command may still be running in the container.",
     "fields": {
@@ -70,6 +71,8 @@
     "trigger": "{trigger, select, manual {Manual} schedule {Scheduled} webhook {Webhook} api {API} other {{trigger}}}"
   },
   "page": {
+    "edit": "Edit",
+    "editWorkflow": "Edit workflow",
     "workflowRun": "Workflow run",
     "runHistory": "Run history",
     "startedBy": "Started by <source></source>",

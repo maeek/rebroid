@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { IconBrandGooglePlay, IconHammer } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { pagePath } from '@/shared/navigation/path'
+import { PageWithBar } from '@/shared/ui/page/page-action-bar'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
@@ -17,36 +18,38 @@ export const ImageBuilderLayout = ({
 }) => {
   const t = useTranslations('platformImageBuilder.page')
   return (
-    <StandardPage className='min-w-0'>
-      <CompactPageHeader
-        page={mode === 'custom' ? '/admin/docker/images/build/custom' : '/admin/docker/images/build'}
-        inlineActions
-        description={mode === 'gapps' ? t('gappsDescription') : t('customDescription')}
-        actions={actions}
-      />
-      <PageContent>
-        <ResourceNavigation
-          label={t('builders')}
-          items={[
-            {
-              id: 'gapps',
-              label: t('gappsBuilder'),
-              icon: <IconBrandGooglePlay className='size-3.5' />,
-              href: pagePath('/admin/docker/images/build'),
-              current: mode === 'gapps'
-            },
-            {
-              id: 'custom',
-              label: t('customBuilder'),
-              icon: <IconHammer className='size-3.5' />,
-              href: pagePath('/admin/docker/images/build/custom'),
-              current: mode === 'custom'
-            }
-          ]}
+    // Both builders go back to the images.
+    <PageWithBar page='/admin/docker/images/build'>
+      <StandardPage className='min-w-0'>
+        <CompactPageHeader
+          page={mode === 'custom' ? '/admin/docker/images/build/custom' : '/admin/docker/images/build'}
+          description={mode === 'gapps' ? t('gappsDescription') : t('customDescription')}
+          actions={actions}
         />
-        {children}
-      </PageContent>
-    </StandardPage>
+        <PageContent>
+          <ResourceNavigation
+            label={t('builders')}
+            items={[
+              {
+                id: 'gapps',
+                label: t('gappsBuilder'),
+                icon: <IconBrandGooglePlay className='size-3.5' />,
+                href: pagePath('/admin/docker/images/build'),
+                current: mode === 'gapps'
+              },
+              {
+                id: 'custom',
+                label: t('customBuilder'),
+                icon: <IconHammer className='size-3.5' />,
+                href: pagePath('/admin/docker/images/build/custom'),
+                current: mode === 'custom'
+              }
+            ]}
+          />
+          {children}
+        </PageContent>
+      </StandardPage>
+    </PageWithBar>
   )
 }
 

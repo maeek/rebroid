@@ -26,7 +26,7 @@ export const PageHeadingRow = ({
     {actions ? (
       <div
         className={cn(
-          'flex min-h-(--page-header-control-size) min-w-0 max-w-full flex-wrap items-center gap-2 sm:ml-auto sm:justify-end',
+          'flex min-h-(--page-header-control-size) min-w-0 max-w-full flex-wrap items-center gap-2 empty:hidden sm:ml-auto sm:justify-end',
           styles.headingActions
         )}
       >

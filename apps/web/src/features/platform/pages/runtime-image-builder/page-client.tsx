@@ -4,6 +4,7 @@ import { IconHammer } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { useStreamed } from '@/hooks/use-streamed'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { DockerfileMonacoEditor } from './dockerfile-monaco-editor'
 import { useRuntimeImageBuilderController } from './hooks/use-runtime-image-builder-controller'
@@ -41,16 +42,26 @@ export const CustomBuilderContent = ({
     <ImageBuilderLayout
       mode='custom'
       actions={
-        <MutationButton
-          type='button'
+        <PageBarAction
+          place='heading'
+          icon={IconHammer}
+          label={t('actions.buildImage')}
+          accent
           pending={builder.isStarting || builder.isActiveJobRunning}
-          pendingLabel={builder.isActiveJobRunning ? t('actions.buildInProgress') : builder.startingLabel}
           disabled={loading || !builder.canStart}
           onClick={() => void builder.startBuild()}
         >
-          <IconHammer className='size-4' />
-          {t('actions.buildImage')}
-        </MutationButton>
+          <MutationButton
+            type='button'
+            pending={builder.isStarting || builder.isActiveJobRunning}
+            pendingLabel={builder.isActiveJobRunning ? t('actions.buildInProgress') : builder.startingLabel}
+            disabled={loading || !builder.canStart}
+            onClick={() => void builder.startBuild()}
+          >
+            <IconHammer className='size-4' />
+            {t('actions.buildImage')}
+          </MutationButton>
+        </PageBarAction>
       }
     >
       <ImageBuilderColumns

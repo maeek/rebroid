@@ -75,7 +75,7 @@ export const TabsList = ({
           data-slot='resource-navigation-indicator'
         />
       </div>
-      {actions ? <div className='shrink-0'>{actions}</div> : null}
+      {actions ? <div className='shrink-0 empty:hidden'>{actions}</div> : null}
     </div>
   )
 }

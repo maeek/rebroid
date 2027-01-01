@@ -1,10 +1,11 @@
 'use client'
 
-import { IconChevronDown, IconHammer } from '@tabler/icons-react'
+import { IconChevronDown, IconHammer, IconX } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { pagePath } from '@/shared/navigation/path'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import { useGappsBuildController } from './hooks/use-gapps-build-controller'
 import { GappsBuildConfiguration } from './sections/gapps-build-configuration'
 import { GappsBuildProgress } from './sections/gapps-build-progress'
@@ -28,37 +29,55 @@ export const GappsBuilderContent = ({
   loading?: boolean
 }) => {
   const t = useTranslations('platformImageBuilder')
+  const blocked =
+    loading ||
+    !resources.canBuild ||
+    !controller.preset ||
+    Boolean(controller.targetImageError) ||
+    controller.isClearing ||
+    controller.isCancelling
   return (
     <ImageBuilderLayout
       mode='gapps'
       actions={
         controller.isRunning ? (
-          <MutationButton
-            type='button'
-            variant='outline'
+          <PageBarAction
+            place='heading'
+            icon={IconX}
+            label={t('actions.cancelBuild')}
             pending={controller.isCancelling}
-            pendingLabel={t('actions.cancelling')}
             onClick={() => void controller.cancelBuild()}
           >
-            {t('actions.cancelBuild')}
-          </MutationButton>
+            <MutationButton
+              type='button'
+              variant='outline'
+              pending={controller.isCancelling}
+              pendingLabel={t('actions.cancelling')}
+              onClick={() => void controller.cancelBuild()}
+            >
+              {t('actions.cancelBuild')}
+            </MutationButton>
+          </PageBarAction>
         ) : (
-          <MutationButton
-            type='button'
+          <PageBarAction
+            place='heading'
+            icon={IconHammer}
+            label={t('actions.buildImage')}
+            accent
             pending={controller.isStarting}
-            pendingLabel={t('actions.startingBuild')}
-            disabled={
-              loading ||
-              !resources.canBuild ||
-              !controller.preset ||
-              Boolean(controller.targetImageError) ||
-              controller.isClearing ||
-              controller.isCancelling
-            }
+            disabled={blocked}
             onClick={() => void controller.startBuild()}
           >
-            <IconHammer className='size-4' /> {t('actions.buildImage')}
-          </MutationButton>
+            <MutationButton
+              type='button'
+              pending={controller.isStarting}
+              pendingLabel={t('actions.startingBuild')}
+              disabled={blocked}
+              onClick={() => void controller.startBuild()}
+            >
+              <IconHammer className='size-4' /> {t('actions.buildImage')}
+            </MutationButton>
+          </PageBarAction>
         )
       }
     >

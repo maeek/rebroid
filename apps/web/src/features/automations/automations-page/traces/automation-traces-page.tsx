@@ -1,15 +1,18 @@
 'use client'
 
+import { IconPencil } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { workflowMachineLookup } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { workflowMachineHref } from '@/shared/ui/automation/workflow-machine'
 import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-summary-panel'
+import { PageBarLink, PageWithBar } from '@/shared/ui/page/page-action-bar'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
@@ -83,70 +86,91 @@ export function AutomationTracesPage({
     const runName = tHistory('runShort', { id: selectedRunId.slice(0, 8) })
     const target = selectedRun && workflowMachineLookup(applications).of(selectedRun)
     return (
-      <StandardPage>
-        <PageHeader
-          {...(automation || loading
-            ? { page: '/automations/workflows/[id]/runs/[run]', resource: runName, parentResource: automation?.name }
-            : { page, detail: runName })}
-          title={
-            selectedRun ? (
-              <span className='flex flex-wrap items-center gap-3'>
-                {runLabel}
-                <AutomationRunStatusBadge
-                  runId={selectedRun.id}
-                  status={selectedRun.status}
-                />
-              </span>
-            ) : (
-              runLabel
-            )
-          }
-          description={
-            target && selectedRun ? (
-              <ResourceLink href={workflowMachineHref(target, selectedRun.id)}>{target.name}</ResourceLink>
-            ) : undefined
-          }
-        />
-        <PageContent>
-          {source ? (
-            <p className='text-sm'>
-              {t.rich('startedBy', {
-                source: () => <ResourceLink href={source.href}>{source.name}</ResourceLink>
-              })}
-            </p>
-          ) : (
-            (selectedRun?.automationTriggerId || selectedRun?.webhookEndpointId) && (
-              <p className='break-all text-sm text-foreground-muted'>
-                {t('recordedSource', { id: selectedRun.automationTriggerId ?? selectedRun.webhookEndpointId ?? '' })}
+      // A run whose workflow is gone stands under a list instead, which keeps the tabs.
+      <PageWithBar
+        page='/automations/workflows/[id]/runs/[run]'
+        enabled={loading || automation !== null}
+        tools={
+          automation ? (
+            <PageBarLink
+              href={pagePath('/automations/workflows/[id]', { id: automation.id })}
+              icon={IconPencil}
+              label={t('edit')}
+              name={t('editWorkflow')}
+            />
+          ) : null
+        }
+      >
+        <StandardPage>
+          <PageHeader
+            {...(automation || loading
+              ? { page: '/automations/workflows/[id]/runs/[run]', resource: runName, parentResource: automation?.name }
+              : { page, detail: runName })}
+            title={
+              selectedRun ? (
+                <span className='flex flex-wrap items-center gap-3'>
+                  {runLabel}
+                  <AutomationRunStatusBadge
+                    runId={selectedRun.id}
+                    status={selectedRun.status}
+                  />
+                </span>
+              ) : (
+                runLabel
+              )
+            }
+            actions={
+              canRun && automation && selectedRun && !isActiveRunStatus(selectedRun.status) ? (
+                <RunWorkflowOnDevice workflow={automation} />
+              ) : undefined
+            }
+            description={
+              target && selectedRun ? (
+                <ResourceLink href={workflowMachineHref(target, selectedRun.id)}>{target.name}</ResourceLink>
+              ) : undefined
+            }
+          />
+          <PageContent>
+            {source ? (
+              <p className='text-sm'>
+                {t.rich('startedBy', {
+                  source: () => <ResourceLink href={source.href}>{source.name}</ResourceLink>
+                })}
               </p>
-            )
-          )}
-          {loading ? (
-            <WorkflowRunSummaryPanel
-              loading
-              fields={(
-                ['runId', 'target', 'profile', 'trigger', 'created', 'started', 'finished', 'duration'] as const
-              ).map(field => ({ label: t(`loadingFields.${field}`), value: null }))}
-            />
-          ) : null}
-          {selectedRun ? (
-            <AutomationRunTrace
-              key={selectedRun.id}
-              run={selectedRun}
-              showTargetId={!target}
-              refresh={() => detail.refetch({ throwOnError: true })}
-            />
-          ) : null}
-          {!loading && !selectedRun ? (
-            <StateView
-              kind='not-found'
-              title={t('runUnavailable')}
-              description={t('runUnavailableDescription')}
-              actions={[{ label: t('runHistory'), href: historyHref }]}
-            />
-          ) : null}
-        </PageContent>
-      </StandardPage>
+            ) : (
+              (selectedRun?.automationTriggerId || selectedRun?.webhookEndpointId) && (
+                <p className='break-all text-sm text-foreground-muted'>
+                  {t('recordedSource', { id: selectedRun.automationTriggerId ?? selectedRun.webhookEndpointId ?? '' })}
+                </p>
+              )
+            )}
+            {loading ? (
+              <WorkflowRunSummaryPanel
+                loading
+                fields={(
+                  ['runId', 'target', 'profile', 'trigger', 'created', 'started', 'finished', 'duration'] as const
+                ).map(field => ({ label: t(`loadingFields.${field}`), value: null }))}
+              />
+            ) : null}
+            {selectedRun ? (
+              <AutomationRunTrace
+                key={selectedRun.id}
+                run={selectedRun}
+                showTargetId={!target}
+                refresh={() => detail.refetch({ throwOnError: true })}
+              />
+            ) : null}
+            {!loading && !selectedRun ? (
+              <StateView
+                kind='not-found'
+                title={t('runUnavailable')}
+                description={t('runUnavailableDescription')}
+                actions={[{ label: t('runHistory'), href: historyHref }]}
+              />
+            ) : null}
+          </PageContent>
+        </StandardPage>
+      </PageWithBar>
     )
   }
   return (

@@ -47,6 +47,7 @@
     },
     "failed": "Uruchomienie przepływu nie powiodło się",
     "viewFailedStep": "Pokaż nieudany krok",
+    "failedStepShort": "Nieudany krok",
     "failedStep": "Nieudany krok {number, number, ::group-off} · {label}",
     "commandMayRun": "Rebroid przestał czekać. Polecenie może nadal działać w kontenerze.",
     "fields": {
@@ -70,6 +71,8 @@
     "trigger": "{trigger, select, manual {Ręcznie} schedule {Z harmonogramu} webhook {Webhook} api {API} other {{trigger}}}"
   },
   "page": {
+    "edit": "Edytuj",
+    "editWorkflow": "Edytuj przepływ",
     "workflowRun": "Uruchomienie przepływu",
     "runHistory": "Historia uruchomień",
     "startedBy": "Uruchomione przez <source></source>",
