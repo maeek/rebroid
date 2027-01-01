@@ -930,7 +930,7 @@ test('external devices use the device workspace and request only the visible ver
   const pane = page.getByRole('complementary', { name: 'Android device' })
   if (isMobile) {
     expect(requests).toBe(0)
-    await tabs.getByRole('button', { name: 'Device', exact: true }).click()
+    await page.getByRole('button', { name: 'Device', exact: true }).click()
   }
   await expect(pane.locator('iframe')).toBeVisible()
   // The stream can rotate after attachment. Both toolbars sit outside its reported dimensions.

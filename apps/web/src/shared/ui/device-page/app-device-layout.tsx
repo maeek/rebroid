@@ -17,12 +17,13 @@ import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { useAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { MachineRunMark } from '@/shared/ui/machine-state/machine-run-mark'
+import { PageActionBar, PageBarButton, PageBarPlacesContext, PageBarSlot } from '@/shared/ui/page/page-action-bar'
 import { PageBreadcrumbRow, PageHomeLink, pageBackButtonClassName } from '@/shared/ui/page/page-breadcrumbs'
 import { PageTrail } from '@/shared/ui/page/page-trail'
 import { AppIconSkeleton } from './app-icon-skeleton'
 import { AppViewerPlacementButton } from './app-viewer-placement-button'
 import { DisplayViewerVisibility } from './display-viewer-visibility'
-import { MobileDeviceActionSlot, MobileDeviceViewerButton } from './mobile-device-action-slot'
+import { MobileDeviceActionSlot } from './mobile-device-action-slot'
 import { ShowMachineScreen } from './show-machine-screen'
 import { useSideViewerFits } from './use-side-viewer-fits'
 import { useViewerBarPlaces, ViewerBar } from './viewer-bar'
@@ -45,7 +46,7 @@ export type MachineLayoutIdentity = {
   labels: {
     /** Names the group of section links. */
     workspace: string
-    /** The phone button that opens the screen pane. */
+    /** The button in a phone's bar that opens the screen pane. */
     viewer: string
     viewerTitle: string
     /** Names the screen pane. */
@@ -111,6 +112,8 @@ export const AppDeviceLayout = ({
   const deviceButton = useRef<HTMLButtonElement>(null)
   const exitButton = useRef<HTMLButtonElement>(null)
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null)
+  const [headingPlace, setHeadingPlace] = useState<HTMLDivElement | null>(null)
+  const [sectionPlace, setSectionPlace] = useState<HTMLDivElement | null>(null)
   const { places: topBar, ...viewerBar } = useViewerBarPlaces()
   const layoutRef = useRef<HTMLDivElement>(null)
   const sideFits = useSideViewerFits(layoutRef)
@@ -145,33 +148,6 @@ export const AppDeviceLayout = ({
     machine?.labels.viewerTitle ?? t(liveScreenAvailable ? 'layout.openLiveScreen' : 'layout.viewDeviceStatus')
   const workspaceLabel =
     machine?.labels.workspace ?? t(externalDevice ? 'layout.deviceWorkspaceView' : 'layout.appWorkspaceView')
-
-  const viewerButton = (
-    <Button
-      ref={deviceButton}
-      type='button'
-      size='sm'
-      variant='secondary'
-      className='my-1 min-h-9 gap-1.5 rounded-full lg:hidden touch:my-0.5 touch:min-h-11'
-      aria-controls={`${panelId}-device`}
-      title={viewerTitle}
-      disabled={loading}
-      onClick={() => selectPane('device')}
-    >
-      {machine ? (
-        <IconDeviceDesktop
-          aria-hidden
-          className='size-4 text-primary'
-        />
-      ) : (
-        <IconDeviceMobile
-          aria-hidden
-          className='size-4 text-primary'
-        />
-      )}
-      {machine ? machine.labels.viewer : t('layout.device')}
-    </Button>
-  )
 
   // Grid placement keeps the viewer in the same DOM position across layout changes.
   return (
@@ -255,7 +231,6 @@ export const AppDeviceLayout = ({
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          {view === 'profiles' && viewerButton}
           <div
             ref={setActionSlot}
             className='flex min-w-0 max-w-full flex-wrap items-center gap-1.5 empty:hidden [&_button]:min-h-11 [&_button]:min-w-11'
@@ -319,9 +294,9 @@ export const AppDeviceLayout = ({
         )}
       >
         <MobileDeviceActionSlot.Provider value={isDesktop === false ? actionSlot : null}>
-          <MobileDeviceViewerButton.Provider value={viewerButton}>
+          <PageBarPlacesContext value={isDesktop === false ? { heading: headingPlace, section: sectionPlace } : null}>
             <ShowMachineScreen value={showScreen}>{children}</ShowMachineScreen>
-          </MobileDeviceViewerButton.Provider>
+          </PageBarPlacesContext>
         </MobileDeviceActionSlot.Provider>
       </div>
       <aside
@@ -340,6 +315,21 @@ export const AppDeviceLayout = ({
           <DisplayViewerVisibility.Provider value={viewerVisible}>{viewer}</DisplayViewerVisibility.Provider>
         </ViewerTopBar>
       </aside>
+      {pane === 'section' ? (
+        <PageActionBar page={page}>
+          <PageBarButton
+            ref={deviceButton}
+            icon={machine ? IconDeviceDesktop : IconDeviceMobile}
+            label={machine ? machine.labels.viewer : t('layout.device')}
+            title={viewerTitle}
+            aria-controls={`${panelId}-device`}
+            disabled={loading}
+            onClick={() => selectPane('device')}
+          />
+          <PageBarSlot ref={setHeadingPlace} />
+          <PageBarSlot ref={setSectionPlace} />
+        </PageActionBar>
+      ) : null}
     </div>
   )
 }

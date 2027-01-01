@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { useActionsWait } from '@/shared/ui/actions-wait'
-import { HeaderActionLabel, useInPhoneBar } from '@/shared/ui/device-page/header-action-label'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import type { MachineAction, MachineActionGroup, MachinePrimaryAction } from './machine-action'
 
 type Navigate = (action: MachineAction, event: { preventDefault: () => void }) => void
@@ -186,7 +186,10 @@ export const MachineActionsMenu = ({
   )
 }
 
-/** The heading of a machine's page: the action that fits its state as a button, then the menu of the rest. */
+/**
+ * The heading of a machine's page: the action that fits its state as a button, then the menu of the rest. On a phone the
+ * button is in the bar of the page.
+ */
 export const MachineHeaderActions = ({
   name,
   primary,
@@ -197,25 +200,33 @@ export const MachineHeaderActions = ({
   groups: readonly MachineActionGroup[]
 }) => {
   const PrimaryIcon = primary?.icon
-  const inPhoneBar = useInPhoneBar()
   const waiting = useActionsWait()
   return (
     <>
       {primary && PrimaryIcon ? (
-        <MutationButton
-          variant={primary.variant}
-          size={inPhoneBar ? 'icon-md' : 'md'}
+        <PageBarAction
+          place='heading'
+          icon={PrimaryIcon}
+          label={primary.pending ? primary.pendingLabel : primary.label}
+          accent={primary.variant === 'primary'}
           pending={primary.pending}
-          pendingLabel={<HeaderActionLabel>{primary.pendingLabel ?? primary.label}</HeaderActionLabel>}
           disabled={waiting || primary.disabled}
           onClick={primary.onSelect}
         >
-          <PrimaryIcon
-            aria-hidden
-            className='size-4'
-          />
-          <HeaderActionLabel>{primary.label}</HeaderActionLabel>
-        </MutationButton>
+          <MutationButton
+            variant={primary.variant}
+            pending={primary.pending}
+            pendingLabel={primary.pendingLabel}
+            disabled={waiting || primary.disabled}
+            onClick={primary.onSelect}
+          >
+            <PrimaryIcon
+              aria-hidden
+              className='size-4'
+            />
+            {primary.label}
+          </MutationButton>
+        </PageBarAction>
       ) : null}
       <MachineActionsMenu
         name={name}

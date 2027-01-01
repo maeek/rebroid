@@ -1850,6 +1850,7 @@
         },
         "create": {
           "action": "创建快照",
+          "short": "快照",
           "title": "创建快照",
           "descriptionRunning": "虚拟机正在运行，因此快照包含内存。写入快照期间，虚拟机会暂停。",
           "descriptionOff": "虚拟机已关机。快照中仅包含其磁盘。",

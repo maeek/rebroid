@@ -7,7 +7,7 @@ import { ActionStateContent } from '@/components/ui/action-state-content'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import { HeaderActionLabel, useInPhoneBar } from '@/shared/ui/device-page/header-action-label'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import { powerPhases } from './power-actions'
 import { useRuntimePowerActionContext } from './runtime-power-action-context'
 import motion from '@/components/ui/action-motion.module.css'
@@ -18,7 +18,7 @@ const labelKeys = [...Object.values(powerPhases), 'running', 'idle'] as const
 /**
  * The header's Start or Stop button. Further runtime actions live in the device actions menu. A `startBlockedReason`
  * blocks Start, not Stop, and explains why in a tooltip. The blocked button stays focusable with `aria-disabled`, so
- * keyboard and pointer users can still read the reason.
+ * keyboard and pointer users can still read the reason. On a phone the button is in the bar of the page.
  */
 export const RuntimePowerButton = ({ startBlockedReason }: { startBlockedReason?: string }) => {
   const t = useTranslations('viewer.actions.power.primary')
@@ -28,60 +28,70 @@ export const RuntimePowerButton = ({ startBlockedReason }: { startBlockedReason?
   else if (app?.lifecycleStage === 'stopping') labelKey = 'stopping'
   const startBlocked = Boolean(startBlockedReason) && !app?.running
   const [tooltipOpen, setTooltipOpen] = useState(false)
-  const inPhoneBar = useInPhoneBar()
+  const disabled = !app || !canRunPrimary || isWorking
 
   return (
-    <Tooltip
-      open={startBlocked && tooltipOpen}
-      onOpenChange={setTooltipOpen}
+    <PageBarAction
+      place='heading'
+      icon={app?.running ? IconPlayerStopFilled : IconPlayerPlayFilled}
+      label={t(labelKey)}
+      accent={!app?.running}
+      pending={labelKey !== 'running' && labelKey !== 'idle'}
+      disabled={disabled || startBlocked}
+      title={startBlocked ? startBlockedReason : undefined}
+      onClick={onPrimaryAction}
     >
-      <TooltipTrigger asChild>
-        <Button
-          aria-busy={isWorking || undefined}
-          aria-disabled={startBlocked || undefined}
-          variant={app?.running ? 'secondary' : 'primary'}
-          size={inPhoneBar ? 'icon-md' : 'md'}
-          disabled={!app || !canRunPrimary || isWorking}
-          className={cn(motion.control, startBlocked && 'cursor-not-allowed opacity-50')}
-          onClick={startBlocked ? undefined : onPrimaryAction}
-        >
-          <ActionStateContent
-            state={labelKey}
-            states={labelKeys.map(key => {
-              let icon = (
-                <IconLoader2
-                  aria-hidden
-                  className={key === labelKey ? 'size-4 motion-safe:animate-spin' : 'size-4'}
-                />
-              )
-              if (key === 'idle')
-                icon = (
-                  <IconPlayerPlayFilled
+      <Tooltip
+        open={startBlocked && tooltipOpen}
+        onOpenChange={setTooltipOpen}
+      >
+        <TooltipTrigger asChild>
+          <Button
+            aria-busy={isWorking || undefined}
+            aria-disabled={startBlocked || undefined}
+            variant={app?.running ? 'secondary' : 'primary'}
+            disabled={disabled}
+            className={cn(motion.control, startBlocked && 'cursor-not-allowed opacity-50')}
+            onClick={startBlocked ? undefined : onPrimaryAction}
+          >
+            <ActionStateContent
+              state={labelKey}
+              states={labelKeys.map(key => {
+                let icon = (
+                  <IconLoader2
                     aria-hidden
-                    className='size-4'
+                    className={key === labelKey ? 'size-4 motion-safe:animate-spin' : 'size-4'}
                   />
                 )
-              if (key === 'running')
-                icon = (
-                  <IconPlayerStopFilled
-                    aria-hidden
-                    className='size-4'
-                  />
-                )
-              return {
-                key,
-                content: (
-                  <>
-                    {icon}
-                    <HeaderActionLabel>{t(key)}</HeaderActionLabel>
-                  </>
-                )
-              }
-            })}
-          />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{startBlockedReason}</TooltipContent>
-    </Tooltip>
+                if (key === 'idle')
+                  icon = (
+                    <IconPlayerPlayFilled
+                      aria-hidden
+                      className='size-4'
+                    />
+                  )
+                if (key === 'running')
+                  icon = (
+                    <IconPlayerStopFilled
+                      aria-hidden
+                      className='size-4'
+                    />
+                  )
+                return {
+                  key,
+                  content: (
+                    <>
+                      {icon}
+                      {t(key)}
+                    </>
+                  )
+                }
+              })}
+            />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{startBlockedReason}</TooltipContent>
+      </Tooltip>
+    </PageBarAction>
   )
 }

@@ -14,6 +14,7 @@ import { useValueChange } from '@/hooks/use-value-change'
 import { cn } from '@/lib/utils'
 import { shortcutsCollapsedCookie } from '@/shared/model/settings/sidebar-preference'
 import { destinationClassName, MobileNavigationLabel } from '@/shared/ui/page/mobile-navigation-label'
+import { ShortcutsTrigger } from '@/shared/ui/page/shortcuts-trigger'
 import { CollapsedShortcutsTarget, WorkspaceHeaderContext } from '@/shared/ui/workspace-search/header-slot'
 import { DrawerSearchContext, type WorkspaceSearchSession } from '@/shared/ui/workspace-search/search-context'
 import styles from './shortcut-sidebar.module.css'
@@ -27,6 +28,12 @@ export function ShortcutHeaderAction({ children }: { children: ReactNode }) {
   return slot && createPortal(children, slot)
 }
 
+/** Where the focus goes back to: the tab, or More while the tools of a page have its place. */
+const shortcutsOpener = () =>
+  (document.querySelector("[data-mobile-chrome-takeover='page']") &&
+    document.querySelector<HTMLElement>('[data-more-trigger]')) ??
+  true
+
 export function ShortcutSidebar({ children, initialCollapsed }: { children: ReactNode; initialCollapsed: boolean }) {
   const t = useTranslations('shortcuts.sidebar')
   const [collapsed, setCollapsed] = useState(initialCollapsed)
@@ -39,6 +46,7 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
   const pathname = usePathname()
   const isDesktop = useDesktopViewport()
   const contentId = useId()
+  const trigger = useContext(ShortcutsTrigger)
   // A streamed sidebar can hydrate after the header has already registered its portal.
   const headerTarget = useContext(CollapsedShortcutsTarget)
   const shortcutHost = isDesktop ? headerTarget : null
@@ -56,7 +64,10 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
           setOpen(next)
         }}
       >
-        <DrawerTrigger className={destinationClassName}>
+        <DrawerTrigger
+          ref={trigger}
+          className={destinationClassName}
+        >
           <MobileNavigationLabel
             icon={IconBookmarks}
             label={t('mobileLabel')}
@@ -64,6 +75,7 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
         </DrawerTrigger>
         <DrawerContent
           backdropClassName={motion.backdrop}
+          finalFocus={shortcutsOpener}
           className={cn(
             motion.drawer,
             'max-h-[85dvh] border-0 bg-surface-navigation',

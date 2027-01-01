@@ -77,6 +77,34 @@
   opacity: 0;
 }
 
+/* The tools of a page leave the end of the bar to More, the way to every other page, and it says what is opening. */
+:global(body:has([data-mobile-chrome-takeover='page']):not(:has([data-mobile-chrome-takeover=''])))
+  .bar
+  > :is([data-more-trigger], [role='status']) {
+  translate: 0 0;
+  opacity: 1;
+  visibility: visible;
+}
+
+:global(body:has([data-mobile-chrome-takeover='page']):not(:has([data-mobile-chrome-takeover=''])))
+  .bar
+  > [data-more-trigger] {
+  position: absolute;
+  inset-block: 0.375rem;
+  inset-inline-end: 0.375rem;
+  inline-size: var(--mobile-navigation-more-width);
+  pointer-events: auto;
+}
+
+/* The tab that Shortcuts has in the bar is away then, so the menu behind More offers it. */
+.shortcuts {
+  display: none;
+}
+
+:global(body:has([data-mobile-chrome-takeover='page'])) .shortcuts {
+  display: flex;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .bar > :not(.glow) {
     transition:
@@ -91,5 +119,12 @@
       translate 260ms cubic-bezier(0.2, 0.75, 0.25, 1),
       opacity 140ms ease-out,
       visibility 0s 260ms;
+  }
+  :global(body:has([data-mobile-chrome-takeover='page']):not(:has([data-mobile-chrome-takeover=''])))
+    .bar
+    > :is([data-more-trigger], [role='status']) {
+    transition:
+      opacity 180ms ease-out,
+      visibility 0s;
   }
 }

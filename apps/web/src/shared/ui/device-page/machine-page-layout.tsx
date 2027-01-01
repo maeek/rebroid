@@ -13,7 +13,7 @@ import { ScreenMorph } from '@/shared/ui/screen-morph'
 import { AppDeviceLayout, type MachineLayoutIdentity } from './app-device-layout'
 import { AppIconSkeleton } from './app-icon-skeleton'
 import { AppResourceLayout } from './app-resource-layout'
-import { MobileDeviceActionSlot, MobileDeviceViewerButton } from './mobile-device-action-slot'
+import { MobileDeviceActionSlot } from './mobile-device-action-slot'
 import type { AppPath } from '@/shared/navigation/pages'
 import type { Route } from 'next'
 
@@ -92,18 +92,6 @@ const Heading = ({ identity, actions }: { identity?: MachinePageIdentity; action
   )
 }
 
-const Sections = ({ label, sections }: { label: string; sections: readonly MachinePageSection[] }) => {
-  const leadingAction = useContext(MobileDeviceViewerButton)
-  return (
-    <ResourceNavigation
-      label={label}
-      preserveScroll
-      leadingAction={leadingAction}
-      items={[...sections]}
-    />
-  )
-}
-
 /**
  * The page of a machine with a screen of its own, the same for each kind: its screen docked above every section on
  * desktop, so it stays connected between them, and in a pane of its own on phones, which show the page first.
@@ -178,9 +166,10 @@ export const MachinePageLayout = ({
         />
       }
       navigation={
-        <Sections
+        <ResourceNavigation
           label={labels.workspace}
-          sections={sections}
+          preserveScroll
+          items={[...sections]}
         />
       }
       status={null}

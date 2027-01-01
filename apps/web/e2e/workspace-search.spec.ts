@@ -89,27 +89,23 @@ test('keeps the mobile device action reachable with search inside Shortcuts', as
   await page.goto('/skeleton-contract-test?editor=workspace-search-device')
   const device = page.getByRole('button', { name: 'Device', exact: true })
   await expect(page.getByRole('button', { name: 'Search workspace', exact: true })).toBeHidden()
-  const header = page.getByRole('group', { name: 'App workspace view' })
-  await expect(header.getByRole('button', { name: 'Device', exact: true })).toHaveCount(0)
-  const sections = page.getByRole('navigation', { name: 'App sections' })
-  const overview = sections.getByRole('link', { name: 'Overview' })
-  const [deviceBox, tabBox] = await Promise.all([device.boundingBox(), overview.boundingBox()])
-  expect(deviceBox!.x + deviceBox!.width).toBeLessThanOrEqual(tabBox!.x)
-  expect(Math.abs(deviceBox!.y + deviceBox!.height / 2 - tabBox!.y - tabBox!.height / 2)).toBeLessThan(2)
-  await sections.evaluate(node => {
-    node.scrollLeft = node.scrollWidth
-  })
-  await expect(device).not.toBeInViewport()
-  await sections.evaluate(node => {
-    node.scrollLeft = 0
-  })
-  await expect(device).toBeInViewport()
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await expect(device).toBeInViewport({ ratio: 1 })
   await device.tap()
   await page.getByRole('button', { name: 'Back to Overview' }).tap()
-  await page.getByRole('button', { name: 'Shortcuts', exact: true }).tap()
+  // The tools of the page have the place of the Shortcuts tab, so the menu behind More offers it.
+  const more = page.getByRole('button', { name: 'More', exact: true })
+  await more.tap()
+  await page
+    .getByRole('dialog', { name: 'Navigation', exact: true })
+    .getByRole('button', { name: 'Shortcuts', exact: true })
+    .tap()
   const drawer = page.getByRole('dialog', { name: 'My shortcuts' })
   await expect(drawer.getByRole('combobox', { name: 'Search workspace' })).toBeVisible()
   await expect(drawer.getByText('Saved devices')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(drawer).toBeHidden()
+  await expect(more).toBeFocused()
 })
 
 test('keeps the Docker inventory tools clear of refresh, filters, and search', async ({ page, isMobile }) => {

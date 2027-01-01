@@ -3,11 +3,9 @@
 import type { ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
-import { useShellUser } from '@/shared/model/shell-user-context'
-import { appPage, isPageVisible, isResourcePage, pageAncestors, type AppPath } from '@/shared/navigation/pages'
+import { appPage, isResourcePage, pageAncestors, type AppPath } from '@/shared/navigation/pages'
 import { PageBreadcrumbs, type PageBreadcrumbItem } from './page-breadcrumbs'
-import type { ShellUser } from '@/shared/contracts/shell-user'
+import { VisiblePages } from './visible-pages'
 import type { Route } from 'next'
 
 export type PageTrailProps = {
@@ -30,12 +28,12 @@ const Trail = ({
   detail,
   isVisible,
   ...props
-}: PageTrailProps & { isVisible?: (page: AppPath) => boolean }) => {
+}: PageTrailProps & { isVisible: (page: AppPath) => boolean }) => {
   const t = useTranslations('shell.navigation.pages')
   const pathname = usePathname()
   const pages = [...pageAncestors(page).map(({ path }) => path), page]
   const items = pages
-    .filter(path => path === page || !isVisible || isVisible(path))
+    .filter(path => path === page || isVisible(path))
     .map<PageBreadcrumbItem>(path => {
       const name = path !== page && isResourcePage(page) ? parentResource : resource
       return {
@@ -53,25 +51,14 @@ const Trail = ({
   )
 }
 
-const AccountTrail = ({ user, ...props }: PageTrailProps & { user: ShellUser }) => {
-  const { isFeatureEnabled, isLoading } = useFeatureFlags()
-  return (
-    <Trail
-      {...props}
-      isVisible={page => isPageVisible(page, user, feature => isLoading || isFeatureEnabled(feature))}
-    />
-  )
-}
-
 /** The way from the console's pages down to this one, linking only to pages the account may open. */
-export const PageTrail = (props: PageTrailProps) => {
-  const user = useShellUser()
-  return user ? (
-    <AccountTrail
-      {...props}
-      user={user}
-    />
-  ) : (
-    <Trail {...props} />
-  )
-}
+export const PageTrail = (props: PageTrailProps) => (
+  <VisiblePages>
+    {isVisible => (
+      <Trail
+        {...props}
+        isVisible={isVisible}
+      />
+    )}
+  </VisiblePages>
+)

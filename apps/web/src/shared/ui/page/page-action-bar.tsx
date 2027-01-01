@@ -1,0 +1,129 @@
+'use client'
+
+import { createContext, useContext, type ComponentProps, type ElementType, type ReactNode, type Ref } from 'react'
+import { IconChevronLeft, IconLoader2 } from '@tabler/icons-react'
+import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { createPortal } from 'react-dom'
+import { cn } from '@/lib/utils'
+import { appPage, pagesToReturnTo, type AppPath } from '@/shared/navigation/pages'
+import { destinationClassName, MobileNavigationLabel } from './mobile-navigation-label'
+import { useMobileChromeTakeover } from './use-mobile-chrome-takeover'
+import { VisiblePages } from './visible-pages'
+import type { Route } from 'next'
+import takeover from './mobile-chrome-takeover.module.css'
+
+const PendingIcon = ({ className }: { className?: string }) => (
+  <IconLoader2 className={cn(className, 'motion-safe:animate-spin')} />
+)
+
+/** One tool of the bar: an icon above a word or two. */
+type PageBarButtonProps = {
+  icon: ElementType<{ className?: string }>
+  label: string
+  /** What the tool is called in full, where the bar has room for less. It has to contain the label. */
+  name?: string
+  /** For what matters most, such as turning a machine on. */
+  accent?: boolean
+  pending?: boolean
+  ref?: Ref<HTMLButtonElement>
+} & Pick<ComponentProps<'button'>, 'aria-controls' | 'disabled' | 'onClick' | 'title'>
+
+export const PageBarButton = ({
+  icon,
+  label,
+  name,
+  accent = false,
+  pending = false,
+  disabled,
+  ...props
+}: PageBarButtonProps) => (
+  <button
+    {...props}
+    type='button'
+    aria-label={name}
+    aria-busy={pending || undefined}
+    disabled={disabled || pending}
+    className={cn(destinationClassName, accent && 'text-primary hover:text-primary')}
+  >
+    <MobileNavigationLabel
+      icon={pending ? PendingIcon : icon}
+      label={label}
+    />
+  </button>
+)
+
+const ReturnLink = ({ page }: { page: AppPath }) => {
+  const t = useTranslations('sharedUi.pageActionBar')
+  const pageName = useTranslations('shell.navigation.pages')
+  return (
+    <VisiblePages>
+      {isVisible => {
+        const parent = pagesToReturnTo(page).find(isVisible) ?? '/machines'
+        const label = pageName(appPage(parent).title)
+        return (
+          <Link
+            href={parent as Route}
+            aria-label={t('backTo', { page: label })}
+            className={destinationClassName}
+          >
+            <MobileNavigationLabel
+              icon={IconChevronLeft}
+              label={label}
+            />
+          </Link>
+        )
+      }}
+    </VisiblePages>
+  )
+}
+
+/**
+ * The tools of a page in place of the mobile navigation, for as long as the page is open: the way back to the list it
+ * belongs to, its tools, and the navigation's own More at the end. Bars that come and go, such as that of unsaved
+ * changes, cover it. Above the mobile layout it renders nothing.
+ */
+export const PageActionBar = ({ page, label, children }: { page: AppPath; label?: string; children: ReactNode }) => {
+  const t = useTranslations('sharedUi.pageActionBar')
+  const active = useMobileChromeTakeover()
+  if (!active) return null
+  return createPortal(
+    <div
+      role='toolbar'
+      aria-label={label ?? t('label')}
+      data-mobile-chrome-takeover='page'
+      className={cn(takeover.dock, takeover.surface, takeover.page, 'grid auto-cols-fr grid-flow-col gap-1 p-1.5')}
+    >
+      <ReturnLink page={page} />
+      {children}
+    </div>,
+    document.body
+  )
+}
+
+/** The places that a page keeps in its bar for what its heading and its open section do. */
+type PageBarPlace = 'heading' | 'section'
+type PageBarPlaces = Record<PageBarPlace, HTMLElement | null>
+
+/** Null where the page has no bar, and everything stands where it is written. */
+export const PageBarPlacesContext = createContext<PageBarPlaces | null>(null)
+
+/** A place in the bar. It takes no room while it is empty. */
+export const PageBarSlot = ({ ref }: { ref: Ref<HTMLDivElement> }) => (
+  <div
+    ref={ref}
+    className='grid empty:hidden'
+  />
+)
+
+/** The main action of a page's heading or section: in the bar on a phone, and everywhere else as its children. */
+export const PageBarAction = ({
+  place,
+  children,
+  ...button
+}: { place: PageBarPlace; children: ReactNode } & PageBarButtonProps) => {
+  const places = useContext(PageBarPlacesContext)
+  if (!places) return children
+  const target = places[place]
+  return target ? createPortal(<PageBarButton {...button} />, target) : null
+}

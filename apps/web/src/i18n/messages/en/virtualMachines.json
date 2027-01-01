@@ -1850,6 +1850,7 @@
         },
         "create": {
           "action": "Take snapshot",
+          "short": "Snapshot",
           "title": "Take a snapshot",
           "descriptionRunning": "The snapshot includes memory because the VM is running. The VM pauses while the snapshot is written.",
           "descriptionOff": "The VM is off. Only its disks are included in the snapshot.",

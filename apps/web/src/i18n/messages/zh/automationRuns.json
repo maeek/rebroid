@@ -134,6 +134,7 @@
   },
   "machine": {
     "run": "运行工作流",
+    "runShort": "运行",
     "description": "在此机器上运行你的一个{type, select, workspace {应用和桌面} other {虚拟机}}工作流。",
     "workflow": "工作流",
     "search": "搜索工作流",

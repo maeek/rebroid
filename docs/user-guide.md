@@ -20,6 +20,7 @@ With only one kind available, you go straight to it.
 **Search.** Press **⌘K** (**Ctrl+K** on Windows and Linux) on any page to search pages, machines, workflows and APKs.
 On lists, it also finds the items of the list.
 On a phone, use **Shortcuts** in the bottom navigation.
+On the page of a machine or a workflow it is under **More**.
 
 ## Virtual devices
 
@@ -412,7 +413,7 @@ A running container also counts toward the limit of open machines.
 The one exception is DNS: port 53 stays reachable on the server and on your LAN, so that names resolve.
 
 **Screen.** The toolbar has the clipboard, sound, and the quality and size of the picture.
-On a phone, open the page's **Screen** button first; the controls are then in the bar at the top.
+On a phone, choose **Screen** in the bar at the bottom first; the controls are then in the bar at the top.
 On desktop, pin the screen to the mini-player to keep it in view.
 
 - **Clipboard.** **Ctrl+V**, or **⌘V** on a Mac, pastes your text into the container.

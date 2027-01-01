@@ -387,6 +387,10 @@ test('mobile workflow keeps core actions visible and fits YAML above the dock', 
       await expect(button).toBeInViewport({ ratio: 1 })
       expect(Math.round((await button.boundingBox())!.height)).toBeGreaterThanOrEqual(44)
     }
+    await expect(bar.getByRole('link', { name: 'Back to Workflows', exact: true })).toHaveAttribute(
+      'href',
+      '/automations/workflows'
+    )
     await expect(toolbar.getByRole('button', { name: 'Undo', exact: true })).toBeHidden()
     expect((await workflowCanvas(page).boundingBox())!.y + (await workflowCanvas(page).boundingBox())!.height).toBe(
       height

@@ -1,7 +1,6 @@
 'use client'
 
-import { createContext, type ReactNode } from 'react'
+import { createContext } from 'react'
 
+/** Where the menu of a machine's heading stands on a phone: in the breadcrumb row, which already names the machine. */
 export const MobileDeviceActionSlot = createContext<HTMLDivElement | null>(null)
-
-export const MobileDeviceViewerButton = createContext<ReactNode>(null)

@@ -134,6 +134,7 @@
   },
   "machine": {
     "run": "Uruchom przepływ pracy",
+    "runShort": "Uruchom",
     "description": "Uruchamia na tej maszynie jeden z twoich przepływów pracy dla {type, select, workspace {aplikacji i pulpitów} other {maszyn wirtualnych}}.",
     "workflow": "Przepływ pracy",
     "search": "Szukaj przepływów pracy",

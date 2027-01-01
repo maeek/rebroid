@@ -29,6 +29,8 @@
   --console-top-inset: 4rem;
   --console-bottom-inset: 0rem;
   --mobile-navigation-height: 3.5rem;
+  /* The place of More beside a page's own tools in the bar (page-action-bar.tsx). */
+  --mobile-navigation-more-width: 3.5rem;
   --console-content-height: calc(100dvh - var(--console-top-inset) - var(--console-bottom-inset));
   --touch-target-size: 44px;
   --feedback-border-opacity: 12%;

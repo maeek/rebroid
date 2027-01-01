@@ -1,7 +1,6 @@
 import { expect } from '@playwright/test'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
 import { test } from './test'
-import { hitArea } from './touch-target'
 import type { Page } from '@playwright/test'
 
 const openVirtualDisplay = (page: Page, orientation: 'portrait' | 'landscape') =>
@@ -167,19 +166,29 @@ test('the mobile device view fits a narrow, short viewport and retains both fram
   await expect(title).toHaveAttribute('title', appName)
   await expect(title).toHaveCSS('text-overflow', 'ellipsis')
   expect(await title.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true)
-  await expect(appHeader.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
-  const [homeBounds, deviceBounds] = await Promise.all([home.boundingBox(), device.boundingBox()])
-  expect(deviceBounds!.y).toBeGreaterThanOrEqual(homeBounds!.y)
+  const homeBounds = await home.boundingBox()
   expect(homeBounds!.height).toBeGreaterThanOrEqual(44)
-  // A mouse needs no 44px target; touch screens extend the pill.
-  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches))
-    expect((await hitArea(device)).height).toBeGreaterThanOrEqual(44)
-  else expect(deviceBounds!.height).toBe(36)
   expect(homeBounds!.y).toBeLessThan(16)
   await expect(page.getByRole('banner')).toHaveCount(0)
   await expect(mobileNavigation).toBeVisible()
-  const bottomApps = mobileNavigation.getByRole('link', { name: 'Machines', exact: true })
-  expect((await bottomApps.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  // The tools of the page share the bottom bar with the navigation's More, each in a place of its own.
+  const bar = page.getByRole('toolbar', { name: 'Page actions' })
+  const back = bar.getByRole('link', { name: 'Back to Machines', exact: true })
+  await expect(back).toHaveAttribute('href', '/machines')
+  await expect(mobileNavigation.getByRole('link', { name: 'Machines', exact: true })).toBeHidden()
+  let end = 0
+  for (const tool of [
+    back,
+    bar.getByRole('button', { name: 'Device', exact: true }),
+    bar.getByRole('button', { name: 'Start', exact: true }),
+    mobileNavigation.getByRole('button', { name: 'More', exact: true })
+  ]) {
+    await expect(tool).toBeInViewport({ ratio: 1 })
+    const bounds = (await tool.boundingBox())!
+    expect(bounds.height).toBeGreaterThanOrEqual(44)
+    expect(bounds.x).toBeGreaterThanOrEqual(end)
+    end = bounds.x + bounds.width
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await device.click()
   await expect(mobileNavigation).toBeHidden()

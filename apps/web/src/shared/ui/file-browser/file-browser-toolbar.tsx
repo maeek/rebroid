@@ -3,6 +3,7 @@ import { IconChevronDown, IconChevronRight, IconFolder, IconFolderPlus, IconUplo
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import type { FilePlace, FileSource } from './file-source'
 
 /** Where the browser is, and what can be put there. */
@@ -138,15 +139,24 @@ export const FileBrowserToolbar = ({
             </Button>
           ) : null}
           {onUpload ? (
-            <Button
-              type='button'
-              size='sm'
+            <PageBarAction
+              place='section'
+              icon={IconUpload}
+              label={t('upload')}
+              name={t('uploadFiles')}
               disabled={disabled}
               onClick={onUpload}
             >
-              <IconUpload className='size-4' />
-              {t('uploadFiles')}
-            </Button>
+              <Button
+                type='button'
+                size='sm'
+                disabled={disabled}
+                onClick={onUpload}
+              >
+                <IconUpload className='size-4' />
+                {t('uploadFiles')}
+              </Button>
+            </PageBarAction>
           ) : null}
         </div>
       </div>

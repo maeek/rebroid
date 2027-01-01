@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { activeNavigationHref, bottomBarNavigation } from '@/shared/navigation/navigation'
 import { destinationClassName, MobileNavigationLabel } from '@/shared/ui/page/mobile-navigation-label'
+import { ShortcutsTrigger } from '@/shared/ui/page/shortcuts-trigger'
 import { InstallAppItem } from '../pwa-install/install-app-item'
 import { NewReleaseItem } from '../release-notice/new-release-item'
 import navigationStyles from './mobile-navigation.module.css'
@@ -23,6 +24,7 @@ import { MobileAccount } from './navigation-controls/mobile-account'
 import { NotificationBell, NotificationUnreadDot } from './navigation-controls/notification-bell'
 import { navigationPopupPositions } from './navigation-controls/popup-position'
 import { ProtectedNavigation, type RecentAppsQuery } from './protected-navigation'
+import { variantStyles } from './protected-navigation-config'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 import type { Route } from 'next'
 import styles from '@/shared/ui/branding/rebroid-wordmark.module.css'
@@ -55,6 +57,7 @@ export const MobileNavigation = ({
   const accountEntry = useRef<HTMLButtonElement>(null)
   const accountBack = useRef<HTMLButtonElement>(null)
   const drawerScroll = useRef<HTMLDivElement>(null)
+  const shortcutsTrigger = useRef<HTMLButtonElement>(null)
   const close = () => setOpen(false)
   const pathname = usePathname()
   const { isFeatureEnabled } = useFeatureFlags()
@@ -72,6 +75,11 @@ export const MobileNavigation = ({
     setPendingDestination(label)
     close()
     afterClosingBackEntry(() => startNavigation(() => router.push(href)))
+  }
+
+  const openShortcuts = () => {
+    close()
+    afterClosingBackEntry(() => shortcutsTrigger.current?.click())
   }
 
   useValueChange([isDesktop], () => {
@@ -136,7 +144,7 @@ export const MobileNavigation = ({
           </Link>
         )
       })}
-      {shortcuts}
+      <ShortcutsTrigger value={shortcutsTrigger}>{shortcuts}</ShortcutsTrigger>
       {shortcutsPending && !shortcuts ? (
         <span
           aria-hidden='true'
@@ -248,6 +256,21 @@ export const MobileNavigation = ({
                       aria-hidden='true'
                     />
                   </Button>
+                  {shortcuts ? (
+                    <button
+                      type='button'
+                      className={cn(variantStyles.drawer.item, navigationStyles.shortcuts, 'mt-1 w-full')}
+                      onClick={openShortcuts}
+                    >
+                      <span
+                        aria-hidden='true'
+                        className={variantStyles.drawer.iconWrap}
+                      >
+                        <IconBookmarks className={variantStyles.drawer.icon} />
+                      </span>
+                      <span className={variantStyles.drawer.label}>{t('mobile.shortcuts')}</span>
+                    </button>
+                  ) : null}
                   <NewReleaseItem
                     variant='drawer'
                     className='mt-1'

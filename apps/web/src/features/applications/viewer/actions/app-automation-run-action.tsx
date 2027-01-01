@@ -27,6 +27,7 @@ import { ApplicationProfileSelect } from '@/shared/ui/application-profile/applic
 import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
 import type { AutomationRun, RunnableAutomationOption } from '@/shared/contracts/automation'
 
@@ -125,18 +126,26 @@ export const AppAutomationRunAction = ({
 
   return (
     <>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant='secondary'
-            onClick={() => setOpen(true)}
-          >
-            <IconSchema className='size-4' />
-            {t('action')}
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t('action')}</TooltipContent>
-      </Tooltip>
+      <PageBarAction
+        place='section'
+        icon={IconSchema}
+        label={t('short')}
+        name={t('action')}
+        onClick={() => setOpen(true)}
+      >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant='secondary'
+              onClick={() => setOpen(true)}
+            >
+              <IconSchema className='size-4' />
+              {t('action')}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t('action')}</TooltipContent>
+        </Tooltip>
+      </PageBarAction>
       <Dialog
         open={open}
         onOpenChange={next => {

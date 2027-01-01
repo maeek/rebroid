@@ -1850,6 +1850,7 @@
         },
         "create": {
           "action": "Utwórz migawkę",
+          "short": "Migawka",
           "title": "Utwórz migawkę",
           "descriptionRunning": "Migawka obejmie pamięć, ponieważ maszyna jest uruchomiona. Maszyna zostanie wstrzymana na czas zapisu migawki.",
           "descriptionOff": "Maszyna jest wyłączona. Migawka obejmie tylko jej dyski.",

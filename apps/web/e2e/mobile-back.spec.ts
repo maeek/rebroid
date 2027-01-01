@@ -47,11 +47,9 @@ test('Back dismisses viewer settings and returns from Device without leaving the
   const app = '/skeleton-contract-test?editor=app-resource'
   await page.goto(previous)
   await page.goto(app)
-  const sections = page.getByRole('navigation', { name: 'App sections' })
-  const device = sections.getByRole('button', { name: 'Device', exact: true })
-  const sectionsBox = (await sections.boundingBox())!
-  const deviceBox = (await device.boundingBox())!
-  expect(Math.abs(deviceBox.x - sectionsBox.x)).toBeLessThanOrEqual(1)
+  const device = page
+    .getByRole('toolbar', { name: 'Page actions' })
+    .getByRole('button', { name: 'Device', exact: true })
   await device.click()
   const settings = page.getByRole('button', { name: 'Streaming settings' })
   await settings.click()

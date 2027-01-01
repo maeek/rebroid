@@ -4,6 +4,10 @@
  * exactly on that container, at its height, with its content sliding in. The navigation paints the surface, so .surface
  * only drops the bar's own border, background and shadow. Above the mobile layout both classes do nothing.
  *
+ * .page marks the tools of a page (page-action-bar.tsx), which stay as long as the page does and carry
+ * data-mobile-chrome-takeover='page'. They leave the end of the bar to the navigation's More, and give way to the bars
+ * that come and go, such as that of unsaved changes, whose attribute has no value.
+ *
  * The doubled class outranks each bar's own positioning and surface rules, whichever stylesheet loads last.
  */
 @media (width < 64rem) {
@@ -37,6 +41,19 @@
     background: transparent;
     box-shadow: none;
     backdrop-filter: none;
+  }
+
+  .page.page[data-mobile-chrome-takeover='page'] {
+    padding-inline-end: calc(var(--mobile-navigation-more-width) + 0.625rem);
+    pointer-events: none;
+  }
+
+  .page > * {
+    pointer-events: auto;
+  }
+
+  :global(body:has([data-mobile-chrome-takeover=''])) .page {
+    visibility: hidden;
   }
 
   @media (prefers-reduced-motion: no-preference) {

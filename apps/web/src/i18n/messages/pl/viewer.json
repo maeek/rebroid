@@ -26,6 +26,7 @@
     },
     "runWorkflow": {
       "action": "Uruchom przepływ pracy",
+      "short": "Uruchom",
       "title": "Uruchom przepływ pracy",
       "description": "Wybierz przepływ pracy i profil środowiska dla tej aplikacji.",
       "workflow": "Przepływ pracy",

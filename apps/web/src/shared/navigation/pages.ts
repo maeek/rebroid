@@ -76,6 +76,13 @@ export const pageAncestors = (path: AppPath): RegisteredPage[] => {
   return ancestors
 }
 
+/** The pages to go back to from this one, nearest first, leaving out those about one named thing, such as a machine. */
+export const pagesToReturnTo = (path: AppPath) =>
+  pageAncestors(path)
+    .map(page => page.path)
+    .filter(above => !above.includes('['))
+    .toReversed()
+
 const allows = ({ feature, access }: Pick<Area, 'feature' | 'access'>, user: ShellUser, enabled: FeatureCheck) =>
   (!feature || enabled(feature)) && (!access || access(user, enabled))
 

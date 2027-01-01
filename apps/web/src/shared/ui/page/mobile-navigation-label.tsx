@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 
 export const destinationClassName = cn(
   focusRingClassName,
-  'group/destination flex min-h-11 min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-control text-2xs leading-3 font-medium text-foreground-muted motion-safe:transition-colors hover:text-foreground aria-[current]:text-primary data-[popup-open]:text-primary'
+  'group/destination flex min-h-11 min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-control text-2xs leading-3 font-medium text-foreground-muted motion-safe:transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40 aria-[current]:text-primary data-[popup-open]:text-primary'
 )
 
 const destinationIconClassName = cn(
@@ -30,7 +30,7 @@ export function MobileNavigationLabel({
       >
         <Icon className='size-5' />
       </span>
-      <span className='text-center'>{label}</span>
+      <span className='max-w-full overflow-x-clip text-center text-ellipsis whitespace-nowrap'>{label}</span>
     </>
   )
 }

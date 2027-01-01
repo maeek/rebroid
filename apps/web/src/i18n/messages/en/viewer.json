@@ -26,6 +26,7 @@
     },
     "runWorkflow": {
       "action": "Run workflow",
+      "short": "Run",
       "title": "Run workflow",
       "description": "Select a workflow and runtime profile for this app.",
       "workflow": "Workflow",

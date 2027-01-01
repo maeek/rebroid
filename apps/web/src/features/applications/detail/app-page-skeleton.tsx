@@ -34,6 +34,7 @@ import { fullPermissions } from '@/shared/permissions/permissions'
 import { AppDeviceLayout } from '@/shared/ui/device-page/app-device-layout'
 import { AppResourceLayout, AppResourceOverviewLayout } from '@/shared/ui/device-page/app-resource-layout'
 import { EditorPage } from '@/shared/ui/page/editor-page'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageTop } from '@/shared/ui/page/page-top'
 import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
@@ -127,6 +128,7 @@ const LoadingAppLayout = ({ view, children }: { view: AppResourceView; children:
   const { slug = '' } = useParams<{ slug?: string }>() ?? {}
   const user = useShellUser()
   const app = useKnownAndroidDevice(slug)
+  const running = app?.status === 'running'
   return (
     <AppDeviceLayout
       page={appResourcePage(view)}
@@ -135,7 +137,7 @@ const LoadingAppLayout = ({ view, children }: { view: AppResourceView; children:
       viewer={
         <DeviceSkeleton
           known={app?.displaySize}
-          running={app?.status === 'running'}
+          running={running}
         />
       }
       contained={view === 'ai-agent'}
@@ -151,20 +153,28 @@ const LoadingAppLayout = ({ view, children }: { view: AppResourceView; children:
               showStatusBadge
             >
               <AppHeaderActionsRow>
-                {app?.status === 'running' ? (
-                  <Button
-                    variant='secondary'
-                    disabled
-                  >
-                    <IconPlayerStop className='size-4' />
-                    {t('stop')}
-                  </Button>
-                ) : (
-                  <Button disabled>
-                    <IconPlayerPlay className='size-4' />
-                    {t('start')}
-                  </Button>
-                )}
+                <PageBarAction
+                  place='heading'
+                  icon={running ? IconPlayerStop : IconPlayerPlay}
+                  label={t(running ? 'stop' : 'start')}
+                  accent={!running}
+                  disabled
+                >
+                  {running ? (
+                    <Button
+                      variant='secondary'
+                      disabled
+                    >
+                      <IconPlayerStop className='size-4' />
+                      {t('stop')}
+                    </Button>
+                  ) : (
+                    <Button disabled>
+                      <IconPlayerPlay className='size-4' />
+                      {t('start')}
+                    </Button>
+                  )}
+                </PageBarAction>
                 <AppActionsMenu />
               </AppHeaderActionsRow>
             </AppViewerHeading>

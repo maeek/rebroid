@@ -322,7 +322,7 @@ export function WorkflowStepsEditor({
   const canvasInsets = useCallback((): CanvasInsets | null => {
     const gap = 24
     // On phones the editor bar floats over the bottom of the canvas.
-    const mobileBar = document.querySelector('[data-workflow-mobile-bar]')?.getBoundingClientRect()
+    const mobileBar = document.querySelector("[data-mobile-chrome-takeover='page']")?.getBoundingClientRect()
     // The notice that no machine can run the workflow covers the top of the canvas.
     const notice = noticeRef.current?.getBoundingClientRect()
     if (mobileBar) {

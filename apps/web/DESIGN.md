@@ -524,6 +524,14 @@ An action that cannot run now is disabled with its reason (`disabledReason`), or
   A page opts in with `useMarkIdentity`.
   With reduced motion it changes at once.
 - **Mobile:** a 3.5rem bottom bar above the safe area; hidden while a device fills the screen.
+- **The tools of a page on a phone** (`shared/ui/page/page-action-bar`) take the place of the tabs for as long as the page is open, where people stay on a page to work on one thing: a machine or a workflow.
+  A list, a page of settings and a page to read keep the tabs.
+  - The first place is the way back to the list the page belongs to, with the name of that list.
+    The last is the navigation's own **More**, which then has **Shortcuts** too.
+  - Between them are at most four tools, and three on a machine, each an icon above a word or two.
+    What does not fit there stays in the page or its "…" menu, and so does everything that destroys something.
+  - `PageBarAction` puts the main action of a heading or section in the bar instead of in the page, never in both.
+  - Bars that come and go (unsaved changes, a selection, the summary of a new machine) cover it while they are there.
 
 ### Device Viewer (signature component)
 
@@ -607,13 +615,13 @@ What must be answered before a connection (the sign-in, a workflow on the machin
 
 Every kind of machine with a screen has the same page (`shared/ui/device-page/machine-page-layout`): the screen on top, docked while the sections below it change, then the icon, name and state, then the sections as links.
 A section is a page with an address of its own, also **Files**.
-On phones the page comes first, and a **Screen** or **Console** button before the sections opens the screen in a pane of its own, with the machine's name and the tools in the top bar.
+On phones the page comes first, and **Screen**, **Console** or **Device** in the bar at the bottom opens the screen in a pane of its own, with the machine's name and the tools in the top bar.
 A screen is opened only once its place is visible.
 With no console to show, the desktop page starts with its heading: a stopped machine says so and starts there, and any other reason is a `Notice` under the sections.
 
 The heading has at most one button, the one that fits the state: Start or Resume in the accent, Stop or Shut down in grey.
-In the top bar of a phone it is a round icon button like the others there, with its label for screen readers.
-Everything else is in the "…" menu beside it, in the order of `MachineActionGroup`: power, changes, and what destroys something last, below a line and in red.
+On a phone it is in the bar at the bottom, followed by the main action of the open section, such as **Upload**.
+Everything else is in the "…" menu of the heading, in the order of `MachineActionGroup`: power, changes, and what destroys something last, below a line and in red.
 
 "Open full page" opens the screen in a window of its own (`ViewerWindow`), the same for each kind: one bar with the way back, the name and the tools, and the screen edge to edge below it.
 

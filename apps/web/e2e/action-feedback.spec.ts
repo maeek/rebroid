@@ -87,9 +87,9 @@ test('app header keeps Start and device actions compact', async ({ page, isMobil
   await page.goto('/skeleton-contract-test?editor=app-resource')
   const start = page.getByRole('button', { name: 'Start', exact: true })
   const primary = await start.boundingBox()
-  // A phone shows only the icon.
-  expect(primary!.width).toBe(isMobile ? primary!.height : reference!.width)
-  expect(primary!.height).toBe(reference!.height)
+  // On a phone it is one of the tools in the bar of the page.
+  if (isMobile) expect(primary!.height).toBeGreaterThanOrEqual(44)
+  else expect([primary!.width, primary!.height]).toEqual([reference!.width, reference!.height])
   await expect(page.getByRole('button', { name: 'Device actions', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
 })

@@ -16,6 +16,7 @@ import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import type { MachineWorkflowLaunch } from './machine-workflows-section'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { AutomationRun, RunnableAutomationOption, RunOnMachineInput } from '@/shared/contracts/automation'
@@ -87,13 +88,21 @@ export const RunMachineWorkflow = ({
 
   return (
     <>
-      <Button
-        variant='secondary'
+      <PageBarAction
+        place='section'
+        icon={IconSchema}
+        label={t('runShort')}
+        name={t('run')}
         onClick={() => setOpen(true)}
       >
-        <IconSchema className='size-4' />
-        {t('run')}
-      </Button>
+        <Button
+          variant='secondary'
+          onClick={() => setOpen(true)}
+        >
+          <IconSchema className='size-4' />
+          {t('run')}
+        </Button>
+      </PageBarAction>
       <Dialog
         open={open}
         onOpenChange={next => {

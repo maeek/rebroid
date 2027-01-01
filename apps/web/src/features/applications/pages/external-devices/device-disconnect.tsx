@@ -13,6 +13,7 @@ import { externalDeviceBffPath } from '@/shared/contracts/external-device'
 import { useIsBusyMachine } from '@/shared/model/workflows/busy-machines'
 import { deviceRef } from '@/shared/model/workflows/machine-refs'
 import { RunAwareDescription } from '@/shared/ui/machine-state/machine-run-warning'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 
 const DisconnectContext = createContext<{ pending: boolean; disconnect: () => void } | null>(null)
 
@@ -105,5 +106,23 @@ export function DeviceDisconnectButton({ disabled, fallback }: { disabled?: bool
       <IconPlugConnectedX aria-hidden />
       {t('action')}
     </MutationButton>
+  )
+}
+
+/** The same in the heading of the device's page, which hands it to the bar of a phone. */
+export function DeviceHeadingDisconnect() {
+  const t = useTranslations('applications.externalDevices.disconnect')
+  const action = useContext(DisconnectContext)
+  if (!action) return null
+  return (
+    <PageBarAction
+      place='heading'
+      icon={IconPlugConnectedX}
+      label={action.pending ? t('pending') : t('action')}
+      pending={action.pending}
+      onClick={action.disconnect}
+    >
+      <DeviceDisconnectButton />
+    </PageBarAction>
   )
 }

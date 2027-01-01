@@ -24,11 +24,9 @@ type ResourceNavigationItem = {
 export const ResourceNavigation = ({
   label,
   items,
-  leadingAction,
   preserveScroll = false
 }: {
   label: string
-  leadingAction?: ReactNode
   items: ResourceNavigationItem[]
   preserveScroll?: boolean
 }) => {
@@ -60,9 +58,8 @@ export const ResourceNavigation = ({
     <nav
       ref={containerRef}
       aria-label={label}
-      className={cn(resourceNavigationListClassName, leadingAction && 'max-lg:items-center')}
+      className={resourceNavigationListClassName}
     >
-      {leadingAction}
       {items.map(item => {
         const className = cn(
           resourceNavigationItemClassName,

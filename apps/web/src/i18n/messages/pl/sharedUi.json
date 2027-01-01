@@ -57,6 +57,10 @@
     "home": "Strona główna",
     "earlierPages": "Wcześniejsze strony"
   },
+  "pageActionBar": {
+    "label": "Akcje strony",
+    "backTo": "Wróć do: {page}"
+  },
   "editableTitle": {
     "saveFailed": "Nie udało się zapisać nazwy",
     "edit": "Edytuj: {label}",
@@ -732,6 +736,7 @@
     "currentFolder": "Bieżący folder",
     "newFolder": "Nowy folder",
     "uploadFiles": "Prześlij pliki",
+    "upload": "Prześlij",
     "saving": "Zapisywanie…",
     "create": {
       "title": "Utwórz folder",

@@ -2,7 +2,7 @@ import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import en from '@/i18n/messages/en/shell.json'
-import { appPages } from './pages'
+import { appPages, pagesToReturnTo } from './pages'
 
 const appRoot = join(__dirname, '../../app')
 const routeOf = (file: string) =>
@@ -48,6 +48,11 @@ describe('the page registry', () => {
     const pages = appPages.filter(page => paths.test(page.path))
     expect(pages).not.toHaveLength(0)
     expect(new Set(pages.map(page => page.area.feature))).toEqual(new Set([feature]))
+  })
+
+  it('goes back from a tab of one machine or workflow to the list it is in', () => {
+    expect(pagesToReturnTo('/machines/vm/[hostId]/[uuid]/snapshots')[0]).toBe('/machines')
+    expect(pagesToReturnTo('/automations/workflows/[id]')[0]).toBe('/automations/workflows')
   })
 
   it('uses every page name it has', () => {

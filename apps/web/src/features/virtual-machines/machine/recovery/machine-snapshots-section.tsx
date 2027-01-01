@@ -31,6 +31,7 @@ import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/quer
 import { virtualMachineRef } from '@/shared/model/workflows/machine-refs'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { RunAwareDescription } from '@/shared/ui/machine-state/machine-run-warning'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import { machineInsightsQueryKey } from '../use-machine-insights'
 import {
   snapshotEntries,
@@ -244,13 +245,21 @@ export const MachineSnapshotsLoading = () => {
       title={t('title')}
       description={t('description')}
       actions={
-        <Button
-          variant='secondary'
+        <PageBarAction
+          place='section'
+          icon={IconCameraPlus}
+          label={t('create.short')}
+          name={t('create.action')}
           disabled
         >
-          <IconCameraPlus aria-hidden />
-          {t('create.action')}
-        </Button>
+          <Button
+            variant='secondary'
+            disabled
+          >
+            <IconCameraPlus aria-hidden />
+            {t('create.action')}
+          </Button>
+        </PageBarAction>
       }
     >
       <Skeleton className='h-24' />
@@ -308,14 +317,23 @@ export const MachineSnapshotsSection = ({ machine }: { machine: Machine }) => {
       title={t('title')}
       description={t('description')}
       actions={
-        <Button
-          variant='secondary'
+        <PageBarAction
+          place='section'
+          icon={IconCameraPlus}
+          label={t('create.short')}
+          name={t('create.action')}
           disabled={!query.data}
           onClick={() => setCreating(true)}
         >
-          <IconCameraPlus aria-hidden />
-          {t('create.action')}
-        </Button>
+          <Button
+            variant='secondary'
+            disabled={!query.data}
+            onClick={() => setCreating(true)}
+          >
+            <IconCameraPlus aria-hidden />
+            {t('create.action')}
+          </Button>
+        </PageBarAction>
       }
     >
       {query.isPending ? <Skeleton className='h-24' /> : null}

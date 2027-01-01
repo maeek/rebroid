@@ -57,6 +57,10 @@
     "home": "Home",
     "earlierPages": "Earlier pages"
   },
+  "pageActionBar": {
+    "label": "Page actions",
+    "backTo": "Back to {page}"
+  },
   "editableTitle": {
     "saveFailed": "Could not save name",
     "edit": "Edit {label}",
@@ -732,6 +736,7 @@
     "currentFolder": "Current folder",
     "newFolder": "New folder",
     "uploadFiles": "Upload files",
+    "upload": "Upload",
     "saving": "Saving…",
     "create": {
       "title": "Create folder",

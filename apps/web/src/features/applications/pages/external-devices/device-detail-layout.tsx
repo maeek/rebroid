@@ -22,14 +22,13 @@ import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { AppDeviceLayout } from '@/shared/ui/device-page/app-device-layout'
 import { AppResourceLayout } from '@/shared/ui/device-page/app-resource-layout'
-import { MobileDeviceViewerButton } from '@/shared/ui/device-page/mobile-device-action-slot'
 import { PageTop } from '@/shared/ui/page/page-top'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { AppViewerHeading } from '../../viewer/components/heading'
 import { RuntimeToolsPanelLoading } from '../../viewer/tools/runtime-tools-panel/runtime-tools-panel-loading'
 import { ExternalViewerPane } from '../external-viewer/page-client'
 import { ConnectionSetupLoading } from './connection-setup-art'
-import { DeviceDisconnectButton, DeviceDisconnectProvider } from './device-disconnect'
+import { DeviceDisconnectProvider, DeviceHeadingDisconnect } from './device-disconnect'
 import { deviceProfileFields } from './device-profile'
 import { externalDeviceViewsFor } from './device-views'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
@@ -148,7 +147,7 @@ export function DeviceDetailShell({
               loading={loading}
               showStatusBadge
             >
-              {canDisconnect && !loading && identity?.ready && <DeviceDisconnectButton />}
+              {canDisconnect && !loading && identity?.ready && <DeviceHeadingDisconnect />}
             </AppViewerHeading>
           }
           navigation={
@@ -169,12 +168,10 @@ export function DeviceDetailShell({
 
 function DeviceSections({ id, view, views }: { id?: string; view: ExternalDeviceView; views: ExternalDeviceView[] }) {
   const t = useTranslations('applications.externalDevices')
-  const leadingAction = useContext(MobileDeviceViewerButton)
   return (
     <ResourceNavigation
       label={t('details.sections')}
       preserveScroll
-      leadingAction={leadingAction}
       items={views.map(item => ({
         id: item,
         label: t(`views.${item}`),

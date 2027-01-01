@@ -26,6 +26,7 @@
     },
     "runWorkflow": {
       "action": "运行工作流",
+      "short": "运行",
       "title": "运行工作流",
       "description": "为此应用选择工作流和运行时配置。",
       "workflow": "工作流",

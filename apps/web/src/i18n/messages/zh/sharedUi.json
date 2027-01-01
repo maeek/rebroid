@@ -57,6 +57,10 @@
     "home": "首页",
     "earlierPages": "之前的页面"
   },
+  "pageActionBar": {
+    "label": "页面操作",
+    "backTo": "返回{page}"
+  },
   "editableTitle": {
     "saveFailed": "无法保存名称",
     "edit": "编辑 {label}",
@@ -732,6 +736,7 @@
     "currentFolder": "当前文件夹",
     "newFolder": "新建文件夹",
     "uploadFiles": "上传文件",
+    "upload": "上传",
     "saving": "正在保存…",
     "create": {
       "title": "创建文件夹",

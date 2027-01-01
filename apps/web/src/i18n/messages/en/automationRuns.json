@@ -134,6 +134,7 @@
   },
   "machine": {
     "run": "Run workflow",
+    "runShort": "Run",
     "description": "Runs one of your workflows for {type, select, workspace {apps and desktops} other {virtual machines}} on this machine.",
     "workflow": "Workflow",
     "search": "Search workflows",
