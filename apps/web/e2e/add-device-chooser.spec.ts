@@ -26,8 +26,8 @@ test('device setup choices retain their layout while loading and fit the phone',
     expect(card.height).toBeLessThan(160)
   } else {
     expect(next.y).toBe(card.y)
-    expect(container.width).toBeGreaterThan(900)
-    expect(container.width).toBeLessThanOrEqual(1089)
+    expect(container.width).toBeGreaterThan(700)
+    expect(container.width).toBeLessThanOrEqual(737)
   }
   await managed.focus()
   await page.keyboard.press('Tab')

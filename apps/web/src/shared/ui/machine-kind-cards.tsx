@@ -23,12 +23,12 @@ export type MachineKindCard = {
  */
 const layouts = {
   two: {
-    grid: 'max-w-[68rem] @xl/kinds:grid-cols-2 @xl/kinds:gap-5',
+    grid: 'max-w-[46rem] @xl/kinds:grid-cols-2 @xl/kinds:gap-5',
     card: '@xl/kinds:grid-cols-1 @xl/kinds:content-start @xl/kinds:gap-y-5 @xl/kinds:p-6',
     chevron: '@xl/kinds:hidden'
   },
   three: {
-    grid: 'max-w-[96rem] @3xl/kinds:grid-cols-3 @3xl/kinds:gap-5',
+    grid: 'max-w-[70rem] @3xl/kinds:grid-cols-3 @3xl/kinds:gap-5',
     card: '@3xl/kinds:grid-cols-1 @3xl/kinds:content-start @3xl/kinds:gap-y-5 @3xl/kinds:p-6',
     chevron: '@3xl/kinds:hidden'
   },

@@ -25,8 +25,8 @@ export const firstChoices = <Choice,>(choices: readonly Choice[], rows: number) 
 
 /** The widest row that the cards stand in. Before that they are two in a row, and one on a phone. */
 const columns: Record<number, string> = {
-  2: 'max-w-[68rem]',
-  3: 'max-w-[96rem] @4xl/choices:grid-cols-3',
+  2: 'max-w-[46rem]',
+  3: 'max-w-[70rem] @4xl/choices:grid-cols-3',
   4: 'max-w-[108rem] @5xl/choices:grid-cols-4'
 }
 
