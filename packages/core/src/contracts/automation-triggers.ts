@@ -10,6 +10,7 @@ import {
   automationsGridQuerySchema,
   automationTagSchema,
   automationTagsInputField,
+  changedByAssistantField,
   inputRevisionField,
   workflowInputValuesField,
   workflowSecretChangesField,
@@ -35,11 +36,11 @@ export const automationTriggerSchema = named("AutomationTriggerDto", {
   name: z.string(),
   description: z.string().nullable(),
   automationId: z.string(),
-  targetDeviceId: z.string().meta({
+  targetDeviceId: z.string().optional().meta({
     description:
-      "The id of a device, the UUID of a virtual machine, or the name of a container.",
+      "The id of a device, the UUID of a virtual machine, or the name of a container. Missing when the workflow runs without a machine.",
   }),
-  target: workflowTargetSchema,
+  target: workflowTargetSchema.optional(),
   profileMode: z.string().nullable(),
   profileName: z.string().nullable(),
   enabled: z.boolean(),
@@ -57,6 +58,7 @@ export const automationTriggerSchema = named("AutomationTriggerDto", {
   lastError: z.string().nullable(),
   createdAt: isoDateTimeField,
   updatedAt: isoDateTimeField,
+  changedByAssistant: changedByAssistantField,
 });
 export type AutomationTrigger = z.output<typeof automationTriggerSchema>;
 
@@ -109,7 +111,7 @@ export const createAutomationTriggerSchema = request(
       .meta({ description: "The device to run on." }),
     target: workflowTargetSchema.optional().meta({
       description:
-        "The machine to run on, instead of targetDeviceId. The profile fields and startPolicy are for devices only.",
+        "The machine to run on, instead of targetDeviceId. Leave both out for a workflow that runs without a machine. The profile fields and startPolicy are for devices only.",
     }),
     enabled: z
       .boolean()

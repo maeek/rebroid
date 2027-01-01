@@ -912,13 +912,40 @@ The run takes the screen with its first step that needs it, and again after a re
 `screen.*Text` steps (`commands/screen-text-automation-commands.service.ts`) read a picture with OCR, so they work on every target with a `screen`, and are named apart because OCR is less exact.
 `vision/screen-text.ts` decides what matches and where to click.
 
-**Machine type.** A definition declares exactly one machine input, always required, with the type `android`, `docker`, `virtual-machine` or `container-workspace` (`@rebroid/core/automation/machine-types`).
+**Machine type.** A definition declares at most one machine input, always required, with the type `android`, `docker`, `virtual-machine` or `container-workspace` (`@rebroid/core/automation/machine-types`).
+Without one the workflow runs on no machine, and its run holds the workflow itself, so that it runs once at a time (`NoMachineTargetProvider`).
+Such a run, schedule or listener is stored with the constant host `no-machine`, and `storedMachineOf` reads it as no machine.
 `machineTypeTargets` names the kind of target of each.
 The declared type decides where a workflow runs, never its steps.
 `readStoredAutomationDefinition` and the normalizer turn format v2 into v3 when a definition is read or sent (`definition-upgrade`); stored text is not rewritten, because webhook listeners keep a hash of it and would refuse deliveries until somebody reviews them.
 Read text and secret inputs through `valueInputs`, so that the machine never counts as a value.
 
-**Schedules.** Each schedule holds its own target in `targetKind`, `targetHostId` and `targetDeviceId`; no kind means a device, as in older rows.
+**Management steps.** Web does every step that starts with `rebroid.`, because only web knows the rules and the permissions of an account.
+The orchestrator sends it through `ManagementGateway` and reads a stream of lines (`automation/management/act-contract` in core).
+A step without a last line is `uncertain`: it is never sent again, and a run that comes back to it fails.
+A change is followed to its end, also when its step timed out or the run was cancelled, because the run has to know what it created before it cleans up (`RunManagement`).
+What a run created is stored in `createdJson` as soon as web answers.
+A step that deletes or replaces the machine of its run says so in `heldMachine`, and `HeldTarget` then gives the machine up or takes it again.
+
+**The end of a run.** The steps of the `always` block run after success, failure and cancellation, but not after a restart or when the run could not get its machine.
+A failure there fails a run that went well and never replaces an earlier reason.
+Cancelling a second time ends them.
+
+**Runs in a run.** The block `machines` and the step `workflow.run` start runs of their own, one after another, and wait for them (`child-run-steps.service.ts`, `startChild` of the runner).
+Such a run has `parentRunId` and `parentStepId`, goes through the admission of every run when its turn comes, and keeps the trigger, token, webhook and assistant mark of its parent.
+It never gets a machine that a run above it holds, and runs stand in each other at most five levels deep.
+On a machine of a block it runs the steps of the block as a definition for that type, with the inputs and step outputs of its parent.
+Another workflow has to belong to the same account, and a webhook never starts one, because only the text of its own workflow was approved.
+Without a machine such a run holds itself and not its workflow, so that two parents can run the same one.
+Cancelling a run cancels the one it waits for, lets that clean up first, and a second time ends that clean-up.
+Lists leave these runs out unless they are about one machine, and the history deletes them with their parent.
+`RunManagement` knows what every run of the family created, so that each can delete it and the run page shows that.
+Web refuses all of this until it checks it (`notYetSavable`).
+
+**Assistants.** What an assistant changed last, a workflow, a schedule or a listener, carries `changedByAssistant`, and its runs keep to the rules for assistants whoever starts them.
+Only a person who saves it in the console lifts the mark.
+
+**Schedules.** Each schedule holds its own target in `targetKind`, `targetHostId` and `targetDeviceId`; no kind means a device, as in older rows, unless the host is `no-machine`.
 Read and compare it through `automation/stored-target` in core, which includes the host.
 A container is named by its name, under the host `container-engine`, so its schedule goes on after the container is recreated.
 Profiles and the start policy are for devices only.
@@ -1020,19 +1047,22 @@ Inside it, call the `...InTransaction` methods; a nested `run` waits for itself.
   Give its command `losesData` when what it changes can be gone for good, under `on` when that is so only on some kinds of target.
   When another feature than the target's does the work, name it as `feature`: MCP leaves the step out while that is off.
   It also leaves out steps that need `ai` while AI is off.
-- **Seeing a machine.** `look` takes a screenshot and adds the text that OCR reads, without an AI model.
-  The run goes on when OCR does not answer.
+- **Seeing a machine.** `look` takes a screenshot, or reads the text with OCR, without an AI model, or both.
+  With both, the run goes on when OCR does not answer.
   The assistant does its own seeing.
 - **Runs of a token.** A run holds the token that started it (`apiTokenId`).
   Without `runs:read` and `runs:cancel`, `get_run` and `cancel_run` reach only the token's own runs of steps.
 - **A run of steps has no stored workflow.** `startSteps` checks the account, the token and the shell rules, and the orchestrator asks web again as for any run.
-  With `endWithPicture` the orchestrator takes a picture after the last step.
+  With `endWithPicture`, which `act` sends when a step uses the screen, the orchestrator takes a picture after the last step.
   It leaves it out when the machine is off by then, and the picture never fails the run.
+  After a failed run `act` starts a run of its own for the picture.
   The last picture comes from `GET /automations/runs/:runId/picture`, made smaller.
   Everybody else gets a run without its pictures.
 - **Limits of tokens** are in `shared/model/settings/access-rules.ts`.
   `assertShellRules` applies them to steps that run a command, in `act` and in workflows.
   What an administrator can allow assistants is in `assistant-rules.ts` beside it, and `server/orchestrator/automations/assistant-rules.ts` applies it.
+  The limits that a person sets for their own assistants (`own-assistant-limits.ts`) only take away from that.
+  Every check takes the account together with the scopes (`AssistantSubject`), so that both hold.
   A test asks of every new step which rule it belongs to.
 - **Actions.** `actions.ts` makes them from the operations of `server/public-api`, so a new operation is an action too.
   Its `assistant` says which rule it needs, what it is called and whether it can lose data.
@@ -1048,8 +1078,20 @@ Inside it, call the `...InTransaction` methods; a nested `run` waits for itself.
   Put it in the level where a person would look for it, and never widen what an existing rule allows.
 - **Files.** `transfers.ts` gives out addresses that work once (`transfer-tickets.ts`).
   They pass the edge without buffering, in a location of their own in `nginx.conf.template`.
-- An answer is cut at 48,000 characters, because clients refuse longer ones.
-  A log loses its oldest lines then, if its field is one of `logFields` in `actions.ts`.
+- **Answers cost tokens** in every later turn, so they are short and say what they leave out.
+  `render.ts` writes lines and tables, `read-answer.ts` picks the fields, the page and the newest lines of a log, and `run-answer.ts` tells a run.
+  Use them in every tool: they are what keeps a name or a log line from looking like a part of the answer.
+  - A new operation that reads declares `short` in its `assistant`: the fields of the object, or of one item of its list, that are needed to choose the next step.
+    A dotted path reaches further in.
+    Leave out ids that nothing takes, and what is rarely asked for: the answer names it.
+    A test fails for a read without `short`, and for a field that its answer does not have.
+  - A new area of actions, the first part of their names, needs a text in `action-areas.ts`.
+  - Descriptions in the schema of a body are told to the assistant.
+    Write one where a unit, `null` or a default is easy to get wrong, and none that repeats the name.
+  - `machine-names.ts` finds the machine of a name and refuses one that is not unique, or that may not be because a host did not answer.
+  - `budget.spec.ts` has the limits for the definitions of the tools and for common answers.
+    Look for what an assistant does not need before you raise one.
+  - A short answer has at most 7,200 characters and a full one 43,000, because clients refuse longer ones.
 
 ### Backup and restore
 

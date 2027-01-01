@@ -10,6 +10,8 @@ import {
 import type { Automation as AutomationAnswer } from '@rebroid/core/contracts/automations';
 import type {
   AutomationRun as AutomationRunAnswer,
+  ChildRun,
+  CreatedInRun,
   AutomationRunHistoryRow,
 } from '@rebroid/core/contracts/automation-runs';
 import type { AutomationTrigger as AutomationTriggerAnswer } from '@rebroid/core/contracts/automation-triggers';
@@ -21,11 +23,13 @@ import {
   AutomationRun,
   AutomationRunStatus,
   type AutomationRunSummaryFields,
+  type AutomationRunTargetKind,
 } from '../entities/automation-run.entity';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
+import { readStoredCreated } from '../management/run-management';
 import { AutomationStepResult } from '../runner/automation-runner.types';
 import { parseAutomationTagsJson } from '../tags/automation-tags';
-import { storedTargetOf } from '@rebroid/core/automation/stored-target';
+import { storedMachineOf } from '@rebroid/core/automation/stored-target';
 
 @Injectable()
 export class AutomationsDtoMapper {
@@ -66,10 +70,12 @@ export class AutomationsDtoMapper {
       ...runSummary(latestRun),
       createdAt: toIso(automation.createdAt) ?? new Date().toISOString(),
       updatedAt: toIso(automation.updatedAt) ?? new Date().toISOString(),
+      ...changedBy(automation),
     };
   }
 
   run(run: AutomationRun): AutomationRunAnswer {
+    const created = createdInRun(run);
     return {
       ...this.runFields(run),
       automationTriggerId: run.automationTriggerId,
@@ -78,11 +84,20 @@ export class AutomationsDtoMapper {
       }),
       ...(run.apiTokenId && { apiTokenId: run.apiTokenId }),
       ownerUserId: run.ownerUserId,
+      ...(run.parentRunId &&
+        run.parentStepId && {
+          parent: { runId: run.parentRunId, stepId: run.parentStepId },
+        }),
+      ...(created.length > 0 && { created }),
       stepResults: JSON.parse(
         run.stepResultsJson ?? '[]',
       ) as AutomationStepResult[],
       updatedAt: toIso(run.updatedAt) ?? new Date().toISOString(),
     };
+  }
+
+  childRun(run: AutomationRun): ChildRun {
+    return { ...this.runFields(run), stepId: run.parentStepId ?? '' };
   }
 
   runHistoryRow(
@@ -99,8 +114,7 @@ export class AutomationsDtoMapper {
     return {
       id: run.id,
       automationId: run.automationId,
-      targetDeviceId: run.targetDeviceId,
-      ...targetKindOf(run),
+      ...machineOf(run),
       ...(run.targetKind === 'external' && {
         targetAttachmentId: run.targetAttachmentId,
       }),
@@ -120,6 +134,7 @@ export class AutomationsDtoMapper {
     trigger: AutomationTrigger,
     latestRun?: AutomationRun,
   ): AutomationTriggerAnswer {
+    const target = storedMachineOf(trigger);
     return {
       id: trigger.id,
       inputRevision: trigger.inputRevision ?? 0,
@@ -132,8 +147,7 @@ export class AutomationsDtoMapper {
       name: trigger.name,
       description: trigger.description,
       automationId: trigger.automationId,
-      targetDeviceId: trigger.targetDeviceId,
-      target: storedTargetOf(trigger),
+      ...(target && { targetDeviceId: trigger.targetDeviceId, target }),
       profileMode: trigger.profileMode,
       profileName: trigger.profileName,
       enabled: trigger.enabled,
@@ -144,6 +158,7 @@ export class AutomationsDtoMapper {
       nextRunAt: toIso(trigger.nextRunAt),
       createdAt: toIso(trigger.createdAt) ?? new Date().toISOString(),
       updatedAt: toIso(trigger.updatedAt) ?? new Date().toISOString(),
+      ...changedBy(trigger),
     };
   }
 
@@ -157,15 +172,43 @@ export const machineRequests = (
   inputs: AutomationDefinition['spec']['inputs'],
 ) => machineInputs(inputs).map(({ key, type }) => ({ key, type }));
 
-/** The kind of machine a run is on, with the host of a virtual machine or the id of a container. */
-export const targetKindOf = ({
-  targetKind = 'managed',
-  targetHostId,
-  targetAttachmentId,
-}: Pick<
+const changedBy = ({
+  changedByAssistant,
+}: Pick<Automation, 'changedByAssistant'>) =>
+  changedByAssistant ? { changedByAssistant: true as const } : {};
+
+/** What the run created, and what became of it. After a run that went well, everything there is meant to be there. */
+const createdInRun = ({
+  createdJson,
+  status,
+}: AutomationRun): CreatedInRun[] => {
+  const wentWrong =
+    status === AutomationRunStatus.Failed ||
+    status === AutomationRunStatus.Canceled;
+  return readStoredCreated(createdJson).map(
+    ({ stepId, kind, ref, keep, deleted }) => {
+      const left = wentWrong && !keep ? 'left-behind' : 'kept';
+      return { stepId, kind, ref, state: deleted ? 'deleted' : left };
+    },
+  );
+};
+
+type RunMachine = Pick<
   AutomationRunSummaryFields,
-  'targetKind' | 'targetHostId' | 'targetAttachmentId'
->) => ({
+  'targetDeviceId' | 'targetKind' | 'targetHostId' | 'targetAttachmentId'
+>;
+
+/** The machine of a run, with the host of a virtual machine or the id of a container. Undefined without one. */
+export const machineOf = (run: RunMachine) => {
+  const { targetKind = 'managed' } = run;
+  return targetKind === 'none' ? undefined : machineFieldsOf(run, targetKind);
+};
+
+const machineFieldsOf = (
+  { targetDeviceId, targetHostId, targetAttachmentId }: RunMachine,
+  targetKind: Exclude<AutomationRunTargetKind, 'none'>,
+) => ({
+  targetDeviceId,
   targetKind,
   ...(targetKind === 'virtual-machine' && { targetHostId }),
   ...(targetKind === 'container' &&

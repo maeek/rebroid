@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import type { RequestSource } from '@rebroid/core/access/headers';
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
 import {
   AutomationRun,
@@ -218,12 +219,12 @@ describe('a workflow run on a virtual machine', () => {
 
   describe('requested by target', () => {
     const target = machine;
-    const run = (fields: object, grant?: object) =>
+    const run = (fields: object, askedBy?: RequestSource) =>
       world.request.run(
         'owner',
         'workflow',
         { ownerUserId: 'owner', ...fields },
-        grant as never,
+        askedBy,
       );
 
     it.each([
@@ -232,6 +233,38 @@ describe('a workflow run on a virtual machine', () => {
       ['a start policy', { startPolicy: 'start-if-needed' }, 'takes no'],
     ])('refuses a machine with %s', async (_, fields, message) => {
       await expect(run({ target, ...fields })).rejects.toThrow(message);
+    });
+
+    it('starts a workflow without a machine, for an assistant and with the object it picked', async () => {
+      const template = { kind: 'vm-template' as const, id: 'debian' };
+      const workflow = world.edit(
+        [
+          step('rebroid.vm.createFromTemplate', {
+            with: { template: { $input: 'template' } },
+          }),
+        ],
+        null,
+        [{ key: 'template', type: 'resource', kind: template.kind }],
+      );
+      workflow.inputRevision = 0;
+      await expect(run({ profileName: 'work' })).rejects.toThrow(
+        'without a machine takes no',
+      );
+      const { id, ...answer } = await run(
+        {
+          inputs: { template: JSON.stringify({ id: template.id }) },
+          inputRevision: 0,
+        },
+        'assistant',
+      );
+      expect(answer).not.toHaveProperty('targetDeviceId');
+      await expect(world.finished(id)).resolves.toMatchObject({
+        status: 'success',
+      });
+      expect(world.act.mock.calls[0][0]).toMatchObject({
+        origin: { trigger: 'manual', assistant: true },
+        with: { template: { id: template.id } },
+      });
     });
 
     it('hands the invocation of a shortcut to the runner, for a container too', async () => {

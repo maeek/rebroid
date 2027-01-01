@@ -11,6 +11,17 @@ export interface StepResultOptions {
   completedAt: string;
 }
 
+const maxReasons = 3;
+
+/** The first few reasons in one text. The results of the steps and runs have the rest. */
+export const joinReasons = (reasons: readonly string[]) =>
+  [
+    ...reasons.slice(0, maxReasons),
+    ...(reasons.length > maxReasons
+      ? [`And ${reasons.length - maxReasons} more.`]
+      : []),
+  ].join(' ');
+
 export const buildStepOutput = (result: AutomationCommandResult) => ({
   ...result.data,
   summary: result.summary,

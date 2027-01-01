@@ -111,7 +111,7 @@ export function useScheduleEditor({
   }, [createRequested, loading, saving, state.open])
 
   const openEdit = (trigger: AutomationTrigger) => {
-    const machine = byTarget.get(workflowTargetKey(trigger.target))
+    const machine = trigger.target && byTarget.get(workflowTargetKey(trigger.target))
     dispatch({ type: 'open', form: editTriggerFormState({ trigger, machine }) })
   }
 

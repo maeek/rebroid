@@ -19,6 +19,8 @@ import { createAndroidDeviceShellAutomationCommands } from './android-device-she
 import { createAndroidFileAutomationCommands } from './android-file-automation-commands';
 import { createAndroidInputAutomationCommands } from './android-input-automation-commands';
 import { createAndroidInspectionAutomationCommands } from './android-inspection-automation-commands';
+import { isManagementStep } from '@rebroid/core/automation/management/action';
+import { workflowRunUses } from '@rebroid/core/automation/workflow-run-step';
 import { AiAutomationCommandsService } from './ai-automation-commands.service';
 import { createContainerAutomationCommands } from './container-automation-commands';
 import { ContainerNetworkAutomationCommandsService } from './container-network-automation-commands.service';
@@ -148,9 +150,11 @@ export class AutomationCommandRegistryService implements OnModuleInit {
     }
   }
 
-  /** What a command uses of its target. */
+  /** What a command uses of its target. Management steps and runs of other workflows use nothing of it. */
   readonly needsOf = (uses: string): readonly TargetCapability[] =>
-    this.commands.get(uses)?.needs ?? unknownCommandNeeds;
+    isManagementStep(uses) || uses === workflowRunUses
+      ? []
+      : (this.commands.get(uses)?.needs ?? unknownCommandNeeds);
 
   outputsFor(uses: string) {
     return normalizeCommandOutputs(this.get(uses).outputs);

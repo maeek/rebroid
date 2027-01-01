@@ -33,7 +33,8 @@ export type AutomationRunTargetKind =
   | 'external'
   | 'virtual-machine'
   | 'container-workspace'
-  | 'container';
+  | 'container'
+  | 'none';
 
 @Entity({ name: 'automation_runs' })
 export class AutomationRun {
@@ -55,6 +56,13 @@ export class AutomationRun {
   @Column({ type: 'varchar', nullable: true })
   automationTriggerId!: string | null;
 
+  /** The run that started this one in its step `parentStepId`. */
+  @Column({ type: 'varchar', nullable: true })
+  parentRunId?: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  parentStepId?: string | null;
+
   @Column({ type: 'varchar', nullable: true })
   shortcutId?: string | null;
 
@@ -70,11 +78,11 @@ export class AutomationRun {
   @Column({ type: 'text' })
   ownerUserId!: string;
 
-  /** The id of a device, the UUID of a virtual machine on `targetHostId`, or the name of a container. */
+  /** The id of a device, the UUID of a virtual machine on `targetHostId`, or the name of a container. Without a machine, the id of the workflow, or of this run when another one started it. */
   @Column()
   targetDeviceId!: string;
 
-  /** The libvirt host of a virtual machine, or `containerEngineHostId`. Empty for a device. */
+  /** The libvirt host of a virtual machine, `containerEngineHostId` or `noMachineHostId`. Empty for a device. */
   @Column({ type: 'varchar', default: '' })
   targetHostId?: string;
 
@@ -116,6 +124,10 @@ export class AutomationRun {
              WHERE runId = ${alias}."id" ORDER BY sequence) result`,
   })
   stepResultsJson?: string;
+
+  /** What its steps created, as `StoredCreated[]`. */
+  @Column({ type: 'text', nullable: true })
+  createdJson?: string | null;
 
   @Column({ type: 'text', nullable: true })
   error!: string | null;

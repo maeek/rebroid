@@ -128,8 +128,8 @@ export class AndroidAppsFacadeService implements AndroidAppsAutomationPort {
     return {
       ...external.adapters(),
       apks: {
-        install: (app, apkId, limits) =>
-          this.libraryApks.installWith(apkId, app.ownerUserId, (filePath) =>
+        install: (app, apk, limits) =>
+          this.libraryApks.installWith(apk, app.ownerUserId, (filePath) =>
             external.installApk(app, filePath, limits),
           ),
       },

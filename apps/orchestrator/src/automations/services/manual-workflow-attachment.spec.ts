@@ -9,6 +9,7 @@ import { AutomationsQueryService } from './automations-query.service';
 import { AutomationRunRequestsService } from './automation-run-requests.service';
 
 it('binds a manual external run to the verified attachment at queue admission', async () => {
+  const workflow = { id: 'workflow', definitionJson: storedDefinitionJson() };
   const enqueue = vi.fn().mockResolvedValue({});
   const module = await Test.createTestingModule({
     providers: [
@@ -17,7 +18,7 @@ it('binds a manual external run to the verified attachment at queue admission', 
       { provide: AutomationsDtoMapper, useValue: { run: () => ({}) } },
       {
         provide: AutomationsQueryService,
-        useValue: { getEntity: () => ({ id: 'workflow' }) },
+        useValue: { getEntity: () => workflow },
       },
       {
         provide: AutomationTargetApplicationService,
@@ -51,7 +52,7 @@ it('binds a manual external run to the verified attachment at queue admission', 
     expect(enqueue).not.toHaveBeenCalled();
     await run('current');
     expect(enqueue).toHaveBeenCalledWith(
-      { id: 'workflow' },
+      workflow,
       expect.anything(),
       expect.objectContaining({ targetAttachmentId: 'current' }),
     );

@@ -5,31 +5,41 @@ import {
 } from "./definition";
 import { isManagementStep } from "./management/action";
 import { machineTypeOf, resourceInputs } from "./workflow-inputs";
+import { workflowRunUses } from "./workflow-run-step";
 
-const blockOf = (step: AutomationDefinitionStep) => {
+type Definition = Pick<AutomationDefinition, "spec">;
+
+const firstStep = (
+  { spec }: Definition,
+  nameOf: (step: AutomationDefinitionStep) => string | undefined,
+) => {
+  let issue: string | null = null;
+  visitAutomationSteps(spec.steps, (step) => {
+    const name = issue === null && nameOf(step);
+    if (name)
+      issue = `Rebroid cannot run ${name} yet, which step "${step.id}" uses.`;
+  });
+  return issue;
+};
+
+const newStep = (step: AutomationDefinitionStep) => {
   if ("uses" in step)
-    return isManagementStep(step.uses) ? `"${step.uses}"` : undefined;
-  if (step.type === "machines") return '"On machines"';
+    return isManagementStep(step.uses) || step.uses === workflowRunUses
+      ? `"${step.uses}"`
+      : undefined;
   if (step.type === "always") return '"Always at the end"';
+  if (step.type === "machines") return '"On machines"';
   return step.type === "repeat" && step.forEach ? '"For each"' : undefined;
 };
 
 /**
- * Why Rebroid cannot run a workflow that its format allows. Null when it can.
- * The language comes before its engine: remove this with the last thing it names.
+ * Why web refuses to save or start a workflow that the engine could run. Web does not check yet what these steps may
+ * do, so nobody may have them: remove this once it does.
  */
-export const notYetRunnable = (
-  definition: Pick<AutomationDefinition, "spec">,
-): string | null => {
+export const notYetSavable = (definition: Definition): string | null => {
   if (machineTypeOf(definition) === null)
     return "Rebroid cannot run workflows without a machine yet.";
   if (resourceInputs(definition.spec.inputs).length > 0)
     return "Rebroid cannot run workflows with an input that picks an object yet.";
-  let issue: string | null = null;
-  visitAutomationSteps(definition.spec.steps, (step) => {
-    const block = issue === null && blockOf(step);
-    if (block)
-      issue = `Rebroid cannot run ${block} yet, which step "${step.id}" uses.`;
-  });
-  return issue;
+  return firstStep(definition, newStep);
 };

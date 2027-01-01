@@ -52,6 +52,10 @@ import {
   machineInputs,
   machineTypeOf,
 } from '@rebroid/core/automation/workflow-inputs';
+import {
+  workflowRunOutputs,
+  workflowRunUses,
+} from '@rebroid/core/automation/workflow-run-step';
 import { workflowInputDeclarations } from './workflow-inputs';
 import { assertNotPicked, normalizeManagementInput } from './management-input';
 import {
@@ -62,6 +66,7 @@ import {
 } from './automation-blocks';
 import { normalizeActionInputs } from './automation-action-input-bindings';
 import { namedSteps } from './named-steps';
+import { normalizeWorkflowRunInput } from './workflow-run-input';
 import { currentAutomationDefinitionFormat } from './stored-automation-definition';
 import { normalizeAutomationTags } from '../tags/automation-tags';
 import {
@@ -548,6 +553,8 @@ export class AutomationDefinitionNormalizerService {
     scope: ValueScope,
     path: string,
   ) {
+    if (step.uses === workflowRunUses)
+      return normalizeWorkflowRunInput(step.with, scope, path);
     if (!isManagementStep(step.uses))
       return normalizeActionInputs(this.registry, step, scope, path);
     const action = managementAction(step.uses);
@@ -604,6 +611,8 @@ export class AutomationDefinitionNormalizerService {
     step: AutomationDefinitionStep,
   ): readonly AutomationCommandOutputMetadata[] {
     if (!('uses' in step)) return controlStepOutputs[`flow.${step.type}`] ?? [];
+    if (step.uses === workflowRunUses)
+      return normalizeCommandOutputs([...workflowRunOutputs]);
     return isManagementStep(step.uses)
       ? normalizeCommandOutputs([
           ...(managementAction(step.uses)?.outputs ?? []),

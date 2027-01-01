@@ -23,6 +23,8 @@ import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 
 /** Web waits 30 s for an answer. A machine can take longer for work that was sent to it. */
 const cancellationAnswerMs = 20_000;
+/** When a run still does the steps that always run at its end, which can take minutes. */
+const cleanUpAnswerMs = 2_000;
 
 /** Text on a desktop stays readable at this size, and a picture stays small enough for the answer of an AI's tool. */
 const pictureMaxDimension = 1_280;
@@ -81,7 +83,7 @@ export class AutomationRunDetailsService {
   }
 
   async runDetails(run: AutomationRun) {
-    const result = this.mapper.run(run);
+    const result = await this.answer(run);
     if (run.status !== AutomationRunStatus.Failed) return result;
     const failure = await this.events.findFailureDetails(
       run.ownerUserId,
@@ -119,17 +121,37 @@ export class AutomationRunDetailsService {
   async cancelRun(ownerUserId: string, id: string) {
     const cancellation = this.runner.cancel(ownerUserId, id);
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let cleanUpTimer: ReturnType<typeof setTimeout> | undefined;
     const patience = new Promise<undefined>((resolve) => {
       timer = setTimeout(() => resolve(undefined), cancellationAnswerMs);
+      // The page then offers to stop the clean-up too.
+      cleanUpTimer = setTimeout(() => {
+        if (this.runner.isCleaningUp(id)) resolve(undefined);
+      }, cleanUpAnswerMs);
     });
-    const canceled = await Promise.race([cancellation, patience]).finally(() =>
-      clearTimeout(timer),
+    const canceled = await Promise.race([cancellation, patience]).finally(
+      () => {
+        clearTimeout(timer);
+        clearTimeout(cleanUpTimer);
+      },
     );
     // The runner logs and retries a cancellation that fails.
     cancellation.catch(() => undefined);
     const run = await this.runs.findByOwnerAndId(ownerUserId, id);
-    if (run) return this.mapper.run(run);
+    if (run) return this.answer(run);
     return this.mapper.run(canceled ?? (await cancellation));
+  }
+
+  private async answer(run: AutomationRun) {
+    const isActive = run.completedAt === null;
+    const children = await this.runs.listChildren(run.ownerUserId, run.id);
+    return {
+      ...this.mapper.run(run),
+      ...(children.length > 0 && {
+        children: children.map((child) => this.mapper.childRun(child)),
+      }),
+      ...(isActive && this.runner.isCleaningUp(run.id) && { cleaningUp: true }),
+    };
   }
 
   async listRunConversationEvents(

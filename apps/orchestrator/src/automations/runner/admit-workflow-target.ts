@@ -7,15 +7,17 @@ import {
   AutomationAuthorizationError,
   type AutomationRunAuthorizationService,
 } from './automation-run-authorization.service';
-import type { AutomationRunTargetOptions } from './automation-runner-options';
-import { targetAuthorizationOf } from './automation-target-request';
+import {
+  targetAuthorizationOf,
+  type RunGrants,
+} from './automation-target-request';
 
 /** Has the provider check a target, after the account where the kind asks for that. */
 export const admitWorkflowTarget = async (
   provider: WorkflowTargetProvider,
   authorization: Pick<AutomationRunAuthorizationService, 'assertAllowed'>,
   request: AdmitTarget,
-  grants: Pick<AutomationRunTargetOptions, 'apiGrant' | 'assertWebhookGrant'>,
+  grants: RunGrants,
 ) => {
   const { authorizeBeforeAdmission } = provider;
   if (authorizeBeforeAdmission) {

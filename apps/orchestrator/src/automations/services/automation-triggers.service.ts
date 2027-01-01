@@ -6,6 +6,10 @@ import type {
 } from '@rebroid/core/contracts/automation-triggers';
 import { writeStoredTriggerConfig } from '../persistence/stored-trigger-config';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
+import {
+  requestSources,
+  type RequestSource,
+} from '@rebroid/core/access/headers';
 import { randomUUID } from 'node:crypto';
 import {
   readBoundWorkflowSecrets,
@@ -30,7 +34,10 @@ import {
 } from '@nestjs/common';
 import { featureOffSkip } from '@rebroid/core/automation/run-failures';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
-import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
+import {
+  machineTypeOf,
+  valueInputs,
+} from '@rebroid/core/automation/workflow-inputs';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRunTrigger } from '../entities/automation-run.entity';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
@@ -46,6 +53,7 @@ import type { AutomationRunTargetOptions } from '../runner/automation-runner-opt
 import { toAutomationRunStartPolicy } from '../runner/automation-runner-policy';
 import { machineRunOptions } from '../runner/automation-target-request';
 import { normalizeAutomationTags } from '../tags/automation-tags';
+import { markAfterSave, markOfRun } from './assistant-mark';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import {
   AutomationTriggerSchedulerService,
@@ -58,8 +66,9 @@ import { targetNouns } from '@rebroid/core/automation/machine-types';
 import { sentenceStart } from '@rebroid/core/text/sentence-start';
 import {
   isSameTarget,
+  noMachineColumns,
+  storedMachineOf,
   storedTargetColumns,
-  storedTargetOf,
 } from '@rebroid/core/automation/stored-target';
 
 const bindingFor = (
@@ -76,21 +85,38 @@ const bindingFor = (
 const stringifyTags = (value: unknown) =>
   JSON.stringify(normalizeAutomationTags(value, 'tags') ?? []);
 
+const onlySwitches = (dto: UpdateAutomationTrigger) =>
+  Object.entries(dto).every(
+    ([field, value]) => field === 'enabled' || value === undefined,
+  );
+
 const assertNoDeviceOptions = (
-  kind: Exclude<WorkflowTargetRef['kind'], 'device'>,
+  target: Exclude<WorkflowTargetRef, { kind: 'device' }> | null,
   { profileMode, profileName, triggerConfig }: UpdateAutomationTrigger,
 ) => {
   if (profileMode || profileName || triggerConfig?.startPolicy != null)
     throw new BadRequestException(
-      `${sentenceStart(targetNouns[kind])} takes no profile or startup options.`,
+      `${target ? sentenceStart(targetNouns[target.kind]) : 'A workflow without a machine'} takes no profile or startup options.`,
     );
 };
+
+const needsMachine = ({ definitionJson }: Automation) =>
+  machineTypeOf(readStoredAutomationDefinition(definitionJson)) !== null;
+
+const isSameMachine = (
+  a: WorkflowTargetRef | null,
+  b: WorkflowTargetRef | null,
+) => (a && b ? isSameTarget(a, b) : a === b);
+
+const columnsOf = (target: WorkflowTargetRef | null, workflowId: string) =>
+  target ? storedTargetColumns(target) : noMachineColumns(workflowId);
 
 const runTargetOptions = (
   trigger: AutomationTrigger,
   { startPolicy }: ScheduleTriggerConfig,
 ): AutomationRunTargetOptions => {
-  const target = storedTargetOf(trigger);
+  const target = storedMachineOf(trigger);
+  if (!target) return {};
   if (target.kind !== 'device') return machineRunOptions(target);
   return {
     targetDeviceId: target.id,
@@ -179,25 +205,28 @@ export class AutomationTriggersService implements OnModuleInit {
     return this.mapper.trigger(trigger, latestRuns.get(id));
   }
 
-  async create(dto: CreateAutomationTrigger) {
+  async create(
+    dto: CreateAutomationTrigger,
+    askedBy: RequestSource = requestSources.token,
+  ) {
     const ownerUserId = dto.ownerUserId.trim();
     const workflow = await this.queries.getEntity(
       ownerUserId,
       dto.automationId,
     );
-    const target = requestedTarget(dto);
-    if (!target)
+    const target = requestedTarget(dto) ?? null;
+    if (!target && needsMachine(workflow))
       throw new BadRequestException('target or targetDeviceId is required.');
     const device = await this.findDevice(ownerUserId, target);
     const triggerConfig = this.triggerScheduler.normalizeConfig(
       dto.triggerType,
       dto.triggerConfig,
-      target.kind,
+      target?.kind ?? null,
     );
     this.assertRunsOn(target, workflow);
-    if (target.kind !== 'device') {
-      assertNoDeviceOptions(target.kind, dto);
-      await this.assertUsableMachine(ownerUserId, target, workflow);
+    if (target?.kind !== 'device') {
+      assertNoDeviceOptions(target, dto);
+      if (target) await this.assertUsableMachine(ownerUserId, target, workflow);
     }
     this.assertDeviceTakes(
       device,
@@ -213,11 +242,12 @@ export class AutomationTriggersService implements OnModuleInit {
       name: dto.name.trim(),
       description: dto.description?.trim() || null,
       automationId: dto.automationId,
-      ...storedTargetColumns(target),
+      ...columnsOf(target, workflow.id),
       profileMode: dto.profileMode ?? null,
       profileName: dto.profileName?.trim() || null,
       enabled: dto.enabled !== false,
       tagsJson: stringifyTags(dto.tags),
+      changedByAssistant: markAfterSave(askedBy),
       triggerType: dto.triggerType,
       triggerConfigJson: writeStoredTriggerConfig(triggerConfig),
       nextRunAt:
@@ -239,12 +269,18 @@ export class AutomationTriggersService implements OnModuleInit {
     return this.mapper.trigger(saved);
   }
 
-  async update(ownerUserId: string, id: string, dto: UpdateAutomationTrigger) {
+  async update(
+    ownerUserId: string,
+    id: string,
+    dto: UpdateAutomationTrigger,
+    askedBy: RequestSource = requestSources.token,
+  ) {
     const existing = await this.getEntity(ownerUserId, id);
-    const stored = storedTargetOf(existing);
-    const target = requestedTarget(dto) ?? stored;
-    const isStored = isSameTarget(target, stored);
-    if (target.kind !== 'device') assertNoDeviceOptions(target.kind, dto);
+    const stored = storedMachineOf(existing);
+    const target =
+      requestedTarget(dto) ?? (await this.keptTarget(existing, dto, stored));
+    const isStored = isSameMachine(target, stored);
+    if (target?.kind !== 'device') assertNoDeviceOptions(target, dto);
     const device = await this.findDevice(ownerUserId, target, isStored);
     const workflow = await this.workflowForUpdate(
       ownerUserId,
@@ -254,30 +290,49 @@ export class AutomationTriggersService implements OnModuleInit {
     );
     const automationId = dto.automationId ?? existing.automationId;
     // One that is already stored can still be renamed or turned off.
-    const isPicked = !isStored || (target.kind === 'container' && target.id);
+    const isPicked = !isStored || (target?.kind === 'container' && target.id);
     if (automationId !== existing.automationId || isPicked) {
       const scheduled =
         workflow ?? (await this.queries.getEntity(ownerUserId, automationId));
       this.assertRunsOn(target, scheduled);
-      if (target.kind !== 'device' && isPicked)
+      if (target && target.kind !== 'device' && isPicked)
         await this.assertUsableMachine(ownerUserId, target, scheduled);
     }
     // The patch is prepared inside the configuration transaction against the current row.
     const saved = await this.triggers.updateConfiguration(
       ownerUserId,
       id,
-      (current) =>
-        this.configurationPatch(current, existing, dto, {
+      (current) => ({
+        ...this.configurationPatch(current, existing, dto, {
           target,
           workflow,
           device,
         }),
+        // Whoever only turns a schedule on or off did not look at what it does.
+        ...(!onlySwitches(dto) && {
+          changedByAssistant: markAfterSave(
+            askedBy,
+            current.changedByAssistant,
+          ),
+        }),
+      }),
     );
     if (!saved)
       throw new NotFoundException(`Automation trigger "${id}" was not found.`);
     this.registerTrigger(saved);
     const latestRuns = await this.runs.latestForTriggers(ownerUserId, id);
     return this.mapper.trigger(saved, latestRuns.get(id));
+  }
+
+  /** The machine of a schedule whose update names none. Another workflow can be one that runs without a machine. */
+  private async keptTarget(
+    { ownerUserId, automationId }: AutomationTrigger,
+    dto: UpdateAutomationTrigger,
+    stored: WorkflowTargetRef | null,
+  ) {
+    if (!dto.automationId || dto.automationId === automationId) return stored;
+    const next = await this.queries.getEntity(ownerUserId, dto.automationId);
+    return needsMachine(next) ? stored : null;
   }
 
   /** Loads the workflow when the update binds inputs or the device does not take every one. */
@@ -309,13 +364,13 @@ export class AutomationTriggersService implements OnModuleInit {
       workflow,
       device,
     }: {
-      target: WorkflowTargetRef;
+      target: WorkflowTargetRef | null;
       workflow: Automation | undefined;
       device: FoundTarget | undefined;
     },
   ) {
     if (
-      !isSameTarget(storedTargetOf(current), storedTargetOf(existing)) ||
+      !isSameMachine(storedMachineOf(current), storedMachineOf(existing)) ||
       current.automationId !== existing.automationId
     ) {
       throw new ConflictException(
@@ -324,7 +379,7 @@ export class AutomationTriggersService implements OnModuleInit {
     }
     const revision = assertTriggerInputRevision(current, dto);
     const { triggerType, triggerConfig, updatesConfig } =
-      this.updatedTriggerConfig(current, dto, target.kind);
+      this.updatedTriggerConfig(current, dto, target?.kind ?? null);
     const enabled = dto.enabled ?? current.enabled;
     const inputSecretsJson = workflow
       ? this.prepareInputBindings(
@@ -353,8 +408,8 @@ export class AutomationTriggersService implements OnModuleInit {
           ? undefined
           : dto.description?.trim() || null,
       automationId: dto.automationId,
-      ...storedTargetColumns(target),
-      ...(target.kind === 'device'
+      ...columnsOf(target, dto.automationId ?? current.automationId),
+      ...(target?.kind === 'device'
         ? {
             profileMode: dto.profileMode,
             profileName:
@@ -379,14 +434,14 @@ export class AutomationTriggersService implements OnModuleInit {
   private updatedTriggerConfig(
     current: AutomationTrigger,
     dto: UpdateAutomationTrigger,
-    targetKind: WorkflowTargetRef['kind'],
+    targetKind: WorkflowTargetRef['kind'] | null,
   ) {
     const triggerType = dto.triggerType ?? current.triggerType;
     const currentConfig = this.mapper.triggerConfig(current);
     const updatesConfig =
       dto.triggerConfig !== undefined ||
       dto.triggerType !== undefined ||
-      targetKind !== storedTargetOf(current).kind;
+      targetKind !== (storedMachineOf(current)?.kind ?? null);
     const triggerConfig = updatesConfig
       ? this.triggerScheduler.normalizeConfig(
           triggerType,
@@ -427,11 +482,11 @@ export class AutomationTriggersService implements OnModuleInit {
 
   /** Refuses a workflow that is for another type of machine. */
   private assertRunsOn(
-    { kind }: WorkflowTargetRef,
+    target: WorkflowTargetRef | null,
     { definitionJson }: Automation,
   ) {
     this.admission.assertRunsOn(
-      kind,
+      target?.kind ?? 'none',
       readStoredAutomationDefinition(definitionJson),
     );
   }
@@ -443,10 +498,10 @@ export class AutomationTriggersService implements OnModuleInit {
    */
   private async findDevice(
     ownerUserId: string,
-    target: WorkflowTargetRef,
+    target: WorkflowTargetRef | null,
     isStored = false,
   ) {
-    if (target.kind !== 'device') return undefined;
+    if (target?.kind !== 'device') return undefined;
     try {
       return await this.targetApplications.assertOwnerAccess(
         ownerUserId,
@@ -474,13 +529,13 @@ export class AutomationTriggersService implements OnModuleInit {
   /** Refuses what this device cannot run although others can, such as a profile on a connected phone. */
   private assertDeviceTakes(
     device: FoundTarget | undefined,
-    target: WorkflowTargetRef,
+    target: WorkflowTargetRef | null,
     { definitionJson }: Automation,
     profileMode: string | null | undefined,
     profileName: string | null | undefined,
     { startPolicy }: ScheduleTriggerConfig | Record<string, unknown>,
   ) {
-    if (target.kind !== 'device' || !device) return;
+    if (target?.kind !== 'device' || !device) return;
     const refusal = this.admission.refusalOf(device, {
       target: {
         ...target,
@@ -502,14 +557,23 @@ export class AutomationTriggersService implements OnModuleInit {
     return removed;
   }
 
-  async run(ownerUserId: string, id: string) {
+  async run(
+    ownerUserId: string,
+    id: string,
+    askedBy: RequestSource = requestSources.token,
+  ) {
     const trigger = await this.getEntity(ownerUserId, id);
     const automation = await this.queries.getEntity(
       ownerUserId,
       trigger.automationId,
     );
     const config = this.triggerScheduler.parseScheduleConfig(trigger);
-    const run = await this.enqueueTriggerRun(trigger, automation, config);
+    const run = await this.enqueueTriggerRun(
+      trigger,
+      automation,
+      config,
+      markOfRun(askedBy),
+    );
     await this.recordSchedule(trigger, config);
     return this.mapper.run(run);
   }
@@ -518,6 +582,7 @@ export class AutomationTriggersService implements OnModuleInit {
     trigger: AutomationTrigger,
     automation: Automation,
     config: ScheduleTriggerConfig,
+    mark: Pick<AutomationRunTargetOptions, 'assistant'> = {},
   ) {
     const definition = readStoredAutomationDefinition(
       automation.definitionJson,
@@ -539,7 +604,11 @@ export class AutomationTriggersService implements OnModuleInit {
         },
       }),
       automationTriggerId: trigger.id,
-      ...runTargetOptions(trigger, config),
+      ...mark,
+      ...(trigger.changedByAssistant && { assistant: true }),
+      // The workflow may have lost its machine since the schedule was saved.
+      ...(machineTypeOf(definition) !== null &&
+        runTargetOptions(trigger, config)),
     });
   }
 
@@ -614,7 +683,9 @@ export class AutomationTriggersService implements OnModuleInit {
       if (error instanceof FeatureDisabledException) {
         // The target cannot run while its kind is off: the skip and its reason stay on the trigger.
         const feature = (error.getResponse() as { feature?: string }).feature;
-        const provider = this.targets.providerOf(storedTargetOf(trigger).kind);
+        const provider = this.targets.providerOf(
+          storedMachineOf(trigger)?.kind ?? 'none',
+        );
         await this.recordSchedule(
           trigger,
           config,

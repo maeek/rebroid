@@ -1,4 +1,9 @@
-import { deviceHostId } from '@rebroid/core/automation/stored-target';
+import {
+  deviceHostId,
+  noMachineColumns,
+} from '@rebroid/core/automation/stored-target';
+import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs';
+import { randomUUID } from 'node:crypto';
 import { workflowUsesAi } from './automation-runner-policy';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
@@ -22,13 +27,11 @@ import { AutomationRunEventBus } from '../events/automation-run-event-bus.servic
 import {
   AutomationRunTargetConflictError,
   ShortcutInvocationConflictError,
+  type QueuedRun,
 } from '../persistence/automation-run-events.repository';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationRunExecutionService } from './automation-run-execution.service';
-import type {
-  AdmitAutomationTargetWork,
-  AutomationRunTargetOptions,
-} from './automation-runner-options';
+import type { AutomationRunTargetOptions } from './automation-runner-options';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
 import { adHocStepAutomationIdPrefix } from '@rebroid/core/contracts/automation-runs';
 import { RunnableAutomation } from './automation-runnable';
@@ -46,7 +49,21 @@ import {
   AutomationRunAdmissionService,
   type AdmittedRun,
 } from './automation-run-admission.service';
-import { workflowTargetOf } from './automation-target-request';
+import { AutomationRunEnd } from './automation-run-end';
+import { TargetWork } from './target-work';
+import { workflowTargetOf, type RunGrants } from './automation-target-request';
+import { automationPublicFailure } from './automation-public-failure';
+import { usedByStarter } from '../management/run-management';
+import {
+  holdsMachineOf,
+  lineageOf,
+  maxRunDepth,
+  type BlockRun,
+  type ChildRunRequest,
+  type ChildRunResult,
+  type ParentRun,
+  type StartChildRun,
+} from './child-runs';
 import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
@@ -61,9 +78,29 @@ const cancellationWriteRetryDelaysMs = [50, 250];
 const cancellationRecoveryInitialDelayMs = 1_000;
 const cancellationRecoveryMaxDelayMs = 30_000;
 
+/** Another run has the machine. */
+class MachineBusyError extends ConflictException {}
+
+/** A child run may do what its parent may. In the clean-up of a run, a webhook that is gone no longer stops it. */
+const inheritedGrants = (
+  { apiGrant, assistant, assertWebhookGrant }: RunGrants,
+  atEnd: boolean,
+): RunGrants => ({
+  // Without the key of the request, which answers for the first run only.
+  ...(apiGrant && { apiGrant: { apiTokenId: apiGrant.apiTokenId } }),
+  ...(assistant && { assistant }),
+  ...(assertWebhookGrant && {
+    assertWebhookGrant: atEnd ? async () => undefined : assertWebhookGrant,
+  }),
+});
+
 type ActiveRun = {
   abortController: AbortController;
-  pendingTargetWork: Set<Promise<unknown>>;
+  targetWork: TargetWork;
+  end: AutomationRunEnd;
+  parentRunId?: string;
+  /** Undefined while the run is only stored. */
+  execution?: Promise<void>;
 };
 
 @Injectable()
@@ -190,28 +227,21 @@ export class AutomationRunnerService
     admitted: AdmittedRun,
     userMessage?: { prompt: string; clientMessageId?: string },
   ) {
-    const { options, record } = admitted;
     let run;
     try {
-      run = await this.events.enqueueRun(
-        record,
-        userMessage,
-        ...(options.apiGrant ? ([options.apiGrant] as const) : []),
-      );
+      run = await this.reserve(admitted, {}, userMessage);
     } catch (error) {
       // The invocation and target reservation commit together. Only the writer dispatches.
       if (
         error instanceof ShortcutInvocationConflictError ||
-        error instanceof AutomationRunTargetConflictError
+        error instanceof MachineBusyError
       ) {
         const prior = await this.priorInvocation(admitted);
         if (prior) return prior;
       }
-      if (error instanceof AutomationRunTargetConflictError)
-        throw this.busyError(admitted);
       throw error;
     }
-    this.dispatch(run.id, admitted);
+    void this.dispatch(run.id, admitted);
     return run;
   }
 
@@ -245,15 +275,164 @@ export class AutomationRunnerService
     return prior;
   }
 
+  /**
+   * Starts a run for a step of another run, which waits for it. It gets the
+   * rights of that run and every check of a run of its own. Never throws: what
+   * keeps it from starting is a result too.
+   */
+  private readonly startChild: StartChildRun = async (parent, request) => {
+    try {
+      const { runId, execution } = await this.enqueueChild(parent, request);
+      return await this.followChild(
+        parent.run.ownerUserId,
+        runId,
+        execution,
+        request.signal,
+      );
+    } catch (error) {
+      const { message, redacted } = automationPublicFailure(error);
+      if (redacted)
+        this.logger.warn(
+          `Step ${request.stepId} of automation run ${parent.run.id} could not start a run: ${getErrorMessage(error)}`,
+        );
+      return {
+        runId: null,
+        status: error instanceof MachineBusyError ? 'busy' : 'failed',
+        error: message,
+      };
+    }
+  };
+
+  private enqueueChild(parent: ParentRun, request: ChildRunRequest) {
+    const { stepId, workflow, block, atEnd, signal } = request;
+    const { run } = parent;
+    const runId = randomUUID();
+    const lineage = lineageOf(parent);
+    if (lineage.length >= maxRunDepth)
+      throw new ConflictException(
+        `Workflows can only start each other ${maxRunDepth} levels deep.`,
+      );
+    if (holdsMachineOf(lineage, request.options))
+      throw new ConflictException(usedByStarter);
+    const options: AutomationRunTargetOptions = {
+      ...inheritedGrants(parent.options, atEnd),
+      // Several runs at once may each start the same workflow, so a child run without a machine holds itself.
+      ...(machineTypeOf(workflow.definition) === null && {
+        ...noMachineColumns(runId),
+        targetKind: 'none',
+      }),
+      ...request.options,
+      ...(block &&
+        parent.options.draftDefinition && {
+          draftDefinition: workflow.definition,
+        }),
+    };
+    return this.admission.admit('workflow_run', async () => {
+      signal.throwIfAborted();
+      const admitted = await this.starts.admitChild(
+        workflow,
+        run.trigger,
+        options,
+        { isBlock: block !== undefined },
+      );
+      await this.reserve(admitted, {
+        id: runId,
+        parentRunId: run.id,
+        parentStepId: stepId,
+        ...(run.webhookEndpointId && {
+          webhookEndpointId: run.webhookEndpointId,
+        }),
+      });
+      return {
+        runId,
+        execution: this.dispatch(runId, admitted, { parent, block }),
+      };
+    });
+  }
+
+  /** Waits for a child run, which the signal cancels. It always gets to clean up before this returns. */
+  private async followChild(
+    ownerUserId: string,
+    runId: string,
+    execution: Promise<void>,
+    signal: AbortSignal,
+  ): Promise<ChildRunResult> {
+    const cancel = () => {
+      // A cancellation that could not be stored is logged and repeated where it began.
+      void this.cancellationOf(runId).catch(() => undefined);
+    };
+    signal.addEventListener('abort', cancel, { once: true });
+    if (signal.aborted) cancel();
+    await execution;
+    signal.removeEventListener('abort', cancel);
+    await this.pendingCancellations.get(runId)?.catch(() => undefined);
+    const run = await this.runs.findMetadataByOwnerAndId(ownerUserId, runId);
+    if (run?.status === AutomationRunStatus.Success)
+      return { runId, status: 'success', error: null };
+    const isCanceled =
+      run?.status === AutomationRunStatus.Canceled || signal.aborted;
+    return {
+      runId,
+      status: isCanceled ? 'canceled' : 'failed',
+      error: run?.error ?? 'Rebroid could not store how the run ended.',
+    };
+  }
+
+  /** Stores a run, which reserves its machine. */
+  private async reserve(
+    admitted: AdmittedRun,
+    child: Partial<QueuedRun> = {},
+    userMessage?: { prompt: string; clientMessageId?: string },
+  ) {
+    const { apiGrant } = admitted.options;
+    try {
+      return await this.events.enqueueRun(
+        { ...admitted.record, ...child },
+        userMessage,
+        ...(apiGrant ? ([apiGrant] as const) : []),
+      );
+    } catch (error) {
+      if (error instanceof AutomationRunTargetConflictError)
+        throw this.busyError(admitted);
+      throw error;
+    }
+  }
+
   private busyError({ options, record: { targetDeviceId } }: AdmittedRun) {
     const { busyMessage } = this.targets.providerOf(
       workflowTargetOf(targetDeviceId, options).kind,
     );
-    return new ConflictException(
+    return new MachineBusyError(
       busyMessage
         ? errorBody('workflow_machine_busy', busyMessage, { statusCode: 409 })
         : deviceBusy(targetDeviceId),
     );
+  }
+
+  /** Whether the run does the steps that always run at its end, which another stop ends. */
+  isCleaningUp(runId: string): boolean {
+    const active = this.activeRuns.get(runId);
+    if (!active) return false;
+    if (active.end.isCleaningUp) return true;
+    // A run that was stopped first waits for the end of the one that it started.
+    return (
+      this.pendingCancellations.has(runId) &&
+      this.activeChildren(runId).some((childId) => this.isCleaningUp(childId))
+    );
+  }
+
+  private activeChildren(runId: string) {
+    return [...this.activeRuns].flatMap(([id, { parentRunId }]) =>
+      parentRunId === runId ? [id] : [],
+    );
+  }
+
+  /** Ends the steps that runs started by this one do at their end. */
+  private stopEndOfChildren(runId: string) {
+    for (const childId of this.activeChildren(runId)) {
+      this.activeRuns.get(childId)?.end.stop();
+      this.stopEndOfChildren(childId);
+    }
   }
 
   async cancel(ownerUserId: string, runId: string) {
@@ -263,12 +442,20 @@ export class AutomationRunnerService
     }
     if (terminalStatuses.has(run.status)) return run;
 
-    const canceled = await (this.pendingCancellations.get(runId) ??
-      this.beginCancellation(runId));
+    // The first stop let the run clean up. This one ends that too.
+    this.activeRuns.get(runId)?.end.stop();
+    if (this.pendingCancellations.has(runId)) this.stopEndOfChildren(runId);
+    const canceled = await this.cancellationOf(runId);
     return (
       canceled ??
       (await this.runs.findMetadataByOwnerAndId(ownerUserId, runId)) ??
       run
+    );
+  }
+
+  private cancellationOf(runId: string) {
+    return (
+      this.pendingCancellations.get(runId) ?? this.beginCancellation(runId)
     );
   }
 
@@ -279,7 +466,8 @@ export class AutomationRunnerService
     const cancellation = Promise.resolve().then(async () => {
       active.abortController.abort();
       // Keep the run's reservation while admitted operations settle.
-      await Promise.allSettled(active.pendingTargetWork);
+      await active.targetWork.settled();
+      if (active.end.isAwaited) await active.execution;
       await this.egressRoutes.restoreRun(runId);
       return this.persistCancellation(runId);
     });
@@ -366,33 +554,28 @@ export class AutomationRunnerService
       runnable,
       options: targetOptions,
     }: Pick<AdmittedRun, 'runnable' | 'options'>,
+    child?: { parent: ParentRun; block?: BlockRun },
   ) {
     const active = this.getOrCreateActiveRun(runId);
+    active.parentRunId = child?.parent.run.id;
     const abortSignal = active.abortController.signal;
-    const admitTargetWork: AdmitAutomationTargetWork = async (operation) => {
-      const pending = Promise.resolve().then(() => {
-        abortSignal.throwIfAborted();
-        return operation();
-      });
-      active.pendingTargetWork.add(pending);
-      try {
-        return await pending;
-      } finally {
-        active.pendingTargetWork.delete(pending);
-      }
-    };
     const execution = this.execution
       .execute({
         runId,
         automationId: runnable.entity.id,
-        ...((targetOptions.apiGrant ||
+        // A child run does what its parent was going to do, whatever becomes of the saved workflow.
+        ...((child ||
+          targetOptions.apiGrant ||
           targetOptions.draftDefinition ||
           targetOptions.inputs ||
           targetOptions.shortcutInvocation ||
           targetOptions.assertWebhookGrant) && { capturedWorkflow: runnable }),
         targetOptions,
         abortSignal,
-        admitTargetWork,
+        admitTargetWork: active.targetWork.admit,
+        end: active.end,
+        startChild: this.startChild,
+        ...child,
       })
       .catch((error: unknown) => {
         this.logger.error(
@@ -400,21 +583,25 @@ export class AutomationRunnerService
         );
       })
       .finally(() => this.activeRuns.delete(runId));
+    active.execution = execution;
     // Dispatch happens inside the admitted enqueue, so a restore waits for the whole run.
     this.admission.track(
       'workflow_run',
       `workflow run ${runId} (${runnable.entity.name})`,
       execution,
     );
+    return execution;
   }
 
   private getOrCreateActiveRun(runId: string) {
     const current = this.activeRuns.get(runId);
     if (current) return current;
 
+    const abortController = new AbortController();
     const active: ActiveRun = {
-      abortController: new AbortController(),
-      pendingTargetWork: new Set(),
+      abortController,
+      targetWork: new TargetWork(abortController.signal),
+      end: new AutomationRunEnd(),
     };
     this.activeRuns.set(runId, active);
     return active;

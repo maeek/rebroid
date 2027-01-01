@@ -101,17 +101,21 @@ export function RunMachineLink({
   )
 }
 
-/** Names and links the machine of a schedule. One that is gone or not visible has no page, so it is only its id. */
+/**
+ * Names and links the machine of a schedule. One that is gone or not visible has no page, so it is only its id. A
+ * schedule without a machine names none.
+ */
 export function TargetMachineLink({
   target,
   machines,
   className
 }: {
-  target: WorkflowTargetRef
+  target: WorkflowTargetRef | undefined
   /** By `workflowTargetKey`. */
   machines: ReadonlyMap<string, WorkflowMachine>
   className?: string
 }) {
+  if (!target) return null
   const machine = machines.get(workflowTargetKey(target))
   if (!machine) {
     return <span className={className}>{targetIdOf(target)}</span>

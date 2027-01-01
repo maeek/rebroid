@@ -176,15 +176,25 @@ export const packageChangeSchema = z.object({
   timeoutMs: timeoutSchema,
 });
 
-export const installApkSchema = z.object({
-  apkId: z.uuid().describe('The id of an APK in the library.'),
-  timeoutMs: z
-    .int()
-    .min(10_000)
-    .max(600_000)
-    .default(180_000)
-    .describe('How long copying and installing may take together.'),
-});
+export const installApkSchema = z
+  .object({
+    apkId: z.uuid().optional().describe('The id of an APK in the library.'),
+    newestOf: packageNameField
+      .optional()
+      .describe(
+        'A package, to install its newest APK in the library instead of one by its id.',
+      ),
+    timeoutMs: z
+      .int()
+      .min(10_000)
+      .max(600_000)
+      .default(180_000)
+      .describe('How long copying and installing may take together.'),
+  })
+  .refine(
+    ({ apkId, newestOf }) => (apkId === undefined) !== (newestOf === undefined),
+    'Name an APK with apkId or a package with newestOf, one of the two.',
+  );
 
 export const packageNameSchema = z.object({
   packageName: packageNameField,

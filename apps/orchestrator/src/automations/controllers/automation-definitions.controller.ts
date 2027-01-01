@@ -1,3 +1,4 @@
+import type { RequestSource } from '@rebroid/core/access/headers';
 import {
   automationsGridQuerySchema,
   createAutomationSchema,
@@ -5,6 +6,7 @@ import {
   type CreateAutomation,
 } from '@rebroid/core/contracts/automations';
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { AskedBy } from '../../common/request-source.decorator';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { AutomationsQueryService } from '../services/automations-query.service';
 import { AutomationsService } from '../services/automations.service';
@@ -36,7 +38,10 @@ export class AutomationDefinitionsController {
   }
 
   @Post()
-  create(@Body({ schema: createAutomationSchema }) dto: CreateAutomation) {
-    return this.automations.create(dto);
+  create(
+    @Body({ schema: createAutomationSchema }) dto: CreateAutomation,
+    @AskedBy() askedBy: RequestSource,
+  ) {
+    return this.automations.create(dto, askedBy);
   }
 }

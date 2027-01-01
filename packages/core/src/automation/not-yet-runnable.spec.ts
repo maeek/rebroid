@@ -3,16 +3,16 @@ import type {
   AutomationDefinitionStep,
   WorkflowInputDeclaration,
 } from "./definition";
-import { notYetRunnable } from "./not-yet-runnable";
+import { notYetSavable } from "./not-yet-runnable";
 
 const log = { id: "log", uses: "debug.log", with: {} };
 const android = { key: "machine", type: "android", required: true } as const;
 const issueOf = (
   steps: AutomationDefinitionStep[],
   inputs: WorkflowInputDeclaration[] = [android],
-) => notYetRunnable({ spec: { inputs, steps } });
+) => notYetSavable({ spec: { inputs, steps } });
 
-it("lets through what the engine knows, and names the first thing it does not", () => {
+it("lets web save what it checks, and names the first thing it does not", () => {
   expect(issueOf([log])).toBeNull();
   expect(issueOf([log], [])).toContain("without a machine");
   expect(
@@ -39,4 +39,15 @@ it("lets through what the engine knows, and names the first thing it does not", 
       { ...log, onFailure: { steps: [{ ...log, uses: "rebroid.vm.delete" }] } },
     ]),
   ).toContain('"rebroid.vm.delete"');
+  const block: AutomationDefinitionStep = {
+    id: "all",
+    type: "machines",
+    machineType: "android",
+    on: [],
+    steps: [log],
+  };
+  expect(issueOf([block])).toContain('which step "all" uses');
+  expect(issueOf([{ ...log, uses: "workflow.run" }])).toContain(
+    '"workflow.run"',
+  );
 });

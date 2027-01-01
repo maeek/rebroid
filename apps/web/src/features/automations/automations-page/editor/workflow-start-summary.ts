@@ -6,9 +6,10 @@ import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
 type WorkflowStarts = AutomationEditorPageProps['starts']
 
-const countByKind = (items: readonly { target: WorkflowTargetRef }[]): Record<WorkflowTargetKind, number> => {
+/** Counts nothing for a start without a machine. */
+const countByKind = (items: readonly { target?: WorkflowTargetRef }[]): Record<WorkflowTargetKind, number> => {
   const counts = { device: 0, 'virtual-machine': 0, 'container-workspace': 0, container: 0 }
-  for (const { target } of items) counts[target.kind] += 1
+  for (const { target } of items) if (target) counts[target.kind] += 1
   return counts
 }
 

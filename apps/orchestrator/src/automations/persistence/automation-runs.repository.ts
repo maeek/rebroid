@@ -43,26 +43,43 @@ const finishedRun = "status IN ('success', 'failed', 'canceled')";
 // Written out: SQLite uses the partial index of active runs only when it sees the
 // statuses themselves, and with bound parameters it reads the whole history.
 const activeRun = "run.status IN ('queued', 'running')";
+/** Lists show a run that another one started only within that one, or where they are about its machine. */
+const topLevel = 'run.parentRunId IS NULL';
 
-async function deleteHistoryBatch(
+/** Deletes runs with everything that their steps started. */
+async function deleteHistory(
   manager: EntityManager,
   ids: string[],
   ownerUserId?: string,
 ) {
   const owner = ownerUserId === undefined ? {} : { ownerUserId };
-  await manager.delete(AutomationRunEvent, { ...owner, runId: In(ids) });
-  // Step results and events cascade with their run. Databases created before the
-  // event foreign key existed still need the explicit event delete in this transaction.
-  return (
-    (await manager.delete(AutomationRun, { ...owner, id: In(ids) })).affected ??
-    0
+  const runs = await manager.query<{ id: string }[]>(
+    `WITH RECURSIVE family(id) AS (
+       SELECT value FROM json_each(?)
+       UNION SELECT run.id FROM automation_runs run JOIN family ON run.parentRunId = family.id
+     ) SELECT id FROM family`,
+    [JSON.stringify(ids)],
   );
+  let removed = 0;
+  for (let i = 0; i < runs.length; i += historyBatchSize) {
+    const batch = In(runs.slice(i, i + historyBatchSize).map(({ id }) => id));
+    await manager.delete(AutomationRunEvent, { ...owner, runId: batch });
+    // Step results and events cascade with their run. Databases created before the
+    // event foreign key existed still need the explicit event delete in this transaction.
+    const { affected } = await manager.delete(AutomationRun, {
+      ...owner,
+      id: batch,
+    });
+    removed += affected ?? 0;
+  }
+  return removed;
 }
 
 export const latestAutomationRunId = (
   foreignKey: 'automationId' | 'automationTriggerId',
 ) => `SELECT latest.id FROM automation_runs latest
       WHERE latest.ownerUserId = resource.ownerUserId AND latest.${foreignKey} = resource.id
+        AND latest.parentRunId IS NULL
       ORDER BY latest.createdAt DESC, latest.rowid DESC LIMIT 1`;
 
 @Injectable()
@@ -95,6 +112,16 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
       .getMany();
   }
 
+  /** The run that holds a machine now. */
+  findActiveOn({ targetHostId, targetDeviceId }: MachineColumns) {
+    return this.runs
+      .createQueryBuilder('run')
+      .select('run.id')
+      .where({ targetHostId, targetDeviceId })
+      .andWhere(activeRun)
+      .getOne();
+  }
+
   private historyQuery(ownerUserId: string, automationId?: string) {
     const query = this.runs.createQueryBuilder('run').where({ ownerUserId });
     if (automationId !== undefined)
@@ -120,6 +147,17 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
     ]);
   }
 
+  /** The runs that the steps of a run started, in the order they started. Of very many, as in a long loop, the last. */
+  async listChildren(ownerUserId: string, parentRunId: string) {
+    const newest = await this.runs
+      .createQueryBuilder('run')
+      .where({ ownerUserId, parentRunId })
+      .orderBy('run.rowid', 'DESC')
+      .limit(500)
+      .getMany();
+    return newest.reverse();
+  }
+
   listHistoryForAutomation(
     ownerUserId: string,
     automationId: string,
@@ -127,6 +165,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
   ) {
     return this.historyRows(
       this.historyQuery(ownerUserId, automationId)
+        .andWhere(topLevel)
         .orderBy('run.createdAt', 'DESC')
         .addOrderBy('run.rowid', 'DESC')
         .limit(Math.max(1, Math.min(Math.trunc(limit), 100))),
@@ -153,6 +192,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
         targetDeviceId: input.targetDeviceId,
         targetHostId: input.targetHostId ?? deviceHostId,
       });
+    else query.andWhere(topLevel);
     const search = input.q?.trim().toLowerCase();
     if (search)
       query.andWhere(
@@ -285,8 +325,11 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
       .getMany();
   }
 
-  /** The active runs of one account, or of every account, newest first. */
-  async listActive(ownerUserId?: string) {
+  /** The active runs of one account, or of every account, newest first. `all` has those that other runs started too. */
+  async listActive(
+    ownerUserId?: string,
+    which: 'top-level' | 'all' = 'top-level',
+  ) {
     const query = this.runsWithWorkflow()
       .select([
         'run.id',
@@ -305,6 +348,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
       .orderBy('run.createdAt', 'DESC');
     if (ownerUserId !== undefined)
       query.andWhere('run.ownerUserId = :ownerUserId', { ownerUserId });
+    if (which === 'top-level') query.andWhere(topLevel);
     const { entities, raw } = await query.getRawAndEntities<{
       workflowName: string | null;
     }>();
@@ -461,42 +505,35 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
   async deleteByIds(ownerUserId: string, ids: string[]) {
     if (!ids.length) return 0;
     return this.queue.run(() =>
-      this.runs.manager.transaction(async (manager) => {
-        let removed = 0;
-        for (let i = 0; i < ids.length; i += historyBatchSize) {
-          removed += await deleteHistoryBatch(
-            manager,
-            ids.slice(i, i + historyBatchSize),
-            ownerUserId,
-          );
-        }
-        return removed;
-      }),
+      this.runs.manager.transaction((manager) =>
+        deleteHistory(manager, ids, ownerUserId),
+      ),
     );
   }
 
   async pruneWorkflowHistory(cutoff: Date) {
     let removedRuns = 0;
     while (true) {
-      const count = await this.queue.run(() =>
+      const batch = await this.queue.run(() =>
         this.runs.manager.transaction(async (manager) => {
           const expired = await manager
             .createQueryBuilder(AutomationRun, 'run')
             .select('run.id', 'id')
             .where(finishedRun)
             .andWhere(`${finishTime} < :cutoff`, { cutoff })
+            .andWhere(topLevel)
             .orderBy(finishTime, 'ASC')
             .limit(historyBatchSize)
             .getRawMany<{ id: string }>();
-          if (!expired.length) return 0;
-          return deleteHistoryBatch(
-            manager,
-            expired.map(({ id }) => id),
-          );
+          const ids = expired.map(({ id }) => id);
+          return {
+            expired: ids.length,
+            removed: await deleteHistory(manager, ids),
+          };
         }),
       );
-      removedRuns += count;
-      if (count < historyBatchSize) return { removedRuns };
+      removedRuns += batch.removed;
+      if (batch.expired < historyBatchSize) return { removedRuns };
     }
   }
 }

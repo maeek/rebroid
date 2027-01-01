@@ -8,12 +8,17 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
+import {
+  requestSources,
+  type RequestSource,
+} from '@rebroid/core/access/headers';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { patchWorkflowSecrets } from '../definition/workflow-inputs';
 import { AutomationsRepository } from '../persistence/automations.repository';
+import { markAfterSave } from './assistant-mark';
 import { AutomationTriggerSchedulerService } from './automation-trigger-scheduler.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
@@ -46,7 +51,10 @@ export class AutomationsService {
     private readonly triggerScheduler: AutomationTriggerSchedulerService,
   ) {}
 
-  async create(dto: CreateAutomation) {
+  async create(
+    dto: CreateAutomation,
+    askedBy: RequestSource = requestSources.token,
+  ) {
     const definition = this.definitionFromDto(dto);
     const automation = this.automations.create({
       id: randomUUID(),
@@ -54,6 +62,7 @@ export class AutomationsService {
       name: definition.metadata.name,
       description: definition.metadata.description ?? null,
       definitionJson: JSON.stringify(definition),
+      changedByAssistant: markAfterSave(askedBy),
     });
     automation.inputSecretsJson = patchWorkflowSecrets(
       automation,
@@ -63,7 +72,12 @@ export class AutomationsService {
     return this.mapper.automation(await this.automations.save(automation));
   }
 
-  async update(ownerUserId: string, id: string, dto: UpdateAutomation) {
+  async update(
+    ownerUserId: string,
+    id: string,
+    dto: UpdateAutomation,
+    askedBy: RequestSource = requestSources.token,
+  ) {
     const automation = await this.queries.getEntity(ownerUserId, id);
     if (dto.yaml !== undefined || dto.definition !== undefined) {
       const definition = this.definitionFromDto(dto);
@@ -92,6 +106,10 @@ export class AutomationsService {
       );
     }
     automation.inputSecretsJson = nextSecrets;
+    automation.changedByAssistant = markAfterSave(
+      askedBy,
+      automation.changedByAssistant,
+    );
     if (!(await this.automations.updateRevision(automation, revision)))
       throw new ConflictException(
         'Workflow changed. Reload the workflow before saving.',

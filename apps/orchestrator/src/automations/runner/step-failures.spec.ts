@@ -4,6 +4,7 @@ import { androidWorkflowTarget } from '../../android-apps/workflows/android-work
 import { AutomationConditionService } from '../condition/automation-condition.service';
 import { AutomationRunTrigger } from '../entities/automation-run.entity';
 import { commandRegistry } from '../testing/command-registry';
+import { noChildRuns, unusedManagement } from '../testing/run-management';
 import type { AutomationExecutionState } from './automation-runner-execution.types';
 import { AutomationRunnerRecorderService } from './automation-runner-recorder.service';
 import type { AutomationStepResult } from './automation-runner.types';
@@ -39,6 +40,8 @@ const runOn = async (
       },
     } as never),
     conditions,
+    {} as never,
+    {} as never,
   );
   const withAutomationTarget: AndroidAppsAutomationPort['withAutomationTarget'] =
     (app, _signal, operation) => operation(app);
@@ -63,6 +66,8 @@ const runOn = async (
     targetProfileName: null,
     runValues: { startedAt: new Date(), target: null },
     outputsByStepId: new Map(),
+    management: unusedManagement(),
+    ...noChildRuns,
   };
   const run = { id: 'run-1', ownerUserId: 'user-1', error: null };
   const ending = await executor.executeSteps(steps, state, run as never, {

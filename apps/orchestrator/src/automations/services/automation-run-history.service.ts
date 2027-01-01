@@ -31,7 +31,7 @@ import { decodeRunHistoryCursor } from '../persistence/run-history-cursor';
 import { AutomationRunDetailsService } from './automation-run-details.service';
 import {
   AutomationsDtoMapper,
-  targetKindOf,
+  machineOf,
 } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 import { storedTargetColumns } from '@rebroid/core/automation/stored-target';
@@ -110,7 +110,7 @@ export class AutomationRunHistoryService {
     const rows = await this.runs.listActive(ownerUserId);
     const showNames = this.features.isEnabled('feature.workflows');
     return rows.flatMap(({ run, workflowName }) => {
-      const { id, automationId, targetDeviceId, status, createdAt } = run;
+      const { id, automationId, status, createdAt } = run;
       if (
         status !== AutomationRunStatus.Queued &&
         status !== AutomationRunStatus.Running
@@ -120,8 +120,7 @@ export class AutomationRunHistoryService {
         {
           id,
           automationId,
-          targetDeviceId,
-          ...targetKindOf(run),
+          ...machineOf(run),
           status,
           createdAt: createdAt.toISOString(),
           workflowName: showNames ? workflowName : null,
@@ -137,21 +136,27 @@ export class AutomationRunHistoryService {
   }: BusyMachinesQuery): Promise<BusyMachine[]> {
     const rows = await this.runs.listActive(
       scope === 'all' ? undefined : ownerUserId,
+      'all',
     );
     const showNames = this.features.isEnabled('feature.workflows');
-    return rows.map(({ run, workflowName }) => ({
-      targetDeviceId: run.targetDeviceId,
-      ...targetKindOf(run),
-      run:
-        run.ownerUserId === ownerUserId
-          ? {
-              id: run.id,
-              automationId: run.automationId,
-              workflowName: showNames ? workflowName : null,
-              driver: machineRunDriverOf(run),
-            }
-          : null,
-    }));
+    return rows.flatMap(({ run, workflowName }) => {
+      const machine = machineOf(run);
+      if (!machine) return [];
+      return [
+        {
+          ...machine,
+          run:
+            run.ownerUserId === ownerUserId
+              ? {
+                  id: run.id,
+                  automationId: run.automationId,
+                  workflowName: showNames ? workflowName : null,
+                  driver: machineRunDriverOf(run),
+                }
+              : null,
+        },
+      ];
+    });
   }
 
   /** The machine whose history is asked for, once its provider says that the account owns it. */

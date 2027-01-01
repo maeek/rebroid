@@ -60,7 +60,7 @@ export const openScheduleWorld = async () => {
   let current = open();
   /** The workflow as it is saved now. */
   const save = (
-    type: WorkflowMachineType = 'virtual-machine',
+    type: WorkflowMachineType | null = 'virtual-machine',
     steps = [step('machine.start')],
   ) => world.db.getRepository(Automation).save(world.edit(steps, type));
   await save();

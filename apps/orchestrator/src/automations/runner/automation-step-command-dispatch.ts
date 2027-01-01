@@ -42,7 +42,10 @@ export function createStepCommandDispatch(
     execute: (ports: TargetAdapters) => Promise<T>,
   ) {
     const needs = needsOf(uses);
-    const ports = portsFor(target.adapters(state), uses, needs);
+    // A run that gave up its machine still waits and decides, without asking for it.
+    const ports = needs.length
+      ? portsFor(target.adapters(state), uses, needs)
+      : {};
     if (
       readsScreenItself(uses) ||
       (needs.length === 0 && !target.holdsDuring?.(uses))

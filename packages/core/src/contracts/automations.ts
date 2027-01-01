@@ -160,6 +160,11 @@ export const workflowMachineRequestSchema = named("WorkflowMachineRequestDto", {
     .meta({ description: "The type of machine the workflow runs on." }),
 });
 
+export const changedByAssistantField = z.literal(true).optional().meta({
+  description:
+    "An AI assistant changed it last, so its runs keep to the rules for assistants. Saving it in the console lifts this.",
+});
+
 /** The machines to choose for each run: one, or none for a workflow that runs without a machine. */
 const machineInputsField = z.array(workflowMachineRequestSchema);
 
@@ -183,6 +188,7 @@ const summaryFields = {
   lastError: z.string().nullable(),
   createdAt: isoDateTimeField,
   updatedAt: isoDateTimeField,
+  changedByAssistant: changedByAssistantField,
 };
 
 export const automationSchema = named("AutomationDto", {

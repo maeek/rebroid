@@ -2,7 +2,9 @@ import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
 import {
   isSameTarget,
+  noMachineColumns,
   noMachineHostId,
+  storedMachineOf,
   storedTargetColumns,
   storedTargetOf,
   targetIdOf,
@@ -34,6 +36,11 @@ describe("the stored form of a machine", () => {
 
   it("takes no machine for none of the kinds", () => {
     assert.equal(targetKindOnHost(noMachineHostId), undefined);
+    assert.equal(storedMachineOf(noMachineColumns("workflow")), null);
+    assert.deepEqual(
+      storedMachineOf(storedTargetColumns(targets.device)),
+      targets.device,
+    );
   });
 
   it("takes one id on two hosts or of two kinds for two machines", () => {

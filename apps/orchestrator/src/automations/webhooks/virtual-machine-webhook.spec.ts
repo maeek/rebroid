@@ -282,6 +282,60 @@ describe('webhooks on virtual machines', () => {
   });
 });
 
+describe('webhooks of workflows without a machine', () => {
+  let world: Awaited<ReturnType<typeof open>>;
+  beforeEach(async () => {
+    setWorkflowKeyring('02'.repeat(32));
+    world = await open();
+  });
+  afterEach(async () => {
+    await world.db.destroy();
+    setWorkflowKeyring(null);
+  });
+
+  it('need none, name none, and say when an assistant set them up', async () => {
+    await expect(world.listen({ target: undefined })).rejects.toThrow(
+      'Choose a machine.',
+    );
+    const workflow = world.edit([step('debug.log')], null);
+    await world.db.getRepository(Automation).save(workflow);
+    const alone = world.listener({ target: undefined, mappings: {} });
+    await expect(
+      world.service.addListener('owner', world.endpoint.id, {
+        ...alone,
+        target: machine,
+      }),
+    ).rejects.toThrow('without a machine');
+
+    const { listeners } = await world.service.addListener(
+      'owner',
+      world.endpoint.id,
+      alone,
+      'assistant',
+    );
+    expect(listeners).toMatchObject([{ changedByAssistant: true }]);
+    expect(listeners[0]).not.toHaveProperty('target');
+    expect(listeners[0]).not.toHaveProperty('targetDeviceId');
+
+    await world.deliver();
+    const [run] = await world.runs();
+    expect(run).toMatchObject({
+      targetKind: 'none',
+      targetDeviceId: 'workflow',
+      trigger: 'webhook',
+    });
+    await world.finished(run.id);
+    const [outcome] = await world.outcomes();
+    expect(outcome).not.toHaveProperty('target');
+    expect(world.authorization.assertAllowed).toHaveBeenCalledWith(
+      'owner',
+      expect.anything(),
+      null,
+      expect.objectContaining({ webhook: true, assistant: true }),
+    );
+  });
+});
+
 describe('the machine in a listener request', () => {
   const request = { workflowRevision: 0, workflowId: 'workflow', mappings: {} };
   const patch = { workflowRevision: 0, revision: 1 };

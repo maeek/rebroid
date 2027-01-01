@@ -7,6 +7,12 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
+import {
+  requestSources,
+  type RequestSource,
+} from '@rebroid/core/access/headers';
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
+import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import type { AutomationRunTargetOptions } from '../runner/automation-runner-options';
 import { AutomationRunTrigger } from '../entities/automation-run.entity';
@@ -16,6 +22,7 @@ import { AutomationRunsRepository } from '../persistence/automation-runs.reposit
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { toAutomationRunStartPolicy } from '../runner/automation-runner-policy';
 import { machineRunOptions } from '../runner/automation-target-request';
+import { markOfRun } from './assistant-mark';
 import {
   AutomationTargetApplicationService,
   matchesAttachment,
@@ -42,7 +49,11 @@ export class AutomationRunRequestsService {
     private readonly definitions: AutomationDefinitionService,
   ) {}
 
-  async runFromApi(id: string, dto: ApiRunRequest) {
+  async runFromApi(
+    id: string,
+    dto: ApiRunRequest,
+    askedBy: RequestSource = requestSources.token,
+  ) {
     if (
       dto.shortcutInvocation ||
       Boolean(dto.deliveryKey) !== Boolean(dto.requestDigest)
@@ -59,7 +70,7 @@ export class AutomationRunRequestsService {
       if (prior) return { id: prior };
     }
     try {
-      const run = await this.run(dto.ownerUserId, id, dto, grant);
+      const run = await this.run(dto.ownerUserId, id, dto, askedBy, grant);
       return { id: run.id };
     } catch (error) {
       if (error instanceof PriorApiRun) return { id: error.runId };
@@ -71,6 +82,7 @@ export class AutomationRunRequestsService {
     ownerUserId: string,
     id: string,
     dto: RunAutomation,
+    askedBy: RequestSource = requestSources.token,
     apiGrant?: ApiRunGrant,
   ) {
     if (dto.useCurrentProfile && (dto.profileMode || dto.profileName)) {
@@ -86,12 +98,10 @@ export class AutomationRunRequestsService {
       dto.draftYaml === undefined
         ? undefined
         : this.definitions.parseYaml(dto.draftYaml);
-    if (dto.inputs)
-      refuseMachineKeys(
-        draftDefinition ??
-          readStoredAutomationDefinition(automation.definitionJson),
-        dto.inputs,
-      );
+    const definition =
+      draftDefinition ??
+      readStoredAutomationDefinition(automation.definitionJson);
+    if (dto.inputs) refuseMachineKeys(definition, dto.inputs);
     // Compare against the same snapshot the runner uses to classify and redact inputs.
     if (
       (Object.keys(dto.inputs ?? {}).length > 0 && dto.inputRevision == null) ||
@@ -112,7 +122,8 @@ export class AutomationRunRequestsService {
         ...(apiGrant && { apiGrant }),
         ...(dto.inputs !== undefined && { inputs: dto.inputs }),
         ...(draftDefinition && { draftDefinition }),
-        ...(await this.targetOptions(ownerUserId, dto, apiGrant)),
+        ...markOfRun(askedBy),
+        ...(await this.targetOptions(ownerUserId, definition, dto, apiGrant)),
       },
     );
     return this.mapper.run(run);
@@ -120,10 +131,14 @@ export class AutomationRunRequestsService {
 
   private targetOptions(
     ownerUserId: string,
+    definition: AutomationDefinition,
     dto: RunAutomation,
     apiGrant: ApiRunGrant | undefined,
   ) {
     const target = requestedTarget(dto);
+    // Without a machine, admission has the workflow hold itself.
+    if (!target && machineTypeOf(definition) === null)
+      return withoutDeviceOptions('A workflow without a machine', dto);
     if (target && target.kind !== 'device') return machineOptions(target, dto);
     return this.deviceOptions(ownerUserId, target?.id, dto, apiGrant);
   }
@@ -182,6 +197,15 @@ export class AutomationRunRequestsService {
 const machineOptions = (
   target: Exclude<WorkflowTargetRef, { kind: 'device' }>,
   dto: RunAutomation,
+): AutomationRunTargetOptions => ({
+  ...machineRunOptions(target),
+  ...withoutDeviceOptions(sentenceStart(targetNouns[target.kind]), dto),
+});
+
+/** Refuses what only a device takes. */
+const withoutDeviceOptions = (
+  subject: string,
+  dto: RunAutomation,
 ): AutomationRunTargetOptions => {
   if (
     dto.attachmentId !== undefined ||
@@ -191,12 +215,9 @@ const machineOptions = (
     dto.startPolicy === AutomationStartPolicy.StartIfNeeded
   )
     throw new BadRequestException(
-      `${sentenceStart(targetNouns[target.kind])} takes no attachment, profile or startup options.`,
+      `${subject} takes no attachment, profile or startup options.`,
     );
-  return {
-    ...machineRunOptions(target),
-    ...(dto.shortcutInvocation && {
-      shortcutInvocation: dto.shortcutInvocation,
-    }),
-  };
+  return dto.shortcutInvocation
+    ? { shortcutInvocation: dto.shortcutInvocation }
+    : {};
 };

@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { AutomationDefinitionStep } from '@rebroid/core/automation/definition';
+import type * as FindAction from '@rebroid/core/automation/management/find-action';
 import type { AutomationRunTrigger } from '../../automations/entities/automation-run.entity';
 import { AutomationAuthorizationError } from '../../automations/runner/automation-run-authorization.service';
 import type { AutomationRunTargetOptions } from '../../automations/runner/automation-runner-options';
@@ -12,6 +13,23 @@ import {
   randomContainerId,
 } from '../../docker/testing/fake-container-engine';
 import { onContainer, openContainerTarget } from './testing/container-target';
+
+/** Kinds of actions that the release does not have yet. */
+vi.mock('@rebroid/core/automation/management/find-action', async (original) => {
+  const actual = await original<typeof FindAction>();
+  return {
+    managementAction: (uses: string) =>
+      uses === 'rebroid.docker.updateContainer'
+        ? {
+            uses,
+            rule: 'docker.update',
+            fields: { container: { type: 'resource', kind: 'container' } },
+            outputs: [],
+            heldMachine: 'again',
+          }
+        : actual.managementAction(uses),
+  };
+});
 
 const adminsOnly =
   'Only administrators can use workflows for Docker containers.';
@@ -93,6 +111,29 @@ describe('a workflow run on a container', () => {
       'The machine is already off.',
       'The machine is already off.',
     ]);
+  });
+
+  it('goes on with the container that an update put in its place', async () => {
+    let updated = '';
+    world.act.mockImplementation(async () => {
+      engine.containers.splice(0);
+      updated = engine.put({ name: 'db' }).Id;
+      return { state: 'done', outputs: {}, text: 'Updated.' };
+    });
+    const run = await finish([
+      step('rebroid.docker.updateContainer', {
+        id: 'update',
+        with: { container: { id: 'db' } },
+      }),
+      step('machine.waitForState', { with: { state: 'running' } }),
+      step('machine.shutdown'),
+    ]);
+    expect(run).toMatchObject({
+      status: 'success',
+      targetDeviceId: 'db',
+      targetAttachmentId: updated,
+    });
+    expect(engine.changes()).toEqual([expect.stringContaining(updated)]);
   });
 
   it('asks web about the account first, before every step and after a command', async () => {
@@ -348,9 +389,13 @@ describe('a workflow run on a container', () => {
 
     it('runs for an API token, which is named each time web is asked', async () => {
       world.edit([step('machine.shutdown')], 'docker');
-      const { id } = await world.request.run('owner', 'workflow', request, {
-        apiTokenId: 'token',
-      });
+      const { id } = await world.request.run(
+        'owner',
+        'workflow',
+        request,
+        'api-token',
+        { apiTokenId: 'token' },
+      );
       expect(await world.finished(id)).toMatchObject({ status: 'success' });
     });
 

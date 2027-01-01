@@ -41,6 +41,10 @@ export class Automation {
   @Column({ type: 'integer', default: 0 })
   inputRevision?: number;
 
+  /** An AI assistant changed it last, so its runs keep to the rules for assistants. */
+  @Column({ type: 'boolean', default: false })
+  changedByAssistant?: boolean;
+
   @CreateDateColumn()
   createdAt!: Date;
 

@@ -30,7 +30,7 @@ const onDevice = {
   startPolicy: "require-running",
 };
 
-test("a listener names one machine, with a start policy for a device alone", () => {
+test("a listener names one machine or none, with a start policy for a device alone", () => {
   assert.equal(
     createWebhookListenerSchema.parse({ ...onDevice, profileName: " work " })
       .profileName,
@@ -38,8 +38,10 @@ test("a listener names one machine, with a start policy for a device alone", () 
   );
   const onMachine = { ...listener, target: virtualMachine };
   assert.deepEqual(createWebhookListenerSchema.parse(onMachine), onMachine);
+  // For a workflow that runs without one.
+  assert.deepEqual(createWebhookListenerSchema.parse(listener), listener);
   refusesEach(createWebhookListenerSchema, {
-    "no machine": listener,
+    "no machine, but a profile": { ...listener, profileMode: "temporary" },
     "two machines": { ...onDevice, target: virtualMachine },
     "a device without a start policy": {
       ...onDevice,

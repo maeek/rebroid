@@ -14,15 +14,13 @@ import {
   workflowMachineTypes,
   type WorkflowMachineType,
 } from '@rebroid/core/automation/machine-types';
-import {
-  managedKindTargets,
-  type ManagedRef,
-} from '@rebroid/core/automation/management/action';
+import { managedKindTargets } from '@rebroid/core/automation/management/action';
 import {
   conditionOperators,
   unaryOperators,
 } from '@rebroid/core/automation/metadata';
 import { isSameTarget } from '@rebroid/core/automation/stored-target';
+import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities';
 import {
   workflowTargetSchema,
   type WorkflowTargetRef,
@@ -40,7 +38,7 @@ import {
 import { assertWritten } from './management-input';
 
 /** The most machines that one block goes through. */
-const maxBlockMachines = 50;
+export const maxBlockMachines = 50;
 
 type ItemMetadata = Pick<AutomationCommandOutputMetadata, 'kind' | 'item'>;
 
@@ -211,23 +209,33 @@ const normalizeMachines = (
     );
   }
   const seen: WorkflowTargetRef[] = [];
-  return raw.map((entry: unknown, index): ManagedRef => {
-    const { label, ...ref } = isRecord(entry) ? entry : {};
-    const machine = workflowTargetSchema.safeParse(ref);
-    if (!machine.success || machine.data.kind !== target) {
-      throw new BadRequestException(
-        `${path}[${index}] must name ${targetNouns[target]}.`,
-      );
-    }
-    if (seen.some((other) => isSameTarget(other, machine.data))) {
+  return raw.map((entry: unknown, index) => {
+    const machine = normalizeWrittenMachine(entry, `${path}[${index}]`, target);
+    if (seen.some((other) => isSameTarget(other, machine))) {
       throw new BadRequestException(`${path}[${index}] is there twice.`);
     }
-    seen.push(machine.data);
-    return {
-      ...machine.data,
-      ...(typeof label === 'string' && { label: label.slice(0, 200) }),
-    };
+    seen.push(machine);
+    return machine;
   });
+};
+
+/** A machine that is written in the workflow, with the name that people read. */
+export const normalizeWrittenMachine = (
+  entry: unknown,
+  path: string,
+  wanted?: WorkflowTargetKind,
+): WorkflowTargetRef & { label?: string } => {
+  const { label, ...ref } = isRecord(entry) ? entry : {};
+  const machine = workflowTargetSchema.safeParse(ref);
+  if (!machine.success || (wanted && machine.data.kind !== wanted)) {
+    throw new BadRequestException(
+      `${path} must name ${wanted ? targetNouns[wanted] : 'a machine'}.`,
+    );
+  }
+  return {
+    ...machine.data,
+    ...(typeof label === 'string' && { label: label.slice(0, 200) }),
+  };
 };
 
 /** Blocks do not nest: each machine of one is a run that holds one machine. */

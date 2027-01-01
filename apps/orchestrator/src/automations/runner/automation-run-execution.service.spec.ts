@@ -12,6 +12,8 @@ import {
 import { Automation } from '../entities/automation.entity';
 import { AutomationAuthorizationError } from './automation-run-authorization.service';
 import { AutomationRunAdmissionService } from './automation-run-admission.service';
+import { noChildRuns } from '../testing/run-management';
+import { AutomationRunEnd } from './automation-run-end';
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import { AutomationRunnerService } from './automation-runner.service';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
@@ -71,6 +73,8 @@ const runInput = () => ({
   abortSignal: new AbortController().signal,
   targetOptions: {},
   admitTargetWork: <T>(operation: () => Promise<T>) => operation(),
+  end: new AutomationRunEnd(),
+  startChild: noChildRuns.startChild,
 });
 
 const createExecution = ({

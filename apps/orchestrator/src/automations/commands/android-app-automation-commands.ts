@@ -85,17 +85,17 @@ export const createAndroidAppAutomationCommands =
         },
       ],
       execute: async (
-        { apkId, timeoutMs },
+        { apkId, newestOf = '', timeoutMs },
         { androidApps, abortSignal: signal, deadline },
       ) => {
-        const { packageName, fileName } = await androidApps.install(apkId, {
-          timeoutMs,
-          signal,
-          deadline,
-        });
+        const installed = await androidApps.install(
+          apkId === undefined ? { newestOf } : { id: apkId },
+          { timeoutMs, signal, deadline },
+        );
+        const { packageName, fileName } = installed;
         return {
           summary: `Installed ${fileName}.`,
-          data: { apkId, packageName: packageName ?? '' },
+          data: { apkId: installed.apkId, packageName: packageName ?? '' },
         };
       },
     }),

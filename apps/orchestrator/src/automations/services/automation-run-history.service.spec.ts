@@ -154,7 +154,7 @@ describe('the machines in a run', () => {
         },
       },
     ]);
-    expect(listActive).toHaveBeenCalledWith(undefined);
+    expect(listActive).toHaveBeenCalledWith(undefined, 'all');
   });
 
   it('asks for the runs of one account only, without names while workflows are off', async () => {
@@ -167,7 +167,7 @@ describe('the machines in a run', () => {
       scope: 'owner',
     });
     expect(machine.run?.workflowName).toBeNull();
-    expect(listActive).toHaveBeenCalledWith('owner');
+    expect(listActive).toHaveBeenCalledWith('owner', 'all');
   });
 
   it.each([

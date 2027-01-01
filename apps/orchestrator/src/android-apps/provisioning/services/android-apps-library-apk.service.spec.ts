@@ -56,15 +56,15 @@ describe('AndroidAppsLibraryApkService', () => {
 
   it('refuses the APK of another account, but not a shared one', async () => {
     const world = open({ ownerUserId: 'bob' });
-    await expect(world.service.install(app, 'apk', limits)).rejects.toThrow(
-      'not in the library',
-    );
+    await expect(
+      world.service.install(app, { id: 'apk' }, limits),
+    ).rejects.toThrow('not in the library');
     expect(world.copy).not.toHaveBeenCalled();
 
     await expect(
       open({ ownerUserId: 'bob', isShared: true }).service.install(
         app,
-        'apk',
+        { id: 'apk' },
         limits,
       ),
     ).resolves.toBeDefined();
@@ -78,7 +78,7 @@ describe('AndroidAppsLibraryApkService', () => {
       exitCode: 0,
     });
     await expect(
-      world.service.install(app, 'apk', limits),
+      world.service.install(app, { id: 'apk' }, limits),
     ).rejects.toMatchObject({
       outcome: 'failed',
       message:
@@ -99,7 +99,7 @@ describe('AndroidAppsLibraryApkService', () => {
       }),
     );
     await expect(
-      world.service.install(app, 'apk', limits),
+      world.service.install(app, { id: 'apk' }, limits),
     ).rejects.toMatchObject({ outcome: 'uncertain', timedOut: true });
     expect(world.install).toHaveBeenCalledTimes(1);
   });
@@ -111,10 +111,14 @@ describe('AndroidAppsLibraryApkService', () => {
       canceled.abort(new Error('canceled')),
     );
     await expect(
-      world.service.install(app, 'apk', {
-        ...limits,
-        signal: canceled.signal,
-      }),
+      world.service.install(
+        app,
+        { id: 'apk' },
+        {
+          ...limits,
+          signal: canceled.signal,
+        },
+      ),
     ).rejects.toThrow('canceled');
     expect(world.install).not.toHaveBeenCalled();
     expect(world.remove).toHaveBeenCalledTimes(1);

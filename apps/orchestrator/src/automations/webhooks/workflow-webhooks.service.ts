@@ -14,6 +14,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import {
+  requestSources,
+  type RequestSource,
+} from '@rebroid/core/access/headers';
 import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
 import { toAutomationRunStartPolicy } from '../runner/automation-runner-policy';
@@ -21,14 +25,17 @@ import {
   runFailures,
   runFailureOf,
 } from '@rebroid/core/automation/run-failures';
-import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
-import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
+import {
+  machineTypeOf,
+  valueInputs,
+} from '@rebroid/core/automation/workflow-inputs';
 import {
   FeatureDisabledException,
   FeatureFlagsService,
 } from '../../feature-flags/feature-flags.service';
 import {
   WORKFLOW_TARGETS,
+  type WorkflowTarget,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import {
@@ -59,7 +66,11 @@ import {
 } from '../../instance-admission/contracts/instance-admission.port';
 import type { AutomationRunTargetOptions } from '../runner/automation-runner-options';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
-import { machineRunOptions } from '../runner/automation-target-request';
+import { markAfterSave } from '../services/assistant-mark';
+import {
+  machineRunOptions,
+  withWorkflowMark,
+} from '../runner/automation-target-request';
 import {
   hashWebhookValue,
   workflowReviewConflict,
@@ -100,6 +111,13 @@ type ListenerBinding =
     ? Binding
     : never;
 
+/** What a listener keeps in place of a machine. Its run holds the workflow itself. */
+const withoutMachine = (workflowId: string) => ({
+  target: null,
+  targetDeviceId: workflowId,
+  startPolicy: 'require-running' as const,
+});
+
 /** The machine of a listener, as the options of a run. */
 const listenerRunOptions = ({
   target,
@@ -110,6 +128,7 @@ const listenerRunOptions = ({
   ListenerDraft,
   'target' | 'profileMode' | 'profileName' | 'startPolicy'
 >): AutomationRunTargetOptions => {
+  if (!target) return {};
   if (target.kind !== 'device') return machineRunOptions(target);
   return {
     targetDeviceId: target.id,
@@ -154,12 +173,14 @@ export class WorkflowWebhooksService {
     if (workflow.inputRevision !== workflowRevision)
       throw workflowReviewConflict();
     const definition = readStoredAutomationDefinition(workflow.definitionJson);
+    if (!target && machineTypeOf(definition) !== null)
+      throw new BadRequestException('Choose a machine.');
     refuseMachineKeys(definition, config.mappings);
     refuseMachineKeys(definition, config.values);
     await this.starts.assertListener(
       owner,
       definition,
-      listenerRunOptions({ ...config, target }),
+      withWorkflowMark(listenerRunOptions({ ...config, target }), workflow),
     );
     const declared = new Map(
       valueInputs(definition.spec.inputs).map(({ key, type }) => [key, type]),
@@ -198,11 +219,15 @@ export class WorkflowWebhooksService {
     };
   }
 
-  async addListener(owner: string, id: string, input: CreateWebhookListener) {
-    const machine = listenerMachine(input);
-    if (!machine) throw new BadRequestException('Choose a machine.');
+  async addListener(
+    owner: string,
+    id: string,
+    input: CreateWebhookListener,
+    askedBy: RequestSource = requestSources.token,
+  ) {
     const { workflowRevision, workflowId, mappings, values, secretChanges } =
       input;
+    const machine = listenerMachine(input) ?? withoutMachine(workflowId);
     const listenerId = randomUUID();
     const saved = await this.validateBindings(owner, listenerId, {
       workflowRevision,
@@ -216,6 +241,7 @@ export class WorkflowWebhooksService {
       listenerId,
       ...saved,
       workflowRevision,
+      changedByAssistant: markAfterSave(askedBy),
     });
   }
 
@@ -224,6 +250,7 @@ export class WorkflowWebhooksService {
     id: string,
     listenerId: string,
     patch: UpdateWebhookListener,
+    askedBy: RequestSource = requestSources.token,
   ) {
     const previous = await this.repo.getListener(owner, id, listenerId);
     if (previous.revision !== patch.revision)
@@ -249,11 +276,12 @@ export class WorkflowWebhooksService {
       revision,
       ...saved,
       workflowRevision,
+      changedByAssistant: markAfterSave(askedBy, previous.changedByAssistant),
     });
   }
 
   /** The reason the owner may read about a listener that could not run. Undefined for anything unexpected. */
-  private refusalReason(kind: WorkflowTargetRef['kind'], error: unknown) {
+  private refusalReason(kind: WorkflowTarget['kind'], error: unknown) {
     if (error instanceof AutomationAuthorizationError) {
       if (error.code !== 'authorization_rejected') return undefined;
       return runFailureOf(error.message)
@@ -278,9 +306,10 @@ export class WorkflowWebhooksService {
   ): Promise<Candidate> {
     const identity = {
       listenerId: listener.id,
-      targetDeviceId: listener.targetDeviceId,
+      ...(listener.target && { targetDeviceId: listener.targetDeviceId }),
       workflowId: listener.workflowId,
-      ...(listener.target.kind !== 'device' && { target: listener.target }),
+      ...(listener.target &&
+        listener.target.kind !== 'device' && { target: listener.target }),
     };
     const workflow = await this.workflows.findByOwnerAndId(
       owner,
@@ -300,6 +329,7 @@ export class WorkflowWebhooksService {
           {
             ...listenerRunOptions(listener),
             automationTriggerId: listener.id,
+            ...(listener.changedByAssistant && { assistant: true }),
             inputs: this.deliveredInputs(workflow, listener, payload),
             inputsWithoutDefault: new Set(Object.keys(listener.mappings)),
           },
@@ -318,7 +348,7 @@ export class WorkflowWebhooksService {
           error instanceof Error ? error.stack : undefined,
         );
       }
-      const reason = this.refusalReason(listener.target.kind, error);
+      const reason = this.refusalReason(listener.target?.kind ?? 'none', error);
       return {
         outcome: {
           ...identity,

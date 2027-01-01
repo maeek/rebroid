@@ -35,7 +35,7 @@ export const workflowReviewConflict = () =>
 /** What a listener keeps in its JSON. The kind and the host of the machine are columns. */
 export const listenerConfigSchema = z.strictObject({
   workflowId: identifier,
-  /** The UUID of a virtual machine. */
+  /** The UUID of a virtual machine, or the id of the workflow without a machine. */
   targetDeviceId: identifier,
   profileMode: z.enum(['persistent', 'temporary']).optional(),
   profileName: z.string().trim().min(1).max(64).optional(),
@@ -50,14 +50,16 @@ export type ListenerConfig = z.infer<typeof listenerConfigSchema>;
 /** A listener with its machine, ready to be checked and saved. */
 export type ListenerDraft = ListenerConfig &
   Pick<CreateWebhookListener, 'workflowRevision' | 'secretChanges'> & {
-    target: WorkflowTargetRef;
+    target: WorkflowTargetRef | null;
   };
 export interface StoredListener extends ListenerConfig {
-  target: WorkflowTargetRef;
+  /** Null for a workflow that runs without a machine. */
+  target: WorkflowTargetRef | null;
   revision: number;
   inputSecretsJson: string;
   id: string;
   definitionHash: string;
+  changedByAssistant?: true;
 }
 type ListenerMachine = Pick<
   ListenerConfig,

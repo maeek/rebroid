@@ -1,3 +1,4 @@
+import type { RequestSource } from '@rebroid/core/access/headers';
 import {
   apiRunRequestSchema,
   automationRunsQuerySchema,
@@ -23,6 +24,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { AskedBy } from '../../common/request-source.decorator';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { AutomationRunHistoryService } from '../services/automation-run-history.service';
 import { AutomationRunRequestsService } from '../services/automation-run-requests.service';
@@ -52,8 +54,9 @@ export class AutomationWorkflowController {
     @Param('id') id: string,
     @Query('ownerUserId') ownerUserId: string,
     @Body({ schema: updateAutomationSchema }) dto: UpdateAutomation,
+    @AskedBy() askedBy: RequestSource,
   ) {
-    return this.automations.update(ownerUserId, id, dto);
+    return this.automations.update(ownerUserId, id, dto, askedBy);
   }
 
   @Delete()
@@ -65,16 +68,18 @@ export class AutomationWorkflowController {
   runFromApi(
     @Param('id') id: string,
     @Body({ schema: apiRunRequestSchema }) dto: ApiRunRequest,
+    @AskedBy() askedBy: RequestSource,
   ) {
-    return this.runRequests.runFromApi(id, dto);
+    return this.runRequests.runFromApi(id, dto, askedBy);
   }
 
   @Post('runs')
   run(
     @Param('id') id: string,
     @Body({ schema: runAutomationSchema }) dto: RunAutomation,
+    @AskedBy() askedBy: RequestSource,
   ) {
-    return this.runRequests.run(dto.ownerUserId, id, dto);
+    return this.runRequests.run(dto.ownerUserId, id, dto, askedBy);
   }
 
   @Post('run-history/search')

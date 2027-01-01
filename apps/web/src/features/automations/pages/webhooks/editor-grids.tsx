@@ -108,7 +108,7 @@ export function WebhookListenersGrid({
     },
     {
       id: 'target',
-      accessorFn: ({ target }) => machines.get(workflowTargetKey(target))?.name ?? targetIdOf(target),
+      accessorFn: ({ target }) => target && (machines.get(workflowTargetKey(target))?.name ?? targetIdOf(target)),
       header: t('listeners.target'),
       size: 200,
       meta: {

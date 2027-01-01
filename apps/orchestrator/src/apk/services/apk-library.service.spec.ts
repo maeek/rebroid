@@ -162,6 +162,49 @@ describe('APK library', () => {
     await expect(catalog.listChoices('missing')).resolves.toEqual([]);
   });
 
+  it('finds the newest APK of a package that the account may install', async () => {
+    const at = async (name: string, owner: string, day: number) => {
+      const saved = await save(name, owner);
+      saved.upload.createdAt = new Date(Date.UTC(2026, 0, day));
+      await uploads.save(saved.upload);
+      return saved;
+    };
+    const old = await at('old', 'owner', 1);
+    const shared = await at('shared', 'other', 2);
+    await uploads.save(Object.assign(shared.upload, { isShared: true }));
+    const withdrawn = await at('withdrawn', 'owner', 3);
+    await at('foreign', 'other', 4);
+    await save('another', 'owner', 'com.example.other');
+    const catalog = new ApkCatalogService(
+      uploads,
+      {} as never,
+      {} as never,
+      storage,
+      {} as never,
+      {} as never,
+      policy,
+      new InstanceAdmissionService(),
+      new FakeHostDisk(),
+    );
+    const newest = async (owner: string) =>
+      (await catalog.newestOf('com.example.stockroom', owner)).id;
+
+    expect(await newest('owner')).toBe(withdrawn.upload.id);
+    await library.mutate({
+      action: 'block',
+      scope: 'sha256',
+      ids: [withdrawn.id],
+      reason: 'Withdrawn build',
+    });
+    expect(await newest('owner')).toBe(shared.upload.id);
+    expect(await newest('nobody')).toBe(shared.upload.id);
+    await uploads.remove(shared.upload);
+    expect(await newest('owner')).toBe(old.upload.id);
+    await expect(newest('nobody')).rejects.toThrow(
+      'no APK of com.example.stockroom',
+    );
+  });
+
   it('keeps private and unowned uploads private while sharing only published APKs', async () => {
     const catalog = new ApkCatalogService(
       uploads,

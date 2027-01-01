@@ -186,6 +186,7 @@ describe('saving a workflow that is stored in format v2', () => {
       target: { kind: 'device', id: 'device' },
       definitionHash: hashWebhookValue(saved),
       inputSecretsJson: '{}',
+      changedByAssistant: false,
       workflowRevision: 0,
     });
   };

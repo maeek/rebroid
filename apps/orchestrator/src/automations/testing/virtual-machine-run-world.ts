@@ -1,4 +1,4 @@
-import { expect, vi } from 'vitest';
+import { vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import type { AutomationDefinitionStep } from '@rebroid/core/automation/definition';
 import { runFailures } from '@rebroid/core/automation/run-failures';
@@ -20,6 +20,9 @@ import type {
 import { AutomationConditionService } from '../condition/automation-condition.service';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { Automation } from '../entities/automation.entity';
+import type { ManagementGateway } from '../management/management-gateway';
+import { ManagementStepsService } from '../management/management-steps.service';
+import { NoMachineTargetProvider } from '../../workflow-targets/no-machine-target.provider';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
 import { AutomationRunEvent } from '../entities/automation-run-event.entity';
 import {
@@ -35,10 +38,12 @@ import { androidWorkflowTargets } from '../../android-apps/testing/android-workf
 import { commandRegistry } from './command-registry';
 import { storedDefinitionJson } from './stored-definition-json';
 import { AutomationRunAdmissionService } from '../runner/automation-run-admission.service';
+import type { AutomationRunTargetOptions } from '../runner/automation-runner-options';
 import { AutomationRunExecutionService } from '../runner/automation-run-execution.service';
 import { AutomationRunnerRecorderService } from '../runner/automation-runner-recorder.service';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import type { AutomationStepResult } from '../runner/automation-runner.types';
+import { ChildRunStepsService } from '../runner/child-run-steps.service';
 import { AutomationStepExecutorService } from '../runner/automation-step-executor.service';
 import { openTestDatabase } from '../../database/testing/open-test-database';
 
@@ -48,6 +53,16 @@ export const machine = {
   hostId: 'host-a',
   uuid: 'a0000000-0000-4000-8000-000000000001',
 } as const satisfies VirtualMachineTarget;
+
+/** Two more machines on the same host. */
+export const otherMachines = [2, 3].map((number) => ({
+  ...machine,
+  uuid: `a0000000-0000-4000-8000-00000000000${number}`,
+}));
+
+const machineUuids = new Set(
+  [machine, ...otherMachines].map(({ uuid }) => uuid),
+);
 
 export const step = (
   uses: string,
@@ -124,6 +139,10 @@ export const openVirtualMachineRunWorld = async () => {
     if (machineLost.value)
       throw new NotFoundException('Virtual machine was not found.');
   };
+  /** Sees every use of a machine by a step, and fails or holds the step when a test makes it. */
+  const use = vi.fn<(target: VirtualMachineTarget) => Promise<void>>(
+    async () => undefined,
+  );
   /** Sees every request for the machine, and refuses it when a test makes it throw. */
   const admit = vi.fn<(...args: [AdmitTarget]) => void>();
   const targets = androidWorkflowTargets({}, features);
@@ -135,12 +154,13 @@ export const openVirtualMachineRunWorld = async () => {
     admit: async (request) => {
       admit(request);
       const { target } = request;
-      if (target.kind !== 'virtual-machine' || target.uuid !== machine.uuid)
+      if (target.kind !== 'virtual-machine' || !machineUuids.has(target.uuid))
         throw new NotFoundException('Virtual machine was not found.');
       return { targetKind: target.kind, targetHostId: target.hostId };
     },
     prepare: async ({ target }) => {
-      expect(target.kind).toBe('virtual-machine');
+      if (target.kind !== 'virtual-machine')
+        throw new Error('The run has another kind of target.');
       return {
         grant: { canUseInternet: false },
         binding: { targetProfileMode: null, targetProfileName: null },
@@ -155,11 +175,22 @@ export const openVirtualMachineRunWorld = async () => {
         use: async (_grant, _signal, operation) => {
           features.assertEnabled('feature.virtual-machines');
           assertHeld();
+          await use(target);
           return operation({ power, state, snapshots });
         },
       };
     },
   });
+  new NoMachineTargetProvider(targets, features as never);
+  /** Web, which does the management steps. */
+  const act = vi.fn<ManagementGateway['act']>(async () => ({
+    state: 'done',
+    outputs: {},
+    text: 'Done.',
+  }));
+  const gateway: ManagementGateway = {
+    act: (...request) => act(...request),
+  };
   const commands = commandRegistry();
   /** The web service, which knows the account of a run. */
   const authorization = {
@@ -167,12 +198,15 @@ export const openVirtualMachineRunWorld = async () => {
   };
   /** The workflow as it is stored now, which a queued run reads again. */
   const saved = { workflow: new Automation() };
+  /** Other workflows of the account, for steps that run them. */
+  const workflows = new Map<string, Automation>();
   const egress = {
     restoreRun: async () => true,
     restorePending: async () => true,
     assertRunRoutesAvailable: async () => undefined,
   };
   const ephemeral = { delete: () => undefined };
+  const conditions = new AutomationConditionService();
   const execution = new AutomationRunExecutionService(
     runs,
     events,
@@ -189,7 +223,16 @@ export const openVirtualMachineRunWorld = async () => {
       commands,
       {} as never,
       new AutomationRunnerRecorderService(events),
-      new AutomationConditionService(),
+      conditions,
+      new ManagementStepsService(gateway, runs, events, targets),
+      new ChildRunStepsService(
+        conditions,
+        {
+          findByOwnerAndId: async (_owner: string, id: string) =>
+            workflows.get(id) ?? null,
+        } as never,
+        targets,
+      ),
     ),
     targets,
     ephemeral as never,
@@ -218,18 +261,35 @@ export const openVirtualMachineRunWorld = async () => {
     egress as never,
     targets,
   );
+  const named = (
+    id: string,
+    name: string,
+    steps: AutomationDefinitionStep[],
+    type: WorkflowMachineType | null,
+    inputs: object[],
+  ) =>
+    Object.assign(new Automation(), {
+      id,
+      ownerUserId: 'owner',
+      name,
+      definitionJson: storedDefinitionJson(
+        {
+          spec: {
+            inputs: [
+              ...(type ? [{ key: 'machine', type, required: true }] : []),
+              ...inputs,
+            ],
+            steps,
+          },
+        },
+        { withoutMachine: type === null },
+      ),
+    });
   const workflowOf = (
     steps: AutomationDefinitionStep[],
-    type: WorkflowMachineType = 'virtual-machine',
-  ) =>
-    (saved.workflow = Object.assign(new Automation(), {
-      id: 'workflow',
-      ownerUserId: 'owner',
-      name: 'Nightly',
-      definitionJson: storedDefinitionJson({
-        spec: { inputs: [{ key: 'machine', type, required: true }], steps },
-      }),
-    }));
+    type: WorkflowMachineType | null = 'virtual-machine',
+    inputs: object[] = [],
+  ) => (saved.workflow = named('workflow', 'Nightly', steps, type, inputs));
   const finished = async (id: string) => {
     for (;;) {
       const run = await runs.findById(id);
@@ -252,14 +312,32 @@ export const openVirtualMachineRunWorld = async () => {
     snapshots,
     reauthorize,
     authorization,
+    act,
     finished,
+    use,
     edit: workflowOf,
-    start: (steps: AutomationDefinitionStep[], target = machine) =>
+    /** Saves another workflow, which is known by its name. */
+    saveOther: (
+      name: string,
+      steps: AutomationDefinitionStep[],
+      type: WorkflowMachineType | null = null,
+      inputs: object[] = [],
+    ) => workflows.set(name, named(name, name, steps, type, inputs)),
+    start: (
+      steps: AutomationDefinitionStep[],
+      target: VirtualMachineTarget = machine,
+    ) =>
       runner.enqueue(workflowOf(steps), AutomationRunTrigger.Manual, {
         targetKind: target.kind,
         targetHostId: target.hostId,
         targetDeviceId: target.uuid,
       }),
+    /** Starts the workflow without a machine. */
+    startAlone: (
+      steps: AutomationDefinitionStep[],
+      trigger: AutomationRunTrigger = AutomationRunTrigger.Manual,
+      options: AutomationRunTargetOptions = {},
+    ) => runner.enqueue(workflowOf(steps, null), trigger, options),
     /** Requests a run as the controller does. */
     request: new AutomationRunRequestsService(
       runs,

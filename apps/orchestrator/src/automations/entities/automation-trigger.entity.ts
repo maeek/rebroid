@@ -42,7 +42,7 @@ export class AutomationTrigger {
   @Column()
   targetDeviceId!: string;
 
-  /** Null for a device: whether it is managed or external is read when the trigger runs. */
+  /** Null without a machine, which `noMachineHostId` tells apart, and for a device: whether it is managed or external is read when the trigger runs. */
   @Column({ type: 'varchar', nullable: true })
   targetKind!: 'virtual-machine' | 'container-workspace' | 'container' | null;
 
@@ -81,6 +81,11 @@ export class AutomationTrigger {
   inputSecretsJson?: string;
   @Column({ type: 'integer', default: 0 })
   inputRevision?: number;
+
+  /** An AI assistant changed it last, so its runs keep to the rules for assistants. */
+  @Column({ type: 'boolean', default: false })
+  changedByAssistant?: boolean;
+
   @CreateDateColumn()
   createdAt!: Date;
 

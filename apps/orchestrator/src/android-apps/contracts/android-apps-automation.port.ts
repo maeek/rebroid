@@ -217,10 +217,13 @@ interface AndroidAutomationNetworkPolicyPort {
   ): Promise<ManagedAutomationApplication>;
 }
 
+/** An APK of the library, by its id or as the newest one of a package. */
+export type LibraryApk = { id: string } | { newestOf: string };
+
 interface AndroidAutomationApkPort<App extends AndroidAutomationApplication> {
   install(
     app: App,
-    apkId: string,
+    apk: LibraryApk,
     limits: AndroidOperationLimits,
   ): Promise<AndroidInstalledApk>;
 }
@@ -330,7 +333,7 @@ export interface AndroidAppsPort {
   ): Promise<DevicePackageList>;
   /** Installs or updates an app from the APK library of the device's owner. */
   install(
-    apkId: string,
+    apk: LibraryApk,
     limits: AndroidOperationLimits,
   ): Promise<AndroidInstalledApk>;
   /** Ends an app and its background work. */
@@ -350,6 +353,7 @@ export interface AndroidAppsPort {
 }
 
 export interface AndroidInstalledApk {
+  apkId: string;
   /** Null when the APK does not say it in a way that Rebroid can read. */
   packageName: string | null;
   fileName: string;

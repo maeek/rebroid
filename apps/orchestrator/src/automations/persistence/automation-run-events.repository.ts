@@ -32,6 +32,7 @@ import {
   WORKFLOW_TARGETS,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
+import type { StoredCreated } from '../management/run-management';
 import type { AutomationStepResult } from '../runner/automation-runner.types';
 
 const eventPageSize = 1_000;
@@ -97,6 +98,8 @@ export type QueuedRun = Pick<
   | 'webhookEndpointId'
   | 'webhookDeliveryId'
   | 'automationTriggerId'
+  | 'parentRunId'
+  | 'parentStepId'
   | 'ownerUserId'
   | 'targetDeviceId'
   | 'targetHostId'
@@ -106,7 +109,10 @@ export type QueuedRun = Pick<
   | 'targetProfileName'
   | 'trigger'
   | 'draft'
->;
+> & {
+  /** Chosen by who starts the run, when it has to be known before. */
+  id?: string;
+};
 
 function transitionSources(status: RunTransition['status']) {
   switch (status) {
@@ -339,6 +345,28 @@ export class AutomationRunEventsRepository {
       run.lastEventSequence = record.sequence;
       return { run, event: toRecord(record) };
     });
+  }
+
+  /** Stores what the run created so far, also when the run has ended meanwhile: it is there all the same. */
+  recordCreated(
+    id: string,
+    ownerUserId: string,
+    created: readonly StoredCreated[],
+  ) {
+    return this.queue.run(() =>
+      this.dataSource
+        .getRepository(AutomationRun)
+        .update({ id, ownerUserId }, { createdJson: JSON.stringify(created) }),
+    );
+  }
+
+  /** Binds the run to the machine as it is now, after one of its steps replaced it. */
+  rebindTarget(id: string, targetAttachmentId: string) {
+    return this.queue.run(() =>
+      this.dataSource
+        .getRepository(AutomationRun)
+        .update({ id }, { targetAttachmentId }),
+    );
   }
 
   recordStepOutcome(

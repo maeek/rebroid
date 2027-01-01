@@ -30,6 +30,7 @@ import type {
   AndroidAutomationAdapters,
   AndroidInstalledApk,
   AndroidOperationLimits,
+  LibraryApk,
   ManagedAutomationApplication,
 } from '../../contracts/android-apps-automation.port';
 
@@ -59,10 +60,10 @@ export class AndroidAppsLibraryApkService implements Pick<
 
   install(
     { ownerUserId, containerId }: ManagedAutomationApplication,
-    apkId: string,
+    apk: LibraryApk,
     { timeoutMs, signal, deadline = Infinity }: AndroidOperationLimits,
   ): Promise<AndroidInstalledApk> {
-    return this.installWith(apkId, ownerUserId, async (filePath) => {
+    return this.installWith(apk, ownerUserId, async (filePath) => {
       if (!containerId)
         throw new ConflictException('The device has no container.');
       const ends = Math.min(deadline, Date.now() + timeoutMs);
@@ -85,11 +86,15 @@ export class AndroidAppsLibraryApkService implements Pick<
   }
 
   /** Hands an APK that the owner of a device has to what installs it there. */
-  installWith(
-    apkId: string,
+  async installWith(
+    wanted: LibraryApk,
     ownerUserId: string | null,
     install: (filePath: string) => Promise<void>,
   ): Promise<AndroidInstalledApk> {
+    const { id: apkId } =
+      'id' in wanted
+        ? wanted
+        : await this.apks.newestOf(wanted.newestOf, ownerUserId);
     // The reference keeps the file from being deleted meanwhile.
     return this.apks.withReference(apkId, async (apk) => {
       if (!availableToApkOwner(apk, ownerUserId))
@@ -98,6 +103,7 @@ export class AndroidAppsLibraryApkService implements Pick<
         );
       await install(apk.filePath);
       return {
+        apkId,
         packageName: await this.packageNameOf(apk.filePath),
         fileName: apk.originalName,
       };

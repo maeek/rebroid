@@ -339,6 +339,34 @@ describe('machines', () => {
   });
 });
 
+it('runs another workflow on a machine that a step gave, with texts as its inputs', () => {
+  const call = (input: object) => ({
+    id: 'call',
+    uses: 'workflow.run',
+    with: { workflow: { id: 'tests', label: 'Tests' }, ...input },
+  });
+  const inputs = { branch: { $text: 'on {steps.create.name}' }, mode: 'fast' };
+  const machine = { $ref: output('create', 'machine') };
+  const steps = [create, call({ machine, inputs })];
+  expect(stepsOf(steps)).toMatchObject(steps);
+  expect(
+    stepsOf([call({}), log('note', { $text: '{steps.call.status}' })]),
+  ).toHaveLength(2);
+  const refusedWith = (input: object) => refused([create, call(input)]);
+  refusedWith({ workflow: undefined }).toThrow('with.workflow is required');
+  refusedWith({ wait: false }).toThrow('with.wait is not a field');
+  refusedWith({ machine: { kind: 'device' } }).toThrow(
+    'with.machine must name a machine',
+  );
+  refusedWith({ machine: { $ref: output('create', 'name') } }).toThrow(
+    'with.machine must name a machine',
+  );
+  refused(
+    [call({ inputs: { password: { $input: 'password' } } })],
+    [{ key: 'password', type: 'secret' }],
+  ).toThrow('is a secret');
+});
+
 describe('always at the end', () => {
   it('is only the last step of the workflow or of a block on machines', () => {
     const atEnd = end([log('note')]);

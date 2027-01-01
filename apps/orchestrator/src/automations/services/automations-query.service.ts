@@ -8,9 +8,13 @@ import { readStoredAutomationDefinition } from '../definition/stored-automation-
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   visitAutomationSteps,
+  type AutomationDefinition,
   type AutomationDefinitionStep,
 } from '@rebroid/core/automation/definition';
-import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
+import {
+  resourceInputs,
+  valueInputs,
+} from '@rebroid/core/automation/workflow-inputs';
 import { gridTargets } from '../persistence/automation-grid-query';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationsRepository } from '../persistence/automations.repository';
@@ -45,6 +49,7 @@ export class AutomationsQueryService {
           name,
           description,
           machineInputs: machineRequests(definition.spec.inputs),
+          ...pickedObjects(definition),
           inputRevision,
           ...(inputs.length > 0 && {
             inputs,
@@ -71,6 +76,7 @@ export class AutomationsQueryService {
           id,
           name,
           machineInputs: machineRequests(definition.spec.inputs),
+          ...pickedObjects(definition),
           inputRevision,
           ...(inputs.length > 0 && {
             inputs,
@@ -119,6 +125,12 @@ export class AutomationsQueryService {
     return automation;
   }
 }
+
+/** The inputs for which whoever starts the workflow picks an object. */
+const pickedObjects = ({ spec }: AutomationDefinition) => {
+  const inputs = resourceInputs(spec.inputs);
+  return inputs.length > 0 ? { resourceInputs: inputs } : {};
+};
 
 const countAutomationSteps = (steps: AutomationDefinitionStep[]) => {
   let count = 0;

@@ -84,7 +84,7 @@ export const editTriggerFormState = ({
   name: trigger.name,
   description: trigger.description ?? '',
   automationId: trigger.automationId,
-  target: trigger.target,
+  target: trigger.target ?? null,
   ...(machine?.kind === 'external' && { external: true }),
   profileMode: (trigger.profileMode as ApplicationProfileMode | null) ?? appProfileMode(machine?.app),
   profileName: trigger.profileName ?? appProfileName(machine?.app),

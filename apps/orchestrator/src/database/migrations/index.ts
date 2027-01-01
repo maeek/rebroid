@@ -35,6 +35,9 @@ import { AddHostFeatures1800000042000 } from './1800000042000-add-host-features'
 import { AddJobs1800000043000 } from './1800000043000-add-jobs';
 import { AddGuestTools1800000044000 } from './1800000044000-add-guest-tools';
 import { AddMachineMetricSamples1800000045000 } from './1800000045000-add-machine-metric-samples';
+import { AddCreatedInWorkflowRun1800000046000 } from './1800000046000-add-created-in-workflow-run';
+import { AddChangedByAssistant1800000047000 } from './1800000047000-add-changed-by-assistant';
+import { AddParentOfWorkflowRun1800000048000 } from './1800000048000-add-parent-of-workflow-run';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -78,6 +81,9 @@ export const orchestratorMigrations = [
   AddJobs1800000043000,
   AddGuestTools1800000044000,
   AddMachineMetricSamples1800000045000,
+  AddCreatedInWorkflowRun1800000046000,
+  AddChangedByAssistant1800000047000,
+  AddParentOfWorkflowRun1800000048000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

@@ -237,4 +237,66 @@ describe('AutomationRunsRepository', () => {
       ),
     ).toEqual([{ count: 0 }]);
   });
+
+  it('shows runs that another run started only with that one and its machine, and deletes them together', async () => {
+    await saveWorkflow('workflow');
+    const old = {
+      startedAt: second(0),
+      createdAt: second(0),
+      completedAt: second(1),
+    };
+    const parent = await saveRun({ ...old, completedAt: second(60) });
+    const child = (parentRunId: string, fields: Partial<AutomationRun> = {}) =>
+      saveRun({
+        ...old,
+        parentRunId,
+        parentStepId: 'all',
+        targetDeviceId: 'tablet',
+        createdAt: second(5),
+        ...fields,
+      });
+    const onTablet = await child(parent.id);
+    const inner = await child(onTablet.id, { targetDeviceId: 'watch' });
+    const active = await saveRun({ status: AutomationRunStatus.Running });
+    const busy = await child(active.id, {
+      status: AutomationRunStatus.Running,
+      completedAt: null,
+    });
+
+    const ids = (rows: { run: AutomationRun }[]) =>
+      rows.map(({ run }) => run.id).sort();
+    const top = [parent.id, active.id].sort();
+    const owned = { ownerUserId: 'owner' };
+    expect(ids((await runs.searchHistory(undefined, owned)).items)).toEqual(
+      top,
+    );
+    expect(
+      ids(await runs.listHistoryForAutomation('owner', 'workflow')),
+    ).toEqual(top);
+    const onMachine = await runs.searchHistory(undefined, {
+      ...owned,
+      targetDeviceId: 'tablet',
+    });
+    expect(ids(onMachine.items)).toEqual([onTablet.id, busy.id].sort());
+    expect(
+      (await runs.latestForAutomations('owner')).get('workflow')?.id,
+    ).not.toBe(busy.id);
+    expect(ids(await runs.listActive('owner'))).toEqual([active.id]);
+    expect(ids(await runs.listActive('owner', 'all'))).toEqual(
+      [active.id, busy.id].sort(),
+    );
+    expect(await runs.listChildren('owner', parent.id)).toMatchObject([
+      { id: onTablet.id },
+    ]);
+
+    // The child is old enough, and its run is not.
+    await expect(runs.pruneWorkflowHistory(second(30))).resolves.toEqual({
+      removedRuns: 0,
+    });
+    await expect(runs.pruneWorkflowHistory(second(90))).resolves.toEqual({
+      removedRuns: 3,
+    });
+    expect(await runs.findById(inner.id)).toBeNull();
+    expect(await runs.findById(busy.id)).not.toBeNull();
+  });
 });

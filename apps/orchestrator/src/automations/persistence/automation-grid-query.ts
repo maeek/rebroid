@@ -1,4 +1,7 @@
-import { deviceHostId } from '@rebroid/core/automation/stored-target';
+import {
+  deviceHostId,
+  noMachineHostId,
+} from '@rebroid/core/automation/stored-target';
 import type { AutomationsGridQuery } from '@rebroid/core/contracts/automations';
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort';
 import type { Repository } from 'typeorm';
@@ -61,7 +64,9 @@ export interface GridTargetRow {
 
 /** Splits the targets of schedules by kind. */
 export const gridTargets = (rows: readonly GridTargetRow[]) => ({
-  targetDeviceIds: rows.filter(({ kind }) => kind === null).map(({ id }) => id),
+  targetDeviceIds: rows
+    .filter(({ kind, hostId }) => kind === null && hostId !== noMachineHostId)
+    .map(({ id }) => id),
   targetVirtualMachines: rows
     .filter(({ kind }) => kind === 'virtual-machine')
     .map(({ hostId, id }) => ({ hostId, uuid: id })),

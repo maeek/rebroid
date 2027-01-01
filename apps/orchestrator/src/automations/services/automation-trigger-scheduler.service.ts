@@ -12,7 +12,7 @@ import {
   AutomationTrigger,
   AutomationTriggerType,
 } from '../entities/automation-trigger.entity';
-import { storedTargetOf } from '@rebroid/core/automation/stored-target';
+import { storedMachineOf } from '@rebroid/core/automation/stored-target';
 import { AutomationCronRegistryService } from '../scheduler/automation-cron-registry.service';
 
 export interface ScheduleTriggerConfig {
@@ -29,7 +29,8 @@ export class AutomationTriggerSchedulerService {
   normalizeConfig(
     triggerType: AutomationTriggerType,
     config: Record<string, unknown>,
-    targetKind: WorkflowTargetKind,
+    /** Null without a machine. */
+    targetKind: WorkflowTargetKind | null,
   ) {
     if (triggerType !== AutomationTriggerType.Schedule) {
       throw new BadRequestException(
@@ -76,7 +77,7 @@ export class AutomationTriggerSchedulerService {
     return this.normalizeConfig(
       AutomationTriggerType.Schedule,
       readStoredTriggerConfig(trigger.triggerConfigJson),
-      storedTargetOf(trigger).kind,
+      storedMachineOf(trigger)?.kind ?? null,
     );
   }
 

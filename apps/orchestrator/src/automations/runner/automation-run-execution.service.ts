@@ -1,6 +1,14 @@
-import type { AutomationDefinitionStep } from '@rebroid/core/automation/definition';
+import {
+  visitAutomationSteps,
+  type AutomationAlwaysStep,
+  type AutomationDefinition,
+  type AutomationDefinitionStep,
+} from '@rebroid/core/automation/definition';
+import { isManagementStep } from '@rebroid/core/automation/management/action';
+import type { RunOrigin } from '@rebroid/core/automation/management/act-contract';
 import { storedTargetOf } from '@rebroid/core/automation/stored-target';
 import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
+import { workflowRunUses } from '@rebroid/core/automation/workflow-run-step';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -11,7 +19,9 @@ import {
 import {
   WORKFLOW_TARGETS,
   type PreparedTarget,
+  type PrepareTarget,
   type TargetPreparationPhase,
+  type WorkflowTarget,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import {
@@ -28,12 +38,19 @@ import { AutomationStepExecutorService } from './automation-step-executor.servic
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
 import { MetricsService } from '../../metrics/metrics.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
+import { RunManagement } from '../management/run-management';
+import { admitWorkflowTarget } from './admit-workflow-target';
 import { assertTargetRuns } from './assert-target-runs';
 import { AutomationTargetRelease } from './automation-target-release';
 import {
   AutomationAuthorizationError,
   AutomationRunAuthorizationService,
 } from './automation-run-authorization.service';
+import type { AutomationRunEnd } from './automation-run-end';
+import { joinReasons } from './automation-runner-results';
+import type { BlockRun, ParentRun, StartChildRun } from './child-runs';
+import { HeldTarget } from './held-target';
+import { TargetWork } from './target-work';
 import { automationPublicFailure } from './automation-public-failure';
 import { AutomationEgressRoutesService } from '../egress/automation-egress-routes.service';
 import type {
@@ -42,7 +59,9 @@ import type {
 } from './automation-runner-options';
 import {
   targetAuthorizationOf,
+  withWorkflowMark,
   workflowTargetOf,
+  type RunGrants,
 } from './automation-target-request';
 
 interface AutomationRunExecutionInput {
@@ -50,9 +69,46 @@ interface AutomationRunExecutionInput {
   automationId: string;
   capturedWorkflow?: RunnableAutomation;
   abortSignal: AbortSignal;
+  end: AutomationRunEnd;
   targetOptions: AutomationRunTargetOptions;
   admitTargetWork: AdmitAutomationTargetWork;
+  startChild: StartChildRun;
+  /** Set for a run that a step of another run started. */
+  parent?: ParentRun;
+  block?: BlockRun;
 }
+
+/** How a run went. The runner stores a cancellation itself. */
+interface RunOutcome {
+  outcome: 'success' | 'failed' | 'canceled';
+  error: string | null;
+  data?: Record<string, unknown>;
+}
+
+const canceled: RunOutcome = {
+  outcome: 'canceled',
+  error: 'Canceled by user.',
+};
+
+/** How long the end of a run waits for the answer to a change that its step no longer waits for. */
+const lateAnswerLimitMs = 2 * 60_000;
+const cleanUpLimitMs = 10 * 60_000;
+
+const isAlways = (
+  step: AutomationDefinitionStep,
+): step is AutomationAlwaysStep => 'type' in step && step.type === 'always';
+
+/** Whether a run has anything to do after its last step, or after a cancellation. */
+const needsEnd = ({ spec }: AutomationDefinition) => {
+  let isNeeded = false;
+  visitAutomationSteps(spec.steps, (step) => {
+    isNeeded ||=
+      'uses' in step
+        ? isManagementStep(step.uses) || step.uses === workflowRunUses
+        : step.type === 'always' || step.type === 'machines';
+  });
+  return isNeeded;
+};
 
 @Injectable()
 export class AutomationRunExecutionService {
@@ -91,13 +147,20 @@ export class AutomationRunExecutionService {
       this.assertAiAvailable(runnable);
       await input.targetOptions.assertInputBindings?.();
       await this.assertEgressRoutesAvailable(input, runnable);
-      const target = await this.prepareTarget(input, queuedRun, runnable);
+      const { prepared, prepareAgain } = await this.prepareTarget(
+        input,
+        queuedRun,
+        runnable,
+      );
+      const target = new HeldTarget(prepared, prepareAgain);
       targetRelease.hold(target.release);
       if (input.abortSignal.aborted) return;
       this.assertAiAvailable(runnable);
       // Starting the device can take a while; a gateway may be gone by now.
       await this.assertEgressRoutesAvailable(input, runnable);
 
+      // From here on a cancellation waits for what web still does and for the steps that always run.
+      input.end.isAwaited = needsEnd(runnable.definition);
       const run = await this.startRun(queuedRun, target);
       if (
         run?.status !== AutomationRunStatus.Running ||
@@ -113,37 +176,15 @@ export class AutomationRunExecutionService {
         run,
         target,
       );
-      const execute = (steps: AutomationDefinitionStep[], path: string) =>
-        this.stepExecutor.executeSteps(steps, state, run, {
-          path,
-          abortSignal: input.abortSignal,
-          admitTargetWork: input.admitTargetWork,
-        });
-      const { steps } = runnable.definition.spec;
-      const closing = input.targetOptions.endsWithPicture
-        ? steps.slice(-1)
-        : [];
-      const execution = await execute(
-        steps.slice(0, steps.length - closing.length),
-        'steps',
-      );
-      if (
-        closing.length > 0 &&
-        !execution.failed &&
-        !input.abortSignal.aborted &&
-        (await showsScreen(target, input.abortSignal))
-      )
-        await execute(closing, 'closing');
-      if (input.abortSignal.aborted) return;
-      if (!execution.failed) await target.confirm?.(input.abortSignal);
+      const done = await this.followSteps(input, runnable, state, run);
+      const ending = input.end.isAwaited
+        ? await this.cleanUp(input, runnable, state, run, done)
+        : done;
+      // The runner stores a cancellation, once nothing of the run goes on.
+      if (ending.outcome === 'canceled') return;
+      const { outcome, error, data } = ending;
       await targetRelease.releaseThenFinish(() =>
-        this.finishRun(
-          run.id,
-          execution.failed
-            ? AutomationRunStatus.Failed
-            : AutomationRunStatus.Success,
-          execution.failed ? run.error : null,
-        ),
+        this.finishRun(run.id, outcome, error, data),
       );
     } catch (error) {
       if (input.abortSignal.aborted) return;
@@ -155,14 +196,121 @@ export class AutomationRunExecutionService {
           authorizationFailureData(error),
         ),
       );
-      this.logger.error(
-        `Automation run ${input.runId} failed unexpectedly: ${getErrorMessage(error)}`,
-      );
+      this.logUnexpected(input.runId, error);
     } finally {
       await targetRelease.release();
       endExecution?.();
-      this.ephemeralAutomations.delete(input.automationId);
+      // A run on a machine of a block has the workflow of the run with the block, which goes on.
+      if (!input.parent) this.ephemeralAutomations.delete(input.automationId);
     }
+  }
+
+  /** Runs every step but those at the end, and says how that went. Never throws. */
+  private async followSteps(
+    input: AutomationRunExecutionInput,
+    { definition }: RunnableAutomation,
+    state: AutomationExecutionState,
+    run: AutomationRun,
+  ): Promise<RunOutcome> {
+    const { abortSignal } = input;
+    const { target } = state;
+    const execute = (steps: AutomationDefinitionStep[], path: string) =>
+      this.stepExecutor.executeSteps(steps, state, run, {
+        path,
+        abortSignal,
+        admitTargetWork: input.admitTargetWork,
+      });
+    try {
+      const steps = definition.spec.steps.filter((step) => !isAlways(step));
+      const closing = input.targetOptions.endsWithPicture
+        ? steps.slice(-1)
+        : [];
+      const execution = await execute(
+        steps.slice(0, steps.length - closing.length),
+        'steps',
+      );
+      if (
+        closing.length > 0 &&
+        !execution.failed &&
+        !abortSignal.aborted &&
+        (await showsScreen(target, abortSignal))
+      )
+        await execute(closing, 'closing');
+      if (abortSignal.aborted) return canceled;
+      if (execution.failed) return { outcome: 'failed', error: run.error };
+      await target.confirm?.(abortSignal);
+      return { outcome: 'success', error: null };
+    } catch (error) {
+      if (abortSignal.aborted) return canceled;
+      this.logUnexpected(run.id, error);
+      return {
+        outcome: 'failed',
+        error: automationPublicFailure(error).message,
+        data: authorizationFailureData(error),
+      };
+    }
+  }
+
+  /**
+   * Goes through the end of a run: waits for changes that web still makes, so
+   * that the steps at the end know what was created, and runs those steps. A
+   * failure there fails a run that went well. Stopping it once more ends it.
+   */
+  private async cleanUp(
+    input: AutomationRunExecutionInput,
+    { definition }: RunnableAutomation,
+    state: AutomationExecutionState,
+    run: AutomationRun,
+    done: RunOutcome,
+  ): Promise<RunOutcome> {
+    const { management } = state;
+    const stop = input.end.begin();
+    state.runValues.ending = {
+      outcome: done.outcome,
+      error: done.error,
+      get leftBehind() {
+        return management.leftBehind;
+      },
+    };
+    await management.settle(lateAnswerLimitMs, stop);
+    const failures: string[] = [];
+    const { steps } = definition.spec;
+    const index = steps.findIndex(isAlways);
+    const always = steps[index];
+    if (always && isAlways(always) && !stop.aborted) {
+      const limit = AbortSignal.timeout(cleanUpLimitMs);
+      const abortSignal = AbortSignal.any([stop, limit]);
+      const work = new TargetWork(abortSignal);
+      try {
+        await this.stepExecutor.executeAlways(always, state, run, {
+          path: `steps[${index}]`,
+          abortSignal,
+          admitTargetWork: work.admit,
+          cleanUpFailures: failures,
+        });
+      } catch (error) {
+        this.logUnexpected(run.id, error);
+        failures.push(automationPublicFailure(error).message);
+      }
+      await work.settled();
+      if (limit.aborted && !stop.aborted)
+        failures.push('It took longer than 10 minutes and was ended.');
+      await management.settle(lateAnswerLimitMs, stop);
+    }
+    if (done.outcome !== 'success') return done;
+    if (stop.aborted) return canceled;
+    return failures.length === 0
+      ? done
+      : {
+          outcome: 'failed',
+          error: `Clean-up failed. ${joinReasons(failures)}`,
+        };
+  }
+
+  private logUnexpected(runId: string, error: unknown) {
+    this.logger.error(
+      `Automation run ${runId} failed unexpectedly: ${getErrorMessage(error)}`,
+    );
   }
 
   /** Resolves the workflow and confirms the run is still queued. A vanished workflow fails the run. */
@@ -222,24 +370,59 @@ export class AutomationRunExecutionService {
     const provider = this.targets.providerOf(target.kind);
     // The workflow may have been edited since the run was queued.
     assertTargetRuns(provider, definition, this.commands);
-    return provider.prepare({
+    const { needsOf } = this.commands;
+    // An assistant may have changed it since then, too.
+    const grants = withWorkflowMark(input.targetOptions, runnable.entity);
+    const request = {
       runId: queuedRun.id,
       workflowName: runnable.entity.name,
       ownerUserId,
-      target,
       definition,
-      needsOf: this.commands.needsOf,
-      authorization: targetAuthorizationOf(
-        this.authorization,
-        { ownerUserId, target, definition },
-        input.targetOptions,
-      ),
+      needsOf,
+    };
+    const prepare = (
+      current: WorkflowTarget,
+      waiting: Pick<PrepareTarget, 'signal' | 'admitWork' | 'onPhase'>,
+    ) =>
+      provider.prepare({
+        ...request,
+        ...waiting,
+        target: current,
+        authorization: targetAuthorizationOf(
+          this.authorization,
+          { ownerUserId, target: current, definition },
+          grants,
+        ),
+      });
+    const prepared = await prepare(target, {
       signal: input.abortSignal,
       admitWork: input.admitTargetWork,
       onPhase: runnable.ephemeral
         ? undefined
         : (phase) => this.recordPreparationPhase(input, queuedRun, phase),
     });
+    return {
+      prepared,
+      // A step replaced the machine, and the run goes on with what is there now.
+      prepareAgain: async (signal: AbortSignal) => {
+        const same = sameMachine(target);
+        const { targetAttachmentId } = await admitWorkflowTarget(
+          provider,
+          this.authorization,
+          { target: same, ownerUserId, definition, needsOf },
+          grants,
+        );
+        const isContainer = same.kind === 'container' && targetAttachmentId;
+        const again = await prepare(
+          isContainer ? { ...same, id: targetAttachmentId } : same,
+          // Whoever follows the step waits for this too, so a cancellation does not cut it short.
+          { signal, admitWork: (operation) => operation() },
+        );
+        if (isContainer)
+          await this.events.rebindTarget(queuedRun.id, targetAttachmentId);
+        return again;
+      },
+    };
   }
 
   private async recordPreparationPhase(
@@ -283,9 +466,23 @@ export class AutomationRunExecutionService {
     queuedRun: AutomationRun,
     runnable: RunnableAutomation,
     run: AutomationRun,
-    target: PreparedTarget,
+    target: HeldTarget,
   ): AutomationExecutionState {
-    return {
+    const options = withWorkflowMark(input.targetOptions, runnable.entity);
+    const { parent, block } = input;
+    const management = new RunManagement({
+      runId: run.id,
+      origin: runOrigin(run, options),
+      workflow: { id: runnable.entity.id, name: runnable.entity.name },
+      held: target,
+      assertGrant: async () => options.assertWebhookGrant?.(),
+      ...(parent &&
+        run.parentStepId && {
+          parent: { management: parent.management, stepId: run.parentStepId },
+        }),
+      block,
+    });
+    const state: AutomationExecutionState = {
       ...(input.targetOptions.inputs && {
         inputs: input.targetOptions.inputs,
         assertSecretAccess: async () => {
@@ -310,8 +507,18 @@ export class AutomationRunExecutionService {
         startedAt: run.startedAt ?? new Date(),
         target: runTarget(run),
       },
-      outputsByStepId: new Map(),
+      outputsByStepId: new Map(block?.outputs),
+      management,
+      asParent: { run, workflow: runnable, options, management, parent },
+      startChild: input.startChild,
     };
+    target.onHeldAgain = ({ grant, binding }) =>
+      Object.assign(state, {
+        ...grant,
+        targetProfileMode: binding.targetProfileMode,
+        targetProfileName: binding.targetProfileName,
+      });
+    return state;
   }
 
   private async finishRun(
@@ -336,18 +543,45 @@ export class AutomationRunExecutionService {
   }
 }
 
-/** The machine of a run as a field of a step names it. */
+/** Who or what the steps of a run act for. */
+const runOrigin = (
+  { trigger, apiTokenId }: AutomationRun,
+  { assistant }: RunGrants,
+): RunOrigin => ({
+  trigger,
+  ...(apiTokenId && { apiTokenId }),
+  ...(assistant && { assistant }),
+});
+
+/** The machine by what names it, without what was true of it before a step replaced it. */
+const sameMachine = (target: WorkflowTarget): WorkflowTarget => {
+  if (target.kind === 'container')
+    return { kind: target.kind, name: target.name };
+  return target.kind === 'device'
+    ? {
+        kind: target.kind,
+        id: target.id,
+        external: target.external,
+        attachmentId: target.attachmentId,
+        currentProfileOnly: true,
+      }
+    : target;
+};
+
+/** The machine of a run as a field of a step names it. Null without one. */
 const runTarget = ({
   targetKind = 'managed',
   targetHostId = '',
   targetDeviceId,
-}: AutomationRun) =>
-  storedTargetOf({
+}: AutomationRun) => {
+  if (targetKind === 'none') return null;
+  return storedTargetOf({
     targetKind:
       targetKind === 'managed' || targetKind === 'external' ? null : targetKind,
     targetHostId,
     targetDeviceId,
   });
+};
 
 /** Whether there is something to see. A machine without a state to read, such as a device, always runs. */
 const showsScreen = async (target: PreparedTarget, signal: AbortSignal) => {

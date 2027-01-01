@@ -72,13 +72,18 @@ export const remoteDesktopCallerHeaders = {
 /**
  * Whether the web sends a request to the orchestrator for the console or for an
  * API token. A request that does not say `console` counts as one of a token,
- * which may change less: nothing of what Rebroid runs itself.
+ * which may change less: nothing of what Rebroid runs itself. `assistant` is a
+ * token of an AI assistant, or a run that acts as one: what it saves or starts
+ * keeps to the rules for assistants.
  */
 export const requestSourceHeader = "x-rebroid-request-source";
 export const requestSources = {
   console: "console",
   token: "api-token",
+  assistant: "assistant",
 } as const;
+export type RequestSource =
+  (typeof requestSources)[keyof typeof requestSources];
 
 /** Headers that carry secrets and must be redacted from logs. */
 export const secretHeaders = [

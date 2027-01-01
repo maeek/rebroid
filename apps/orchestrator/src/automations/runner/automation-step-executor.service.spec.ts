@@ -2,6 +2,8 @@ import { describe, it, expect, vi, type Mock } from 'vitest';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { AutomationCommandContext } from '../commands/automation-command.types';
 import { needsOf } from '../testing/command-registry';
+import { noChildRuns, unusedManagement } from '../testing/run-management';
+import { privateStepTexts } from '../commands/private-step-texts';
 import { AutomationConditionService } from '../condition/automation-condition.service';
 import { AutomationRunTrigger } from '../entities/automation-run.entity';
 import type { AutomationScreenObservation } from '../vision/automation-vision.types';
@@ -28,7 +30,7 @@ const createService = ({
   recordActionCompleted = vi.fn().mockResolvedValue(true),
   recordStepFailed = vi.fn().mockResolvedValue(true),
   recordControlCompleted = vi.fn().mockResolvedValue(true),
-  recordRepeatStarted = vi.fn().mockResolvedValue(true),
+  recordControlStarted = vi.fn().mockResolvedValue(true),
   ocrExchangeRecorder = vi.fn(),
   evaluate = vi.fn(),
   resolveValueRef = vi.fn(),
@@ -41,10 +43,12 @@ const createService = ({
       recordActionCompleted,
       recordStepFailed,
       recordControlCompleted,
-      recordRepeatStarted,
+      recordControlStarted,
       ocrExchangeRecorder,
     } as never,
     { evaluate, resolveValueRef } as never,
+    {} as never,
+    {} as never,
   );
 
   return {
@@ -87,6 +91,8 @@ const createState = ({
   targetProfileName: null,
   runValues: { startedAt: new Date(), target: null },
   outputsByStepId: new Map(),
+  management: unusedManagement(),
+  ...noChildRuns,
 });
 
 const createRun = (automationId?: string) =>
@@ -387,7 +393,7 @@ describe('AutomationStepExecutorService', () => {
 
   it('does not enter a repeat when the run stopped before recording it', async () => {
     const { service, registryExecute } = createService({
-      recordRepeatStarted: vi.fn().mockResolvedValue(false),
+      recordControlStarted: vi.fn().mockResolvedValue(false),
     });
     await expect(
       service.executeSteps(
@@ -450,14 +456,14 @@ describe('AutomationStepExecutorService', () => {
           run,
           state,
           expect.any(Object),
-          { summary: 'Private text assertion succeeded.' },
+          { summary: privateStepTexts.succeeded },
         );
       else
         expect(recordStepFailed).toHaveBeenCalledWith(
           run,
           state,
           expect.any(Object),
-          'Private text assertion failed.',
+          privateStepTexts.failed,
           undefined,
         );
     },

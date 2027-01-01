@@ -75,6 +75,17 @@ export class UploadedApksRepository {
     });
   }
 
+  /** The newest first. */
+  listOfPackage(packageName: string, ownerUserId: string | null) {
+    return this.uploadedApks.find({
+      where: [
+        { packageName, isShared: true },
+        { packageName, ownerUserId: ownerUserId ?? IsNull() },
+      ],
+      order: { createdAt: 'DESC', id: 'ASC' },
+    });
+  }
+
   listChoiceCandidates(ownerUserId: string) {
     return this.uploadedApks
       .createQueryBuilder('upload')

@@ -5,6 +5,10 @@ import {
   Injectable,
 } from '@nestjs/common';
 import {
+  requestSources,
+  type RequestSource,
+} from '@rebroid/core/access/headers';
+import {
   AUTOMATION_API_VERSION,
   AUTOMATION_KIND,
 } from '@rebroid/core/automation/definition';
@@ -21,6 +25,7 @@ import {
   type AutomationRunTargetOptions,
 } from '../runner/automation-runner-options';
 import { machineRunOptions } from '../runner/automation-target-request';
+import { markOfRun } from './assistant-mark';
 import {
   AutomationTargetApplicationService,
   matchesAttachment,
@@ -62,7 +67,10 @@ export class AdHocStepRunsService {
     private readonly mapper: AutomationsDtoMapper,
   ) {}
 
-  async run(dto: RunAutomationSteps) {
+  async run(
+    dto: RunAutomationSteps,
+    askedBy: RequestSource = requestSources.token,
+  ) {
     const target = requestedTarget(dto);
     if (!target) throw new BadRequestException('Choose a machine.');
     const endsWithPicture = needsPicture(dto, target);
@@ -70,6 +78,7 @@ export class AdHocStepRunsService {
       dto.ownerUserId,
       this.definitionOf(dto, targetMachineTypes[target.kind], endsWithPicture),
       {
+        ...markOfRun(askedBy),
         ...(endsWithPicture && { endsWithPicture }),
         ...(target.kind === 'device'
           ? await this.deviceOptions(dto, target.id)

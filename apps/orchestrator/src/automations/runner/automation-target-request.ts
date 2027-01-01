@@ -5,6 +5,7 @@ import type {
   WorkflowTarget,
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import { storedTargetColumns } from '@rebroid/core/automation/stored-target';
+import type { Automation } from '../entities/automation.entity';
 import type { AutomationRunAuthorizationService } from './automation-run-authorization.service';
 import {
   AutomationRunStartPolicy,
@@ -22,6 +23,8 @@ export const workflowTargetOf = (
       hostId: options.targetHostId ?? '',
       uuid: targetDeviceId,
     };
+  if (options.targetKind === 'none')
+    return { kind: 'none', id: targetDeviceId };
   if (options.targetKind === 'container-workspace')
     return { kind: 'container-workspace', id: targetDeviceId };
   if (options.targetKind === 'container')
@@ -56,6 +59,24 @@ export const machineRunOptions = (
   };
 };
 
+/** For whom or what a run was started, which decides what it may do. */
+export type RunGrants = Pick<
+  AutomationRunTargetOptions,
+  'apiGrant' | 'assertWebhookGrant' | 'assistant'
+>;
+
+/** A workflow that an assistant changed last runs by the rules for assistants, whoever starts it. */
+export const withWorkflowMark = <Options extends RunGrants>(
+  options: Options,
+  { changedByAssistant }: Pick<Automation, 'changedByAssistant'>,
+): Options => (changedByAssistant ? { ...options, assistant: true } : options);
+
+/** What web checks the account for. Nothing for a run without a machine, whose steps web checks one by one. */
+export const authorizedTarget = (target: WorkflowTarget) => {
+  if (target.kind === 'none') return null;
+  return target.kind === 'device' ? target.id : target;
+};
+
 /** Authorizes a run for its account, definition and target, and for the API token or webhook behind it. */
 export const targetAuthorizationOf = (
   authorization: Pick<AutomationRunAuthorizationService, 'assertAllowed'>,
@@ -64,20 +85,18 @@ export const targetAuthorizationOf = (
     target: WorkflowTarget;
     definition: AutomationDefinition;
   },
-  {
-    apiGrant,
-    assertWebhookGrant,
-  }: Pick<AutomationRunTargetOptions, 'apiGrant' | 'assertWebhookGrant'>,
+  { apiGrant, assertWebhookGrant, assistant }: RunGrants,
 ): TargetAuthorization => ({
   authorize: (request, signal) =>
     authorization.assertAllowed(
       run.ownerUserId,
       run.definition,
-      run.target.kind === 'device' ? run.target.id : run.target,
+      authorizedTarget(run.target),
       {
         ...request,
         ...(assertWebhookGrant && { webhook: true as const }),
         ...(apiGrant && { apiTokenId: apiGrant.apiTokenId }),
+        ...(assistant && { assistant }),
       },
       signal,
     ),

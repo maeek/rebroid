@@ -10,7 +10,14 @@ import {
   type AutomationDefinition,
 } from '@rebroid/core/automation/definition';
 import { hasActionInputBinding } from '@rebroid/core/automation/command-registry';
-import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
+import { isManagementStep } from '@rebroid/core/automation/management/action';
+import { noMachineHostId } from '@rebroid/core/automation/stored-target';
+import {
+  machineTypeOf,
+  resourceInputs,
+  valueInputs,
+} from '@rebroid/core/automation/workflow-inputs';
+import { workflowRunUses } from '@rebroid/core/automation/workflow-run-step';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
   WORKFLOW_TARGETS,
@@ -40,7 +47,12 @@ import {
   assertUnattendedWorkflow,
   workflowUsesAi,
 } from './automation-runner-policy';
-import { workflowTargetOf } from './automation-target-request';
+import {
+  authorizedTarget,
+  withWorkflowMark,
+  workflowTargetOf,
+  type RunGrants,
+} from './automation-target-request';
 
 /** A run that may start now. Nothing is stored yet. */
 export interface AdmittedRun {
@@ -71,9 +83,24 @@ const operationOn = (
   return startIfNeeded ? 'start' : 'attach';
 };
 
-/** Only an administrator who is signed in, or their schedule, starts a workflow on a container. */
-const assertWebhookMayStart = ({ kind }: WorkflowTarget) => {
-  if (kind === 'container')
+/**
+ * Only an administrator who is signed in, or their schedule, starts a workflow on a container. And what a webhook
+ * starts is what was approved with its listener, which does not cover the text of another workflow.
+ */
+const assertWebhookMayStart = (
+  { kind }: WorkflowTarget,
+  { spec }: AutomationDefinition,
+) => {
+  let usesContainers = kind === 'container';
+  visitAutomationSteps(spec.steps, (step) => {
+    if ('uses' in step && step.uses === workflowRunUses)
+      throw new BadRequestException(
+        `Webhooks cannot start workflows that run another workflow, as step "${step.id}" does.`,
+      );
+    if (!('uses' in step) && step.type === 'machines')
+      usesContainers ||= step.machineType === 'docker';
+  });
+  if (usesContainers)
     throw new BadRequestException(
       'Webhooks cannot start workflows for Docker containers.',
     );
@@ -103,10 +130,7 @@ export class AutomationRunAdmissionService {
     const definition =
       options.draftDefinition ??
       readStoredAutomationDefinition(automation.definitionJson);
-    this.assertWorkflow(
-      definition,
-      trigger === AutomationRunTrigger.Manual ? 'attended' : 'unattended',
-    );
+    this.assertWorkflow(definition, trigger);
     return this.admitRunnable(
       { definition, entity: automation, ephemeral: false },
       trigger,
@@ -114,13 +138,33 @@ export class AutomationRunAdmissionService {
     );
   }
 
+  /**
+   * Admits a run that a step of another run starts, as any other. On a machine of a block it goes on with the values
+   * that the run with the block has.
+   */
+  async admitChild(
+    workflow: RunnableAutomation,
+    trigger: AutomationRunTrigger,
+    options: AutomationRunTargetOptions,
+    { isBlock }: { isBlock: boolean },
+  ): Promise<AdmittedRun> {
+    const { entity, definition } = workflow;
+    this.assertWorkflow(definition, trigger);
+    return this.admitRunnable(
+      workflow,
+      trigger,
+      isBlock ? options : this.withInputs(entity, definition, options),
+    );
+  }
+
   /** Admits a run of steps that are not saved. Its caller decides what must be turned on. */
   async admitRunnable(
     runnable: RunnableAutomation,
     trigger: AutomationRunTrigger,
-    options: AutomationRunTargetOptions,
+    requested: AutomationRunTargetOptions,
   ): Promise<AdmittedRun> {
     const { definition, entity } = runnable;
+    const options = this.withWorkflow(runnable, requested);
     const { targetDeviceId } = options;
     if (!targetDeviceId)
       throw new ConflictException(
@@ -133,11 +177,11 @@ export class AutomationRunAdmissionService {
       ...(unattendedTriggers.includes(trigger) && { unattended: true }),
     };
     if (trigger === AutomationRunTrigger.Webhook)
-      assertWebhookMayStart(request.target);
+      assertWebhookMayStart(request.target, definition);
     const machine = await this.admitMachine(request, options);
     const connection =
       trigger === AutomationRunTrigger.Webhook
-        ? await this.authorizeWebhook(request)
+        ? await this.authorizeWebhook(request, options)
         : {};
     return {
       runnable,
@@ -164,12 +208,16 @@ export class AutomationRunAdmissionService {
     definition: AutomationDefinition,
     options: AutomationRunTargetOptions,
   ) {
-    this.assertWorkflow(definition, 'unattended');
-    const target = workflowTargetOf(options.targetDeviceId ?? '', options);
-    assertWebhookMayStart(target);
+    this.assertWorkflow(definition, AutomationRunTrigger.Webhook);
+    const { targetDeviceId } = options;
+    // A workflow without a machine takes none. Any id stands for it until its run is queued.
+    const target: WorkflowTarget = targetDeviceId
+      ? workflowTargetOf(targetDeviceId, options)
+      : { kind: 'none', id: '' };
+    assertWebhookMayStart(target, definition);
     const request = { target, ownerUserId, definition };
     await this.admitMachine(request, {});
-    await this.authorizeWebhook(request);
+    await this.authorizeWebhook(request, options);
   }
 
   /** Refuses a workflow that a kind of target cannot run. */
@@ -196,7 +244,13 @@ export class AutomationRunAdmissionService {
     inputs: Record<string, string>,
   ) {
     visitAutomationSteps(definition.spec.steps, (step) => {
-      if (!('uses' in step)) return;
+      // The values of these are checked when the step runs.
+      if (
+        !('uses' in step) ||
+        isManagementStep(step.uses) ||
+        step.uses === workflowRunUses
+      )
+        return;
       const fields = Object.entries(step.with);
       if (!fields.some(([, value]) => workflowInputReference(value))) return;
       const resolved: Record<string, unknown> = {};
@@ -217,14 +271,31 @@ export class AutomationRunAdmissionService {
     });
   }
 
+  /** Adds what the workflow itself says: who changed it last, and that without a machine it holds itself. */
+  private withWorkflow(
+    { definition, entity }: RunnableAutomation,
+    requested: AutomationRunTargetOptions,
+  ): AutomationRunTargetOptions {
+    const options = withWorkflowMark(requested, entity);
+    if (machineTypeOf(definition) !== null || options.targetDeviceId)
+      return options;
+    return {
+      ...options,
+      targetKind: 'none',
+      targetHostId: noMachineHostId,
+      targetDeviceId: entity.id,
+    };
+  }
+
   private assertWorkflow(
     definition: AutomationDefinition,
-    run: 'attended' | 'unattended',
+    trigger: AutomationRunTrigger,
   ) {
     this.features.assertEnabled('feature.workflows');
     // Before the run reserves or starts a device, not when it reaches the AI step.
     if (workflowUsesAi(definition)) this.features.assertEnabled('feature.ai');
-    if (run === 'unattended') assertUnattendedWorkflow(definition);
+    if (trigger !== AutomationRunTrigger.Manual)
+      assertUnattendedWorkflow(definition);
   }
 
   private withInputs(
@@ -233,7 +304,12 @@ export class AutomationRunAdmissionService {
     options: AutomationRunTargetOptions,
   ): AutomationRunTargetOptions {
     const declared = valueInputs(definition.spec.inputs);
-    if (!declared.length && options.inputs === undefined) return options;
+    if (
+      !declared.length &&
+      !resourceInputs(definition.spec.inputs).length &&
+      options.inputs === undefined
+    )
+      return options;
     const inputs = resolveWorkflowInputs(
       automation,
       definition,
@@ -267,7 +343,7 @@ export class AutomationRunAdmissionService {
 
   private async admitMachine(
     request: MachineRequest,
-    grants: Pick<AutomationRunTargetOptions, 'apiGrant' | 'assertWebhookGrant'>,
+    grants: RunGrants,
   ): Promise<AdmittedTarget> {
     const provider = this.targets.providerOf(request.target.kind);
     if (!provider.authorizeBeforeAdmission)
@@ -286,14 +362,15 @@ export class AutomationRunAdmissionService {
    * Asks for the account before a run is stored, because the delivery keeps why it was refused. Answers with the
    * connection of the device that was allowed, which the run is bound to.
    */
-  private async authorizeWebhook({
-    target,
-    ownerUserId,
-    definition,
-  }: MachineRequest): Promise<Pick<AdmittedTarget, 'targetAttachmentId'>> {
+  private async authorizeWebhook(
+    { target, ownerUserId, definition }: MachineRequest,
+    { assistant }: RunGrants,
+  ): Promise<Pick<AdmittedTarget, 'targetAttachmentId'>> {
+    const origin = { webhook: true as const, ...(assistant && { assistant }) };
     if (target.kind !== 'device') {
-      await this.authorization.assertAllowed(ownerUserId, definition, target, {
-        webhook: true,
+      const checked = authorizedTarget(target);
+      await this.authorization.assertAllowed(ownerUserId, definition, checked, {
+        ...origin,
         operation: 'attach',
       });
       return {};
@@ -311,7 +388,7 @@ export class AutomationRunAdmissionService {
     const { profileMode, profileName } = target;
     const attachmentId = attachment?.id ?? undefined;
     await this.authorization.assertAllowed(ownerUserId, definition, target.id, {
-      webhook: true,
+      ...origin,
       operation: operationOn(device, target),
       ...(attachmentId && { attachmentId }),
       profileMode,

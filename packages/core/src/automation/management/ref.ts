@@ -1,12 +1,14 @@
 import { z } from "zod";
 import { hostIdSchema } from "../../virtual-machines/common";
+import { isSameTarget } from "../stored-target";
+import { workflowTargetKinds } from "../target-capabilities";
 import {
   containerTargetSchema,
   containerWorkspaceTargetSchema,
   deviceTargetSchema,
   virtualMachineTargetSchema,
+  type WorkflowTargetRef,
 } from "../targets";
-import { workflowTargetKinds } from "../target-capabilities";
 import {
   managedKindTargets,
   type ManagedKind,
@@ -45,6 +47,9 @@ export const managedRefSchema: z.ZodType<ManagedRef> = z.union([
   containerWorkspaceTargetSchema.extend(label),
   containerRef,
 ]);
+
+/** What the Docker pages call the engine of Rebroid's own server. */
+const ownEngineHostId = "local";
 
 const refFields = ["kind", "id", "hostId", "uuid", "name"] as const;
 
@@ -87,6 +92,44 @@ export const readManagedRef = (
   if (object.success) return object.data;
   const machine = schema.safeParse({ kind: target, id });
   return machine.success ? machine.data : null;
+};
+
+/** The machine that a ref names. Null for anything that no workflow runs on, such as a container of another host. */
+export const targetOfRef = (
+  kind: ManagedKind,
+  managed: ManagedRef,
+): WorkflowTargetRef | null => {
+  const { label: _, ...ref } = managed;
+  if ("kind" in ref) return ref;
+  const { id, hostId } = ref;
+  // A virtual machine is only known with its host, so its ref always has a kind.
+  switch (managedKindTargets[kind]) {
+    case "device":
+      return { kind: "device", id };
+    case "container-workspace":
+      return { kind: "container-workspace", id };
+    case "container":
+      return hostId === undefined || hostId === ownEngineHostId
+        ? { kind: "container", name: id }
+        : null;
+    default:
+      return null;
+  }
+};
+
+/** Whether two refs name the same object of a kind, however each is written. */
+export const isSameRef = (kind: ManagedKind, a: ManagedRef, b: ManagedRef) => {
+  const [first, second] = [targetOfRef(kind, a), targetOfRef(kind, b)];
+  if (first && second) return isSameTarget(first, second);
+  return (
+    !first &&
+    !second &&
+    "id" in a &&
+    "id" in b &&
+    a.id === b.id &&
+    ("hostId" in a ? a.hostId : undefined) ===
+      ("hostId" in b ? b.hostId : undefined)
+  );
 };
 
 const parsed = (text: string): unknown => {

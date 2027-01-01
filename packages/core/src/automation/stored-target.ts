@@ -68,6 +68,19 @@ export const storedTargetOf = ({
   }
 };
 
+/** How a table keeps what starts a workflow without a machine. Such a run holds its own workflow. */
+export const noMachineColumns = (workflowId: string): StoredTarget => ({
+  targetKind: null,
+  targetHostId: noMachineHostId,
+  targetDeviceId: workflowId,
+});
+
+/** The machine in the columns, or null where a workflow runs without one. */
+export const storedMachineOf = (
+  columns: StoredTarget,
+): WorkflowTargetRef | null =>
+  columns.targetHostId === noMachineHostId ? null : storedTargetOf(columns);
+
 /** The kind whose machines are stored with this host. Undefined for the host of runs without a machine. */
 export const targetKindOnHost = (
   targetHostId: string,

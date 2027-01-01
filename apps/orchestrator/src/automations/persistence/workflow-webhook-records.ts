@@ -14,7 +14,7 @@ import {
 } from '../webhooks/workflow-webhook';
 import { type WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import {
-  storedTargetOf,
+  storedMachineOf,
   type StoredTarget,
 } from '@rebroid/core/automation/stored-target';
 
@@ -29,12 +29,15 @@ export interface WebhookEndpointRow {
   allowedMethodsJson: string;
   expiresAt: number | null;
 }
-export type ListenerView = ListenerConfig & {
-  target: WorkflowTargetRef;
+export type ListenerView = Omit<ListenerConfig, 'targetDeviceId'> & {
+  /** Missing when the workflow runs without a machine, as its id then is. */
+  target?: WorkflowTargetRef;
+  targetDeviceId?: string;
   id: string;
   revision: number;
   configuredSecrets: string[];
   needsReview: boolean;
+  changedByAssistant?: true;
 };
 export interface ListenerRow extends StoredTarget {
   id: string;
@@ -42,10 +45,11 @@ export interface ListenerRow extends StoredTarget {
   inputSecretsJson: string;
   revision: number;
   definitionHash: string;
+  changedByAssistant: number;
 }
 export interface ListenerViewRow extends Pick<
   ListenerRow,
-  'id' | 'revision' | 'configJson' | keyof StoredTarget
+  'id' | 'revision' | 'configJson' | 'changedByAssistant' | keyof StoredTarget
 > {
   endpointId: string;
   configuredKeysJson: string;
@@ -86,21 +90,25 @@ export function readListener({
   targetKind,
   targetHostId,
   targetDeviceId,
+  changedByAssistant,
   ...binding
 }: ListenerRow): StoredListener {
   return {
     ...readStored(savedListenerConfigSchema, configJson, 'listener config'),
-    target: storedTargetOf({ targetKind, targetHostId, targetDeviceId }),
+    target: storedMachineOf({ targetKind, targetHostId, targetDeviceId }),
     ...binding,
+    ...(changedByAssistant && { changedByAssistant: true as const }),
   };
 }
 export interface ListenerWrite {
   listenerId: string;
   config: ListenerConfig;
-  target: WorkflowTargetRef;
+  /** Null for a workflow that runs without a machine. */
+  target: WorkflowTargetRef | null;
   definitionHash: string;
   inputSecretsJson: string;
   workflowRevision: number;
+  changedByAssistant: boolean;
 }
 export interface DeliveryRecord {
   id: string;

@@ -142,7 +142,8 @@ const checkBinding = (
 
 type ReferenceBinding = Exclude<FieldBinding, { text: string }>;
 
-const boundMetadata = (
+/** What is known about the value that a field takes from elsewhere. Refuses one that does not exist at this place. */
+export const boundMetadata = (
   binding: ReferenceBinding,
   scope: ValueScope,
   path: string,

@@ -10,6 +10,7 @@ import {
   AutomationCommandDefinition,
   defineAutomationCommand,
 } from './automation-command.types';
+import { privateStepTexts } from './private-step-texts';
 import type { PortsFor } from './target-ports';
 
 const textSchema = z.object({
@@ -52,8 +53,8 @@ const assertText =
         : findUiTextTarget(xml, text, match, { requireEnabled: false }) !==
           null;
     if (context.privateTextAssertion) {
-      if (found !== present) throw new Error('Private text assertion failed.');
-      return { summary: 'Private text assertion succeeded.' };
+      if (found !== present) throw new Error(privateStepTexts.failed);
+      return { summary: privateStepTexts.succeeded };
     }
     if (found !== present)
       throw new Error(

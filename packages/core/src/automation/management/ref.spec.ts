@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { readManagedRef } from "./ref";
+import { isSameRef, readManagedRef, targetOfRef } from "./ref";
 
 const vm = {
   kind: "virtual-machine",
@@ -43,4 +43,34 @@ it("reads nothing that names another kind", () => {
   expect(readManagedRef("container-workspace", vm)).toBeNull();
   expect(readManagedRef("virtual-machine", { id: vm.uuid })).toBeNull();
   expect(readManagedRef("backup", "b1")).toBeNull();
+});
+
+it("finds the machine that a ref names, and the same object however it is written", () => {
+  expect(
+    targetOfRef("virtual-machine", { ...vm, label: "Build" } as never),
+  ).toEqual(vm);
+  expect(targetOfRef("container", { id: "web", hostId: "local" })).toEqual({
+    kind: "container",
+    name: "web",
+  });
+  // No workflow runs on a container of another host.
+  expect(targetOfRef("container", { id: "web", hostId: "attic" })).toBeNull();
+  expect(targetOfRef("backup", { id: "b1" })).toBeNull();
+
+  expect(
+    isSameRef("container", { id: "web" }, { kind: "container", name: "web" }),
+  ).toBe(true);
+  expect(
+    isSameRef("container", { id: "web" }, { id: "web", hostId: "attic" }),
+  ).toBe(false);
+  expect(
+    isSameRef(
+      "network",
+      { id: "n1", hostId: "a" },
+      { id: "n1", hostId: "a", label: "LAN" },
+    ),
+  ).toBe(true);
+  expect(
+    isSameRef("network", { id: "n1", hostId: "a" }, { id: "n1", hostId: "b" }),
+  ).toBe(false);
 });

@@ -9,6 +9,7 @@ import {
   assertDeviceCommand,
   assertRunProfilePermission
 } from '@/server/orchestrator/automations/action-helpers'
+import { assertAssistantMay, isAssistant } from '@/server/orchestrator/automations/assistant-rules'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { hasPermission } from '@/shared/permissions/permissions'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
@@ -24,6 +25,13 @@ interface ExecutionGrant {
   groupIds?: readonly string[]
 }
 
+/**
+ * The scopes of a run that acts as an assistant. What the assistant's own token lacked was refused when it saved the
+ * workflow. A token that is one of an assistant itself gets nothing that it has not.
+ */
+const scopesAsAssistant = (scopes: readonly ApiTokenScope[] = []): readonly ApiTokenScope[] =>
+  isAssistant(scopes) ? scopes : [...scopes, 'machines:control', 'machines:shell']
+
 export const authorizeAutomationExecution = async (input: {
   ownerUserId: string
   definition: AutomationDefinition
@@ -37,6 +45,8 @@ export const authorizeAutomationExecution = async (input: {
   webhook?: boolean
   /** The API token that asked for the run, which adds limits of its own. */
   token?: { tokenId: string; scopes: readonly ApiTokenScope[] }
+  /** An AI assistant wrote the workflow, or what starts it: the run keeps to what assistants can do now. */
+  assistant?: true
   operation: 'attach' | 'start' | 'connect'
 }): Promise<ExecutionGrant> => {
   const account = await userService.getUserById(input.ownerUserId)
@@ -48,7 +58,8 @@ export const authorizeAutomationExecution = async (input: {
     isPlatformAdmin: account.isPlatformAdmin,
     permissions: account.effectivePermissions,
     quotas: account.effectiveQuotas,
-    ...input.token
+    ...input.token,
+    ...(input.assistant && { scopes: scopesAsAssistant(input.token?.scopes) })
   }
   if (input.webhook) assertAutomationPermission(user, 'automations:manage')
   assertAutomationPermission(user, 'automations:run')
@@ -80,14 +91,17 @@ export const authorizeAutomationExecution = async (input: {
     })
     return { maxOpenApps: user.quotas.maxOpenApps, canUseInternet: false, defaultAiCapabilities }
   }
-  if (input.operation === 'connect')
+  if (input.operation === 'connect') {
+    assertAssistantMay(user, 'phones.connect')
     return authorizeUnattendedConnect({ ...input, targetDeviceId }, user, defaultAiCapabilities)
+  }
   assertRunProfilePermission(user, input)
   const app = await orchestratorAppCatalogClient.getApplication(targetDeviceId)
   if (app.ownerUserId !== account.id)
     throw new PublicActionError('Application not found.', { code: 'not_found', status: 404 })
   if (input.operation === 'start') {
     assertAutomationPermission(user, 'applications:start')
+    assertAssistantMay(user, 'android.power')
     await enforceRuntimeQuotas(app.runtime, user.quotas)
   }
   return {

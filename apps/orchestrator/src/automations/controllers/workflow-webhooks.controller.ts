@@ -1,3 +1,4 @@
+import type { RequestSource } from '@rebroid/core/access/headers';
 import {
   automationOwnerQuerySchema,
   type AutomationOwnerQuery,
@@ -32,6 +33,7 @@ import {
 } from '@rebroid/core/contracts/workflow-webhooks';
 import type { FastifyRequest } from 'fastify';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import { AskedBy } from '../../common/request-source.decorator';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { WorkflowWebhooksRepository } from '../persistence/workflow-webhooks.repository';
 import { WorkflowWebhooksService } from '../webhooks/workflow-webhooks.service';
@@ -126,8 +128,9 @@ export class WorkflowWebhooksController {
     @Query({ schema: automationOwnerQuerySchema }) q: AutomationOwnerQuery,
     @Param('id') id: string,
     @Body({ schema: createWebhookListenerSchema }) body: CreateWebhookListener,
+    @AskedBy() askedBy: RequestSource,
   ) {
-    return this.service.addListener(q.ownerUserId, id, body);
+    return this.service.addListener(q.ownerUserId, id, body, askedBy);
   }
   @Patch(':id/listeners/:listenerId')
   updateListener(
@@ -135,8 +138,15 @@ export class WorkflowWebhooksController {
     @Param('id') id: string,
     @Param('listenerId') listenerId: string,
     @Body({ schema: updateWebhookListenerSchema }) body: UpdateWebhookListener,
+    @AskedBy() askedBy: RequestSource,
   ) {
-    return this.service.updateListener(q.ownerUserId, id, listenerId, body);
+    return this.service.updateListener(
+      q.ownerUserId,
+      id,
+      listenerId,
+      body,
+      askedBy,
+    );
   }
   @Delete(':id/listeners/:listenerId')
   removeListener(

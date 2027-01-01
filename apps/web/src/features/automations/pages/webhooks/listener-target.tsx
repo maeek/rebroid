@@ -83,7 +83,7 @@ export function useListenerTarget(
   const [edited, setEdited] = useState<MachineChoice>()
   const machines = scheduleMachines(tOptions, targets, hostedMachines)
   const byKey = (key: string) => machines.find(machine => workflowMachineKey(machine) === key)
-  const savedMachine = saved && machinesByTarget(machines).get(workflowTargetKey(saved.target))
+  const savedMachine = saved?.target && machinesByTarget(machines).get(workflowTargetKey(saved.target))
   const kept = choiceOf(savedMachine, saved)
   const choice = edited ?? kept
   const type = workflow && workflowMachineType(workflow)
@@ -94,7 +94,7 @@ export function useListenerTarget(
   // A list that could not be read says nothing about the saved machine, so the inputs can change without it.
   const isUnreadMachine =
     type !== undefined &&
-    saved !== undefined &&
+    saved?.target !== undefined &&
     machineTypeTargets[type] === saved.target.kind &&
     !savedMachine &&
     isUnread(missing[type])

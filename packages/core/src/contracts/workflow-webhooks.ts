@@ -3,6 +3,7 @@ import { workflowTargetSchema } from "../automation/targets";
 import { webhookMethods } from "../automation/webhook";
 import { startPolicyField } from "./automation-runs";
 import {
+  changedByAssistantField,
   inputRevisionField,
   workflowInputKeyField,
   workflowInputValuesField,
@@ -44,8 +45,10 @@ export const webhookListenerSchema = named("WebhookListenerDto", {
   id: uuidField,
   revision: z.number(),
   workflowId: z.string(),
-  target: workflowTargetSchema,
-  targetDeviceId: z.string().meta({
+  target: workflowTargetSchema.optional().meta({
+    description: "Missing when the workflow runs without a machine.",
+  }),
+  targetDeviceId: z.string().optional().meta({
     description:
       "The id of a device, or the UUID of a virtual machine, which only `target` tells apart from the same one on another host.",
   }),
@@ -56,6 +59,7 @@ export const webhookListenerSchema = named("WebhookListenerDto", {
   mappings: z.record(z.string(), z.string()),
   configuredSecrets: z.array(z.string()),
   needsReview: z.boolean().optional(),
+  changedByAssistant: changedByAssistantField,
 });
 export type WebhookListener = z.output<typeof webhookListenerSchema>;
 
@@ -202,7 +206,7 @@ const inputFields = {
   secretChanges: workflowSecretChangesField.optional(),
 };
 
-/** A device needs a start policy. Another machine takes no profile and is never started. */
+/** A device needs a start policy. Another machine takes no profile and is never started. A workflow without a machine names none. */
 export const createWebhookListenerSchema = z
   .strictObject({
     workflowId: identifier,
@@ -210,7 +214,7 @@ export const createWebhookListenerSchema = z
     ...inputFields,
     mappings: mappingsField,
   })
-  .refine(isOneMachine)
+  .refine((value) => namesNoMachine(value) || isOneMachine(value))
   .meta({ id: "CreateWebhookListenerDto" });
 export type CreateWebhookListener = z.output<
   typeof createWebhookListenerSchema

@@ -145,7 +145,7 @@ export const connectedDeviceAdapters = (
     },
     androidApps: {
       list: (options, limits) => adb.listPackages(app, options, limits),
-      install: (apkId, limits) => apks.install(app, apkId, limits),
+      install: (apk, limits) => apks.install(app, apk, limits),
       stop: (packageName, limits) =>
         adb.changePackage(app, 'stop', packageName, limits),
       clearData: (packageName, limits) =>
@@ -188,7 +188,7 @@ export const managedDeviceAdapters = (
     },
     androidApps: {
       list: (options, limits) => listDevicePackages(runWithin(limits), options),
-      install: (apkId, limits) => apks.install(app, apkId, limits),
+      install: (apk, limits) => apks.install(app, apk, limits),
       stop: (packageName, limits) =>
         changeDevicePackage(runWithin(limits), 'stop', packageName),
       clearData: (packageName, limits) =>

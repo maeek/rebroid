@@ -1,3 +1,4 @@
+import type { RequestSource } from '@rebroid/core/access/headers';
 import {
   runAutomationSchema,
   type RunAutomation,
@@ -20,6 +21,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { AskedBy } from '../../common/request-source.decorator';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { AutomationTriggersService } from '../services/automation-triggers.service';
 
@@ -46,8 +48,9 @@ export class AutomationTriggersController {
   createTrigger(
     @Body({ schema: createAutomationTriggerSchema })
     dto: CreateAutomationTrigger,
+    @AskedBy() askedBy: RequestSource,
   ) {
-    return this.triggers.create(dto);
+    return this.triggers.create(dto, askedBy);
   }
 
   @Get(':triggerId')
@@ -64,8 +67,9 @@ export class AutomationTriggersController {
     @Query('ownerUserId') ownerUserId: string,
     @Body({ schema: updateAutomationTriggerSchema })
     dto: UpdateAutomationTrigger,
+    @AskedBy() askedBy: RequestSource,
   ) {
-    return this.triggers.update(ownerUserId, triggerId, dto);
+    return this.triggers.update(ownerUserId, triggerId, dto, askedBy);
   }
 
   @Delete(':triggerId')
@@ -80,7 +84,8 @@ export class AutomationTriggersController {
   runTrigger(
     @Param('triggerId') triggerId: string,
     @Body({ schema: runAutomationSchema }) dto: RunAutomation,
+    @AskedBy() askedBy: RequestSource,
   ) {
-    return this.triggers.run(dto.ownerUserId, triggerId);
+    return this.triggers.run(dto.ownerUserId, triggerId, askedBy);
   }
 }

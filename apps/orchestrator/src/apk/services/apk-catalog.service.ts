@@ -291,6 +291,18 @@ export class ApkCatalogService implements ApkCatalogPort {
     return upload;
   }
 
+  async newestOf(packageName: string, ownerUserId: string | null) {
+    const uploads = await this.uploadedApks.listOfPackage(
+      packageName,
+      ownerUserId,
+    );
+    for (const upload of uploads)
+      if (await this.availableUpload(upload)) return upload;
+    throw new ConflictException(
+      `The library has no APK of ${packageName} that may be installed.`,
+    );
+  }
+
   async getForOwner(id: string, ownerUserId?: string) {
     const upload = await this.find(id);
     if (!ownerUserId || !availableToApkOwner(upload, ownerUserId)) {

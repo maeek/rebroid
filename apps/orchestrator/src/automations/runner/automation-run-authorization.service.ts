@@ -18,8 +18,10 @@ import {
   orchestratorSecretHeader,
 } from '@rebroid/core/access/headers';
 import { readGroupIds } from '../../common/caller-headers';
+import { transportCode } from '../../common/transport-code';
 import type {
   DeviceTarget,
+  NoMachineTarget,
   TargetAuthorizationRequest,
   WorkflowTarget,
 } from '../../workflow-targets/contracts/workflow-targets.port';
@@ -35,6 +37,14 @@ export class AutomationAuthorizationError extends Error {
   }
 }
 
+type AuthorizedTarget =
+  string | Exclude<WorkflowTarget, DeviceTarget | NoMachineTarget> | null;
+
+const targetFields = (target: AuthorizedTarget) => {
+  if (target === null) return {};
+  return typeof target === 'string' ? { targetDeviceId: target } : { target };
+};
+
 @Injectable()
 export class AutomationRunAuthorizationService {
   private readonly logger = new Logger(AutomationRunAuthorizationService.name);
@@ -43,8 +53,8 @@ export class AutomationRunAuthorizationService {
   async assertAllowed(
     ownerUserId: string,
     definition: AutomationDefinition,
-    /** A device by its id. */
-    target: string | Exclude<WorkflowTarget, DeviceTarget>,
+    /** A device by its id. Null for a run without a machine. */
+    target: AuthorizedTarget,
     request: AutomationAuthorizationRequest,
     abortSignal?: AbortSignal,
   ) {
@@ -53,9 +63,7 @@ export class AutomationRunAuthorizationService {
       {
         ownerUserId,
         definition,
-        ...(typeof target === 'string'
-          ? { targetDeviceId: target }
-          : { target }),
+        ...targetFields(target),
         ...request,
       },
       requestId,
@@ -166,6 +174,8 @@ export class AutomationRunAuthorizationService {
 interface AutomationAuthorizationRequest extends TargetAuthorizationRequest {
   webhook?: true;
   apiTokenId?: string;
+  /** An AI assistant wrote or started the run. */
+  assistant?: true;
 }
 
 /** Names the step and the permission when web says which one the owner lacks. */
@@ -197,18 +207,6 @@ const readPermissions = (response: Response, requestId: string) => {
     canUseInternet,
     ...(capabilityHeader === null ? {} : { defaultAiCapabilities }),
   };
-};
-
-/** A safe transport error code, such as `ECONNREFUSED`, for logs. */
-const transportCode = (error: unknown) => {
-  const cause = error instanceof Error ? error.cause : undefined;
-  return cause &&
-    typeof cause === 'object' &&
-    'code' in cause &&
-    typeof cause.code === 'string' &&
-    /^[A-Z0-9_]{1,64}$/.test(cause.code)
-    ? cause.code
-    : undefined;
 };
 
 /** Reads `unlimited` or a whole number; `null` means the header is invalid. */

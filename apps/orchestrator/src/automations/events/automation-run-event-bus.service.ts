@@ -4,6 +4,7 @@ import {
   CHANGE_BUS,
   type ChangeBus,
 } from '../../browser-events/contracts/change-bus.port';
+import type { AutomationRun } from '../entities/automation-run.entity';
 import { AutomationRunEventsRepository } from '../persistence/automation-run-events.repository';
 import type { AutomationRunEventInput } from './automation-run-events.types';
 
@@ -19,6 +20,7 @@ export class AutomationRunEventBus {
   ) {
     const { run, events } = await this.events.enqueueRun(...args);
     for (const event of events) this.publish(event);
+    this.publishParent(run);
     return run;
   }
 
@@ -39,7 +41,22 @@ export class AutomationRunEventBus {
     const result = await this.events.transitionRun(...args);
     if (!result) return null;
     this.publish(result.event);
+    this.publishParent(result.run);
     return result.run;
+  }
+
+  async recordCreated(
+    ...args: Parameters<AutomationRunEventsRepository['recordCreated']>
+  ) {
+    await this.events.recordCreated(...args);
+    const [runId, ownerUserId] = args;
+    this.changes.publish(`run:${runId}`, { ownerUserId });
+  }
+
+  async rebindTarget(
+    ...args: Parameters<AutomationRunEventsRepository['rebindTarget']>
+  ) {
+    await this.events.rebindTarget(...args);
   }
 
   async recordStepOutcome(
@@ -54,6 +71,12 @@ export class AutomationRunEventBus {
   publish({ runId, ownerUserId, type }: AutomationRunEvent) {
     this.changes.publish(`run:${runId}`, { ownerUserId });
     if (type.startsWith('run.')) this.changes.publish('runs', { ownerUserId });
+  }
+
+  /** The page of a run shows the runs that its steps started. */
+  private publishParent({ parentRunId, ownerUserId }: AutomationRun) {
+    if (parentRunId)
+      this.changes.publish(`run:${parentRunId}`, { ownerUserId });
   }
 
   async listPage(ownerUserId: string, runId: string, after: number) {

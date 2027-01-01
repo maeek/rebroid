@@ -27,7 +27,13 @@ interface StepRecorderState {
   outputsByStepId: Map<string, Record<string, unknown> | null>;
 }
 
-type StepOccurrence = Omit<StepResultOptions, 'completedAt'>;
+export interface StepProgress {
+  /** From 0 to 100. */
+  progress?: number;
+  note?: string;
+}
+
+export type StepOccurrence = Omit<StepResultOptions, 'completedAt'>;
 
 @Injectable()
 export class AutomationRunnerRecorderService {
@@ -133,14 +139,67 @@ export class AutomationRunnerRecorderService {
     );
   }
 
-  recordRepeatStarted(run: AutomationRun, step: StepOccurrence) {
+  /**
+   * Reports how far a step is, one event at a time. Only the newest report waits
+   * for its turn, and `flush` has the last one stored before the step ends.
+   */
+  progressRecorder(run: AutomationRun, step: StepOccurrence) {
+    let latest = '';
+    let waiting: StepProgress | undefined;
+    let writing: Promise<void> | undefined;
+    const write = async () => {
+      while (waiting) {
+        const { note = '', progress } = waiting;
+        waiting = undefined;
+        try {
+          await this.events.emitWhileRunning({
+            runId: run.id,
+            ownerUserId: run.ownerUserId,
+            type: 'step.progress',
+            stepId: step.stepId,
+            parentStepId: step.parentStepId ?? null,
+            message: note,
+            data: {
+              uses: step.uses,
+              path: step.path,
+              ...(progress !== undefined && { progress }),
+            },
+          });
+        } catch {
+          this.logger.warn(
+            `Could not record the progress of step ${step.stepId} of workflow run ${run.id}.`,
+          );
+        }
+      }
+      writing = undefined;
+    };
+    return {
+      report: (progress: StepProgress) => {
+        const report = JSON.stringify([progress.progress, progress.note]);
+        // Web also says that it still works when nothing changed.
+        if (report === latest || report === '[null,null]') return;
+        latest = report;
+        waiting = progress;
+        writing ??= write();
+      },
+      flush: async () => {
+        await writing;
+      },
+    };
+  }
+
+  recordControlStarted(
+    run: AutomationRun,
+    step: StepOccurrence,
+    message: string,
+  ) {
     return this.events.emitWhileRunning({
       runId: run.id,
       ownerUserId: run.ownerUserId,
       type: 'step.started',
       stepId: step.stepId,
       parentStepId: step.parentStepId ?? null,
-      message: 'Starting repeat.',
+      message,
       data: { uses: step.uses, path: step.path },
     });
   }
@@ -165,6 +224,28 @@ export class AutomationRunnerRecorderService {
         outcome,
         data,
       ),
+      message,
+    );
+  }
+
+  /** Keeps that a step at the end had nothing to work on. */
+  async recordStepSkipped(
+    run: AutomationRun,
+    state: StepRecorderState,
+    step: StepOccurrence,
+    message: string,
+  ) {
+    return this.recordOutcome(
+      run,
+      state,
+      {
+        ...step,
+        parentStepId: step.parentStepId ?? null,
+        completedAt: new Date().toISOString(),
+        status: 'skipped',
+        output: { summary: message },
+        error: null,
+      },
       message,
     );
   }

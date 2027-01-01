@@ -58,12 +58,20 @@ export interface ContainerTarget {
   id?: string;
 }
 
+/** No machine: the steps of the run only ask web for changes, or decide and wait. */
+export interface NoMachineTarget {
+  kind: 'none';
+  /** The workflow, of which one such run goes at a time. */
+  id: string;
+}
+
 /** What one run works on. Each kind keeps its own options in its branch. */
 export type WorkflowTarget =
   | DeviceTarget
   | VirtualMachineTarget
   | ContainerWorkspaceTarget
-  | ContainerTarget;
+  | ContainerTarget
+  | NoMachineTarget;
 
 /**
  * What commands can use on a target. A port that only one kind has is added in
@@ -157,7 +165,11 @@ export interface FoundTarget {
 /** What a queued run stores about its target, besides the id. */
 export interface AdmittedTarget {
   targetKind?:
-    'external' | 'virtual-machine' | 'container-workspace' | 'container';
+    | 'external'
+    | 'virtual-machine'
+    | 'container-workspace'
+    | 'container'
+    | 'none';
   /** What admission verified: the attachment of an external device, or the id of a container. */
   targetAttachmentId?: string;
   targetHostId?: string;
