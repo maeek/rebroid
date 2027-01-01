@@ -212,6 +212,20 @@ describe('Docker through the public API', () => {
     expect(api.changes).toEqual([])
     expect((await cleanUp({ volumes: ['data'] })).status).toBe(202)
     expect(api.changes).toMatchObject([{ body: { containers: [], volumes: ['data'] } }])
+    // The nightly clean-up follows the settings, so they need what it does.
+    const settings = {
+      containers: { include: false, days: 7 },
+      networks: { include: false, days: 7 },
+      images: { include: true, scope: 'all', days: 0 },
+      volumes: { include: false },
+      buildCache: { include: false, days: 7 }
+    }
+    const saved = await send(tokenFor([...scopes, 'machines:control']), 'PATCH', '/docker/clean-up/settings', settings)
+    expect(saved).toMatchObject({
+      status: 403,
+      body: { error: { message: expect.stringContaining('(docker.remove)') } }
+    })
+    expect(api.changes).toHaveLength(1)
   })
 
   it('is not there while Docker is off', async () => {

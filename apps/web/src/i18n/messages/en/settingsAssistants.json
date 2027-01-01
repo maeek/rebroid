@@ -142,7 +142,7 @@
       "update": "Change settings and profiles",
       "network": "Change network access",
       "removeApps": "Uninstall apps and clear their data",
-      "deleteFiles": "Delete files",
+      "deleteFiles": "Delete and overwrite files",
       "delete": "Recreate and delete devices"
     },
     "phones": {
@@ -151,9 +151,9 @@
       "connect": "Connect and disconnect",
       "apps": "Install and launch apps",
       "files": "Copy files to and from devices",
-      "enroll": "Add and forget devices",
+      "enroll": "Add, remember and forget devices",
       "removeApps": "Uninstall apps and clear their data",
-      "deleteFiles": "Delete files"
+      "deleteFiles": "Delete and overwrite files"
     },
     "vm": {
       "read": "See machines and their details",
@@ -161,7 +161,7 @@
       "stop": "Shut down, restart and pause",
       "snapshot": "Take snapshots",
       "create": "Create machines",
-      "setUp": "Change details, autostart and console",
+      "setUp": "Change details, owner, autostart and console",
       "update": "Change hardware and disks",
       "forceOff": "Force off and reset",
       "revert": "Revert to and delete snapshots",
@@ -202,7 +202,7 @@
       "read": "See containers, images and logs",
       "power": "Start, stop and restart",
       "update": "Pull images and update containers",
-      "write": "Create and change containers",
+      "write": "Create and change containers, connect networks and build images",
       "remove": "Remove containers and images",
       "removeData": "Remove networks and volumes"
     },

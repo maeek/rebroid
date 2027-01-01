@@ -68,7 +68,17 @@ const besidesUse: Partial<Record<ApiTokenScope, readonly ApiTokenScope[]>> = {
   'containers:use': ['machines:control', 'docker:write']
 }
 
-export function scopedMethod(method: Method, scope: ApiTokenScope) {
+type AnyOf = readonly ApiTokenScope[]
+
+/**
+ * The scopes of v1.0.0 give what they gave then. What came later and matters needs one that no token had, and an
+ * assistant has the rules of the administrator instead.
+ */
+export const besidesDeviceContent: AnyOf = ['machines:control', 'apps:files']
+export const besidesMachineDetails: AnyOf = ['machines:control', 'virtual-machines:write']
+export const besidesPlatform: AnyOf = ['machines:control', 'platform:manage']
+
+export function scopedMethod(method: Method, scope: ApiTokenScope, besides = besidesUse[scope]) {
   return <B extends z.ZodType>(
     path: string,
     summary: string,
@@ -83,7 +93,7 @@ export function scopedMethod(method: Method, scope: ApiTokenScope) {
       scope,
       summary,
       ...contract,
-      besides: contract.besides ?? besidesUse[scope],
+      besides: contract.besides ?? besides,
       match(parts: string[]) {
         if (parts.length !== segments.length) return null
         const params: Record<string, string> = {}
@@ -108,12 +118,12 @@ export function scopedMethod(method: Method, scope: ApiTokenScope) {
   }
 }
 
-export function resource(read: ApiTokenScope, write: ApiTokenScope) {
+export function resource(read: ApiTokenScope, write: ApiTokenScope, besides?: AnyOf) {
   return {
-    get: scopedMethod('GET', read),
-    post: scopedMethod('POST', write),
-    patch: scopedMethod('PATCH', write),
-    delete: scopedMethod('DELETE', write)
+    get: scopedMethod('GET', read, besides),
+    post: scopedMethod('POST', write, besides),
+    patch: scopedMethod('PATCH', write, besides),
+    delete: scopedMethod('DELETE', write, besides)
   }
 }
 

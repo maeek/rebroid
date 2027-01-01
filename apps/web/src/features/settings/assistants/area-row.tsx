@@ -22,7 +22,7 @@ export const AreaRow = <Level extends string>({
   options,
   onLevelChange,
   open,
-  onOpenChange,
+  onToggle,
   featureOff = false,
   modified,
   disabled,
@@ -37,7 +37,7 @@ export const AreaRow = <Level extends string>({
   options: readonly SegmentedControlOption<Level>[]
   onLevelChange: (level: Level) => void
   open: boolean
-  onOpenChange: (open: boolean) => void
+  onToggle: () => void
   featureOff?: boolean
   modified: boolean
   disabled: boolean
@@ -65,7 +65,7 @@ export const AreaRow = <Level extends string>({
               'touch-control flex w-full min-w-0 items-center gap-3 rounded-control text-start',
               disclosureTriggerClassName
             )}
-            onClick={() => onOpenChange(!open)}
+            onClick={onToggle}
           >
             <DisclosureChevron
               open={open}

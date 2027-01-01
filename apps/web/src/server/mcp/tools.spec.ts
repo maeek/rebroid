@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import { recordAuditEvent } from '@/server/audit/events'
 import { authenticateApiToken } from '@/server/auth/api-tokens'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
@@ -452,6 +453,25 @@ describe('the tools of an assistant', () => {
       expect(api.reads.map(({ path }) => path).join()).toMatch(/trigger/)
     })
 
+    it('keeps the newest lines of a long log', async () => {
+      allowContainers()
+      const line = (number: number) => ({
+        stream: 'stdout',
+        timestamp: null,
+        text: `"line ${number}" ${'x'.repeat(90)}`
+      })
+      api.answers['GET /platform/docker/hosts/local/containers/web/logs'] = {
+        source: 'container',
+        collectedAt: '2026-01-01T00:00:00.000Z',
+        entries: Array.from({ length: 1000 }, (_, number) => line(number))
+      }
+      const read = { action: 'docker.getContainerLogs', params: { hostId: 'local', id: 'web' }, query: { tail: 1000 } }
+      const { words } = await call('read', read, [...scopes, 'docker:read'])
+      const { note, entries } = JSON.parse(words)
+      expect(entries.at(-1)).toEqual(line(999))
+      expect(note).toBe(`The oldest ${1000 - entries.length} of 1000 lines are left out.`)
+    })
+
     it('runs what loses data only with the tool that says so', async () => {
       const { words, isError } = await call('manage', { ...remove, key: 'a' }, scopes)
       expect(words).toContain('manage_irreversibly')
@@ -483,6 +503,15 @@ describe('the tools of an assistant', () => {
       const create = { action: 'vm.createFromTemplate', params: { id: 'template' }, body, key: 'c' }
       expect((await call('manage', create, all)).words).toContain('(vm.start)')
       expect(api.changes).toEqual([])
+    })
+
+    it('marks the actions that answer with the address of a webhook or for a file as secret', () => {
+      const answers = namedActions.filter(({ op }) => {
+        const fields = op.response instanceof z.ZodObject ? Object.keys(op.response.shape) : []
+        return fields.includes('capability') || op.path.endsWith('-addresses')
+      })
+      expect(answers.length).toBeGreaterThan(4)
+      expect(answers.filter(({ secret }) => !secret).map(({ name }) => name)).toEqual([])
     })
 
     it('gives an answer with a secret only once', async () => {

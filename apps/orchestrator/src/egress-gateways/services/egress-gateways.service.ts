@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { egressRouteTable } from '@rebroid/core/firewall/policy';
+import { LOCAL_ENGINE_HOST } from '@rebroid/engine-adapter/contracts';
 import { randomUUID } from 'node:crypto';
 import { errorBody } from '../../common/errors/error-body';
 import { getErrorMessage } from '../../common/error-message';
@@ -22,6 +23,10 @@ import {
   type DockerEgressNetworksPort,
 } from '../../docker/contracts/docker-egress-networks.port';
 import {
+  DOCKER_ORDINARY_RESOURCES,
+  type DockerOrdinaryResourcesPort,
+} from '../../docker/contracts/docker-ordinary-resources.port';
+import {
   ENGINE_PAGE_READS,
   type EnginePageReadsPort,
 } from '../../docker/contracts/engine-page-reads.port';
@@ -30,6 +35,7 @@ import type {
   EgressGatewayAttachPlan,
   EgressGatewayAttachResult,
   EgressGatewayCandidate,
+  EgressGatewayChange,
   EgressGatewayDevice,
   EgressGatewayExitIpTest,
   EgressGatewayList,
@@ -159,6 +165,8 @@ export class EgressGatewaysService implements EgressGatewaysPort {
     private readonly adapter: DockerEgressAdapterPort,
     @Inject(ENGINE_PAGE_READS)
     private readonly engine: EnginePageReadsPort,
+    @Inject(DOCKER_ORDINARY_RESOURCES)
+    private readonly ordinary: DockerOrdinaryResourcesPort,
   ) {}
 
   async list(): Promise<EgressGatewayList> {
@@ -210,7 +218,10 @@ export class EgressGatewaysService implements EgressGatewaysPort {
       .sort((left, right) => left.name.localeCompare(right.name));
   }
 
-  async create(input: { name: string; containerName: string }) {
+  async create(
+    input: { name: string; containerName: string },
+    change: EgressGatewayChange = {},
+  ) {
     this.features.assertEnabled('feature.egress-gateways');
     const name = this.validName(input.name);
     const containerName = input.containerName.trim();
@@ -229,6 +240,7 @@ export class EgressGatewaysService implements EgressGatewaysPort {
       }
       await this.assertNameFree(name);
       const candidate = await this.requireCandidate(containerName);
+      await this.assertMayUse(candidate, change);
       for (let attempt = 1; ; attempt += 1) {
         const routeTableSlot = freeRouteTableSlot(
           await this.gateways.usedRouteTableSlots(),
@@ -275,6 +287,30 @@ export class EgressGatewaysService implements EgressGatewaysPort {
       );
     }
     return candidate;
+  }
+
+  /** Holds an API token to the containers that it can change on the Docker pages too. */
+  private async assertMayUse(
+    container: { id: string } | null,
+    { byApiToken = false }: EgressGatewayChange,
+  ) {
+    if (byApiToken && container)
+      await this.ordinary.container({
+        hostId: LOCAL_ENGINE_HOST,
+        id: container.id,
+      });
+  }
+
+  /** The same for the container that a gateway already has. */
+  private async assertMayUseContainerOf(
+    { containerName }: EgressGateway,
+    change: EgressGatewayChange,
+  ) {
+    if (change.byApiToken)
+      await this.assertMayUse(
+        await this.networks.findContainerByName(containerName),
+        change,
+      );
   }
 
   /** Null when another gateway took the route table slot meanwhile and the caller may retry. */
@@ -342,6 +378,7 @@ export class EgressGatewaysService implements EgressGatewaysPort {
   async update(
     id: string,
     input: { name?: string; containerName?: string; keepAttached?: boolean },
+    change: EgressGatewayChange = {},
   ) {
     const name =
       input.name === undefined ? undefined : this.validName(input.name);
@@ -352,6 +389,11 @@ export class EgressGatewaysService implements EgressGatewaysPort {
     )
       throw this.invalid('containerName', 'Choose a container by its name.');
     const gateway = await this.requireGateway(id);
+    const isMove =
+      containerName !== undefined && containerName !== gateway.containerName;
+    // A move checks the new container instead.
+    if (input.keepAttached && !gateway.keepAttached && !isMove)
+      await this.assertMayUseContainerOf(gateway, change);
     if (name !== undefined && gateway.name !== name) {
       await this.assertNameFree(name);
       try {
@@ -362,8 +404,7 @@ export class EgressGatewaysService implements EgressGatewaysPort {
       }
       this.devices.routeChanged(id);
     }
-    if (containerName !== undefined && containerName !== gateway.containerName)
-      await this.changeContainer(id, containerName);
+    if (isMove) await this.changeContainer(id, containerName, change);
     // Applies from the container's next recreate or restart; it attaches or restarts nothing now.
     if (
       input.keepAttached !== undefined &&
@@ -425,9 +466,11 @@ export class EgressGatewaysService implements EgressGatewaysPort {
   async attach(
     id: string,
     input: { keepAttached?: boolean; restart?: boolean },
+    change: EgressGatewayChange = {},
   ): Promise<EgressGatewayAttachResult> {
     this.features.assertEnabled('feature.egress-gateways');
     const gateway = await this.requireGateway(id);
+    await this.assertMayUseContainerOf(gateway, change);
     const { keepAttached } = input;
     // Stored only once the attach worked, also when it finishes after the answer.
     const operation = this.supervisor
@@ -451,9 +494,11 @@ export class EgressGatewaysService implements EgressGatewaysPort {
   async rebuild(
     id: string,
     input: { allowRestart?: boolean },
+    change: EgressGatewayChange = {},
   ): Promise<EgressGatewayAttachResult> {
     this.features.assertEnabled('feature.egress-gateways');
     const gateway = await this.requireGateway(id);
+    await this.assertMayUseContainerOf(gateway, change);
     const result = await this.runAttach(
       gateway,
       'rebuild',
@@ -574,11 +619,16 @@ export class EgressGatewaysService implements EgressGatewaysPort {
    * network, which nobody answers until the new container holds it, so it is
    * dropped rather than sent directly.
    */
-  private async changeContainer(id: string, containerName: string) {
+  private async changeContainer(
+    id: string,
+    containerName: string,
+    change: EgressGatewayChange,
+  ) {
     this.features.assertEnabled('feature.egress-gateways');
     await this.serialized(async () => {
       const gateway = await this.requireGateway(id);
       const candidate = await this.requireCandidate(containerName, id);
+      await this.assertMayUse(candidate, change);
       await this.supervisor.stop(id);
       try {
         await this.gateways.update(id, {

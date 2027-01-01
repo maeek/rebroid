@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
+import { writeAccessRules } from '@/server/persistence/access-rules-repository'
 import { apiTokenScopes } from '@/shared/contracts/api-token'
+import { defaultAccessRules } from '@/shared/model/settings/access-rules'
+import { assistantRuleIds, type AssistantRuleId } from '@/shared/model/settings/assistant-rules'
 import {
   androidWorkflowId,
   definitionFor,
@@ -94,6 +97,37 @@ describe('the public API and virtual machines', () => {
     }
     expect((await send(credential, 'PATCH', `/workflows/${workflowId}`, { yaml: 'kind: Workflow' })).status).toBe(200)
     expect(api.changes).toHaveLength(7)
+  })
+
+  it('opens no webhook for an assistant whose workflow has a step that is blocked, and still closes it', async () => {
+    const block = (isBlocked: (rule: AssistantRuleId) => boolean) =>
+      writeAccessRules({
+        ...defaultAccessRules,
+        assistantRules: {
+          ...defaultAccessRules.assistantRules,
+          ...Object.fromEntries(assistantRuleIds.filter(isBlocked).map(rule => [rule, false]))
+        }
+      })
+    const opens = uses.filter(([, method, path]) => path.startsWith('/webhooks') && !path.endsWith('/listeners'))
+    expect(opens).toHaveLength(5)
+    const assistant = tokenFor(apiTokenScopes)
+    const script = tokenFor(apiTokenScopes.filter(scope => scope !== 'machines:control'))
+    block(rule => rule === 'vm.start')
+    for (const [name, method, path, body] of opens)
+      expect(await send(assistant, method, path, body), name).toMatchObject({
+        status: 403,
+        body: { error: { message: expect.stringContaining('(vm.start)') } }
+      })
+    expect(api.changes).toEqual([])
+    for (const [name, method, path, body] of opens)
+      expect((await send(script, method, path, body)).status, name).toBe(200)
+
+    api.changes = []
+    block(rule => rule !== 'workflow.read' && rule !== 'workflow.triggers')
+    expect((await send(assistant, 'PATCH', '/webhooks/webhook', { enabled: false })).status).toBe(200)
+    expect((await send(assistant, 'DELETE', '/webhooks/webhook/listeners/listener')).status).toBe(200)
+    expect((await send(assistant, 'DELETE', '/webhooks/webhook')).status).toBe(200)
+    expect(api.changes).toHaveLength(3)
   })
 
   it('leaves the webhooks of an older token on devices as they were', async () => {

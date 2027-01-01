@@ -37,9 +37,10 @@ import { orchestratorAppRuntimeClient } from '@/server/orchestrator/applications
 import { assertCanTransferApplicationFiles } from '@/server/orchestrator/applications/runtime-file-access'
 import { runtimeFilePath } from '@/server/orchestrator/applications/runtime-file-path'
 import { readRuntimeImageChoices } from '@/server/orchestrator/applications/runtime-image-choices'
+import { assertAssistantMay } from '@/server/orchestrator/automations/assistant-rules'
 import { listEgressGatewayOptionsAction } from '@/server/orchestrator/egress-gateways/options-actions'
 import { listPageOf, listPageQuery, pageOfList } from './list-page'
-import { actionData, resource } from './operation'
+import { actionData, besidesDeviceContent, besidesPlatform, resource, type OperationContext } from './operation'
 
 const configuration = {
   name: z.string().trim().min(1).max(120),
@@ -159,8 +160,12 @@ const waitForStop = async (id: string) => {
 /** In this API an app is a whole device, which the names alone do not tell. */
 const appIsDevice = 'An app is an Android device that Rebroid runs, together with the APK it was made for, if any.'
 
-/** Logs and files say more about a device than its details, which is all that `apps:read` gave before. */
-const contentOfDevice = ['machines:control', 'apps:write'] as const
+/** A new device starts at once, and it can come with a network policy that is not the one for new devices. */
+const assertAssistantMayCreate = ({ actor }: OperationContext, body: Partial<z.output<typeof create>> = {}) => {
+  assertAssistantMay(actor.scopes, 'android.power')
+  const fields = Object.keys(networkPolicyFields) as (keyof typeof networkPolicyFields)[]
+  if (fields.some(field => body[field] !== undefined)) assertAssistantMay(actor.scopes, 'android.network')
+}
 
 export const applicationOperations = [
   apps.get(
@@ -201,6 +206,7 @@ export const applicationOperations = [
     {
       assistant: { rule: 'android.network', name: 'android.listEgressGateways' },
       description: 'Empty while the feature Egress gateways is off.',
+      besides: besidesPlatform,
       response: z.array(z.object({ id: z.string(), name: z.string(), state: z.string() }))
     },
     () => actionData(listEgressGatewayOptionsAction())
@@ -215,13 +221,21 @@ export const applicationOperations = [
     '/apps',
     'Create an app',
     {
-      assistant: { rule: 'android.create', name: 'android.create' },
-      description: 'Creates an Android device. With `uploadedApkId` it installs that APK.',
+      assistant: {
+        rule: 'android.create',
+        name: 'android.create',
+        description:
+          'Assistants also need the rule `android.power`, because the device starts, and `android.network` to send a network policy.'
+      },
+      description: 'Creates an Android device and starts it. With `uploadedApkId` it installs that APK.',
       response: idResponse,
       body: create,
       status: 201
     },
-    async (_, body) => actionData(submitCreateApplicationAction(body))
+    async (ctx, body) => {
+      assertAssistantMayCreate(ctx, body)
+      return actionData(submitCreateApplicationAction(body))
+    }
   ),
   apps.patch(
     '/apps/{id}',
@@ -271,11 +285,17 @@ export const applicationOperations = [
     '/apps/{id}/recreate',
     'Recreate an app',
     {
-      assistant: { rule: 'android.delete', name: 'android.recreate', losesData: true },
+      assistant: {
+        rule: 'android.delete',
+        name: 'android.recreate',
+        losesData: true,
+        description: 'Assistants also need the rule `android.power`, because the device starts.'
+      },
       response: idResponse,
       status: 202
     },
-    async ({ params }) => {
+    async ({ params, actor }) => {
+      assertAssistantMay(actor.scopes, 'android.power')
       await actionData(recreateApplicationAction(params.id))
       return { id: params.id }
     }
@@ -283,8 +303,20 @@ export const applicationOperations = [
   apps.post(
     '/apps/{id}/clone',
     'Clone an app',
-    { assistant: { rule: 'android.create', name: 'android.clone' }, response: idResponse, status: 202 },
-    async ({ params }) => actionData(requestApplicationCloneAction(params.id))
+    {
+      assistant: {
+        rule: 'android.create',
+        name: 'android.clone',
+        description: 'Assistants also need the rule `android.power`, because the copy starts.'
+      },
+      description: 'The copy has the settings and the APK of the device, but not its data, and it starts.',
+      response: idResponse,
+      status: 202
+    },
+    async ctx => {
+      assertAssistantMayCreate(ctx)
+      return actionData(requestApplicationCloneAction(ctx.params.id))
+    }
   ),
   apps.delete(
     '/apps/{id}',
@@ -332,6 +364,7 @@ export const applicationOperations = [
     {
       assistant: { rule: 'android.network', name: 'android.setEgressGateway' },
       description: 'A running device switches at once, which ends its open connections.',
+      besides: besidesPlatform,
       response: appView,
       body: z.strictObject({ gatewayId: egressGatewayIdField.nullable().describe('Null to go out directly.') })
     },
@@ -353,7 +386,7 @@ export const applicationOperations = [
     {
       assistant: { rule: 'android.readLog', name: 'android.getLog' },
       query: logQuery,
-      besides: contentOfDevice,
+      besides: besidesDeviceContent,
       response: z.object(runtimeLogSchema.shape)
     },
     async ({ params, url, request }) => {
@@ -368,7 +401,7 @@ export const applicationOperations = [
       assistant: { rule: 'android.files', name: 'android.listFiles', permissions: ['applications:transfer-files'] },
       description: 'The content of one folder of a running device.',
       query: filesQuery,
-      besides: contentOfDevice,
+      besides: besidesDeviceContent,
       response: z.object(listPageOf(file))
     },
     async ({ params, url, request }) => {
@@ -383,6 +416,7 @@ export const applicationOperations = [
     'Make a folder in an app',
     {
       assistant: { rule: 'android.files', name: 'android.createFolder', permissions: ['applications:manage-files'] },
+      besides: besidesDeviceContent,
       response: file,
       body: z.strictObject({ parentPath: folder, name: runtimeFileNameField }),
       status: 201
@@ -395,6 +429,7 @@ export const applicationOperations = [
     'Rename a file or folder of an app',
     {
       assistant: { rule: 'android.files', name: 'android.renameFile', permissions: ['applications:manage-files'] },
+      besides: besidesDeviceContent,
       response: file,
       body: z.strictObject({ path: filePath, name: runtimeFileNameField.describe('The new name, without a path.') })
     },
@@ -406,6 +441,7 @@ export const applicationOperations = [
     {
       assistant: { rule: 'android.deleteFiles', name: 'android.deleteFile', losesData: true },
       description: 'A folder goes with everything in it.',
+      besides: besidesDeviceContent,
       response: z.object({ deleted: z.boolean(), path: z.string(), type: z.string() }),
       body: z.strictObject({ path: filePath })
     },
@@ -434,6 +470,7 @@ export const applicationOperations = [
       ],
       description:
         'The address takes one file, as the field `file` of a multipart form, and works once within 10 minutes. The file keeps its own name. Anybody who has the address can use it, so send the file yourself.',
+      besides: besidesDeviceContent,
       response: transferAddress,
       body: z.strictObject({
         path: folder,
@@ -461,6 +498,7 @@ export const applicationOperations = [
       },
       description:
         'The address gives out one file of up to 25 MiB and works once within 10 minutes. Anybody who has it can use it, so download the file yourself.',
+      besides: besidesDeviceContent,
       response: transferAddress,
       body: z.strictObject({ path: filePath }),
       status: 201

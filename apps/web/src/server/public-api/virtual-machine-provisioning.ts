@@ -42,7 +42,17 @@ import {
 } from '@/server/orchestrator/virtual-machines/provisioning-reads'
 import { readMachineAccounts } from '@/server/orchestrator/virtual-machines/reads'
 import { recipeInput } from '@/server/orchestrator/virtual-machines/recipe-input'
-import { done, doneAfter, machinePath, machines, machineView, refOf, resultOf, viewOf } from './virtual-machine-view'
+import {
+  done,
+  doneAfter,
+  machinePath,
+  machines,
+  machineView,
+  readDetails,
+  refOf,
+  resultOf,
+  viewOf
+} from './virtual-machine-view'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { CreateMachineResponse } from '@rebroid/core/virtual-machines/provisioning'
 
@@ -73,7 +83,7 @@ const template = z.object(machineTemplateSchema.shape)
 const templateInput = z.strictObject({ ...saveMachineTemplateSchema.shape, recipe: recipeInput })
 
 export const machineProvisioningOperations = [
-  machines.get(
+  readDetails(
     '/hosts/{hostId}/virtual-machine-options',
     'Read what a new virtual machine on a host can use',
     {
@@ -167,9 +177,10 @@ export const machineProvisioningOperations = [
       body: z.strictObject({ hostId: onHost, ...planMachineImportSchema.shape }),
       response: z.object(machineImportPlanSchema.omit({ host: true }).shape)
     },
-    async ({ request }, { hostId, xml }) => planVirtualMachineImport(hostId, { xml }, request.signal)
+    // It goes on without the caller, so that the same key gets its answer later.
+    (_, { hostId, xml }) => planVirtualMachineImport(hostId, { xml })
   ),
-  machines.get(
+  readDetails(
     '/virtual-machine-templates',
     'List the templates for new virtual machines',
     {
@@ -179,7 +190,7 @@ export const machineProvisioningOperations = [
     },
     async ({ request }) => (await readMachineTemplates(request.signal)).templates
   ),
-  machines.get(
+  readDetails(
     '/virtual-machine-templates/{id}',
     'Read a template for virtual machines',
     { assistant: { rule: 'vm.read', name: 'vm.getTemplate' }, response: template },
@@ -231,7 +242,7 @@ export const machineProvisioningOperations = [
     async ({ params }, machine) =>
       createdMachine(createVirtualMachineFromTemplateAction({ templateId: params.id, machine }))
   ),
-  machines.get(
+  readDetails(
     `${machinePath}/removal`,
     'List the disks that can be deleted with a virtual machine',
     {
@@ -267,7 +278,7 @@ export const machineProvisioningOperations = [
     },
     async (ctx, removal) => resultOf(deleteVirtualMachineAction({ ...refOf(ctx), removal }))
   ),
-  machines.get(
+  readDetails(
     '/virtual-machine-owners',
     'List the accounts that can own virtual machines',
     {

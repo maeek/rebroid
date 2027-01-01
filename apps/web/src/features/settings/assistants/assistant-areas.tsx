@@ -125,6 +125,8 @@ export const AssistantAreas = ({
   const check = useTokenCheck(tokens)
   const [query, setQuery] = useState('')
   const [openAreas, setOpenAreas] = useState<ReadonlySet<PageAreaId>>(new Set())
+  /** A search opens what it finds. Areas closed again stay closed until it changes. */
+  const [closedInSearch, setClosedInSearch] = useState<ReadonlySet<PageAreaId>>(new Set())
   const [announcement, setAnnouncement] = useState('')
   const { assistantRules: rules, shell } = draft
 
@@ -134,16 +136,18 @@ export const AssistantAreas = ({
   const shownRules = (area: AssistantArea) =>
     areaMatches(area.id) ? area.rules : area.rules.filter(({ id }) => matches(t(`rule.${id}`), id))
 
+  const toggleArea = (id: PageAreaId) => {
+    const change = searched ? setClosedInSearch : setOpenAreas
+    change(current => {
+      const next = new Set(current)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  }
   const rowOf = (id: PageAreaId) => ({
     id,
-    open: !loading && (searched !== '' || openAreas.has(id)),
-    onOpenChange: (open: boolean) =>
-      setOpenAreas(current => {
-        const next = new Set(current)
-        if (open) next.add(id)
-        else next.delete(id)
-        return next
-      }),
+    open: !loading && (searched ? !closedInSearch.has(id) : openAreas.has(id)),
+    onToggle: () => toggleArea(id),
     disabled,
     loading
   })
@@ -254,7 +258,10 @@ export const AssistantAreas = ({
           value={query}
           placeholder={t('search')}
           disabled={loading}
-          onValueChange={setQuery}
+          onValueChange={value => {
+            setQuery(value)
+            setClosedInSearch(new Set())
+          }}
         />
         <TokenSelect
           tokens={tokens}

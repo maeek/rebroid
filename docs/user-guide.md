@@ -781,6 +781,18 @@ A token is shown once and expires after the time you choose.
 Send `Authorization: Bearer <token>` to `/api/public/v1`.
 **API reference** in the account menu opens an interactive explorer for your installation.
 
+Tokens made with Rebroid 1.0 do not reach these, so make a new one:
+
+- The log and the files of an Android device need `apps:files`, which is the level **Also files and logs**.
+- The details of a virtual machine, such as its hardware, addresses and domain XML, need `virtual-machines:write`.
+  With `virtual-machines:read` alone, a token gets the list and what the machines use.
+- Logs, background jobs, backups, alerts, egress gateways and the services of Rebroid need `platform:manage`, which is the level **Full access** of **Platform** and only for administrators.
+  Routing a device through an egress gateway needs it too.
+- To remember a phone, or to let workflows connect it by themselves, a token needs `machines:control`.
+
+Each of them comes on top of the scope of the operation, which the API reference names.
+Tokens of AI assistants have `machines:control`, which counts for all of them.
+
 To use virtual machines, a token needs the scope `virtual-machines:use` besides its other scopes.
 Tokens made before Rebroid had this scope need to be replaced.
 `GET /virtual-machines`, with the scope `virtual-machines:read`, lists yours.

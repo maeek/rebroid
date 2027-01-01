@@ -40,7 +40,11 @@ It works once, for 10 minutes and for one purpose, and everything is checked aga
 At first an assistant can manage machines, and Docker, hosts and Rebroid itself are off.
 A rule that a later version adds stays off in an area that an administrator limited.
 
-**Scopes that existed before give nothing new.** `virtual-machines:use`, `container-workspaces:use` and `containers:use` start or stop something only together with `machines:control` or the scope to change that kind.
+**Tokens that existed before gain nothing that matters.** An update must not widen what a person gave away.
+An operation that reaches further than the scope did in v1.0.0 needs a second one, which no token had: `machines:control`, with which the rules for assistants hold, or the scope for scripts.
+That is `apps:files` for the log and the files of Android devices, `platform:manage` for logs, backups, alerts, egress gateways and the rest of Rebroid, and `virtual-machines:write` for more than the list and the usage of virtual machines.
+`virtual-machines:use`, `container-workspaces:use` and `containers:use` start or stop something only together with `machines:control` or the scope to change that kind.
+To remember a phone or to turn its unattended connection on takes `machines:control`.
 
 ## Considered options
 

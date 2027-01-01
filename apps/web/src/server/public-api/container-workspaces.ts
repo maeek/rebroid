@@ -11,6 +11,7 @@ import { machineFilesSchema, machineFolderQuerySchema } from '@rebroid/core/cont
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteQuery } from '@/server/http/route-input'
+import { assertAssistantMay } from '@/server/orchestrator/automations/assistant-rules'
 import {
   createContainerWorkspaceAction,
   deleteContainerWorkspaceAction,
@@ -135,12 +136,15 @@ export const containerWorkspaceOperations = [
     {
       assistant: { rule: 'workspace.create', name: 'workspace.create' },
       description:
-        'Answers before the start is done. The first start of an image downloads it. Read the container to follow it.',
+        'An assistant also needs the rule for starting containers. Answers before the start is done. The first start of an image downloads it. Read the container to follow it.',
       body: z.strictObject(createContainerWorkspaceSchema.shape),
       response: details,
       status: 201
     },
-    async (_, body) => detailsOf(await actionData(createContainerWorkspaceAction(body)))
+    async ({ actor }, body) => {
+      assertAssistantMay(actor.scopes, 'workspace.start')
+      return detailsOf(await actionData(createContainerWorkspaceAction(body)))
+    }
   ),
   use.post(
     '/container-workspaces/{id}/start',

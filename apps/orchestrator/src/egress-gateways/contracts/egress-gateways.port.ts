@@ -201,6 +201,14 @@ export type EgressPendingRestoresSource = (
   gatewayId?: string,
 ) => Promise<string[]>;
 
+/**
+ * Who asks for a change. An API token cannot use a container of Rebroid's own
+ * project, which a person in the console can.
+ */
+export interface EgressGatewayChange {
+  byApiToken?: boolean;
+}
+
 /** The egress gateway module's public API. Platform-admin only; callers authorize. */
 export interface EgressGatewaysPort {
   list(): Promise<EgressGatewayList>;
@@ -214,10 +222,10 @@ export interface EgressGatewaysPort {
   findGateway(idOrName: string): Promise<EgressGatewayView | null>;
   listCandidates(): Promise<EgressGatewayCandidate[]>;
   /** Attaches the container to a new egress network and starts its adapter. */
-  create(input: {
-    name: string;
-    containerName: string;
-  }): Promise<EgressGatewayView>;
+  create(
+    input: { name: string; containerName: string },
+    change?: EgressGatewayChange,
+  ): Promise<EgressGatewayView>;
   /**
    * Renames the gateway, moves it to another VPN container, or both. A move
    * detaches the previous container and attaches the new one with the same
@@ -227,6 +235,7 @@ export interface EgressGatewaysPort {
   update(
     id: string,
     input: { name?: string; containerName?: string; keepAttached?: boolean },
+    change?: EgressGatewayChange,
   ): Promise<EgressGatewayView>;
   /** What `attach` and `rebuild` would do to the VPN container and its neighbours. */
   getAttachPlan(id: string): Promise<EgressGatewayAttachPlan>;
@@ -242,6 +251,7 @@ export interface EgressGatewaysPort {
   attach(
     id: string,
     input: { keepAttached?: boolean; restart?: boolean },
+    change?: EgressGatewayChange,
   ): Promise<EgressGatewayAttachResult>;
   /**
    * Removes the adapter, recreates a misconfigured egress network, attaches the
@@ -252,6 +262,7 @@ export interface EgressGatewaysPort {
   rebuild(
     id: string,
     input: { allowRestart?: boolean },
+    change?: EgressGatewayChange,
   ): Promise<EgressGatewayAttachResult>;
   /**
    * Refused with `egress_gateway_in_use` while devices use the gateway or a

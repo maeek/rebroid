@@ -22,7 +22,7 @@ import {
   testEgressGatewayAction,
   updateEgressGatewayAction
 } from '@/server/orchestrator/egress-gateways/actions'
-import { resource } from './operation'
+import { besidesPlatform, resource } from './operation'
 import { done, doneAfter, resultOf } from './virtual-machine-view'
 import type { EgressGatewayAttachOutcome } from '@/shared/contracts/egress-gateways'
 
@@ -40,7 +40,7 @@ const attachAnswer = (outcome: EgressGatewayAttachOutcome) =>
 
 const restarts = 'Restarts the VPN container and every container that shares its network'
 
-const platform = resource('platform:read', 'platform:write')
+const platform = resource('platform:read', 'platform:write', besidesPlatform)
 
 export const egressGatewayOperations = [
   platform.get(

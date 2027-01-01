@@ -97,7 +97,9 @@
         "run": "Podgląd i start",
         "control": "Sterowanie",
         "shell": "Także powłoka",
-        "full": "Także admini"
+        "full": "Także admini",
+        "files": "Także pliki i logi",
+        "all": "Pełny dostęp"
       },
       "areas": {
         "assistant": {
@@ -114,11 +116,11 @@
         },
         "virtualMachines": {
           "name": "Maszyny wirtualne",
-          "description": "„Używanie” je uruchamia, zatrzymuje i wykonuje na nich przepływy."
+          "description": "„Podgląd” pokazuje ich listę i zużycie zasobów, „Używanie” wykonuje na nich przepływy."
         },
         "workspaces": {
           "name": "Aplikacje i pulpity",
-          "description": "„Używanie” je uruchamia, zatrzymuje i wykonuje na nich przepływy."
+          "description": "„Używanie” wykonuje na nich przepływy."
         },
         "remoteDesktops": {
           "name": "Pulpity zdalne",
@@ -166,7 +168,7 @@
         },
         "platform": {
           "name": "Platforma",
-          "description": "Ustawienia i usługi."
+          "description": "Ustawienia. „Pełny dostęp” dodaje logi, kopie zapasowe, alerty i bramy wychodzące."
         }
       },
       "scopes": "Zakresy: <scopes></scopes>"

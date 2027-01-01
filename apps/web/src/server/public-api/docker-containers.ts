@@ -393,7 +393,7 @@ export const dockerContainerOperations = [
     `${path}/copies`,
     'Make a second container with the settings of another',
     {
-      assistant: { rule: 'docker.write', name: 'docker.copyContainer' },
+      assistant: { rule: 'docker.write', name: 'docker.copyContainer', also: { start: 'docker.power' } },
       description: `Both use the same named volumes and folders of the host, which can damage the data of a program that expects to be alone, such as a database. The original keeps its ports, so give the copy others. ${changeNotes}`,
       body: z.strictObject({
         name: copyContainerSchema.shape.name,
@@ -415,7 +415,8 @@ export const dockerContainerOperations = [
         'Can take a minute and a half. Downloads and restarts nothing. The list of containers shows the result.',
       response: updateCheck
     },
-    ({ request }) => checkContainerUpdates(request.signal)
+    // It goes on without the caller, so that the same key gets its answer later.
+    () => checkContainerUpdates()
   ),
   docker.post(
     `${path}/updates`,

@@ -13,7 +13,7 @@ import { isFeatureEffective } from '@/shared/model/features/feature-availability
 import { assistantRule, featureOfRule } from '@/shared/model/settings/assistant-rules'
 import { hasPermission, type PermissionId } from '@/shared/permissions/permissions'
 import { onceForKey } from './repeated-requests'
-import { cutAnswer } from './run-answer'
+import { cutAnswer, longestAnswer } from './run-answer'
 import { defineTool, json, text, type ToolCall } from './tool'
 import type { AssistantAction } from '@/server/public-api/operation'
 
@@ -195,9 +195,49 @@ const auditedRequest = ({ action, params, body: sent }: Request) => {
   return { action, ...params, ...(machine && auditedTarget(machine)) }
 }
 
+/** What a log may take of an answer. The rest is room for what is beside it. */
+const longestLog = 40_000
+
+/** The newest lines that fit, which are the last ones, or none when not even one does. */
+const newestOf = <Line>(lines: readonly Line[]) => {
+  let first = lines.length
+  let length = 0
+  while (first > 0) {
+    length += JSON.stringify(lines[first - 1]).length + 1
+    if (length > longestLog) break
+    first -= 1
+  }
+  return lines.slice(first)
+}
+
+/** Where answers have a log, oldest line first: one text, or a list of lines. Other lists are `items`. */
+const logFields = ['output', 'entries', 'lines'] as const
+
+/** Leaves out the start of a log, because what went wrong is in its last lines. */
+const withNewestLines = (result: object) => {
+  for (const field of logFields) {
+    const log = (result as Record<string, unknown>)[field]
+    const lines: unknown = typeof log === 'string' ? log.split('\n') : log
+    if (!Array.isArray(lines)) continue
+    const newest = newestOf(lines)
+    if (newest.length === 0 || newest.length === lines.length) continue
+    return {
+      note: `The oldest ${lines.length - newest.length} of ${lines.length} lines are left out.`,
+      ...result,
+      [field]: typeof log === 'string' ? newest.join('\n') : newest
+    }
+  }
+  return result
+}
+
 /** What others wrote can be in it: names, logs, notes. */
-const answerOf = (result: unknown) =>
-  text(cutAnswer(JSON.stringify(result ?? { done: true }), 'Ask for less, with a filter or a smaller page.'))
+const answerOf = (result: unknown) => {
+  const whole = JSON.stringify(result ?? { done: true })
+  const isCut = whole.length > longestAnswer && typeof result === 'object' && result !== null
+  return text(
+    cutAnswer(isCut ? JSON.stringify(withNewestLines(result)) : whole, 'Ask for less, with a filter or a smaller page.')
+  )
+}
 
 export const readAction = defineTool({
   name: 'read',

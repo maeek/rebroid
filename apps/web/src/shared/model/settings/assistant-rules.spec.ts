@@ -45,6 +45,12 @@ it('gives a step the rule of its kind of machine', () => {
   ])
 })
 
+it('needs the rule for deleting files to send one, which can replace another', () => {
+  const pushFile = { uses: 'android.pushFile', with: {} }
+  expect(rulesOfStep(pushFile, 'device')).toEqual(['android.read', 'android.files', 'android.deleteFiles'])
+  expect(rulesOfStep(pushFile, 'external-device')).toEqual(['phones.read', 'phones.files', 'phones.deleteFiles'])
+})
+
 it('turns a whole area off with its first rule, and that one on with any other', () => {
   const off = withAssistantRule(defaultAssistantRules, 'vm.read', false)
   expect(assistantRuleIds.filter(id => id.startsWith('vm.') && off[id])).toEqual([])

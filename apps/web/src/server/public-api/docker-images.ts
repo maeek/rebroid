@@ -129,7 +129,8 @@ export const dockerImageOperations = [
       description: 'Can take a minute and a half. Downloads nothing. The list of images shows the result.',
       response: updateCheck
     },
-    ({ request }) => checkImageUpdates(request.signal)
+    // It goes on without the caller, so that the same key gets its answer later.
+    () => checkImageUpdates()
   ),
   docker.post(
     '/docker/hosts/{hostId}/image-pulls',

@@ -6,6 +6,7 @@ import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { rulesOfPreset } from '@/shared/model/settings/assistant-rules'
 import { previewFeature } from '@/shared/testing/preview-features'
 import { features, usePublicMachineApi } from '@/test/public-machine-api'
+import { platformOperations } from './platform'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/server', async importOriginal => ({
@@ -21,6 +22,16 @@ describe('the administration of Rebroid through the public API', () => {
   const { send, tokenFor } = api
 
   beforeEach(() => writeAccessRules(everything))
+
+  it('leaves the scopes of older tokens with what they had', () => {
+    const open = platformOperations.filter(({ scope, besides }) => scope.startsWith('platform:') && !besides)
+    expect([...new Set(open.map(({ path }) => path.split('/')[2]))].toSorted()).toEqual([
+      'ai-providers',
+      'features',
+      'maintenance',
+      'settings'
+    ])
+  })
 
   it('never lets an assistant turn itself on again', async () => {
     const manifest = (on: boolean) => ({
@@ -134,7 +145,9 @@ describe('the administration of Rebroid through the public API', () => {
       lines: ['one', 'two'].map(text => ({ at, level: 'info', text })),
       linesLeftOut: 3
     }
-    expect(await send(tokenFor(['platform:read']), 'GET', `/platform/jobs/${id}?lines=1`)).toMatchObject({
+    expect(
+      await send(tokenFor(['platform:read', 'platform:manage']), 'GET', `/platform/jobs/${id}?lines=1`)
+    ).toMatchObject({
       status: 200,
       body: { startedBy: { id: 'admin', name: 'Admin' }, lines: [{ text: 'two' }], linesLeftOut: 4 }
     })
@@ -159,7 +172,7 @@ describe('the administration of Rebroid through the public API', () => {
       ...Object.fromEntries(names.slice(1).map(name => [name, true])),
       services: { ...Object.fromEntries(names.map(name => [name, service])), libvirt: { lab: service } }
     }
-    const answer = await send(tokenFor(['platform:read']), 'GET', '/platform/health')
+    const answer = await send(tokenFor(['platform:read', 'platform:manage']), 'GET', '/platform/health')
     expect(answer).toMatchObject({ status: 200, body: { services: { libvirt: { lab: { status: 'healthy' } } } } })
     expect(JSON.stringify(answer.body)).not.toContain('private')
   })

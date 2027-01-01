@@ -13,8 +13,8 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/server/users/actions/access-rules-actions', () => ({ saveAccessRulesAction: vi.fn() }))
 
 it('saves the rule of this page alone and leads to those of assistants', async () => {
-  vi.mocked(saveAccessRulesAction).mockImplementation(rules =>
-    Promise.resolve(actionOk({ ...defaultAccessRules, ...rules }))
+  vi.mocked(saveAccessRulesAction).mockImplementation(({ dockerContainers = false }) =>
+    Promise.resolve(actionOk({ ...defaultAccessRules, dockerContainers }))
   )
   render(<ApiAccessPageClient initialRules={{ dockerContainers: false }} />)
   expect(screen.getByRole('link', { name: 'AI assistants' })).toHaveAttribute('href', '/admin/integrations/assistants')

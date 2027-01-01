@@ -25,7 +25,7 @@ import { checkRelease, readReleaseStatus } from '@/server/platform/release-statu
 import { readRemoteDesktopSettings, saveRemoteDesktopSettings } from '@/server/platform/remote-desktop-settings'
 import { readServiceLogs } from '@/server/platform/service-logs'
 import { readStorage, saveStorageSettings } from '@/server/platform/storage'
-import { resource } from './operation'
+import { besidesPlatform, resource } from './operation'
 import { resultOf } from './virtual-machine-view'
 
 const health = z.object({
@@ -83,7 +83,7 @@ const releaseView = z.object({
 type Release = Awaited<ReturnType<typeof readReleaseStatus>>
 const viewOfRelease = ({ automatic, ...release }: Release) => ({ ...release, automaticChecks: automatic.enabled })
 
-const platform = resource('platform:read', 'platform:write')
+const platform = resource('platform:read', 'platform:write', besidesPlatform)
 
 export const administrationOperations = [
   platform.get(

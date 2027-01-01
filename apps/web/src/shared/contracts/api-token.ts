@@ -1,6 +1,8 @@
 export const apiTokenScopes = [
   'apps:read',
   'apps:write',
+  // The log and the files of Android devices, together with the scope to read or to change them.
+  'apps:files',
   'devices:read',
   'devices:write',
   'workflows:read',
@@ -40,7 +42,10 @@ export const apiTokenScopes = [
   'groups:write',
   'audit:read',
   'platform:read',
-  'platform:write'
+  // Features, settings, AI providers and maintenance schedules.
+  'platform:write',
+  // The rest of Rebroid, such as its logs, backups, alerts and egress gateways, together with one of the two before.
+  'platform:manage'
 ] as const
 
 /** Where AI assistants reach the MCP server. */

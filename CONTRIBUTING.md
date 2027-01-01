@@ -1038,6 +1038,9 @@ Inside it, call the `...InTransaction` methods; a nested `run` waits for itself.
   Its `assistant` says which rule it needs, what it is called and whether it can lose data.
   Use `when` for an operation that does several things, `also` for a field that does more than the action, `administrator` and `permissions` so that only accounts that can use it are offered it, and `secret` when its answer must not be kept.
   The operation itself still checks everything: these fields only decide what is offered.
+  Do not pass `request.signal` to one that changes something: the failure of a caller that hung up would be the answer to its key for a day.
+- **Scopes of older tokens** keep what they gave when they were released.
+  An operation that reaches further names newer scopes in `besides`, of which the token needs one, such as `machines:control` and `platform:manage`.
 - **Who acts.** An operation runs with the owner of the token as its actor (`server/auth/operation-actor.ts`).
   Server code that serves the console and the API asks `getActingUser` or `requireActingAdmin`.
   `requireAdmin` takes the browser session alone and guards what no token may do.
@@ -1046,6 +1049,7 @@ Inside it, call the `...InTransaction` methods; a nested `run` waits for itself.
 - **Files.** `transfers.ts` gives out addresses that work once (`transfer-tickets.ts`).
   They pass the edge without buffering, in a location of their own in `nginx.conf.template`.
 - An answer is cut at 48,000 characters, because clients refuse longer ones.
+  A log loses its oldest lines then, if its field is one of `logFields` in `actions.ts`.
 
 ### Backup and restore
 

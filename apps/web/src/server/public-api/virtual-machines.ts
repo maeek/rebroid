@@ -47,6 +47,8 @@ import {
   readMachineXml
 } from '@/server/orchestrator/virtual-machines/reads'
 import { auditActorLabel } from '@/shared/model/audit-event-presentation'
+import { assertScopesBesides } from './assistant-rule'
+import { besidesMachineDetails } from './operation'
 import { machineHardwareOperations } from './virtual-machine-hardware'
 import { machineProvisioningOperations } from './virtual-machine-provisioning'
 import {
@@ -56,6 +58,7 @@ import {
   machineListItem,
   machinePath,
   machines,
+  readDetails,
   machineView,
   refOf,
   resultOf,
@@ -136,6 +139,7 @@ export const virtualMachineOperations = [
       assistant: { rule: 'vm.read', name: 'vm.list' },
       description:
         'Lists the machines that the account owns, which are those it can run workflows on. Machines of a host that Rebroid has not read since it started are missing.',
+      scopeNote: `With \`owner=all\` also ${besidesMachineDetails.map(scope => `\`${scope}\``).join(' or ')}.`,
       query: listQuery,
       response: z.object({
         items: z.array(machineListItem),
@@ -156,7 +160,10 @@ export const virtualMachineOperations = [
         'virtual-machines:view',
         'You do not have permission to view virtual machines.'
       )
-      if (owner === 'all') assertPlatformAdmin(actor)
+      if (owner === 'all') {
+        assertPlatformAdmin(actor)
+        assertScopesBesides(actor.scopes, { besides: besidesMachineDetails })
+      }
       // An administrator has to ask for the others: a workflow runs only on a machine that its own account owns.
       const answer = await orchestratorVirtualMachinesClient.listMachines({
         userId: actor.ownerUserId,
@@ -177,7 +184,7 @@ export const virtualMachineOperations = [
     }
   ),
   ...machineProvisioningOperations,
-  machines.get(
+  readDetails(
     machinePath,
     'Read a virtual machine',
     {
@@ -270,7 +277,7 @@ export const virtualMachineOperations = [
     },
     async (ctx, { enabled }) => machineAfter(setVirtualMachineAutostartAction({ ...refOf(ctx), enabled }))
   ),
-  machines.get(
+  readDetails(
     `${machinePath}/snapshots`,
     'List the snapshots of a virtual machine',
     { assistant: { rule: 'vm.read', name: 'vm.listSnapshots' }, response: z.array(snapshot) },
@@ -314,7 +321,7 @@ export const virtualMachineOperations = [
     },
     async ctx => doneAfter(deleteVirtualMachineSnapshotAction({ ...refOf(ctx), name: ctx.params.name }))
   ),
-  machines.get(
+  readDetails(
     `${machinePath}/guest`,
     'Read the addresses, operating system and file systems of the guest',
     {
@@ -365,7 +372,7 @@ export const virtualMachineOperations = [
       return readMachineMetrics(hostId, uuid, query, ctx.request.signal)
     }
   ),
-  machines.get(
+  readDetails(
     `${machinePath}/xml`,
     'Read the domain XML of a virtual machine',
     {
@@ -377,7 +384,7 @@ export const virtualMachineOperations = [
       return readMachineXml(hostId, uuid)
     }
   ),
-  machines.get(
+  readDetails(
     `${machinePath}/activity`,
     'Read what happened to a virtual machine',
     {

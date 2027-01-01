@@ -38,6 +38,22 @@ describe('what a token can do of what is allowed', () => {
     expect(checkAssistantRule('docker.write', token({ scopes }, { isPlatformAdmin: true }), allOn).state).toBe('token')
   })
 
+  it('names a permission that only the machines or the single actions ask for', () => {
+    const runs = { permissions: { 'automations:run': true } }
+    expect(checkAssistantRule('screen.see', token({}, runs), allOn)).toMatchObject({ state: 'owner', oneOf: true })
+    const reviewer = { permissions: { 'apks:review': true } }
+    expect(checkAssistantRule('apk.review', token({ scopes: ['apks:write'] }, reviewer), allOn)).toMatchObject({
+      permissions: ['apks:block']
+    })
+  })
+
+  it('finds triggers within reach of a token for webhooks', () => {
+    const owner = { permissions: { 'automations:manage': true } }
+    expect(checkAssistantRule('workflow.triggers', token({ scopes: ['webhooks:write'] }, owner), allOn).state).toBe(
+      'works'
+    )
+  })
+
   it('works for nobody while the feature is off or the account cannot use tokens', () => {
     const off = (key: string) => key === 'feature.android'
     expect(checkAssistantRule('android.read', token(), off).state).toBe('feature')

@@ -40,9 +40,28 @@ const areas = [
   {
     id: 'screen',
     rules: [
-      { id: 'screen.see', level: 'view', permissions: ['automations:run'] },
-      { id: 'screen.input', level: 'standard', permissions: ['automations:run'] },
-      { id: 'screen.clipboard', level: 'standard', permissions: ['automations:run'] }
+      {
+        id: 'screen.see',
+        level: 'view',
+        permissions: ['automations:run'],
+        anyPermission: ['applications:capture-screenshot', 'virtual-machines:open-console', 'container-workspaces:open']
+      },
+      {
+        id: 'screen.input',
+        level: 'standard',
+        permissions: ['automations:run'],
+        anyPermission: [
+          'applications:control-viewer',
+          'virtual-machines:control-console',
+          'container-workspaces:control'
+        ]
+      },
+      {
+        id: 'screen.clipboard',
+        level: 'standard',
+        permissions: ['automations:run'],
+        anyPermission: ['applications:sync-clipboard', 'virtual-machines:sync-console-clipboard']
+      }
     ]
   },
   {
@@ -66,7 +85,12 @@ const areas = [
       { id: 'android.create', level: 'full', scope: 'apps:write', permissions: ['applications:create'] },
       { id: 'android.update', level: 'full', scope: 'apps:write' },
       { id: 'android.network', level: 'full', permissions: ['applications:configure-egress'] },
-      { id: 'android.removeApps', level: 'full', losesData: true, permissions: ['applications:control-viewer'] },
+      {
+        id: 'android.removeApps',
+        level: 'full',
+        losesData: true,
+        permissions: ['automations:run', 'applications:control-viewer']
+      },
       { id: 'android.deleteFiles', level: 'full', losesData: true, permissions: ['applications:manage-files'] },
       {
         id: 'android.delete',
@@ -80,24 +104,37 @@ const areas = [
   {
     id: 'phones',
     feature: 'feature.external-devices',
+    // All but adding and connecting a phone is a step, and steps are runs.
     rules: [
       { id: 'phones.read', level: 'view', permissions: ['devices:use-external'] },
-      { id: 'phones.readLog', level: 'view', permissions: ['devices:use-external', 'applications:view-logs'] },
+      {
+        id: 'phones.readLog',
+        level: 'view',
+        permissions: ['automations:run', 'devices:use-external', 'applications:view-logs']
+      },
       { id: 'phones.connect', level: 'standard', scope: 'devices:write', permissions: ['devices:use-external'] },
-      { id: 'phones.apps', level: 'standard', permissions: ['devices:use-external', 'applications:control-viewer'] },
-      { id: 'phones.files', level: 'standard', permissions: ['devices:use-external', 'applications:transfer-files'] },
+      {
+        id: 'phones.apps',
+        level: 'standard',
+        permissions: ['automations:run', 'devices:use-external', 'applications:control-viewer']
+      },
+      {
+        id: 'phones.files',
+        level: 'standard',
+        permissions: ['automations:run', 'devices:use-external', 'applications:transfer-files']
+      },
       { id: 'phones.enroll', level: 'full', scope: 'devices:write', permissions: ['devices:enroll-external'] },
       {
         id: 'phones.removeApps',
         level: 'full',
         losesData: true,
-        permissions: ['devices:use-external', 'applications:control-viewer']
+        permissions: ['automations:run', 'devices:use-external', 'applications:control-viewer']
       },
       {
         id: 'phones.deleteFiles',
         level: 'full',
         losesData: true,
-        permissions: ['devices:use-external', 'applications:manage-files']
+        permissions: ['automations:run', 'devices:use-external', 'applications:manage-files']
       }
     ]
   },
@@ -238,7 +275,13 @@ const areas = [
     rules: [
       { id: 'apk.read', level: 'view', scope: 'apks:read' },
       { id: 'apk.upload', level: 'standard', scope: 'apks:write', permissions: ['applications:upload-apk'] },
-      { id: 'apk.review', level: 'full', scope: 'apks:write', permissions: ['apks:review'] },
+      {
+        id: 'apk.review',
+        level: 'full',
+        scope: 'apks:write',
+        permissions: ['apks:review'],
+        anyPermission: ['apks:block']
+      },
       { id: 'apk.delete', level: 'full', losesData: true, scope: 'apks:write', permissions: ['apks:delete'] }
     ]
   },
@@ -424,6 +467,7 @@ const forcesOff = onMachine({
 const appsOf: RuleOfStep = on => `${isPhone(on)}.apps`
 const removesApps: RuleOfStep = on => `${isPhone(on)}.removeApps`
 const filesOf: RuleOfStep = on => `${isPhone(on)}.files`
+const deletesFiles = (on: WorkflowTargetOffer): AssistantRuleId => `${isPhone(on)}.deleteFiles`
 
 /** The rule of each step, besides the one of its machine. Steps without one only read the machine or wait. */
 const ruleOfStep: Readonly<Record<string, RuleOfStep>> = {
@@ -476,7 +520,7 @@ const ruleOfStep: Readonly<Record<string, RuleOfStep>> = {
   'android.listFiles': filesOf,
   'android.fileExists': filesOf,
   'assert.fileExists': filesOf,
-  'android.deleteFile': on => `${isPhone(on)}.deleteFiles`,
+  'android.deleteFile': deletesFiles,
   'android.network.allowCidr': 'android.network',
   'android.network.removeAllowedCidr': 'android.network',
   'android.network.clearAllowedCidrs': 'android.network',
@@ -501,6 +545,8 @@ export const rulesOfStep = (
     ...new Set([
       ruleOfTarget(on),
       ...(own ? [typeof own === 'function' ? own(on) : own] : []),
+      // It replaces a file of the same name without asking.
+      ...(step.uses === 'android.pushFile' ? [deletesFiles(on)] : []),
       ...(stepUsesAi({ id: '', ...step }) ? (['ai.use'] as const) : [])
     ])
   ]

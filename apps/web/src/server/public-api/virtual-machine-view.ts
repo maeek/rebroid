@@ -4,13 +4,15 @@ import 'server-only'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
-import { resource, scopedMethod } from './operation'
+import { besidesMachineDetails, resource, scopedMethod } from './operation'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { HostReadStatus } from '@rebroid/core/virtual-machines/common'
 import type { MachineSummary } from '@rebroid/core/virtual-machines/machines'
 
 /** Reading machines, and creating, changing or deleting them. */
 export const machines = resource('virtual-machines:read', 'virtual-machines:write')
+/** Reading more than the list and the usage of machines. */
+export const readDetails = scopedMethod('GET', 'virtual-machines:read', besidesMachineDetails)
 /** What is done with a machine that stays as it is: its power and its snapshots. */
 export const use = {
   post: scopedMethod('POST', 'virtual-machines:use'),

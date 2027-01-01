@@ -2,7 +2,12 @@ import { useState } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { featurePresentations } from '@/shared/capabilities'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
-import { assistantRuleIds, type AssistantRuleId, type AssistantRules } from '@/shared/model/settings/assistant-rules'
+import {
+  assistantRuleIds,
+  ruleAllows,
+  type AssistantRuleId,
+  type AssistantRules
+} from '@/shared/model/settings/assistant-rules'
 import {
   checkAssistantRule,
   checkAssistantShell,
@@ -52,7 +57,7 @@ export const useTokenCheck = (tokens: readonly AssistantToken[]) => {
     reasonOf: (id: AssistantRuleId) => reason(check(id)),
     reason,
     markOf: (rules: AssistantRules, id: AssistantRuleId): AccessMark => {
-      if (!rules[id]) return 'off'
+      if (!ruleAllows(rules, id)) return 'off'
       return (check(id)?.state ?? 'works') === 'works' ? 'works' : 'held'
     },
     summary: (rules: AssistantRules, ids: readonly AssistantRuleId[] = assistantRuleIds) =>

@@ -13,6 +13,7 @@ import {
   type DockerEgressNetwork,
   type DockerEgressNetworksPort,
 } from '../../docker/contracts/docker-egress-networks.port';
+import type { DockerOrdinaryResourcesPort } from '../../docker/contracts/docker-ordinary-resources.port';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { EgressGateway } from '../persistence/egress-gateway.entity';
 import { EgressGatewaysRepository } from '../persistence/egress-gateways.repository';
@@ -441,6 +442,12 @@ describe('EgressGatewaysService', () => {
       engine.networksPort,
       engine.adapterPort,
       { readForPage: (read) => read() },
+      {
+        container: async ({ id }) => {
+          if (engine.nameOf(id) === 'proxy') throw new Error('Rebroid’s own.');
+          return id;
+        },
+      } as DockerOrdinaryResourcesPort,
     );
     service.registerRouteReapplier(reapply);
     const deviceRows = (where: string, values: unknown[] = []) =>
@@ -575,6 +582,45 @@ describe('EgressGatewaysService', () => {
         response: { code: 'conflict', fields: ['containerName'] },
       });
       expect(engine.networks.size).toBe(1);
+    });
+  });
+
+  describe('an API token', () => {
+    const byApiToken = { byApiToken: true };
+
+    it('takes no container of Rebroid’s own project, which the console can', async () => {
+      engine.addContainer('proxy', 'ddd444');
+      const own = { name: 'Own', containerName: 'proxy' };
+      await expect(service.create(own, byApiToken)).rejects.toThrow('own');
+      expect(engine.networks.size).toBe(0);
+
+      const vpn = await service.create(
+        { name: 'Sweden VPN', containerName: 'gluetun' },
+        byApiToken,
+      );
+      await service.attach(vpn.id, { keepAttached: true }, byApiToken);
+      await expect(
+        service.update(vpn.id, { containerName: 'proxy' }, byApiToken),
+      ).rejects.toThrow('own');
+      await expect(service.getGateway(vpn.id)).resolves.toMatchObject({
+        containerName: 'gluetun',
+      });
+
+      const { id } = await service.create(own);
+      const attempts = engine.attachAttempts;
+      for (const change of [
+        service.attach(id, {}, byApiToken),
+        service.rebuild(id, {}, byApiToken),
+        service.update(id, { name: 'X', keepAttached: true }, byApiToken),
+      ])
+        await expect(change).rejects.toThrow('own');
+      expect(engine.attachAttempts).toBe(attempts);
+      await expect(service.getGateway(id)).resolves.toMatchObject({
+        name: 'Own',
+        keepAttached: false,
+      });
+      await service.update(id, { name: 'Renamed' }, byApiToken);
+      await service.update(id, { keepAttached: true });
     });
   });
 

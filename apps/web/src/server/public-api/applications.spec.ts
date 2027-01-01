@@ -2,10 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { authenticateApiToken } from '@/server/auth/api-tokens'
 import { withOperationActor } from '@/server/auth/operation-actor'
 import { listMachines } from '@/server/mcp/machines'
+import { writeAccessRules } from '@/server/persistence/access-rules-repository'
+import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { previewFeature } from '@/shared/testing/preview-features'
 import { features, machine, runId, usePublicMachineApi, workflowId } from '@/test/public-machine-api'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
+import type { AssistantRuleId } from '@/shared/model/settings/assistant-rules'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), revalidateTag: vi.fn() }))
 vi.mock('next/server', async original => ({ ...(await original<object>()), connection: vi.fn() }))
@@ -56,15 +59,15 @@ describe('Android devices through the public API', () => {
   })
 
   it('reads the log and a page of the files, and changes files only with the scope for it', async () => {
-    const reader = api.tokenFor(['apps:read'])
-    const user = api.tokenFor(['apps:read', 'apps:write'])
+    const older = api.tokenFor(write)
+    const user = api.tokenFor([...write, 'apps:files'])
     api.answers[`GET /devices/${id}/runtime/logs/adb`] = {
       source: 'adb',
       collectedAt: '2026-01-01T00:00:00.000Z',
       output: 'boot completed'
     }
-    // Tokens that could only read devices were given before there was a log or a file to read.
-    expect((await api.send(reader, 'GET', `/apps/${id}/log`)).status).toBe(403)
+    // Tokens that could change devices were given before there was a log or a file to read.
+    expect((await api.send(older, 'GET', `/apps/${id}/log`)).status).toBe(403)
     expect(await api.send(user, 'GET', `/apps/${id}/log`)).toMatchObject({
       status: 200,
       body: { output: 'boot completed' }
@@ -85,8 +88,41 @@ describe('Android devices through the public API', () => {
     })
     expect((await api.send(user, 'GET', `/apps/${id}/files?path=/data/../etc`)).status).toBe(400)
     const body = { path: '/data/media/0/a' }
-    expect((await api.send(reader, 'DELETE', `/apps/${id}/files`, body)).status).toBe(403)
+    for (const [method, path] of [
+      ['DELETE', 'files'],
+      ['POST', 'file-download-addresses']
+    ] as const)
+      expect((await api.send(older, method, `/apps/${id}/${path}`, body)).status).toBe(403)
     expect(api.changes).toEqual([])
+  })
+
+  it('creates a device for an assistant only if it may start one, and with a network policy only if it may set one', async () => {
+    const assistant = api.tokenFor([...write, 'machines:control'])
+    const refusal = async (off: AssistantRuleId, path: string, body?: object) => {
+      writeAccessRules({
+        ...defaultAccessRules,
+        assistantRules: { ...defaultAccessRules.assistantRules, [off]: false }
+      })
+      return JSON.stringify((await api.send(assistant, 'POST', path, body)).body)
+    }
+    expect(await refusal('android.power', '/apps', { name: 'Worker' })).toContain('(android.power)')
+    expect(await refusal('android.power', `/apps/${id}/clone`)).toContain('(android.power)')
+    expect(await refusal('android.power', `/apps/${id}/recreate`)).toContain('(android.power)')
+    const open = { name: 'Worker', networkPolicyEnabled: false }
+    expect(await refusal('android.network', '/apps', open)).toContain('(android.network)')
+    expect(await refusal('android.network', '/apps', { name: 'Worker' })).not.toContain('(android.network)')
+  })
+
+  it('lets a phone connect without a person only for a token that controls machines', async () => {
+    const path = `/devices/${id}/operations`
+    const send = (body: object, ...more: ApiTokenScope[]) =>
+      api.send(api.tokenFor(['devices:write', ...more]), 'POST', path, body)
+    const attachmentId = '0b8f7b1e-6d2c-4c1a-8f8e-2f1d3a4b5c6d'
+    const scope = { body: { error: { message: 'This token also needs the scope machines:control.' } } }
+    expect(await send({ action: 'remember', attachmentId })).toMatchObject(scope)
+    expect(await send({ action: 'unattended-connect', enabled: true })).toMatchObject(scope)
+    expect(await send({ action: 'unattended-connect', enabled: false })).not.toMatchObject(scope)
+    expect(await send({ action: 'remember', attachmentId }, 'machines:control')).not.toMatchObject(scope)
   })
 
   it('enters the code of a phone as the proof of the console', async () => {

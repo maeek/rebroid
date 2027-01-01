@@ -67,7 +67,7 @@ import {
   readMachineStorage,
   readMachineTuning
 } from '@/server/orchestrator/virtual-machines/reads'
-import { done, doneAfter, machinePath, machines, refOf, resultOf } from './virtual-machine-view'
+import { done, doneAfter, machinePath, machines, readDetails, refOf, resultOf } from './virtual-machine-view'
 
 const hardwarePath = `${machinePath}/hardware`
 const diskPath = `${machinePath}/disks/{disk}`
@@ -87,7 +87,7 @@ const hardwareChange = z.strictObject({
 
 /** Hardware, disks and the console of a machine. What only administrators can do says so and is refused for others. */
 export const machineHardwareOperations = [
-  machines.get(
+  readDetails(
     hardwarePath,
     'Read the hardware of a virtual machine',
     {
@@ -101,7 +101,7 @@ export const machineHardwareOperations = [
       return readMachineDefinition(hostId, uuid)
     }
   ),
-  machines.get(
+  readDetails(
     `${hardwarePath}/options`,
     'Read which hardware the host supports for a virtual machine',
     {
@@ -113,7 +113,7 @@ export const machineHardwareOperations = [
       return readMachineCompatibility(hostId, uuid)
     }
   ),
-  machines.get(
+  readDetails(
     `${hardwarePath}/host-devices`,
     'List the devices of the host that a virtual machine can get',
     {
@@ -152,7 +152,7 @@ export const machineHardwareOperations = [
       return previewMachineDefinition(hostId, uuid, body)
     }
   ),
-  machines.get(
+  readDetails(
     `${hardwarePath}/pending`,
     'List the hardware changes that wait for the next start',
     {
@@ -220,7 +220,7 @@ export const machineHardwareOperations = [
     },
     async (ctx, body) => resultOf(setVirtualMachineKeyboardLayoutAction({ ...refOf(ctx), ...body }))
   ),
-  machines.get(
+  readDetails(
     `${machinePath}/guest-tools`,
     'List the guest tools that can be inserted into a virtual machine',
     {
@@ -258,7 +258,7 @@ export const machineHardwareOperations = [
       return ejectMachineGuestTools(hostId, uuid)
     }
   ),
-  machines.get(
+  readDetails(
     `${machinePath}/tuning`,
     'Read the CPU pinning, limits and other tuning of a virtual machine',
     {
@@ -282,7 +282,7 @@ export const machineHardwareOperations = [
     },
     async (ctx, body) => resultOf(updateVirtualMachineTuningAction({ ...refOf(ctx), change: body }))
   ),
-  machines.get(
+  readDetails(
     `${machinePath}/storage`,
     'Read the disk images, checkpoints and running jobs of a virtual machine',
     {

@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { countFieldChanges } from '@/components/ui/field-changes'
+import { toast } from '@/hooks/use-toast'
 import { saveAccessRulesAction } from '@/server/users/actions/access-rules-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { defaultAccessRules, type AccessRules } from '@/shared/model/settings/access-rules'
@@ -15,15 +15,23 @@ import { CommandListField, type CommandListName } from './command-list-field'
 import { PresetSection } from './preset-section'
 import { ServerSection } from './server-section'
 import type { AssistantDraft } from './assistant-areas-model'
+import type { AssistantRules } from '@/shared/model/settings/assistant-rules'
 import type { AssistantToken } from '@/shared/model/settings/assistant-token-check'
 
 const commandLists: readonly CommandListName[] = ['androidCommands', 'containerCommands']
 
-const toDraft = ({ assistantRules, shell }: AccessRules): AssistantDraft => ({ assistantRules, shell })
+/** Each rule is a field of its own, so that it counts as one change and follows what somebody else saves. */
+type Fields = AssistantRules & Pick<AccessRules, 'shell'>
 
-/** Each action counts as a change of its own. */
-const countChanges = (draft: AssistantDraft, saved: AccessRules) =>
-  countFieldChanges(draft.assistantRules, saved.assistantRules) + (draft.shell === saved.shell ? 0 : 1)
+const toFields = ({ assistantRules, shell }: AssistantDraft): Fields => ({ ...assistantRules, shell })
+
+/** Only what was edited, because another administrator may have saved the rest since the page was opened. */
+const editsOf = (fields: Fields, saved: AssistantDraft) => {
+  const before = toFields(saved)
+  const edited = Object.entries(fields).filter(([key, value]) => value !== before[key as keyof Fields])
+  const { shell, ...assistantRules } = Object.fromEntries(edited) as Partial<Fields>
+  return { assistantRules, ...(shell && { shell }) }
+}
 
 export const AssistantsPageClient = ({
   initialRules,
@@ -36,15 +44,18 @@ export const AssistantsPageClient = ({
   loading?: boolean
 }) => {
   const t = useTranslations('settingsAssistants')
-  const form = useSavedDraft({
+  const saveBar = useTranslations('sharedUi.unsavedChangesBar')
+  const form = useSavedDraft<AccessRules, Fields>({
     saved: initialRules,
-    toDraft,
-    save: async draft => unwrapActionResult(await saveAccessRulesAction(draft)),
-    countChanges,
+    toDraft: toFields,
+    save: async (fields, before) => unwrapActionResult(await saveAccessRulesAction(editsOf(fields, before))),
     failed: t('saveFailed'),
     loading
   })
-  const { draft, saved, change } = form
+  const { saved } = form
+  const { shell, ...assistantRules } = form.draft
+  const draft: AssistantDraft = { assistantRules, shell }
+  const change = (next: Partial<AssistantDraft>) => form.change(toFields({ ...draft, ...next }))
 
   return (
     <StandardPage className='gap-2'>
@@ -81,6 +92,7 @@ export const AssistantsPageClient = ({
                     onSave={async commands => {
                       const lists: Partial<Pick<AccessRules, CommandListName>> = { [list]: commands }
                       form.rebase(unwrapActionResult(await saveAccessRulesAction(lists)))
+                      toast({ title: saveBar('saved'), variant: 'success' })
                     }}
                   />
                 ))}

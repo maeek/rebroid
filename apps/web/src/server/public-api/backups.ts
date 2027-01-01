@@ -13,7 +13,7 @@ import {
   loadBackupsOverview
 } from '@/server/backups/backups-service'
 import { parseRouteInput, parseRouteQuery } from '@/server/http/route-input'
-import { resource } from './operation'
+import { besidesPlatform, resource } from './operation'
 import type { BackupFile } from '@/shared/contracts/backups'
 
 const shownJobs = 20
@@ -56,7 +56,7 @@ const estimateQuery = z.object({
 })
 const jobId = (id: string) => parseRouteInput(backupJobIdInput, id, 'Invalid backup job.')
 
-const platform = resource('platform:read', 'platform:write')
+const platform = resource('platform:read', 'platform:write', besidesPlatform)
 
 export const backupOperations = [
   platform.get(

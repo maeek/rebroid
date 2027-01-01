@@ -16,6 +16,7 @@ import {
   pairExternalWirelessDevice
 } from '@/server/orchestrator/external-devices/operations'
 import { requireFeature } from '@/server/orchestrator/features'
+import { assertScopesBesides } from './assistant-rule'
 import { resource } from './operation'
 
 const name = z.string().trim().min(2).max(100)
@@ -59,6 +60,9 @@ const command = z.discriminatedUnion('action', [
   }),
   z.strictObject({ action: z.literal('unattended-connect'), enabled: z.boolean() })
 ])
+/** Afterwards the phone connects without a person, which no token of v1.0.0 could choose. */
+const trustsForGood = (body: z.output<typeof command>) =>
+  body.action === 'remember' || (body.action === 'unattended-connect' && body.enabled)
 /** What the console calls it. A code is a proof there. */
 const consoleCommand = (body: z.output<typeof command>) => {
   if (body.action !== 'enter-code') return body
@@ -206,10 +210,14 @@ export const deviceOperations = [
           description: 'Removes the phone from Rebroid. Nothing on the phone changes.'
         }
       ],
+      scopeNote: 'To remember a phone or to turn its unattended connection on also `machines:control`.',
       response: z.union([device, verification, z.strictObject({ id: z.string() })]),
       body: command
     },
-    async ({ params }, body) => operateExternalDevice(params.id, () => Promise.resolve(consoleCommand(body)))
+    async ({ params, actor }, body) => {
+      if (trustsForGood(body)) assertScopesBesides(actor.scopes, { besides: ['machines:control'] })
+      return operateExternalDevice(params.id, () => Promise.resolve(consoleCommand(body)))
+    }
   ),
   apks.post(
     '/apks/upload',
@@ -244,7 +252,7 @@ export const deviceOperations = [
     '/apk-library',
     'Review the APK library',
     {
-      assistant: { rule: 'apk.review', name: 'apk.review' },
+      assistant: { rule: 'apk.review', name: 'apk.review', permissions: ['apks:review'] },
       response: z.array(
         apkChoice.extend({
           sha256: z.string().nullable(),

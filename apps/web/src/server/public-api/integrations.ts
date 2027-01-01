@@ -111,7 +111,7 @@ export const integrationOperations = [
     '/webhooks',
     'Create a webhook endpoint',
     {
-      assistant: { rule: 'workflow.triggers', name: 'webhook.create' },
+      assistant: { rule: 'workflow.triggers', name: 'webhook.create', secret: true },
       response: issued,
       body: webhookName.extend(deliverySettings.partial().shape),
       status: 201
@@ -150,7 +150,7 @@ export const integrationOperations = [
     '/webhooks/{id}/rotate',
     'Replace the webhook URL',
     {
-      assistant: { rule: 'workflow.triggers', name: 'webhook.replaceUrl', losesData: true },
+      assistant: { rule: 'workflow.triggers', name: 'webhook.replaceUrl', losesData: true, secret: true },
       response: issued,
       scopeNote: machineScopeNote
     },

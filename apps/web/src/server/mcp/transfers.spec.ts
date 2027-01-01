@@ -109,6 +109,15 @@ describe('the addresses for one file', () => {
     expect(uploads()).toBe(0)
   })
 
+  it('gives out a file only for a token that controls machines or has the scope for files', async () => {
+    const path = `/apps/${id}/file-download-addresses`
+    const body = { path: '/data/media/0/plans.txt' }
+    const older: ApiTokenScope[] = ['apps:read', 'apps:write']
+    expect((await api.send(api.tokenFor(older), 'POST', path, body)).status).toBe(403)
+    const url = await addressFor(path, body, [...older, 'apps:files'])
+    expect((await use(url, { method: 'GET' })).status).toBe(200)
+  })
+
   it('refuses browsers and other methods without ending the address', async () => {
     const url = await addressFor('/apks/upload-addresses')
     expect((await use(url, { headers: { origin: 'https://rebroid.test' } })).status).toBe(403)

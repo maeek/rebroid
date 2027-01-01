@@ -51,6 +51,12 @@ const open = ({ isKnown = true } = {}) => {
     device,
     joined,
     fakeContainer({ name: 'proxy', image: 'nginx:1', labels: project }),
+    // As the command that adds an agent starts it, which labels nothing.
+    fakeContainer({
+      name: 'rebroid-host-agent',
+      image: 'ghcr.io/maeek/rebroid/host-agent:1',
+      volumes: ['rebroid-host-agent'],
+    }),
   );
   state.images.push(
     fakeImage(appImage),
@@ -69,6 +75,7 @@ const open = ({ isKnown = true } = {}) => {
     // Of a device that is gone.
     fakeVolume('orphan', machine),
     fakeVolume('profile'),
+    fakeVolume('rebroid-host-agent'),
     fakeVolume('unused'),
   );
   const settings: Record<string, string> = {
@@ -164,7 +171,13 @@ describe(DockerOrdinaryResourcesService.name, () => {
       await expect(service.unusedNetwork(at('empty', hostId))).resolves.toBe(
         fakeId('network empty'),
       );
-      for (const name of ['rebroid-data', 'rebroid_cache', 'orphan', 'profile'])
+      for (const name of [
+        'rebroid-data',
+        'rebroid_cache',
+        'orphan',
+        'profile',
+        'rebroid-host-agent',
+      ])
         await expect(
           service.unusedVolume(at(name, hostId)),
           name,
@@ -193,28 +206,33 @@ describe(DockerOrdinaryResourcesService.name, () => {
     expect(() => service.assertImageName('redis:8')).not.toThrow();
   });
 
-  it('refuses a new mount that leads to the host or to data of Rebroid', async () => {
-    const { service } = open();
-    for (const mount of [
-      bind('/'),
-      bind('/etc', true),
-      bind('/var/run/docker.sock'),
-      bind('/run/user/1000/engine'),
-      volume('rebroid-data'),
-      volume('rebroid_cache'),
-      volume('orphan'),
-    ])
-      await expect(
-        service.assertMounts(at('db'), [mount]),
-        mount.source ?? '',
-      ).rejects.toMatchObject(refusal);
-    await service.assertMounts(at('db'), [
-      bind('/srv/media'),
-      volume('unused'),
-      volume('not-there-yet'),
-      { type: 'tmpfs', source: null, target: '/tmp', readOnly: false },
-    ] as ContainerMountInput[]);
-  });
+  it.each([LOCAL_ENGINE_HOST, farHostId])(
+    'refuses a new mount on %s that leads to the host or to data of Rebroid',
+    async (hostId) => {
+      const { service } = open();
+      for (const mount of [
+        bind('/'),
+        bind('/etc', true),
+        bind('/var/run/docker.sock'),
+        bind('/run/user/1000/engine'),
+        volume('rebroid-data'),
+        volume('rebroid_cache'),
+        volume('orphan'),
+        volume('profile'),
+        volume('rebroid-host-agent'),
+      ])
+        await expect(
+          service.assertMounts(at('db', hostId), [mount]),
+          mount.source ?? '',
+        ).rejects.toMatchObject(refusal);
+      await service.assertMounts(at('db', hostId), [
+        bind('/srv/media'),
+        volume('unused'),
+        volume('not-there-yet'),
+        { type: 'tmpfs', source: null, target: '/tmp', readOnly: false },
+      ] as ContainerMountInput[]);
+    },
+  );
 
   it('lets a container keep a mount that it has, but not make it writable', async () => {
     const { service, state } = open();

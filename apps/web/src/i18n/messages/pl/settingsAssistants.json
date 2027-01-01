@@ -142,7 +142,7 @@
       "update": "Zmiana ustawień i profili",
       "network": "Zmiana dostępu do sieci",
       "removeApps": "Odinstalowywanie aplikacji i czyszczenie ich danych",
-      "deleteFiles": "Usuwanie plików",
+      "deleteFiles": "Usuwanie i nadpisywanie plików",
       "delete": "Odtwarzanie i usuwanie urządzeń"
     },
     "phones": {
@@ -151,9 +151,9 @@
       "connect": "Łączenie i rozłączanie",
       "apps": "Instalowanie i uruchamianie aplikacji",
       "files": "Kopiowanie plików z urządzeń i na urządzenia",
-      "enroll": "Dodawanie i zapominanie urządzeń",
+      "enroll": "Dodawanie, zapamiętywanie i zapominanie urządzeń",
       "removeApps": "Odinstalowywanie aplikacji i czyszczenie ich danych",
-      "deleteFiles": "Usuwanie plików"
+      "deleteFiles": "Usuwanie i nadpisywanie plików"
     },
     "vm": {
       "read": "Podgląd maszyn i ich szczegółów",
@@ -161,7 +161,7 @@
       "stop": "Zamykanie systemu, restart i wstrzymywanie",
       "snapshot": "Tworzenie migawek",
       "create": "Tworzenie maszyn",
-      "setUp": "Zmiana szczegółów, autostartu i konsoli",
+      "setUp": "Zmiana szczegółów, właściciela, autostartu i konsoli",
       "update": "Zmiana sprzętu i dysków",
       "forceOff": "Wymuszanie wyłączenia i resetu",
       "revert": "Przywracanie i usuwanie migawek",
@@ -202,7 +202,7 @@
       "read": "Podgląd kontenerów, obrazów i logów",
       "power": "Uruchamianie, zatrzymywanie i restart",
       "update": "Pobieranie obrazów i aktualizacja kontenerów",
-      "write": "Tworzenie i zmiana kontenerów",
+      "write": "Tworzenie i zmiana kontenerów, podłączanie sieci i budowanie obrazów",
       "remove": "Usuwanie kontenerów i obrazów",
       "removeData": "Usuwanie sieci i wolumenów"
     },

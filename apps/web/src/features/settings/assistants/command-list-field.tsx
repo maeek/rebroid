@@ -194,9 +194,13 @@ const CommandListForm = ({
               <RowActionButton
                 label={t('remove', { command })}
                 className='text-foreground-muted'
-                onClick={() => {
+                onClick={event => {
+                  // Not to the field while there is another command: on a phone that opens the keyboard each time.
+                  const row = event.currentTarget.closest('li')
+                  const beside = row?.nextElementSibling ?? row?.previousElementSibling
+                  const target = beside?.querySelector('button') ?? input.current
+                  target?.focus()
                   setCommands(commands.filter(one => one !== command))
-                  input.current?.focus()
                 }}
               >
                 <IconX aria-hidden />

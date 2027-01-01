@@ -5,6 +5,7 @@ import {
   createWebhookSchema,
   updateWebhookListenerSchema,
   updateWebhookSettingsSchema,
+  type WebhookListener,
   type WebhookMachine
 } from '@rebroid/core/contracts/workflow-webhooks'
 import { revalidatePath } from 'next/cache'
@@ -17,6 +18,7 @@ import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { pagePath } from '@/shared/navigation/path'
 import { requireAutomationUser, assertAutomationPermission, recordAutomationAudit } from './action-helpers'
 import { automationId } from './action-input'
+import { isAssistant } from './assistant-rules'
 import { machineRefusalError } from './run-refusal'
 import { scheduleTarget } from './schedule-target'
 import { admitStart } from './start-admission'
@@ -52,13 +54,27 @@ const listenerAuditDetails = async (user: AutomationUser, target: WorkflowTarget
   target.kind === 'device' ? { targetDeviceId: target.id } : targetAuditDetails(user, target)
 
 /**
+ * Checks what a listener already runs, for a change that lets it run again. A delivery runs for the owner and asks no
+ * rule for assistants, so an assistant needs every step of the workflow here, as for a schedule.
+ */
+const assertMayRunListener = async (
+  user: AutomationUser,
+  { workflowId, target, profileMode, profileName, startPolicy }: WebhookListener
+) => {
+  assertMayUseKind(user, target.kind)
+  if (!isAssistant(user.scopes)) return
+  const device = { profileMode, profileName, startPolicy }
+  await admitStart(user, { workflowId, target, device, by: 'plan', stored: true })
+}
+
+/**
  * A new URL, a longer life or another method can make a webhook start its workflows again, so a token needs what each
  * of their machines asks for. A person who is signed in needs no more than for the webhook itself.
  */
 const assertTokenMayOpenWebhook = async (user: AutomationUser, id: string) => {
   if (user.tokenId === undefined) return
   const { listeners } = await webhookClient.get(user.ownerUserId, id)
-  for (const { target } of listeners) assertMayUseKind(user, target.kind)
+  for (const listener of listeners) await assertMayRunListener(user, listener)
 }
 
 const requireWebhookManager = () => requireAutomationUser('automations:manage')
@@ -215,10 +231,14 @@ export const updateWebhookListenerAction = serverAction({
     const { listeners } = await webhookClient.get(user.ownerUserId, id)
     const current = listeners.find(candidate => candidate.id === listenerId)
     if (!current) throw new PublicActionError('Listener not found.', { code: 'not_found', status: 404 })
-    // Saving also approves the workflow as it is now for the machine it already has.
-    assertMayUseKind(user, current.target.kind)
     const target = scheduleTarget(listener)
-    if (target) await assertPickedMachine(user, current.workflowId, target, listener)
+    if (target) {
+      assertMayUseKind(user, current.target.kind)
+      await assertPickedMachine(user, current.workflowId, target, listener)
+    } else {
+      // Saving also approves the workflow as it is now for the machine it already has.
+      await assertMayRunListener(user, current)
+    }
     const saved = await webhookClient.updateListener(user.ownerUserId, id, listenerId, listener).catch(refuseMachine)
     webhookChanged(user, 'listener.update', id, target && (await listenerAuditDetails(user, target)))
     return saved

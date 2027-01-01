@@ -21,7 +21,9 @@ import {
 } from '@/server/orchestrator/applications/runtime-file-transfers'
 import { assertAssistantMay } from '@/server/orchestrator/automations/assistant-rules'
 import { requireFeature } from '@/server/orchestrator/features'
+import { assertScopesBesides } from '@/server/public-api/assistant-rule'
 import { errorResponse } from '@/server/public-api/error-response'
+import { besidesDeviceContent } from '@/server/public-api/operation'
 import { consumeRateLimit } from '@/server/rate-limit/in-memory'
 import { mcpPath, type ApiTokenScope } from '@/shared/contracts/api-token'
 import { findTicket, openTicket, type Transfer } from './transfer-tickets'
@@ -33,6 +35,7 @@ type Definition<K extends Kind> = {
   method: 'GET' | 'POST'
   /** As the operation that hands out the address. */
   scope: ApiTokenScope
+  besides?: readonly ApiTokenScope[]
   rules: (transfer: TransferOf<K>) => AssistantRuleId[]
   maximumBytes: number
   /** What `curl` does besides the address. */
@@ -65,6 +68,7 @@ const definitions: { [K in Kind]: Definition<K> } = {
   fileUpload: {
     method: 'POST',
     scope: 'apps:write',
+    besides: besidesDeviceContent,
     rules: ({ overwrite }) => (overwrite ? ['android.files', 'android.deleteFiles'] : ['android.files']),
     maximumBytes: runtimeFileUploadLimit.bytes,
     curl: '-F file=@report.pdf',
@@ -75,6 +79,7 @@ const definitions: { [K in Kind]: Definition<K> } = {
   fileDownload: {
     method: 'GET',
     scope: 'apps:write',
+    besides: besidesDeviceContent,
     rules: () => ['android.files'],
     maximumBytes: runtimeFileDownloadBytes,
     curl: '-OJ',
@@ -90,7 +95,8 @@ const definitions: { [K in Kind]: Definition<K> } = {
 const definitionOf = ({ kind }: Transfer) => definitions[kind] as Definition<Kind>
 
 const assertMayTransfer = async (transfer: Transfer, actor: ApiTokenActor) => {
-  const { rules, check } = definitionOf(transfer)
+  const { rules, check, besides } = definitionOf(transfer)
+  assertScopesBesides(actor.scopes, { besides })
   for (const rule of rules(transfer)) assertAssistantMay(actor.scopes, rule)
   await requireFeature('feature.android', 'api')
   await check(transfer, actor)

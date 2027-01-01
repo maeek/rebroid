@@ -33,6 +33,8 @@ const otherScopes: Partial<Record<AssistantRuleId, readonly ApiTokenScope[]>> = 
   'vm.read': ['virtual-machines:use'],
   'workspace.read': ['container-workspaces:use'],
   'docker.read': ['containers:use'],
+  'workflow.read': ['runs:read', 'webhooks:read'],
+  'workflow.triggers': ['webhooks:write'],
   'admin.read': ['users:read', 'groups:read', 'audit:read'],
   'admin.users': ['groups:write'],
   'admin.delete': ['users:write', 'groups:write']

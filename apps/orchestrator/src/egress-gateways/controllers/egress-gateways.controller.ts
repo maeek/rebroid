@@ -25,6 +25,7 @@ import {
   type RebuildEgressGateway,
   type UpdateEgressGateway,
 } from '@rebroid/core/contracts/egress-gateways';
+import { ByApiToken } from '../../common/by-api-token.decorator';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import {
   EGRESS_GATEWAYS,
@@ -61,8 +62,9 @@ export class EgressGatewaysController {
   @RequiresFeature('feature.egress-gateways')
   create(
     @Body({ schema: createEgressGatewaySchema }) dto: CreateEgressGateway,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<EgressGateway> {
-    return this.gateways.create(dto);
+    return this.gateways.create(dto, { byApiToken });
   }
 
   /**
@@ -74,8 +76,9 @@ export class EgressGatewaysController {
   update(
     @Param('id') id: string,
     @Body({ schema: updateEgressGatewaySchema }) dto: UpdateEgressGateway,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<EgressGateway> {
-    return this.gateways.update(id, dto);
+    return this.gateways.update(id, dto, { byApiToken });
   }
 
   /**
@@ -106,8 +109,9 @@ export class EgressGatewaysController {
   attach(
     @Param('id') id: string,
     @Body({ schema: attachEgressGatewaySchema }) dto: AttachEgressGateway,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<EgressGatewayAttachResult> {
-    return this.gateways.attach(id, dto);
+    return this.gateways.attach(id, dto, { byApiToken });
   }
 
   /**
@@ -125,8 +129,9 @@ export class EgressGatewaysController {
   rebuild(
     @Param('id') id: string,
     @Body({ schema: rebuildEgressGatewaySchema }) dto: RebuildEgressGateway,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<EgressGatewayAttachResult> {
-    return this.gateways.rebuild(id, dto);
+    return this.gateways.rebuild(id, dto, { byApiToken });
   }
 
   /**

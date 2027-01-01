@@ -1,7 +1,7 @@
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
 
 /** How much an API token may do in one area, from the least to the most. */
-type TokenAccessLevel = 'view' | 'edit' | 'use' | 'manage' | 'run' | 'control' | 'shell' | 'full'
+type TokenAccessLevel = 'view' | 'edit' | 'files' | 'use' | 'manage' | 'run' | 'control' | 'shell' | 'full' | 'all'
 
 type LevelScopes = readonly [TokenAccessLevel, readonly ApiTokenScope[]]
 
@@ -21,7 +21,8 @@ export const tokenAccessGroups = [
         id: 'android',
         levels: [
           ['view', ['apps:read']],
-          ['edit', ['apps:write']]
+          ['edit', ['apps:write']],
+          ['files', ['apps:files']]
         ]
       },
       {
@@ -127,7 +128,8 @@ export const tokenAccessGroups = [
         id: 'platform',
         levels: [
           ['view', ['platform:read']],
-          ['edit', ['platform:write']]
+          ['edit', ['platform:write']],
+          ['all', ['platform:manage']]
         ]
       }
     ]
@@ -176,7 +178,7 @@ export const accessOfScopes = (scopes: readonly ApiTokenScope[]) => {
 export const tokenPresets = {
   assistant: {
     assistant: 'control',
-    android: 'edit',
+    android: 'files',
     external: 'edit',
     virtualMachines: 'manage',
     workspaces: 'manage',

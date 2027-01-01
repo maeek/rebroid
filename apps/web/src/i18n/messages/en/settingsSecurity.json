@@ -97,7 +97,9 @@
         "run": "View and run",
         "control": "Control",
         "shell": "Control and shell",
-        "full": "Also admins"
+        "full": "Also admins",
+        "files": "Also files and logs",
+        "all": "Full access"
       },
       "areas": {
         "assistant": {
@@ -114,11 +116,11 @@
         },
         "virtualMachines": {
           "name": "Virtual machines",
-          "description": "“Use” starts, stops and runs workflows on them."
+          "description": "“View” lists them with their usage, “Use” runs workflows on them."
         },
         "workspaces": {
           "name": "Apps and desktops",
-          "description": "“Use” starts, stops and runs workflows on them."
+          "description": "“Use” runs workflows on them."
         },
         "remoteDesktops": {
           "name": "Remote desktops",
@@ -166,7 +168,7 @@
         },
         "platform": {
           "name": "Platform",
-          "description": "Settings and services."
+          "description": "Settings. “Full access” adds logs, backups, alerts and egress gateways."
         }
       },
       "scopes": "Scopes: <scopes></scopes>"

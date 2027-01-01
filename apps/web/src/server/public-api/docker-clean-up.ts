@@ -40,12 +40,17 @@ export const dockerCleanUpOperations = [
     '/docker/clean-up/settings',
     'Set what a Docker clean-up removes',
     {
-      assistant: { rule: 'docker.write', name: 'docker.updateCleanUpSettings' },
-      description: 'Send all of them. Scheduled clean-ups use them too.',
+      assistant: { rule: 'docker.removeData', name: 'docker.updateCleanUpSettings', losesData: true },
+      description:
+        'Send all of them. Scheduled clean-ups remove what they name without asking again, also while you are gone.',
       body: z.strictObject(updateDockerCleanUpSettingsSchema.shape),
       response: settings
     },
-    (_, body) => saveCleanUpSettings(body)
+    ({ actor }, body) => {
+      // They always cover containers and images too, which have a rule of their own.
+      assertAssistantMay(actor.scopes, 'docker.remove')
+      return saveCleanUpSettings(body)
+    }
   ),
   docker.get(
     '/docker/clean-up/preview',

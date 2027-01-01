@@ -15,7 +15,7 @@ import {
   testAlertDestinationAction
 } from '@/server/orchestrator/alerts/actions'
 import { readAlertDestinations, readAlertRules, readAlerts } from '@/server/orchestrator/alerts/reads'
-import { resource } from './operation'
+import { besidesPlatform, resource } from './operation'
 import { done, doneAfter, resultOf } from './virtual-machine-view'
 
 const alertView = z.object(alertSchema.shape)
@@ -34,7 +34,7 @@ const alertQuery = z.object({
 const { name, target } = saveAlertDestinationSchema.shape
 const secretTarget = target.unwrap().describe('Where messages go. No answer shows it again.')
 
-const platform = resource('platform:read', 'platform:write')
+const platform = resource('platform:read', 'platform:write', besidesPlatform)
 
 export const alertOperations = [
   platform.get(

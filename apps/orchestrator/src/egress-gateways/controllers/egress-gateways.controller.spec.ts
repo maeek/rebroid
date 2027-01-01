@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import {
+  requestSourceHeader,
+  requestSources,
+} from '@rebroid/core/access/headers';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import {
@@ -102,13 +106,16 @@ describe('EgressGatewaysController', () => {
     const attached = await server.inject({
       method: 'POST',
       url: '/egress-gateways/gateway-1/attach',
+      headers: { [requestSourceHeader]: requestSources.console },
       payload: { keepAttached: true },
     });
     expect(attached.statusCode).toBe(200);
     expect(attached.json()).toEqual(result);
-    expect(gateways.attach).toHaveBeenCalledWith('gateway-1', {
-      keepAttached: true,
-    });
+    expect(gateways.attach).toHaveBeenCalledWith(
+      'gateway-1',
+      { keepAttached: true },
+      { byApiToken: false },
+    );
 
     const rebuilt = await server.inject({
       method: 'POST',
@@ -116,9 +123,11 @@ describe('EgressGatewaysController', () => {
       payload: { allowRestart: true },
     });
     expect(rebuilt.statusCode).toBe(200);
-    expect(gateways.rebuild).toHaveBeenCalledWith('gateway-1', {
-      allowRestart: true,
-    });
+    expect(gateways.rebuild).toHaveBeenCalledWith(
+      'gateway-1',
+      { allowRestart: true },
+      { byApiToken: true },
+    );
 
     const invalid = await server.inject({
       method: 'POST',

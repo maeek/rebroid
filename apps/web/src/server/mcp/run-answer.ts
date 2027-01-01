@@ -8,7 +8,7 @@ type Picture = { mimeType: string; data: string } | null
 
 /** Clients cut a long answer, or refuse it. This leaves room for the picture. */
 const longestOutput = 12_000
-const longestAnswer = 48_000
+export const longestAnswer = 48_000
 
 const outcomes: Record<AutomationRun['status'], string> = {
   queued: 'has not started yet',

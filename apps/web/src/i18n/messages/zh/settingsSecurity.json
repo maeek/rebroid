@@ -97,7 +97,9 @@
         "run": "查看和运行",
         "control": "控制",
         "shell": "控制和 Shell",
-        "full": "包括管理员"
+        "full": "包括管理员",
+        "files": "包括文件和日志",
+        "all": "完全访问"
       },
       "areas": {
         "assistant": {
@@ -114,11 +116,11 @@
         },
         "virtualMachines": {
           "name": "虚拟机",
-          "description": "“使用”可启动、停止并在其上运行工作流。"
+          "description": "“查看”可列出虚拟机及其资源占用，“使用”可在其上运行工作流。"
         },
         "workspaces": {
           "name": "应用和桌面",
-          "description": "“使用”可启动、停止并在其上运行工作流。"
+          "description": "“使用”可在其上运行工作流。"
         },
         "remoteDesktops": {
           "name": "远程桌面",
@@ -166,7 +168,7 @@
         },
         "platform": {
           "name": "平台",
-          "description": "设置和服务。"
+          "description": "设置。“完全访问”还包括日志、备份、警报和出口网关。"
         }
       },
       "scopes": "权限范围：<scopes></scopes>"

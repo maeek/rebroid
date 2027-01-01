@@ -91,6 +91,7 @@ describe('managing virtual machines through the public API', () => {
     const user = tokenFor(['virtual-machines:use', 'machines:control'])
     expect((await send(reader, 'POST', `${path}/power`, { action: 'start' })).status).toBe(403)
     expect((await send(older, 'POST', `${path}/power`, { action: 'start' })).status).toBe(403)
+    expect((await send(reader, 'GET', '/virtual-machines?owner=all')).status).toBe(403)
     expect((await send(user, 'DELETE', path, { volumes: [] })).status).toBe(403)
     expect(api.changes).toEqual([])
     expect(await send(user, 'POST', `${path}/power`, { action: 'force-off' })).toMatchObject({
@@ -160,6 +161,16 @@ describe('managing virtual machines through the public API', () => {
       status: 422,
       body: { error: { message: 'Some of the hardware changes were refused.\ndisk:vda/bus: rejected' } }
     })
+  })
+
+  it('tells older tokens only which machines there are and what they use', () => {
+    const open = virtualMachineOperations.filter(({ scope, besides }) => scope === 'virtual-machines:read' && !besides)
+    expect(open.map(({ path: full }) => full.split('/').at(-1)).toSorted()).toEqual([
+      'health',
+      'metrics',
+      'stats',
+      'virtual-machines'
+    ])
   })
 
   it('keeps what loses data apart from what does not', () => {

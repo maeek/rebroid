@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { issueApiToken } from '@/server/auth/api-tokens'
 import { userService } from '@/server/auth/user'
+import { writeAccessRules } from '@/server/persistence/access-rules-repository'
 import { apiTokenScopes, type ApiTokenScope } from '@/shared/contracts/api-token'
+import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { defaultUserGroupId } from '@/shared/permissions/effective-access'
 import { previewFeature } from '@/shared/testing/preview-features'
 import { definitionFor, features, runId, usePublicMachineApi, workflowId } from '@/test/public-machine-api'
@@ -199,6 +201,19 @@ describe('managing container workspaces through the public API', () => {
       expect((await send(user(), 'POST', `${path}/stop`, { deleteFiles: true })).status).toBe(202)
       expect(api.changes).toHaveLength(1)
     }
+  })
+
+  it('creates none for an assistant that may not start one', async () => {
+    writeAccessRules({
+      ...defaultAccessRules,
+      assistantRules: { ...defaultAccessRules.assistantRules, 'workspace.create': true, 'workspace.start': false }
+    })
+    const assistant = tokenFor(['machines:control', 'container-workspaces:read', 'container-workspaces:write'])
+    expect(await send(assistant, 'POST', '/container-workspaces', { templateId })).toMatchObject({
+      status: 403,
+      body: { error: { message: expect.stringContaining('(workspace.start)') } }
+    })
+    expect(api.changes).toEqual([])
   })
 
   it('lists a folder page by page, and not with the scope to read', async () => {

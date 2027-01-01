@@ -8,6 +8,7 @@ import {
   type EnginePorts,
   type EngineRef,
   type PlatformContainer,
+  type InventoryVolume,
 } from '@rebroid/engine-adapter/contracts';
 import type Dockerode from 'dockerode';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
@@ -121,11 +122,7 @@ export class DockerOrdinaryResourcesService implements DockerOrdinaryResourcesPo
   unusedVolume(ref: EngineRef) {
     return this.on(ref.hostId, async (host) => {
       const { volume } = await host.ports.volumes.inspect(ref);
-      const mounting = new Set(volume.containers.map(({ id }) => id));
-      if (
-        this.isVolumeOfRebroid(host, volume) ||
-        (await this.someOfRebroid(host, ({ id }) => mounting.has(id)))
-      )
+      if (await this.holdsDataOfRebroid(host, volume))
         throw refused(
           'This volume holds data of Rebroid or of one of its machines, so an API token cannot remove it.',
         );
@@ -198,7 +195,7 @@ export class DockerOrdinaryResourcesService implements DockerOrdinaryResourcesPo
         const found = await this.find(() =>
           host.ports.volumes.inspect({ hostId, id: source }),
         );
-        if (found && this.isVolumeOfRebroid(host, found.volume))
+        if (found && (await this.holdsDataOfRebroid(host, found.volume)))
           throw refused(
             `The volume ${source} holds data of Rebroid or of one of its machines, so an API token cannot mount it.`,
           );
@@ -269,14 +266,18 @@ export class DockerOrdinaryResourcesService implements DockerOrdinaryResourcesPo
     );
   }
 
-  private isVolumeOfRebroid(
+  /** Some of its volumes have no label, such as that of an agent, so what mounts them counts too. */
+  private async holdsDataOfRebroid(
     host: Host,
-    { name, labels }: { name: string; labels: Record<string, string> },
+    { name, labels, containers }: InventoryVolume,
   ) {
-    return (
+    if (
       this.isOfRebroid(host, labels) ||
-      Boolean(host.rebroid.container?.volumes.includes(name))
-    );
+      host.rebroid.container?.volumes.includes(name)
+    )
+      return true;
+    const mounting = new Set(containers.map(({ id }) => id));
+    return this.someOfRebroid(host, ({ id }) => mounting.has(id));
   }
 
   private async containersOfRebroid(host: Host) {

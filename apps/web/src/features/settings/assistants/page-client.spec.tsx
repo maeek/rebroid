@@ -8,7 +8,7 @@ import { saveAccessRulesAction } from '@/server/users/actions/access-rules-actio
 import { actionOk } from '@/shared/actions/action-result'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
-import { assistantRuleIds, rulesOfPreset } from '@/shared/model/settings/assistant-rules'
+import { assistantAreas, assistantRuleIds } from '@/shared/model/settings/assistant-rules'
 import { previewFeature } from '@/shared/testing/preview-features'
 import { pageAreas } from './assistant-areas-model'
 import { AssistantsPageClient } from './page-client'
@@ -73,7 +73,9 @@ const checkToken = async () => {
 describe('the rules for AI assistants', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(saveAccessRulesAction).mockImplementation(rules => Promise.resolve(actionOk({ ...saved, ...rules })))
+    vi.mocked(saveAccessRulesAction).mockImplementation(({ assistantRules, ...fields }) =>
+      Promise.resolve(actionOk({ ...saved, ...fields, assistantRules: { ...saved.assistantRules, ...assistantRules } }))
+    )
   })
 
   it('starts from a preset, which also sets the shell commands, and saves nothing else', async () => {
@@ -83,8 +85,12 @@ describe('the rules for AI assistants', () => {
     expect(level('Docker', 'Full')).toBeChecked()
     expect(level('Shell commands', 'All')).toBeChecked()
     save()
+    const opened = assistantAreas.filter(({ id }) => ['docker', 'host', 'admin'].includes(id))
     await waitFor(() =>
-      expect(saveAccessRulesAction).toHaveBeenCalledWith({ assistantRules: rulesOfPreset('everything'), shell: 'any' })
+      expect(saveAccessRulesAction).toHaveBeenCalledWith({
+        assistantRules: Object.fromEntries(opened.flatMap(({ rules }) => rules.map(({ id }) => [id, true]))),
+        shell: 'any'
+      })
     )
   })
 
@@ -132,6 +138,10 @@ describe('the rules for AI assistants', () => {
     expect(area('Workflows').getAllByRole('switch')).toHaveLength(1)
     search('getprop')
     expect(regions()).toEqual(['Shell commands'])
+    fireEvent.click(area('Shell commands').getByRole('button', { name: /^Shell commands/ }))
+    expect(area('Shell commands').queryByText('getprop')).toBeNull()
+    search('getpro')
+    expect(area('Shell commands').getByText('getprop')).toBeVisible()
     search('nothing like this')
     expect(screen.getByText('No action matches this search.')).toBeVisible()
   })
@@ -170,8 +180,11 @@ describe('the rules for AI assistants', () => {
       await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Command' })).toBeNull())
     })
 
-    it('leaves the other changes of the page unsaved', async () => {
+    it('leaves the other changes of the page unsaved, and takes over what somebody else saved', async () => {
       show()
+      vi.mocked(saveAccessRulesAction).mockResolvedValueOnce(
+        actionOk({ ...saved, assistantRules: { ...saved.assistantRules, 'vm.delete': false } })
+      )
       fireEvent.click(level('Docker', 'View'))
       open('Shell commands')
       fireEvent.click(screen.getByRole('button', { name: 'Edit commands: On Android devices' }))
@@ -179,6 +192,11 @@ describe('the rules for AI assistants', () => {
       await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Command' })).toBeNull())
       expect(screen.getByText(/1 unsaved change/i)).toBeInTheDocument()
       expect(level('Docker', 'View')).toBeChecked()
+      expect(level('Virtual machines', 'Full')).not.toBeChecked()
+      save()
+      await waitFor(() =>
+        expect(saveAccessRulesAction).toHaveBeenLastCalledWith({ assistantRules: { 'docker.read': true } })
+      )
     })
 
     it('takes several lines at once, or none when one is not a command', () => {
