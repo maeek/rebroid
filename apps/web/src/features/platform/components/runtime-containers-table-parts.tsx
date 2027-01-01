@@ -330,7 +330,7 @@ export const createContainerColumns = (
     header: t('containers.columns.networks'),
     size: 208,
     enableSorting: false,
-    meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[74%]' } },
+    meta: { mobile: 'hidden', details: false, skeleton: { kind: 'text', width: 'w-[74%]' } },
     cell: ({ row }) => (
       <DataGridTags
         max={1}

@@ -5,14 +5,13 @@ import { IconArrowUpRight, IconDotsVertical, IconX } from '@tabler/icons-react'
 import { flexRender, type RowData } from '@tanstack/react-table'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { useSidePanel } from '@/shared/ui/side-panel'
+import { SidePanel, useSidePanelLeaving } from '@/shared/ui/side-panel'
 import { openContextMenuFromButton } from './data-grid-columns'
-import { DataGridDetailsResize } from './data-grid-details-resize'
 import styles from './data-grid-details.module.css'
 import { getColumnLabel, getCompactSlot } from './data-grid-slots'
 import type { DataGridRow } from './data-grid-features'
@@ -55,6 +54,69 @@ export const DataGridDetailsFact = ({ label, children }: { label: string; childr
   </div>
 )
 
+/** What a section lists, such as the containers of a network. It names the first ones and counts the rest. */
+export const DataGridDetailsList = <Item,>({
+  items,
+  max = 8,
+  children
+}: {
+  items: readonly Item[]
+  max?: number
+  /** A `DataGridDetailsItem` with a key. */
+  children: (item: Item) => ReactNode
+}) => {
+  const t = useTranslations('sharedUi.dataGrid.details')
+  return (
+    <ul className='grid min-w-0 gap-2.5'>
+      {items.slice(0, max).map(children)}
+      {items.length > max ? (
+        <li className='text-sm text-foreground-muted'>{t('more', { count: items.length - max })}</li>
+      ) : null}
+    </ul>
+  )
+}
+
+export const DataGridDetailsItem = ({
+  detail,
+  aside,
+  children
+}: {
+  /** Below the name. */
+  detail?: ReactNode
+  /** At the end of the line. */
+  aside?: ReactNode
+  children: ReactNode
+}) => (
+  <li className='flex min-w-0 items-baseline justify-between gap-3 text-sm'>
+    <div className='grid min-w-0 gap-0.5 [overflow-wrap:anywhere]'>
+      <div className='min-w-0'>{children}</div>
+      {detail ? <div className='min-w-0 text-xs text-foreground-muted'>{detail}</div> : null}
+    </div>
+    {aside ? <div className='shrink-0 text-foreground-muted'>{aside}</div> : null}
+  </li>
+)
+
+/** In the place of facts or a list that is being read. */
+export const DataGridDetailsLoading = ({ rows = 3 }: { rows?: number }) => (
+  <div
+    aria-hidden
+    className='grid gap-3 py-1'
+  >
+    {Array.from({ length: rows }, (_, index) => (
+      <Skeleton
+        key={index}
+        className='h-5 w-full even:w-4/5'
+      />
+    ))}
+  </div>
+)
+
+/** Where a section could not be read. What the list knows stays. */
+export const DataGridDetailsFailed = () => {
+  const t = useTranslations('sharedUi.dataGrid.details')
+  return <p className='text-sm text-foreground-muted'>{t('failed')}</p>
+}
+
 /** The menu of the row, opened the same way as in the list. */
 const DetailsMenu = ({ children }: { children: ReactNode }) => {
   const t = useTranslations('sharedUi.dataGrid')
@@ -76,8 +138,8 @@ const DetailsMenu = ({ children }: { children: ReactNode }) => {
 }
 
 /**
- * The details of one row at the right edge of the screen, in the place of the shortcuts, while the list stays in use. What the columns say comes
- * first, those that a person hid included, so the panel is there at once.
+ * The details of one row at the right edge of the screen, in the place of the shortcuts, while the list stays in use.
+ * What the columns say comes first, those that a person hid included, so the panel has something to read at once.
  */
 export const DataGridDetails = <TData extends RowData>({
   row,
@@ -108,9 +170,11 @@ export const DataGridDetails = <TData extends RowData>({
       {menu ? <DetailsMenu>{menu}</DetailsMenu> : null}
     </>
   )
-  const facts = cells.filter(cell => cell !== title && getColumnLabel(cell.column.columnDef))
+  const facts = cells.filter(
+    cell => cell !== title && cell.column.columnDef.meta?.details !== false && getColumnLabel(cell.column.columnDef)
+  )
 
-  useSidePanel(onClose)
+  const leaving = useSidePanelLeaving()
 
   useEffect(() => {
     if (!focusPanelRef.current) return
@@ -126,20 +190,19 @@ export const DataGridDetails = <TData extends RowData>({
     onClose()
   })
   useEffect(() => {
+    if (leaving) return
     const onKeyDown = (event: KeyboardEvent) => closeOnEscape(event)
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [leaving])
 
-  return createPortal(
-    <aside
-      ref={panelRef}
+  return (
+    <SidePanel
+      panelRef={panelRef}
       data-slot='data-grid-details'
       aria-label={t('details.label', { name: label })}
-      tabIndex={-1}
-      className='fixed inset-y-2 right-2 z-30 flex w-(--grid-details-width) flex-col rounded-panel bg-surface-navigation text-foreground transition-opacity duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring starting:opacity-0 motion-reduce:transition-none'
+      onReplaced={onClose}
     >
-      <DataGridDetailsResize panelRef={panelRef} />
       <div className='flex items-start gap-1 p-4 pb-3'>
         <div className={cn('me-2 min-w-0 flex-1 text-base', styles.full)}>
           {title ? flexRender(title.column.columnDef.cell, title.getContext()) : label}
@@ -183,7 +246,6 @@ export const DataGridDetails = <TData extends RowData>({
         </DataGridDetailsFacts>
         {details.render?.(item)}
       </div>
-    </aside>,
-    document.body
+    </SidePanel>
   )
 }

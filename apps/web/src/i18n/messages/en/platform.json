@@ -202,7 +202,7 @@
       "allLogs": "All logs",
       "logFailed": "The log could not be read.",
       "logEmpty": "This container has not logged anything.",
-      "origin": "Start",
+      "runtime": "Runtime",
       "created": "Created",
       "command": "Command"
     },
@@ -297,7 +297,8 @@
   },
   "images": {
     "details": {
-      "names": "All names"
+      "names": "All names",
+      "device": "Device"
     },
     "columns": {
       "image": "Image",
@@ -395,7 +396,6 @@
   "networks": {
     "details": {
       "title": "Settings",
-      "internal": "Internal only",
       "attachable": "Attachable",
       "created": "Created",
       "yes": "Yes",
@@ -415,7 +415,6 @@
   "volumes": {
     "details": {
       "title": "Settings",
-      "driver": "Driver",
       "scope": "Scope",
       "profile": "Profile"
     },

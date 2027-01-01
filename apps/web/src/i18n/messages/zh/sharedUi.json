@@ -471,7 +471,9 @@
       "label": "{name} 的详细信息",
       "close": "关闭详细信息",
       "openPage": "打开完整页面",
-      "resize": "调整详情宽度"
+      "resize": "调整详情宽度",
+      "failed": "无法读取其余详细信息。",
+      "more": "完整页面中还有 {count, number} 项"
     },
     "matching": "{count, plural, other {# 个匹配}}",
     "matchingOf": "共 {total, number} 个中的 {count, number} 个",

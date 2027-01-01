@@ -6,6 +6,7 @@ import { groupPermissionsSchema, groupQuotaSchema, type StoredUser, type UsersFi
 import { normalizeGroupQuota } from '@/shared/permissions/permissions'
 import { getDatabase } from './database'
 import { enqueueWebMaintenance, type ViewerRevocationJob } from './web-maintenance-repository'
+import type { GroupMember } from '@/shared/contracts/account-glance'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 
 interface GroupRow {
@@ -70,6 +71,17 @@ export const countGroupMembers = (groupId?: string): Record<string, number> => {
     .all(groupId ?? null, groupId ?? null)
   return Object.fromEntries(counts.map(({ group_id, members }) => [group_id, members]))
 }
+
+/** The accounts in a group, by name. */
+export const listGroupMembers = (groupId: string): GroupMember[] =>
+  getDatabase()
+    .prepare<[string], Pick<UserRow, 'id' | 'name' | 'username' | 'disabled'>>(
+      `SELECT users.id, users.name, users.username, users.disabled FROM users
+       JOIN group_memberships ON group_memberships.user_id = users.id
+       WHERE group_memberships.group_id = ? ORDER BY users.name COLLATE NOCASE, users.id`
+    )
+    .all(groupId)
+    .map(user => ({ ...user, disabled: user.disabled === 1 }))
 
 const stringList = z.array(z.string())
 const usersWithMemberships = `

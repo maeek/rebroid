@@ -30,6 +30,7 @@ import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-gri
 import { AutostartContext, autostartColumn } from './autostart-cell'
 import { allHosts, hostIsAway, type HostRead } from './inventory-model'
 import { DeleteNetworksDialog } from './network-delete-dialog'
+import { NetworkDetails } from './network-details'
 import {
   networkBulkTargets,
   networkDhcpRanges,
@@ -258,7 +259,12 @@ export const NetworksGrid = ({
               fillPage
               focusRow={focusRow}
               getRowId={hostResourceKey}
-              rowDetails={{ state: details, getLabel: network => network.name, getHref: networkHref }}
+              rowDetails={{
+                state: details,
+                getLabel: network => network.name,
+                getHref: networkHref,
+                render: network => <NetworkDetails network={network} />
+              }}
               sorting={[{ id: 'name', desc: false }]}
               minWidth='62rem'
               selection={{

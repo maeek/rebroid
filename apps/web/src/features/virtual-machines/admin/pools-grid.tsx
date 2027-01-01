@@ -36,6 +36,7 @@ import {
   type PoolChange,
   type PoolTarget
 } from './pool-actions'
+import { PoolDetails } from './pool-details'
 import { UploadVolumeDialog } from './upload-volume-dialog'
 import type { HostFilter } from './use-host-filter'
 import type { VirtualMachineStoragePoolList } from '@/shared/contracts/virtual-machines'
@@ -153,7 +154,7 @@ export const StoragePoolsGrid = ({
         accessorFn: pool => poolAllocationShare(pool) ?? -1,
         header: t('columns.capacity'),
         size: 320,
-        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-48' } },
+        meta: { mobile: 'subtitle', details: false, skeleton: { kind: 'text', width: 'w-48' } },
         cell: ({ row }) => (
           <CapacityText
             capacityBytes={row.original.capacityBytes}
@@ -215,7 +216,12 @@ export const StoragePoolsGrid = ({
             fillPage
             focusRow={focusRow}
             getRowId={hostResourceKey}
-            rowDetails={{ state: details, getLabel: pool => pool.name, getHref: poolHref }}
+            rowDetails={{
+              state: details,
+              getLabel: pool => pool.name,
+              getHref: poolHref,
+              render: pool => <PoolDetails pool={pool} />
+            }}
             sorting={[{ id: 'name', desc: false }]}
             minWidth='64rem'
             rowActivation={{

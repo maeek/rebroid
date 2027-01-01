@@ -30,7 +30,7 @@ const diskSourceText = (disk: Disk) => {
   return named.find(value => typeof value === 'string' && value !== '') ?? source.kind
 }
 
-const attachmentTarget = (attachment: NetworkInterface['attachment']) =>
+export const attachmentTarget = (attachment: NetworkInterface['attachment']) =>
   attachment.network ?? attachment.bridge ?? attachment.device ?? attachment.type ?? null
 
 const graphicsDetail = (listen: Graphics['listen']) =>

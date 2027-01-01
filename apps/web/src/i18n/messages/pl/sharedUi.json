@@ -471,7 +471,9 @@
       "label": "Szczegóły: {name}",
       "close": "Zamknij szczegóły",
       "openPage": "Otwórz całą stronę",
-      "resize": "Zmień szerokość szczegółów"
+      "resize": "Zmień szerokość szczegółów",
+      "failed": "Nie udało się odczytać pozostałych szczegółów.",
+      "more": "Jeszcze {count, number} na pełnej stronie"
     },
     "matching": "{count, plural, one {# pasujący} few {# pasujące} many {# pasujących} other {# pasującego}}",
     "matchingOf": "{count, number} z {total, number}",

@@ -148,7 +148,12 @@
     "access": "访问权限",
     "members": "成员",
     "deletedOne": "组已删除",
-    "deleteFailedOne": "无法删除该组"
+    "deleteFailedOne": "无法删除该组",
+    "rowDetails": {
+      "about": "关于",
+      "created": "创建时间",
+      "updated": "最后更改"
+    }
   },
   "permissionArea": {
     "android": {
@@ -561,7 +566,13 @@
     "enable": "启用用户",
     "disable": "禁用用户",
     "delete": "删除",
-    "resetPassword": "重置密码"
+    "resetPassword": "重置密码",
+    "rowDetails": {
+      "account": "账户",
+      "created": "创建时间",
+      "lastActive": "最后活动",
+      "neverActive": "从未登录"
+    }
   },
   "page": {
     "groupsDescription": "组提供成员继承的权限和限制。",

@@ -32,6 +32,7 @@ import {
 } from '@/server/orchestrator/platform/volume-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
+import { readVolumeInspect } from '@/shared/model/platform/docker-inspect'
 import {
   platformResourceViewHref,
   platformResourceViewPage,
@@ -61,21 +62,6 @@ import type { Route } from 'next'
 type VolumeOnHost = PlatformVolumeDetails & { hostId: string }
 
 const sizePollIntervalMs = 5_000
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
-/** The fields of Docker's volume inspect output the overview shows. */
-const readVolumeInspect = (inspect: unknown) => {
-  const record = isRecord(inspect) ? inspect : {}
-  const options = isRecord(record.Options) ? record.Options : {}
-  return {
-    mountpoint: typeof record.Mountpoint === 'string' && record.Mountpoint ? record.Mountpoint : null,
-    options: Object.fromEntries(
-      Object.entries(options).flatMap(([key, value]) => (typeof value === 'string' ? [[key, value]] : []))
-    )
-  }
-}
 
 /** Starts a measurement of this volume and refreshes the page until it finishes. */
 const useVolumeMeasurement = (volume: PlatformVolume) => {

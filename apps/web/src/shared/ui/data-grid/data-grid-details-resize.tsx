@@ -13,10 +13,22 @@ const minWidth = 288
 const maxWidth = () => Math.max(minWidth, Math.round(window.innerWidth / 2))
 const withinLimits = (width: number) => Math.round(Math.min(maxWidth(), Math.max(minWidth, width)))
 
+/** The edge that set the width last. A panel that is replaced goes after the next one is there. */
+let widthOwner: object | null = null
+
 const applyWidth = (width: number | null) => {
   const { style } = document.documentElement
   if (width === null) style.removeProperty(widthVariable)
   else style.setProperty(widthVariable, `${width}px`)
+}
+
+const ownWidth = (width: number | null) => {
+  const owner = {}
+  widthOwner = owner
+  applyWidth(width)
+  return () => {
+    if (widthOwner === owner) applyWidth(null)
+  }
 }
 
 /**
@@ -34,10 +46,7 @@ export const DataGridDetailsResize = ({ panelRef }: { panelRef: RefObject<HTMLEl
     const width = panelRef.current?.getBoundingClientRect().width
     if (width) setMeasured({ width: Math.round(width), max: maxWidth() })
   }
-  useLayoutEffect(() => {
-    applyWidth(stored)
-    return () => applyWidth(null)
-  }, [stored])
+  useLayoutEffect(() => ownWidth(stored), [stored])
 
   /** Keeps the width, or goes back to the one that the panel has by itself. */
   const keep = (width: number | null) => {

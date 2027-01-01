@@ -202,7 +202,7 @@
       "allLogs": "Cały dziennik",
       "logFailed": "Nie udało się odczytać dziennika.",
       "logEmpty": "Ten kontener niczego jeszcze nie zapisał w dzienniku.",
-      "origin": "Uruchamianie",
+      "runtime": "Działanie",
       "created": "Utworzono",
       "command": "Polecenie"
     },
@@ -297,7 +297,8 @@
   },
   "images": {
     "details": {
-      "names": "Wszystkie nazwy"
+      "names": "Wszystkie nazwy",
+      "device": "Urządzenie"
     },
     "columns": {
       "image": "Obraz",
@@ -395,7 +396,6 @@
   "networks": {
     "details": {
       "title": "Ustawienia",
-      "internal": "Tylko wewnętrzna",
       "attachable": "Można dołączać",
       "created": "Utworzono",
       "yes": "Tak",
@@ -415,7 +415,6 @@
   "volumes": {
     "details": {
       "title": "Ustawienia",
-      "driver": "Sterownik",
       "scope": "Zakres",
       "profile": "Profil"
     },

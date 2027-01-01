@@ -15,6 +15,7 @@ import { MachineContextMenuItems } from '@/shared/ui/machine-actions/machine-act
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { GroupAccessCell } from './group-access-cell'
+import { GroupDetails } from './group-details'
 import { useGroupActions } from './use-group-actions'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -72,7 +73,7 @@ export const GroupsSection = ({
       header: t('access'),
       size: 380,
       enableSorting: false,
-      meta: { grow: false, compactSlot: 'details', skeleton: { kind: 'text' } },
+      meta: { grow: false, details: false, compactSlot: 'details', skeleton: { kind: 'text' } },
       cell: ({ row }) => <GroupAccessCell group={row.original} />
     },
     {
@@ -122,7 +123,13 @@ export const GroupsSection = ({
             rowDetails={{
               state: details,
               getLabel: group => group.name,
-              getHref: group => pagePath('/admin/security/groups/[id]', { id: group.id })
+              getHref: group => pagePath('/admin/security/groups/[id]', { id: group.id }),
+              render: group => (
+                <GroupDetails
+                  group={group}
+                  memberCount={memberCounts[group.id] ?? 0}
+                />
+              )
             }}
             sorting={[{ id: 'name', desc: false }]}
             selection={{

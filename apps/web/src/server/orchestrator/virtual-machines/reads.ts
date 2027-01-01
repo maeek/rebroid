@@ -13,7 +13,7 @@ import { orchestratorVirtualMachinesClient as client } from './client'
 import { withShownState } from './host-docker-state'
 import { machineTuningStorageClient } from './machine-tuning-storage-client'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
-import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineDetailRead, VirtualMachineNetworkMachine } from '@/shared/contracts/virtual-machines'
 
 const hostIdSchema = routeResourceId
 const uuidSchema = z.uuid()
@@ -205,6 +205,34 @@ export const readNetworkMachines = async (hostIdParam: string, networkName: stri
     const macs = machine.hostId === host ? attached.get(machine.uuid) : undefined
     return macs ? [{ ...machine, macs }] : []
   })
+}
+
+/** The machines on a network, with the addresses that its DHCP server gave them, for the panel beside the list. */
+export const readNetworkAddresses = async (
+  hostIdParam: string,
+  uuidParam: string
+): Promise<VirtualMachineNetworkMachine[]> => {
+  const wanted = uuid(uuidParam, 'Invalid network.').toLowerCase()
+  const { networks } = await readNetworks(hostIdParam)
+  const network = networks.find(candidate => candidate.uuid === wanted)
+  if (!network) throw new PublicActionError('Network not found.', { code: 'not_found', status: 404 })
+  const [machines, leases] = await Promise.all([
+    readNetworkMachines(hostIdParam, network.name),
+    // A stopped network hands out no addresses. Without the leases, the machines are still worth showing.
+    network.state === 'active' ? readNetworkDhcpLeases(hostIdParam, wanted).catch(() => null) : []
+  ])
+  return machines.map(({ macs, hostId: host, uuid: machineUuid, name, displayName, state, stateReason }) => ({
+    hostId: host,
+    uuid: machineUuid,
+    name,
+    displayName,
+    state,
+    stateReason,
+    interfaces: macs.map(mac => ({
+      mac,
+      addresses: leases && leases.filter(lease => lease.mac?.toLowerCase() === mac).map(lease => lease.ip)
+    }))
+  }))
 }
 
 export const readStoragePools = async (hostIdParam: string) => {

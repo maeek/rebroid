@@ -121,6 +121,7 @@ export const createNetworkColumns = (
       mobile: 'subtitle',
       showCompactLabel: true,
       kind: 'number',
+      details: false,
       skeleton: { kind: 'text', width: 'w-12' }
     },
     cell: ({ row }) => <span className='text-sm text-foreground-muted'>{row.original.containers.length}</span>

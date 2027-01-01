@@ -178,6 +178,7 @@ export const createImageColumns = (
     size: 208,
     meta: {
       mobile: 'subtitle',
+      details: false,
       skeleton: { kind: 'stacked', primaryWidth: 'w-[60%]' }
     },
     cell: ({ row }) => (

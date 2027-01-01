@@ -151,6 +151,11 @@ export type VirtualMachineNetwork = NetworkList['networks'][number]
 /** The power actions of a network. A restart starts the stored definition, so pending changes take effect. */
 export type VirtualMachineNetworkAction = 'start' | 'stop' | 'restart'
 export type VirtualMachineNetworkDhcpLease = NetworkDhcpLeaseList['leases'][number]
+/** A machine on a network, with its cards there. The addresses are null when the leases could not be read. */
+export type VirtualMachineNetworkMachine = Pick<
+  MachineSummary,
+  'hostId' | 'uuid' | 'name' | 'displayName' | 'state' | 'stateReason'
+> & { interfaces: { mac: string; addresses: string[] | null }[] }
 export type VirtualMachineStoragePoolAction = 'activate' | 'deactivate'
 export type VirtualMachineVolume = VolumeList['volumes'][number]
 

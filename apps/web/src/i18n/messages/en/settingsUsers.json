@@ -148,7 +148,12 @@
     "access": "Access",
     "members": "Members",
     "deletedOne": "Group deleted",
-    "deleteFailedOne": "Could not delete the group"
+    "deleteFailedOne": "Could not delete the group",
+    "rowDetails": {
+      "about": "About",
+      "created": "Created",
+      "updated": "Last changed"
+    }
   },
   "permissionArea": {
     "android": {
@@ -561,7 +566,13 @@
     "enable": "Enable user",
     "disable": "Disable user",
     "delete": "Delete",
-    "resetPassword": "Reset password"
+    "resetPassword": "Reset password",
+    "rowDetails": {
+      "account": "Account",
+      "created": "Created",
+      "lastActive": "Last active",
+      "neverActive": "Never signed in"
+    }
   },
   "page": {
     "groupsDescription": "Groups provide the permissions and limits that members inherit.",

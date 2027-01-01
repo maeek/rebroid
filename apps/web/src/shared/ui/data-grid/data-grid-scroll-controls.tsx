@@ -46,6 +46,7 @@ export function DataGridScrollControls({
 
   return (
     <nav
+      data-slot='data-grid-scroll-controls'
       aria-label={t('navigation', { label })}
       className='flex shrink-0 items-center justify-between gap-2 px-2 text-xs tabular-nums text-foreground-muted sm:px-4'
     >

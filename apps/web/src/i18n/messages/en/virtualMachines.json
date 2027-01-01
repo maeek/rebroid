@@ -146,6 +146,13 @@
         },
         "warningLabel": "This machine's definition could not be read completely.",
         "warningMessage": "Definition not fully read: {message}"
+      },
+      "rowDetails": {
+        "noDisks": "This machine has no disks.",
+        "noMedia": "No media",
+        "noInterfaces": "This machine has no network interfaces.",
+        "about": "About",
+        "secureBoot": "Secure Boot"
       }
     },
     "menu": {
@@ -919,6 +926,10 @@
           "pathNotAbsolute": "The path must start with /.",
           "pathInvalid": "The path cannot contain “..” segments or control characters."
         }
+      },
+      "rowDetails": {
+        "largestVolumes": "Largest volumes",
+        "capacity": "{size} capacity"
       }
     },
     "volumes": {
@@ -1518,6 +1529,12 @@
     "serves": {
       "libvirt": "Virtual machines",
       "docker": "Docker"
+    },
+    "rowDetails": {
+      "host": "Host",
+      "cpus": "{count, plural, one {# CPU} other {# CPUs}}",
+      "hostKey": "Host key",
+      "noMachines": "No machines on this host."
     }
   },
   "console": {

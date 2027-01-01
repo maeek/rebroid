@@ -764,6 +764,13 @@
   overflow-anchor: none;
 }
 
+/* Rows at the end of the list can move out from under the bar of a selection (data-grid-selection-bar.tsx). */
+@media (width >= 64rem) {
+  [data-grid-viewport='fill'][data-selection-room] {
+    padding-block-end: 3.5rem;
+  }
+}
+
 /* NProgress sets an inline transition on all properties. Keep accent changes immediate. */
 #nprogress .bar {
   transition-property: transform, margin-left !important;
@@ -909,20 +916,36 @@
   }
 }
 
-/* The details beside a list (data-grid-details.tsx) take the place of the shortcuts panel, and the page makes room for
-   them. The width is the one a person dragged them to, between a readable minimum and half of the window. */
-html[data-grid-details] {
+/* A panel beside the page (side-panel.tsx) takes the place of the shortcuts, and the page makes room for it. The width
+   is the one a person dragged it to, between a readable minimum and half of the window. */
+html {
   --grid-details-width: clamp(18rem, var(--grid-details-chosen-width, clamp(20rem, 26vw, 27rem)), 50vw);
+  --grid-details-duration: 200ms;
+}
 
+html[data-grid-details] {
   #main-content {
     --shortcuts-inset: calc(var(--grid-details-width) + var(--shell-sidebar-inset));
     padding-inline-end: var(--shortcuts-inset);
     transition-property: padding-left;
   }
 
-  [data-slot='shortcut-rail'],
-  [data-shortcut-host] {
+  [data-shortcut-host],
+  &:not([data-grid-details-motion]) [data-slot='shortcut-rail'] {
     display: none;
+  }
+}
+
+/* While the panel slides in or out, the edge of the page moves with it, and the shortcuts lie under the panel. */
+html[data-grid-details-motion] {
+  #main-content {
+    transition-property: padding-left, padding-inline-end;
+    transition-duration: var(--shell-sidebar-duration, 0ms), var(--grid-details-duration);
+    transition-timing-function: var(--ease-out), var(--ease-out-strong);
+  }
+
+  [data-slot='shortcut-rail'] {
+    z-index: 20;
   }
 }
 

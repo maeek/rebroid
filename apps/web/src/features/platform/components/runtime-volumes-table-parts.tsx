@@ -196,7 +196,7 @@ export const createVolumeColumns = (
     accessorFn: volume => volume.containers.length,
     header: t('volumes.columns.mountedBy'),
     size: 240,
-    meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[70%]' } },
+    meta: { mobile: 'hidden', details: false, skeleton: { kind: 'text', width: 'w-[70%]' } },
     cell: ({ row }) => (
       <DataGridTags
         max={1}

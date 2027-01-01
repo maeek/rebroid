@@ -487,12 +487,21 @@ An action that cannot run now is disabled with its reason (`disabledReason`), or
 - **A machine in a run** has `MachineRunMark` beside its state wherever that state is shown, and `RunAwareDescription` in every dialog that asks before a change which would disturb the run.
   Give both the machine as workflows name it (`shared/model/workflows/machine-refs`).
   They show nothing without a run.
+- **The bar of a selection** lies over the end of the list, above its pager, or just below a short list, and takes no room from it.
+  It rises in over 180ms and leaves over 150ms.
+  The last rows of a list that fills the page can be scrolled out from under it.
+  Below 64rem it takes the place of the navigation.
 - **Details beside the list.** On a screen with room for both, from 1280px with a mouse, a click on a row opens its details in a panel at the right edge (`useGridDetails` and `rowDetails`), and the list stays in use.
   The name of the row is a link and opens the page.
   The panel takes the place of the shortcuts and never lies over the page, which makes room for it; a list that gets narrow changes to its compact form.
+  It slides in and out over 200ms while the edge of the page moves with it, and the next row changes what it holds without motion.
   A person drags its edge to resize it, and the browser remembers the width for every list.
   It starts with the row's own name cell, **Open full page**, the quick action and the menu of the row, then every column with its label.
-  `render` adds only what the columns do not say, as `DataGridDetailsSection`s that load on their own.
+  `render` adds what the columns do not say, as `DataGridDetailsSection`s, so the panel always says more than the row and saves a visit to the page.
+  Such a section reads what the list does not know when the panel opens, with `useDetailsRead`, and shows what the list does know at once.
+  Each one has its own skeleton, and a line in the place of what could not be read.
+  A column whose section says the same and more has `details: false`.
+  The route behind it answers with what the panel shows and nothing else, above all no values of variables or options.
   Nothing in it asks for more than a glance: tabs, forms and terminals stay on the page.
   The arrow keys take the panel along, Escape and Back close it, and the address names the row.
   Every list whose rows have a page of details does this.
@@ -809,6 +818,7 @@ Never ask for `-1` or `0`.
   Every entry opens its details.
   From 1280px with a mouse it can stand beside the page, at the right edge.
   That place (`shared/ui/side-panel`) holds one panel at a time, so the details of a list and the center replace each other, and the page always makes room.
+  A panel that replaces another only fades in, because the page does not move.
 
 ## Do's and Don'ts
 

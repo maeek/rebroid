@@ -41,6 +41,7 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import { ConfirmVirtualMachineActionDialog } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 import { virtualMachineActionIcons } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
+import { RawMachineDetails } from './raw-machine-details'
 import {
   filterRawMachines,
   hostIsStale,
@@ -428,7 +429,8 @@ export const RawMachinesGrid = ({
           rowDetails={{
             state: details,
             getLabel: machine => machine.name,
-            getHref: machine => virtualMachineHref(machine.hostId, machine.uuid)
+            getHref: machine => virtualMachineHref(machine.hostId, machine.uuid),
+            render: machine => <RawMachineDetails machine={machine} />
           }}
           sorting={[{ id: 'name', desc: false }]}
           minWidth='64rem'

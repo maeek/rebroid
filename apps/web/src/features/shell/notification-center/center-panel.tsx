@@ -3,10 +3,8 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { IconX } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { createPortal } from 'react-dom'
 import { useMediaQuery } from '@/hooks/use-media-query'
-import { DataGridDetailsResize } from '@/shared/ui/data-grid/data-grid-details-resize'
-import { sidePanelViewport, useSidePanel } from '@/shared/ui/side-panel'
+import { SidePanel, SidePanelPresence, sidePanelViewport } from '@/shared/ui/side-panel'
 import { closeCenterPanel, openCenterPanel, useCenterPanel } from './center-panel-state'
 import { HeaderAction, NotificationCenter } from './notification-center'
 import { useNotificationCounts } from './use-notification-center'
@@ -15,7 +13,6 @@ const OpenPanel = ({ withJobs, entryId }: { withJobs: boolean; entryId: string |
   const t = useTranslations('shell.notifications')
   const panelRef = useRef<HTMLElement>(null)
   const { markAllRead } = useNotificationCounts(withJobs)
-  useSidePanel(closeCenterPanel)
   useEffect(() => panelRef.current?.focus({ preventScroll: true }), [])
 
   const close = () => {
@@ -23,21 +20,18 @@ const OpenPanel = ({ withJobs, entryId }: { withJobs: boolean; entryId: string |
     closeCenterPanel()
   }
 
-  return createPortal(
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape closes the panel from anywhere inside it.
-    <aside
-      ref={panelRef}
+  return (
+    <SidePanel
+      panelRef={panelRef}
       data-slot='notification-panel'
       aria-label={t('title')}
-      tabIndex={-1}
-      className='fixed inset-y-2 right-2 z-30 flex w-(--grid-details-width) flex-col rounded-panel bg-surface-navigation text-foreground transition-opacity duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring starting:opacity-0 motion-reduce:transition-none'
+      onReplaced={closeCenterPanel}
       onKeyDown={(event: KeyboardEvent) => {
         if (event.key !== 'Escape' || event.defaultPrevented) return
         event.preventDefault()
         close()
       }}
     >
-      <DataGridDetailsResize panelRef={panelRef} />
       <NotificationCenter
         withJobs={withJobs}
         withFilter
@@ -52,8 +46,7 @@ const OpenPanel = ({ withJobs, entryId }: { withJobs: boolean; entryId: string |
           />
         }
       />
-    </aside>,
-    document.body
+    </SidePanel>
   )
 }
 
@@ -61,10 +54,14 @@ const OpenPanel = ({ withJobs, entryId }: { withJobs: boolean; entryId: string |
 export const NotificationPanel = ({ withJobs }: { withJobs: boolean }) => {
   const { open, entryId } = useCenterPanel()
   const roomy = useMediaQuery(sidePanelViewport, false)
-  return open && roomy ? (
-    <OpenPanel
-      withJobs={withJobs}
-      entryId={entryId}
-    />
-  ) : null
+  return (
+    <SidePanelPresence ready={roomy}>
+      {open && roomy ? (
+        <OpenPanel
+          withJobs={withJobs}
+          entryId={entryId}
+        />
+      ) : null}
+    </SidePanelPresence>
+  )
 }

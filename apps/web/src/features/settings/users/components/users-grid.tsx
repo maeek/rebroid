@@ -16,6 +16,7 @@ import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { MachineContextMenuItems } from '@/shared/ui/machine-actions/machine-action-menus'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { UserDetails } from './user-details'
 import type { UserActions } from './use-user-actions'
 import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -265,7 +266,8 @@ export const UsersGrid = ({
           rowDetails={{
             state: details,
             getLabel: user => user.name,
-            getHref: user => pagePath('/admin/security/users/[id]', { id: user.id })
+            getHref: user => pagePath('/admin/security/users/[id]', { id: user.id }),
+            render: user => <UserDetails user={user} />
           }}
           sorting={defaultSorting}
           selection={{

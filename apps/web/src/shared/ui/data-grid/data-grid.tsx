@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { ContextMenuSeparator } from '@/components/ui/context-menu'
 import { cn } from '@/lib/utils'
 import { useActionsWait } from '@/shared/ui/actions-wait'
+import { SidePanelPresence } from '@/shared/ui/side-panel'
 import { rankSearchItems, useGridSearchRows } from '@/shared/ui/workspace-search/search-context'
 import { DataGridBulkActionsContext, DataGridBulkMenuItems } from './data-grid-bulk-actions'
 import { DataGridColumnVisibilityMenu } from './data-grid-column-visibility'
@@ -40,6 +41,8 @@ declare module '@tanstack/react-table' {
     /** False for short text that stays at its size, and leaves the spare width of a wide list to the other columns. */
     grow?: false
     skeleton?: DataGridCellSkeleton
+    /** False where a section of the details beside the list says the same and more. */
+    details?: false
     rowQuickAction?: (row: Row<TFeatures, TData>) => ReactNode
   }
 }
@@ -278,7 +281,7 @@ export function DataGrid<TData extends RowData>({
     <div
       data-slot='data-grid'
       aria-busy={Boolean(loading)}
-      className={cn('grid min-w-0 gap-3', settingsLayout && styles.settingsFrame, className)}
+      className={cn('relative grid min-w-0 gap-3', settingsLayout && styles.settingsFrame, className)}
     >
       <DataGridTable
         table={table}
@@ -307,14 +310,18 @@ export function DataGrid<TData extends RowData>({
         unfilteredCount={unfilteredCount}
       />
       {selection && data.length > 0 ? <DataGridSelectionSlot /> : null}
-      {rowDetails && details && detailsRow ? (
-        <DataGridDetails
-          row={detailsRow}
-          details={{ ...rowDetails, state: details }}
-          quickAction={rowQuickAction?.(detailsRow)}
-          menu={rowDetails.menu ? rowDetails.menu(detailsRow.original) : rowContextMenu?.(detailsRow)}
-          onClose={closeDetails}
-        />
+      {rowDetails ? (
+        <SidePanelPresence ready={Boolean(details)}>
+          {details && detailsRow ? (
+            <DataGridDetails
+              row={detailsRow}
+              details={{ ...rowDetails, state: details }}
+              quickAction={rowQuickAction?.(detailsRow)}
+              menu={rowDetails.menu ? rowDetails.menu(detailsRow.original) : rowContextMenu?.(detailsRow)}
+              onClose={closeDetails}
+            />
+          ) : null}
+        </SidePanelPresence>
       ) : null}
     </div>
   )

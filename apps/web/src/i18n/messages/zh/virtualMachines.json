@@ -146,6 +146,13 @@
         },
         "warningLabel": "无法完整读取此机器的定义。",
         "warningMessage": "定义未完整读取：{message}"
+      },
+      "rowDetails": {
+        "noDisks": "此虚拟机没有磁盘。",
+        "noMedia": "无介质",
+        "noInterfaces": "此虚拟机没有网络接口。",
+        "about": "关于",
+        "secureBoot": "安全启动"
       }
     },
     "menu": {
@@ -919,6 +926,10 @@
           "pathNotAbsolute": "路径必须以 / 开头。",
           "pathInvalid": "路径不能包含“..”段或控制字符。"
         }
+      },
+      "rowDetails": {
+        "largestVolumes": "最大的卷",
+        "capacity": "容量 {size}"
       }
     },
     "volumes": {
@@ -1518,6 +1529,12 @@
     "serves": {
       "libvirt": "虚拟机",
       "docker": "Docker"
+    },
+    "rowDetails": {
+      "host": "主机",
+      "cpus": "{count, plural, other {# 个 CPU}}",
+      "hostKey": "主机密钥",
+      "noMachines": "此主机上没有虚拟机。"
     }
   },
   "console": {

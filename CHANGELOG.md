@@ -113,6 +113,8 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - The clipboard over RDP works with the usual shortcuts in every browser, for text and pictures. In Firefox and Safari you had to choose **Send clipboard to the guest** first.
 - **Set up console** also adds a missing clipboard to a virtual machine, or turns it on. The console says in plain words why there is no clipboard and what to do.
 - The details of an APK open beside the list, which stays in use, as in the lists of Docker and virtual machines. On phones and in narrow windows they come from the bottom. A file that cannot be deleted says why.
+- The details beside a list slide in, and say more than the row: the limits, addresses and storage of a container, what an image, network or volume is used by, the largest volumes of a storage pool, the machines on a network or host, and the access, limits and sessions of a user.
+- The actions for selected rows lie over the end of the list and no longer take room from it.
 - **Create backup** says what a backup holds and what it leaves out, for the features you use. A backup stops nothing any more, always includes the ADB key for external devices, and has one choice: whether uploaded files go in.
 - A passphrase now encrypts the whole backup. Before, it encrypted only the keys in it.
 - Backups include files uploaded for image builds. After a restore, recipes that use them build again.

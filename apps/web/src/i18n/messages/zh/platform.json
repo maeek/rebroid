@@ -202,7 +202,7 @@
       "allLogs": "全部日志",
       "logFailed": "无法读取日志。",
       "logEmpty": "此容器尚未写入任何日志。",
-      "origin": "启动",
+      "runtime": "运行",
       "created": "创建时间",
       "command": "命令"
     },
@@ -297,7 +297,8 @@
   },
   "images": {
     "details": {
-      "names": "全部名称"
+      "names": "全部名称",
+      "device": "设备"
     },
     "columns": {
       "image": "镜像",
@@ -395,7 +396,6 @@
   "networks": {
     "details": {
       "title": "设置",
-      "internal": "仅内部",
       "attachable": "可附加",
       "created": "创建时间",
       "yes": "是",
@@ -415,7 +415,6 @@
   "volumes": {
     "details": {
       "title": "设置",
-      "driver": "驱动",
       "scope": "范围",
       "profile": "配置文件"
     },

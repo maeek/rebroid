@@ -471,7 +471,9 @@
       "label": "Details of {name}",
       "close": "Close details",
       "openPage": "Open full page",
-      "resize": "Resize details"
+      "resize": "Resize details",
+      "failed": "The rest of the details could not be read.",
+      "more": "{count, number} more on the full page"
     },
     "matching": "{count, plural, other {# matching}}",
     "matchingOf": "{count, number} of {total, number}",

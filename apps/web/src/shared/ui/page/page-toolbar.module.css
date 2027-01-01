@@ -317,18 +317,49 @@
   color: hsl(var(--primary));
 }
 
-/* Grids: a pill that hugs its count and actions, centered under the grid whether the parent is a grid or a flex column. */
+/* Where the bar of a grid may be: over the grid and a little below it, so a list that ends above the bottom of the
+   screen has the bar under its last row. Nothing here takes room in the page. */
+.floatingSelection {
+  --selection-bar-size: calc(var(--page-header-control-visual-size) + 0.5rem + 2px);
+  --selection-bar-lift: 0rem;
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+@media (width >= 64rem) {
+  .floatingSelection:has(> [data-active]) {
+    inset-block-end: calc(-0.75rem - var(--selection-bar-size));
+  }
+
+  /* A grid that fills the page ends at the bottom of the screen. */
+  :global([data-slot='data-grid']:has([data-grid-viewport='fill'])) > .floatingSelection:has(> [data-active]) {
+    inset-block-end: 0;
+  }
+
+  /* The controls that move through the rows stay in view. */
+  :global([data-slot='data-grid']:has([data-slot='data-grid-scroll-controls'])) > .floatingSelection {
+    --selection-bar-lift: 2.75rem;
+  }
+}
+
+/* A pill that hugs its count and actions. It starts at the top of its place and sticks to the bottom of the screen for
+   as long as that place goes on. */
 .floatingSelectionBar {
   position: sticky;
-  z-index: 20;
-  inset-block-end: calc(var(--console-bottom-inset, 0px) + 1rem);
+  inset-block-start: calc(
+    100% - var(--console-bottom-inset, 0px) - 1rem - var(--selection-bar-lift, 0rem) - var(--selection-bar-size)
+  );
   display: flex;
-  justify-self: center;
-  align-self: center;
+  flex: none;
   box-sizing: border-box;
+  block-size: var(--selection-bar-size);
   inline-size: fit-content;
   max-inline-size: min(100%, 40rem);
-  margin-inline: auto;
   align-items: center;
   gap: 0.25rem;
   padding: 0.25rem;
@@ -337,6 +368,7 @@
   background-color: hsl(var(--surface-elevated));
   box-shadow: var(--shadow-floating);
   color: hsl(var(--foreground));
+  pointer-events: auto;
 }
 
 .floatingSelectionCount {

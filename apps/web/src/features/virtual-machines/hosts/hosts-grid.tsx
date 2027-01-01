@@ -30,6 +30,7 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
 import { DisableHostsDialog } from './disable-hosts-dialog'
+import { HostDetails } from './host-details'
 import {
   filterHosts,
   hostActions,
@@ -169,6 +170,7 @@ export const HostsGrid = ({
         size: 110,
         meta: {
           kind: 'number',
+          details: false,
           mobile: 'subtitle',
           showCompactLabel: true,
           skeleton: { kind: 'text', width: 'w-8' }
@@ -380,7 +382,18 @@ export const HostsGrid = ({
             resetKey: `${search.applied}|${filters.kind}|${filters.state}`
           }}
           getRowId={host => host.id}
-          rowDetails={{ state: details, getLabel: host => host.name, getHref: hostHref }}
+          rowDetails={{
+            state: details,
+            getLabel: host => host.name,
+            getHref: hostHref,
+            render: host => (
+              <HostDetails
+                host={host}
+                machines={virtualMachinesEnabled ? machines : undefined}
+                machineCount={machineCounts.get(host.id)}
+              />
+            )
+          }}
           selection={{
             disabled: loading,
             selectedIds: selection.selectedIds,

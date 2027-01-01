@@ -148,7 +148,12 @@
     "access": "Dostęp",
     "members": "Członkowie",
     "deletedOne": "Usunięto grupę",
-    "deleteFailedOne": "Nie udało się usunąć grupy"
+    "deleteFailedOne": "Nie udało się usunąć grupy",
+    "rowDetails": {
+      "about": "Informacje",
+      "created": "Utworzono",
+      "updated": "Ostatnia zmiana"
+    }
   },
   "permissionArea": {
     "android": {
@@ -561,7 +566,13 @@
     "enable": "Włącz użytkownika",
     "disable": "Wyłącz użytkownika",
     "delete": "Usuń",
-    "resetPassword": "Zresetuj hasło"
+    "resetPassword": "Zresetuj hasło",
+    "rowDetails": {
+      "account": "Konto",
+      "created": "Utworzono",
+      "lastActive": "Ostatnia aktywność",
+      "neverActive": "Jeszcze bez logowania"
+    }
   },
   "page": {
     "groupsDescription": "Grupy określają uprawnienia i limity dziedziczone przez członków.",

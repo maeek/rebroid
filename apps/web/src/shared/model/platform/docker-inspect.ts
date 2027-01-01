@@ -364,3 +364,9 @@ export const readNetworkInspect = (inspect: unknown): NetworkInspect => {
     })
   }
 }
+
+/** The options are only for the volume's own page: those of a network share can hold its password. */
+export const readVolumeInspect = (inspect: unknown) => {
+  const root = record(inspect)
+  return { mountpoint: text(root.Mountpoint), options: labels(root.Options) }
+}

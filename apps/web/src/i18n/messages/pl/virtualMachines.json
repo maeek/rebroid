@@ -146,6 +146,13 @@
         },
         "warningLabel": "Nie udało się w pełni odczytać definicji tej maszyny.",
         "warningMessage": "Definicja nie została w pełni odczytana: {message}"
+      },
+      "rowDetails": {
+        "noDisks": "Ta maszyna nie ma dysków.",
+        "noMedia": "Brak nośnika",
+        "noInterfaces": "Ta maszyna nie ma interfejsów sieciowych.",
+        "about": "Informacje",
+        "secureBoot": "Secure Boot"
       }
     },
     "menu": {
@@ -919,6 +926,10 @@
           "pathNotAbsolute": "Ścieżka musi zaczynać się od /.",
           "pathInvalid": "Ścieżka nie może zawierać segmentów „..” ani znaków sterujących."
         }
+      },
+      "rowDetails": {
+        "largestVolumes": "Największe woluminy",
+        "capacity": "pojemność {size}"
       }
     },
     "volumes": {
@@ -1518,6 +1529,12 @@
     "serves": {
       "libvirt": "Maszyny wirtualne",
       "docker": "Docker"
+    },
+    "rowDetails": {
+      "host": "Host",
+      "cpus": "{count, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}",
+      "hostKey": "Klucz hosta",
+      "noMachines": "Brak maszyn na tym hoście."
     }
   },
   "console": {
