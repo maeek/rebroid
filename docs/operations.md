@@ -73,6 +73,9 @@ Each destination also gets a message when an alert ends.
 
 Workflows can send messages to a destination too, with the step **Send message**.
 At first only those of administrators can, until you turn on **Workflows of all accounts may send here** for the destination.
+Each account can send 30 of these messages to a destination in 10 minutes, and 20 from one step or with one API token.
+A step that sends more fails and says when it can send again.
+Alerts do not count towards this limit.
 
 - Everything that begins or ends at once is one message.
 - A message that does not arrive is tried again after 1, 5, 15, 60 and 240 minutes, and then dropped.

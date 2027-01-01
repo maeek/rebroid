@@ -61,7 +61,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - **Limits** under **Schedules** and **Webhooks**, for administrators: what the new steps can do in workflows that nobody starts by hand. At first schedules cannot update, create, change or remove Docker containers. Webhooks can never use Docker, hosts or the administration of Rebroid.
 - Workflows, schedules, webhooks and shortcuts say when an AI assistant changed them last. Until you save them yourself, their runs can do only what assistants are allowed to.
 - **Draft with AI** can change the open workflow, knows the new steps, and leaves a field empty when it does not know which object you mean.
-- **Send message**, a workflow step for the destinations of alerts. Administrators choose which destinations workflows of all accounts can use.
+- **Send message**, a workflow step for the destinations of alerts. Administrators choose which destinations workflows of all accounts can use. An account can send 30 messages to a destination in 10 minutes, and 20 from one step.
 - **Clean-up** under **Administration → Docker**: choose which kinds of unused things a clean-up of Docker removes and for how many days they have to be unused, see what that is now, and remove it after a confirmation. The build cache can be cleaned too. See the [user guide](docs/user-guide.md#clean-up-docker).
 - Connect a container to a network from the page of either, with a fixed address and other names if you want them.
 - Edit a container that you started yourself or with Compose: its environment variables, ports, volumes and mounts, limits and restart policy. Rebroid replaces it, and brings the old one back when the new one does not start.

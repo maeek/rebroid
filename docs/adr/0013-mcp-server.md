@@ -78,4 +78,4 @@ Requests with an `Origin` or a cookie are refused, because no web page has busin
   Rebroid does, and its answer says what is wrong.
 - An assistant that runs on the servers of its vendor reaches only a Rebroid that is open to the internet.
 - A person who watches a machine cannot click in it during a run, except on an Android device, whose screen only says that a run uses it, and the assistant cannot use a machine that is busy with another run.
-- Pictures are made smaller, to 1,280 pixels on the longer side, unless the assistant asks for the whole one.
+- Pictures are made smaller, to 1,280 pixels on the longer side and 960 for Android devices, unless the assistant asks for the whole one.

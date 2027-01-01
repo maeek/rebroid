@@ -589,6 +589,7 @@ A workflow with **No machine** only [manages Rebroid](#manage-machines-and-rebro
 A workflow can be saved once the required values are there and your account may use all its steps.
 **Try this step** runs the selected step alone, with the values written in it.
 It works on the real machine or object, and asks before it changes something.
+Steps that create, change or delete users and groups only run in a workflow, so they cannot be tried.
 
 The canvas follows the run as it goes.
 **Run history** in the editor's menu lists earlier runs with their step results, OCR previews and errors.
@@ -624,7 +625,7 @@ Its output `commandOutcome` is `uncertain` when the action may have run although
 
 **Always at the end.** The steps in this block run after the others, also when the run failed or was stopped.
 Use it to delete a machine that the workflow created, or to send a message when a run fails.
-For a machine that a step creates, **After the run** in the settings of that step does it.
+For something that a step creates, such as a machine, **After the run** in the settings of that step decides what happens to it.
 **Stop run** lets these steps finish, and **Stop now** ends them too.
 They do not run when Rebroid itself restarts during the run.
 
@@ -637,18 +638,24 @@ The steps under **Manage** do what you can do on the pages of Rebroid: create a 
 They work in every workflow, with and without a machine, and need the permissions of the workflow's owner.
 Steps for Docker, hosts and the administration of Rebroid are for administrators.
 
-- **Objects** are picked from a list: one that exists, this workflow's machine, or what an earlier step created or found.
+- **Objects** are picked from a list: one that exists, **Current machine** for the one the steps run on, or what an earlier step created or found.
 - **For each entry** runs steps for every entry of a list, such as all snapshots whose name contains `nightly-` except the newest five.
 - **On other machines** runs steps on machines that you choose, or on one that an earlier step created, one after another.
   Each machine gets a run of its own, which the page of the run shows.
 - **Run workflow** runs another of your workflows and waits for it.
+  It asks for the machine and the inputs that the other workflow needs.
+  A secret input takes only a secret input of this workflow.
 - **Send message** uses the destinations of [alerts](operations.md#send-alerts).
   Only administrators can send to one, until they turn on **Workflows of all accounts may send here**.
+  One step can send 20 messages to a destination in 10 minutes, and then fails.
 - **Created in this run**, on the page of a run, lists what its steps created, and whether it is still there.
 - A step marked **May have been done** lost its answer.
   Rebroid does not repeat it: look whether it happened before you run the workflow again.
 - Steps that **can lose data** are marked.
   The console lists them, with what they delete, when you schedule the workflow, connect it to a webhook or start it.
+- **Create backup** has an optional label, which becomes part of the file name.
+  The common job **Back up every night** uses the label `nightly` and deletes only older backups with that label.
+  Give another workflow that deletes old backups a label of its own.
 
 #### Limits of schedules and webhooks
 
@@ -661,6 +668,7 @@ Administrators decide what these steps can do in runs that nobody starts by hand
   It deletes only what is written in the workflow, the machine it runs on, or what the same run created.
 - The limits are only for the steps under **Manage**, and not for runs that somebody starts.
   They hold at once, also for a workflow that is running.
+- When you choose a workflow for a schedule or a listener, the dialog names the steps that the limits do not allow, and you cannot save it.
 
 ### On an Android device
 
@@ -909,6 +917,7 @@ A token never does more than its scopes and its owner allow, and a blocked actio
 The refusal says whether the limit is the administrator's or your own.
 The same holds for a workflow, schedule, webhook or shortcut that is marked **Changed by an assistant**, whoever starts it.
 To lift that, look through it and save it yourself in the console.
+An assistant cannot turn on, change or start a schedule or webhook of yours whose workflow chooses during the run which other workflow it runs.
 No assistant can change these rules, API tokens, passwords, multi-factor authentication or sessions, restore a backup, or touch Rebroid's own containers.
 An account that an assistant creates has no password that anybody knows: set one under **Users** before the person signs in.
 

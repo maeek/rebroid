@@ -927,6 +927,7 @@ A step without a last line is `uncertain`: it is never sent again, and a run tha
 A change is followed to its end, also when its step timed out or the run was cancelled, because the run has to know what it created before it cleans up (`RunManagement`).
 What a run created is stored in `createdJson` as soon as web answers.
 A step that deletes or replaces the machine of its run says so in `heldMachine`, and `HeldTarget` then gives the machine up or takes it again.
+When such a step names another machine, `MachineClaims` keeps runs off it until web has answered, because nothing in the database reserves it.
 
 In web, `server/automations/act` does the step: it reads the account, its token and the limits again, runs the operation of the public API and follows its work.
 The step is made from the operation (`server/public-api/steps`), so a new operation of the public API is a step without a line of its own.
@@ -993,6 +994,8 @@ A capability takes the permission that the same action needs outside a workflow,
 Without a permission it does not compile, except on containers and for `ai`.
 `requiredPermissions` of a command is only for what it needs on every kind.
 Add a new Android step to the list in `automation-command-registry.service.spec.ts`, which names the permissions of each.
+That spec also writes the names of all steps of the orchestrator to `native-steps.txt` in core: run it with `-u` after you added one, and commit the file.
+`native-steps.spec.ts` in web then fails until the editor has a group, an icon and a form for the step, and texts in every language.
 A definition with a step that does not work on its type is refused when it is saved.
 A run on a target of another type, or whose steps need more than its target has, is refused when it is queued and again before it is prepared, with the names of those steps.
 A connected device offers less than a managed one, so it has its own column there.
