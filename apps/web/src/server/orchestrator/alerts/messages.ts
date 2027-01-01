@@ -6,6 +6,7 @@ import { assertPermission } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getCurrentUserContext } from '../current-user'
 import { orchestratorAlertsClient as client } from './client'
+import { countMessage } from './message-limit'
 import type { AlertDestination, SendAlertMessage } from '@/shared/contracts/alerts'
 
 /** Messages that workflows and tokens of an account send to the destinations for alerts. */
@@ -41,6 +42,7 @@ const undelivered = ({ name, problem }: AlertDestination) => {
 
 export const sendMessage = async (destinationId: string, message: SendAlertMessage) => {
   const { ownerUserId, isPlatformAdmin } = await sender()
+  countMessage(ownerUserId, destinationId, currentOperationActor())
   // A message of a workflow says which one sent it, unless it has a title of its own.
   const title = message.title || currentOperationActor()?.workflow?.workflowName.slice(0, alertLimits.messageTitle)
   const destination = await client.sendMessage(destinationId, {

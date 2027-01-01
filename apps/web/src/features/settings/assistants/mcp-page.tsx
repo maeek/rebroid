@@ -114,7 +114,7 @@ const McpFrame = ({
 }
 
 /** Only administrators open the page while the server is off. */
-const ServerOff = ({ server }: { server: McpServer }) => {
+const ServerOff = ({ server, onTurnOn }: { server: McpServer; onTurnOn: () => void }) => {
   const t = useTranslations('settingsAssistants.server')
   return (
     <StateView
@@ -130,7 +130,7 @@ const ServerOff = ({ server }: { server: McpServer }) => {
               {
                 label: t('turnOn'),
                 pending: server.pending,
-                onClick: () => void server.turn(true)
+                onClick: onTurnOn
               }
             ]
           : undefined
@@ -158,6 +158,7 @@ export const McpPage = ({
   const administrator = access.tokens !== null
   // Kept in this page only, for what a person copies. Leaving the page forgets it.
   const [token, setToken] = useState('')
+  const [turnedOnHere, setTurnedOnHere] = useState(false)
   const connects = server.works || !administrator
   return (
     <McpFrame
@@ -171,9 +172,18 @@ export const McpPage = ({
           token={token}
           onToken={setToken}
           loading={false}
+          takesFocus={turnedOnHere}
         />
       ) : null}
-      {view === 'overview' && !connects && !server.enabled ? <ServerOff server={server} /> : null}
+      {view === 'overview' && !connects && !server.enabled ? (
+        <ServerOff
+          server={server}
+          onTurnOn={() => {
+            setTurnedOnHere(true)
+            void server.turn(true)
+          }}
+        />
+      ) : null}
       {view === 'access' ? <ToolAccess {...access} /> : null}
       {children}
     </McpFrame>

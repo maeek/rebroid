@@ -40,7 +40,9 @@ export const tryManagementStepAction = serverAction({
   run: async ({ uses, with: given }, user) => {
     const step = managementSteps.get(uses)
     if (!step) throw new PublicActionError(`This release cannot do "${uses}".`, { code: 'validation', status: 400 })
-    const { action, facts, createdKind } = step
+    const { action, facts, createdKind, onlyInRun } = step
+    if (onlyInRun)
+      throw new PublicActionError(`"${uses}" only runs in a workflow.`, { code: 'validation', status: 400 })
     const actor = {
       ownerUserId: user.ownerUserId,
       isPlatformAdmin: user.isPlatformAdmin,

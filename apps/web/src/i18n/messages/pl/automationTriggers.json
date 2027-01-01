@@ -1,4 +1,9 @@
 {
+  "planProblems": {
+    "schedule": "Ten przepływ pracy nie może działać według harmonogramu",
+    "webhook": "Webhook nie może uruchomić tego przepływu pracy",
+    "step": "{step}: {message}"
+  },
   "options": {
     "workflowSummary": "{count, plural, one {# krok} few {# kroki} many {# kroków} other {# kroku}} · {id}",
     "verifiedConnection": "Zweryfikowane połączenie",

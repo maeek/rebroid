@@ -21,6 +21,7 @@ import { AutomationConditionService } from '../condition/automation-condition.se
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { Automation } from '../entities/automation.entity';
 import type { ManagementGateway } from '../management/management-gateway';
+import { MachineClaims } from '../management/machine-claims';
 import { ManagementStepsService } from '../management/management-steps.service';
 import { NoMachineTargetProvider } from '../../workflow-targets/no-machine-target.provider';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
@@ -210,6 +211,7 @@ export const openVirtualMachineRunWorld = async () => {
   };
   const ephemeral = { delete: () => undefined };
   const conditions = new AutomationConditionService();
+  const claims = new MachineClaims();
   const execution = new AutomationRunExecutionService(
     runs,
     events,
@@ -227,7 +229,7 @@ export const openVirtualMachineRunWorld = async () => {
       {} as never,
       new AutomationRunnerRecorderService(events),
       conditions,
-      new ManagementStepsService(gateway, runs, events, targets),
+      new ManagementStepsService(gateway, runs, events, targets, claims),
       new ChildRunStepsService(
         conditions,
         {
@@ -263,6 +265,7 @@ export const openVirtualMachineRunWorld = async () => {
     new InstanceAdmissionService(),
     egress as never,
     targets,
+    claims,
   );
   const named = (
     id: string,

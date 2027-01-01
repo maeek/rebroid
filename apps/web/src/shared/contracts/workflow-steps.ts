@@ -8,6 +8,8 @@ export type StepUnavailable = { reason: 'permission' | 'administrator' | 'featur
 export type WorkflowCommand = AutomationCommand & {
   /** What the editor knows about the fields and the outputs of a management step. */
   management?: ManagementAction
+  /** It cannot be tried on its own. */
+  onlyInRun?: true
   unavailable?: StepUnavailable
 }
 
@@ -16,3 +18,12 @@ export type WorkflowStepProblem = { stepId: string | null; field: string | null;
 
 /** A checked workflow. It is valid only without problems. */
 export type CheckedWorkflowYaml = AutomationValidation & { problems: WorkflowStepProblem[] }
+
+/** What keeps a workflow from running on a schedule or through a webhook. Empty when nothing does. */
+export type PlannedWorkflowCheck = {
+  problems: {
+    /** The name of the step, or its ID without one. Null for the workflow as a whole. */
+    step: string | null
+    message: string
+  }[]
+}

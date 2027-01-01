@@ -216,6 +216,7 @@ async function setup(
   web.close();
   return {
     service,
+    webDatabase,
     devices: fakeDevices,
     admission,
     disk,
@@ -261,6 +262,20 @@ async function filesIn(path: string) {
 }
 
 describe('BackupJobService', () => {
+  it('puts the label into the name, where a restart and the list find it again', async () => {
+    const { service, webDatabase, backups } = await setup();
+    const job = await service.create({
+      options: { includeUploads: false },
+      label: 'nightly',
+      requestedBy: { userId: 'admin', label: 'Admin' },
+    });
+    await service.receiveWebSnapshot(job.id, snapshotRequest(webDatabase));
+    const done = await settled(service, job.id);
+
+    expect(done.fileName).toMatch(/^rebroid-backup-\d{8}T\d{6}Z-nightly\.zip$/);
+    expect(await filesIn(backups)).toEqual([done.fileName]);
+  });
+
   it('writes a complete backup that reads back with every entry, the manifest and the keys, all encrypted', async () => {
     const { service, createAndUpload, backups, jobLog } = await setup();
     const job = await createAndUpload({});

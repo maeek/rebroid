@@ -7,12 +7,27 @@ import { named } from "./schema";
  * Browser code may import this file.
  */
 
-export const backupFileNamePattern =
-  /^rebroid-backup-\d{8}T\d{6}Z(-\d+)?\.zip$/;
+/** Every part starts with a letter, so that the number which tells two files of one second apart is never read as one. */
+const labelSource = "[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*";
+
+/** `rebroid-backup-<YYYYMMDDTHHMMSSZ>[-label][-N].zip` */
+export const backupFileNamePattern = new RegExp(
+  `^rebroid-backup-\\d{8}T\\d{6}Z(?:-(${labelSource}))?(?:-\\d+)?\\.zip$`,
+);
 
 /** Whether the name is one of a finished backup. Every name from outside is checked against it. */
 export const isBackupFileName = (name: string) =>
   backupFileNamePattern.test(name);
+
+/** A word that tells the backups of one job from others, as part of the file name. It is not in the backup itself. */
+export const backupLabelField = z
+  .string()
+  .max(32)
+  .regex(new RegExp(`^${labelSource}$`));
+
+/** The label in the name of a backup file, or null when it has none. */
+export const backupLabelOf = (fileName: string) =>
+  backupFileNamePattern.exec(fileName)?.[1] ?? null;
 
 export const backupPassphraseMinLength = 12;
 

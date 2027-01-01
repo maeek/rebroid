@@ -1,5 +1,6 @@
 import { managedKinds, type ManagedKind, type ManagementField } from '@rebroid/core/automation/management/action'
 import 'server-only'
+import { z } from 'zod'
 import { bodyOf, paramsOf, schemaOf, takesNoBody, type JsonSchema, type NamedAction } from '../named-actions'
 import { namedFields, pathResources, plainParams, type PathResource } from './resources'
 import { isObject, mergeObjects, resolveIn, scalarType, shapeOf, type Resolve } from './schema-nodes'
@@ -129,6 +130,25 @@ const pathFields = ({ op }: NamedAction, problems: string[]): StepField[] => {
   return fields
 }
 
+/** The query of an operation. An address has only text, so what is read from it as yes or no is a boolean in a step. */
+const queryOf = (query: z.ZodType): JsonSchema => {
+  const written = schemaOf(query)
+  const read = z.toJSONSchema(query, { target: 'draft-2020-12', io: 'output', unrepresentable: 'any' })
+  const isSwitch = (key: string) => {
+    const field = read.properties?.[key]
+    return typeof field === 'object' && field.type === 'boolean'
+  }
+  return {
+    ...written,
+    properties: Object.fromEntries(
+      Object.entries(written.properties ?? {}).map(([key, node]) => [
+        key,
+        typeof node === 'object' && isSwitch(key) ? { ...node, type: 'boolean' as const } : node
+      ])
+    )
+  }
+}
+
 export type StepFields = { fields: readonly StepField[]; schema: JsonSchema; problems: readonly string[] }
 
 /** The flat fields that a step has for the path, the body and the query of an operation. */
@@ -142,7 +162,7 @@ export const stepFieldsOf = (action: NamedAction): StepFields => {
   )
   const whole = bodyOf(action)
   const body = whole && takesNoBody(action) ? { ...whole, required: [] } : whole
-  const query = op.query && schemaOf(op.query)
+  const query = op.query && queryOf(op.query)
   if (body && !body.properties) problems.push('The body is not one object.')
   const fields = [
     ...inPath,

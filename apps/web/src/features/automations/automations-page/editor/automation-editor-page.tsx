@@ -115,6 +115,7 @@ export function AutomationEditorPage({
   const problems = useWorkflowProblems(
     {
       steps: form.steps,
+      inputs: form.inputs,
       type: visualType,
       definition: history.visualDefinition,
       commandByUses,

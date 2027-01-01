@@ -81,6 +81,14 @@ export const alertLimits = {
   message: 10_000,
 } as const;
 
+/** How many messages workflows and tokens can send to one destination. The alerts of Rebroid itself do not count. */
+export const messageLimits = {
+  minutes: 10,
+  perAccount: 30,
+  /** For one step of a workflow or one token. */
+  perSource: 20,
+} as const;
+
 /** An address that messages can be sent to: HTTP or HTTPS, without a sign-in in it. */
 export const isAlertUrl = (value: string): boolean => {
   const url = URL.parse(value);

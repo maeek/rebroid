@@ -385,6 +385,7 @@
     "confirmObject": "To od razu zmieni: {object}.",
     "confirm": "Zmiana zacznie obowiązywać od razu.",
     "onMachine": "Uruchamia tylko ten krok, z wpisanymi tu wartościami.",
+    "onlyInRun": "Tego kroku nie można wypróbować osobno. Działa tylko w przepływie.",
     "blocked": {
       "bound": "Ten krok używa wartości, które są znane dopiero podczas działania całego przepływu.",
       "missing": "Najpierw uzupełnij brakujące wartości."

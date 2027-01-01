@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { AddTriggerDialog } from './webhook-trigger-dialog'
 import type { AutomationOption } from '@/shared/contracts/automation'
 
@@ -50,7 +51,7 @@ const dialog = (machineInputs: AutomationOption['machineInputs'], canWebhook = t
 )
 
 it('offers a schedule but no webhook for a workflow for containers', () => {
-  render(dialog([{ key: 'machine', type: 'docker' }]))
+  render(dialog([{ key: 'machine', type: 'docker' }]), { wrapper: QueryClientWrapper })
   expect(screen.queryByRole('button', { name: /^Incoming webhook/ })).toBeNull()
   expect(screen.getByText('Webhooks do not start workflows for Docker containers')).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: /^Schedule/ }))

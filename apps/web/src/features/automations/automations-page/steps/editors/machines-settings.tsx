@@ -1,17 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import {
-  machineTypeTargets,
-  workflowMachineTypes,
-  type WorkflowMachineType
-} from '@rebroid/core/automation/machine-types'
-import {
-  managedKinds,
-  managedKindTargets,
-  type ManagedKind,
-  type ManagedRef
-} from '@rebroid/core/automation/management/action'
+import { workflowMachineTypes } from '@rebroid/core/automation/machine-types'
 import { isSameRef } from '@rebroid/core/automation/management/ref'
 import { IconMessageQuestion } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
@@ -19,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
+import { kindsOfType, machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { ResourceListPicker } from '@/shared/ui/resource-picker/resource-list-picker'
 import { useWorkflowResources } from '@/shared/ui/resource-picker/use-workflow-resources'
 import { useAskAtRun } from '../shared/ask-at-run-context'
@@ -29,12 +19,9 @@ import type { ValueSource } from '../shared/step-values'
 import type { BindingValue } from '@/shared/contracts/workflow-resources'
 import type { ResourceOption } from '@/shared/ui/resource-picker/resource-picker'
 import type { AutomationValueRef } from '@rebroid/core/automation/definition'
+import type { ManagedKind, ManagedRef } from '@rebroid/core/automation/management/action'
 
 type Chosen = ManagedRef | BindingValue
-
-/** The kinds of object that are machines of a type. Android has those that Rebroid runs and connected phones. */
-const kindsOf = (type: WorkflowMachineType): ManagedKind[] =>
-  managedKinds.filter(kind => managedKindTargets[kind] === machineTypeTargets[type])
 
 const bindingOf = (on: AutomationValueRef): BindingValue =>
   on.source === 'input'
@@ -112,7 +99,7 @@ export function MachinesSettings({
   const typeName = useTranslations('sharedUi.machineType')
   const resourceText = useTranslations('managementSteps.resource')
   const { machineType, on } = step
-  const kinds = useMemo(() => kindsOf(machineType), [machineType])
+  const kinds = useMemo((): readonly ManagedKind[] => kindsOfType(machineType), [machineType])
   const [kind] = kinds
   const { inputs, ask } = useAskAtRun(kind)
   const patch = (next: Partial<AutomationMachinesStepForm>) => onChange({ ...step, ...next })

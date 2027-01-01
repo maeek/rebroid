@@ -35,7 +35,7 @@ rebroid.apk.review >items search
 rebroid.apk.unblock >bytesFreed >changed >skipped apks reason scope
 rebroid.audit.list >events >total action actor category from outcome resourceId resourceType search sort to
 rebroid.backup.cancel >bytesWritten >completedAt >createdAt >error >estimatedBytes >fileName >id >ownerLabel >phase >startedAt >status job
-rebroid.backup.create >backup >bytesWritten >completedAt >createdAt >error >estimatedBytes >fileName >id >ownerLabel >phase >startedAt >status includeUploads passphrase
+rebroid.backup.create >backup >bytesWritten >completedAt >createdAt >error >estimatedBytes >fileName >id >ownerLabel >phase >startedAt >status includeUploads label passphrase
 rebroid.backup.delete >fileName backup
 rebroid.backup.estimate >configurationBytes >estimatedBytes >fits >freeBytes >uploads.count >uploads.sizeBytes includeUploads
 rebroid.backup.getJob >bytesWritten >completedAt >createdAt >error >estimatedBytes >fileName >id >ownerLabel >phase >startedAt >status job

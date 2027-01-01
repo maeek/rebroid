@@ -2,9 +2,9 @@
 import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { actionOk } from '@/shared/actions/action-result'
-import { managementCommand, managementCommands } from '@/test/workflow-commands'
+import { managementCommand, managementCommands, nativeCommand } from '@/test/workflow-commands'
 import {
   AutomationInputContext,
   WorkflowInputDeclarationsContext
@@ -12,6 +12,7 @@ import {
 import { hasWideForm } from './form-layouts'
 import { GeneratedFields } from './generated-fields'
 import { formOf, leavesOf } from './management-schema'
+import type { WorkflowResource } from '@/shared/contracts/workflow-resources'
 import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
 
 function Form({
@@ -114,4 +115,102 @@ it('keeps the name of an object that is gone', async () => {
   const machine = screen.getByRole('button', { name: /^Virtual machine/ })
   expect(machine).toHaveAccessibleDescription(/Build server/)
   await waitFor(() => expect(screen.getByText('No longer exists')).toBeVisible())
+})
+
+it('offers a yes or no of a list in words, also one that is stored as text', async () => {
+  const onChange = vi.fn()
+  render(
+    <Form
+      command={managementCommand('rebroid.docker.listImages')}
+      input={{ used: 'false' }}
+      onChange={onChange}
+    />
+  )
+  const use = screen.getByRole('combobox', { name: 'Use' })
+  expect(use).toHaveTextContent('Unused')
+  const choose = async (name: string) => {
+    fireEvent.click(use)
+    const option = await screen.findByRole('option', { name })
+    fireEvent.mouseMove(option)
+    fireEvent.click(option)
+  }
+  await choose('In use')
+  expect(onChange).toHaveBeenLastCalledWith({ used: true })
+  await choose('Any')
+  expect(onChange).toHaveBeenLastCalledWith({})
+})
+
+describe('the step that runs another workflow', () => {
+  const run = nativeCommand('workflow.run', {
+    inputSchema: {
+      type: 'object',
+      properties: {
+        workflow: { type: 'object' },
+        machine: { type: 'object' },
+        inputs: { type: 'object', additionalProperties: { type: 'string' } }
+      }
+    }
+  })
+  const workflows: WorkflowResource[] = [
+    {
+      ref: { id: 'tests' },
+      name: 'Tests',
+      runs: {
+        machineType: 'virtual-machine',
+        inputs: [
+          { key: 'branch', type: 'text', required: true },
+          { key: 'mode', type: 'text', default: 'fast' },
+          { key: 'token', type: 'secret', required: true }
+        ]
+      }
+    },
+    { ref: { id: 'alone' }, name: 'Alone', runs: { machineType: null, inputs: [{ key: 'branch', type: 'text' }] } }
+  ]
+  const machine = { kind: 'virtual-machine', hostId: 'h1', uuid: 'u1' }
+  const form = (input: Record<string, unknown>) => {
+    vi.stubGlobal('fetch', (url: string) =>
+      Promise.resolve(Response.json(actionOk({ items: url.includes('/workflow?') ? workflows : [] })))
+    )
+    const onChange = vi.fn()
+    render(
+      <Form
+        command={run}
+        input={input}
+        onChange={onChange}
+      />
+    )
+    return onChange
+  }
+
+  it('asks for what that workflow needs', async () => {
+    const onChange = form({ workflow: { id: 'tests' } })
+    fireEvent.change(await screen.findByRole('textbox', { name: /^branch/ }), { target: { value: 'main' } })
+    expect(onChange).toHaveBeenLastCalledWith({ workflow: { id: 'tests' }, inputs: { branch: 'main' } })
+    expect(screen.getByRole('textbox', { name: 'mode' })).toHaveAttribute('placeholder', 'fast')
+    expect(screen.queryByRole('textbox', { name: /token/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Virtual machine/ })).toBeVisible()
+    expect(screen.queryByText('Type of machine')).toBeNull()
+
+    // Another workflow takes over only what it has too.
+    fireEvent.click(screen.getByRole('button', { name: /^Workflow/ }))
+    fireEvent.click(await screen.findByRole('option', { name: /Alone/ }))
+    expect(onChange).toHaveBeenLastCalledWith({
+      workflow: { id: 'alone', label: 'Alone' },
+      inputs: { branch: 'main' }
+    })
+    expect(screen.queryByRole('button', { name: /^Virtual machine/ })).toBeNull()
+  })
+
+  it('shows what the workflow no longer takes until somebody removes it', async () => {
+    const onChange = form({ workflow: { id: 'alone' }, machine, inputs: { old: '1' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove old' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Machine' }))
+    expect(onChange).toHaveBeenLastCalledWith({ workflow: { id: 'alone' } })
+  })
+
+  it('takes names and values while only the run knows the workflow', () => {
+    form({ workflow: { $input: 'which' }, inputs: { branch: 'main' } })
+    expect(screen.getByDisplayValue('branch')).toBeVisible()
+    expect(screen.getByDisplayValue('main')).toBeVisible()
+  })
 })

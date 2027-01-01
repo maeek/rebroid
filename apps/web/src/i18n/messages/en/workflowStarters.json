@@ -9,7 +9,7 @@
   "starter": {
     "backup": {
       "title": "Back up every night",
-      "description": "Keeps the last 7."
+      "description": "Keeps the last 7 that it made."
     },
     "snapshot": {
       "title": "Snapshot every night",
@@ -35,7 +35,7 @@
   "step": {
     "backup": "Back up",
     "backups": "List the backups",
-    "oldBackups": "Delete all but the newest 7",
+    "oldBackups": "Delete all but its newest 7",
     "eachMachine": "On each machine",
     "snapshot": "Take a snapshot",
     "snapshots": "List the snapshots",

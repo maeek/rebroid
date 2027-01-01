@@ -102,6 +102,7 @@ export const WorkflowEditorPreview = ({
   const problems = useWorkflowProblems(
     {
       steps: form.steps,
+      inputs: form.inputs,
       type,
       definition: history.visualDefinition,
       commandByUses: previewCommandByUses,

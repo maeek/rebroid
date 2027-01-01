@@ -1,4 +1,4 @@
-import { backupFileSchema } from '@rebroid/core/contracts/backup-files'
+import { backupFileSchema, backupLabelOf } from '@rebroid/core/contracts/backup-files'
 import { backupEstimateSchema, backupJobSchema } from '@rebroid/core/contracts/backups'
 import { z } from 'zod'
 import {
@@ -20,6 +20,7 @@ import type { BackupFile } from '@/shared/contracts/backups'
 const manifest = backupFileSchema.shape.manifest.unwrap().shape
 const fileView = z.object({
   fileName: z.string(),
+  label: z.string().nullable().describe('The label that the backup was made with.'),
   sizeBytes: z.number(),
   createdAt: z.string(),
   rebroidVersion: z.string().nullable().describe('Null when the file cannot be read as a backup.'),
@@ -43,6 +44,7 @@ const jobView = z.object(
 
 const viewOfFile = ({ fileName, sizeBytes, modifiedAt, manifest: made }: BackupFile) => ({
   fileName,
+  label: backupLabelOf(fileName),
   sizeBytes,
   createdAt: made?.createdAt ?? modifiedAt,
   rebroidVersion: made?.rebroidVersion ?? null,
@@ -131,12 +133,16 @@ export const backupOperations = [
           .default('')
           .describe(
             'Encrypts the backup, with 12 characters or more. Nobody can restore the backup without it. Without a passphrase everyone who has the file can read it.'
-          )
+          ),
+        label: createBackupInput.shape.label.describe(
+          'Goes into the file name, to find the backups of one job again. Lowercase letters and digits, in parts that start with a letter: nightly or before-update.'
+        )
       }),
       response: jobView,
       status: 202
     },
-    (_, { includeUploads: uploads, passphrase }) => createBackup({ options: { includeUploads: uploads }, passphrase })
+    (_, { includeUploads: uploads, passphrase, label }) =>
+      createBackup({ options: { includeUploads: uploads }, passphrase, label })
   ),
   platform.get(
     '/platform/backups/jobs/{id}',

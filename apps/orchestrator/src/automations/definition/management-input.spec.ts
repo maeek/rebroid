@@ -18,6 +18,7 @@ const fields: ManagementAction['fields'] = {
     },
   },
   memory: { type: 'number', nullable: true },
+  used: { type: 'boolean' },
   labels: { type: 'record' },
 };
 const vm = {
@@ -63,6 +64,13 @@ const read = (ref: AutomationValueRef) => {
 };
 const resolve = (input: Record<string, unknown>) =>
   resolveManagementInput(fields, input, read);
+
+it('reads a yes or no that a step holds as text', () => {
+  expect(normalize({ used: 'false' })).toEqual({ machine: vm, used: false });
+  expect(() => normalize({ used: 'no' })).toThrow(
+    'with.used must be a boolean',
+  );
+});
 
 it('takes values at any depth and resolves them without labels', () => {
   const input = {

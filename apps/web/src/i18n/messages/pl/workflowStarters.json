@@ -9,7 +9,7 @@
   "starter": {
     "backup": {
       "title": "Kopia zapasowa co noc",
-      "description": "Zachowuje 7 ostatnich."
+      "description": "Zachowuje 7 ostatnich, które utworzył."
     },
     "snapshot": {
       "title": "Migawka co noc",
@@ -35,7 +35,7 @@
   "step": {
     "backup": "Utwórz kopię zapasową",
     "backups": "Pobierz listę kopii",
-    "oldBackups": "Usuń wszystkie poza 7 najnowszymi",
+    "oldBackups": "Usuń swoje kopie poza 7 najnowszymi",
     "eachMachine": "Na każdej maszynie",
     "snapshot": "Utwórz migawkę",
     "snapshots": "Pobierz listę migawek",

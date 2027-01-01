@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { updateWebhookListenerAction } from '@/server/orchestrator/automations/webhook-actions'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { WebhookListenerDialog } from './listener-dialog'
 import type { ListenerMachines } from './listener-target'
 import type { AutomationOption } from '@/shared/contracts/automation'
@@ -55,7 +56,7 @@ const form = (revision: number, inputRevision = 4, inputs: AutomationOption['inp
 describe('editing listener inputs', () => {
   it('keeps an open secret replacement bound to its original declaration after the workflow refreshes', async () => {
     vi.mocked(updateWebhookListenerAction).mockClear()
-    const { rerender } = render(form(1))
+    const { rerender } = render(form(1), { wrapper: QueryClientWrapper })
     fireEvent.click(screen.getByRole('button', { name: 'Edit listener' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Replace secret' }))
     fireEvent.change(screen.getByLabelText('signingKey secret'), { target: { value: 'sample replacement' } })

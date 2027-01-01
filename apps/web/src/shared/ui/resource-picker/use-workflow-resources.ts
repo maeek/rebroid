@@ -1,6 +1,8 @@
 'use client'
 
+import { useMemo } from 'react'
 import { isSameRef } from '@rebroid/core/automation/management/ref'
+import { workflowRunUses } from '@rebroid/core/automation/workflow-run-step'
 import { useQuery } from '@tanstack/react-query'
 import { getBff } from '@/lib/http/bff'
 import type { BindingValue, WorkflowResources, WorkflowResourcesQuery } from '@/shared/contracts/workflow-resources'
@@ -10,8 +12,9 @@ import type { ManagedKind, ManagedRef } from '@rebroid/core/automation/managemen
 const staleTime = 20_000
 
 /** The objects of a kind that the person can see. */
-export const useWorkflowResources = ({ kind, uses, machine }: WorkflowResourcesQuery) => {
+export const useWorkflowResources = ({ kind, uses, machine }: WorkflowResourcesQuery, enabled = true) => {
   const query = useQuery({
+    enabled,
     queryKey: ['workflow-resources', kind, uses ?? '', machine?.hostId ?? '', machine?.uuid ?? ''],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams({ ...(uses && { uses }), ...machine })
@@ -26,6 +29,19 @@ export const useWorkflowResources = ({ kind, uses, machine }: WorkflowResourcesQ
     failed: query.isError && !query.isFetching,
     retry: () => void query.refetch()
   }
+}
+
+/** The workflows that a step can run, with what they need, by their ID. Undefined until they are known. */
+export const useRunnableWorkflows = (enabled: boolean) => {
+  const { found } = useWorkflowResources({ kind: 'workflow', uses: workflowRunUses }, enabled)
+  return useMemo(
+    () =>
+      found &&
+      new Map(
+        found.items.flatMap(({ ref, name, runs }) => ('id' in ref && ref.id && runs ? [[ref.id, { name, runs }]] : []))
+      ),
+    [found]
+  )
 }
 
 export const isBinding = (value: ManagedRef | BindingValue): value is BindingValue =>

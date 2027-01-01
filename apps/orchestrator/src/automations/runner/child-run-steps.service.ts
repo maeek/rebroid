@@ -47,7 +47,10 @@ import { AutomationConditionService } from '../condition/automation-condition.se
 import { maxBlockMachines } from '../definition/automation-blocks';
 import { MissingFieldValueError } from '../definition/field-bindings';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
-import { resolveWorkflowRunInput } from '../definition/workflow-run-input';
+import {
+  assertSecretsStaySecret,
+  resolveWorkflowRunInput,
+} from '../definition/workflow-run-input';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import { automationPublicFailure } from './automation-public-failure';
 import type { AutomationExecutionState } from './automation-runner-execution.types';
@@ -266,6 +269,11 @@ export class ChildRunStepsService {
         `${title} led to this step, so it cannot run again here.`,
       );
     const definition = readStoredAutomationDefinition(entity.definitionJson);
+    assertSecretsStaySecret(
+      step.with.inputs,
+      state.secretInputs,
+      definition.spec.inputs,
+    );
     const target = workflowMachine(title, definition, input.machine);
     const { runId, status, error } = await state.startChild(asParent, {
       stepId: step.id,

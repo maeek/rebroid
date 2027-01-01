@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
+import { workflowRunUses } from '@rebroid/core/automation/workflow-run-step'
 import { useFormatter, useTranslations } from 'next-intl'
 import { permissionName } from '@/i18n/named-failure-values'
 import { sendBff } from '@/lib/http/bff'
-import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
+import { kindsOfType, machineTypeWord } from '@/shared/model/workflows/workflow-machine'
+import { useRunnableWorkflows } from '@/shared/ui/resource-picker/use-workflow-resources'
 import { stateKey } from '../../actions/machine/awaited-state-labels'
 import { useManagementFieldLabel } from '../../steps/shared/management-field-label'
 import { useIssueText } from '../../steps/shared/reference-issue-text'
+import { visitSteps } from '../../steps/tree/automation-step-tree'
 import { blockingProblems, collectWorkflowProblems, type ProblemWords } from './workflow-problems'
 import type { CheckedWorkflowYaml, WorkflowStepProblem } from '@/shared/contracts/workflow-steps'
 import type { ManagementField } from '@rebroid/core/automation/management/action'
@@ -45,6 +48,22 @@ const useProblemWords = (): ProblemWords => {
         return tUnavailable(reason === 'feature' ? 'featureUnknown' : reason)
       },
       gone: label => t('gone', { name: label }),
+      run: (workflow, issue) => {
+        switch (issue.why) {
+          case 'noMachine':
+            return tKinds(`${kindsOfType(issue.type)[0]}.choose`)
+          case 'otherMachine':
+            return t('runOtherMachine', { workflow, type: machineTypeWord(issue.type) })
+          case 'machineUnused':
+            return t('runMachineUnused', { workflow })
+          case 'inputMissing':
+            return t('enter', { field: issue.key })
+          case 'inputUnknown':
+            return t('runInputUnknown', { workflow, input: issue.key })
+          case 'secretExposed':
+            return t('runSecretExposed', { input: issue.key })
+        }
+      },
       undecided: () => t('undecided'),
       question: (command, field) => t('enter', { field: fieldLabel(command, field) })
     }),
@@ -63,6 +82,14 @@ const fieldAt = (fields: Readonly<Record<string, ManagementField>> | undefined, 
 }
 
 type Input = Parameters<typeof collectWorkflowProblems>[0]
+
+const hasWorkflowRun = (steps: Input['steps']) => {
+  let found = false
+  visitSteps(steps, step => {
+    found ||= step.kind === 'action' && step.uses === workflowRunUses
+  })
+  return found
+}
 
 const noAnswer: readonly WorkflowStepProblem[] = []
 
@@ -94,28 +121,33 @@ const useServerCheck = (yaml: string | null) => {
 
 /** Everything that is left to do in the open workflow, in the order of its steps. */
 export const useWorkflowProblems = (
-  { steps, type, definition, commandByUses, refused, referenceIssues, gone, questions }: Omit<Input, 'checked'>,
+  input: Omit<Input, 'checked' | 'runnable'>,
   /** What the server checks, or null while there is nothing new to check. */
   yaml: string | null
 ) => {
+  const { steps, type, definition, commandByUses, refused, referenceIssues, gone, inputs, questions } = input
   const words = useProblemWords()
-  const found = useMemo(
-    () =>
-      collectWorkflowProblems(
-        { steps, type, definition, commandByUses, refused, referenceIssues, gone, questions },
-        words
-      ),
-    [steps, type, definition, commandByUses, refused, referenceIssues, gone, questions, words]
+  const runsOthers = useMemo(() => hasWorkflowRun(steps), [steps])
+  const runnable = useRunnableWorkflows(runsOthers)
+  const known = useMemo(
+    () => ({
+      steps,
+      type,
+      definition,
+      commandByUses,
+      refused,
+      referenceIssues,
+      gone,
+      inputs,
+      runnable,
+      questions
+    }),
+    [steps, type, definition, commandByUses, refused, referenceIssues, gone, inputs, runnable, questions]
   )
+  const found = useMemo(() => collectWorkflowProblems(known, words), [known, words])
   const checked = useServerCheck(blockingProblems(found).length === 0 ? yaml : null)
   return useMemo(
-    () =>
-      checked.length === 0
-        ? found
-        : collectWorkflowProblems(
-            { steps, type, definition, commandByUses, refused, referenceIssues, gone, questions, checked },
-            words
-          ),
-    [checked, found, steps, type, definition, commandByUses, refused, referenceIssues, gone, questions, words]
+    () => (checked.length === 0 ? found : collectWorkflowProblems({ ...known, checked }, words)),
+    [checked, found, known, words]
   )
 }

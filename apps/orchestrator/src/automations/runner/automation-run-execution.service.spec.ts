@@ -12,6 +12,7 @@ import {
 import { Automation } from '../entities/automation.entity';
 import { AutomationAuthorizationError } from './automation-run-authorization.service';
 import { AutomationRunAdmissionService } from './automation-run-admission.service';
+import { MachineClaims } from '../management/machine-claims';
 import { noChildRuns } from '../testing/run-management';
 import { AutomationRunEnd } from './automation-run-end';
 import { AutomationRunExecutionService } from './automation-run-execution.service';
@@ -519,6 +520,7 @@ describe('AutomationRunExecutionService', () => {
       new InstanceAdmissionService(),
       egressRoutesFake() as never,
       androidWorkflowTargets(),
+      new MachineClaims(),
     );
     const executionFinished = deferred<void>();
     ephemeral.delete.mockImplementation(() => executionFinished.resolve());

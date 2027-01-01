@@ -56,6 +56,8 @@ export interface CreateBackupInput {
   options: BackupChoices
   /** Empty stores the keys in the backup without passphrase protection. */
   passphrase: string
+  /** Goes into the file name, so that a workflow finds its own backups again. */
+  label?: string
 }
 
 export interface BackupsOverview {

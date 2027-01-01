@@ -10,6 +10,7 @@ import {
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
 import { AutomationRunTargetConflictError } from '../persistence/automation-run-events.repository';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
+import { MachineClaims } from '../management/machine-claims';
 import { AutomationRunAdmissionService } from './automation-run-admission.service';
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import { AutomationRunnerService } from './automation-runner.service';
@@ -108,6 +109,7 @@ const createService = (
       overrides.admission ?? new InstanceAdmissionService(),
       egressRoutes as never,
       targets,
+      new MachineClaims(),
     ),
   };
 };

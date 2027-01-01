@@ -62,6 +62,7 @@
     "notSet": "Not set",
     "unchanged": "No change",
     "byDefault": "Default",
+    "any": "Any",
     "on": "On",
     "off": "Off",
     "noFields": "This step has no settings.",
@@ -74,6 +75,10 @@
     "jsonInvalid": "Enter valid JSON.",
     "required": "Fill in this field.",
     "secretHint": "Takes a secret input of the workflow, so the value is never in the definition.",
+    "secretWritten": "Everyone who can open this workflow can read this value. Choose a secret input instead.",
+    "savedSecret": "Without a value here, the other workflow uses its saved secret.",
+    "unusedInputs": "Not inputs of “{workflow}”",
+    "unusedMachine": "“{workflow}” runs without a machine",
     "chooseSecret": "Choose a secret input",
     "noSecrets": "The workflow has no secret inputs. Add one with “Insert value”.",
     "listHint": "One per line",
@@ -1578,6 +1583,7 @@
     }
   },
   "field": {
+    "backup_create_label": "Label",
     "accentColor": "Accent color",
     "acceptNewImage": "Accept a newer image",
     "action": "Action",
@@ -1984,6 +1990,7 @@
     "sizeIopsSec": "Size of one operation"
   },
   "help": {
+    "backup_create_label": "Becomes part of the file name, such as nightly or before-update.",
     "accentColor": "The color of the account in the console.",
     "acceptNewImage": "Without this, the change is refused when the image name points to a newer image now.",
     "action": "Such as user.create.",

@@ -171,7 +171,8 @@ export const admitStart = async (user: Account, request: StartRequest) => {
   if (!request.stored || targetKindOf(workflow.definition) === (request.target?.kind ?? null))
     await assertDefinitionPermissions(user, request.draft ?? workflow.definition, machine.offer, {
       trigger: request.trigger,
-      delivered: request.delivered
+      delivered: request.delivered,
+      ofPerson: !workflow.changedByAssistant
     })
   return { workflow, ...machine }
 }

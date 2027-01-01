@@ -61,14 +61,24 @@ type Parts = Omit<WorkflowStarter, 'id' | 'definition'> & { steps: AutomationDef
 const parts: Record<StarterId, (text: StarterText) => Parts> = {
   backup: ({ step }) => ({
     steps: [
-      { id: 'backup', name: step('backup'), uses: 'rebroid.backup.create', with: { includeUploads: true }, keep: true },
+      {
+        id: 'backup',
+        name: step('backup'),
+        uses: 'rebroid.backup.create',
+        with: { includeUploads: true, label: 'nightly' },
+        keep: true
+      },
       { id: 'backups', name: step('backups'), uses: 'rebroid.backup.list', with: {} },
       {
         id: 'old-backups',
         name: step('oldBackups'),
         type: 'repeat',
-        // The list starts with the newest.
-        forEach: { items: result('backups', 'files'), skip: 7 },
+        // Only its own: a backup that somebody made by hand has no label. The list starts with the newest.
+        forEach: {
+          items: result('backups', 'files'),
+          where: [{ key: 'label', operator: 'equals', value: 'nightly' }],
+          skip: 7
+        },
         maxIterations: 100,
         steps: [{ id: 'delete-backup', uses: 'rebroid.backup.delete', with: { backup: bound('old-backups', 'item') } }]
       }
@@ -167,7 +177,7 @@ const parts: Record<StarterId, (text: StarterText) => Parts> = {
   }),
   cleanImages: ({ step }) => ({
     steps: [
-      { id: 'images', name: step('unusedImages'), uses: 'rebroid.docker.listImages', with: { used: 'false' } },
+      { id: 'images', name: step('unusedImages'), uses: 'rebroid.docker.listImages', with: { used: false } },
       {
         id: 'each-image',
         name: step('eachImage'),

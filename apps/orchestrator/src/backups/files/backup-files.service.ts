@@ -207,8 +207,8 @@ export class BackupFilesService {
   }
 
   /** A name no finished or partial backup uses yet, for a backup made at `at`. */
-  freeFileName(at: Date) {
-    return freeBackupFileName(at, (name) => this.taken(name));
+  freeFileName(at: Date, label?: string) {
+    return freeBackupFileName(at, (name) => this.taken(name), label);
   }
 
   /** Free bytes for unprivileged writers on the backups filesystem, or null when unknown. */

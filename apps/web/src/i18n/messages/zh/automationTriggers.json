@@ -1,4 +1,9 @@
 {
+  "planProblems": {
+    "schedule": "此工作流不能按计划运行",
+    "webhook": "Webhook 不能启动此工作流",
+    "step": "{step}：{message}"
+  },
   "options": {
     "workflowSummary": "{count, plural, other {# 个步骤}} · {id}",
     "verifiedConnection": "已验证连接",

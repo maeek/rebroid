@@ -1,6 +1,7 @@
 import { visitAutomationSteps } from '@rebroid/core/automation/definition'
 import { isManagementStep } from '@rebroid/core/automation/management/action'
 import { managementAction } from '@rebroid/core/automation/management/find-action'
+import { backupLabelField } from '@rebroid/core/contracts/backup-files'
 import { expect, it } from 'vitest'
 import { starterIds, workflowStarter } from './workflow-starters'
 
@@ -33,4 +34,17 @@ it.each([...starterIds])('%s names only fields and results that its steps have',
     }
   })
   expect(unknown).toEqual([])
+})
+
+// They run every night with nobody watching, so what a person made by hand has to stay.
+it('backs up every night and deletes only the backups it made itself', () => {
+  const { definition } = workflowStarter('backup', { title: name => name, step: key => key })
+  const create = definition.spec.steps.find(step => step.id === 'backup')
+  const old = definition.spec.steps.find(step => step.id === 'old-backups')
+  const label = create && 'uses' in create ? create.with.label : undefined
+  expect(backupLabelField.safeParse(label).success).toBe(true)
+  expect(old).toMatchObject({ forEach: { where: [{ key: 'label', operator: 'equals', value: label }], skip: 7 } })
+  const files = managementAction('rebroid.backup.list')?.outputs.find(({ key }) => key === 'files')
+  const fields = Array.isArray(files?.item) ? files.item.map(({ key }) => key) : []
+  expect(fields).toContain('label')
 })

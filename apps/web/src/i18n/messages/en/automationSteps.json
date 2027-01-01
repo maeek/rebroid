@@ -385,6 +385,7 @@
     "confirmObject": "This changes {object} right away.",
     "confirm": "This takes effect right away.",
     "onMachine": "Runs only this step, with the values entered here.",
+    "onlyInRun": "This step cannot be tried on its own. It only runs in a workflow.",
     "blocked": {
       "bound": "This step uses values that only a run of the whole workflow has.",
       "missing": "Fill in the missing values first."

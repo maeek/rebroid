@@ -12,6 +12,8 @@ type FormState = {
   values: Values
   /** Undefined takes the field out of the step. */
   change: (path: Path, next: unknown) => void
+  /** Sets several fields at once. */
+  replace: (next: Record<string, unknown>) => void
   text: ManagementText
 }
 

@@ -20,6 +20,7 @@ import {
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { AssistantHint } from '@/shared/ui/automation/assistant-mark'
+import { PlanProblems, usePlanProblems } from '../../automations-page/shared/plan-check'
 import { triggerWorkflowOption } from '../../automations-page/triggers/automation-trigger-resource-options'
 import { listenerDraft, ListenerInputs } from './listener-inputs'
 import { ListenerTargetFields, type ListenerMachines } from './listener-target'
@@ -52,6 +53,7 @@ export const WebhookListenerDialog = ({
   const [workflow, setWorkflow] = useState<AutomationOption | undefined>(openInitially ? fixedWorkflow : undefined)
   const form = useListenerForm(machines, workflow, editing)
   const { target, pending, error } = form
+  const problems = usePlanProblems(open ? workflow?.id : undefined, 'webhook')
   const content = useRef<HTMLDivElement>(null)
   function changeOpen(next: boolean) {
     if (pending) return
@@ -143,6 +145,12 @@ export const WebhookListenerDialog = ({
                 />
               </FormField>
             )}
+            {target.type === 'docker' ? null : (
+              <PlanProblems
+                problems={problems}
+                trigger='webhook'
+              />
+            )}
             {editing?.changedByAssistant ? <AssistantHint of='listener' /> : null}
             {(workflow || !listener) && <ListenerTargetFields target={target} />}
             {workflow && (
@@ -163,7 +171,7 @@ export const WebhookListenerDialog = ({
               onCancel={() => changeOpen(false)}
               pending={pending}
               pendingLabel={t('saving')}
-              disabled={!endpointId || !form.ready}
+              disabled={!endpointId || !form.ready || problems.length > 0}
               submitLabel={listener ? t('save') : t('add')}
             />
           </form>

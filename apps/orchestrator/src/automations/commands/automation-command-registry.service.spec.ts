@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { aiCapabilities } from '@rebroid/core/automation/ai-run';
 import { acceptsWorkflowInput } from '@rebroid/core/automation/command-registry';
@@ -111,6 +112,28 @@ const losesNothing = [
   'vision.locate',
   'vision.observe',
 ];
+
+/**
+ * Every step, with the kinds of target that describe it in words of their own. Web reads the file to find a step that
+ * its editor does not know.
+ */
+it('are in the file of core that the editor is checked against', async () => {
+  const lines = registry
+    .listCommands()
+    .map(({ uses, on = {} }) =>
+      [
+        uses,
+        ...workflowTargetKinds.filter((kind) => on[kind]?.description),
+      ].join(' '),
+    )
+    .sort();
+  await expect(`${lines.join('\n')}\n`).toMatchFileSnapshot(
+    join(
+      __dirname,
+      '../../../../../packages/core/src/automation/native-steps.txt',
+    ),
+  );
+});
 
 // A list with a name that no command has is wrong without any error.
 describe('steps that lose data', () => {

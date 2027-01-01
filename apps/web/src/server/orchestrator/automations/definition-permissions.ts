@@ -7,13 +7,21 @@ import {
   type AutomationDefinitionStep,
   type AutomationMachinesStep
 } from '@rebroid/core/automation/definition'
-import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
+import { machineTypeNouns, machineTypeTargets } from '@rebroid/core/automation/machine-types'
 import { isManagementStep } from '@rebroid/core/automation/management/action'
+import { managementAction } from '@rebroid/core/automation/management/find-action'
 import { externalDefinitionIssue, type WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
+import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs'
 import { workflowRunUses } from '@rebroid/core/automation/workflow-run-step'
 import 'server-only'
 import { forbiddenError } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import {
+  runnableWorkflow,
+  workflowIdOf,
+  workflowRunIssues,
+  type WorkflowRunIssue
+} from '@/shared/model/workflows/runnable-workflow'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { OrchestratorRequestError } from '../request'
 import {
@@ -44,8 +52,8 @@ import {
   targetKindOf
 } from './target-permissions'
 import type { PlannedTrigger, SeenObjects } from '@/server/public-api/steps/step-access'
-import type { AutomationCommand } from '@/shared/contracts/automation'
-import type { CheckedWorkflowYaml, WorkflowStepProblem } from '@/shared/contracts/workflow-steps'
+import type { Automation, AutomationCommand } from '@/shared/contracts/automation'
+import type { CheckedWorkflowYaml, PlannedWorkflowCheck, WorkflowStepProblem } from '@/shared/contracts/workflow-steps'
 
 /** What a workflow is about to run on, or null for one that runs without a machine. */
 type Target = WorkflowTargetOffer | null
@@ -60,9 +68,14 @@ interface CheckOptions {
    * keep the other steps from cleaning up.
    */
   withoutManagement?: true
+  /** A person wrote the workflow, so its runs do not keep to the rules for assistants unless an assistant starts them. */
+  ofPerson?: boolean
   /** The workflows around this one, which run it. */
   checked?: readonly string[]
 }
+
+/** A step that runs another workflow, and the block on machines that it is in. */
+type ChildRun = { step: AutomationActionStep; block?: AutomationMachinesStep }
 
 type Problem = WorkflowStepProblem & { error: PublicActionError }
 
@@ -116,7 +129,67 @@ const checkWorkflowRun = (user: CurrentAutomationUser, trigger?: PlannedTrigger)
   assertAssistantMay(user, 'workflow.run')
 }
 
+type ChildWorkflow = Awaited<ReturnType<typeof orchestratorAutomationsClient.get>>
+/** Another workflow of the account. Undefined for one that is not there. */
+type FindWorkflow = (id: string) => Promise<ChildWorkflow | undefined>
+
+const runIssueText = (name: string, issue: WorkflowRunIssue) => {
+  const title = `"${name}"`
+  switch (issue.why) {
+    case 'noMachine':
+      return `${title} is for ${machineTypeNouns[issue.type]}. Choose its machine.`
+    case 'otherMachine':
+      return `${title} is for ${machineTypeNouns[issue.type]}, and this names another type of machine.`
+    case 'machineUnused':
+      return `${title} runs without a machine. Remove the machine from the step.`
+    case 'inputMissing':
+      return `${title} needs a value for its input "${issue.key}".`
+    case 'inputUnknown':
+      return `${title} has no input "${issue.key}". Remove its value from the step.`
+    case 'secretExposed':
+      return `The input "${issue.key}" of ${title} is not a secret one, so it cannot take a secret.`
+  }
+}
+
+/** Checks whether the workflow that a step names gets what it needs. One that changes later fails in the run. */
+const checkWhatChildGets = async (
+  { step, block }: ChildRun,
+  { spec }: AutomationDefinition,
+  problems: Problems,
+  findWorkflow: FindWorkflow
+) => {
+  const id = workflowIdOf(step.with)
+  const child = id === undefined ? undefined : await findWorkflow(id)
+  if (!child) return
+  const usesById = new Map<string, string>()
+  visitAutomationSteps(spec.steps, other => {
+    if ('uses' in other) usesById.set(other.id, other.uses)
+  })
+  const issues = workflowRunIssues(step.with, runnableWorkflow(child.definition.spec.inputs, child.configuredSecrets), {
+    machineType: block ? block.machineType : machineTypeOf({ spec }),
+    inputs: spec.inputs ?? [],
+    outputKind: (stepId, outputKey) =>
+      managementAction(usesById.get(stepId) ?? '')?.outputs.find(({ key }) => key === outputKey)?.kind
+  })
+  for (const issue of issues) problems.add(step.id, issue.field, invalid(runIssueText(child.name, issue)))
+}
+
 const isMissing = (error: unknown) => error instanceof OrchestratorRequestError && error.status === 404
+
+/** Reads each workflow once, however many steps run it. */
+const workflowFinder = ({ ownerUserId }: CurrentAutomationUser): FindWorkflow => {
+  const found = new Map<string, ReturnType<FindWorkflow>>()
+  return id => {
+    const known =
+      found.get(id) ??
+      orchestratorAutomationsClient.get(ownerUserId, id).catch((error: unknown) => {
+        if (isMissing(error)) return undefined
+        throw error
+      })
+    found.set(id, known)
+    return known
+  }
+}
 
 /**
  * Checks what another workflow does that a token or an assistant has this one run. A run that a token starts keeps its
@@ -124,23 +197,34 @@ const isMissing = (error: unknown) => error instanceof OrchestratorRequestError 
  */
 const checkChildWorkflow = async (
   user: CurrentAutomationUser,
-  { id: stepId, with: { workflow } }: AutomationActionStep,
+  step: AutomationActionStep,
   problems: Problems,
-  { trigger, checked = [] }: CheckOptions
+  { trigger, ofPerson, checked = [] }: CheckOptions,
+  findWorkflow: FindWorkflow
 ) => {
-  const id = (workflow as { id?: unknown } | undefined)?.id
-  if (typeof id !== 'string') {
-    // What an assistant saves keeps to its rules in every run, whichever workflow that is.
+  const { id: stepId } = step
+  const id = workflowIdOf(step.with)
+  if (id === undefined) {
     if (!isAssistant(user)) problems.add(stepId, 'workflow', invalid('A token has to name the workflow here.'))
+    // What an assistant saves keeps to its rules in every run, whichever workflow that is.
+    else if (trigger && ofPerson)
+      problems.add(
+        stepId,
+        'workflow',
+        forbiddenError(
+          'This step runs a workflow that is known only during the run, so nothing can check beforehand that AI assistants may run it. Only a person can turn on, change or start this.'
+        )
+      )
     return
   }
   if (checked.includes(id)) return
-  const child = await orchestratorAutomationsClient.get(user.ownerUserId, id).catch((error: unknown) => {
-    if (isMissing(error)) return undefined
-    throw error
-  })
+  const child = await findWorkflow(id)
   if (!child) return
-  const { found } = await findProblems(user, child.definition, undefined, { trigger, checked: [...checked, id] })
+  const { found } = await findProblems(user, child.definition, undefined, {
+    trigger,
+    ofPerson,
+    checked: [...checked, id]
+  })
   for (const { error } of found)
     problems.add(
       stepId,
@@ -288,7 +372,7 @@ const findProblems = async (
   const checkManagement =
     !withoutManagement && usesManagement(definition) ? await managementCheck(user, definition, options) : undefined
   const unusableBlocks = new Set<string>()
-  const childRuns: AutomationActionStep[] = []
+  const childRuns: ChildRun[] = []
   visitAutomationSteps(definition.spec.steps, (step, block) => {
     if (!('uses' in step)) {
       if (step.type === 'machines' && !problems.attempt(step.id, 'on', () => checkBlock(user, step, trigger)))
@@ -300,16 +384,21 @@ const findProblems = async (
       return
     }
     if (step.uses === workflowRunUses) {
-      if (problems.attempt(step.id, null, () => checkWorkflowRun(user, trigger))) childRuns.push(step)
+      if (problems.attempt(step.id, null, () => checkWorkflowRun(user, trigger))) childRuns.push({ step, block })
       return
     }
     // What is wrong with the machine is said once, and not at each of its steps.
     if (block ? unusableBlocks.has(block.id) : !isUsable) return
     problems.attempt(step.id, null, () => native.check(step, block ? machineTypeTargets[block.machineType] : on))
   })
-  const isForLater = target === undefined || trigger !== undefined
+  const isSaved = target === undefined
+  const isForLater = isSaved || trigger !== undefined
+  const findWorkflow = workflowFinder(user)
+  // What the workflows behind this one give to others is said where those are saved.
+  if (isSaved && !trigger && !options.checked)
+    for (const run of childRuns) await checkWhatChildGets(run, definition, problems, findWorkflow)
   if ((user.tokenId !== undefined || isAssistant(user)) && isForLater && !withoutManagement)
-    for (const step of childRuns) await checkChildWorkflow(user, step, problems, options)
+    for (const { step } of childRuns) await checkChildWorkflow(user, step, problems, options, findWorkflow)
   return { found: problems.found, defaultAiCapabilities: native.defaultAiCapabilities }
 }
 
@@ -333,6 +422,23 @@ export const validatePermittedWorkflowYaml = async (user: CurrentAutomationUser,
   const validation = await orchestratorAutomationsClient.validateYaml(yaml)
   if (validation.definition) await assertDefinitionPermissions(user, validation.definition)
   return validation
+}
+
+/** What keeps a workflow from running on a schedule or through a webhook, for the dialog that plans that. */
+export const checkPlannedWorkflow = async (
+  user: CurrentAutomationUser,
+  { definition, changedByAssistant }: Pick<Automation, 'definition' | 'changedByAssistant'>,
+  trigger: PlannedTrigger
+): Promise<PlannedWorkflowCheck> => {
+  const { found } = await findProblems(user, definition, targetKindOf(definition), {
+    trigger,
+    ofPerson: !changedByAssistant
+  })
+  const names = new Map<string, string>()
+  visitAutomationSteps(definition.spec.steps, ({ id, name }) => {
+    if (name) names.set(id, name)
+  })
+  return { problems: found.map(({ stepId, message }) => ({ step: stepId && (names.get(stepId) ?? stepId), message })) }
 }
 
 /** Checks a workflow for the editor, which shows everything that is wrong with it at the steps. */

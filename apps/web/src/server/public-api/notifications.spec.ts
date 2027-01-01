@@ -48,6 +48,7 @@ describe('messages through the public API', () => {
   }
 
   beforeEach(() => {
+    ;(globalThis as { rebroidSentMessages?: Map<string, unknown> }).rebroidSentMessages?.clear()
     api.answers['GET /platform/alerts/destinations'] = {
       destinations: [
         phone,
@@ -87,6 +88,39 @@ describe('messages through the public API', () => {
     await withOperationActor(actor, () => sendMessage(id, { text: 'Done' }))
     await withOperationActor(actor, () => sendMessage(id, { text: 'Done', title: 'Backup' }))
     expect(api.changes).toMatchObject([{ body: { title: 'Nightly' } }, { body: { title: 'Backup' } }])
+  })
+
+  it('stops a loop that sends without end, and still lets another workflow say that it failed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const sendFrom = (workflowId: string, stepId: string, destination = id) => {
+        api.answers[`POST /platform/alerts/destinations/${destination}/messages`] = phone
+        const workflow = { runId: 'run', workflowId, workflowName: 'Flow', stepId, trigger: 'schedule' } as const
+        const actor = {
+          ownerUserId: 'admin',
+          isPlatformAdmin: true,
+          permissions: { 'automations:run': true },
+          quotas: {} as never,
+          workflow
+        }
+        return withOperationActor(actor, () => sendMessage(destination, { text: 'Hi' }))
+      }
+      for (let sent = 0; sent < 20; sent++) await sendFrom('noisy', 'tell')
+      vi.advanceTimersByTime(3 * 60_000)
+      await expect(sendFrom('noisy', 'tell')).rejects.toMatchObject({
+        code: 'rate_limited',
+        message: expect.stringMatching(/^This step sent 20 messages .* in 7 minutes\.$/)
+      })
+      await sendFrom('noisy', 'tell-me')
+      await sendFrom('backup', 'tell-me')
+      await sendFrom('noisy', 'tell', 'other')
+      for (let sent = 0; sent < 8; sent++) await sendFrom(`flow-${sent}`, 'tell')
+      await expect(sendFrom('late', 'tell')).rejects.toThrow('Your account sent 30 messages')
+      vi.advanceTimersByTime(8 * 60_000)
+      await sendFrom('noisy', 'tell')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('refuses an account that runs no workflows', async () => {

@@ -5,7 +5,7 @@ import { unlimitedOwnAssistants } from '@/shared/model/settings/own-assistant-li
 import { accountContext } from '@/test/orchestrator-fixtures'
 import { OrchestratorRequestError } from '../request'
 import { orchestratorAutomationsClient as workflows } from './client'
-import { assertDefinitionPermissions, checkWorkflowYaml } from './definition-permissions'
+import { assertDefinitionPermissions, checkPlannedWorkflow, checkWorkflowYaml } from './definition-permissions'
 import { listWorkflowCommands } from './workflow-steps'
 import type { AutomationDefinitionStep, WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 
@@ -165,6 +165,51 @@ describe('a workflow that another one runs', () => {
     expect(await problemsOf(administrator, [run({ id: 'nightly' }), { ...run(later), id: 'any' }])).toEqual([])
   })
 
+  it('gets its machine and its inputs, which everybody is told when they save', async () => {
+    vi.mocked(workflows.get).mockImplementation((_, id) =>
+      Promise.resolve({
+        id,
+        name: id,
+        configuredSecrets: ['saved'],
+        definition: definition(
+          [],
+          id === 'alone'
+            ? []
+            : [
+                { key: 'machine', type: 'virtual-machine', required: true },
+                { key: 'branch', type: 'text', required: true },
+                { key: 'mode', type: 'text', required: true, default: 'fast' },
+                { key: 'saved', type: 'secret', required: true },
+                { key: 'password', type: 'secret', required: true }
+              ]
+        )
+      } as never)
+    )
+    const machine = { kind: 'virtual-machine', hostId: 'lab', uuid: 'a0000000-0000-4000-8000-000000000001' }
+    const problems = async (id: string, given: object) =>
+      (
+        await problemsOf(
+          person,
+          [{ id: 'child', uses: 'workflow.run', with: { workflow: { id }, ...given } }],
+          [android, { key: 'token', type: 'secret' }]
+        )
+      ).map(({ field }) => field)
+    const inputs = { branch: 'main', password: { $input: 'token' } }
+
+    expect(await problems('tests', { machine, inputs })).toEqual([])
+    expect(await problems('tests', {})).toEqual(['machine', 'inputs.branch', 'inputs.password'])
+    expect(await problems('tests', { machine: { $ref: { source: 'runContext', key: 'target' } }, inputs })).toEqual([
+      'machine'
+    ])
+    expect(await problems('tests', { machine, inputs: { ...inputs, old: '1' } })).toEqual(['inputs.old'])
+    expect(await problems('tests', { machine, inputs: { ...inputs, branch: { $input: 'token' } } })).toEqual([
+      'inputs.branch'
+    ])
+    expect(await problems('alone', { machine })).toEqual(['machine'])
+    // What another workflow needs can change until the run, which then fails.
+    await expect(assertDefinitionPermissions(person, definition([run({ id: 'tests' })]), null)).resolves.toBe(undefined)
+  })
+
   it('keeps an assistant from planning what a person wrote for themselves', async () => {
     saved({ nightly: [backup] })
     const closed = { ...defaultAccessRules.assistantRules, 'admin.backup': false }
@@ -176,6 +221,24 @@ describe('a workflow that another one runs', () => {
       { trigger: 'schedule' }
     )
     await expect(plan).rejects.toThrow('"nightly": The administrator does not let AI assistants')
+  })
+})
+
+describe('a schedule of a person whose workflow is known only when it runs', () => {
+  const later = { $ref: { source: 'stepOutput', stepId: 'before', outputKey: 'item' } }
+  const child = { id: 'child', uses: 'workflow.run', with: { workflow: later } }
+  const plan = (user: User, ofPerson: boolean) =>
+    assertDefinitionPermissions(user, definition([child]), null, { trigger: 'schedule', ofPerson })
+
+  it('is turned on by a person and not by an assistant', async () => {
+    const assistant: User = { ...administrator, assistant: true }
+    await expect(plan(assistant, true)).rejects.toMatchObject({
+      status: 403,
+      message: expect.stringContaining('known only during the run')
+    })
+    await expect(plan(administrator, true)).resolves.toBe(undefined)
+    // The runs of what an assistant wrote are held to its rules, and so is every workflow that they run.
+    await expect(plan(assistant, false)).resolves.toBe(undefined)
   })
 })
 
@@ -191,6 +254,16 @@ describe('what starts a workflow later', () => {
     const open = { ...defaultAccessRules.scheduleRules, 'docker.removeData': true }
     vi.mocked(readAccessRules).mockReturnValue({ ...defaultAccessRules, scheduleRules: open })
     await expect(plan('schedule', removeVolume(volume))).resolves.toBe(undefined)
+  })
+
+  it('are told before somebody plans the workflow, with the name of the step', async () => {
+    const planned = {
+      definition: definition([{ ...removeVolume(volume), name: 'Remove data' }]),
+      changedByAssistant: false
+    }
+    expect((await checkPlannedWorkflow(administrator, planned as never, 'schedule')).problems).toMatchObject([
+      { step: 'Remove data', message: expect.stringContaining('Schedules → Limits') as string }
+    ])
   })
 
   it('never lets a webhook do what an administrator does, run another workflow or reach a Docker container', async () => {

@@ -9,17 +9,15 @@ export const compactTimestamp = (at: Date) =>
     .replace(/\.\d{3}Z$/, 'Z')
     .replace(/[-:]/g, '');
 
-/** `rebroid-backup-<YYYYMMDDTHHMMSSZ>[-N].zip` for the UTC time. */
-const backupFileName = (at: Date, suffix?: number) =>
-  `rebroid-backup-${compactTimestamp(at)}${suffix ? `-${suffix}` : ''}.zip`;
-
-/** The first free name for the time: the plain name, then `-2`, `-3`, … */
+/** The first free name for the UTC time and the label: the plain name, then `-2`, `-3`, … */
 export const freeBackupFileName = (
   at: Date,
   taken: (name: string) => boolean,
+  label?: string,
 ) => {
+  const stem = `rebroid-backup-${compactTimestamp(at)}${label ? `-${label}` : ''}`;
   for (let suffix = 1; ; suffix += 1) {
-    const name = backupFileName(at, suffix === 1 ? undefined : suffix);
+    const name = `${stem}${suffix === 1 ? '' : `-${suffix}`}.zip`;
     if (!taken(name)) return name;
   }
 };

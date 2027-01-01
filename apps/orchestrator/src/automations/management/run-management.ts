@@ -99,6 +99,11 @@ export class RunManagement {
     this.writtenLoops = new Set(block && parent?.management.writtenLoops);
   }
 
+  /** The first of the runs that led to this one. */
+  get rootRunId(): string {
+    return this.parent?.management.rootRunId ?? this.runId;
+  }
+
   /** Names of what the run and those it started created and did not delete, for the steps at its end. */
   get leftBehind() {
     return this.creators

@@ -67,7 +67,7 @@ const pictureAfterFailure = async (call: RunningCall, connected: Connected) => {
   try {
     const { id } = await start(call, connected, [capture], false)
     const run = await endOfRun(id, call, 8_000)
-    return run.status === 'success' ? await pictureOf(call, id) : null
+    return run.status === 'success' ? await pictureOf(call, run) : null
   } catch (error) {
     unstable_rethrow(error)
     return null
@@ -98,7 +98,7 @@ const run = async (
   const { id } = await start(call, connected, steps, shows && (picture === 'always' || touchesScreen))
   const ended = await endOfRun(id, call)
   // A step can also be there to take the picture.
-  const taken = picture !== 'never' && hasEnded(ended) ? await pictureOf(call, id) : null
+  const taken = picture !== 'never' && hasEnded(ended) ? await pictureOf(call, ended) : null
   const failed = shows && ended.status === 'failed'
   return runAnswer(ended, taken ?? (failed ? await pictureAfterFailure(call, connected) : null), {
     asked: steps.length
@@ -137,7 +137,7 @@ export const look = defineTool({
       ...(words ? [{ uses: words, with: {}, ...(show === 'both' && { onFailure: 'continue' as const }) }] : [])
     ])
     const ended = await endOfRun(id, call)
-    return lookAnswer(ended, show !== 'text' && hasEnded(ended) ? await pictureOf(call, id, detail) : null, detail)
+    return lookAnswer(ended, show !== 'text' && hasEnded(ended) ? await pictureOf(call, ended, detail) : null, detail)
   }
 })
 

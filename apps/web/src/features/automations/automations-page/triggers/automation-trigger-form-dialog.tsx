@@ -1,5 +1,6 @@
 'use client'
 
+import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
 import { IconDeviceFloppy, IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { DialogHeader } from '@/components/ui/dialog'
@@ -19,6 +20,7 @@ import { AssistantHint } from '@/shared/ui/automation/assistant-mark'
 import { hasPickedObjects } from '@/shared/ui/automation/resource-input-field'
 import { WorkflowDataLossList } from '@/shared/ui/automation/workflow-data-loss'
 import { canRunOnMachine } from '@/shared/ui/automation/workflow-target-field'
+import { PlanProblems, usePlanProblems } from '../shared/plan-check'
 import {
   TriggerDescriptionFields,
   TriggerInputFields,
@@ -80,6 +82,19 @@ export function AutomationTriggerFormDialog({
     fieldValuesEqual(form?.target, baseline?.target)
   const withoutMachine = selectedWorkflow !== undefined && workflowMachineType(selectedWorkflow) === null
   const validTarget = Boolean(selectedWorkflow) && (withoutMachine || runnable || isStored)
+  const type = selectedWorkflow && workflowMachineType(selectedWorkflow)
+  // The server lets somebody rename a schedule whose workflow is now for other machines, whatever its steps are.
+  const isForOthers =
+    isStored && type !== undefined && (form?.target?.kind ?? null) !== (type && machineTypeTargets[type])
+  const problems = usePlanProblems(open && !isForOthers ? selectedWorkflow?.id : undefined, 'schedule')
+  // A saved schedule that can no longer run can still be paused.
+  const isRefused = problems.length > 0 && (!form?.id || form.enabled)
+  const planProblems = (
+    <PlanProblems
+      problems={problems}
+      trigger='schedule'
+    />
+  )
   const fieldProps = { saving, onUpdateForm }
   const targetProps = {
     ...fieldProps,
@@ -143,6 +158,7 @@ export function AutomationTriggerFormDialog({
                     disabled={saving}
                     className='grid min-w-0 gap-6'
                   >
+                    {planProblems}
                     <div className='grid min-w-0 gap-4'>
                       <TriggerScheduleFields
                         form={form}
@@ -223,6 +239,7 @@ export function AutomationTriggerFormDialog({
                           onValueChange={onUpdateWorkflow}
                         />
                       </FormField>
+                      {planProblems}
                       {withoutMachine ? null : (
                         <TriggerTargetFields
                           form={form}
@@ -244,7 +261,7 @@ export function AutomationTriggerFormDialog({
                   </fieldset>
                 )}
               </div>
-              {selectedWorkflow && form.enabled && (withoutMachine || (runnable && selectedMachine)) ? (
+              {selectedWorkflow && form.enabled && !isRefused && (withoutMachine || (runnable && selectedMachine)) ? (
                 <p className='text-sm text-foreground-muted'>
                   {selectedMachine && !withoutMachine
                     ? t('summary', { workflow: selectedWorkflow.name, target: selectedMachine.name })
@@ -265,6 +282,7 @@ export function AutomationTriggerFormDialog({
                 disabled={
                   form.name.trim().length < 2 ||
                   !validTarget ||
+                  isRefused ||
                   !hasPickedObjects(selectedWorkflow?.resourceInputs, form.inputs ?? {})
                 }
               />

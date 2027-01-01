@@ -62,6 +62,7 @@
     "notSet": "Nie ustawiono",
     "unchanged": "Bez zmian",
     "byDefault": "Domyślnie",
+    "any": "Dowolne",
     "on": "Włączone",
     "off": "Wyłączone",
     "noFields": "Ten krok nie ma ustawień.",
@@ -74,6 +75,10 @@
     "jsonInvalid": "Wpisz poprawny JSON.",
     "required": "Wypełnij to pole.",
     "secretHint": "Przyjmuje sekretną daną wejściową przepływu pracy, więc wartości nigdy nie ma w definicji.",
+    "secretWritten": "Tę wartość może odczytać każdy, kto może otworzyć ten przepływ pracy. Wybierz zamiast niej sekretną daną wejściową.",
+    "savedSecret": "Bez wartości w tym polu uruchamiany przepływ pracy używa swojego zapisanego sekretu.",
+    "unusedInputs": "Nie są danymi wejściowymi „{workflow}”",
+    "unusedMachine": "„{workflow}” działa bez maszyny",
     "chooseSecret": "Wybierz sekretną daną wejściową",
     "noSecrets": "Przepływ pracy nie ma sekretnych danych wejściowych. Dodaj je przyciskiem „Wstaw wartość”.",
     "listHint": "Po jednej w wierszu",
@@ -1578,6 +1583,7 @@
     }
   },
   "field": {
+    "backup_create_label": "Etykieta",
     "accentColor": "Kolor akcentu",
     "acceptNewImage": "Zaakceptuj nowszy obraz",
     "action": "Działanie",
@@ -1984,6 +1990,7 @@
     "sizeIopsSec": "Rozmiar jednej operacji"
   },
   "help": {
+    "backup_create_label": "Staje się częścią nazwy pliku, na przykład nightly lub before-update.",
     "accentColor": "Kolor konta w konsoli.",
     "acceptNewImage": "Bez tego zmiana jest odrzucana, gdy nazwa obrazu wskazuje już nowszy obraz.",
     "action": "Na przykład user.create.",

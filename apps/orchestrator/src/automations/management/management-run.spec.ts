@@ -5,6 +5,7 @@ import type * as FindAction from '@rebroid/core/automation/management/find-actio
 import type { ActDone } from '@rebroid/core/automation/management/act-contract';
 import { noMachineHostId } from '@rebroid/core/automation/stored-target';
 import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
+import { Automation } from '../entities/automation.entity';
 import { AutomationRunTrigger } from '../entities/automation-run.entity';
 import { AutomationsDtoMapper } from '../services/automations-dto-mapper.service';
 import {
@@ -197,6 +198,33 @@ it('refuses to change a machine that another run is working on', async () => {
   expect(world.act).not.toHaveBeenCalled();
   release();
   await world.finished(other.id);
+});
+
+it('keeps other runs off a machine while a step deletes it, and lets its own go on', async () => {
+  let finish = () => {};
+  world.act.mockImplementationOnce(
+    () => new Promise((resolve) => (finish = () => resolve(done))),
+  );
+  const { id } = await world.startAlone([remove(machine)]);
+  await askedTimes(1);
+  const another = Object.assign(
+    new Automation(),
+    world.edit([remove(machine)], null),
+    { id: 'another' },
+  );
+  const second = await world.runner.enqueue(
+    another,
+    AutomationRunTrigger.Manual,
+  );
+  expect((await world.finished(second.id)).error).toMatch(/already active/);
+  await expect(world.start([step('machine.start')])).rejects.toThrow(
+    /already active/,
+  );
+  expect(world.act).toHaveBeenCalledTimes(1);
+  finish();
+  expect(await world.finished(id)).toMatchObject({ status: 'success' });
+  const later = await world.start([step('machine.start')]);
+  expect(await world.finished(later.id)).toMatchObject({ status: 'success' });
 });
 
 it('runs without a machine, once at a time, and asks web only about the account', async () => {

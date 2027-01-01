@@ -256,6 +256,21 @@ describe('the tools of an assistant', () => {
       expect(picture).toBeUndefined()
     })
 
+    it('asks for a smaller picture of a phone than of a desktop, and for the whole one with detail "full"', async () => {
+      const asked = vi.spyOn(orchestratorAutomationsClient, 'getRunPicture')
+      const sizeFor = async (targetKind: string, detail?: string) => {
+        asked.mockClear()
+        api.answers[`GET /automations/runs/${runId}`] = runOf([result('mouse.click', {})], { targetKind })
+        await call('get_run', { runId, detail }, [...assistant, 'runs:read'])
+        return asked.mock.calls.map(([, , , maxSide]) => maxSide)
+      }
+      expect(await sizeFor('managed')).toEqual([960])
+      expect(await sizeFor('external')).toEqual([960])
+      expect(await sizeFor('virtual-machine')).toEqual([undefined])
+      // Nobody kept the whole picture here, so the largest that the orchestrator makes is the next best.
+      expect(await sizeFor('managed', 'full')).toEqual([undefined])
+    })
+
     it('shows the screen after a failure with one more run, which repeats no step', async () => {
       const failed = runOf([result('machine.start', {}, { status: 'failed', error: 'No.' })], { status: 'failed' })
       const pictureRun = 'b96f2516-d545-4083-aeb6-75ddbb9520a4'

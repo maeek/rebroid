@@ -1,4 +1,6 @@
 import { afterRunOf } from '@rebroid/core/automation/end-settings'
+import { workflowRunUses } from '@rebroid/core/automation/workflow-run-step'
+import { workflowIdOf, workflowRunIssues, type WorkflowRunIssue } from '@/shared/model/workflows/runnable-workflow'
 import { missingValues } from '../../actions/management/step-summary'
 import { parseStepInput } from '../../steps/shared/automation-step-utils'
 import { visitSteps } from '../../steps/tree/automation-step-tree'
@@ -6,10 +8,11 @@ import { refusalsOf } from '../refused-steps'
 import { unsupportedUseOf, type UnsupportedUse } from '../unsupported-steps'
 import type { StepReferenceIssues } from '../../steps/shared/automation-step-reference-issues'
 import type { AutomationStepForm } from '../step-form'
+import type { RunnableWorkflow } from '@/shared/contracts/workflow-resources'
 import type { StepUnavailable, WorkflowCommand, WorkflowStepProblem } from '@/shared/contracts/workflow-steps'
 import type { RefusedStep } from '@/shared/model/workflows/refused-step'
 import type { PermissionId } from '@/shared/permissions/permissions'
-import type { AutomationDefinition } from '@rebroid/core/automation/definition'
+import type { AutomationDefinition, WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 /** What is left to do before a workflow can be saved, or before it does what somebody wants. */
@@ -36,6 +39,8 @@ export type ProblemWords = {
   unavailable: (reason: StepUnavailable) => string
   gone: (label: string) => string
   undecided: () => string
+  /** What a workflow does not get from the step that runs it. */
+  run: (workflow: string, issue: WorkflowRunIssue) => string
   /** A value that a common job asks for, although the step could be saved without it. */
   question: (command: WorkflowCommand, field: string) => string
 }
@@ -87,15 +92,37 @@ type Input = {
   /** What the server found in the same workflow. */
   checked?: readonly WorkflowStepProblem[]
   gone?: readonly GoneObject[]
+  /** The inputs of the workflow. */
+  inputs?: readonly WorkflowInputDeclaration[]
+  /** The workflows that a step can run, by their ID. */
+  runnable?: ReadonlyMap<string, { name: string; runs: RunnableWorkflow }>
   /** What the common job that the workflow began with still asks. */
   questions?: readonly { stepId: string; field: string }[]
 }
 
 /** Everything that is left to do, in the order of the steps. */
 export const collectWorkflowProblems = (
-  { steps, type, definition, commandByUses, refused, referenceIssues, checked = [], gone = [], questions = [] }: Input,
+  {
+    steps,
+    type,
+    definition,
+    commandByUses,
+    refused,
+    referenceIssues,
+    checked = [],
+    gone = [],
+    inputs = [],
+    runnable,
+    questions = []
+  }: Input,
   words: ProblemWords
 ): WorkflowProblem[] => {
+  const usesById = new Map<string, string>()
+  visitSteps(steps, (step, id) => {
+    if (step.kind === 'action') usesById.set(id, step.uses)
+  })
+  const outputKind = (stepId: string, outputKey: string) =>
+    commandByUses.get(usesById.get(stepId) ?? '')?.outputs.find(({ key }) => key === outputKey)?.kind
   const problems: WorkflowProblem[] = checked
     .filter(({ stepId }) => stepId === null)
     .map(({ message }) => ({ stepKey: null, kind: 'unavailable', text: message, blocksSave: true }))
@@ -127,6 +154,15 @@ export const collectWorkflowProblems = (
         for (const field of missing)
           add({ kind: 'missing', field, text: words.missingField(command, field), blocksSave: true })
       const input = parseStepInput(step)
+      const other = step.uses === workflowRunUses ? runnable?.get(workflowIdOf(input) ?? '') : undefined
+      if (other)
+        for (const issue of workflowRunIssues(input, other.runs, { machineType: on, inputs, outputKind }))
+          add({
+            kind: issue.why === 'noMachine' || issue.why === 'inputMissing' ? 'missing' : 'unsupported',
+            field: issue.field,
+            text: words.run(other.name, issue),
+            blocksSave: true
+          })
       for (const { stepId, field } of questions)
         if (command && stepId === id && !missing.includes(field) && isEmpty(input[field]))
           add({ kind: 'missing', field, text: words.question(command, field), blocksSave: false })

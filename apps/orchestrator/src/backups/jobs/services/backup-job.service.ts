@@ -60,6 +60,8 @@ export interface CreateBackupJobRequest {
   options: BackupOptionsRequest;
   /** Encrypts the backup. Empty or absent leaves it readable. */
   passphrase?: string;
+  /** Goes into the file name. */
+  label?: string;
   requestedBy: { userId: string; label: string };
 }
 
@@ -83,6 +85,7 @@ const GENERIC_FAILURE =
 interface WaitingJob {
   includeUploads: boolean;
   passphrase: string | undefined;
+  label: string | undefined;
   createdAt: Date;
   timer: NodeJS.Timeout;
   receiving: boolean;
@@ -269,6 +272,7 @@ export class BackupJobService
     this.waiting.set(job.id, {
       includeUploads,
       passphrase: request.passphrase,
+      label: request.label,
       createdAt: new Date(),
       timer,
       receiving: false,
@@ -396,7 +400,7 @@ export class BackupJobService
   ) {
     const job = await this.getJob(id);
     const { includeUploads } = waiting;
-    const fileName = this.files.freeFileName(waiting.createdAt);
+    const fileName = this.files.freeFileName(waiting.createdAt, waiting.label);
     let lastProgress = 0;
     let progressWrite = Promise.resolve();
     let outcome: BackupJobPatch;

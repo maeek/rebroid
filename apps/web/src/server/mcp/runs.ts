@@ -11,6 +11,7 @@ import { emptyRequest } from '@/server/orchestrator/request'
 import { hasEnded, runAnswer, type Picture } from './run-answer'
 import { countField, defineTool, detailField, idField, type ToolCall } from './tool'
 import type { Detail } from './read-answer'
+import type { AutomationRun } from '@/shared/contracts/automation'
 
 /** Shorter than the time after which clients and proxies give up on an answer. */
 const longestWaitMs = 25_000
@@ -44,17 +45,24 @@ const wholePicture = async ({ actor, signal }: ToolCall, runId: string): Promise
   return found ? { mimeType: found[1], data: found[2] } : null
 }
 
+/** What is on a phone is large enough to read at this size, which costs about half as much as that for a desktop. */
+const phoneMaxSide = 960
+
 /**
  * The newest picture of a run, made small by the orchestrator, or as it was taken. A workflow of a person can end with
  * one that assistants are not to see.
  */
-export const pictureOf = async (call: ToolCall, runId: string, detail: Detail = 'short'): Promise<Picture | null> => {
+export const pictureOf = async (
+  call: ToolCall,
+  { id, targetKind }: Pick<AutomationRun, 'id' | 'targetKind'>,
+  detail: Detail = 'short'
+): Promise<Picture | null> => {
   const { actor, signal } = call
   if (!assistantMay(actor, 'screen.see')) return null
-  return (
-    (detail === 'full' ? await wholePicture(call, runId) : null) ??
-    (await client.getRunPicture(actor.ownerUserId, runId, signal))
-  )
+  if (detail === 'full')
+    return (await wholePicture(call, id)) ?? (await client.getRunPicture(actor.ownerUserId, id, signal))
+  const isPhone = targetKind === 'managed' || targetKind === 'external'
+  return client.getRunPicture(actor.ownerUserId, id, signal, isPhone ? phoneMaxSide : undefined)
 }
 
 /** A token reads and stops what it did itself with look and act. Every other run needs the scope that the public API asks for. */
@@ -84,7 +92,7 @@ export const getRun = defineTool({
   run: async ({ runId: id, step, detail }, call) => {
     await assertMayReach(call, id, 'runs:read')
     const run = await endOfRun(id, call)
-    const picture = step === undefined && hasEnded(run) ? await pictureOf(call, id, detail) : null
+    const picture = step === undefined && hasEnded(run) ? await pictureOf(call, run, detail) : null
     return runAnswer(run, picture, { detail, step })
   }
 })

@@ -115,6 +115,31 @@ it('runs the other schedules when one needs a permission the account lacks', asy
   expect(vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event.resourceId)).toEqual(['first', 'last'])
 })
 
+it('lets an assistant pause a schedule that runs a workflow known only later, and neither turn it on nor start it', async () => {
+  vi.mocked(getCurrentUserContext).mockResolvedValue({
+    ownerUserId: 'owner',
+    assistant: true,
+    permissions: { 'automations:manage': true, 'automations:run': true }
+  } as Awaited<ReturnType<typeof getCurrentUserContext>>)
+  const workflow = { $ref: { source: 'stepOutput', stepId: 'before', outputKey: 'item' } }
+  const steps = [{ id: 'child', uses: 'workflow.run', with: { workflow } }]
+  const written = { definition: { spec: { inputs: [], steps } } } as unknown as Automation
+  const stored = { id: 'trigger', automationId: 'workflow', target: null, triggerConfig: {} }
+  vi.mocked(orchestratorAutomationsClient.getTrigger).mockResolvedValue(stored as unknown as AutomationTrigger)
+  vi.mocked(orchestratorAutomationsClient.updateTrigger).mockResolvedValue(stored as unknown as AutomationTrigger)
+  vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
+  const turn = (enabled: boolean) => updateAutomationTriggerAction({ id: 'trigger', input: { enabled } })
+
+  vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue(written)
+  await expect(turn(false)).resolves.toMatchObject({ ok: true })
+  await expect(turn(true)).resolves.toMatchObject({ ok: false, error: { code: 'forbidden' } })
+  await expect(runAutomationTriggersAction(['trigger'])).resolves.toMatchObject({ data: [{ ok: false }] })
+  expect(orchestratorAutomationsClient.runTrigger).not.toHaveBeenCalled()
+
+  vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({ ...written, changedByAssistant: true })
+  await expect(turn(true)).resolves.toMatchObject({ ok: true })
+})
+
 it('still pauses and renames a schedule whose workflow is now for virtual machines, and nothing more', async () => {
   vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
     machineInputs: [{ key: 'machine', type: 'virtual-machine' }],

@@ -361,9 +361,20 @@ it('runs another workflow on a machine that a step gave, with texts as its input
   refusedWith({ machine: { $ref: output('create', 'name') } }).toThrow(
     'with.machine must name a machine',
   );
+  // What a secret or an object goes into is known when the other workflow starts.
+  const picked = [
+    {
+      ...call({ inputs: { where: { $ref: output('create', 'machine') } } }),
+      id: 'again',
+    },
+  ];
+  expect(stepsOf([create, ...picked])).toMatchObject([create, ...picked]);
+  const secret = { key: 'password', type: 'secret' };
+  const passed = [call({ inputs: { password: { $input: 'password' } } })];
+  expect(stepsOf(passed, [secret])).toMatchObject(passed);
   refused(
-    [call({ inputs: { password: { $input: 'password' } } })],
-    [{ key: 'password', type: 'secret' }],
+    [call({ inputs: { note: { $text: 'It is {inputs.password}' } } })],
+    [secret],
   ).toThrow('is a secret');
 });
 

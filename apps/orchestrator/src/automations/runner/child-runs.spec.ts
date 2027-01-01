@@ -466,6 +466,39 @@ describe('workflow.run', () => {
     });
   });
 
+  it('holds the other workflow to the rules for assistants when one wrote or started the first', async () => {
+    world.saveOther('other', [step('rebroid.vm.list', { id: 'list' })]);
+    const start = async (isMarked: boolean, assistant?: true) => {
+      const workflow = world.edit([runWorkflow('other')], null);
+      workflow.changedByAssistant = isMarked;
+      const { id } = await world.runner.enqueue(
+        workflow,
+        AutomationRunTrigger.Schedule,
+        { ...(assistant && { assistant }) },
+      );
+      expect(await world.finished(id)).toMatchObject({ status: 'success' });
+      // Of the child, whose workflow a person wrote.
+      return world.act.mock.calls.at(-1)![0].origin.assistant;
+    };
+    expect(await start(false)).toBeUndefined();
+    expect(world.authorization.assertAllowed).not.toHaveBeenCalledWith(
+      'owner',
+      expect.anything(),
+      null,
+      expect.objectContaining({ assistant: true }),
+      expect.anything(),
+    );
+    expect(await start(true)).toBe(true);
+    expect(world.authorization.assertAllowed).toHaveBeenLastCalledWith(
+      'owner',
+      expect.anything(),
+      null,
+      expect.objectContaining({ assistant: true }),
+      expect.anything(),
+    );
+    expect(await start(false, true)).toBe(true);
+  });
+
   it('lets two runs have the same workflow without a machine at once', async () => {
     world.saveOther('other', [hang]);
     const first = await world.startAlone([runWorkflow('other')]);

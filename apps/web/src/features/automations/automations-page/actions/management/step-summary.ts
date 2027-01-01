@@ -149,7 +149,9 @@ const plainText = (node: FieldNode, value: unknown, uses: string, words: Words):
   const { path, schema } = node
   if (value === null) return text.none(uses, path)
   if (value === neverValueOf(uses, path)) return text.none(uses, ['never'])
-  if (typeof value === 'boolean') return text.option(uses, path, String(value)) ?? words.form(value ? 'on' : 'off')
+  // A step that is stored already can hold the word.
+  if (typeof value === 'boolean' || (node.field.type === 'boolean' && typeof value === 'string'))
+    return text.option(uses, path, String(value)) ?? words.form(isOff(value) ? 'off' : 'on')
   const word = choicesOf(schema) && wordOf(value)
   if (word) return text.option(uses, path, word) ?? word
   if (typeof value === 'number') {
@@ -201,12 +203,15 @@ const useWords = (): Words => {
   }, [format, t, text])
 }
 
+const isOff = (value: unknown) => value === false || value === 'false'
 const isSet = (value: unknown) => value !== undefined && value !== '' && value !== false
 
 const valuesOf = (command: WorkflowCommand, input: Values, words: Words): (SummaryValue & { node: FieldNode })[] => {
   const ofLeaf = (node: FieldNode) => {
     const value = valueAt(input, node.path)
-    if (!isSet(value)) return []
+    // No is worth a word where it asks for something, as a filter does.
+    const isAnswer = command.management?.reads === true && node.field.type === 'boolean' && isOff(value)
+    if (!isSet(value) && !isAnswer) return []
     const label = words.text.field(command.uses, node.path, node.field) ?? node.path.at(-1) ?? ''
     const parts = partsOf(node, value, command.uses, words).filter(({ text }) => text)
     return parts.length > 0 ? [{ node, field: node.path.join('.'), label, parts }] : []

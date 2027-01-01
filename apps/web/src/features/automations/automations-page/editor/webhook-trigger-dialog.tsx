@@ -32,6 +32,7 @@ import { ListenerTargetFields, NoDockerWebhooks, type ListenerMachines } from '.
 import { WebhookExpiryField, WebhookMethodField } from '../../pages/webhooks/method-field'
 import { useListenerForm } from '../../pages/webhooks/use-listener-form'
 import { webhookUrl } from '../../pages/webhooks/webhook-url'
+import { PlanProblems, usePlanProblems } from '../shared/plan-check'
 import type { AutomationOption } from '@/shared/contracts/automation'
 import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
 import type { WebhookMethod } from '@rebroid/core/automation/webhook'
@@ -86,9 +87,13 @@ export function AddTriggerDialog({
     onOpenChange(next)
   }
 
+  const problems = usePlanProblems(open && step === 'webhook' ? workflow.id : undefined, 'webhook')
   const creating = source === 'new' && !created
   const canStartByWebhook = workflowMachineType(workflow) !== 'docker'
-  const ready = form.ready && (creating ? name.trim().length > 0 && methods.length > 0 : Boolean(created || endpointId))
+  const ready =
+    form.ready &&
+    problems.length === 0 &&
+    (creating ? name.trim().length > 0 && methods.length > 0 : Boolean(created || endpointId))
 
   const submit = () =>
     form.save(
@@ -190,6 +195,10 @@ export function AddTriggerDialog({
                   void submit()
                 }}
               >
+                <PlanProblems
+                  problems={problems}
+                  trigger='webhook'
+                />
                 <fieldset
                   className='grid gap-3'
                   disabled={pending}

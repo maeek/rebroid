@@ -9,6 +9,7 @@ import { AutomationEventsModule } from '../events/automation-events.module';
 import { AutomationEgressModule } from '../egress/automation-egress.module';
 import { WorkflowTargetsModule } from '../../workflow-targets/workflow-targets.module';
 import { MANAGEMENT_GATEWAY } from '../management/management-gateway';
+import { MachineClaims } from '../management/machine-claims';
 import { ManagementStepsService } from '../management/management-steps.service';
 import { WebManagementGateway } from '../management/web-management-gateway';
 import { AutomationsPersistenceModule } from '../persistence/automations-persistence.module';
@@ -43,6 +44,7 @@ import { EphemeralAutomationRegistryService } from './ephemeral-automation-regis
     AutomationStepExecutorService,
     ChildRunStepsService,
     EphemeralAutomationRegistryService,
+    MachineClaims,
     ManagementStepsService,
     { provide: MANAGEMENT_GATEWAY, useClass: WebManagementGateway },
   ],

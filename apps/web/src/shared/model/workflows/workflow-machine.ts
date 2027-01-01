@@ -1,4 +1,5 @@
 import { machineTypeTargets, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import { managedKindTargets, type ManagedKind } from '@rebroid/core/automation/management/action'
 import {
   deviceHostId,
   storedTargetColumns,
@@ -11,6 +12,20 @@ import type { AutomationRun, WorkflowMachine, WorkflowMachineRef } from '@/share
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { FeatureCheck } from '@/shared/navigation/area'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
+
+/** The kinds of object that are machines of a type. Android has those that Rebroid runs and connected phones. */
+export const kindsOfType = (type: WorkflowMachineType): MachineKind[] =>
+  machineKinds.filter(kind => managedKindTargets[kind] === machineTypeTargets[type])
+
+/** Every kind of object that is a machine. */
+export const machineKinds = [
+  'android-device',
+  'connected-phone',
+  'virtual-machine',
+  'container-workspace',
+  'container'
+] as const satisfies readonly ManagedKind[]
+export type MachineKind = (typeof machineKinds)[number]
 
 type RunTarget = Pick<AutomationRun, 'targetKind' | 'targetDeviceId' | 'targetHostId' | 'targetContainerId'>
 

@@ -87,6 +87,8 @@ export type WorkflowFacet =
       heldMachine?: ManagementAction['heldMachine']
       twin?: string
       rare?: true
+      /** It needs an API token or a run, so a person cannot try it from the editor. */
+      onlyInRun?: true
       /** Facts about fields, by their path in the body. */
       fields?: Readonly<Record<string, StepFieldFact>>
       /** What the lists of the answer hold, by their path there. An answer that is a list itself is `items`. */

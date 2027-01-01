@@ -4,6 +4,7 @@ import {
   type ManagedRef,
   type ManagementAction,
 } from '@rebroid/core/automation/management/action';
+import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition';
 import { isRecord } from '../../common/object-record';
 import type { ValueScope } from '../condition/value-refs';
 import { normalizeWrittenMachine } from './automation-blocks';
@@ -18,6 +19,7 @@ import {
   normalizeManagementInput,
   resolveManagementInput,
 } from './management-input';
+import { workflowInputReference } from './workflow-inputs';
 
 /** Every value for an input of the other workflow is text, under whichever key that workflow has for it. */
 const fieldsFor = (inputs: unknown): ManagementAction['fields'] => ({
@@ -33,17 +35,57 @@ const fieldsFor = (inputs: unknown): ManagementAction['fields'] => ({
   },
 });
 
+/** The values that only some inputs of the other workflow take: a secret, and an object. */
+const specialInputs = (inputs: unknown, scope: ValueScope, path: string) =>
+  Object.fromEntries(
+    Object.entries(isRecord(inputs) ? inputs : {}).flatMap(([key, value]) => {
+      const binding = readBinding(value, `${path}.${key}`);
+      if (!binding || 'text' in binding) return [];
+      const isSecret =
+        'input' in binding &&
+        scope.inputs.some(
+          (input) => input.key === binding.input && input.type === 'secret',
+        );
+      return isSecret ||
+        boundMetadata(binding, scope, `${path}.${key}`)?.type === 'resource'
+        ? [[key, writtenBinding(binding)]]
+        : [];
+    }),
+  );
+
 /** Checks the input of a step that runs another workflow. Whether that workflow fits is only known when it starts. */
 export const normalizeWorkflowRunInput = (
   { machine, ...input }: Record<string, unknown>,
   scope: ValueScope,
   path: string,
-) => ({
-  ...normalizeManagementInput(fieldsFor(input.inputs), input, scope, path),
-  ...(machine !== undefined && {
-    machine: normalizeMachine(machine, scope, `${path}.machine`),
-  }),
-});
+) => {
+  const special = specialInputs(input.inputs, scope, `${path}.inputs`);
+  const given = isRecord(input.inputs)
+    ? {
+        ...input,
+        inputs: Object.fromEntries(
+          Object.entries(input.inputs).filter(
+            ([key]) => !Object.hasOwn(special, key),
+          ),
+        ),
+      }
+    : input;
+  const normalized = normalizeManagementInput(
+    fieldsFor(given.inputs),
+    given,
+    scope,
+    path,
+  );
+  return {
+    ...normalized,
+    ...(Object.keys(special).length > 0 && {
+      inputs: { ...(normalized.inputs as object), ...special },
+    }),
+    ...(machine !== undefined && {
+      machine: normalizeMachine(machine, scope, `${path}.machine`),
+    }),
+  };
+};
 
 const normalizeMachine = (value: unknown, scope: ValueScope, path: string) => {
   const binding = readBinding(value, path);
@@ -60,6 +102,23 @@ const normalizeMachine = (value: unknown, scope: ValueScope, path: string) => {
       `${path} must name a machine, or take it from an output or input that does.`,
     );
   return writtenBinding(binding);
+};
+
+/** Only a secret input keeps what it gets out of the run, so a secret never goes anywhere else. */
+export const assertSecretsStaySecret = (
+  given: unknown,
+  secretInputs: ReadonlySet<string> | undefined,
+  declared: readonly WorkflowInputDeclaration[] = [],
+) => {
+  const exposed = Object.entries(isRecord(given) ? given : {}).find(
+    ([key, value]) =>
+      secretInputs?.has(workflowInputReference(value) ?? '') &&
+      declared.find((input) => input.key === key)?.type !== 'secret',
+  );
+  if (exposed)
+    throw new BadRequestException(
+      `The input "${exposed[0]}" of the other workflow is not a secret one, so it cannot take a secret.`,
+    );
 };
 
 interface WorkflowRunInput {
@@ -91,6 +150,14 @@ export const resolveWorkflowRunInput = (
   return {
     workflow: workflow as ManagedRef,
     ...(named !== undefined && { machine: named }),
-    inputs: (inputs ?? {}) as Record<string, string>,
+    // An object travels as text, as one that a person picked at the start does.
+    inputs: Object.fromEntries(
+      Object.entries((inputs ?? {}) as Record<string, unknown>).map(
+        ([key, value]) => [
+          key,
+          isRecord(value) ? JSON.stringify(value) : String(value),
+        ],
+      ),
+    ),
   };
 };

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  backupLabelField,
   backupOptionsSchema,
   backupPassphraseMinLength,
   backupSkippedDeviceSchema,
@@ -97,6 +98,10 @@ export const createBackupJobSchema = request("CreateBackupJobDto", {
   options: backupOptionsRequestSchema.optional(),
   passphrase: backupPassphraseField.optional().meta({
     description: `Encrypts the backup; at least ${backupPassphraseMinLength} characters. Empty or left out leaves it readable. Never stored.`,
+  }),
+  label: backupLabelField.optional().meta({
+    description: "Becomes part of the file name, after the time.",
+    example: "nightly",
   }),
   requestedBy: requesterRequestSchema,
 });

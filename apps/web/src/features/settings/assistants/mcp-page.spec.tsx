@@ -75,6 +75,7 @@ describe('the MCP page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Turn on' }))
     expect(await screen.findByText(address)).toBeVisible()
     expect(screen.getByRole('switch', { name: 'MCP server' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Claude Code' })).toHaveFocus()
     expect(updateFeatureFlagsAction).toHaveBeenCalledWith({
       revision: 3,
       changes: [{ key: 'feature.mcp', enabled: true }]

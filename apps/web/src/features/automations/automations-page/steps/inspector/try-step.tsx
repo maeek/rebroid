@@ -42,6 +42,7 @@ import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 const pollMs = 500
+const sectionClassName = 'grid gap-3 border-t border-surface-border/60 pt-4'
 
 /** Why a step cannot run on its own, or null. */
 const useBlockedBy = (step: AutomationActionStepForm, command: WorkflowCommand) => {
@@ -71,9 +72,15 @@ export function TryStep({
   const [result, setResult] = useState<Record<string, unknown> | null>(null)
   // A step that works on no machine and manages nothing only matters inside of a workflow.
   const onMachine = !command.management && command.needs.length > 0 && type !== null && type !== 'docker'
-  if (!command.management && !onMachine) return null
+  if ((!command.management && !onMachine) || command.unavailable) return null
+  if (command.onlyInRun)
+    return (
+      <section className={sectionClassName}>
+        <p className='text-xs text-pretty text-foreground-muted'>{t('onlyInRun')}</p>
+      </section>
+    )
   return (
-    <section className='grid gap-3 border-t border-surface-border/60 pt-4'>
+    <section className={sectionClassName}>
       {command.management ? (
         <TryManagementStep
           step={step}

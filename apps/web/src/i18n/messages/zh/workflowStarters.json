@@ -9,7 +9,7 @@
   "starter": {
     "backup": {
       "title": "每晚备份",
-      "description": "保留最近 7 份。"
+      "description": "保留它自己最近创建的 7 份。"
     },
     "snapshot": {
       "title": "每晚创建快照",
@@ -35,7 +35,7 @@
   "step": {
     "backup": "备份",
     "backups": "列出备份",
-    "oldBackups": "仅保留最新的 7 份",
+    "oldBackups": "仅保留自己最新的 7 份",
     "eachMachine": "在每台机器上",
     "snapshot": "创建快照",
     "snapshots": "列出快照",

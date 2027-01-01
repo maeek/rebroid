@@ -13,6 +13,8 @@ export type ManagementStep = {
   /** What `with` takes, for the editor and for an assistant that writes a workflow. */
   schema: JsonSchema
   createdKind: ManagedKind | undefined
+  /** A person cannot try it from the editor. */
+  onlyInRun: boolean
   /** What nobody said about the action, which the spec refuses. */
   problems: readonly string[]
 }
@@ -34,7 +36,7 @@ const describe = (plain: NamedAction): ManagementStep | undefined => {
   const workflow = workflowFactsOf(plain)
   if (workflow && 'not' in workflow) return undefined
   const action = { ...plain, workflow }
-  const { done, creates, heldMachine, twin, rare } = workflow ?? {}
+  const { done, creates, heldMachine, twin, rare, onlyInRun = false } = workflow ?? {}
   const createdKind = createdKindOf(action, actionByName)
   const { fields, schema, problems } = stepFieldsOf(action)
   const reader = typeof done === 'object' && !done.withoutOutputs ? actionByName.get(done.read) : undefined
@@ -46,6 +48,7 @@ const describe = (plain: NamedAction): ManagementStep | undefined => {
     fields,
     schema,
     createdKind,
+    onlyInRun,
     problems: [...problems, ...missingFacts(action, createdKind)],
     facts: {
       uses: `rebroid.${action.name}`,

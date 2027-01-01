@@ -6,6 +6,7 @@ import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { whyUnavailable } from '@/server/public-api/action-access'
 import { actionByName, type NamedAction } from '@/server/public-api/named-actions'
 import { refOfEntry } from '@/server/public-api/steps/resources'
+import { runnableWorkflow } from '@/shared/model/workflows/runnable-workflow'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { readAll } from './act/read-all'
 import type { WorkflowResource, WorkflowResources, WorkflowResourcesQuery } from '@/shared/contracts/workflow-resources'
@@ -308,7 +309,20 @@ const readGuestTools = async (machine: Machine | undefined, reading: Reading): P
 const readWorkflows = async ({ actor }: Reading): Promise<WorkflowResources> => {
   if (!hasPermission(actor.permissions, 'automations:run')) return unavailable('permission')
   const workflows = await orchestratorAutomationsClient.listRunnableOptions(actor.ownerUserId)
-  return { items: workflows.map(({ id, name }) => ({ ref: { id }, name })) }
+  return {
+    items: workflows.map(({ id, name, machineInputs, inputs = [], resourceInputs = [], configuredSecrets }) => ({
+      ref: { id },
+      name,
+      runs: runnableWorkflow(
+        [
+          ...machineInputs.map(input => ({ ...input, required: true as const })),
+          ...resourceInputs.map(input => ({ ...input, type: 'resource' as const })),
+          ...inputs
+        ],
+        configuredSecrets
+      )
+    }))
+  }
 }
 
 const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })

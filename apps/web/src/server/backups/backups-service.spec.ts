@@ -63,12 +63,13 @@ beforeEach(() => {
 
 describe('backups service', () => {
   it('creates the job for the signed-in administrator, hands over the web snapshot and audits the backup', async () => {
-    const created = await createBackup({ options, passphrase })
+    const created = await createBackup({ options, passphrase, label: 'nightly' })
 
     expect(requireAdmin).toHaveBeenCalledWith('api')
     expect(orchestratorBackupsClient.createJob).toHaveBeenCalledWith({
       options,
       passphrase,
+      label: 'nightly',
       requestedBy: { userId: 'admin-1', label: 'Ada' }
     })
     expect(sendWebSnapshot).toHaveBeenCalledWith(job.id)
@@ -80,7 +81,7 @@ describe('backups service', () => {
         action: 'backup.created',
         resourceType: 'backup_job',
         resourceId: job.id,
-        details: { options }
+        details: { options, label: 'nightly' }
       })
     )
     expect(JSON.stringify(vi.mocked(recordAuditEvent).mock.calls)).not.toContain(passphrase)

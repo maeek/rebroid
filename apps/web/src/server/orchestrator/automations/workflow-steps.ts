@@ -66,7 +66,7 @@ const withReason = (unavailable: StepUnavailable | undefined) => (unavailable ? 
 /** A step that manages something in Rebroid, as the editor and an assistant that writes a workflow see it. */
 const managementCommand = (
   user: CurrentAutomationUser,
-  { action, facts, fields, schema }: ManagementStep,
+  { action, facts, fields, schema, onlyInRun }: ManagementStep,
   features: Features
 ): WorkflowCommand => {
   const { summary, description = summary } = action.op
@@ -86,6 +86,7 @@ const managementCommand = (
       yamlSnippetFields: fields.filter(field => field.facts.required).map(({ name }) => name)
     },
     management: facts,
+    ...(onlyInRun && { onlyInRun: true as const }),
     ...withReason(whyUnavailable(user, action, features))
   }
 }

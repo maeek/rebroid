@@ -3,7 +3,7 @@ import { defaultAlwaysStep, defaultConditionStep, defaultMachinesStep, defaultSt
 import { blockingProblems, collectWorkflowProblems, type ProblemWords } from './workflow-problems'
 import type { AutomationStepForm } from '../step-form'
 import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
-import type { AutomationDefinition } from '@rebroid/core/automation/definition'
+import type { AutomationDefinition, WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 const words: ProblemWords = {
@@ -15,6 +15,7 @@ const words: ProblemWords = {
   unavailable: ({ reason }) => `unavailable ${reason}`,
   gone: label => `gone ${label}`,
   undecided: () => 'undecided',
+  run: (workflow, { field, why }) => `${workflow} ${field} ${why}`,
   question: (_, field) => `asks ${field}`
 }
 
@@ -90,6 +91,29 @@ it('asks for the APK or for the app, whichever the step installs', () => {
   expect(withInput({ apkId: '' })).toEqual(['missing apkId'])
   expect(withInput({ newestOf: '' })).toEqual(['missing newestOf'])
   expect(withInput({ newestOf: 'com.example.app' })).toEqual([])
+})
+
+it('asks for what the chosen workflow needs', () => {
+  const run = command('workflow.run')
+  const runs = {
+    machineType: 'virtual-machine' as const,
+    inputs: [{ key: 'branch', type: 'text' as const, required: true as const }]
+  }
+  const withInput = (input: object, inputs?: WorkflowInputDeclaration[]) =>
+    textsOf([{ ...defaultStep(run.uses), withJson: JSON.stringify(input) }], null, {
+      commandByUses: new Map([[run.uses, run]]),
+      runnable: new Map([['tests', { name: 'Tests', runs }]]),
+      inputs
+    })
+  const workflow = { id: 'tests' }
+  expect(withInput({ workflow })).toEqual(['Tests machine noMachine', 'Tests inputs.branch inputMissing'])
+  expect(withInput({ workflow, machine: { kind: 'device', id: 'phone' }, inputs: { branch: 'main' } })).toEqual([
+    'Tests machine otherMachine'
+  ])
+  // Only the run knows what it gets.
+  expect(withInput({ workflow: { $input: 'which' } }, [{ key: 'which', type: 'resource', kind: 'workflow' }])).toEqual(
+    []
+  )
 })
 
 it('says what only the server knows at the step that it is about', () => {

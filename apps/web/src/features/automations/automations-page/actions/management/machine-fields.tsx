@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
+import { machineKinds, type MachineKind } from '@/shared/model/workflows/workflow-machine'
 import { ResourcePicker } from '@/shared/ui/resource-picker/resource-picker'
 import { isBinding } from '@/shared/ui/resource-picker/use-workflow-resources'
 import { useFormState } from './form-context'
@@ -10,16 +11,7 @@ import { isRecord, without, type Path } from './management-schema'
 import { ChoiceControl } from './plain-fields'
 import { idOfRef, useWorkflowObjects } from './workflow-objects'
 import type { BindingValue } from '@/shared/contracts/workflow-resources'
-import type { ManagedKind, ManagedRef } from '@rebroid/core/automation/management/action'
-
-const machineKinds = [
-  'android-device',
-  'connected-phone',
-  'virtual-machine',
-  'container-workspace',
-  'container'
-] as const satisfies readonly ManagedKind[]
-type MachineKind = (typeof machineKinds)[number]
+import type { ManagedRef } from '@rebroid/core/automation/management/action'
 
 const kindsOfTargets: Readonly<Record<string, MachineKind>> = {
   device: 'android-device',

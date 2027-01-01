@@ -118,7 +118,7 @@ export const runWorkflow = defineTool({
       'assistant'
     )
     const ended = await endOfRun(id, call)
-    return runAnswer(ended, hasEnded(ended) ? await pictureOf(call, id) : null)
+    return runAnswer(ended, hasEnded(ended) ? await pictureOf(call, ended) : null)
   }
 })
 

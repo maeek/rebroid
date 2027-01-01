@@ -1,4 +1,5 @@
 import {
+  backupLabelField,
   backupPassphraseMinLength,
   isBackupFileName,
   isTooShortBackupPassphrase
@@ -21,7 +22,8 @@ export const createBackupInput = z.strictObject({
   options: backupOptionsInput,
   passphrase: backupPassphraseField.refine(passphrase => !isTooShortBackupPassphrase(passphrase), {
     message: `Use at least ${backupPassphraseMinLength} characters, or leave the passphrase empty.`
-  })
+  }),
+  label: backupLabelField.optional()
 }) satisfies z.ZodType<CreateBackupInput>
 
 export const backupJobIdInput = z.uuid()
@@ -55,11 +57,12 @@ export const getBackupJob = async (id: string) => {
  * Creates the job, then hands over web's own snapshot, which starts it. The passphrase goes only to the
  * orchestrator and is never logged or audited.
  */
-export const createBackup = async ({ options, passphrase }: CreateBackupInput) => {
+export const createBackup = async ({ options, passphrase, label }: CreateBackupInput) => {
   const admin = await requireActingAdmin('api')
   const job = await orchestratorBackupsClient.createJob({
     options,
     ...(passphrase ? { passphrase } : {}),
+    ...(label ? { label } : {}),
     requestedBy: { userId: admin.id, label: auditActorLabel(admin) }
   })
   try {
@@ -71,7 +74,7 @@ export const createBackup = async ({ options, passphrase }: CreateBackupInput) =
     })
     throw error
   }
-  recordBackupAudit(admin, 'created', { type: 'backup_job', id: job.id }, { options })
+  recordBackupAudit(admin, 'created', { type: 'backup_job', id: job.id }, { options, ...(label ? { label } : {}) })
   return orchestratorBackupsClient.getJob(job.id)
 }
 

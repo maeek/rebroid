@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { IconBraces, IconBrandClaude, IconBrandOpenai } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { ChoiceTiles } from '@/components/ui/choice-tiles'
@@ -46,24 +46,36 @@ export const ConnectAssistant = ({
   tokenOffer,
   token,
   onToken,
-  loading
+  loading,
+  takesFocus = false
 }: {
   tokenOffer: TokenOffer
   /** One that was generated here, so that what a person copies is complete. */
   token: string
   onToken: (token: string) => void
   loading: boolean
+  /** It replaces the button that had the focus. */
+  takesFocus?: boolean
 }) => {
   const t = useTranslations('settingsAssistants.connect')
   const address = useMcpAddress()
   const [tool, setTool] = useState<AssistantTool>('claudeCode')
+  const container = useRef<HTMLDivElement>(null)
+  const focusTools = useEffectEvent(() => {
+    if (!takesFocus || document.activeElement !== document.body) return
+    container.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus()
+  })
+  useEffect(() => focusTools(), [])
   const hints = [
     token ? undefined : t('placeholder', { placeholder: tokenPlaceholder }),
     tool === 'other' ? t('otherKeys') : undefined
   ].filter(Boolean)
 
   return (
-    <div className='@container/assistants grid min-w-0 gap-3'>
+    <div
+      ref={container}
+      className='@container/assistants grid min-w-0 gap-3'
+    >
       <ChoiceTiles
         label={t('tool')}
         value={tool}

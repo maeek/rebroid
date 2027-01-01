@@ -1,3 +1,4 @@
+import { messageLimits } from '@rebroid/core/contracts/alert-values'
 import {
   alertDestinationSchema,
   alertRuleSchema,
@@ -179,7 +180,8 @@ export const alertOperations = [
     {
       assistant: { rule: 'notification.send', name: 'notification.send' },
       description:
-        'Arrives on a phone or in a chat, depending on the destination. About 1,900 characters fit, and the rest is cut off.',
+        'Arrives on a phone or in a chat, depending on the destination. About 1,900 characters fit, and the rest is cut off. ' +
+        `An account can send ${messageLimits.perAccount} messages to a destination in ${messageLimits.minutes} minutes, of which ${messageLimits.perSource} with one token or one step of a workflow.`,
       body: z.strictObject({
         text: text.describe('Plain text.'),
         title: title.describe('The first line, or the title of a push message.')

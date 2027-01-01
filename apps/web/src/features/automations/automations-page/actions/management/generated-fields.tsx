@@ -1,6 +1,7 @@
 'use client'
 
-import { use, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { workflowRunUses } from '@rebroid/core/automation/workflow-run-step'
 import { IconPencil } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -10,9 +11,7 @@ import { Switch } from '@/components/ui/switch'
 import { ResourceListPicker } from '@/shared/ui/resource-picker/resource-list-picker'
 import { ResourcePicker } from '@/shared/ui/resource-picker/resource-picker'
 import { useAskAtRun } from '../../steps/shared/ask-at-run-context'
-import { WorkflowInputDeclarationsContext } from '../../steps/value-ref/automation-input-bindings'
 import { BindableField } from '../../steps/value-ref/bindable-field'
-import { workflowInputKey } from '../../steps/value-ref/workflow-input-key'
 import { NoInputState } from '../shared/action-fields'
 import { AdvancedActionFields } from '../shared/advanced-action-fields'
 import { amountOf, specialValues } from './amounts'
@@ -33,6 +32,8 @@ import {
 } from './management-schema'
 import { useManagementText } from './management-text'
 import { ChoiceControl, NumberControl, SpecialValue, TextControl, useNumberIssue } from './plain-fields'
+import { RunInputsField, RunMachineField, useChooseWorkflow } from './run-workflow-fields'
+import { SecretInputField } from './secret-input-field'
 import { useStepValues } from './step-summary'
 import { hostOfStep, machineOfStep, useWorkflowObjects } from './workflow-objects'
 import { WrittenField } from './written-fields'
@@ -56,6 +57,8 @@ const decidedElsewhere = new Set([
   'networkPolicyAllowInternet'
 ])
 const nameOf = ({ path }: FieldNode) => path.join('.')
+/** A step that is stored already can hold the word. */
+const meansOn = (value: unknown) => value === true || value === 'true'
 
 /** The name and the explanation of a field. */
 const useWords = ({ path, field }: FieldNode) => {
@@ -74,10 +77,15 @@ const useUnset = () => {
   return leavesAlone(command.uses) ? t('unchanged') : t('byDefault')
 }
 
-function ObjectField({ node, field }: FieldProps & { field: FieldOf<'resource'> }) {
+function ObjectField({
+  node,
+  field,
+  onPick
+}: FieldProps & { field: FieldOf<'resource'>; onPick?: (next: unknown) => void }) {
   const tNone = useTranslations('managementSteps.resource')
   const { command, values, stepOptions, text } = useFormState()
-  const [value, setValue] = useFieldValue(node.path)
+  const [value, setStored] = useFieldValue(node.path)
+  const setValue = onPick ?? setStored
   const { label, description } = useWords(node)
   const { kind } = field
   const losesData = command.losesData === true
@@ -125,38 +133,28 @@ function ObjectField({ node, field }: FieldProps & { field: FieldOf<'resource'> 
   )
 }
 
-/** A password is never in the workflow, so the field only takes a secret input. */
 function SecretField({ node }: FieldProps) {
-  const t = useTranslations('managementSteps.form')
-  const { stepOptions } = useFormState()
   const [value, setValue] = useFieldValue(node.path)
   const { label, description } = useWords(node)
-  const secrets = use(WorkflowInputDeclarationsContext).filter(({ type }) => type === 'secret')
   return (
-    <BindableField
+    <SecretInputField
       label={label}
       description={description}
-      hint={workflowInputKey(value) ? undefined : t('secretHint')}
       required={node.required}
       value={value}
-      type='string'
-      accepts='secret'
-      takesText={false}
-      stepOptions={stepOptions}
-      fallback={undefined}
       onChange={setValue}
-    >
-      {secrets.length > 0 ? (
-        <ChoiceControl
-          choices={secrets.map(({ key }) => ({ value: key, label: key }))}
-          value={undefined}
-          placeholder={t('chooseSecret')}
-          onChange={key => setValue(key && { $input: key })}
-        />
-      ) : (
-        <p className='text-sm text-foreground-muted'>{t('noSecrets')}</p>
-      )}
-    </BindableField>
+    />
+  )
+}
+
+/** The workflow that a step runs. Another one has other inputs and can run on another type of machine. */
+function RunWorkflowField(props: FieldProps & { field: FieldOf<'resource'> }) {
+  const choose = useChooseWorkflow()
+  return (
+    <ObjectField
+      {...props}
+      onPick={choose}
+    />
   )
 }
 
@@ -172,6 +170,7 @@ function ScalarField({ node, type }: FieldProps & { type: 'string' | 'number' | 
   const { uses } = command
   const choices = choicesOf(schema)
   const amount = amountOf(path)
+  const isFilter = type === 'boolean' && command.management?.reads === true
   const specials = type === 'boolean' ? [] : specialValues(uses, path, field.nullable === true, text)
   const special = value === undefined ? undefined : specials.find(item => item.value === value)
   const isLong = typeof schema.maxLength === 'number' && schema.maxLength >= longTextFrom
@@ -186,7 +185,7 @@ function ScalarField({ node, type }: FieldProps & { type: 'string' | 'number' | 
       if (isSwitch)
         return (
           <Switch
-            checked={(value ?? schema.default) === true}
+            checked={meansOn(value ?? schema.default)}
             onCheckedChange={checked => setValue(checked || schema.default === true ? checked : undefined)}
           />
         )
@@ -196,8 +195,8 @@ function ScalarField({ node, type }: FieldProps & { type: 'string' | 'number' | 
             value: choice,
             label: text.option(uses, path, choice) ?? (choice === 'true' ? t('on') : t('off'))
           }))}
-          value={typeof value === 'boolean' ? String(value) : undefined}
-          unset={required ? undefined : unset}
+          value={value === undefined ? undefined : String(meansOn(value))}
+          unset={isFilter && !required ? t('any') : empty}
           placeholder={t('notSet')}
           onChange={next => setValue(next === undefined ? undefined : next === 'true')}
         />
@@ -289,11 +288,13 @@ function WholeField({ node }: FieldProps) {
   if (leaf === 'disk') return <DiskField {...props} />
   if (leaf === 'cdrom') return <DiscField {...props} />
   if (uses === 'rebroid.vm.delete' && leaf === 'disks') return <DeletedDisksField {...props} />
-  if (uses === 'workflow.run' && leaf === 'machine')
-    return (
-      <MachineControl
+  if (uses === workflowRunUses)
+    return leaf === 'machine' ? (
+      <RunMachineField {...props} />
+    ) : (
+      <RunInputsField
         {...props}
-        purpose='run'
+        schema={schema}
       />
     )
   if (leaf === 'target')
@@ -353,15 +354,18 @@ function GroupField({ node, nested = false }: FieldProps & { nested?: boolean })
 }
 
 function AnyField({ node }: FieldProps) {
+  const { command } = useFormState()
   const { field } = node
   if (node.children) return <GroupField node={node} />
-  if (field.type === 'resource')
+  if (field.type === 'resource') {
+    const Field = command.uses === workflowRunUses ? RunWorkflowField : ObjectField
     return (
-      <ObjectField
+      <Field
         node={node}
         field={field}
       />
     )
+  }
   if (field.secret) return <SecretField node={node} />
   if (field.type === 'string' || field.type === 'number' || field.type === 'boolean')
     return (
@@ -382,7 +386,7 @@ function FieldList({ nodes }: { nodes: readonly FieldNode[] }) {
           <div
             key={nameOf(node)}
             data-management-field={nameOf(node)}
-            className='min-w-0 has-[>[data-wide]]:col-span-full'
+            className='min-w-0 empty:hidden has-[>[data-wide]]:col-span-full'
           >
             <AnyField node={node} />
           </div>
@@ -454,6 +458,7 @@ function Form({ command, input, onChange, focusField, focusRequest }: FormProps)
         root: command.inputSchema,
         values: input,
         change: (path, next) => onChange(withValue(input, path, next)),
+        replace: onChange,
         text
       }}
     >

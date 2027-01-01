@@ -567,7 +567,7 @@ Its status chip uses the micro size, truncating the label in narrow frames inste
 - **A card says what makes it different** from four others with the same step: its own name or the title, the object by name, and up to two values.
   A missing object reads "Fill in: Template" on the card.
   The technical id of the step is in the inspector only.
-- **Objects are picked** (`shared/ui/resource-picker`), never typed: this workflow's machine and earlier results first, then the real list.
+- **Objects are picked** (`shared/ui/resource-picker`), never typed: **Current machine** and earlier results first, then the real list.
   An object that is gone stays under its last name with "No longer exists".
 - **To fill in** is the one list of what is missing or cannot work, and each entry opens its field.
   It is neutral until **Save** is tried, then its entries take the warning sign.

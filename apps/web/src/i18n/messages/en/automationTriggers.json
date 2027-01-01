@@ -1,4 +1,9 @@
 {
+  "planProblems": {
+    "schedule": "This workflow cannot run on a schedule",
+    "webhook": "A webhook cannot start this workflow",
+    "step": "{step}: {message}"
+  },
   "options": {
     "workflowSummary": "{count, plural, one {# step} other {# steps}} · {id}",
     "verifiedConnection": "Verified connection",

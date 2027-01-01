@@ -385,6 +385,7 @@
     "confirmObject": "这会立即更改 {object}。",
     "confirm": "更改会立即生效。",
     "onMachine": "仅运行此步骤，并使用此处输入的值。",
+    "onlyInRun": "此步骤无法单独试运行，只能在工作流中运行。",
     "blocked": {
       "bound": "此步骤使用的值只有在运行整个工作流时才有。",
       "missing": "请先填写缺少的值。"

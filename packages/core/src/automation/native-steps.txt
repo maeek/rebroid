@@ -1,0 +1,70 @@
+ai.run
+android.adbShell
+android.assertTextExists
+android.assertTextMissing
+android.clearPackageData
+android.collapsePanels
+android.deleteFile
+android.expandQuickSettings
+android.fileExists
+android.getSetting
+android.installApk
+android.key
+android.launchActivity
+android.launchPackage
+android.listFiles
+android.listPackages
+android.network.allowCidr
+android.network.clearAllowedCidrs
+android.network.removeAllowedCidr
+android.network.resetPolicy
+android.network.setEgressGateway
+android.network.setRestrictions
+android.openLink
+android.openSystemSettings
+android.pullFile
+android.pushFile
+android.readLog
+android.rotateDisplay
+android.stopPackage
+android.swipe
+android.tap
+android.tapText
+android.uninstallPackage
+android.viewerCommand
+android.waitForText
+assert.fileExists
+clipboard.read
+clipboard.write
+container.exec
+container.readLogs
+debug.log
+flow.fail
+flow.stop
+flow.wait
+keyboard.press
+machine.createSnapshot
+machine.deleteSnapshot
+machine.forceOff container-workspace container
+machine.pause container
+machine.readState container-workspace container
+machine.reset
+machine.restart container-workspace container
+machine.resume container
+machine.revertSnapshot
+machine.shutdown container-workspace container
+machine.start container-workspace container
+machine.waitForState container-workspace container
+mouse.click
+mouse.scroll
+screen.capture
+screen.findText
+screen.readText
+screen.readUi
+screen.swipe virtual-machine container-workspace
+screen.tap virtual-machine container-workspace
+screen.tapText
+screen.typeText container-workspace
+screen.waitForText
+vision.locate
+vision.observe

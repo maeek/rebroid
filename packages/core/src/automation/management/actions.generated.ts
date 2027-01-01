@@ -5738,7 +5738,7 @@ export const managementActions: Readonly<Record<string, ManagementAction>> = {
     fields: {
       host: { type: "resource", kind: "host" },
       search: { type: "string" },
-      used: { type: "string" },
+      used: { type: "boolean" },
       update: { type: "string" },
     },
     outputs: [
@@ -6118,7 +6118,7 @@ export const managementActions: Readonly<Record<string, ManagementAction>> = {
     fields: {
       host: { type: "resource", kind: "host" },
       search: { type: "string" },
-      used: { type: "string" },
+      used: { type: "boolean" },
     },
     outputs: [
       output("items", "Items", "array", "", {
@@ -8739,6 +8739,12 @@ export const managementActions: Readonly<Record<string, ManagementAction>> = {
         kind: "backup",
         item: [
           output("fileName", "File name", "string"),
+          output(
+            "label",
+            "Label",
+            "string",
+            "The label that the backup was made with.",
+          ),
           output("sizeBytes", "Size bytes", "number"),
           output("createdAt", "Created at", "string"),
           output(
@@ -8782,7 +8788,7 @@ export const managementActions: Readonly<Record<string, ManagementAction>> = {
     uses: "rebroid.backup.estimate",
     rule: "admin.read",
     reads: true,
-    fields: { includeUploads: { type: "string", required: true } },
+    fields: { includeUploads: { type: "boolean", required: true } },
     outputs: [
       output("estimatedBytes", "Estimated bytes", "number"),
       output("freeBytes", "Free bytes", "number"),
@@ -8803,6 +8809,7 @@ export const managementActions: Readonly<Record<string, ManagementAction>> = {
     fields: {
       includeUploads: { type: "boolean", required: true },
       passphrase: { type: "string", secret: true },
+      label: { type: "string" },
     },
     creates: {
       output: "backup",

@@ -74,6 +74,9 @@ const normalizeField = (
     checkBinding(field, binding, scope, path);
     return binding && writtenBinding(binding);
   }
+  // Steps that are stored already can hold the text that the address of the operation takes.
+  if (field.type === 'boolean' && (value === 'true' || value === 'false'))
+    return value === 'true';
   switch (field.type) {
     case 'object':
       if (!isRecord(value))

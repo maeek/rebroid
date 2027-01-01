@@ -1,5 +1,6 @@
 import { render as renderBase, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { AutomationTriggersPreview } from './automation-triggers-preview'
 
@@ -37,5 +38,21 @@ describe('Triggers editor workflow', () => {
     const dialog = await screen.findByRole('dialog', { name: 'New schedule' })
     expect(within(dialog).getByRole('combobox', { name: /Workflow/ })).toHaveValue('Daily inventory check')
     expect(window.location.search).toBe('')
+  })
+
+  it('says which step keeps the workflow off a schedule, and does not let anybody save it', async () => {
+    const refusal = 'The administrator does not let scheduled workflows update containers.'
+    vi.stubGlobal('fetch', (url: string) =>
+      Promise.resolve(
+        Response.json(
+          actionOk(url.includes('/plan-check') ? { problems: [{ step: 'Update web', message: refusal }] } : {})
+        )
+      )
+    )
+    window.history.replaceState(null, '', '/automations/schedules?create=1&workflow=preview-workflow')
+    render(<AutomationTriggersPreview />)
+    const dialog = await screen.findByRole('dialog', { name: 'New schedule' })
+    expect(await within(dialog).findByText(`Update web: ${refusal}`)).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: 'Create schedule' })).toBeDisabled()
   })
 })

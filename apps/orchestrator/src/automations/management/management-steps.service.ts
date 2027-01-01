@@ -31,6 +31,7 @@ import type { ReadValue } from '../definition/field-bindings';
 import { resolveManagementInput } from '../definition/management-input';
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
+import { MachineClaimedError, MachineClaims } from './machine-claims';
 import {
   MANAGEMENT_GATEWAY,
   type ActProgress,
@@ -82,6 +83,7 @@ export class ManagementStepsService {
     private readonly runs: AutomationRunsRepository,
     private readonly events: AutomationRunEventBus,
     @Inject(WORKFLOW_TARGETS) private readonly targets: WorkflowTargetsPort,
+    private readonly claims: MachineClaims,
   ) {}
 
   async execute(
@@ -137,11 +139,13 @@ export class ManagementStepsService {
     };
     const change = management.follow(async (during) => {
       try {
-        const done = await this.gateway.act(request, {
-          reads: false,
-          signal: during,
-          onProgress,
-        });
+        const done = await this.whileClaimed(action, objects, run, () =>
+          this.gateway.act(request, {
+            reads: false,
+            signal: during,
+            onProgress,
+          }),
+        );
         await this.keepDone(step, action, run, { done, input, isOwn, during });
         return done;
       } catch (error) {
@@ -172,6 +176,34 @@ export class ManagementStepsService {
     }
   }
 
+  /** Keeps other runs off a machine, other than that of the run, while the step deletes or replaces it. */
+  private async whileClaimed(
+    action: ManagementAction,
+    objects: readonly NamedObject[],
+    run: ManagementStepRun,
+    act: () => Promise<ActDone>,
+  ) {
+    const targets = objects.flatMap((object) => {
+      const target = targetOfRef(object.kind, object.ref);
+      return target && !isMachineOfRun(object, run) ? [target] : [];
+    });
+    if (!action.heldMachine || targets.length === 0) return act();
+    try {
+      return await this.claims.during(
+        targets.map(storedTargetColumns),
+        { rootRunId: run.management.rootRunId, replaces: true },
+        async () => {
+          // A run can have started since the step began.
+          await this.assertFree(objects, run);
+          return act();
+        },
+      );
+    } catch (error) {
+      if (error instanceof MachineClaimedError) throw this.busy(targets[0]);
+      throw error;
+    }
+  }
+
   /** Refuses to change a machine that another run is working on. */
   private async assertFree(
     objects: readonly NamedObject[],
@@ -187,11 +219,15 @@ export class ManagementStepsService {
       });
       if (!other || other.id === run.id) continue;
       if (run.management.isWithin(other.id)) throw failed(usedByStarter);
-      throw failed(
-        this.targets.providerOf(target.kind).busyMessage ??
-          deviceBusy(targetDeviceId),
-      );
+      throw this.busy(target);
     }
+  }
+
+  private busy(target: WorkflowTargetRef) {
+    return failed(
+      this.targets.providerOf(target.kind).busyMessage ??
+        deviceBusy(storedTargetColumns(target).targetDeviceId),
+    );
   }
 
   /** Keeps what the step did to the run, whether or not the step still waits for it. */

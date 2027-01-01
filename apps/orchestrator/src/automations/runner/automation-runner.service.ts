@@ -52,6 +52,10 @@ import { MachineBusyError, machineBusyError } from './machine-busy-error';
 import { TargetWork } from './target-work';
 import { workflowTargetOf, type RunGrants } from './automation-target-request';
 import { automationPublicFailure } from './automation-public-failure';
+import {
+  MachineClaimedError,
+  MachineClaims,
+} from '../management/machine-claims';
 import { usedByStarter } from '../management/run-management';
 import {
   holdsMachineOf,
@@ -124,6 +128,7 @@ export class AutomationRunnerService
     private readonly egressRoutes: AutomationEgressRoutesService,
     @Inject(WORKFLOW_TARGETS)
     private readonly targets: WorkflowTargetsPort,
+    private readonly claims: MachineClaims,
   ) {}
 
   async onApplicationBootstrap() {
@@ -352,14 +357,19 @@ export class AutomationRunnerService
         options,
         { isBlock: block !== undefined },
       );
-      await this.reserve(admitted, {
-        id: runId,
-        parentRunId: run.id,
-        parentStepId: stepId,
-        ...(run.webhookEndpointId && {
-          webhookEndpointId: run.webhookEndpointId,
-        }),
-      });
+      await this.reserve(
+        admitted,
+        {
+          id: runId,
+          parentRunId: run.id,
+          parentStepId: stepId,
+          ...(run.webhookEndpointId && {
+            webhookEndpointId: run.webhookEndpointId,
+          }),
+        },
+        undefined,
+        lineage.at(-1)!.run.id,
+      );
       return {
         runId,
         execution: this.dispatch(runId, admitted, { parent, block }),
@@ -400,16 +410,26 @@ export class AutomationRunnerService
     admitted: AdmittedRun,
     child: Partial<QueuedRun> = {},
     userMessage?: { prompt: string; clientMessageId?: string },
+    rootRunId?: string,
   ) {
     const { apiGrant } = admitted.options;
+    const { targetHostId = deviceHostId, targetDeviceId } = admitted.record;
     try {
-      return await this.events.enqueueRun(
-        { ...admitted.record, ...child },
-        userMessage,
-        ...(apiGrant ? ([apiGrant] as const) : []),
+      return await this.claims.during(
+        [{ targetHostId, targetDeviceId }],
+        { rootRunId, replaces: false },
+        () =>
+          this.events.enqueueRun(
+            { ...admitted.record, ...child },
+            userMessage,
+            ...(apiGrant ? ([apiGrant] as const) : []),
+          ),
       );
     } catch (error) {
-      if (error instanceof AutomationRunTargetConflictError)
+      if (
+        error instanceof AutomationRunTargetConflictError ||
+        error instanceof MachineClaimedError
+      )
         throw machineBusyError(this.targets, admitted);
       throw error;
     }

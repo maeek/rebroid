@@ -198,6 +198,7 @@ export const directoryOperations = [
         rule: 'admin.users',
         name: 'user.create',
         workflow: {
+          onlyInRun: true,
           done: 'at-once',
           creates: { output: 'user', undo: { uses: 'rebroid.user.delete', field: 'user', with: {} } }
         },
@@ -231,6 +232,7 @@ export const directoryOperations = [
       assistant: {
         rule: 'admin.users',
         name: 'user.update',
+        workflow: { onlyInRun: true },
         description:
           'Assistants cannot set a password here, make an account an administrator or change an administrator'
       },
@@ -254,6 +256,7 @@ export const directoryOperations = [
       assistant: {
         rule: 'admin.delete',
         name: 'user.delete',
+        workflow: { onlyInRun: true },
         losesData: true,
         description: 'Assistants cannot delete an administrator'
       },
@@ -299,6 +302,7 @@ export const directoryOperations = [
         rule: 'admin.users',
         name: 'group.create',
         workflow: {
+          onlyInRun: true,
           done: 'at-once',
           creates: { output: 'group', undo: { uses: 'rebroid.group.delete', field: 'group', with: {} } }
         }
@@ -320,6 +324,7 @@ export const directoryOperations = [
       assistant: {
         rule: 'admin.users',
         name: 'group.update',
+        workflow: { onlyInRun: true },
         description: 'Assistants cannot change a group that the owner of their token is in'
       },
       body: groupFields.partial(),
@@ -349,6 +354,7 @@ export const directoryOperations = [
       assistant: {
         rule: 'admin.delete',
         name: 'group.delete',
+        workflow: { onlyInRun: true },
         losesData: true,
         description: 'Assistants cannot delete a group that an administrator is in'
       },
