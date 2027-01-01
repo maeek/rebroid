@@ -326,13 +326,19 @@ Update `compose.proxy.yaml` and `compose.usb.yaml` too if you use them.
 
 ```bash
 git pull
-docker compose up -d --build
+docker compose build --pull
+docker compose up -d
 ```
+
+`--pull` also updates the base images, such as Node.js and Alpine.
+Without it, a build keeps the copies that are already on the host.
 
 ### Offline hosts
 
 On a computer with internet access, [deploy/save-docker-images.sh](../deploy/save-docker-images.sh) builds the Rebroid images and saves them as archives.
 It needs a checkout of the repository with its dependencies installed ([setup](../CONTRIBUTING.md#local-development)).
+To build with the newest base images, run [deploy/pull-base-images.sh](../deploy/pull-base-images.sh) first.
+Set `NO_CACHE=1` for the save script to also install the newest system packages, which takes longer.
 Copy the `deploy` folder to the offline host, load the archives with [deploy/load-docker-images.sh](../deploy/load-docker-images.sh), and start without building or downloading:
 
 ```bash

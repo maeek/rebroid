@@ -10,7 +10,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 engine="${CONTAINER_ENGINE:-${CONTAINER_ENGINE_BIN:-${PODMAN_BIN:-docker}}}"
 # The image the egress adapter is built from: it has ip and ping.
-image="$(sed -n 's/^FROM //p' "${repo_root}/apps/egress-adapter/Dockerfile" | head -n 1)"
+image="$(sed -n 's/^ARG ALPINE_IMAGE=//p' "${repo_root}/apps/egress-adapter/Dockerfile" | head -n 1)"
 prefix="rebroid-isolation-test-$$"
 
 cleanup() {

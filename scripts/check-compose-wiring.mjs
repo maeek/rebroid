@@ -533,6 +533,22 @@ const localImages = Object.values({
   return name;
 });
 assert.deepEqual([...new Set(localImages)].sort(), [...bakeImages].sort());
+// A build takes another base image from the environment only when compose.yaml
+// passes the argument on; otherwise it uses the default without a word.
+for (const [name, { build }] of Object.entries(
+  parse(readFileSync(new URL("../deploy/compose.yaml", import.meta.url), "utf8"))
+    .services,
+)) {
+  const dockerfile = readFileSync(
+    resolve(deployDirectory, build.context, build.dockerfile ?? "Dockerfile"),
+    "utf8",
+  );
+  assert.deepEqual(
+    [...(build.args ?? [])].sort(),
+    [...dockerfile.matchAll(/^ARG ([A-Z_]+_IMAGE)=/gm)].map(([, arg]) => arg).sort(),
+    `${name} passes on every base image of its Dockerfile`,
+  );
+}
 assert.match(
   readFileSync(
     new URL(

@@ -6,7 +6,9 @@
 # Build from the repository root:
 #   docker build -f packages/libvirt-adapter/integration/console/runner.Dockerfile .
 
-FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS deps
+ARG NODE_IMAGE=node:26-alpine
+
+FROM ${NODE_IMAGE} AS deps
 WORKDIR /workspace
 RUN npm install --global corepack@0.37.0 && corepack enable
 RUN apk add --no-cache --virtual .build-deps python3 make g++
@@ -18,8 +20,11 @@ COPY packages/rfb/package.json packages/rfb/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter @rebroid/libvirt-adapter... --frozen-lockfile
 
 # As in the images.
-FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS screen-encoder
-ADD --checksum=sha256:1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433 https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz /ffmpeg.tar.xz
+FROM ${NODE_IMAGE} AS screen-encoder
+# scripts/update-download.mjs changes both.
+ARG FFMPEG_VERSION=9.1
+ARG FFMPEG_SHA256=1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
+ADD --checksum=sha256:${FFMPEG_SHA256} https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz /ffmpeg.tar.xz
 COPY packages/libvirt-adapter/screen-encoder/build-ffmpeg.sh /build/
 RUN sh /build/build-ffmpeg.sh /ffmpeg.tar.xz
 COPY packages/libvirt-adapter/screen-encoder /build

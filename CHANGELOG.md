@@ -15,6 +15,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - If your nginx reverse proxy is based on `deploy/examples/nginx-reverse-proxy.conf`, compare it with the new version. The old one made browsers load every page uncompressed, about three times as large. At least remove `proxy_set_header Accept-Encoding "";` from `location /`. The new one also turns on HTTP/2 and keeps connections to Rebroid open.
 - New virtual Android devices run Android 16 instead of 14. Devices you already have keep their version. An installation that has saved its settings, as the first setup does, keeps the default image it has: change it under **Administration → Android → Defaults**. Android 16 needs the `loop` kernel module. See [ReDroid host checks](docs/deployment.md#redroid-host-checks).
 - Everyone has to sign in once more after this upgrade, because Rebroid keeps its sessions in a new way. Accounts, passwords, authenticator and recovery codes, and API tokens stay as they are. The settings `NEXTAUTH_SECRET`, `NEXTAUTH_SECRET_FILE`, `NEXTAUTH_URL` and `AUTH_TRUST_HOST` have no effect any more, so remove them if you set them.
+- If you build Rebroid from source, run `docker compose build --pull` before `docker compose up -d`. The base images are no longer fixed to one version, and a build without `--pull` keeps the copies on your host, which may be old. See [Updates](docs/deployment.md#updates).
 
 ### Agents
 

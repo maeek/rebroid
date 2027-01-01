@@ -41,7 +41,7 @@ services:
   rebroid:
     platform: linux/amd64
     image: ghcr.io/maeek/rebroid/app:${REBROID_IMAGE_TAG:-latest}
-    build: { context: .., dockerfile: deploy/app/Dockerfile }
+    build: { context: .., dockerfile: deploy/app/Dockerfile, args: [NODE_IMAGE] }
     restart: unless-stopped
     # A container that is being updated is put back or finished before the end.
     stop_grace_period: 70s
@@ -97,7 +97,7 @@ services:
   firewall-agent:
     platform: linux/amd64
     image: ghcr.io/maeek/rebroid/app:${REBROID_IMAGE_TAG:-latest}
-    build: { context: .., dockerfile: deploy/app/Dockerfile }
+    build: { context: .., dockerfile: deploy/app/Dockerfile, args: [NODE_IMAGE] }
     command: [firewall-agent]
     restart: unless-stopped
     environment:
@@ -122,7 +122,7 @@ services:
   stream-relay:
     platform: linux/amd64
     image: ghcr.io/maeek/rebroid/app:${REBROID_IMAGE_TAG:-latest}
-    build: { context: .., dockerfile: deploy/app/Dockerfile }
+    build: { context: .., dockerfile: deploy/app/Dockerfile, args: [NODE_IMAGE] }
     command: [stream-relay]
     restart: unless-stopped
     environment:
@@ -153,7 +153,7 @@ services:
   display-sidecar:
     platform: linux/amd64
     image: ghcr.io/maeek/rebroid/display-sidecar:${REBROID_IMAGE_TAG:-latest}
-    build: { context: .., dockerfile: apps/display-sidecar/Dockerfile }
+    build: { context: .., dockerfile: apps/display-sidecar/Dockerfile, args: [NODE_DEBIAN_IMAGE, GO_IMAGE, JDK_IMAGE] }
     container_name: rebroid-display-sidecar
     restart: unless-stopped
     # adb daemonizes its server; an init process reaps it.
@@ -188,7 +188,7 @@ services:
   ocr-sidecar:
     platform: linux/amd64
     image: ghcr.io/maeek/rebroid/ocr-sidecar:${REBROID_IMAGE_TAG:-latest}
-    build: ../apps/ocr-sidecar
+    build: { context: ../apps/ocr-sidecar, args: [PYTHON_IMAGE] }
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -213,7 +213,7 @@ services:
   external-adb:
     platform: linux/amd64
     image: ghcr.io/maeek/rebroid/display-sidecar:${REBROID_IMAGE_TAG:-latest}
-    build: { context: .., dockerfile: apps/display-sidecar/Dockerfile }
+    build: { context: .., dockerfile: apps/display-sidecar/Dockerfile, args: [NODE_DEBIAN_IMAGE, GO_IMAGE, JDK_IMAGE] }
     restart: unless-stopped
     init: true
     user: "1000:1000"
@@ -257,7 +257,7 @@ services:
   egress-adapter:
     platform: linux/amd64
     image: ghcr.io/maeek/rebroid/egress-adapter:${REBROID_IMAGE_TAG:-latest}
-    build: ../apps/egress-adapter
+    build: { context: ../apps/egress-adapter, args: [ALPINE_IMAGE] }
     profiles: [egress-adapter]
 
   # Not part of this stack: the agent runs on each libvirt host, started with
@@ -266,7 +266,7 @@ services:
   host-agent:
     platform: linux/amd64
     image: ghcr.io/maeek/rebroid/host-agent:${REBROID_IMAGE_TAG:-latest}
-    build: { context: .., dockerfile: apps/host-agent/Dockerfile }
+    build: { context: .., dockerfile: apps/host-agent/Dockerfile, args: [NODE_IMAGE] }
     profiles: [host-agent]
     volumes:
       - host-agent:/var/lib/rebroid-agent

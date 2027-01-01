@@ -46,8 +46,7 @@ export const SCRCPY_PROTOCOL_PATHS = [
 ];
 
 const DOCKERFILE_VERSION = /^ARG SCRCPY_VERSION=(\S+)$/gm;
-const DOCKERFILE_CHECKSUM =
-  /^(ADD --checksum=sha256:)([a-f0-9]{64})(\s*\\\s*\n\s*https:\/\/github\.com\/Genymobile\/scrcpy\/releases\/download\/v\$\{SCRCPY_VERSION\}\/scrcpy-linux-x86_64-v\$\{SCRCPY_VERSION\}\.tar\.gz )/gm;
+const DOCKERFILE_CHECKSUM = /^ARG SCRCPY_SHA256=(\S+)$/gm;
 // The entry can span several lines, but the checksum must be in the same list item.
 const NOTICE_ENTRY =
   /^- \*\*scrcpy (\S+)\*\*,(?:(?!\n- )[\s\S])*?SHA-256 `([a-f0-9]{64})`/gm;
@@ -109,8 +108,8 @@ export function readDockerfileRelease(dockerfile) {
   const sha256 = matchOne(
     dockerfile,
     DOCKERFILE_CHECKSUM,
-    "checksum-verified scrcpy archive ADD in the Dockerfile",
-  )[2];
+    "ARG SCRCPY_SHA256 default in the Dockerfile",
+  )[1];
   return { version: parseVersion(version), sha256: parseSha256(sha256) };
 }
 
@@ -123,7 +122,7 @@ export function rewriteDockerfile(dockerfile, { version, sha256 }) {
     )
     .replace(
       DOCKERFILE_CHECKSUM,
-      (_, add, _old, rest) => `${add}${parseSha256(sha256)}${rest}`,
+      () => `ARG SCRCPY_SHA256=${parseSha256(sha256)}`,
     );
 }
 

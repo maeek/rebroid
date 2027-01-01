@@ -1409,6 +1409,43 @@ Deferred major upgrades are listed in [`.github/dependabot.yml`](.github/dependa
 | `cron`            | Keep the major version that `@nestjs/schedule` pins.                            |
 | Python            | Keep 3.13 until PaddlePaddle publishes wheels for a later version.              |
 
+#### Base images
+
+Each Dockerfile names its base images once, at the top, as `ARG <NAME>_IMAGE=<image>:<tag>`.
+They have no digest, so a build takes the newest image of the tag: CI always, and your computer when it has no copy yet.
+To refresh the local copies, run [`deploy/pull-base-images.sh`](deploy/pull-base-images.sh) or build with `docker compose build --pull`.
+Layers that install system packages are reused while the base image is the same; `NO_CACHE=1 deploy/save-docker-images.sh` or `docker compose build --no-cache` installs them again.
+Two builds of one commit can therefore differ, and the provenance of a published image records the digests it was built from.
+
+To try another image, set the variable in the environment or in `deploy/.env`:
+
+```bash
+NODE_IMAGE=node:26-alpine3.24 docker compose -f deploy/compose.yaml build rebroid
+```
+
+| Variable            | Images                                           |
+| ------------------- | ------------------------------------------------ |
+| `NODE_IMAGE`        | `app` and `host-agent`, on Alpine                |
+| `NODE_DEBIAN_IMAGE` | `display-sidecar`                                |
+| `GO_IMAGE`          | `display-sidecar`, its WebRTC bridge             |
+| `JDK_IMAGE`         | `display-sidecar`, its text input for Android    |
+| `PYTHON_IMAGE`      | `ocr-sidecar`                                    |
+| `ALPINE_IMAGE`      | `egress-adapter`                                 |
+| `DEBIAN_IMAGE`      | `gapps-patcher`, only as a `docker build` option |
+
+`compose.yaml` passes them on, and `pnpm test:compose` checks that it names them all.
+
+#### Downloads
+
+Archives that a Dockerfile downloads have a version and a SHA-256, each an `ARG` beside the `ADD`, and change only by hand or through a workflow.
+The code depends on these versions, and the checksum notices when a published file is replaced.
+
+- **FFmpeg and Selkies.** Run `node scripts/update-download.mjs ffmpeg` or `selkies`, with a version or for the newest one.
+  It changes the Dockerfiles and `THIRD_PARTY_NOTICES.md`.
+  Selkies must be the version of the [workspace images](#container-workspaces), so pin those in the same change.
+- **Android SDK.** Change `ANDROID_PLATFORM_*` and `ANDROID_BUILD_TOOLS_*` in the [display sidecar's Dockerfile](apps/display-sidecar/Dockerfile) by hand.
+- **scrcpy.** As below.
+
 Dependabot does not track scrcpy.
 The [scrcpy update workflow](.github/workflows/scrcpy-update.yml) looks for a new stable release every week, or on demand for a given version.
 It builds the display sidecar with that release, runs [`scrcpy-smoke.mjs`](apps/display-sidecar/scripts/scrcpy-smoke.mjs) against ReDroid 13 and 16, and opens a `deps/scrcpy-v<version>` pull request only if both pass.
@@ -1511,7 +1548,7 @@ Checks builds the same five images without pushing them on every pull request, p
 Both use the GitHub Actions layer cache through `REBROID_BUILD_CACHE`: pull requests only read it, other Checks runs save every stage's layers, and the publish job reuses the layers Checks built for the tag.
 Checks also carries the web build's Turbopack cache across runs.
 
-The Bake matrix is the one image list: `deploy/save-docker-images.sh` builds the same images with local tags through `deploy/image-builds.mjs`, which reads each build from Compose, so it works with Docker or Podman, and `pnpm test:compose` checks it against Compose.
+The Bake matrix is the one image list: `deploy/save-docker-images.sh` builds the same images with local tags, and `deploy/pull-base-images.sh` finds their Dockerfiles, through `deploy/image-builds.mjs`, which reads each build from Compose, so it works with Docker or Podman, and `pnpm test:compose` checks it against Compose.
 After the first publish of an image, make its package public in its GitHub settings.
 
 ### Upgrade test

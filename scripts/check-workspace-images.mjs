@@ -26,9 +26,7 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 
 const readClientVersion = () => {
   const [, version] =
-    /\/selkies-project\/selkies\/releases\/download\/([\d.]+)\/selkies-\1\.tar\.gz /.exec(
-      read(dockerfilePath),
-    ) ?? [];
+    /^ARG SELKIES_VERSION=([\d.]+)$/m.exec(read(dockerfilePath)) ?? [];
   if (!version)
     throw new Error(`No pinned Selkies client in ${dockerfilePath}.`);
   return version;

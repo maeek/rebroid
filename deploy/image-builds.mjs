@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Prints one tab-separated line per image: the name compose.yaml runs, the
-// context and the Dockerfile.
+// context, the Dockerfile and the names of its build arguments with a space
+// between them.
 // docker-bake.hcl lists the images; compose.yaml defines each build. Several
 // services can run one image, so the first service with an image's name wins.
 // save-docker-images.sh builds from this with any engine, so it does not need
@@ -36,5 +37,5 @@ for (const name of names) {
   if (!build) throw new Error(`No build definition for image ${name}.`);
   const context = resolve(deployDir, build.context);
   const dockerfile = resolve(context, build.dockerfile ?? 'Dockerfile');
-  process.stdout.write(`${build.image}\t${context}\t${dockerfile}\n`);
+  process.stdout.write(`${build.image}\t${context}\t${dockerfile}\t${(build.args ?? []).join(' ')}\n`);
 }

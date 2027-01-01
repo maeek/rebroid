@@ -1,9 +1,11 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1
 
 # The agent that runs on a host, next to its libvirt daemon and container engine, and dials Rebroid.
 # Build from the repository root: docker build -f apps/host-agent/Dockerfile .
 
-FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
+ARG NODE_IMAGE=node:26-alpine
+
+FROM ${NODE_IMAGE} AS build
 WORKDIR /workspace
 # Node.js 25 and later no longer bundle Corepack.
 RUN npm install --global corepack@0.37.0 && corepack enable
@@ -36,14 +38,17 @@ RUN pnpm build
 
 # Encodes the screens of virtual machines as H.264, and their sound as Opus (packages/libvirt-adapter/screen-encoder).
 # The same stage is in the Dockerfile of the app image.
-FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS screen-encoder
-ADD --checksum=sha256:1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433 https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz /ffmpeg.tar.xz
+FROM ${NODE_IMAGE} AS screen-encoder
+# scripts/update-download.mjs changes both.
+ARG FFMPEG_VERSION=9.1
+ARG FFMPEG_SHA256=1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
+ADD --checksum=sha256:${FFMPEG_SHA256} https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz /ffmpeg.tar.xz
 COPY packages/libvirt-adapter/screen-encoder/build-ffmpeg.sh /build/
 RUN sh /build/build-ffmpeg.sh /ffmpeg.tar.xz
 COPY packages/libvirt-adapter/screen-encoder /build
 RUN sh /build/build.sh /out
 
-FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
+FROM ${NODE_IMAGE} AS runner
 ENV NODE_ENV=production
 # What the encoders run with: x264, Opus, and the drivers of AMD and Intel GPUs, which
 # are most of it. A layer of its own, so an update does not bring them again.

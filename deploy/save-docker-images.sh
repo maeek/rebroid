@@ -20,13 +20,26 @@ if [[ "$(basename -- "${container_engine}")" == podman* ]]; then
   format_args=(--format docker)
 fi
 
+# Reuses cached layers, and with them the system packages installed then.
+# NO_CACHE=1 installs the newest. pull-base-images.sh fetches newer base images.
+cache_args=()
+if [[ -n "${NO_CACHE:-}" ]]; then
+  cache_args=(--no-cache)
+fi
+
 # docker-bake.hcl lists the images; compose.yaml defines their builds.
 builds="$(node "${script_dir}/image-builds.mjs")"
 images=()
-while IFS=$'\t' read -r image_name context_dir dockerfile_path; do
+while IFS=$'\t' read -r image_name context_dir dockerfile_path arg_names; do
   echo "Building ${image_name} for ${platform}"
+  build_args=()
+  for arg_name in ${arg_names}; do
+    [[ -z "${!arg_name:-}" ]] || build_args+=(--build-arg "${arg_name}=${!arg_name}")
+  done
   "${container_engine}" build \
     ${format_args[@]+"${format_args[@]}"} \
+    ${cache_args[@]+"${cache_args[@]}"} \
+    ${build_args[@]+"${build_args[@]}"} \
     --platform "${platform}" \
     -t "${image_name}" \
     -f "${dockerfile_path}" \

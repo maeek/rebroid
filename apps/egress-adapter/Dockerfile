@@ -1,6 +1,8 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1
 
-FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+ARG ALPINE_IMAGE=alpine:3
+
+FROM ${ALPINE_IMAGE}
 
 LABEL com.rebroid.egress-adapter.version="2"
 

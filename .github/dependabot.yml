@@ -76,7 +76,9 @@ updates:
           - "*"
   - package-ecosystem: docker
     # Base images for each image, including the workers the orchestrator builds,
-    # and for the console tests of the libvirt adapter.
+    # and for the console tests of the libvirt adapter. Their tags are defaults
+    # of ARGs and have no digest: a build takes the newest image of a tag, and
+    # this is for moving to another tag.
     directories:
       - /apps/display-sidecar
       - /apps/egress-adapter
@@ -89,7 +91,6 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
-      # Without update-types, because a new digest of the same tag has none.
       base-images:
         patterns:
           - "*"
