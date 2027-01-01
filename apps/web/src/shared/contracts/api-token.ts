@@ -35,6 +35,8 @@ export const apiTokenScopes = [
   'machines:shell',
   'apks:read',
   'apks:write',
+  // Messages to the destinations for alerts that accept them.
+  'notifications:send',
   'users:read',
   'users:write',
   'users:manage-admins',

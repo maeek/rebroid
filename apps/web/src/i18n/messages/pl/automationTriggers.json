@@ -50,7 +50,8 @@
     "saveChanges": "Zapisz zmiany",
     "create": "Utwórz harmonogram",
     "saving": "Zapisywanie…",
-    "creating": "Tworzenie…"
+    "creating": "Tworzenie…",
+    "summaryWithoutMachine": "Ten harmonogram uruchomi {workflow}."
   },
   "fields": {
     "enabled": "Włączony",

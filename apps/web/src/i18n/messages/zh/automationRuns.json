@@ -2,7 +2,7 @@
   "steps": {
     "outcome": {
       "notFound": "未找到",
-      "uncertain": "不确定",
+      "uncertain": "可能已执行",
       "failed": "失败",
       "skipped": "已跳过",
       "unsupported": "不支持",

@@ -2,7 +2,7 @@
   "steps": {
     "outcome": {
       "notFound": "Nie znaleziono",
-      "uncertain": "Niepewny",
+      "uncertain": "Mogło zostać wykonane",
       "failed": "Błąd",
       "skipped": "Pominięto",
       "unsupported": "Nieobsługiwane",

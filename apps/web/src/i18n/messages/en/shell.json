@@ -50,6 +50,7 @@
       "schedules": "Schedules",
       "webhooks": "Webhooks",
       "webhook": "Webhook",
+      "limits": "Limits",
       "administration": "Administration",
       "docker": "Docker",
       "containers": "Containers",

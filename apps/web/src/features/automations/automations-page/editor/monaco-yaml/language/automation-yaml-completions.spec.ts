@@ -1,8 +1,10 @@
 import { createTranslator } from 'next-intl'
 import { describe, expect, it, vi } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
+import { buildAutomationYamlSchema } from '../schema/automation-yaml-schema'
 import { createAutomationYamlCompletionProvider } from './automation-yaml-completions'
 import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
 import type * as Monaco from 'monaco-editor'
 
 const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'automationEditor.yaml' })
@@ -176,6 +178,46 @@ describe('automation YAML completions', () => {
     expect(String(step.insertText)).toContain('command: ${2:["echo", "hello"]}\n        timeoutMs: ${3:60000}')
   })
 
+  it('offers what works in a block, without what the account cannot use', () => {
+    const management: WorkflowCommand = { ...execCommand, uses: 'rebroid.backup.create', needs: [] }
+    const refused: WorkflowCommand = {
+      ...management,
+      uses: 'rebroid.backup.delete',
+      unavailable: { reason: 'administrator', detail: '' }
+    }
+    const offered = [...commands, management, refused]
+    const text = `apiVersion: rebroid.io/automation/v3
+spec:
+  steps:
+    - id: on-machines
+      type: machines
+      machineType: android
+      steps:
+        - uses: a
+    - `
+    const labels = (line: number, column: number) => complete(text, line, column, offered).map(({ label }) => label)
+    expect(labels(8, 18)).toEqual(['android.viewerCommand', 'android.swipe', 'ai.run'])
+    const atTop = labels(9, 7)
+    expect(atTop).toEqual(
+      expect.arrayContaining(['rebroid.backup.create', 'Machines step', 'Always step', 'For each step'])
+    )
+    expect(atTop).not.toContain('android.swipe')
+    expect(atTop).not.toContain('rebroid.backup.delete')
+  })
+
+  it('offers the settings of a block and their values', () => {
+    const text = `spec:
+  steps:
+    - id: on-machines
+      type: machines
+      machineType: android
+      whenBusy: s
+      on`
+    const schema = buildAutomationYamlSchema(commands)
+    expect(complete(text, 6, 18, commands, schema).map(({ label }) => label)).toEqual(['skip'])
+    expect(complete(text, 7, 9, commands, schema).map(({ label }) => label)).toEqual(['on', 'onMachineFailure'])
+  })
+
   it('does not add a duplicate with block when one already exists', () => {
     const suggestions = completeAtEnd(
       `spec:
@@ -241,8 +283,14 @@ describe('automation YAML completions', () => {
   })
 })
 
-const complete = (value: string, lineNumber: number, column: number, offered = commands) => {
-  const provider = createAutomationYamlCompletionProvider({ monaco, commands: offered, schema: {}, t })
+const complete = (
+  value: string,
+  lineNumber: number,
+  column: number,
+  offered: WorkflowCommand[] = commands,
+  schema: Record<string, unknown> = {}
+) => {
+  const provider = createAutomationYamlCompletionProvider({ monaco, commands: offered, schema, t })
   const model = new TextModelStub(value)
   const readSource = vi.spyOn(model, 'getValue')
   const result = provider.provideCompletionItems(

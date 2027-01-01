@@ -13,13 +13,15 @@ import { useFormatters } from '@/lib/use-formatters'
 import { AutomationRunEventsPanel } from '@/shared/ui/automation/automation-run-live-events'
 import { useRunAuthorizationFailure } from '@/shared/ui/automation/use-run-authorization-failure'
 import { useRunFailureText } from '@/shared/ui/automation/use-run-failure-text'
+import { useStopRun } from '@/shared/ui/automation/use-stop-run'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
 import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-summary-panel'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import { AutomationRunSteps, elapsedMs } from './automation-run-steps'
-import type { AutomationRun } from '@/shared/contracts/automation'
+import { CreatedInRunList, RunChildren } from './run-outcome-lists'
+import type { AutomationRun, WorkflowMachine } from '@/shared/contracts/automation'
 
 type TraceTranslator = ReturnType<typeof useTranslations<'automationRuns.trace'>>
 
@@ -49,10 +51,13 @@ const runDuration = (format: ReturnType<typeof useFormatters>, start: string | n
 
 export function AutomationRunTrace({
   run,
+  machines = [],
   showTargetId,
   refresh
 }: {
   run: AutomationRun
+  /** Those that the account can see, for the names of the machines of its child runs. */
+  machines?: readonly WorkflowMachine[]
   showTargetId: boolean
   refresh: () => Promise<unknown>
 }) {
@@ -65,7 +70,9 @@ export function AutomationRunTrace({
   const [jumpToFailure, setJumpToFailure] = useState(false)
   // Events are the only record of a step that a run left without a result.
   const mayHaveLeftCommand = run.targetKind === 'container' && (run.status === 'canceled' || run.status === 'failed')
-  const { feed, active, stopping, stop } = useWorkflowRunUpdates(run, tab === 'events' || mayHaveLeftCommand, refresh)
+  const updates = useWorkflowRunUpdates(run, tab === 'events' || mayHaveLeftCommand, refresh)
+  const { feed, active, cleaningUp, stopping } = updates
+  const stopRun = useStopRun(updates, t('stop'))
   const failureIndex = run.stepResults.findIndex(step => step.status === 'failed')
   const failedStep = run.stepResults[failureIndex]
   const authorizationFailure = useRunAuthorizationFailure(run.failureCode, run.targetKind, run.error)
@@ -91,9 +98,9 @@ export function AutomationRunTrace({
             <PageBarAction
               place='heading'
               icon={IconPlayerStop}
-              label={t('stop')}
+              label={stopRun.label}
               pending={stopping}
-              onClick={() => void stop()}
+              onClick={stopRun.onStop}
             >
               <MutationButton
                 animate
@@ -101,9 +108,9 @@ export function AutomationRunTrace({
                 size='sm'
                 pending={stopping}
                 pendingLabel={t('stopping')}
-                onClick={() => void stop()}
+                onClick={stopRun.onStop}
               >
-                <IconPlayerStop className='size-4' /> {t('stop')}
+                <IconPlayerStop className='size-4' /> {stopRun.label}
               </MutationButton>
             </PageBarAction>
           ) : undefined
@@ -138,6 +145,7 @@ export function AutomationRunTrace({
             status={feed.status}
             events={feed.events}
             stopping={stopping}
+            cleaningUp={cleaningUp}
             streamError={feed.streamError}
           />
         ) : null}
@@ -175,6 +183,11 @@ export function AutomationRunTrace({
             ) : null}
           </Notice>
         ) : null}
+        <RunChildren
+          run={run}
+          machines={machines}
+        />
+        <CreatedInRunList created={run.created} />
         <WorkflowRunSummaryPanel
           fields={[
             { label: t('fields.runId'), value: run.id, copyValue: run.id, code: true },
@@ -275,6 +288,7 @@ export function AutomationRunTrace({
           />
         ) : null}
       </TabsPanel>
+      {stopRun.dialog}
     </TabsRoot>
   )
 }

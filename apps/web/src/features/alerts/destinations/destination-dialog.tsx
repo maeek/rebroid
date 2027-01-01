@@ -9,6 +9,7 @@ import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { useAction } from '@/hooks/use-action'
 import { saveAlertDestinationAction } from '@/server/orchestrator/alerts/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -63,6 +64,7 @@ const DestinationForm = ({
   const [name, setName] = useState(destination?.name ?? '')
   const [type, setType] = useState<AlertDestinationType>(destination?.type ?? 'ntfy')
   const [values, setValues] = useState(emptyTarget)
+  const [openToAll, setOpenToAll] = useState(destination?.openToAll ?? false)
   // The saved address is a secret that never comes back, so a change to it starts empty.
   const [entering, setEntering] = useState(destination === null)
   const [checked, setChecked] = useState(false)
@@ -80,6 +82,7 @@ const DestinationForm = ({
             id: destination?.id ?? null,
             name: name.trim(),
             enabled: destination?.enabled ?? true,
+            openToAll,
             ...(entering && { target: targetOf(type, values) })
           })
         )
@@ -165,6 +168,16 @@ const DestinationForm = ({
           </Button>
         </div>
       )}
+      <FormField
+        layout='horizontal'
+        label={t('openToAll')}
+        description={t('openToAllHelp')}
+      >
+        <Switch
+          checked={openToAll}
+          onCheckedChange={setOpenToAll}
+        />
+      </FormField>
     </DialogForm>
   )
 }

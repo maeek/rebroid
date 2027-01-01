@@ -1,1 +1,2493 @@
-{}
+{
+  "picker": {
+    "search": "搜索步骤",
+    "list": "步骤",
+    "noMatch": "没有与“{query}”匹配的步骤。",
+    "noMatchHint": "可按操作或对象搜索，例如“创建虚拟机”。",
+    "results": "{count, plural, other {# 个步骤}}",
+    "recent": "最近使用",
+    "common": "常用",
+    "thisMachine": "在此机器上",
+    "withoutMachine": "流程和时间",
+    "manage": "管理",
+    "more": "更多",
+    "groupSteps": "{group}：步骤",
+    "reading": "读取",
+    "losesData": "可能丢失数据",
+    "back": "所有步骤",
+    "current": "当前步骤",
+    "add": "添加{step}",
+    "replaceWith": "替换为{step}",
+    "dragHint": "拖到画布上，或点击以添加到所选步骤之后。",
+    "expand": "显示步骤：{area}",
+    "limited": "显示前 {shown, number} 个，共 {count, number} 个步骤。再输入一个词可缩小范围。",
+    "needsMachine": "需要机器。请在“在其他机器上”块内添加。"
+  },
+  "unavailable": {
+    "permission": "需要您没有的权限：{permission}",
+    "administrator": "仅限管理员",
+    "feature": "功能“{feature}”已关闭",
+    "featureUnknown": "该功能已关闭",
+    "limit": "已在访问规则中关闭"
+  },
+  "resource": {
+    "fromWorkflow": "来自此工作流",
+    "thisMachine": "当前机器",
+    "askAtRun": "每次运行时询问",
+    "askAtRunHint": "由启动工作流的人选择。",
+    "askRefused": "可能丢失数据的步骤不支持此选项。",
+    "gone": "已不存在",
+    "search": "搜索",
+    "searchKind": "搜索：{kind}",
+    "loading": "正在加载…",
+    "failed": "无法读取列表。",
+    "retry": "重试",
+    "incomplete": "部分主机无法读取，列表可能不完整。",
+    "noMatch": "没有与“{query}”匹配的内容。",
+    "noPermission": "您没有查看这些内容的权限。",
+    "administratorsOnly": "只有管理员可以查看。",
+    "featureOff": "该功能已关闭。",
+    "input": "输入",
+    "result": "{step} 的结果",
+    "remove": "移除{name}",
+    "add": "添加",
+    "clear": "清除{field}"
+  },
+  "form": {
+    "moreOptions": "更多选项 ({count, number})",
+    "edit": "编辑",
+    "editTitle": "{step}：设置",
+    "apply": "应用",
+    "cancel": "取消",
+    "notSet": "未设置",
+    "unchanged": "不更改",
+    "byDefault": "默认",
+    "on": "开启",
+    "off": "关闭",
+    "noFields": "此步骤没有设置。",
+    "addEntry": "添加条目",
+    "entry": "条目 {number, number}",
+    "removeEntry": "移除条目 {number, number}",
+    "key": "名称",
+    "value": "值",
+    "numbersInvalid": "请输入用逗号分隔的整数。",
+    "jsonInvalid": "请输入有效的 JSON。",
+    "required": "请填写此字段。",
+    "secretHint": "使用工作流的机密输入，因此值不会出现在定义中。",
+    "chooseSecret": "选择机密输入",
+    "noSecrets": "工作流没有机密输入。可通过“插入值”添加。",
+    "listHint": "每行一个",
+    "kindOfMachine": "机器类型",
+    "machineNone": "无机器",
+    "diskSource": "磁盘来源",
+    "diskNew": "新的空磁盘",
+    "diskClone": "映像的副本",
+    "diskExisting": "现有磁盘",
+    "diskPool": "新磁盘的存储池",
+    "diskImage": "映像",
+    "diskVolume": "磁盘",
+    "diskMode": "复制方式",
+    "diskCopy": "完整副本",
+    "diskLinked": "链接到映像",
+    "diskSize": "大小",
+    "diskSizeAsImage": "与映像大小相同",
+    "disksOwn": "自有磁盘",
+    "disksOwnHint": "保留其他虚拟机或模板使用的磁盘。",
+    "disksKeep": "保留所有磁盘",
+    "disksChosen": "所选磁盘",
+    "machine": "机器",
+    "activeProfile": "当前配置文件"
+  },
+  "value": {
+    "insert": "插入值",
+    "insertFor": "插入值：{field}",
+    "search": "搜索值",
+    "none": "先前的步骤没有合适的值。",
+    "run": "本次运行",
+    "inputs": "工作流输入",
+    "preview": "结果：{text}",
+    "previewLast": "按上次运行：{text}",
+    "editAsText": "作为文本编辑",
+    "runValue": {
+      "run_date": "日期",
+      "run_time": "时间",
+      "run_id": "运行 ID",
+      "target_name": "机器名称",
+      "target_id": "机器 ID",
+      "run_failed": "运行是否失败",
+      "run_outcome": "运行结果",
+      "run_error": "运行错误",
+      "run_leftBehind": "运行遗留的内容",
+      "runId": "运行 ID",
+      "trigger": "运行的启动方式",
+      "targetProfileMode": "设备的配置文件模式",
+      "targetProfileName": "设备的配置文件名称",
+      "target_kind": "机器种类",
+      "device_id": "设备 ID",
+      "device_kind": "设备种类",
+      "device_status": "设备状态",
+      "device_profileName": "当前配置文件名称",
+      "device_profileMode": "当前配置文件模式",
+      "target": "当前机器",
+      "targetDeviceId": "机器 ID"
+    },
+    "editAsTextFor": "作为文本编辑：{field}"
+  },
+  "summary": {
+    "fill": "请填写：{field}",
+    "more": "以及另外 {count, number} 项",
+    "askAtRun": "每次运行时询问"
+  },
+  "unit": {
+    "gib": "GiB",
+    "mib": "MiB",
+    "gb": "GB",
+    "kib": "KiB",
+    "kibs": "KiB/s",
+    "mibs": "MiB/s",
+    "mbps": "Mbit/s",
+    "cpus": "CPU",
+    "seconds": "秒",
+    "minutes": "分钟",
+    "hours": "小时",
+    "days": "天",
+    "microseconds": "微秒",
+    "bytesSec": "B/s"
+  },
+  "blocks": {
+    "condition": "条件",
+    "switch": "分支选择",
+    "repeat": "重复",
+    "forEach": "遍历每个条目",
+    "machines": "在其他机器上",
+    "always": "结束时始终执行",
+    "forEachDescription": "对列表中的每个条目运行一次步骤，例如先前步骤的结果。",
+    "machinesDescription": "在您选择的机器上，或在先前步骤创建的机器上运行步骤。",
+    "alwaysDescription": "在其他步骤之后运行，即使运行失败或被取消。"
+  },
+  "synonym": {
+    "create": "新建 添加 新增",
+    "add": "新建 创建",
+    "import": "导入 新建",
+    "clone": "复制 副本",
+    "copy": "克隆 副本",
+    "delete": "移除 清除",
+    "remove": "删除 清除",
+    "forget": "移除 删除",
+    "update": "编辑 修改 设置",
+    "edit": "修改 更改",
+    "set": "更改 配置",
+    "rename": "名称 改名",
+    "start": "开机 运行",
+    "stop": "关闭 关机",
+    "shut": "关闭 停止",
+    "force": "关闭 强行 停止",
+    "kill": "强行 结束",
+    "restart": "重新启动",
+    "reboot": "重新启动",
+    "reset": "重启",
+    "pause": "挂起",
+    "resume": "继续",
+    "unpause": "继续",
+    "list": "查看 查找 全部",
+    "get": "查看 读取",
+    "read": "查看 日志",
+    "install": "添加 部署",
+    "pull": "下载",
+    "download": "获取",
+    "check": "测试 查看",
+    "test": "检查 试用",
+    "send": "通知 推送",
+    "revert": "还原 回滚",
+    "resize": "大小 扩容",
+    "cancel": "停止 中止",
+    "connect": "接入",
+    "disconnect": "断开",
+    "detach": "断开 移除",
+    "attach": "连接",
+    "block": "禁止",
+    "unblock": "允许",
+    "run": "执行 启动",
+    "approve": "允许 接受"
+  },
+  "synonymArea": {
+    "android": "手机 模拟器",
+    "phone": "手机 平板",
+    "apk": "应用 安装包",
+    "vm": "vm kvm 客户机",
+    "workspace": "容器 桌面 工作区",
+    "remote": "rdp vnc ssh",
+    "docker": "docker compose",
+    "host": "服务器 代理",
+    "hostNetwork": "网桥 nat",
+    "storagePool": "磁盘 存储",
+    "storageVolume": "磁盘 映像",
+    "guestTools": "驱动 virtio iso",
+    "workflow": "自动化",
+    "schedule": "定时 触发器",
+    "webhook": "触发器",
+    "shortcut": "按钮",
+    "user": "账户 人员",
+    "group": "权限 角色",
+    "audit": "历史 日志",
+    "platform": "rebroid 设置 服务器",
+    "maintenance": "清理 定时",
+    "job": "任务 进度",
+    "release": "版本 更新",
+    "backup": "归档",
+    "alert": "通知 警告",
+    "alertDestination": "通知 渠道",
+    "notification": "telegram discord slack ntfy 通知",
+    "egressGateway": "vpn 路由",
+    "imageBuild": "gapps"
+  },
+  "kind": {
+    "android-device": {
+      "name": "Android 设备",
+      "choose": "选择 Android 设备",
+      "none": "没有 Android 设备"
+    },
+    "connected-phone": {
+      "name": "外部设备",
+      "choose": "选择外部设备",
+      "none": "没有外部设备"
+    },
+    "virtual-machine": {
+      "name": "虚拟机",
+      "choose": "选择虚拟机",
+      "none": "没有虚拟机"
+    },
+    "container-workspace": {
+      "name": "应用或桌面",
+      "choose": "选择应用或桌面",
+      "none": "没有应用或桌面"
+    },
+    "vm-template": {
+      "name": "模板",
+      "choose": "选择模板",
+      "none": "没有模板"
+    },
+    "workspace-template": {
+      "name": "模板",
+      "choose": "选择模板",
+      "none": "没有模板"
+    },
+    "image-registry": {
+      "name": "镜像仓库",
+      "choose": "选择镜像仓库",
+      "none": "没有镜像仓库"
+    },
+    "container": {
+      "name": "容器",
+      "choose": "选择容器",
+      "none": "没有容器"
+    },
+    "image": {
+      "name": "镜像",
+      "choose": "选择镜像",
+      "none": "没有镜像"
+    },
+    "network": {
+      "name": "网络",
+      "choose": "选择网络",
+      "none": "没有网络"
+    },
+    "volume": {
+      "name": "卷",
+      "choose": "选择卷",
+      "none": "没有卷"
+    },
+    "host": {
+      "name": "主机",
+      "choose": "选择主机",
+      "none": "没有主机"
+    },
+    "host-network": {
+      "name": "虚拟网络",
+      "choose": "选择虚拟网络",
+      "none": "没有虚拟网络"
+    },
+    "storage-pool": {
+      "name": "存储池",
+      "choose": "选择存储池",
+      "none": "没有存储池"
+    },
+    "storage-volume": {
+      "name": "存储卷",
+      "choose": "选择存储卷",
+      "none": "没有存储卷"
+    },
+    "guest-tools": {
+      "name": "客户机工具",
+      "choose": "选择客户机工具",
+      "none": "没有客户机工具"
+    },
+    "apk": {
+      "name": "APK",
+      "choose": "选择 APK",
+      "none": "没有 APK"
+    },
+    "egress-gateway": {
+      "name": "出口网关",
+      "choose": "选择出口网关",
+      "none": "没有出口网关"
+    },
+    "remote-desktop": {
+      "name": "远程桌面",
+      "choose": "选择远程桌面",
+      "none": "没有远程桌面"
+    },
+    "workflow": {
+      "name": "工作流",
+      "choose": "选择工作流",
+      "none": "没有工作流"
+    },
+    "schedule": {
+      "name": "计划",
+      "choose": "选择计划",
+      "none": "没有计划"
+    },
+    "webhook": {
+      "name": "Webhook",
+      "choose": "选择 Webhook",
+      "none": "没有 Webhook"
+    },
+    "shortcut": {
+      "name": "快捷方式",
+      "choose": "选择快捷方式",
+      "none": "没有快捷方式"
+    },
+    "user": {
+      "name": "用户",
+      "choose": "选择用户",
+      "none": "没有用户"
+    },
+    "group": {
+      "name": "组",
+      "choose": "选择组",
+      "none": "没有组"
+    },
+    "backup": {
+      "name": "备份",
+      "choose": "选择备份",
+      "none": "没有备份"
+    },
+    "maintenance-task": {
+      "name": "维护任务",
+      "choose": "选择维护任务",
+      "none": "没有维护任务"
+    },
+    "alert-destination": {
+      "name": "通知目标",
+      "choose": "选择通知目标",
+      "none": "没有通知目标。管理员可以在“警报”页面添加。"
+    },
+    "ai-provider": {
+      "name": "AI 提供商",
+      "choose": "选择 AI 提供商",
+      "none": "没有 AI 提供商"
+    },
+    "job": {
+      "name": "后台作业",
+      "choose": "选择后台作业",
+      "none": "没有后台作业"
+    }
+  },
+  "action": {
+    "android": {
+      "list": {
+        "name": "列出 Android 设备",
+        "about": "Rebroid 运行的设备的名称、状态和设置。"
+      },
+      "listImages": {
+        "name": "列出 Android 镜像",
+        "about": "新 Android 设备可以使用的镜像。"
+      },
+      "listEgressGateways": {
+        "name": "列出可用于 Android 的出口网关",
+        "about": "Android 设备可以经由的网关。"
+      },
+      "get": {
+        "name": "获取 Android 设备详情",
+        "about": "单个设备的状态、设置和地址。"
+      },
+      "create": {
+        "name": "创建 Android 设备",
+        "about": "创建并启动设备，可同时安装所选的 APK。"
+      },
+      "update": {
+        "name": "更改 Android 设备设置",
+        "about": "名称、内存、CPU 和空闲限制。留空的字段保持不变。"
+      },
+      "start": {
+        "name": "启动 Android 设备",
+        "about": "使用已保存的、其他的或临时的配置文件启动设备。"
+      },
+      "stop": {
+        "name": "停止 Android 设备",
+        "about": "结束其所有观看会话。临时配置文件的数据会被删除。"
+      },
+      "restart": {
+        "name": "重启 Android 设备",
+        "about": "停止设备，再以同一配置文件启动。"
+      },
+      "recreate": {
+        "name": "重新创建 Android 设备",
+        "about": "替换设备的容器。已保存的配置文件会保留。"
+      },
+      "clone": {
+        "name": "克隆 Android 设备",
+        "about": "创建并启动设置和 APK 相同但不含数据的设备。"
+      },
+      "delete": {
+        "name": "删除 Android 设备",
+        "about": "除非设置要求保留，否则其数据也会被删除。"
+      },
+      "deleteProfile": {
+        "name": "删除 Android 配置文件",
+        "about": "删除设备的一个已保存配置文件及其数据。"
+      },
+      "setNetworkPolicy": {
+        "name": "设置 Android 网络策略",
+        "about": "限制设备可以连接的目标。"
+      },
+      "applyNetworkPolicy": {
+        "name": "重新应用 Android 网络策略",
+        "about": "将已保存的网络策略再次发送到防火墙。"
+      },
+      "setEgressGateway": {
+        "name": "设置 Android 设备的出口网关",
+        "about": "立即切换，会断开现有连接。"
+      },
+      "installApk": {
+        "name": "在 Android 设备上安装 APK",
+        "about": "在运行中的设备上安装库中的 APK。"
+      },
+      "getLog": {
+        "name": "读取 Android 设备日志",
+        "about": "Android、容器或 Rebroid 的日志。"
+      },
+      "listFiles": {
+        "name": "列出 Android 设备上的文件",
+        "about": "运行中设备的一个文件夹的内容。"
+      },
+      "createFolder": {
+        "name": "在 Android 设备上创建文件夹",
+        "about": "在共享存储或应用数据中创建空文件夹。"
+      },
+      "renameFile": {
+        "name": "重命名 Android 设备上的文件",
+        "about": "就地重命名文件或文件夹。"
+      },
+      "deleteFile": {
+        "name": "删除 Android 设备上的文件",
+        "about": "删除文件，或删除文件夹及其全部内容。"
+      }
+    },
+    "phone": {
+      "list": {
+        "name": "列出外部设备",
+        "about": "已连接的手机和网络上的 Android 机器及其状态。"
+      },
+      "connect": {
+        "name": "连接外部设备",
+        "about": "连接 Rebroid 已记住的设备。"
+      },
+      "disconnect": {
+        "name": "断开外部设备",
+        "about": "结束连接。Rebroid 仍会记住该设备。"
+      },
+      "refresh": {
+        "name": "检查外部设备",
+        "about": "重新读取设备的状态和详情。"
+      },
+      "remember": {
+        "name": "记住外部设备",
+        "about": "保存已连接的设备，以便日后再次连接。"
+      },
+      "stopRemembering": {
+        "name": "不再记住外部设备",
+        "about": "设备会保持连接，直到断开为止。"
+      },
+      "setUnattendedConnect": {
+        "name": "设置外部设备的无人值守连接",
+        "about": "工作流是否可以自行连接该设备。"
+      },
+      "forget": {
+        "name": "忘记外部设备",
+        "about": "从 Rebroid 中移除该设备及其保存的信息。"
+      }
+    },
+    "apk": {
+      "list": {
+        "name": "列出 APK",
+        "about": "您的 APK 和共享的 APK，最新的在前。"
+      },
+      "review": {
+        "name": "列出所有待审查的 APK",
+        "about": "库中的所有 APK 及其所有者和阻止规则。"
+      },
+      "block": {
+        "name": "阻止 APK",
+        "about": "任何人都无法安装被阻止的 APK。"
+      },
+      "unblock": {
+        "name": "取消阻止 APK",
+        "about": "被阻止的 APK 可以重新安装。"
+      },
+      "delete": {
+        "name": "从库中删除 APK",
+        "about": "为所有人删除文件。已安装的应用会保留。"
+      }
+    },
+    "vm": {
+      "list": {
+        "name": "列出虚拟机",
+        "about": "您在所有主机上的虚拟机，或所有人的虚拟机。"
+      },
+      "create": {
+        "name": "创建虚拟机",
+        "about": "按完整的硬件定义在主机上创建虚拟机。"
+      },
+      "import": {
+        "name": "从 XML 创建虚拟机",
+        "about": "使用 libvirt 域 XML 定义虚拟机。其磁盘必须已在主机上。"
+      },
+      "listTemplates": {
+        "name": "列出虚拟机模板",
+        "about": "您可以用来创建虚拟机的模板。"
+      },
+      "getTemplate": {
+        "name": "获取虚拟机模板",
+        "about": "模板为虚拟机提供的硬件和设置。"
+      },
+      "createTemplate": {
+        "name": "创建虚拟机模板",
+        "about": "启用后，所有可以创建虚拟机的人都能使用。"
+      },
+      "updateTemplate": {
+        "name": "替换虚拟机模板",
+        "about": "替换模板的所有设置。现有虚拟机保持不变。"
+      },
+      "deleteTemplate": {
+        "name": "删除虚拟机模板",
+        "about": "用它创建的虚拟机会保留。"
+      },
+      "createFromTemplate": {
+        "name": "从模板创建虚拟机",
+        "about": "复制较大的磁盘可能需要几分钟。"
+      },
+      "delete": {
+        "name": "删除虚拟机",
+        "about": "删除虚拟机及其快照，以及您选择的磁盘。"
+      },
+      "listOwners": {
+        "name": "列出虚拟机可选的所有者",
+        "about": "可以拥有虚拟机的账户。"
+      },
+      "setOwner": {
+        "name": "设置虚拟机所有者",
+        "about": "原所有者将无法再查看或使用该虚拟机。"
+      },
+      "get": {
+        "name": "获取虚拟机详情",
+        "about": "单个虚拟机的状态、设置和地址。"
+      },
+      "updateDetails": {
+        "name": "更改虚拟机详细信息",
+        "about": "显示名称、图标、标签和备注。libvirt 中的名称不变。"
+      },
+      "start": {
+        "name": "启动虚拟机",
+        "about": "计入其所有者的已打开机器上限。"
+      },
+      "shutDown": {
+        "name": "将虚拟机关机",
+        "about": "请求客户机关机，与按下电源按钮相同。"
+      },
+      "reboot": {
+        "name": "重启虚拟机",
+        "about": "请求客户机重启。"
+      },
+      "pause": {
+        "name": "暂停虚拟机",
+        "about": "虚拟机保留内存内容，在恢复前停止运行。"
+      },
+      "resume": {
+        "name": "恢复虚拟机运行",
+        "about": "让已暂停的虚拟机继续运行。"
+      },
+      "forceOff": {
+        "name": "将虚拟机强制关机",
+        "about": "直接断电。客户机尚未写入磁盘的数据会丢失。"
+      },
+      "reset": {
+        "name": "重置虚拟机",
+        "about": "不关机直接重启。客户机尚未写入磁盘的数据会丢失。"
+      },
+      "setAutostart": {
+        "name": "设置虚拟机自动启动",
+        "about": "虚拟机是否随主机启动。"
+      },
+      "listSnapshots": {
+        "name": "列出虚拟机快照",
+        "about": "单个虚拟机的快照及其时间。"
+      },
+      "createSnapshot": {
+        "name": "创建虚拟机快照",
+        "about": "保存磁盘；虚拟机运行时还会保存内存。"
+      },
+      "revertSnapshot": {
+        "name": "将虚拟机恢复到快照",
+        "about": "快照之后写入的所有内容都会丢失。"
+      },
+      "deleteSnapshot": {
+        "name": "删除虚拟机快照",
+        "about": "虚拟机及其其他快照保持不变。"
+      },
+      "getGuest": {
+        "name": "获取虚拟机的客户机信息",
+        "about": "地址、操作系统和文件系统，大多来自客户机代理。"
+      },
+      "getHealth": {
+        "name": "获取虚拟机健康状况",
+        "about": "磁盘使用情况、内存和警告。"
+      },
+      "getStats": {
+        "name": "获取虚拟机计数器",
+        "about": "当前的 CPU、内存、磁盘和网络计数器。"
+      },
+      "getMetrics": {
+        "name": "获取虚拟机使用历史",
+        "about": "一段时间内的 CPU、内存、网络和磁盘使用情况。"
+      },
+      "getXml": {
+        "name": "获取虚拟机 XML",
+        "about": "虚拟机的 libvirt 域 XML。"
+      },
+      "listActivity": {
+        "name": "列出虚拟机活动",
+        "about": "谁更改了虚拟机以及出现的问题，最新的在前。"
+      },
+      "getHardware": {
+        "name": "获取虚拟机硬件",
+        "about": "已保存的硬件设置，以及更改时所需的修订版本。"
+      },
+      "listHostDevices": {
+        "name": "列出可分配给虚拟机的主机设备",
+        "about": "虚拟机可以使用的主机 PCI、USB 和中介设备。"
+      },
+      "updateHardware": {
+        "name": "更改虚拟机硬件",
+        "about": "CPU、内存和设备。运行中的虚拟机会在下次启动时应用更改。"
+      },
+      "listPendingHardware": {
+        "name": "列出待生效的硬件更改",
+        "about": "等待虚拟机下次启动时生效的更改。"
+      },
+      "discardPendingHardware": {
+        "name": "放弃待生效的硬件更改",
+        "about": "等待下次启动的更改会丢失。"
+      },
+      "setUpConsole": {
+        "name": "设置虚拟机控制台",
+        "about": "添加 VNC 控制台。运行中的虚拟机需要关机后再启动。"
+      },
+      "setUpClipboard": {
+        "name": "设置虚拟机剪贴板",
+        "about": "添加共享剪贴板通道。运行中的虚拟机需要关机后再启动。"
+      },
+      "setKeyboardLayout": {
+        "name": "设置虚拟机键盘布局",
+        "about": "工作流输入时使用的布局，必须与客户机一致。"
+      },
+      "listGuestTools": {
+        "name": "列出客户机工具",
+        "about": "已批准的、可插入虚拟机 CD 驱动器的光盘。"
+      },
+      "insertGuestTools": {
+        "name": "插入客户机工具",
+        "about": "将光盘放入 CD 驱动器，由人员在客户机中运行。"
+      },
+      "ejectGuestTools": {
+        "name": "弹出客户机工具",
+        "about": "从 CD 驱动器中取出光盘。"
+      },
+      "getTuning": {
+        "name": "获取虚拟机调优设置",
+        "about": "CPU 绑定、限制和其他调优，包括当前值和下次启动的值。"
+      },
+      "updateTuning": {
+        "name": "更改虚拟机调优设置",
+        "about": "减少运行中虚拟机的 CPU 或内存可能会终止客户机中的程序。"
+      },
+      "getStorage": {
+        "name": "获取虚拟机存储信息",
+        "about": "磁盘映像、检查点和正在运行的作业。"
+      },
+      "resizeDisk": {
+        "name": "扩大虚拟机磁盘",
+        "about": "磁盘之后无法缩小。客户机仍需扩展其文件系统。"
+      },
+      "startDiskJob": {
+        "name": "启动虚拟机磁盘作业",
+        "about": "在虚拟机运行时合并或复制磁盘映像。"
+      },
+      "setDiskJobSpeed": {
+        "name": "设置磁盘作业速度",
+        "about": "更改正在运行的磁盘作业的速度限制。"
+      },
+      "endDiskJob": {
+        "name": "结束磁盘作业",
+        "about": "取消作业，或将虚拟机切换到新映像。"
+      },
+      "createCheckpoint": {
+        "name": "创建虚拟机检查点",
+        "about": "为增量备份标记时间点，不包含数据。"
+      },
+      "deleteCheckpoint": {
+        "name": "删除虚拟机检查点",
+        "about": "之后无法再从它开始增量备份。"
+      },
+      "startBackup": {
+        "name": "备份虚拟机磁盘",
+        "about": "将运行中虚拟机的磁盘写入其主机上的文件夹。"
+      },
+      "cancelJob": {
+        "name": "取消虚拟机作业",
+        "about": "取消虚拟机正在运行的作业，例如备份。"
+      },
+      "freezeFilesystems": {
+        "name": "冻结客户机文件系统",
+        "about": "解冻之前客户机无法写入磁盘。需要客户机代理。"
+      },
+      "thawFilesystems": {
+        "name": "解冻客户机文件系统",
+        "about": "客户机可以重新写入磁盘。需要客户机代理。"
+      }
+    },
+    "workspace": {
+      "listTemplates": {
+        "name": "列出应用和桌面模板",
+        "about": "您可以用来启动容器的模板。"
+      },
+      "getTemplate": {
+        "name": "获取应用或桌面模板",
+        "about": "模板为其容器设置的内容。"
+      },
+      "createTemplate": {
+        "name": "创建应用或桌面模板",
+        "about": "默认所有人都可使用，可访问互联网并保存文件。"
+      },
+      "updateTemplate": {
+        "name": "更改应用或桌面模板",
+        "about": "其容器会在下次启动时应用更改。"
+      },
+      "deleteTemplate": {
+        "name": "删除应用或桌面模板",
+        "about": "用它创建的容器会保留，但无法再次启动。"
+      },
+      "listImages": {
+        "name": "列出应用和桌面镜像",
+        "about": "模板可以使用的镜像。"
+      },
+      "listRegistries": {
+        "name": "列出镜像仓库",
+        "about": "已添加的应用和桌面镜像仓库。"
+      },
+      "addRegistry": {
+        "name": "添加镜像仓库",
+        "about": "读取一次链接中的文件，并提供其中的镜像。"
+      },
+      "updateRegistry": {
+        "name": "更改镜像仓库链接",
+        "about": "读取新链接中的文件。"
+      },
+      "refreshRegistry": {
+        "name": "重新读取镜像仓库",
+        "about": "容器从下次启动起使用其中指定的镜像。"
+      },
+      "deleteRegistry": {
+        "name": "移除镜像仓库",
+        "about": "不能再使用其镜像启动容器，即使重新添加该仓库。"
+      },
+      "list": {
+        "name": "列出应用和桌面",
+        "about": "您的应用或桌面容器及其状态。"
+      },
+      "get": {
+        "name": "获取应用或桌面详情",
+        "about": "单个容器的状态、模板和设置。"
+      },
+      "create": {
+        "name": "从模板创建应用或桌面",
+        "about": "创建容器并启动。"
+      },
+      "start": {
+        "name": "启动应用或桌面",
+        "about": "不等待启动完成即继续；启动时可能会下载新镜像。"
+      },
+      "stop": {
+        "name": "停止应用或桌面",
+        "about": "已保存的主文件夹会保留，其他文件会被删除。"
+      },
+      "stopAndDeleteFiles": {
+        "name": "停止不保存文件的应用或桌面",
+        "about": "用于不保留文件的容器，其中的所有内容都会被删除。"
+      },
+      "setIdleLimit": {
+        "name": "设置应用或桌面的空闲限制",
+        "about": "无人观看多久后停止容器。"
+      },
+      "setColor": {
+        "name": "设置应用或桌面的颜色",
+        "about": "其图标的颜色。"
+      },
+      "resetHome": {
+        "name": "删除应用或桌面已保存的文件",
+        "about": "删除已停止容器的主文件夹，下次启动时为空。"
+      },
+      "delete": {
+        "name": "删除应用或桌面",
+        "about": "已保存主文件夹之外的文件会一并删除。"
+      },
+      "listFiles": {
+        "name": "列出应用或桌面的文件",
+        "about": "主文件夹中一个文件夹的内容。"
+      }
+    },
+    "remote": {
+      "list": {
+        "name": "列出远程桌面",
+        "about": "已保存的 RDP、VNC 和 SSH 连接。"
+      },
+      "get": {
+        "name": "获取远程桌面详情",
+        "about": "单个连接的地址和选项。"
+      },
+      "create": {
+        "name": "添加远程桌面",
+        "about": "保存连接。密码只能在控制台中保存。"
+      },
+      "update": {
+        "name": "更改远程桌面",
+        "about": "更改地址或协议会结束已打开的会话，并停用已保存的登录信息。"
+      },
+      "delete": {
+        "name": "删除远程桌面",
+        "about": "结束其已打开的会话，计算机本身不受影响。"
+      },
+      "check": {
+        "name": "检查远程桌面连接",
+        "about": "不登录进行连接，最长 25 秒。"
+      },
+      "listAttempts": {
+        "name": "列出远程桌面的连接尝试",
+        "about": "您最近的尝试，最新的在前。"
+      }
+    },
+    "docker": {
+      "listHosts": {
+        "name": "列出 Docker 主机",
+        "about": "带有容器引擎的主机及其状态。"
+      },
+      "getEngine": {
+        "name": "获取容器引擎详情",
+        "about": "主机上引擎的版本和设置。"
+      },
+      "listContainers": {
+        "name": "列出容器",
+        "about": "所有 Docker 主机上的容器及其状态和更新。"
+      },
+      "getContainer": {
+        "name": "获取容器详情",
+        "about": "状态、镜像、端口、网络和挂载。"
+      },
+      "getContainerLogs": {
+        "name": "读取容器日志",
+        "about": "容器输出的最后若干行。"
+      },
+      "getContainerStats": {
+        "name": "获取容器资源使用情况",
+        "about": "当前的 CPU、内存、磁盘和网络使用情况。"
+      },
+      "getContainerMetrics": {
+        "name": "获取容器使用历史",
+        "about": "一段时间内的 CPU、内存、磁盘和网络使用情况。"
+      },
+      "listContainerProcesses": {
+        "name": "列出容器进程",
+        "about": "容器中正在运行的进程。"
+      },
+      "getContainerSettings": {
+        "name": "获取容器设置",
+        "about": "编辑时作为起点的变量、端口、挂载和限制。"
+      },
+      "startContainer": {
+        "name": "启动容器",
+        "about": "启动已停止的容器。"
+      },
+      "stopContainer": {
+        "name": "停止容器",
+        "about": "设置为停止后自动移除的容器会连同其文件一起消失。"
+      },
+      "restartContainer": {
+        "name": "重启容器",
+        "about": "停止容器后再次启动。"
+      },
+      "pauseContainer": {
+        "name": "暂停容器",
+        "about": "其进程会暂停，直到容器恢复。"
+      },
+      "unpauseContainer": {
+        "name": "恢复容器",
+        "about": "让已暂停的容器继续运行。"
+      },
+      "killContainer": {
+        "name": "强制停止容器",
+        "about": "立即结束。容器中未保存的工作会丢失。"
+      },
+      "renameContainer": {
+        "name": "重命名容器",
+        "about": "容器会继续运行。"
+      },
+      "editContainer": {
+        "name": "编辑容器",
+        "about": "会替换容器。写入容器内部、卷和挂载之外的文件会丢失。"
+      },
+      "copyContainer": {
+        "name": "复制容器",
+        "about": "创建设置相同的第二个容器。两者使用相同的卷。"
+      },
+      "checkContainerUpdates": {
+        "name": "检查容器更新",
+        "about": "向镜像仓库查询更新的镜像，不下载也不重启。"
+      },
+      "updateContainer": {
+        "name": "更新容器",
+        "about": "拉取最新镜像并替换容器。写入容器内部、卷和挂载之外的文件会丢失。"
+      },
+      "getContainerJob": {
+        "name": "获取容器更新或编辑的进度",
+        "about": "作业的状态和日志。"
+      },
+      "removeContainer": {
+        "name": "移除容器",
+        "about": "删除容器内的文件。其卷会保留。"
+      },
+      "listImages": {
+        "name": "列出镜像",
+        "about": "所有 Docker 主机上的镜像及其使用和更新情况。"
+      },
+      "getImage": {
+        "name": "获取镜像详情",
+        "about": "单个镜像的名称、大小和设置。"
+      },
+      "checkImageUpdates": {
+        "name": "检查镜像更新",
+        "about": "向镜像仓库查询更新的版本，不下载。"
+      },
+      "pullImage": {
+        "name": "拉取镜像",
+        "about": "容器会继续使用现有的镜像运行。"
+      },
+      "getImagePull": {
+        "name": "获取镜像拉取进度",
+        "about": "下载的状态和日志。"
+      },
+      "removeImage": {
+        "name": "移除镜像",
+        "about": "在此构建且未推送的镜像将无法恢复。"
+      },
+      "listNetworks": {
+        "name": "列出 Docker 网络",
+        "about": "所有 Docker 主机上的网络。"
+      },
+      "getNetwork": {
+        "name": "获取 Docker 网络详情",
+        "about": "单个网络的地址、选项和容器。"
+      },
+      "connectNetwork": {
+        "name": "将容器连接到网络",
+        "about": "容器会保留其他网络。"
+      },
+      "detachNetwork": {
+        "name": "将容器从网络分离",
+        "about": "其在该网络中的连接会立即断开。"
+      },
+      "removeNetwork": {
+        "name": "移除 Docker 网络",
+        "about": "仅适用于没有容器的网络。"
+      },
+      "listVolumes": {
+        "name": "列出 Docker 卷",
+        "about": "所有 Docker 主机上的卷及其使用情况。"
+      },
+      "getVolume": {
+        "name": "获取 Docker 卷详情",
+        "about": "单个卷的选项以及挂载它的容器。"
+      },
+      "removeVolume": {
+        "name": "移除 Docker 卷",
+        "about": "删除卷及其全部内容。"
+      },
+      "measureVolumes": {
+        "name": "测量 Docker 卷大小",
+        "about": "会读取每个文件，可能耗时较长。在后台运行。"
+      },
+      "cancelVolumeMeasurement": {
+        "name": "停止测量 Docker 卷",
+        "about": "已得到的大小会保留。"
+      },
+      "getCleanUpSettings": {
+        "name": "获取 Docker 清理设置",
+        "about": "清理时会移除的内容。"
+      },
+      "updateCleanUpSettings": {
+        "name": "更改 Docker 清理设置",
+        "about": "计划清理会直接移除您在此选择的内容，不再询问。"
+      },
+      "previewCleanUp": {
+        "name": "预览 Docker 清理",
+        "about": "现在清理会从 Rebroid 服务器上移除的内容。"
+      },
+      "runCleanUp": {
+        "name": "清理 Docker",
+        "about": "移除您选择的、仍未使用的内容。在后台运行。"
+      },
+      "getCleanUp": {
+        "name": "获取 Docker 清理进度",
+        "about": "最近一次清理的状态和结果。"
+      }
+    },
+    "host": {
+      "list": {
+        "name": "列出主机",
+        "about": "运行虚拟机或 Docker 的主机及其连接状态。"
+      },
+      "get": {
+        "name": "获取主机详情",
+        "about": "单个主机的状态、容量和使用情况。"
+      },
+      "update": {
+        "name": "更改主机",
+        "about": "Rebroid 不使用已禁用的主机，其上运行的内容会继续运行。"
+      },
+      "reconnect": {
+        "name": "重新连接主机",
+        "about": "用于通过 SSH 连接的主机。代理会自动连接。"
+      },
+      "delete": {
+        "name": "移除主机",
+        "about": "其虚拟机在 Rebroid 中的所有者、名称和备注会被删除。虚拟机会继续运行。"
+      }
+    },
+    "hostNetwork": {
+      "list": {
+        "name": "列出虚拟网络",
+        "about": "单个主机的虚拟网络。"
+      },
+      "get": {
+        "name": "获取虚拟网络详情",
+        "about": "已保存的设置，以及更改时所需的修订版本。"
+      },
+      "listLeases": {
+        "name": "列出 DHCP 租约",
+        "about": "从虚拟网络获得地址的机器。"
+      },
+      "create": {
+        "name": "创建虚拟网络",
+        "about": "使用 NAT 的网络，或仅限主机内部的网络。"
+      },
+      "update": {
+        "name": "更改虚拟网络",
+        "about": "替换网络的所有设置。运行中的网络可能需要重启。"
+      },
+      "setAutostart": {
+        "name": "设置虚拟网络自动启动",
+        "about": "网络是否随主机启动。"
+      },
+      "start": {
+        "name": "启动虚拟网络",
+        "about": "其中的虚拟机可以重新联网。"
+      },
+      "stop": {
+        "name": "停止虚拟网络",
+        "about": "其虚拟机会断开网络，直到网络重新运行。"
+      },
+      "restart": {
+        "name": "重启虚拟网络",
+        "about": "应用已保存的设置。其虚拟机会短暂断网。"
+      },
+      "delete": {
+        "name": "删除虚拟网络",
+        "about": "仅适用于已停止的网络。使用它的虚拟机在更换网络之前无法启动。"
+      }
+    },
+    "storagePool": {
+      "list": {
+        "name": "列出存储池",
+        "about": "单个主机的存储池及其可用空间。"
+      },
+      "create": {
+        "name": "创建存储池",
+        "about": "使用主机上的文件夹存放磁盘和映像。"
+      },
+      "start": {
+        "name": "启动存储池",
+        "about": "其中的卷可以重新使用。"
+      },
+      "stop": {
+        "name": "停止存储池",
+        "about": "磁盘位于其中的虚拟机在存储池重新运行之前无法启动。"
+      },
+      "setAutostart": {
+        "name": "设置存储池自动启动",
+        "about": "存储池是否随主机启动。"
+      },
+      "delete": {
+        "name": "移除存储池",
+        "about": "仅适用于已停止的存储池。其文件会保留在主机上。"
+      }
+    },
+    "storageVolume": {
+      "list": {
+        "name": "列出存储卷",
+        "about": "单个存储池中的磁盘和映像。"
+      },
+      "create": {
+        "name": "创建存储卷",
+        "about": "用于虚拟机的空磁盘。"
+      },
+      "delete": {
+        "name": "删除存储卷",
+        "about": "删除磁盘或映像及其数据。"
+      }
+    },
+    "guestTools": {
+      "approve": {
+        "name": "批准客户机工具",
+        "about": "所有能看到该主机上虚拟机的人都可以插入已批准的光盘。"
+      },
+      "download": {
+        "name": "下载客户机工具",
+        "about": "在后台下载 ISO 映像并批准。"
+      }
+    },
+    "workflow": {
+      "run": {
+        "name": "运行工作流",
+        "about": "运行另一个工作流并等待其结果。"
+      },
+      "delete": {
+        "name": "删除工作流",
+        "about": "删除工作流及其计划。过去的运行记录会保留。"
+      },
+      "listRuns": {
+        "name": "列出工作流的运行",
+        "about": "单个工作流最近的运行及其结果。"
+      },
+      "listAllRuns": {
+        "name": "列出所有工作流的运行",
+        "about": "最近的运行，最新的在前。"
+      }
+    },
+    "schedule": {
+      "get": {
+        "name": "获取计划详情",
+        "about": "单个计划的时间、机器和输入。"
+      },
+      "list": {
+        "name": "列出计划",
+        "about": "工作流的计划及其下次运行时间。"
+      },
+      "create": {
+        "name": "创建计划",
+        "about": "在设定的时间运行工作流。"
+      },
+      "update": {
+        "name": "更改计划",
+        "about": "留空的字段保持不变。"
+      },
+      "delete": {
+        "name": "删除计划",
+        "about": "工作流会保留。"
+      }
+    },
+    "webhook": {
+      "list": {
+        "name": "列出 Webhook",
+        "about": "Webhook 以及监听它们的工作流。"
+      },
+      "rename": {
+        "name": "重命名 Webhook",
+        "about": "其链接保持不变。"
+      },
+      "updateSettings": {
+        "name": "更改 Webhook 设置",
+        "about": "允许的 HTTP 方法和到期时间。"
+      },
+      "setEnabled": {
+        "name": "开启或关闭 Webhook",
+        "about": "关闭的 Webhook 会拒绝请求。"
+      },
+      "delete": {
+        "name": "删除 Webhook",
+        "about": "其链接将永久失效。"
+      },
+      "addListener": {
+        "name": "将工作流添加到 Webhook",
+        "about": "之后对 Webhook 的请求会运行该工作流。"
+      },
+      "updateListener": {
+        "name": "更改 Webhook 上的工作流",
+        "about": "更改其机器和输入，并批准当前版本。"
+      },
+      "removeListener": {
+        "name": "从 Webhook 移除工作流",
+        "about": "请求不再运行该工作流。"
+      },
+      "listDeliveries": {
+        "name": "列出 Webhook 请求记录",
+        "about": "最近的请求及其结果。"
+      }
+    },
+    "shortcut": {
+      "list": {
+        "name": "列出快捷方式",
+        "about": "您自己的工作流快捷方式。"
+      },
+      "create": {
+        "name": "创建快捷方式",
+        "about": "添加在所选机器上运行工作流的按钮。"
+      },
+      "update": {
+        "name": "替换快捷方式设置",
+        "about": "替换快捷方式的所有设置。"
+      },
+      "delete": {
+        "name": "删除快捷方式",
+        "about": "工作流会保留。"
+      }
+    },
+    "user": {
+      "list": {
+        "name": "列出用户",
+        "about": "Rebroid 的账户及其所属组。"
+      },
+      "get": {
+        "name": "获取用户详情",
+        "about": "单个账户的名称、组和状态。"
+      },
+      "create": {
+        "name": "创建用户",
+        "about": "设置密码之前，无法使用该账户登录。"
+      },
+      "update": {
+        "name": "更改用户",
+        "about": "留空的字段保持不变。"
+      },
+      "delete": {
+        "name": "删除用户",
+        "about": "删除账户并使其退出登录。"
+      }
+    },
+    "group": {
+      "list": {
+        "name": "列出组",
+        "about": "组及其权限和限制。"
+      },
+      "get": {
+        "name": "获取组详情",
+        "about": "单个组的成员、权限和限制。"
+      },
+      "create": {
+        "name": "创建组",
+        "about": "面向用户的一组权限和限制。"
+      },
+      "update": {
+        "name": "更改组",
+        "about": "其成员会立即获得新权限。"
+      },
+      "delete": {
+        "name": "删除组",
+        "about": "其成员会失去该组的权限。"
+      }
+    },
+    "audit": {
+      "list": {
+        "name": "列出审计事件",
+        "about": "谁做了什么，最新的在前。"
+      }
+    },
+    "platform": {
+      "getFeatures": {
+        "name": "获取功能",
+        "about": "哪些功能已开启及其运行状况。"
+      },
+      "getSettings": {
+        "name": "获取控制台设置",
+        "about": "控制台、查看器和账户的默认设置。"
+      },
+      "updateSettings": {
+        "name": "更改控制台设置",
+        "about": "控制台、查看器和账户的默认设置。"
+      },
+      "getAndroidSettings": {
+        "name": "获取 Android 设置",
+        "about": "Android 设备的默认设置。"
+      },
+      "updateAndroidSettings": {
+        "name": "更改 Android 设置",
+        "about": "Android 设备的默认设置。"
+      },
+      "listAiProviders": {
+        "name": "列出 AI 提供商",
+        "about": "提供商及其模型和用途。"
+      },
+      "updateAiProvider": {
+        "name": "更改 AI 提供商",
+        "about": "重命名提供商，或将其开启或关闭。"
+      },
+      "getHealth": {
+        "name": "获取 Rebroid 健康状况",
+        "about": "Rebroid 各项服务的状态。"
+      },
+      "getResources": {
+        "name": "获取服务器资源使用情况",
+        "about": "服务器的资源以及 Rebroid 的占用。"
+      },
+      "readLogs": {
+        "name": "读取 Rebroid 日志",
+        "about": "Rebroid 各项服务的日志。"
+      },
+      "restartDisplayService": {
+        "name": "重启显示服务",
+        "about": "已打开的 Android 查看器会中断画面，直到重新连接。"
+      },
+      "getStorage": {
+        "name": "获取 Rebroid 存储信息",
+        "about": "Rebroid 数据的存放位置和占用空间。"
+      },
+      "updateStorage": {
+        "name": "设置可用空间下限",
+        "about": "若会使可用空间低于该值，则拒绝新的工作。"
+      },
+      "getLogLevels": {
+        "name": "获取日志级别",
+        "about": "各项服务写入日志的详细程度。"
+      },
+      "updateLogLevels": {
+        "name": "更改日志级别",
+        "about": "服务写入日志的详细程度。"
+      },
+      "getMetricSettings": {
+        "name": "获取指标设置",
+        "about": "主机的测量方式和历史保留时长。"
+      },
+      "updateMetricSettings": {
+        "name": "更改指标设置",
+        "about": "缩短保留期限会删除更早的测量数据。"
+      },
+      "getRemoteDesktopSettings": {
+        "name": "获取远程桌面设置",
+        "about": "远程桌面可以访问的范围。"
+      },
+      "updateRemoteDesktopSettings": {
+        "name": "更改远程桌面设置",
+        "about": "是否允许通过 SSH 连接 Rebroid 服务器。"
+      }
+    },
+    "maintenance": {
+      "list": {
+        "name": "列出维护任务",
+        "about": "计划的维护任务及其最近结果。"
+      },
+      "get": {
+        "name": "获取维护任务详情",
+        "about": "单个任务的时间、操作和最近结果。"
+      },
+      "create": {
+        "name": "创建维护任务",
+        "about": "任务会在设定的时间删除旧数据。"
+      },
+      "update": {
+        "name": "更改维护任务",
+        "about": "缩短保留期限会在下次运行时删除更多数据。"
+      },
+      "run": {
+        "name": "运行维护任务",
+        "about": "立即删除任务指定的数据。"
+      },
+      "delete": {
+        "name": "删除维护任务",
+        "about": "内置任务无法删除。"
+      }
+    },
+    "job": {
+      "list": {
+        "name": "列出后台作业",
+        "about": "拉取、更新、下载和备份。"
+      },
+      "get": {
+        "name": "获取后台作业详情",
+        "about": "单个作业的状态和最后几行日志。"
+      }
+    },
+    "release": {
+      "get": {
+        "name": "获取 Rebroid 版本信息",
+        "about": "已安装的版本和已知的最新版本。"
+      },
+      "check": {
+        "name": "检查 Rebroid 新版本",
+        "about": "立即查询 GitHub。Rebroid 从不自行更新。"
+      }
+    },
+    "backup": {
+      "list": {
+        "name": "列出备份",
+        "about": "备份文件以及创建它们的作业，最新的在前。"
+      },
+      "estimate": {
+        "name": "估算备份大小",
+        "about": "现在创建的备份大约有多大。"
+      },
+      "create": {
+        "name": "创建备份",
+        "about": "在后台备份 Rebroid 的数据。"
+      },
+      "getJob": {
+        "name": "获取备份进度",
+        "about": "单个备份作业的状态和结果。"
+      },
+      "cancel": {
+        "name": "取消备份",
+        "about": "停止正在创建的备份。"
+      },
+      "delete": {
+        "name": "删除备份",
+        "about": "永久删除备份文件。"
+      }
+    },
+    "alert": {
+      "list": {
+        "name": "列出警报",
+        "about": "有关主机和容器的未结束警报，以及最近结束的警报。"
+      },
+      "getRules": {
+        "name": "获取警报规则",
+        "about": "触发警报的条件。"
+      },
+      "updateRules": {
+        "name": "更改警报规则",
+        "about": "未列出的规则保持不变。"
+      }
+    },
+    "alertDestination": {
+      "list": {
+        "name": "列出警报通知目标",
+        "about": "警报发送到的位置。"
+      },
+      "create": {
+        "name": "添加警报通知目标",
+        "about": "ntfy、Discord、Slack、Telegram 或 Webhook。"
+      },
+      "update": {
+        "name": "更改警报通知目标",
+        "about": "留空的字段保持不变。"
+      },
+      "test": {
+        "name": "测试警报通知目标",
+        "about": "发送测试消息，如有问题则返回原因。"
+      },
+      "delete": {
+        "name": "删除警报通知目标",
+        "about": "不再向其发送警报。"
+      }
+    },
+    "notification": {
+      "listDestinations": {
+        "name": "列出消息发送目标",
+        "about": "您可以发送消息的目标。"
+      },
+      "send": {
+        "name": "发送消息",
+        "about": "通过警报通知目标发送到手机或聊天。"
+      }
+    },
+    "egressGateway": {
+      "list": {
+        "name": "列出出口网关",
+        "about": "机器可以经由的 VPN 容器。"
+      },
+      "create": {
+        "name": "添加出口网关",
+        "about": "使用已在运行的 VPN 容器。"
+      },
+      "update": {
+        "name": "更改出口网关",
+        "about": "重命名网关，或将其移到另一个容器。"
+      },
+      "delete": {
+        "name": "删除出口网关",
+        "about": "VPN 容器会保留。正在使用的网关无法删除。"
+      },
+      "test": {
+        "name": "获取出口网关的公网 IP",
+        "about": "通过隧道查询互联网上的服务。"
+      },
+      "attach": {
+        "name": "挂载出口网关容器",
+        "about": "将 VPN 容器接入出口网络，无需重启。"
+      },
+      "attachWithRestart": {
+        "name": "挂载并重启出口网关容器",
+        "about": "重启 VPN 容器，会断开其连接。"
+      },
+      "rebuild": {
+        "name": "重建出口网关",
+        "about": "重新创建其网络和路由器，无需重启。"
+      },
+      "rebuildWithRestart": {
+        "name": "重建并重启出口网关",
+        "about": "重新创建其网络和路由器，并重启 VPN 容器。"
+      }
+    },
+    "imageBuild": {
+      "listGooglePlay": {
+        "name": "列出带 Google Play 的 Android 版本",
+        "about": "可以构建镜像的版本。"
+      },
+      "startGooglePlay": {
+        "name": "构建带 Google Play 的 Android 镜像",
+        "about": "在后台运行。"
+      },
+      "clearGooglePlayCache": {
+        "name": "清空 Google Play 构建缓存",
+        "about": "该版本的下次构建会重新下载所有内容。"
+      },
+      "get": {
+        "name": "获取镜像构建进度",
+        "about": "状态和日志末尾。"
+      },
+      "cancel": {
+        "name": "取消镜像构建",
+        "about": "停止正在进行的构建。"
+      }
+    }
+  },
+  "field": {
+    "accentColor": "强调色",
+    "acceptNewImage": "接受更新的镜像",
+    "action": "操作",
+    "actionType": "清理内容",
+    "active": "提交最新映像",
+    "actor": "账户",
+    "addIothreads": "添加 I/O 线程",
+    "address": "地址",
+    "ipv4_address": "网络地址",
+    "ips_address": "地址",
+    "aiContextualSuggestionsEnabled": "AI 建议",
+    "aliases": "别名",
+    "allLocalNetworks": "所有本地网络",
+    "allowedMethods": "允许的方法",
+    "androidVersion": "Android 版本",
+    "apks": "APK",
+    "appArguments": "应用参数",
+    "appListRefreshIntervalSeconds": "列表刷新间隔",
+    "approved": "已批准",
+    "askBeforeRun": "每次运行前询问输入值",
+    "attachmentId": "连接 ID",
+    "audience": "可使用的人",
+    "auditRetentionDays": "审计日志保留时间",
+    "authorization": "Authorization 请求头",
+    "autostart": "随主机启动",
+    "avatarDataUrl": "头像",
+    "average": "平均",
+    "bandwidth": "带宽",
+    "bandwidthMiBs": "速度限制",
+    "base": "基础映像编号",
+    "before": "在此作业之前",
+    "botToken": "机器人令牌",
+    "bridge": "网桥",
+    "hostNetwork_create_bridge": "网桥名称",
+    "buildCache": "构建缓存",
+    "burst": "突发",
+    "bytes": "新大小",
+    "category": "类别",
+    "cdrom": "安装光盘",
+    "changes": "更改",
+    "chatId": "聊天 ID",
+    "checkpointName": "新检查点",
+    "children": "后续检查点",
+    "clean": "启动时不使用已保存的文件",
+    "clipboard": "共享剪贴板",
+    "clock": "时钟",
+    "color": "颜色",
+    "command": "命令",
+    "options_command": "SSH 命令",
+    "component": "服务",
+    "containerImage": "Android 镜像",
+    "containerName": "VPN 容器",
+    "containers": "容器",
+    "containersPerUser": "每个用户的容器数",
+    "cpuLimitCpus": "CPU 限制",
+    "cpuMode": "CPU 型号",
+    "cpuShares": "CPU 权重",
+    "cpus": "CPU",
+    "vcpuPins_cpus": "主机 CPU",
+    "iothreadPins_cpus": "主机 CPU",
+    "crash": "崩溃时",
+    "cronExpression": "计划",
+    "days": "早于",
+    "defaultInactivityTimeoutSeconds": "新设备的空闲限制",
+    "defaultLocale": "默认语言",
+    "defaultViewerBitrateMbps": "查看器码率",
+    "defaultViewerKeyboardCaptureEnabled": "将键盘输入发送到屏幕",
+    "defaultViewerPreset": "查看器画质",
+    "defaultViewerSoundEnabled": "查看器声音",
+    "delay": "转发延迟",
+    "deleteHome": "同时删除已保存的主文件夹",
+    "description": "描述",
+    "destination": "目标",
+    "destinationDir": "主机上的文件夹",
+    "device": "主机接口",
+    "devices": "设备",
+    "dhcp": "DHCP",
+    "disabled": "已禁用",
+    "disk": "磁盘",
+    "recipe_disk": "磁盘",
+    "diskBus": "磁盘总线",
+    "disks": "磁盘",
+    "displayName": "显示名称",
+    "dns": "DNS",
+    "docker": "使用其 Docker",
+    "domain": "域",
+    "domain_name": "域名",
+    "domainXml": "域 XML",
+    "downloads": "下载",
+    "effects": "效果",
+    "emulatorPeriod": "模拟器 CPU 周期",
+    "emulatorPin": "模拟器使用的主机 CPU",
+    "emulatorQuota": "模拟器 CPU 配额",
+    "enabled": "已启用",
+    "setAutostart_enabled": "随主机启动",
+    "phone_setUnattendedConnect_enabled": "工作流可以连接",
+    "schedule_list_enabled": "状态",
+    "end": "至",
+    "ended": "已结束的警报",
+    "endpoint": "新地址",
+    "env": "变量",
+    "environment": "变量",
+    "exclusive": "断开其他查看者",
+    "expectedChainRevision": "磁盘链修订版本",
+    "expectedRevision": "修订版本",
+    "expiresAt": "到期时间",
+    "family": "协议",
+    "fields": "设置",
+    "firmware": "固件",
+    "fixedIp": "固定 IP 地址",
+    "floor": "保证值",
+    "force": "即使正在使用也移除",
+    "docker_removeContainer_force": "运行时也移除",
+    "docker_removeImage_force": "强制移除",
+    "forceOff": "先强制关机",
+    "format": "格式",
+    "forward": "连接方式",
+    "forwarders": "DNS 服务器",
+    "from": "开始时间",
+    "globalPeriod": "虚拟机 CPU 周期",
+    "globalQuota": "虚拟机 CPU 配额",
+    "groupName": "限制组",
+    "groups": "组",
+    "workspace_groups": "可使用的组",
+    "guestAgent": "客户机代理通道",
+    "hardLimitKib": "硬上限",
+    "home": "文件",
+    "host": "主机",
+    "remote_host": "主机名或 IP 地址",
+    "hostIp": "主机地址",
+    "hostPort": "主机端口",
+    "containerPort": "容器端口",
+    "hostnames": "主机名",
+    "hosts": "主机名",
+    "dhcp_hosts": "保留地址",
+    "hyperv": "Hyper-V Enlightenments",
+    "icon": "图标",
+    "id": "镜像 ID",
+    "devices_id": "设备 ID",
+    "iothreadPins_id": "I/O 线程",
+    "idleMinutes": "空闲限制",
+    "image": "镜像",
+    "docker_pullImage_image": "镜像名称",
+    "images": "镜像",
+    "inactivityTimeoutSeconds": "空闲限制",
+    "inbound": "入站",
+    "include": "包含",
+    "updateCleanUpSettings_include": "在完整清理中移除",
+    "includeUploads": "包含上传的文件",
+    "incrementalFrom": "自检查点起",
+    "inputRevision": "输入修订版本",
+    "inputSettings": "输入值",
+    "inputs": "输入值",
+    "interfaces": "主机接口",
+    "updateTuning_interfaces": "网络限制",
+    "internet": "互联网访问",
+    "iothreadPeriod": "I/O 线程 CPU 周期",
+    "iothreadPins": "I/O 线程绑定",
+    "iothreadQuota": "I/O 线程 CPU 配额",
+    "ip": "IP 地址",
+    "ips": "地址",
+    "ipv4": "IPv4",
+    "ipv4Address": "IPv4 地址",
+    "ipv6Address": "IPv6 地址",
+    "isDefault": "默认组",
+    "jobs": "备份作业",
+    "keepAttached": "自动重新挂载",
+    "keepHistory": "保留历史",
+    "keepHome": "保存文件",
+    "keyboardLayout": "键盘布局",
+    "options_keyboardLayout": "键盘布局",
+    "kind": "类型",
+    "label": "名称",
+    "level": "级别",
+    "android_level": "级别",
+    "lifecycle": "客户机事件",
+    "limit": "条目数",
+    "rules_limit": "阈值",
+    "limits": "限制",
+    "lines": "行数",
+    "listenerId": "监听器 ID",
+    "localNetworks": "本地地址",
+    "localOnly": "不转发其名称",
+    "mac": "MAC 地址",
+    "mappings": "来自请求的值",
+    "maxApkUploadSizeMb": "APK 大小上限",
+    "maxCpuCpus": "CPU",
+    "maxMemoryMb": "内存",
+    "maxOpenApps": "已打开的机器",
+    "maxPerUser": "每个用户的虚拟机数",
+    "maxSessionSeconds": "最长空闲限制",
+    "maximumRetries": "重试次数",
+    "memoryBytes": "内存",
+    "memoryKib": "当前内存",
+    "memoryLimitMb": "内存限制",
+    "memoryLimits": "内存限制",
+    "memoryMb": "内存",
+    "memoryMiB": "内存",
+    "memoryMib": "内存",
+    "memoryStatsPeriod": "内存统计",
+    "minGuaranteeKib": "保证内存",
+    "minimumFreeGb": "保留的可用空间",
+    "minutes": "空闲限制",
+    "rules_minutes": "持续至少",
+    "mode": "模式",
+    "numa_mode": "NUMA 分配",
+    "mounts": "挂载",
+    "mtu": "MTU",
+    "name": "名称",
+    "restartPolicy_name": "重启策略",
+    "bridge_name": "网桥名称",
+    "network_name": "网络名称",
+    "environment_name": "变量",
+    "portGroups_name": "名称",
+    "vm_create_name": "名称",
+    "vm_import_name": "名称",
+    "vm_createSnapshot_name": "快照名称",
+    "vm_revertSnapshot_name": "快照名称",
+    "vm_deleteSnapshot_name": "快照名称",
+    "vm_createCheckpoint_name": "检查点名称",
+    "vm_deleteCheckpoint_name": "检查点名称",
+    "android_createFolder_name": "文件夹名称",
+    "android_renameFile_name": "新名称",
+    "storagePool_create_name": "名称",
+    "docker_renameContainer_name": "新名称",
+    "docker_copyContainer_name": "副本名称",
+    "webhook_rename_name": "新名称",
+    "nanoCpus": "CPU",
+    "natPorts": "NAT 端口",
+    "network": "网络",
+    "networkPolicyAllowCidrs": "允许的地址",
+    "networkPolicyAllowInternet": "允许互联网",
+    "networkPolicyEnabled": "限制网络访问",
+    "networks": "网络",
+    "nicModel": "网卡",
+    "nodeset": "NUMA 节点",
+    "note": "备注",
+    "numa": "NUMA",
+    "op": "更改",
+    "openToAll": "对所有人开放",
+    "options": "选项",
+    "osPreset": "操作系统",
+    "outbound": "出站",
+    "outcome": "结果",
+    "owner": "所有者",
+    "vm_list_owner": "虚拟机范围",
+    "workspace_list_owner": "容器范围",
+    "parentPath": "所在文件夹",
+    "passphrase": "加密密码",
+    "password": "密码",
+    "passwordMinimumLength": "密码最短长度",
+    "path": "路径",
+    "workspace_path": "文件夹",
+    "storagePool_path": "主机上的文件夹",
+    "destination_path": "主机上的文件",
+    "payload": "选项",
+    "peak": "峰值",
+    "permissions": "权限",
+    "pivot": "切换到新映像",
+    "points": "数据点数",
+    "pool": "存储池",
+    "poolUuid": "存储池",
+    "port": "端口",
+    "remote_port": "端口",
+    "host_port": "SSH 端口",
+    "portGroups": "端口组",
+    "ports": "端口",
+    "poweroff": "关机时",
+    "prefix": "前缀长度",
+    "presentation": "启动后",
+    "profileMode": "配置文件",
+    "profileName": "配置文件名称",
+    "project": "Compose 项目",
+    "protocol": "协议",
+    "quiesce": "冻结客户机文件系统",
+    "quotas": "限制",
+    "range": "时间范围",
+    "ranges": "地址范围",
+    "readOnly": "只读",
+    "reason": "原因",
+    "reboot": "重启时",
+    "recipe": "硬件",
+    "reference": "镜像名称",
+    "remove": "移除变量",
+    "removeDataOnDelete": "删除设备时同时删除数据",
+    "removeIothreads": "移除 I/O 线程",
+    "removeRuntimeOnStop": "设备停止时移除容器",
+    "replace": "替换其他光盘",
+    "replacesId": "拉取前的镜像",
+    "resourceId": "资源 ID",
+    "resourceType": "资源类型",
+    "resources": "CPU 和内存",
+    "restartPolicy": "重启",
+    "retentionDays": "保留时间",
+    "reuseExternal": "覆盖现有文件",
+    "revision": "修订版本",
+    "rules": "规则",
+    "sampleSeconds": "测量间隔",
+    "scheduler": "CPU 时间",
+    "scope": "范围",
+    "apk_scope": "适用于",
+    "vm_scope": "何时生效",
+    "images_scope": "哪些镜像",
+    "search": "搜索",
+    "server": "服务器",
+    "serverSshPort": "服务器的 SSH 端口",
+    "service": "服务",
+    "services": "服务",
+    "set": "设置变量",
+    "settings": "设置",
+    "sha256": "SHA-256",
+    "shallow": "仅复制最新映像",
+    "sinceSeconds": "时间范围",
+    "sizeBytes": "大小",
+    "sizeGiB": "大小",
+    "softLimitKib": "软上限",
+    "sort": "排序",
+    "sound": "声卡",
+    "source": "来源",
+    "image_source": "镜像来源",
+    "mounts_source": "来源路径",
+    "mounts_target": "容器内路径",
+    "start": "启动",
+    "vm_start": "启动虚拟机",
+    "hostNetwork_create_start": "启动网络",
+    "storagePool_create_start": "启动存储池",
+    "docker_copyContainer_start": "启动副本",
+    "dhcp_start": "起始",
+    "ranges_start": "起始",
+    "natPorts_start": "起始",
+    "startPolicy": "设备已停止时",
+    "state": "状态",
+    "docker_state": "状态",
+    "workspace_state": "状态",
+    "status": "状态",
+    "android_status": "状态",
+    "stp": "生成树 (STP)",
+    "stream": "输出",
+    "swapHardLimitKib": "内存和交换空间上限",
+    "tags": "标签",
+    "target": "机器",
+    "alertDestination_target": "消息发送位置",
+    "disks_target": "磁盘",
+    "targetImage": "镜像名称",
+    "text": "文本",
+    "textValues": "输入值",
+    "title": "标题",
+    "to": "结束时间",
+    "token": "访问令牌",
+    "top": "顶部映像编号",
+    "topic": "主题",
+    "tpm": "TPM 2.0",
+    "triggerConfig": "时间和方式",
+    "tuning": "按元素的 XML",
+    "type": "类型",
+    "unattendedConnect": "工作流可以连接",
+    "update": "更新",
+    "uploads": "上传",
+    "url": "链接",
+    "guestTools_url": "链接",
+    "workspace_url": "链接",
+    "used": "使用情况",
+    "username": "用户名",
+    "remote_username": "用户名",
+    "host_username": "SSH 用户",
+    "value": "值",
+    "values": "输入值",
+    "vcpu": "vCPU",
+    "vcpuPeriod": "每个 vCPU 的 CPU 周期",
+    "vcpuPins": "CPU 绑定",
+    "vcpuQuota": "每个 vCPU 的 CPU 配额",
+    "vcpus": "虚拟 CPU",
+    "video": "图形",
+    "viewOnly": "仅查看",
+    "virtualMachines": "使用其虚拟机",
+    "vlanTag": "VLAN",
+    "volume": "卷",
+    "guestTools_volume": "ISO 映像",
+    "volumes": "卷",
+    "docker_measureVolumes_volumes": "卷",
+    "workflowRevision": "工作流修订版本",
+    "xml": "XML",
+    "vm_create_xml": "域 XML",
+    "vm_import_xml": "域 XML",
+    "hostNetwork_update_xml": "网络 XML",
+    "totalBytesSec": "总速率",
+    "readBytesSec": "读取速率",
+    "writeBytesSec": "写入速率",
+    "totalIopsSec": "总操作数",
+    "readIopsSec": "读取操作数",
+    "writeIopsSec": "写入操作数",
+    "totalBytesSecMax": "突发总速率",
+    "readBytesSecMax": "突发读取速率",
+    "writeBytesSecMax": "突发写入速率",
+    "totalIopsSecMax": "突发总操作数",
+    "readIopsSecMax": "突发读取操作数",
+    "writeIopsSecMax": "突发写入操作数",
+    "totalBytesSecMaxLength": "总速率突发时长",
+    "readBytesSecMaxLength": "读取速率突发时长",
+    "writeBytesSecMaxLength": "写入速率突发时长",
+    "totalIopsSecMaxLength": "总操作数突发时长",
+    "readIopsSecMaxLength": "读取操作突发时长",
+    "writeIopsSecMaxLength": "写入操作突发时长",
+    "sizeIopsSec": "单次操作大小"
+  },
+  "help": {
+    "accentColor": "账户在控制台中的颜色。",
+    "acceptNewImage": "若不开启，当镜像名称已指向更新的镜像时会拒绝更改。",
+    "action": "例如 user.create。",
+    "active": "作业随后会等待，直到您结束作业并切换到新映像。",
+    "actor": "执行操作的账户 ID。",
+    "addIothreads": "线程编号，用逗号分隔。",
+    "ipv4_address": "主机在该网络中的地址。",
+    "aliases": "该网络中的容器可以用来找到它的其他名称。",
+    "allLocalNetworks": "服务器和 Rebroid 仍会被阻止。",
+    "allowedMethods": "Webhook 接受的 HTTP 方法。",
+    "appArguments": "启动应用时附加。仅部分镜像使用。",
+    "approved": "所有能看到该主机上虚拟机的人都可以插入此光盘。",
+    "attachmentId": "来自已连接设备的详情。",
+    "authorization": "随每条消息发送。",
+    "avatarDataUrl": "以 data URL 形式提供的图像。",
+    "bandwidthMiBs": "0 表示不限制。",
+    "base": "作业在映像链中停止的位置。提交时必填。",
+    "before": "上一页的最后一个作业，用于从其后继续。",
+    "hostNetwork_create_bridge": "留空则由 libvirt 选择。",
+    "bytes": "磁盘只能增大。",
+    "category": "例如 user、settings 或 docker。",
+    "checkpointName": "随备份一起创建，供下次增量备份使用。",
+    "clean": "仅限本次。已保存的文件会保留。",
+    "color": "图标的颜色。",
+    "command": "与应用一起运行，或替代您自己镜像的命令。",
+    "options_command": "在终端中代替 Shell 运行。",
+    "containerImage": "留空则使用默认镜像。",
+    "containerName": "一个正在运行、且不由 Rebroid 管理的容器的名称。",
+    "cpuShares": "相对于其他机器。通常为 1024。",
+    "vcpuPins_cpus": "编号，用逗号分隔。",
+    "iothreadPins_cpus": "编号，用逗号分隔。",
+    "cronExpression": "cron 表达式，例如 0 3 * * 1 表示每周一 03:00。",
+    "deleteHome": "否则其卷会留在服务器上，但没有容器使用它。",
+    "destinationDir": "现有文件夹。每个磁盘会成为其中的一个文件。",
+    "disabled": "该账户无法登录。",
+    "disk": "在虚拟机中的名称，例如 vda。",
+    "displayName": "虚拟机在 Rebroid 中的名称。",
+    "docker": "仅用于带代理的主机。",
+    "domainXml": "完整的 XML，代替单项更改。",
+    "downloads": "是否可以从容器中取出文件。",
+    "effects": "仅限 RDP。效果越少，占用带宽越小。",
+    "emulatorPin": "编号，用逗号分隔。",
+    "ended": "列出的数量，最新的在前。",
+    "endpoint": "地址和端口。重新开启无线调试时，Android 会更改它们。",
+    "environment": "全部变量。未列出的会被移除。",
+    "exclusive": "仅限 VNC。",
+    "expectedChainRevision": "来自虚拟机的存储信息。提交时必填。",
+    "expectedRevision": "来自读取设置的步骤。如果之后有人更改了设置，此更改会被拒绝。",
+    "expiresAt": "日期和时间，例如 2027-06-30T12:00:00Z。",
+    "docker_removeImage_force": "即使有多个名称或被已停止的容器使用。",
+    "forceOff": "否则不会删除正在运行的虚拟机。",
+    "forwarders": "网络会查询这些服务器。",
+    "groupName": "同一组中的磁盘共享限制。",
+    "workspace_groups": "不选组则只有管理员可以使用。",
+    "hardLimitKib": "主机最多提供给虚拟机的内存。",
+    "hyperv": "用于 Windows 客户机。",
+    "devices_id": "来自读取硬件的步骤。",
+    "idleMinutes": "无人观看达到此时长后停止容器。",
+    "docker_pullImage_image": "例如 nginx:latest 或 ghcr.io/owner/image:tag。",
+    "inactivityTimeoutSeconds": "设备闲置达到此时长后停止。",
+    "updateCleanUpSettings_include": "仅清理此类内容时，无论如何都会移除。",
+    "includeUploads": "APK 和用于构建镜像的文件。",
+    "incrementalFrom": "仅复制自该检查点以来的更改。",
+    "inputRevision": "来自读取计划的步骤。仅在更改已保存的凭据时需要。",
+    "ipv4Address": "留空则由 Docker 选择。",
+    "ipv6Address": "留空则在网络支持 IPv6 时由 Docker 选择。",
+    "jobs": "列出最近作业的数量。",
+    "keepAttached": "当 VPN 容器被重新创建，或重启后未接入出口网络时。可能会重启该容器。",
+    "keepHistory": "不保留则没有图表，也没有持续占用警报。",
+    "keepHome": "如果模板允许，容器停止后会保留主文件夹。",
+    "options_keyboardLayout": "仅限 RDP。",
+    "android_level": "此级别及更严重的行，仅限 Android 日志。",
+    "lines": "最新的若干行。",
+    "listenerId": "来自 Webhook 列表。",
+    "localNetworks": "容器可以访问的地址或网络，例如 192.168.1.0/24。",
+    "localOnly": "该域的名称不会向其他服务器查询。",
+    "mappings": "工作流的输入及其值在请求正文中的位置。",
+    "maximumRetries": "仅用于失败时重启。0 表示一直重试。",
+    "memoryKib": "不超过虚拟机的最大内存。",
+    "memoryStatsPeriod": "客户机报告内存用量的频率。0 表示关闭。",
+    "minimumFreeGb": "低于此值时拒绝新的工作。",
+    "mounts": "除编辑时始终保留的挂载外的全部挂载。列表会替换全部内容。",
+    "network_name": "主机的虚拟网络或网桥。",
+    "vm_create_name": "libvirt 中的名称：字母、数字、点、连字符和下划线。",
+    "vm_import_name": "libvirt 中的名称：字母、数字、点、连字符和下划线。",
+    "vm_createSnapshot_name": "字母、数字、点、连字符和下划线。",
+    "android_renameFile_name": "不含路径。",
+    "storagePool_create_name": "字母、数字、点、连字符和下划线。",
+    "networkPolicyAllowCidrs": "地址或网络，例如 192.168.1.0/24。Rebroid 自身始终允许。",
+    "networkPolicyAllowInternet": "除允许的地址外，本地网络仍会被阻止。",
+    "networkPolicyEnabled": "设备只能连接到允许的地址。",
+    "nodeset": "编号，用逗号分隔。",
+    "note": "会替换现有备注。",
+    "openToAll": "所有账户的工作流和令牌都可以向此处发送消息。",
+    "vm_list_owner": "只有管理员可以列出所有人的虚拟机。",
+    "workspace_list_owner": "只有管理员可以列出所有人的容器。",
+    "parentPath": "/data 中的文件夹。共享存储为 /data/media/0。",
+    "passphrase": "用于加密备份，至少 12 个字符。没有它就无法还原备份。",
+    "path": "位于 /data 中。共享存储为 /data/media/0。",
+    "workspace_path": "位于主文件夹中。留空表示主文件夹本身。",
+    "storagePool_path": "绝对路径，例如 /var/lib/libvirt/images。",
+    "destination_path": "新映像的绝对路径。",
+    "pivot": "否则作业会被取消。作业必须已就绪。",
+    "points": "每个点是其时间段内的平均值。",
+    "remote_port": "留空则使用协议的常用端口。",
+    "ports": "全部已发布的端口。列表会替换全部内容。",
+    "prefix": "24 表示包含 254 个地址的网络。",
+    "project": "完整名称。",
+    "quiesce": "确保状态一致。需要客户机代理。",
+    "reason": "向想要安装该 APK 的人显示。",
+    "reference": "用于您自己的镜像，例如 registry.example.com/app:latest。",
+    "remove": "镜像自带的变量会恢复为镜像中的值。",
+    "removeIothreads": "线程编号，用逗号分隔。",
+    "replace": "否则驱动器不为空时步骤会失败。",
+    "replacesId": "来自启动拉取的步骤。",
+    "revision": "来自读取设置的步骤。如果之后有人更改了设置，此更改会被拒绝。",
+    "search": "仅包含此文本的条目。",
+    "server": "留空则使用 ntfy.sh。",
+    "serverSshPort": "SSH 连接可以在 Rebroid 服务器上打开的唯一端口。",
+    "sha256": "若不匹配则拒绝下载的文件。",
+    "shallow": "较早的映像保留在原处。",
+    "softLimitKib": "主机内存不足时的首选上限。",
+    "sort": "例如 createdAt:desc。最多三个，用逗号分隔。",
+    "mounts_source": "卷的名称或主机上的文件夹。",
+    "docker_state": "例如 running、exited 或 paused。",
+    "workspace_state": "例如 running 或 stopped。",
+    "android_status": "例如 running、stopped 或 error。",
+    "tags": "会替换现有标签。最多 20 个，每个最多 32 个字符。",
+    "disks_target": "在虚拟机中的名称，例如 vda。",
+    "targetImage": "留空则按 Android 版本命名。",
+    "text": "约可容纳 1,900 个字符，其余会被截断。",
+    "title": "第一行，或推送消息的标题。",
+    "to": "日期或时间。日期按整天计算。",
+    "token": "用于受保护的主题。",
+    "top": "提交的起始位置。",
+    "tuning": "域 XML 的片段，格式与读取硬件的步骤返回的一致。",
+    "unattendedConnect": "无需人员发起连接。",
+    "uploads": "是否可以向容器发送文件。",
+    "guestTools_url": "ISO 映像的 HTTPS 地址。",
+    "workspace_url": "镜像仓库的 JSON 文件。",
+    "remote_username": "登录时自动填入。",
+    "viewOnly": "仅限 VNC。不发送按键、指针或文本。",
+    "virtualMachines": "仅用于带代理的主机。",
+    "docker_measureVolumes_volumes": "留空则测量所有卷。",
+    "workflowRevision": "您为 Webhook 批准的版本。",
+    "vm_create_xml": "代替硬件设置使用。必须保留名称。",
+    "vm_import_xml": "从 libvirt 导出的原样内容。",
+    "hostNetwork_update_xml": "代替各项设置使用。",
+    "osPreset": "决定图标和默认硬件。",
+    "cdrom": "虚拟机从此 ISO 映像安装。",
+    "vm_delete_disks": "删除的磁盘无法恢复。",
+    "devices_kind": "要添加的设备类型。",
+    "devices_fields": "适用于磁盘、网络接口和图形。更改时未列出的字段保持不变。",
+    "devices_xml": "设备的完整 XML，代替各字段。",
+    "updateTuning_scope": "正在运行的虚拟机、下次启动，或两者。",
+    "updateTuning_vcpus": "启用的 CPU 数，不超过虚拟机的上限。",
+    "interfaces_mac": "接口的 MAC 地址。",
+    "inbound": "流入虚拟机的流量。",
+    "outbound": "从虚拟机流出的流量。",
+    "bandwidth_inbound": "流入虚拟机的流量。",
+    "bandwidth_outbound": "从虚拟机流出的流量。",
+    "floor": "保证的速率。仅适用于入站流量。",
+    "disks_limits": "按名称设置限制。0 表示取消限制。",
+    "changes_limits": "关闭的限制会被取消。",
+    "startDiskJob_destination": "新映像的位置。仅用于复制。",
+    "reuseExternal": "写入已有的文件。仅用于复制。",
+    "createCheckpoint_disks": "不选择则包括所有支持检查点的磁盘。",
+    "deleteCheckpoint_children": "如何处理之后的检查点。",
+    "workspace_createTemplate_enabled": "管理员仍可使用已关闭的模板启动容器。",
+    "workspace_updateTemplate_enabled": "管理员仍可使用已关闭的模板启动容器。",
+    "environment_value": "留空则保留已保存的值。",
+    "remote_host": "主机名或 IP 地址。",
+    "ports_hostIp": "主机上监听的地址。",
+    "ports_hostPort": "主机上的端口。",
+    "images_scope": "无名称的镜像，或所有没有容器和设备需要的镜像。",
+    "containers_days": "从容器停止时算起。",
+    "networks_days": "从网络创建时算起。",
+    "images_days": "从镜像拉取、构建或打标签时算起。",
+    "buildCache_days": "从最近一次使用该条目的构建算起。",
+    "host_update_port": "仅适用于 SSH 主机。",
+    "host_update_username": "仅适用于 SSH 主机。",
+    "ipv4_dhcp": "为网络中的虚拟机分配此范围内的地址。",
+    "storagePool_create_type": "只能创建目录类型的存储池。",
+    "listRuns_status": "在最近 50 次运行中查找。",
+    "schedule_target": "工作流在哪台设备上运行。",
+    "webhook_target": "工作流在哪台设备上运行。",
+    "shortcut_target": "工作流在哪台设备上运行。",
+    "alertDestination_target": "消息发送到哪里。保存后不再显示该地址。",
+    "startPolicy": "仅适用于 Android 设备。虚拟机由工作流中的步骤启动。",
+    "user_password": "对管理员账户需要“管理管理员”的权限。",
+    "readLogs_sinceSeconds": "最多 30 天。",
+    "updateRules_rules": "未列出的规则保持不变。",
+    "host_address": "仅用于通过 SSH 连接的主机。",
+    "audit_from": "日期或时间，例如 2026-12-24。",
+    "image_id": "来自应用和桌面镜像列表。",
+    "setIdleLimit_minutes": "无人观看达到此时长后停止容器。",
+    "android_getLog_source": "Android 日志、容器输出，或 Rebroid 的操作记录。",
+    "recipe_disk": "新磁盘、映像的副本，或已有的磁盘。"
+  },
+  "option": {
+    "accentColor": {
+      "blue": "蓝色",
+      "cyan": "青色",
+      "green": "绿色",
+      "purple": "紫色",
+      "pink": "粉色",
+      "red": "红色",
+      "amber": "琥珀色"
+    },
+    "androidVersion": {
+      "13": "Android 13",
+      "14": "Android 14",
+      "15": "Android 15",
+      "16": "Android 16"
+    },
+    "audience": {
+      "everyone": "所有人",
+      "groups": "所选组"
+    },
+    "children": {
+      "none": "保留",
+      "children": "一并删除",
+      "children-only": "仅删除它们"
+    },
+    "component": {
+      "rebroid": "Rebroid",
+      "display-sidecar": "显示服务",
+      "external-adb": "外部设备",
+      "firewall-agent": "防火墙代理",
+      "egress-adapter": "出口网关",
+      "ocr-sidecar": "文字识别",
+      "stream-relay": "流中继"
+    },
+    "service": {
+      "orchestrator": "编排器",
+      "web": "控制台",
+      "display-sidecar": "显示服务",
+      "external-adb": "外部设备"
+    },
+    "defaultLocale": {
+      "en": "English",
+      "pl": "Polski",
+      "zh": "简体中文"
+    },
+    "diskBus": {
+      "virtio": "VirtIO",
+      "sata": "SATA",
+      "scsi": "SCSI"
+    },
+    "nicModel": {
+      "virtio": "VirtIO",
+      "e1000e": "Intel e1000e",
+      "rtl8139": "Realtek RTL8139"
+    },
+    "video": {
+      "virtio": "VirtIO",
+      "qxl": "QXL",
+      "vga": "VGA",
+      "bochs": "Bochs"
+    },
+    "effects": {
+      "reduced": "精简",
+      "standard": "标准",
+      "full": "完整"
+    },
+    "enabled": {
+      "true": "已开启",
+      "false": "已关闭"
+    },
+    "family": {
+      "ipv4": "IPv4",
+      "ipv6": "IPv6"
+    },
+    "format": {
+      "qcow2": "qcow2",
+      "raw": "Raw"
+    },
+    "forward": {
+      "nat": "经由主机 (NAT)",
+      "isolated": "仅限主机内部"
+    },
+    "home": {
+      "kept": "保留",
+      "temporary": "每次停止时删除"
+    },
+    "kind": {
+      "network": "虚拟网络",
+      "bridge": "网桥",
+      "pull": "拉取到最新映像",
+      "rebase": "更换基础映像",
+      "commit": "提交到较早的映像",
+      "copy": "复制到新文件",
+      "containers": "容器",
+      "networks": "网络",
+      "images": "镜像",
+      "volumes": "卷"
+    },
+    "level": {
+      "error": "错误",
+      "warning": "警告",
+      "warn": "警告",
+      "info": "信息",
+      "debug": "调试"
+    },
+    "mode": {
+      "nat": "NAT",
+      "isolated": "隔离",
+      "route": "路由",
+      "open": "开放",
+      "bridge": "网桥",
+      "private": "macvtap private",
+      "vepa": "macvtap VEPA",
+      "passthrough": "macvtap passthrough"
+    },
+    "op": {
+      "add": "添加",
+      "update": "更改",
+      "remove": "移除"
+    },
+    "outcome": {
+      "success": "成功",
+      "failure": "失败"
+    },
+    "owner": {
+      "me": "您自己",
+      "all": "所有人"
+    },
+    "presentation": {
+      "stay-here": "留在当前页面",
+      "open-viewer-on-success": "打开屏幕"
+    },
+    "profileMode": {
+      "persistent": "已保存",
+      "temporary": "临时"
+    },
+    "protocol": {
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "ssh": "SSH",
+      "tcp": "TCP",
+      "udp": "UDP",
+      "sctp": "SCTP"
+    },
+    "range": {
+      "1h": "最近 1 小时",
+      "6h": "最近 6 小时",
+      "24h": "最近 24 小时",
+      "7d": "最近 7 天"
+    },
+    "sampleSeconds": {
+      "15": "15 秒",
+      "30": "30 秒",
+      "60": "60 秒"
+    },
+    "apk_scope": {
+      "sha256": "此文件",
+      "package": "该应用的所有版本"
+    },
+    "vm_scope": {
+      "live": "立即",
+      "config": "下次启动时",
+      "both": "立即和下次启动时"
+    },
+    "images_scope": {
+      "untagged": "无名称的",
+      "all": "所有未使用的"
+    },
+    "sinceSeconds": {
+      "900": "最近 15 分钟",
+      "3600": "最近 1 小时",
+      "86400": "最近 24 小时"
+    },
+    "source": {
+      "orchestrator": "Rebroid",
+      "container": "容器",
+      "adb": "Android"
+    },
+    "image_source": {
+      "catalogue": "目录",
+      "own": "您自己的镜像"
+    },
+    "startPolicy": {
+      "require-running": "跳过运行",
+      "start-if-needed": "启动设备"
+    },
+    "state": {
+      "running": "运行中",
+      "blocked": "已阻塞",
+      "paused": "已暂停",
+      "shutting-down": "正在关机",
+      "shutoff": "已关机",
+      "crashed": "已崩溃",
+      "suspended": "已挂起",
+      "unknown": "未知"
+    },
+    "status": {
+      "queued": "排队中",
+      "running": "运行中",
+      "success": "成功",
+      "failed": "失败",
+      "canceled": "已取消"
+    },
+    "stream": {
+      "stdout": "标准输出",
+      "stderr": "标准错误"
+    },
+    "type": {
+      "pci": "PCI",
+      "usb": "USB",
+      "mdev": "中介设备",
+      "dir": "文件夹",
+      "ntfy": "ntfy",
+      "discord": "Discord",
+      "slack": "Slack",
+      "telegram": "Telegram",
+      "webhook": "Webhook",
+      "volume": "卷",
+      "bind": "主机文件夹",
+      "tmpfs": "临时"
+    },
+    "update": {
+      "available": "有可用更新",
+      "current": "已是最新",
+      "failed": "检查失败",
+      "local": "不来自镜像仓库"
+    },
+    "used": {
+      "true": "正在使用",
+      "false": "未使用"
+    },
+    "includeUploads": {
+      "true": "包含",
+      "false": "不包含"
+    },
+    "allowedMethods": {
+      "GET": "GET",
+      "POST": "POST",
+      "PUT": "PUT",
+      "PATCH": "PATCH",
+      "DELETE": "DELETE"
+    }
+  },
+  "none": {
+    "default": "无",
+    "owner": "无人",
+    "gateway": "直接连接",
+    "egressGateway": "直接连接",
+    "color": "自动",
+    "icon": "默认图标",
+    "displayName": "使用原名称",
+    "vm_create_displayName": "使用 libvirt 名称",
+    "vm_import_displayName": "使用 libvirt 名称",
+    "vm_updateDetails_displayName": "使用 libvirt 名称",
+    "vm_createFromTemplate_displayName": "使用模板名称",
+    "mac": "自动",
+    "fixedIp": "自动",
+    "bridge": "自动",
+    "bridge_name": "自动",
+    "device": "任意",
+    "mtu": "默认",
+    "delay": "默认",
+    "domain_name": "无域名",
+    "xml": "使用硬件设置",
+    "disk": "无磁盘",
+    "cdrom": "无光盘",
+    "network": "无网络",
+    "dhcp": "关闭",
+    "natPorts": "任意端口",
+    "inbound": "无限制",
+    "outbound": "无限制",
+    "peak": "无限制",
+    "burst": "无限制",
+    "payload": "无",
+    "minutes": "按模板设置",
+    "idleMinutes": "按服务器设置",
+    "keyboardLayout": "按计算机设置",
+    "memoryLimitMb": "无限制",
+    "cpuLimitCpus": "无限制",
+    "memoryBytes": "无限制",
+    "nanoCpus": "无限制",
+    "maxPerUser": "无限制",
+    "maxOpenApps": "无限制",
+    "maxSessionSeconds": "无限制",
+    "maxMemoryMb": "无限制",
+    "maxCpuCpus": "无限制",
+    "hardLimitKib": "无限制",
+    "softLimitKib": "无限制",
+    "swapHardLimitKib": "无限制",
+    "minGuaranteeKib": "无",
+    "base": "最早的映像",
+    "minimumFreeGb": "按磁盘大小",
+    "serverSshPort": "不允许",
+    "sha256": "不检查",
+    "expiresAt": "永不",
+    "avatarDataUrl": "无头像",
+    "vlanTag": "无 VLAN",
+    "rules_limit": "默认",
+    "rules_minutes": "默认",
+    "hostIp": "所有地址",
+    "hostPort": "自动",
+    "mounts_source": "无",
+    "dhcp_hosts_mac": "无",
+    "dhcp_hosts_name": "无",
+    "sizeBytes": "与映像相同",
+    "never": "永不"
+  }
+}

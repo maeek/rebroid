@@ -70,7 +70,7 @@
   "runOnDevice": {
     "button": "Run",
     "title": "Run workflow",
-    "description": "Choose the machine to run “{name}” on. You can review its inputs before starting.",
+    "description": "Choose how to run “{name}”.",
     "unavailable": "This workflow is no longer available to run.",
     "review": "Review run"
   },

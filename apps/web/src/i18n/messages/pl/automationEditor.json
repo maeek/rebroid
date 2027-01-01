@@ -45,7 +45,15 @@
     "olderFormat": "To starszy format. Zapisanie go przekształci.",
     "wrongType": "Ten krok nie działa na: {type}",
     "wrongState": "Ten stan nie występuje na: {type}",
-    "machineRules": "Maszyna jest zawsze wymagana i nie ma wartości domyślnej."
+    "machineRules": "Maszyna jest zawsze wymagana i nie ma wartości domyślnej.",
+    "unknownStep": "Nieznany krok: {step}",
+    "needsMachine": "Ten krok wymaga maszyny. Zadeklaruj ją w spec.inputs albo umieść krok w bloku machines.",
+    "forEachStep": "Krok dla każdego wpisu",
+    "forEachStepDetail": "Wykonuje kroki raz dla każdego wpisu listy",
+    "machinesStep": "Krok na maszynach",
+    "machinesStepDetail": "Wykonuje kroki na innych maszynach",
+    "alwaysStep": "Krok końcowy",
+    "alwaysStepDetail": "Wykonuje kroki na końcu, także po błędzie"
   },
   "workspace": {
     "nameLabel": "Nazwa przepływu",
@@ -62,17 +70,17 @@
   },
   "aiDraft": {
     "title": "Utwórz szkic przepływu z AI",
-    "description": "Opisz kroki, których potrzebujesz. Przejrzyj wygenerowany przepływ przed zapisaniem.",
+    "description": "Opisz potrzebne kroki albo zmiany w tym przepływie. Przejrzyj wynik przed zapisaniem.",
     "modelsFailedTitle": "Nie udało się wczytać modeli planowania",
     "noModelTitle": "Dodaj model planowania",
     "modelsFailedDescription": "Odśwież edytor przepływu i spróbuj ponownie.",
     "noModelDescription": "Włącz model o przeznaczeniu Planowanie w sekcji Integracje → Dostawcy AI.",
     "openAiSettings": "Otwórz ustawienia AI",
     "promptLabel": "Opisz swój przepływ",
-    "promptPlaceholder": "{type, select, android {Na przykład: otwórz aplikację i poczekaj na ekran główny…} docker {Na przykład: uruchom kontener ponownie i poczekaj, aż przejdzie kontrolę stanu…} workspace {Na przykład: otwórz stronę i poczekaj, aż pojawi się jej tekst…} other {Na przykład: uruchom maszynę ponownie i poczekaj, aż będzie działać…}}",
+    "promptPlaceholder": "{type, select, android {Na przykład: otwórz aplikację i poczekaj na ekran główny…} docker {Na przykład: uruchom kontener ponownie i poczekaj, aż przejdzie kontrolę stanu…} workspace {Na przykład: otwórz stronę i poczekaj, aż pojawi się jej tekst…} none {Na przykład: utwórz maszynę wirtualną z szablonu, wykonaj polecenie i usuń ją…} other {Na przykład: uruchom maszynę ponownie i poczekaj, aż będzie działać…}}",
     "preparing": "Przygotowywanie szkicu…",
     "readyTitle": "Szkic gotowy",
-    "readyDescription": "Zastosuj go, aby przejrzeć i edytować wygenerowane kroki.",
+    "readyDescription": "Zastosuj go, aby przejrzeć i edytować kroki. Pola oznaczone „Uzupełnij” wymagają podania wartości przed zapisaniem.",
     "failedTitle": "Nie udało się wygenerować szkicu",
     "details": "Szczegóły generowania",
     "cancelGeneration": "Anuluj generowanie",
@@ -102,7 +110,8 @@
     "runHistory": "Historia uruchomień",
     "delete": "Usuń",
     "detailsDescription": "Zmiany zostaną zapisane razem z przepływem.",
-    "done": "Gotowe"
+    "done": "Gotowe",
+    "saveWithProblems": "Zapisz ({count, number})"
   },
   "page": {
     "newWorkflow": "Nowy przepływ",
@@ -122,7 +131,8 @@
     "deleteDescription": "Rebroid usunie przepływ i jego harmonogramy, a wcześniejsze uruchomienia zachowa.",
     "deleteConfirm": "Usuń przepływ",
     "deleting": "Usuwanie…",
-    "unsavedChanges": "Ten przepływ ma niezapisane zmiany."
+    "unsavedChanges": "Ten przepływ ma niezapisane zmiany.",
+    "startedWithoutMachine": "Wyniki kroków pojawią się na kanwie."
   },
   "draft": {
     "invalidSteps": "Popraw nieprawidłowe dane wejściowe kroków przed zapisaniem, eksportem lub otwarciem YAML.",
@@ -159,7 +169,11 @@
     "remove": "Usuń dane wejściowe",
     "apply": "Zastosuj zmiany",
     "machineChip": "Maszyna: {type}",
-    "machineChipTitle": "Maszyna, klucz {key}. Wybierana przy każdym uruchomieniu i w harmonogramie."
+    "machineChipTitle": "Maszyna, klucz {key}. Wybierana przy każdym uruchomieniu i w harmonogramie.",
+    "noMachineChipTitle": "Ten przepływ działa bez maszyny. Wybierz, aby to zmienić.",
+    "objectChipTitle": "{kind} – wybór przy każdym uruchomieniu. Wybierz, aby edytować.",
+    "objectTitle": "Edytuj dane wejściowe {key}",
+    "objectDescription": "{kind}. Wybiera go osoba, która uruchamia przepływ."
   },
   "starts": {
     "loadFailed": "Nie udało się wczytać wyzwalaczy przepływu i ostatniego uruchomienia",
@@ -221,20 +235,17 @@
     "adding": "Dodawanie…",
     "createAndAdd": "Utwórz webhook i dodaj wyzwalacz"
   },
-  "refusedSteps": {
-    "title": "Twoje konto nie może wykonać tych kroków",
-    "description": "Nie zapiszesz ani nie uruchomisz tego przepływu pracy, dopóki administrator nie nada brakujących uprawnień.",
-    "step": "{step} – {permissions}",
-    "more": "{count, plural, one {Jeszcze # krok} few {Jeszcze # kroki} many {Jeszcze # kroków} other {Jeszcze # kroku}}"
-  },
   "unsupportedSteps": {
     "title": "Te kroki nie działają na {type, select, android {Androidzie} docker {kontenerach Dockera} workspace {aplikacjach i pulpitach} other {maszynach wirtualnych}}",
     "statesTitle": "{count, plural, one {Oczekiwany stan nie występuje} other {Oczekiwane stany nie występują}} na {type, select, android {Androidzie} docker {kontenerach Dockera} workspace {aplikacjach i pulpitach} other {maszynach wirtualnych}}",
-    "steps": "{steps}{more, plural, =0 {} other { i jeszcze #}}"
+    "steps": "{steps}{more, plural, =0 {} other { i jeszcze #}}",
+    "needMachine": "Te kroki wymagają maszyny"
   },
   "chooseType": {
     "title": "Na czym ma działać ten przepływ?",
-    "description": "Maszynę wybierasz przy uruchamianiu i w każdym harmonogramie."
+    "description": "Maszynę wybierasz przy uruchamianiu i w każdym harmonogramie.",
+    "noMachine": "Zarządza maszynami, kopiami zapasowymi i obrazami, zamiast działać na jednej maszynie.",
+    "startEmpty": "Albo zacznij od pustego"
   },
   "changeType": {
     "title": "Zmień typ",
@@ -243,6 +254,7 @@
     "schedules": "{count, plural, one {# harmonogram nie zadziała, dopóki nie otrzyma} few {# harmonogramy nie zadziałają, dopóki nie otrzymają} many {# harmonogramów nie zadziała, dopóki nie otrzyma} other {# harmonogramu nie zadziała, dopóki nie otrzyma}} {type, select, android {urządzenia} docker {kontenera} workspace {aplikacji lub pulpitu} other {maszyny wirtualnej}}.",
     "listeners": "{count, plural, one {# odbiornik webhooka nie zadziała, dopóki nie otrzyma} few {# odbiorniki webhooków nie zadziałają, dopóki nie otrzymają} many {# odbiorników webhooków nie zadziała, dopóki nie otrzyma} other {# odbiornika webhooka nie zadziała, dopóki nie otrzyma}} {type, select, android {urządzenia} workspace {aplikacji lub pulpitu} other {maszyny wirtualnej}}.",
     "startsUnknown": "{type, select, android {Harmonogramy i odbiorniki webhooków na innych maszynach nie zadziałają, dopóki nie otrzymają urządzenia.} docker {Harmonogramy na innych maszynach nie zadziałają, dopóki nie otrzymają kontenera. Odbiorniki webhooków przestaną uruchamiać ten przepływ. Webhooki nie uruchamiają przepływów dla kontenerów Dockera.} workspace {Harmonogramy i odbiorniki webhooków na innych maszynach nie zadziałają, dopóki nie otrzymają aplikacji lub pulpitu.} other {Harmonogramy i odbiorniki webhooków na innych maszynach nie zadziałają, dopóki nie otrzymają maszyny wirtualnej.}}",
-    "listenersStop": "{count, plural, one {# odbiornik webhooka przestanie} few {# odbiorniki webhooków przestaną} many {# odbiorników webhooków przestanie} other {# odbiornika webhooka przestanie}} uruchamiać ten przepływ. Webhooki nie uruchamiają przepływów dla kontenerów Dockera."
+    "listenersStop": "{count, plural, one {# odbiornik webhooka przestanie} few {# odbiorniki webhooków przestaną} many {# odbiorników webhooków przestanie} other {# odbiornika webhooka przestanie}} uruchamiać ten przepływ. Webhooki nie uruchamiają przepływów dla kontenerów Dockera.",
+    "noMachine": "Zarządza maszynami, kopiami zapasowymi i obrazami, zamiast działać na jednej maszynie."
   }
 }

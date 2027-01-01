@@ -100,7 +100,8 @@
       "delete": "Usunięcie przepływu pracy",
       "run": "Uruchomienie przepływu pracy",
       "step": {
-        "run": "Uruchomienie kroku przepływu pracy"
+        "run": "Uruchomienie kroku przepływu pracy",
+        "manage": "Uruchomienie kroku zarządzania w przepływie pracy"
       },
       "ai": {
         "run": "Uruchomienie kroku AI"
@@ -254,7 +255,8 @@
         "create": "Dodanie miejsca docelowego alertów",
         "update": "Zmiana miejsca docelowego alertów",
         "delete": "Usunięcie miejsca docelowego alertów",
-        "test": "Test miejsca docelowego alertów"
+        "test": "Test miejsca docelowego alertów",
+        "message": "Wysłanie wiadomości do miejsca docelowego alertów"
       },
       "android_rendering": {
         "update": "Aktualizacja renderowania Androida"

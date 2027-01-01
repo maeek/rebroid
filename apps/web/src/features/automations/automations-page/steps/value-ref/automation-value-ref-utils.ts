@@ -1,62 +1,23 @@
-import { operatorLabels, operatorsForType, runContextOutputs, unaryOperators } from '@rebroid/core/automation/metadata'
-import type {
-  AutomationReferenceOption,
-  AutomationStepReferenceOption,
-  LiteralKind
-} from './automation-value-ref-constants'
+import { operatorLabels, operatorsForType, runContextOutput, unaryOperators } from '@rebroid/core/automation/metadata'
+import type { AutomationStepReferenceOption, LiteralKind } from './automation-value-ref-constants'
 import type {
   AutomationConditionOperator,
-  AutomationCommandOutput,
+  AutomationCommandOutputMetadata,
   AutomationValueRef,
   AutomationValueType
 } from '@rebroid/core/automation/definition'
 
 export const referenceOptionId = (value: AutomationValueRef) => {
-  if (value.source === 'runContext') return `context:${value.key}`
+  if (value.source === 'literal') return 'literal'
   if (value.source === 'stepOutput') return `step:${value.stepId}:${value.outputKey}`
-  return ''
+  return `${value.source}:${value.key}`
 }
-
-export const valueRefFromReferenceId = (id: string, references: AutomationReferenceOption[]): AutomationValueRef => {
-  const selected = references.find(option => option.id === id)
-  if (!selected || selected.value.source === 'runContext') {
-    return { source: 'runContext', key: selected?.value.key ?? 'targetDeviceId' }
-  }
-  return {
-    source: 'stepOutput',
-    stepId: selected.value.stepId ?? '',
-    outputKey: selected.value.outputKey ?? 'summary'
-  }
-}
-
-export const buildReferenceOptions = (stepOptions: AutomationStepReferenceOption[]): AutomationReferenceOption[] => [
-  ...runContextOutputs.map(output => ({
-    id: `context:${output.key}`,
-    label: output.label,
-    group: 'Run context' as const,
-    type: output.type,
-    value: { source: 'runContext' as const, key: output.key }
-  })),
-  ...stepOptions.flatMap(step =>
-    step.outputs.map(output => ({
-      id: `step:${step.id}:${output.key}`,
-      label: `${step.label} > ${output.label}`,
-      group: 'Previous steps' as const,
-      type: output.type,
-      value: {
-        source: 'stepOutput' as const,
-        stepId: step.id,
-        outputKey: output.key
-      }
-    }))
-  )
-]
 
 const outputForValueRef = (
   value: AutomationValueRef,
   stepOptions: AutomationStepReferenceOption[]
-): AutomationCommandOutput | undefined => {
-  if (value.source === 'runContext') return runContextOutputs.find(output => output.key === value.key)
+): AutomationCommandOutputMetadata | undefined => {
+  if (value.source === 'runContext') return runContextOutput(value.key)
   if (value.source === 'stepOutput') {
     return stepOptions.find(step => step.id === value.stepId)?.outputs.find(output => output.key === value.outputKey)
   }
@@ -66,8 +27,12 @@ const outputForValueRef = (
 export const typeForValueRef = (
   value: AutomationValueRef,
   stepOptions: AutomationStepReferenceOption[]
-): AutomationValueType =>
-  outputForValueRef(value, stepOptions)?.type ?? (value.source === 'literal' ? literalType(value.value) : 'unknown')
+): AutomationValueType => {
+  if (value.source === 'literal') return literalType(value.value)
+  // A condition compares the text of an input.
+  if (value.source === 'input') return 'string'
+  return outputForValueRef(value, stepOptions)?.type ?? 'unknown'
+}
 
 export const defaultOperatorForType = (type: AutomationValueType): AutomationConditionOperator =>
   operatorsForType(type)[0] ?? 'exists'
@@ -112,7 +77,7 @@ export const defaultCompareValue = (type: AutomationValueType): AutomationValueR
 export const valueRefLabel = (value: AutomationValueRef, stepOptions: AutomationStepReferenceOption[]) => {
   if (value.source === 'literal') return literalLabel(value.value)
   if (value.source === 'runContext') {
-    return runContextOutputs.find(output => output.key === value.key)?.label ?? value.key
+    return runContextOutput(value.key)?.label ?? value.key
   }
   if (value.source === 'input') return value.key
   const step = stepOptions.find(option => option.id === value.stepId)

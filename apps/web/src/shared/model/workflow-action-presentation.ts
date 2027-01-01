@@ -1,4 +1,5 @@
 import { currentStepName } from '@rebroid/core/automation/definition-upgrade'
+import { workflowRunUses } from '@rebroid/core/automation/workflow-run-step'
 
 export const automationActionGroups = [
   'Flow control',
@@ -18,10 +19,10 @@ export const automationActionGroups = [
   'Debugging'
 ] as const
 
-type Group = (typeof automationActionGroups)[number]
+export type AutomationActionGroup = (typeof automationActionGroups)[number]
 
 /** Message ids for the groups, looked up as `catalog.actionGroup.<id>`. */
-export const automationActionGroupKeys: Readonly<Record<Group, string>> = {
+export const automationActionGroupKeys: Readonly<Record<AutomationActionGroup, string>> = {
   'Flow control': 'flowControl',
   'Device & apps': 'deviceApps',
   Power: 'power',
@@ -38,7 +39,7 @@ export const automationActionGroupKeys: Readonly<Record<Group, string>> = {
   AI: 'ai',
   Debugging: 'debugging'
 }
-type Presentation = readonly [group: Group, label: string, keywords?: string]
+type Presentation = readonly [group: AutomationActionGroup, label: string, keywords?: string]
 
 export const automationActionPresentation: Readonly<Partial<Record<string, Presentation>>> = {
   'android.launchPackage': ['Device & apps', 'Launch app', 'open application package'],
@@ -127,6 +128,21 @@ export const automationActionPresentation: Readonly<Partial<Record<string, Prese
   'android.network.setEgressGateway': ['Network', 'Set egress gateway', 'VPN exit country IP route direct'],
   'debug.log': ['Debugging', 'Write to run log', 'message trace'],
   'ai.run': ['AI', 'Run a device agent task', 'AI prompt model']
+}
+
+const managementPrefix = 'rebroid.'
+const namedElsewhere: Readonly<Partial<Record<string, string>>> = {
+  'flow.forEach': 'blocks.forEach',
+  'flow.machines': 'blocks.machines',
+  'flow.always': 'blocks.always',
+  [workflowRunUses]: 'action.workflow.run.name'
+}
+
+/** The message that names a step. A step of an unknown release has none. */
+export const workflowStepMessageKey = (uses: string) => {
+  if (uses.startsWith(managementPrefix)) return `managementSteps.action.${uses.slice(managementPrefix.length)}.name`
+  const key = namedElsewhere[uses]
+  return key ? `managementSteps.${key}` : `catalog.action.${currentStepName(uses)}`
 }
 
 /** Also names steps of finished runs, which keep the names of the format they ran in. */

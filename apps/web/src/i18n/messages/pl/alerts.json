@@ -151,6 +151,8 @@
       "type": "Wysyłaj do",
       "saved": "Wiadomości trafiają do: {type}, {server}.",
       "replace": "Zmień adres",
+      "openToAll": "Przepływy pracy wszystkich kont mogą tu wysyłać wiadomości",
+      "openToAllHelp": "Gdy ta opcja jest wyłączona, wiadomości mogą tu wysyłać tylko administratorzy.",
       "optional": "{field} (opcjonalnie)",
       "help": {
         "ntfy": "Powiadomienia na telefonie. Wybierz trudny do odgadnięcia temat: każdy, kto go zna, może go czytać.",

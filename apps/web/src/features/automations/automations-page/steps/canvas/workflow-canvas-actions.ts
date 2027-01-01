@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import type { CanvasNode, StepInsert } from './workflow-canvas-model'
 import type { DropTargetStore } from './workflow-canvas-render-state'
 import type { AutomationStepForm, AutomationStepOutcomeForm } from '../../editor/step-form'
-import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
 import type { AutomationStepOutcomeKey } from '@rebroid/core/automation/definition'
 
 export type StepCanvasNode = Extract<CanvasNode, { kind: 'step' | 'ref' }>
@@ -33,7 +33,7 @@ export type CanvasHandlers = Omit<CanvasActions, 'dropTarget'>
 export const CanvasActionsContext = createContext<CanvasActions | null>(null)
 
 /** The step catalog, for the pickers on connections and placeholders. */
-export const CanvasCommandsContext = createContext<AutomationCommand[]>([])
+export const CanvasCommandsContext = createContext<WorkflowCommand[]>([])
 
 export const useCanvasActions = () => {
   const actions = useContext(CanvasActionsContext)

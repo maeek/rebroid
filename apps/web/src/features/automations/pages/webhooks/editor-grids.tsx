@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
+import { AssistantBadge } from '@/shared/ui/automation/assistant-mark'
 import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridId, DataGridTags, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
@@ -98,12 +99,15 @@ export function WebhookListenersGrid({
       enableHiding: false,
       meta: { compactSlot: 'title', skeleton: { kind: 'text' } },
       cell: ({ getValue, row }) => (
-        <ResourceLink
-          href={pagePath('/automations/workflows/[id]', { id: row.original.workflowId })}
-          className='truncate'
-        >
-          {getValue<string>()}
-        </ResourceLink>
+        <div className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'>
+          <ResourceLink
+            href={pagePath('/automations/workflows/[id]', { id: row.original.workflowId })}
+            className='truncate'
+          >
+            {getValue<string>()}
+          </ResourceLink>
+          {row.original.changedByAssistant ? <AssistantBadge /> : null}
+        </div>
       )
     },
     {

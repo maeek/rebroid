@@ -45,7 +45,15 @@
     "olderFormat": "这是较旧的格式。保存时会进行转换。",
     "wrongType": "此步骤不适用于：{type}",
     "wrongState": "此状态不存在于：{type}",
-    "machineRules": "机器始终为必填项，且没有默认值。"
+    "machineRules": "机器始终为必填项，且没有默认值。",
+    "unknownStep": "未知步骤：{step}",
+    "needsMachine": "此步骤需要机器。请在 spec.inputs 中声明机器，或将步骤放入 machines 块。",
+    "forEachStep": "逐项步骤",
+    "forEachStepDetail": "对列表中的每一项运行一次步骤",
+    "machinesStep": "机器步骤",
+    "machinesStepDetail": "在其他机器上运行步骤",
+    "alwaysStep": "收尾步骤",
+    "alwaysStepDetail": "在结束时运行步骤，失败后也运行"
   },
   "workspace": {
     "nameLabel": "工作流名称",
@@ -62,17 +70,17 @@
   },
   "aiDraft": {
     "title": "用 AI 草拟工作流",
-    "description": "描述你想要的步骤。保存前先检查生成的工作流。",
+    "description": "描述你想要的步骤，或要对此工作流进行的更改。保存前请检查结果。",
     "modelsFailedTitle": "无法加载规划模型",
     "noModelTitle": "添加规划模型",
     "modelsFailedDescription": "重新加载工作流编辑器并重试。",
     "noModelDescription": "在「集成 → AI 提供商」中启用用途为规划的模型。",
     "openAiSettings": "打开 AI 设置",
     "promptLabel": "描述你的工作流",
-    "promptPlaceholder": "{type, select, android {例如：打开应用并等待进入主屏幕…} docker {例如：重启容器并等待其通过健康检查…} workspace {例如：打开页面并等待其中的文字出现…} other {例如：重启机器并等待其运行…}}",
+    "promptPlaceholder": "{type, select, android {例如：打开应用并等待进入主屏幕…} docker {例如：重启容器并等待其通过健康检查…} workspace {例如：打开页面并等待其中的文字出现…} none {例如：从模板创建虚拟机、运行命令，然后将其删除…} other {例如：重启机器并等待其运行…}}",
     "preparing": "正在准备你的草稿…",
     "readyTitle": "草稿已就绪",
-    "readyDescription": "应用它即可查看并编辑生成的步骤。",
+    "readyDescription": "应用它即可查看并编辑步骤。标有“请填写”的字段需要你填写后才能保存。",
     "failedTitle": "无法生成草稿",
     "details": "生成详情",
     "cancelGeneration": "取消生成",
@@ -102,7 +110,8 @@
     "runHistory": "运行历史",
     "delete": "删除",
     "detailsDescription": "保存工作流时才会保存更改。",
-    "done": "完成"
+    "done": "完成",
+    "saveWithProblems": "保存（{count, number}）"
   },
   "page": {
     "newWorkflow": "新建工作流",
@@ -122,7 +131,8 @@
     "deleteDescription": "Rebroid 会删除该工作流及其计划，但保留以往的运行记录。",
     "deleteConfirm": "删除工作流",
     "deleting": "删除中…",
-    "unsavedChanges": "此工作流有未保存的更改。"
+    "unsavedChanges": "此工作流有未保存的更改。",
+    "startedWithoutMachine": "步骤结果会显示在画布上。"
   },
   "draft": {
     "invalidSteps": "保存、导出或打开 YAML 前，请先修正无效的步骤输入。",
@@ -159,7 +169,11 @@
     "remove": "移除输入",
     "apply": "应用更改",
     "machineChip": "机器：{type}",
-    "machineChipTitle": "机器输入 {key}。每次运行和每个计划都需选择。"
+    "machineChipTitle": "机器输入 {key}。每次运行和每个计划都需选择。",
+    "noMachineChipTitle": "此工作流不在机器上运行。选择以更改。",
+    "objectChipTitle": "{kind}，每次运行时选择。选择以编辑。",
+    "objectTitle": "编辑输入 {key}",
+    "objectDescription": "{kind}。由启动工作流的人选择。"
   },
   "starts": {
     "loadFailed": "无法加载工作流触发器和最新运行",
@@ -221,20 +235,17 @@
     "adding": "添加中…",
     "createAndAdd": "创建 webhook 并添加触发器"
   },
-  "refusedSteps": {
-    "title": "你的账户不能运行这些步骤",
-    "description": "在管理员授予缺少的权限之前，你无法保存或运行此工作流。",
-    "step": "{step} – {permissions}",
-    "more": "{count, plural, other {还有 # 个步骤}}"
-  },
   "unsupportedSteps": {
     "title": "这些步骤不适用于{type, select, android { Android} docker { Docker 容器} workspace {应用和桌面} other {虚拟机}}",
     "statesTitle": "{count, plural, other {以下等待的状态}}在{type, select, android { Android } docker { Docker 容器} workspace {应用和桌面} other {虚拟机}}上不存在",
-    "steps": "{steps}{more, plural, =0 {} other {以及另外 # 个}}"
+    "steps": "{steps}{more, plural, =0 {} other {以及另外 # 个}}",
+    "needMachine": "这些步骤需要机器"
   },
   "chooseType": {
     "title": "此工作流在什么上运行？",
-    "description": "每次运行和每个计划都由你选择机器。"
+    "description": "每次运行和每个计划都由你选择机器。",
+    "noMachine": "用于管理机器、备份和镜像，而不是在某台机器上运行。",
+    "startEmpty": "或者从空白开始"
   },
   "changeType": {
     "title": "更改类型",
@@ -243,6 +254,7 @@
     "schedules": "{count, plural, other {# 个计划}}在指定{type, select, android {设备} docker {容器} workspace {应用或桌面} other {虚拟机}}之前不会运行。",
     "listeners": "{count, plural, other {# 个 Webhook 监听器}}在指定{type, select, android {设备} workspace {应用或桌面} other {虚拟机}}之前不会运行。",
     "startsUnknown": "{type, select, android {使用其他机器的计划和 Webhook 监听器在指定设备之前不会运行。} docker {使用其他机器的计划在指定容器之前不会运行。Webhook 监听器将停止运行此工作流。Webhook 不会为 Docker 容器启动工作流。} workspace {使用其他机器的计划和 Webhook 监听器在指定应用或桌面之前不会运行。} other {使用其他机器的计划和 Webhook 监听器在指定虚拟机之前不会运行。}}",
-    "listenersStop": "{count, plural, other {# 个 Webhook 监听器}}将停止运行此工作流。Webhook 不会为 Docker 容器启动工作流。"
+    "listenersStop": "{count, plural, other {# 个 Webhook 监听器}}将停止运行此工作流。Webhook 不会为 Docker 容器启动工作流。",
+    "noMachine": "用于管理机器、备份和镜像，而不是在某台机器上运行。"
   }
 }

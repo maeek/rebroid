@@ -15,6 +15,7 @@ import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
+import { TriggerSections } from '../../automations-page/run-limits/trigger-sections'
 import { WorkflowListRefresh } from '../../automations-page/shared/workflow-list-refresh'
 import { CreateWebhookDialog } from './endpoint-actions'
 import { useWebhookActions } from './use-webhook-actions'
@@ -144,6 +145,10 @@ export function WebhooksPage({
             }
           />
           <PageContent>
+            <TriggerSections
+              trigger='webhook'
+              current='list'
+            />
             {content}
             {dialogs}
             {bulk.confirmDialog}

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { assistantRuleIds, defaultAssistantRules, normalizeAssistantRules } from './assistant-rules'
+import { defaultRunLimits, normalizeRunLimits } from './run-rules'
 
 /** Which shell commands an AI assistant may run: none, those that are listed, or every one. */
 export const shellRules = ['off', 'listed', 'any'] as const
@@ -20,7 +21,12 @@ const listedCommand = z
 
 const commandList = z.array(listedCommand).max(commandListLimits.entries)
 
-/** What an administrator decides about API tokens and the AI assistants that use them. */
+const rules = z.record(z.enum(assistantRuleIds), z.boolean())
+
+/**
+ * What an administrator decides about API tokens, the AI assistants that use them, and the management steps of
+ * workflows that nobody starts by hand.
+ */
 export const accessRulesSchema = z.strictObject({
   /**
    * Whether a token of an administrator may use Docker containers that Rebroid did not create. An assistant has its own
@@ -28,11 +34,14 @@ export const accessRulesSchema = z.strictObject({
    */
   dockerContainers: z.boolean(),
   /** What an assistant may do at most, whatever its token allows. */
-  assistantRules: z.record(z.enum(assistantRuleIds), z.boolean()),
+  assistantRules: rules,
   shell: z.enum(shellRules),
   /** Beginnings of the commands that may run on Android devices, and in containers. */
   androidCommands: commandList,
-  containerCommands: commandList
+  containerCommands: commandList,
+  /** What the management steps of a scheduled run may do, and of one that a webhook started. */
+  scheduleRules: rules,
+  webhookRules: rules
 })
 export type AccessRules = z.infer<typeof accessRulesSchema>
 
@@ -60,7 +69,8 @@ export const defaultAccessRules: AccessRules = {
     'uname',
     'uptime'
   ],
-  containerCommands: ['df', 'du', 'free', 'id', 'ls', 'ps', 'uname', 'uptime']
+  containerCommands: ['df', 'du', 'free', 'id', 'ls', 'ps', 'uname', 'uptime'],
+  ...defaultRunLimits
 }
 
 /** Reads a stored document field by field, so one invalid value falls back alone. */
@@ -77,7 +87,8 @@ export const normalizeAccessRules = (value: unknown): AccessRules => {
     shell: shape.shell.safeParse(stored.shell).data ?? defaultAccessRules.shell,
     androidCommands: shape.androidCommands.safeParse(stored.androidCommands).data ?? defaultAccessRules.androidCommands,
     containerCommands:
-      shape.containerCommands.safeParse(stored.containerCommands).data ?? defaultAccessRules.containerCommands
+      shape.containerCommands.safeParse(stored.containerCommands).data ?? defaultAccessRules.containerCommands,
+    ...normalizeRunLimits(stored)
   }
 }
 

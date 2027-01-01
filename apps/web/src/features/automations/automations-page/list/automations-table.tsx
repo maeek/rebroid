@@ -14,8 +14,14 @@ import { RowActionButton } from '@/components/ui/row-actions'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteAutomationsAction } from '@/server/orchestrator/automations/automation-management-actions'
-import { machinesByTarget, workflowMachineType, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
+import {
+  machineTypeWord,
+  machinesByTarget,
+  workflowMachineType,
+  workflowTargetKey
+} from '@/shared/model/workflows/workflow-machine'
 import { pagePath, withQuery } from '@/shared/navigation/path'
+import { AssistantBadge } from '@/shared/ui/automation/assistant-mark'
 import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTags, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
@@ -117,7 +123,10 @@ export function AutomationsTable({
   const [type, ...otherTypes] = machineTypes
   const showType = otherTypes.length > 0 || pages.rows.some(row => workflowMachineType(row) !== type)
   const columns = useMemo<DataGridColumnDef<AutomationGridRow>[]>(() => {
-    const typeOf = (row: AutomationGridRow) => typeName('name', { type: workflowMachineType(row) })
+    const typeOf = (row: AutomationGridRow) => {
+      const own = workflowMachineType(row)
+      return typeName('name', { type: own ? machineTypeWord(own) : 'none' })
+    }
     const typeColumn: DataGridColumnDef<AutomationGridRow> = {
       id: 'type',
       header: t('columns.type'),
@@ -150,6 +159,7 @@ export function AutomationsTable({
                     {row.original.name}
                   </ResourceLink>
                   <AutomationTags tags={row.original.tags} />
+                  {row.original.changedByAssistant ? <AssistantBadge /> : null}
                 </div>
                 {row.original.description ? (
                   <span className={`truncate text-xs text-foreground-muted ${styles.settingsWideOnly}`}>
@@ -170,6 +180,13 @@ export function AutomationsTable({
         meta: { skeleton: { kind: 'text', width: 'w-36' } },
         cell: ({ row }) => {
           const targets = scheduledTargets(row.original)
+          if (!workflowMachineType(row.original))
+            return (
+              <TargetMachineLink
+                target={undefined}
+                machines={machineByTarget}
+              />
+            )
           if (targets.length === 0) return <span className='text-foreground-muted'>{t('noneScheduled')}</span>
           return (
             <DataGridTags

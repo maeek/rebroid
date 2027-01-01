@@ -1,20 +1,27 @@
-import { machineTypeTargets, worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import {
+  machineTypeTargets,
+  workflowMachineTypes,
+  worksOnType,
+  type WorkflowMachineType
+} from '@rebroid/core/automation/machine-types'
 import { waitsInVain } from '@rebroid/core/automation/target-capabilities'
 import { parseDocument, type ParsedNode } from 'yaml'
+import { yamlKeyPathAt, yamlPathAt } from './automation-yaml-ast-utils'
 import { automationYamlCompletionContext, type AutomationYamlCompletionContext } from './automation-yaml-context'
 import {
-  enumValues,
+  indentation,
+  offsetAt,
   propertiesOf,
-  schemaContextForCurrentProperty,
-  schemaForCurrentProperty,
   workflowContext,
   type JsonSchema,
   yamlScalar
 } from './automation-yaml-language-utils'
-import { declaredMachineType } from './automation-yaml-machine'
+import { declaredMachineType, machineTypeAt } from './automation-yaml-machine'
+import { schemasAtPath, schemasOfPath, schemasOfProperty, suggestedValues } from './automation-yaml-schema-path'
 import { commandStepSnippet, commandWithBlockSnippet } from './automation-yaml-snippets'
 import type { AutomationYamlTranslator } from './automation-yaml-text'
 import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
 import type * as Monaco from 'monaco-editor'
 
 export const createAutomationYamlCompletionProvider = ({
@@ -25,30 +32,48 @@ export const createAutomationYamlCompletionProvider = ({
 }: {
   monaco: typeof Monaco
   /** Commands with labels and descriptions already in the active language. */
-  commands: AutomationCommand[]
+  commands: WorkflowCommand[]
   schema: JsonSchema
   t: AutomationYamlTranslator
-}): Monaco.languages.CompletionItemProvider => ({
-  triggerCharacters: [':', ' ', '.', '-'],
-  provideCompletionItems(model, position) {
-    const linePrefix = model.getLineContent(position.lineNumber).slice(0, position.column - 1)
-    const document = parseDocument(model.getValue(), { prettyErrors: false })
-    const root = document.contents
-    const context = automationYamlCompletionContext(model, position, root)
-    const range = completionRange(monaco, position, linePrefix)
-    const type = declaredMachineType(document)
-    const offered = commands.filter(({ needs }) => type === null || worksOnType(type, needs))
-    const suggestions = [
-      ...usesSuggestions(monaco, context, position, offered),
-      ...stepSkeletonSuggestions(t, monaco, context, position, offered),
-      ...tagSkeletonSuggestions(t, monaco, context, position),
-      ...propertyValueSuggestions(monaco, model, position, root, linePrefix, range, commands, schema, type),
-      ...propertyNameSuggestions(monaco, model, position, root, context, linePrefix, range, commands, schema)
-    ]
-
-    return { suggestions }
+}): Monaco.languages.CompletionItemProvider => {
+  const commandByUses = new Map(commands.map(command => [command.uses, command]))
+  // What the account cannot use is known to the text, but not offered.
+  const usable = commands.filter(({ unavailable }) => !unavailable)
+  return {
+    triggerCharacters: [':', ' ', '.', '-'],
+    provideCompletionItems(model, position) {
+      const linePrefix = model.getLineContent(position.lineNumber).slice(0, position.column - 1)
+      const document = parseDocument(model.getValue(), { prettyErrors: false })
+      const root = document.contents
+      const context = automationYamlCompletionContext(model, position, root)
+      const range = completionRange(monaco, position, linePrefix)
+      const path = yamlPathAt(root, offsetAt(model, position))
+      // The step that is being written has no list of its own yet, so the last list around it is the one it is in.
+      const type = machineTypeAt(root, path, declaredMachineType(document))
+      const offered = usable.filter(({ needs }) =>
+        type === 'none' ? needs.length === 0 : type === null || worksOnType(type, needs)
+      )
+      const place = { model, position, root, commandByUses, schema }
+      return {
+        suggestions: [
+          ...usesSuggestions(monaco, context, position, offered),
+          ...stepSkeletonSuggestions(t, monaco, context, position, offered),
+          ...tagSkeletonSuggestions(t, monaco, context, position),
+          ...propertyValueSuggestions(monaco, place, linePrefix, range, type === 'none' ? null : type),
+          ...propertyNameSuggestions(monaco, place, context, linePrefix, range)
+        ]
+      }
+    }
   }
-})
+}
+
+type Place = {
+  model: Monaco.editor.ITextModel
+  position: Monaco.Position
+  root: ParsedNode | null
+  commandByUses: ReadonlyMap<string, AutomationCommand>
+  schema: JsonSchema
+}
 
 const usesSuggestions = (
   monaco: typeof Monaco,
@@ -122,7 +147,7 @@ const stepSkeletonSuggestions = (
         `${childIndent}    - conditions:`,
         `${childIndent}        - value:`,
         `${childIndent}            source: runContext`,
-        `${childIndent}            key: \${2:targetDeviceId}`,
+        `${childIndent}            key: \${2:run.date}`,
         `${childIndent}          operator: exists`,
         `${childIndent}then:`,
         `${nestedItemIndent}- $0`
@@ -148,6 +173,56 @@ const stepSkeletonSuggestions = (
       range
     },
     {
+      label: t('forEachStep'),
+      kind: monaco.languages.CompletionItemKind.Snippet,
+      detail: t('forEachStepDetail'),
+      insertText: [
+        '- id: ${1:for-each-step}',
+        `${childIndent}type: repeat`,
+        `${childIndent}forEach:`,
+        `${childIndent}  items: \${2:[first, second]}`,
+        `${childIndent}maxIterations: \${3:100}`,
+        `${childIndent}steps:`,
+        `${nestedItemIndent}- $0`
+      ].join('\n'),
+      insertTextRules: snippetInsertTextRules(monaco),
+      sortText: '2-for-each-step',
+      range
+    },
+    {
+      label: t('machinesStep'),
+      kind: monaco.languages.CompletionItemKind.Snippet,
+      detail: t('machinesStepDetail'),
+      insertText: [
+        '- id: ${1:on-machines}',
+        `${childIndent}type: machines`,
+        `${childIndent}machineType: \${2|${workflowMachineTypes.join(',')}|}`,
+        `${childIndent}on:`,
+        `${childIndent}  source: stepOutput`,
+        `${childIndent}  stepId: \${3:earlier-step-id}`,
+        `${childIndent}  outputKey: \${4:machine}`,
+        `${childIndent}steps:`,
+        `${nestedItemIndent}- $0`
+      ].join('\n'),
+      insertTextRules: snippetInsertTextRules(monaco),
+      sortText: '4-machines-step',
+      range
+    },
+    {
+      label: t('alwaysStep'),
+      kind: monaco.languages.CompletionItemKind.Snippet,
+      detail: t('alwaysStepDetail'),
+      insertText: [
+        '- id: ${1:at-the-end}',
+        `${childIndent}type: always`,
+        `${childIndent}steps:`,
+        `${nestedItemIndent}- $0`
+      ].join('\n'),
+      insertTextRules: snippetInsertTextRules(monaco),
+      sortText: '5-always-step',
+      range
+    },
+    {
       label: t('refStep'),
       kind: monaco.languages.CompletionItemKind.Snippet,
       detail: t('refStepDetail'),
@@ -170,7 +245,7 @@ const stepSkeletonSuggestions = (
         `${childIndent}type: switch`,
         `${childIndent}value:`,
         `${childIndent}  source: runContext`,
-        `${childIndent}  key: \${2:targetProfileName}`,
+        `${childIndent}  key: \${2:trigger}`,
         `${childIndent}cases:`,
         `${nestedItemIndent}- value: \${3:value}`,
         `${nestedItemIndent}  steps:`,
@@ -209,13 +284,9 @@ const tagSkeletonSuggestions = (
 
 const propertyValueSuggestions = (
   monaco: typeof Monaco,
-  model: Monaco.editor.ITextModel,
-  position: Monaco.Position,
-  root: ParsedNode | null,
+  { model, position, root, commandByUses, schema }: Place,
   linePrefix: string,
   range: Monaco.IRange,
-  commands: AutomationCommand[],
-  schema: JsonSchema,
   type: WorkflowMachineType | null
 ) => {
   const match = linePrefix.match(/^\s*(?:-\s*)?([\w-]+):\s*([\w.-]*)$/)
@@ -225,10 +296,10 @@ const propertyValueSuggestions = (
   if (propertyName === 'uses') return []
 
   const query = match[2] ?? ''
-  const propertySchema = schemaForCurrentProperty(model, position, root, propertyName, commands, schema)
+  const { own } = schemasOfProperty(model, position, root, propertyName, commandByUses, schema)
   const kind = type && machineTypeTargets[type]
   const uses = workflowContext(model, position)?.uses ?? ''
-  const values = enumValues(propertySchema).filter(
+  const values = suggestedValues(own).filter(
     value => !kind || !waitsInVain(kind, { uses, with: { [propertyName]: value } })
   )
 
@@ -244,35 +315,20 @@ const propertyValueSuggestions = (
 
 const propertyNameSuggestions = (
   monaco: typeof Monaco,
-  model: Monaco.editor.ITextModel,
-  position: Monaco.Position,
-  root: ParsedNode | null,
+  place: Place,
   context: AutomationYamlCompletionContext,
   linePrefix: string,
-  range: Monaco.IRange,
-  commands: AutomationCommand[],
-  schema: JsonSchema
+  range: Monaco.IRange
 ) => {
   const match = linePrefix.match(/^(\s*)([\w-]*)$/)
   if (!match || context.kind === 'step-list-item') return []
 
   const query = match[2] ?? ''
-  const schemaContext =
-    context.kind === 'with-property' ? schemaContextForCurrentProperty(model, position, root, query, commands) : null
-  const activeSchema =
-    context.kind === 'with-property'
-      ? (schemaContext?.parentSchema ?? commands.find(command => command.uses === context.uses)?.inputSchema)
-      : schema
-  const propertyNames =
-    context.kind === 'with-property'
-      ? orderedPropertyNames(
-          commands.find(command => command.uses === context.uses)?.editor.inputFieldOrder ?? [],
-          activeSchema
-        )
-      : Object.keys(propertiesOf(activeSchema))
-  const indentPrefix = context.kind === 'with-property' && linePrefix.trim() === '' ? ' '.repeat(context.indent) : ''
+  const isInput = context.kind === 'with-property'
+  const indentPrefix = isInput && linePrefix.trim() === '' ? ' '.repeat(context.indent) : ''
+  const propertyNames = isInput ? inputNames(place, context.uses, context.indent) : blockNames(place, linePrefix)
 
-  return propertyNames
+  return [...new Set(propertyNames)]
     .filter(propertyName => propertyName.startsWith(query))
     .map(propertyName => ({
       label: propertyName,
@@ -281,6 +337,35 @@ const propertyNameSuggestions = (
       sortText: `5-${propertyName}`,
       range
     }))
+}
+
+/** The object that a new line at an indent belongs to: that of the line before it at the same indent, or the one above. */
+const objectPathAt = ({ model, position, root }: Place, indent: number) => {
+  for (let lineNumber = position.lineNumber - 1; lineNumber >= 1; lineNumber -= 1) {
+    const line = model.getLineContent(lineNumber)
+    const name = line.match(/^(\s*(?:-\s*)?)[\w$-]+:/)
+    const column = name?.[1]?.length ?? indentation(line)
+    if (!line.trim() || column > indent) continue
+    const path = name && yamlKeyPathAt(root, offsetAt(model, { lineNumber, column: column + 1 }))
+    if (!path) return null
+    return column === indent ? path.slice(0, -1) : path
+  }
+  return []
+}
+
+const inputNames = (place: Place, uses: string, indent: number) => {
+  const command = place.commandByUses.get(uses)
+  const path = objectPathAt(place, indent)
+  const found = path?.includes('with')
+    ? schemasOfPath(place.model, place.position, place.root, [...path, ''], place.commandByUses, place.schema).parents
+    : []
+  const schemas = found.length > 0 ? found : [command?.inputSchema]
+  return schemas.flatMap(schema => orderedPropertyNames(command?.editor.inputFieldOrder ?? [], schema))
+}
+
+const blockNames = (place: Place, linePrefix: string) => {
+  const path = objectPathAt(place, indentation(linePrefix))
+  return path ? schemasAtPath(place.schema, place.root, path).flatMap(schema => Object.keys(propertiesOf(schema))) : []
 }
 
 const completionRange = (monaco: typeof Monaco, position: Monaco.Position, linePrefix: string) => {

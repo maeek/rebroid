@@ -6,6 +6,7 @@ import {
   IconPlayerPlayFilled,
   IconPlayerStopFilled,
   IconServer,
+  IconServerOff,
   IconX,
   IconVariable,
   IconWebhook,
@@ -14,7 +15,9 @@ import {
 import { type NodeProps } from '@xyflow/react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { WORKFLOW_START_KEY } from '../shared/automation-step-selection'
+import { StepPlaceProvider } from '../shared/step-place-provider'
 import { WorkflowMachineTypeContext } from '../shared/workflow-machine-type'
 import { WorkflowInputDeclarationsContext } from '../value-ref/automation-input-bindings'
 import { CanvasCommandsContext, useCanvasActions } from './workflow-canvas-actions'
@@ -48,7 +51,13 @@ function StartNodeView({ data }: NodeProps<CanvasFlowNode>) {
   const typeName = useTranslations('sharedUi.machineType')
   const type = useContext(WorkflowMachineTypeContext)
   const { selected, startChips } = data
-  const machine = type && { key: 'machine', icon: IconServer, label: typeName('name', { type }), muted: false }
+  // Outside of a workflow there is nothing to say about its machine.
+  const machine = type !== undefined && {
+    key: 'machine',
+    icon: type === null ? IconServerOff : IconServer,
+    label: typeName('name', { type: type === null ? 'none' : machineTypeWord(type) }),
+    muted: type === null
+  }
   const chips = [
     ...(machine ? [machine] : []),
     ...startChips.map(chip => ({
@@ -130,15 +139,32 @@ function AddNodeView({ data }: NodeProps<CanvasFlowNode>) {
   return (
     <>
       <SideHandles connectable={false} />
-      <CanvasAddStep
-        variant='placeholder'
-        commands={commands}
-        highlighted={highlighted}
-        insertLabel={data.insertLabel}
-        onAdd={choice => actions.insertChoice(node.insert, choice)}
-        onPaste={() => actions.pasteAt(node.insert)}
-      />
+      <StepPlaceProvider place={data.place}>
+        <CanvasAddStep
+          variant='placeholder'
+          commands={commands}
+          highlighted={highlighted}
+          insertLabel={data.insertLabel}
+          onAdd={choice => actions.insertChoice(node.insert, choice)}
+          onPaste={() => actions.pasteAt(node.insert)}
+        />
+      </StepPlaceProvider>
     </>
+  )
+}
+
+/** The ground of a block whose steps run on other machines, or always at the end. */
+function FrameNodeView({ data }: NodeProps<CanvasFlowNode>) {
+  const { node } = data
+  if (node.kind !== 'frame') return null
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        'pointer-events-none size-full rounded-[1.75rem] border bg-foreground/3',
+        node.atEnd ? 'border-dashed border-foreground-muted/50' : 'border-surface-border'
+      )}
+    />
   )
 }
 
@@ -173,6 +199,7 @@ function EndNodeView({ data }: NodeProps<CanvasFlowNode>) {
 
 export const nodeTypes = {
   end: EndNodeView,
+  frame: FrameNodeView,
   step: StepNodeView,
   ref: RefNodeView,
   start: StartNodeView,

@@ -15,16 +15,21 @@ export type WorkflowStartCounts = {
 }
 
 export type ChangeTypeProps = {
-  current: WorkflowMachineType
+  /** Null for a workflow without a machine, which is a choice like the others. */
+  current: WorkflowMachineType | null
   types: readonly WorkflowMachineType[]
   /** The steps of the workflow that do not work on a type, by what they use. */
-  unsupportedOn: (type: WorkflowMachineType) => UnsupportedUse[]
+  unsupportedOn: (type: WorkflowMachineType | null) => UnsupportedUse[]
   /** The machines of the workflow's schedules and webhook listeners. Null when they could not be read. */
   starts: WorkflowStartCounts | null
-  onChange: (type: WorkflowMachineType) => void
+  onChange: (type: WorkflowMachineType | null) => void
   returnFocus: () => HTMLElement | null
   onClose: () => void
 }
+
+type Choice = WorkflowMachineType | 'none'
+
+const choiceWord = (choice: Choice) => (choice === 'none' ? choice : machineTypeWord(choice))
 
 /** What a new type keeps from running: schedules and webhook listeners with a machine of another kind. */
 const StoppedStarts = ({ type, starts }: { type: WorkflowMachineType; starts: WorkflowStartCounts | null }) => {
@@ -63,8 +68,12 @@ export const ChangeTypeDialog = ({
   const t = useTranslations('automationEditor.changeType')
   const typeText = useTranslations('sharedUi.machineType')
   const [open, setOpen] = useState(true)
-  const [chosen, setChosen] = useState(() => types.find(type => type !== current))
-  const unsupported = chosen && chosen !== current ? unsupportedOn(chosen) : []
+  const currentChoice: Choice = current ?? 'none'
+  const choices: Choice[] = [...types, 'none']
+  const [chosen, setChosen] = useState(() => choices.find(type => type !== currentChoice))
+  const type = chosen === 'none' ? null : chosen
+  const changes = type !== undefined && type !== current
+  const unsupported = changes ? unsupportedOn(type) : []
   return (
     <FormDialog
       open={open}
@@ -76,10 +85,10 @@ export const ChangeTypeDialog = ({
     >
       <DialogForm
         submitLabel={t('title')}
-        submitDisabled={!chosen || chosen === current || unsupported.length > 0}
+        submitDisabled={!changes || unsupported.length > 0}
         onSubmit={() => {
-          if (!chosen || chosen === current || unsupported.length > 0) return
-          onChange(chosen)
+          if (!changes || unsupported.length > 0) return
+          onChange(type)
           setOpen(false)
         }}
       >
@@ -87,22 +96,22 @@ export const ChangeTypeDialog = ({
           label={t('label')}
           value={chosen}
           onValueChange={setChosen}
-          options={types.map(type => ({
-            value: type,
-            title: typeText('name', { type: machineTypeWord(type) }),
-            detail: typeText('description', { type: machineTypeWord(type) })
+          options={choices.map(choice => ({
+            value: choice,
+            title: typeText('name', { type: choiceWord(choice) }),
+            detail: choice === 'none' ? t('noMachine') : typeText('description', { type: choiceWord(choice) })
           }))}
         />
-        {chosen && unsupported.length > 0 ? (
+        {changes && unsupported.length > 0 ? (
           <UnsupportedStepsNotice
-            type={chosen}
+            type={type}
             steps={unsupported}
             tone='warning'
           />
         ) : null}
-        {chosen && chosen !== current && unsupported.length === 0 ? (
+        {type && changes && unsupported.length === 0 ? (
           <StoppedStarts
-            type={chosen}
+            type={type}
             starts={starts}
           />
         ) : null}

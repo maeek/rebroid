@@ -21,8 +21,8 @@ import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definiti
 type SaveOptions = {
   /** The secrets that the person has agreed to delete. */
   confirmedRemovals?: readonly string[]
-  /** Opens the test of the workflow once it is saved. */
-  thenTest?: boolean
+  /** What follows once the workflow is saved: its test, or a schedule for it. */
+  then?: 'test' | 'schedule'
 }
 
 /** Saves and deletes the workflow of the editor. A save that would delete secrets waits until the person agrees. */
@@ -33,7 +33,8 @@ export const useWorkflowSave = ({
   busy,
   setBusy,
   setSaving,
-  onSaved
+  onSaved,
+  onTest
 }: {
   /** Null for a workflow that was never saved. */
   automation: Automation | null
@@ -43,17 +44,18 @@ export const useWorkflowSave = ({
   setBusy: (busy: boolean) => void
   /** The draft waits with its checks while a save runs, so the page holds this. */
   setSaving: (saving: boolean) => void
-  onSaved: (automation: Automation, options: { thenTest: boolean }) => void
+  onSaved: (automation: Automation) => void
+  onTest: () => void
 }) => {
   const t = useTranslations('automationEditor.page')
   const failureText = useFailureText()
   const router = useRouter()
   const feedback = useSaveFeedback(draft.currentYaml)
-  const [removal, setRemoval] = useState<{ keys: string[]; thenTest: boolean } | null>(null)
+  const [removal, setRemoval] = useState<{ keys: string[]; then: SaveOptions['then'] } | null>(null)
   const inFlight = useRef(false)
   const { form, yamlOpen, secretChanges, visualYaml, markEditorSaved } = history
 
-  const persist = async (yaml: string, { confirmedRemovals = [], thenTest = false }: SaveOptions) => {
+  const persist = async (yaml: string, { confirmedRemovals = [], then }: SaveOptions) => {
     const configured = automation?.configuredSecrets ?? []
     let inputs: readonly WorkflowInputDeclaration[] | undefined = form.inputs
     // Only secrets need the YAML checked first. Any other save is sent at once.
@@ -64,7 +66,7 @@ export const useWorkflowSave = ({
     }
     const { removed, changed } = secretsOnSave(configured, inputs ?? [], secretChanges)
     if (removed.some(key => !confirmedRemovals.includes(key))) {
-      setRemoval({ keys: removed, thenTest })
+      setRemoval({ keys: removed, then })
       return
     }
     const result = await saveAutomationAction({
@@ -84,7 +86,8 @@ export const useWorkflowSave = ({
     const savedForm = definitionToForm(saved.definition, saved.id, form.steps)
     const savedVisualYaml = buildYaml(savedForm)
     feedback.confirmSaved(yamlOpen ? saved.yaml : savedVisualYaml)
-    onSaved(saved, { thenTest })
+    onSaved(saved)
+    if (then === 'test') onTest()
     markEditorSaved({
       form: visualYaml === savedVisualYaml ? { ...form, id: saved.id } : savedForm,
       yamlOpen,
@@ -94,7 +97,11 @@ export const useWorkflowSave = ({
     toast({ title: t('created'), variant: 'success' })
     afterClosingBackEntry(() =>
       router.replace(
-        withQuery(pagePath('/automations/workflows/[id]', { id: saved.id }), { test: thenTest ? '1' : undefined })
+        then === 'schedule'
+          ? withQuery(pagePath('/automations/schedules'), { create: '1', workflow: saved.id })
+          : withQuery(pagePath('/automations/workflows/[id]', { id: saved.id }), {
+              test: then === 'test' ? '1' : undefined
+            })
       )
     )
   }
@@ -138,7 +145,7 @@ export const useWorkflowSave = ({
       keys: removal.keys,
       confirm: () => {
         setRemoval(null)
-        void save({ confirmedRemovals: removal.keys, thenTest: removal.thenTest })
+        void save({ confirmedRemovals: removal.keys, then: removal.then })
       },
       cancel: () => setRemoval(null)
     }

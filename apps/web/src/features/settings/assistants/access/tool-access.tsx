@@ -105,7 +105,7 @@ export const ToolAccess = ({
 
   return (
     <>
-      <div className='@container/assistants grid min-w-0 gap-4'>
+      <div className='@container/rule-areas grid min-w-0 gap-4'>
         <div className='flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2'>
           {administrator ? (
             <SegmentedControl

@@ -46,6 +46,8 @@ export const AutomationEditorActions = ({
   saved = false,
   canSaveOrExport,
   canSave = canSaveOrExport,
+  problemCount = 0,
+  problems,
   canDraftFromPrompt,
   canDelete,
   yamlOpen,
@@ -64,6 +66,10 @@ export const AutomationEditorActions = ({
   saved?: boolean
   canSaveOrExport: boolean
   canSave?: boolean
+  /** How much keeps the workflow from being saved. Save then says what. */
+  problemCount?: number
+  /** The list of it, beside Save. */
+  problems?: ReactNode
   canDraftFromPrompt: boolean
   canDelete: boolean
   yamlOpen: boolean
@@ -81,7 +87,8 @@ export const AutomationEditorActions = ({
   const isDesktop = useDesktopViewport()
   const editorMode = yamlOpen ? 'yaml' : 'visual'
   const menuIoClassName = 'gap-2 px-3 py-2 2xl:hidden'
-  let saveLabel = t('save')
+  const idleLabel = problemCount > 0 ? t('saveWithProblems', { count: problemCount }) : t('save')
+  let saveLabel = idleLabel
   if (saved) saveLabel = mutation('saved')
   if (saving) saveLabel = t('saving')
   const menuTriggerRef = useRef<HTMLButtonElement>(null)
@@ -272,6 +279,7 @@ export const AutomationEditorActions = ({
           </DropdownMenuContent>
         </DropdownMenu>
       )}
+      {problems}
       <PageBarAction
         place='heading'
         icon={saved ? IconCheck : IconDeviceFloppy}

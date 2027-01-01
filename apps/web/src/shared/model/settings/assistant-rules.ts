@@ -1,4 +1,6 @@
 import { stepUsesAi } from '@rebroid/core/automation/definition'
+import { isManagementStep } from '@rebroid/core/automation/management/action'
+import { workflowRunUses } from '@rebroid/core/automation/workflow-run-step'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { PermissionId } from '@/shared/permissions/permissions'
@@ -303,6 +305,18 @@ const areas = [
     ]
   },
   {
+    id: 'notification',
+    // Which destinations take messages is decided at each of them.
+    rules: [
+      {
+        id: 'notification.send',
+        level: 'standard',
+        scope: 'notifications:send',
+        permissions: ['automations:run']
+      }
+    ]
+  },
+  {
     id: 'ai',
     feature: 'feature.ai',
     rules: [{ id: 'ai.use', level: 'full', permissions: ['automations:run-ai'] }]
@@ -337,6 +351,8 @@ const areas = [
       { id: 'admin.users', level: 'full', scope: 'users:write', administrator: true },
       { id: 'admin.settings', level: 'full', losesData: true, scope: 'platform:write', administrator: true },
       { id: 'admin.features', level: 'full', scope: 'platform:write', administrator: true },
+      // Apart from the others, so that a schedule can remove old backups without more rights than that.
+      { id: 'admin.deleteBackup', level: 'full', losesData: true, scope: 'platform:write', administrator: true },
       { id: 'admin.delete', level: 'full', losesData: true, scope: 'platform:write', administrator: true }
     ]
   }
@@ -357,6 +373,8 @@ export const assistantAreas: readonly AssistantArea[] = areas
 export const assistantRuleIds: readonly AssistantRuleId[] = assistantAreas.flatMap(area =>
   area.rules.map(({ id }) => id)
 )
+
+export const isAssistantRule = (rule: string): rule is AssistantRuleId => assistantRuleIds.some(id => id === rule)
 
 const ruleById = new Map(assistantAreas.flatMap(area => area.rules.map(rule => [rule.id, { rule, area }] as const)))
 const entryOf = (id: AssistantRuleId) => ruleById.get(id)!
@@ -525,24 +543,33 @@ const ruleOfStep: Readonly<Record<string, RuleOfStep>> = {
   'android.network.setEgressGateway': 'android.network',
   'ai.run': 'ai.use',
   'vision.observe': 'ai.use',
-  'vision.locate': 'ai.use'
+  'vision.locate': 'ai.use',
+  [workflowRunUses]: 'workflow.run'
 }
 
 /** Whether a step has a rule of its own. */
 export const stepHasRule = (uses: string) => Object.hasOwn(ruleOfStep, uses)
 
-/** The rules that a step needs on a kind of machine. One that looks for something with an AI model needs that as well. */
+/**
+ * The rules that a step needs on a kind of machine, or without one. One that looks for something with an AI model needs
+ * that as well. A management step has the rule of its action, which only the server knows.
+ */
 export const rulesOfStep = (
   step: { uses: string; with: Record<string, unknown> },
-  on: WorkflowTargetOffer
+  on: WorkflowTargetOffer | null
 ): AssistantRuleId[] => {
+  if (isManagementStep(step.uses)) throw new Error(`The rule of ${step.uses} is that of its action.`)
   const own = stepHasRule(step.uses) ? ruleOfStep[step.uses] : undefined
+  const ruleHere = (rule: RuleOfStep) => (typeof rule === 'string' ? rule : on && rule(on))
+  const needed = [
+    on && ruleOfTarget(on),
+    own && ruleHere(own),
+    // It replaces a file of the same name without asking.
+    step.uses === 'android.pushFile' && ruleHere(deletesFiles)
+  ]
   return [
     ...new Set([
-      ruleOfTarget(on),
-      ...(own ? [typeof own === 'function' ? own(on) : own] : []),
-      // It replaces a file of the same name without asking.
-      ...(step.uses === 'android.pushFile' ? [deletesFiles(on)] : []),
+      ...needed.filter(rule => typeof rule === 'string'),
       ...(stepUsesAi({ id: '', ...step }) ? (['ai.use'] as const) : [])
     ])
   ]
@@ -568,6 +595,22 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
  * The rules of a stored document. A rule that it does not know yet is on only when the default has it on and the
  * administrator left on everything of its level in the area, so that a new version never opens what somebody closed.
  */
+export const storedRules = (stored: Readonly<Record<string, unknown>>, defaults: AssistantRules): AssistantRules => {
+  const decided = (id: AssistantRuleId) => (typeof stored[id] === 'boolean' ? stored[id] : undefined)
+  return Object.fromEntries(
+    assistantAreas.flatMap(({ rules }) =>
+      rules.map(rule => [
+        rule.id,
+        decided(rule.id) ??
+          (defaults[rule.id] &&
+            rules.every(other => other.level !== rule.level || !defaults[other.id] || decided(other.id) !== false) &&
+            decided(rules[0].id) !== false)
+      ])
+    )
+  ) as AssistantRules
+}
+
+/** The rules of a stored document, or those before it. */
 export const normalizeAssistantRules = (
   stored: unknown,
   former: { actions: unknown; dockerContainers: boolean }
@@ -582,16 +625,5 @@ export const normalizeAssistantRules = (
       ...Object.fromEntries(blocked.map(id => [id, false]))
     }
   }
-  const decided = (id: AssistantRuleId) => (typeof stored[id] === 'boolean' ? stored[id] : undefined)
-  return Object.fromEntries(
-    assistantAreas.flatMap(({ rules }) =>
-      rules.map(rule => [
-        rule.id,
-        decided(rule.id) ??
-          (defaultAssistantRules[rule.id] &&
-            rules.every(other => other.level !== rule.level || decided(other.id) !== false) &&
-            decided(rules[0].id) !== false)
-      ])
-    )
-  ) as AssistantRules
+  return storedRules(stored, defaultAssistantRules)
 }

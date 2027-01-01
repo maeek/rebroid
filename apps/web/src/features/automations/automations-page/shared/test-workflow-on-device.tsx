@@ -23,7 +23,9 @@ import {
 } from '@/server/orchestrator/automations/automation-run-actions'
 import { requestMiniPlayer } from '@/shared/model/mini-player-request'
 import { isDevice, machineTarget, workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
+import { hasPickedObjects, type PickedInput } from '@/shared/ui/automation/resource-input-field'
 import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
+import { WorkflowDataLossList } from '@/shared/ui/automation/workflow-data-loss'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import {
   canRunOnMachine,
@@ -35,6 +37,7 @@ import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import type { AutomationRun, WorkflowRunMachine } from '@/shared/contracts/automation'
 import type { WorkflowValueInput } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import type { WorkflowDataLoss } from '@rebroid/core/contracts/automations'
 
 const lastTargetKey = 'rebroid.workflow.test-target'
 
@@ -54,7 +57,21 @@ const rememberTarget = (choice: string) => {
   }
 }
 
-export type WorkflowTestRun = { run: AutomationRun; target: WorkflowRunMachine }
+/** Without a target where the workflow runs on no machine. */
+export type WorkflowTestRun = { run: AutomationRun; target?: WorkflowRunMachine }
+
+type TestedWorkflow = {
+  workflow: { id: string; name: string; inputRevision?: number; configuredSecrets?: string[] }
+  inputs?: WorkflowValueInput[]
+  resourceInputs?: readonly PickedInput[]
+  /** What the workflow as edited can delete or overwrite. */
+  losesData?: readonly WorkflowDataLoss[]
+  /** What the workflow runs on as edited, or null without a machine and while a handed-over draft is read. */
+  type: WorkflowMachineType | null
+  /** The workflow as edited runs on no machine. */
+  withoutMachine?: boolean
+  unsaved: boolean
+}
 
 /**
  * Runs the workflow being edited on a machine without leaving the editor. Unsaved changes run as a one-off draft;
@@ -63,19 +80,17 @@ export type WorkflowTestRun = { run: AutomationRun; target: WorkflowRunMachine }
 export function TestWorkflowOnDevice({
   workflow,
   inputs,
+  resourceInputs,
+  losesData,
   type,
+  withoutMachine,
   unsaved,
   draftYaml,
   disabled,
   open: controlledOpen,
   onOpenChange,
   onRunStarted
-}: {
-  workflow: { id: string; name: string; inputRevision?: number; configuredSecrets?: string[] }
-  inputs?: WorkflowValueInput[]
-  /** What the workflow runs on as edited, or null while a handed-over draft is read. */
-  type: WorkflowMachineType | null
-  unsaved: boolean
+}: TestedWorkflow & {
   /** The draft as YAML, or null when it has errors and cannot run. */
   draftYaml: string | null
   disabled?: boolean
@@ -119,7 +134,10 @@ export function TestWorkflowOnDevice({
         <TestRunDialog
           workflow={workflow}
           inputs={inputs}
+          resourceInputs={resourceInputs}
+          losesData={losesData}
           type={type}
+          withoutMachine={withoutMachine}
           unsaved={unsaved}
           draftYaml={draftYaml}
           close={() => setOpen(false)}
@@ -133,17 +151,15 @@ export function TestWorkflowOnDevice({
 function TestRunDialog({
   workflow,
   inputs = [],
+  resourceInputs,
+  losesData,
   type,
+  withoutMachine = false,
   unsaved,
   draftYaml,
   close,
   onRunStarted
-}: {
-  workflow: { id: string; name: string; inputRevision?: number; configuredSecrets?: string[] }
-  inputs?: WorkflowValueInput[]
-  /** What the workflow runs on as edited, or null while a handed-over draft is read. */
-  type: WorkflowMachineType | null
-  unsaved: boolean
+}: TestedWorkflow & {
   draftYaml: string | null
   close: () => void
   onRunStarted: (started: WorkflowTestRun) => void
@@ -154,17 +170,19 @@ function TestRunDialog({
   const [startIfNeeded, setStartIfNeeded] = useState(false)
   const { start, pending: running } = useStartWorkflowRun()
   const options = useWorkflowRunTargets(type && { type })
-  const target = options.data?.targets.find(
-    machine => workflowMachineKey(machine) === choice && canRunOnMachine(machine, type)
-  )
+  const target = withoutMachine
+    ? undefined
+    : options.data?.targets.find(machine => workflowMachineKey(machine) === choice && canRunOnMachine(machine, type))
   const blocked = unsaved && draftYaml === null
+  const ready =
+    (withoutMachine || (target && !options.isFetching)) && !blocked && hasPickedObjects(resourceInputs, values)
 
   const run = async () => {
-    if (!target || blocked) return
+    if (!ready) return
     const entered = Object.keys(values).length > 0 && { inputs: values, inputRevision: workflow.inputRevision ?? 0 }
     const draft = unsaved && draftYaml !== null ? draftYaml : undefined
     const request = () =>
-      isDevice(target)
+      target && isDevice(target)
         ? runAutomationFromEditorAction({
             id: workflow.id,
             input: {
@@ -177,11 +195,15 @@ function TestRunDialog({
             },
             yaml: draft
           })
-        : runOnMachineAction({ id: workflow.id, input: { target: machineTarget(target), ...entered }, yaml: draft })
+        : runOnMachineAction({
+            id: workflow.id,
+            input: { ...(target && { target: machineTarget(target) }), ...entered },
+            yaml: draft
+          })
     await start(request, {
       started: result => {
-        rememberTarget(workflowMachineKey(target))
-        if (isDevice(target)) requestMiniPlayer({ kind: target.kind, id: target.id })
+        if (target) rememberTarget(workflowMachineKey(target))
+        if (target && isDevice(target)) requestMiniPlayer({ kind: target.kind, id: target.id })
         onRunStarted({ run: result, target })
         close()
       },
@@ -208,13 +230,15 @@ function TestRunDialog({
               description={t('blockedDescription')}
             />
           ) : null}
-          <WorkflowTargetField
-            options={options}
-            type={type}
-            value={target ? choice : ''}
-            onValueChange={setChoice}
-            empty={<NoMachines type={type} />}
-          />
+          {withoutMachine ? null : (
+            <WorkflowTargetField
+              options={options}
+              type={type}
+              value={target ? choice : ''}
+              onValueChange={setChoice}
+              empty={<NoMachines type={type} />}
+            />
+          )}
           {target?.kind === 'managed' ? (
             <FormField
               layout='horizontal'
@@ -230,10 +254,12 @@ function TestRunDialog({
           ) : null}
           <WorkflowRunInputs
             inputs={inputs}
+            resourceInputs={resourceInputs}
             configuredSecrets={workflow.configuredSecrets}
             values={values}
             onChange={setValues}
           />
+          <WorkflowDataLossList losesData={losesData} />
         </div>
         <DialogActions
           submitLabel={
@@ -245,7 +271,7 @@ function TestRunDialog({
               {unsaved ? t('testDraft') : t('run')}
             </>
           }
-          disabled={!target || running || blocked || options.isFetching}
+          disabled={!ready || running}
           onSubmit={() => void run()}
         />
       </ResponsiveDialogBody>

@@ -1,1 +1,53 @@
-{}
+{
+  "title": "从常见任务开始",
+  "description": "现成的工作流，只需填写它要处理的对象。",
+  "noMachine": "无机器",
+  "limit": {
+    "ask": "目前计划不能执行此操作。管理员可以允许。",
+    "change": "目前计划不能执行此操作。<link>更改限制</link>"
+  },
+  "starter": {
+    "backup": {
+      "title": "每晚备份",
+      "description": "保留最近 7 份。"
+    },
+    "snapshot": {
+      "title": "每晚创建快照",
+      "description": "为虚拟机保留最新的 5 个。"
+    },
+    "updateContainer": {
+      "title": "更新容器",
+      "description": "检查健康状态，失败时恢复原版本。"
+    },
+    "testBuild": {
+      "title": "测试新构建",
+      "description": "依次在设备上安装最新的 APK。"
+    },
+    "freshMachine": {
+      "title": "全新虚拟机检查",
+      "description": "从模板创建机器，用完后删除。"
+    },
+    "cleanImages": {
+      "title": "清理 Docker",
+      "description": "每周移除未使用的镜像。"
+    }
+  },
+  "step": {
+    "backup": "备份",
+    "backups": "列出备份",
+    "oldBackups": "仅保留最新的 7 份",
+    "eachMachine": "在每台机器上",
+    "snapshot": "创建快照",
+    "snapshots": "列出快照",
+    "oldSnapshots": "仅保留最新的 5 个",
+    "update": "更新容器",
+    "eachDevice": "在每台设备上",
+    "install": "安装最新构建",
+    "open": "打开应用",
+    "create": "创建测试机器",
+    "onNewMachine": "在测试机器上",
+    "running": "等待其运行",
+    "unusedImages": "查找未使用的镜像",
+    "eachImage": "逐个移除镜像"
+  }
+}

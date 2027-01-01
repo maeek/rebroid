@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { IconEdit, IconFileText, IconListDetails, IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -15,6 +15,8 @@ import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import { pagePath } from '@/shared/navigation/path'
 import { AutomationRunEventsPanel } from '@/shared/ui/automation/automation-run-live-events'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
+import { ParentRun } from '@/shared/ui/automation/parent-run'
+import { useStopRun } from '@/shared/ui/automation/use-stop-run'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -52,9 +54,9 @@ export function MachineRunDetails({
     query.error instanceof ActionResultError &&
     ['unauthenticated', 'forbidden', 'not_found'].includes(query.error.failure.code)
   const run = accessLost ? undefined : query.data
-  const { feed, active, stopping, stop } = useWorkflowRunUpdates(run, tab === 'events', () =>
-    query.refetch({ throwOnError: true })
-  )
+  const updates = useWorkflowRunUpdates(run, tab === 'events', () => query.refetch({ throwOnError: true }))
+  const { feed, active, cleaningUp, stopping } = updates
+  const stopRun = useStopRun(updates, t('details.stopRun'))
   const finished = Boolean(run && !isActiveRunStatus(feed.status))
   const recent = useRecentWorkflowRuns(endpoint, run?.automationId ?? '', Boolean(run?.automationName) && finished)
   if (!run) {
@@ -72,6 +74,10 @@ export function MachineRunDetails({
     )
   }
 
+  let displayStatus: ComponentProps<typeof AutomationRunStatusBadge>['status'] = feed.status
+  if (stopping) displayStatus = 'canceling'
+  else if (cleaningUp) displayStatus = 'cleaning-up'
+
   return (
     <Section
       title={run.automationName ?? t('deletedWorkflow')}
@@ -82,7 +88,7 @@ export function MachineRunDetails({
         <div className='flex flex-wrap items-center gap-2'>
           <AutomationRunStatusBadge
             runId={run.id}
-            status={stopping ? 'canceling' : feed.status}
+            status={displayStatus}
           />
           {run.automationName && onRunAgain && !active ? (
             <Button
@@ -113,15 +119,16 @@ export function MachineRunDetails({
               size='sm'
               pending={stopping}
               pendingLabel={t('details.stopping')}
-              onClick={() => void stop()}
+              onClick={stopRun.onStop}
             >
               <IconPlayerStop />
-              {t('details.stopRun')}
+              {stopRun.label}
             </MutationButton>
           ) : null}
         </div>
       }
     >
+      {run.parent && canViewFullTrace ? <ParentRun parent={run.parent} /> : null}
       {query.error ? (
         <Notice
           title={t('details.refreshFailed')}
@@ -160,6 +167,7 @@ export function MachineRunDetails({
               status={feed.status}
               events={feed.events}
               stopping={stopping}
+              cleaningUp={cleaningUp}
               streamError={feed.streamError}
             />
           ) : null}
@@ -180,6 +188,7 @@ export function MachineRunDetails({
           ) : null}
         </TabsPanel>
       </TabsRoot>
+      {stopRun.dialog}
     </Section>
   )
 }

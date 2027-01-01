@@ -6,7 +6,9 @@ import type {
   Alerts,
   AlertTarget,
   OpenAlerts,
-  SaveAlertDestination
+  RequestAlertMessage,
+  SaveAlertDestination,
+  SendAlertMessage
 } from '@rebroid/core/contracts/alerts'
 
 export type {
@@ -18,5 +20,7 @@ export type {
   Alerts,
   AlertTarget,
   OpenAlerts,
-  SaveAlertDestination
+  RequestAlertMessage,
+  SaveAlertDestination,
+  SendAlertMessage
 }

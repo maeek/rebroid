@@ -15,11 +15,13 @@ import { runAutomationAction } from '@/server/orchestrator/automations/automatio
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { hasPickedObjects } from '@/shared/ui/automation/resource-input-field'
 import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { useRunFailureText } from '@/shared/ui/automation/use-run-failure-text'
 import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
+import { useStopRun } from '@/shared/ui/automation/use-stop-run'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
-import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
+import { WorkflowRunFields } from '@/shared/ui/automation/workflow-run-inputs'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
 import type { AutomationRun, RunnableAutomationOption } from '@/shared/contracts/automation'
 
@@ -67,13 +69,15 @@ export function ExternalWorkflowRun({
     else toast({ title: t('canceled', { name }), action })
   }
 
-  const { feed, active, stopping, stop } = useWorkflowRunUpdates(run, false, async () => {
+  const updates = useWorkflowRunUpdates(run, false, async () => {
     if (!run) return
     const params = new URLSearchParams({ workflow: run.automationId, attachment: attachmentId })
     const next = await getBff<AutomationRun>(`/api/bff/automations/runs/${encodeURIComponent(run.id)}?${params}`)
     setRun(next)
     if (!isActiveRunStatus(next.status)) announce(next)
   })
+  const { feed, active, cleaningUp, stopping } = updates
+  const stopRun = useStopRun(updates, t('stop'))
 
   const submit = async () => {
     if (!selectedWorkflow || active) return
@@ -121,9 +125,8 @@ export function ExternalWorkflowRun({
             placeholder={t('placeholder')}
           />
         </FormField>
-        <WorkflowRunInputs
-          inputs={selectedWorkflow?.inputs}
-          configuredSecrets={selectedWorkflow?.configuredSecrets}
+        <WorkflowRunFields
+          workflow={selectedWorkflow}
           values={inputs.values}
           onChange={inputs.setValues}
         />
@@ -132,7 +135,7 @@ export function ExternalWorkflowRun({
             type='submit'
             pending={pending}
             pendingLabel={t('queuing')}
-            disabled={!selectedWorkflow || active}
+            disabled={!selectedWorkflow || active || !hasPickedObjects(selectedWorkflow.resourceInputs, inputs.values)}
           >
             {t('run')}
           </MutationButton>
@@ -142,9 +145,9 @@ export function ExternalWorkflowRun({
               variant='outline'
               pending={stopping}
               pendingLabel={t('stopping')}
-              onClick={() => void stop()}
+              onClick={stopRun.onStop}
             >
-              {t('stop')}
+              {stopRun.label}
             </MutationButton>
           ) : null}
           <SaveWorkflowShortcut
@@ -166,9 +169,11 @@ export function ExternalWorkflowRun({
             status={feed.status}
             events={feed.events}
             stopping={stopping}
+            cleaningUp={cleaningUp}
             streamError={feed.streamError}
           />
         ) : null}
+        {stopRun.dialog}
       </form>
     </Section>
   )

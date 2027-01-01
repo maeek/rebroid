@@ -56,7 +56,8 @@ export function useShortcutEditor({ scope, shortcut, prefill, openable, onStale,
   const [confirm, setConfirm] = useState<'discard' | 'remove' | null>(null)
   const pending = useRef(false)
   const selectedWorkflow = options?.workflows.find(option => option.id === draft.workflow)
-  const type = selectedWorkflow && workflowMachineType(selectedWorkflow)
+  const ownType = selectedWorkflow && workflowMachineType(selectedWorkflow)
+  const type = ownType ?? undefined
   const machines = options?.targets ?? []
   const chosen =
     draft.machine && machines.find(machine => workflowMachineKey(machine) === workflowMachineKey(draft.machine!))
@@ -92,7 +93,7 @@ export function useShortcutEditor({ scope, shortcut, prefill, openable, onStale,
     event.preventDefault()
     // The launcher can open this portal from inside its own Run workflow form.
     event.stopPropagation()
-    if (pending.current || !machine || !selectedWorkflow || !draft.name.trim()) return
+    if (pending.current || !selectedWorkflow || !canSaveShortcutDraft(draft, selectedWorkflow, machine)) return
     const input = shortcutDraftInput(draft, selectedWorkflow, machine, openable)
     await mutate(
       () => saveShortcutAction(input, shortcut ? { id: shortcut.id, revision: shortcut.revision } : undefined),
@@ -123,6 +124,7 @@ export function useShortcutEditor({ scope, shortcut, prefill, openable, onStale,
     optionsError,
     retryOptions: () => void optionsQuery.refetch(),
     type,
+    withoutMachine: ownType === null,
     machines,
     chosen,
     machine,

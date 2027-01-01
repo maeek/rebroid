@@ -74,7 +74,9 @@ export function useScheduleEditor({
   const machineOf = ({ target }: TriggerFormState) => (target ? byTarget.get(workflowTargetKey(target)) : undefined)
   const [saving, setSaving] = useState(false)
   const selectedMachine = form ? machineOf(form) : undefined
-  const canCreate = automations.length > 0 && (machines.length > 0 || hasUnread(missing))
+  const needsMachine = (workflow: AutomationOption | undefined) => !workflow || workflowMachineType(workflow) !== null
+  const hasMachines = machines.length > 0 || hasUnread(missing)
+  const canCreate = automations.some(workflow => hasMachines || !needsMachine(workflow))
   const onlyMachine = (workflow: AutomationOption | undefined) => {
     if (!workflow) return undefined
     const runnable = machines.filter(machine => canRunOnMachine(machine, workflowMachineType(workflow)))
@@ -149,7 +151,8 @@ export function useScheduleEditor({
   const save = async () => {
     if (!form || mutationPendingRef.current) return
     if (form.id && !baseline) return
-    if (!automationById.has(form.automationId) || !form.target) return
+    const workflow = automationById.get(form.automationId)
+    if (!workflow || (needsMachine(workflow) && !form.target)) return
     mutationPendingRef.current = true
     setSaving(true)
     try {

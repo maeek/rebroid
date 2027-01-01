@@ -52,6 +52,8 @@ export interface AutomationActionEditorProps {
   patchInput: (patch: Record<string, unknown>, uiPatch?: Record<string, unknown>) => void
   replaceInput: (input: Record<string, unknown>) => void
   patchUiState: (patch: Record<string, unknown>) => void
+  /** The field that somebody asked for. Asking again gives a new object. */
+  focus?: { field?: string }
 }
 
 export interface AutomationActionDefinition {

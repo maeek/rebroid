@@ -1,7 +1,8 @@
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
 
 /** How much an API token may do in one area, from the least to the most. */
-type TokenAccessLevel = 'view' | 'edit' | 'files' | 'use' | 'manage' | 'run' | 'control' | 'shell' | 'full' | 'all'
+type TokenAccessLevel =
+  'view' | 'edit' | 'files' | 'use' | 'manage' | 'run' | 'send' | 'control' | 'shell' | 'full' | 'all'
 
 type LevelScopes = readonly [TokenAccessLevel, readonly ApiTokenScope[]]
 
@@ -88,7 +89,8 @@ export const tokenAccessGroups = [
           ['view', ['apks:read']],
           ['edit', ['apks:write']]
         ]
-      }
+      },
+      { id: 'messages', levels: [['send', ['notifications:send']]] }
     ]
   },
   {
@@ -186,7 +188,8 @@ export const tokenPresets = {
     apks: 'edit',
     workflows: 'edit',
     runs: 'run',
-    webhooks: 'edit'
+    webhooks: 'edit',
+    messages: 'send'
   },
   automation: { android: 'view', apks: 'edit', workflows: 'view', runs: 'run' },
   monitoring: {

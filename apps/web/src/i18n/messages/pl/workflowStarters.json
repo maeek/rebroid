@@ -1,1 +1,53 @@
-{}
+{
+  "title": "Zacznij od typowego zadania",
+  "description": "Gotowy przepływ. Uzupełniasz tylko, na czym ma działać.",
+  "noMachine": "Bez maszyny",
+  "limit": {
+    "ask": "Harmonogramy nie mogą tego teraz robić. Administrator może na to zezwolić.",
+    "change": "Harmonogramy nie mogą tego teraz robić. <link>Zmień limity</link>"
+  },
+  "starter": {
+    "backup": {
+      "title": "Kopia zapasowa co noc",
+      "description": "Zachowuje 7 ostatnich."
+    },
+    "snapshot": {
+      "title": "Migawka co noc",
+      "description": "Zachowuje 5 najnowszych migawek maszyny wirtualnej."
+    },
+    "updateContainer": {
+      "title": "Aktualizacja kontenera",
+      "description": "Sprawdza jego stan i w razie błędu przywraca poprzednią wersję."
+    },
+    "testBuild": {
+      "title": "Test nowej kompilacji",
+      "description": "Instaluje najnowszy APK na kolejnych urządzeniach."
+    },
+    "freshMachine": {
+      "title": "Test na świeżej maszynie",
+      "description": "Tworzy maszynę z szablonu, a potem ją usuwa."
+    },
+    "cleanImages": {
+      "title": "Porządki w Dockerze",
+      "description": "Co tydzień usuwa nieużywane obrazy."
+    }
+  },
+  "step": {
+    "backup": "Utwórz kopię zapasową",
+    "backups": "Pobierz listę kopii",
+    "oldBackups": "Usuń wszystkie poza 7 najnowszymi",
+    "eachMachine": "Na każdej maszynie",
+    "snapshot": "Utwórz migawkę",
+    "snapshots": "Pobierz listę migawek",
+    "oldSnapshots": "Usuń wszystkie poza 5 najnowszymi",
+    "update": "Zaktualizuj kontener",
+    "eachDevice": "Na każdym urządzeniu",
+    "install": "Zainstaluj najnowszą kompilację",
+    "open": "Otwórz aplikację",
+    "create": "Utwórz maszynę testową",
+    "onNewMachine": "Na maszynie testowej",
+    "running": "Poczekaj, aż się uruchomi",
+    "unusedImages": "Znajdź nieużywane obrazy",
+    "eachImage": "Usuń każdy obraz"
+  }
+}

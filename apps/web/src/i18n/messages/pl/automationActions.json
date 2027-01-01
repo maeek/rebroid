@@ -390,7 +390,16 @@
     "empty": "Biblioteka APK jest pusta. Najpierw dodaj do niej plik APK.",
     "notFound": "Tego pliku APK nie ma już w bibliotece. Wybierz inny.",
     "summary": "APK z biblioteki",
-    "advanced": "Limit czasu"
+    "advanced": "Limit czasu",
+    "which": "Instaluj",
+    "choice": {
+      "one": "Jeden APK",
+      "newest": "Najnowszy APK aplikacji"
+    },
+    "app": "Aplikacja",
+    "chooseApp": "Wybierz aplikację",
+    "newestDescription": "Przy każdym uruchomieniu instaluje najnowszą wersję z biblioteki.",
+    "summaryNewest": "Najnowszy APK: {packageName}"
   },
   "readLog": {
     "packageId": "Identyfikator pakietu Androida",

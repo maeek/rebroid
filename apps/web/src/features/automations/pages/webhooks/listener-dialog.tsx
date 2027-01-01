@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/responsive-dialog'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
+import { AssistantHint } from '@/shared/ui/automation/assistant-mark'
 import { triggerWorkflowOption } from '../../automations-page/triggers/automation-trigger-resource-options'
 import { listenerDraft, ListenerInputs } from './listener-inputs'
 import { ListenerTargetFields, type ListenerMachines } from './listener-target'
@@ -134,7 +135,7 @@ export const WebhookListenerDialog = ({
                   value={workflow?.id ?? ''}
                   onValueChange={id => {
                     const next = workflows.find(item => item.id === id)
-                    if (next && workflowMachineType(next) !== target.type) target.reset()
+                    if (next && (workflowMachineType(next) ?? undefined) !== target.type) target.reset()
                     setWorkflow(next)
                     form.setBindings({})
                   }}
@@ -142,6 +143,7 @@ export const WebhookListenerDialog = ({
                 />
               </FormField>
             )}
+            {editing?.changedByAssistant ? <AssistantHint of='listener' /> : null}
             {(workflow || !listener) && <ListenerTargetFields target={target} />}
             {workflow && (
               <ListenerInputs

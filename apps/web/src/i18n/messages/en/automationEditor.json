@@ -45,7 +45,15 @@
     "olderFormat": "This is an older format. Saving converts it.",
     "wrongType": "This step does not work on: {type}",
     "wrongState": "This state does not exist on: {type}",
-    "machineRules": "The machine is always required and has no default."
+    "machineRules": "The machine is always required and has no default.",
+    "unknownStep": "Unknown step: {step}",
+    "needsMachine": "This step needs a machine. Declare one in spec.inputs, or put the step in a machines block.",
+    "forEachStep": "For each step",
+    "forEachStepDetail": "Runs steps once for each entry of a list",
+    "machinesStep": "Machines step",
+    "machinesStepDetail": "Runs steps on other machines",
+    "alwaysStep": "Always step",
+    "alwaysStepDetail": "Runs steps at the end, also after a failure"
   },
   "workspace": {
     "nameLabel": "Workflow name",
@@ -62,17 +70,17 @@
   },
   "aiDraft": {
     "title": "Draft workflow with AI",
-    "description": "Describe the steps you want. Review the generated workflow before saving it.",
+    "description": "Describe the steps you want, or what to change in this workflow. Review the result before saving it.",
     "modelsFailedTitle": "Could not load planning models",
     "noModelTitle": "Add a planning model",
     "modelsFailedDescription": "Reload the workflow editor and try again.",
     "noModelDescription": "Enable a model with the Planning purpose in Integrations → AI providers.",
     "openAiSettings": "Open AI settings",
     "promptLabel": "Describe your workflow",
-    "promptPlaceholder": "{type, select, android {For example, open the app and wait for the home screen…} docker {For example, restart the container and wait until it passes its health check…} workspace {For example, open the page and wait until its text appears…} other {For example, restart the machine and wait until it runs…}}",
+    "promptPlaceholder": "{type, select, android {For example, open the app and wait for the home screen…} docker {For example, restart the container and wait until it passes its health check…} workspace {For example, open the page and wait until its text appears…} none {For example, create a virtual machine from a template, run a command and delete it…} other {For example, restart the machine and wait until it runs…}}",
     "preparing": "Preparing your draft…",
     "readyTitle": "Draft ready",
-    "readyDescription": "Apply it to review and edit the generated steps.",
+    "readyDescription": "Apply it to review and edit the steps. Fields marked “Fill in” need a value from you before you can save.",
     "failedTitle": "Could not generate draft",
     "details": "Generation details",
     "cancelGeneration": "Cancel generation",
@@ -102,7 +110,8 @@
     "runHistory": "Run history",
     "delete": "Delete",
     "detailsDescription": "Changes are saved when you save the workflow.",
-    "done": "Done"
+    "done": "Done",
+    "saveWithProblems": "Save ({count, number})"
   },
   "page": {
     "newWorkflow": "New workflow",
@@ -122,7 +131,8 @@
     "deleteDescription": "Rebroid deletes the workflow and its schedules and keeps past runs.",
     "deleteConfirm": "Delete workflow",
     "deleting": "Deleting…",
-    "unsavedChanges": "This workflow has unsaved changes."
+    "unsavedChanges": "This workflow has unsaved changes.",
+    "startedWithoutMachine": "Step results appear on the canvas."
   },
   "draft": {
     "invalidSteps": "Fix invalid step inputs before saving, exporting, or opening YAML.",
@@ -159,7 +169,11 @@
     "remove": "Remove input",
     "apply": "Apply changes",
     "machineChip": "Machine: {type}",
-    "machineChipTitle": "Machine input {key}. Chosen for every run and schedule."
+    "machineChipTitle": "Machine input {key}. Chosen for every run and schedule.",
+    "noMachineChipTitle": "This workflow runs without a machine. Select to change it.",
+    "objectChipTitle": "{kind}, chosen at each run. Select to edit.",
+    "objectTitle": "Edit input {key}",
+    "objectDescription": "{kind}. Whoever starts the workflow chooses it."
   },
   "starts": {
     "loadFailed": "Could not load workflow triggers and latest run",
@@ -221,20 +235,17 @@
     "adding": "Adding…",
     "createAndAdd": "Create webhook and add trigger"
   },
-  "refusedSteps": {
-    "title": "Your account may not run these steps",
-    "description": "You cannot save or run this workflow until an administrator grants the missing permissions.",
-    "step": "{step} – {permissions}",
-    "more": "{count, plural, one {# more step} other {# more steps}}"
-  },
   "unsupportedSteps": {
     "title": "These steps do not work on {type, select, android {Android} docker {Docker containers} workspace {apps and desktops} other {virtual machines}}",
     "statesTitle": "{count, plural, one {The awaited state does not exist} other {These awaited states do not exist}} on {type, select, android {Android} docker {Docker containers} workspace {apps and desktops} other {virtual machines}}",
-    "steps": "{steps}{more, plural, =0 {} other { and # more}}"
+    "steps": "{steps}{more, plural, =0 {} other { and # more}}",
+    "needMachine": "These steps need a machine"
   },
   "chooseType": {
     "title": "What does this workflow run on?",
-    "description": "You pick the machine for each run and schedule."
+    "description": "You pick the machine for each run and schedule.",
+    "noMachine": "Manages machines, backups and images instead of running on one machine.",
+    "startEmpty": "Or start empty"
   },
   "changeType": {
     "title": "Change type",
@@ -243,6 +254,7 @@
     "schedules": "{count, plural, one {# schedule does not run until it has} other {# schedules do not run until they have}} {type, select, android {a device} docker {a container} workspace {an app or desktop} other {a virtual machine}}.",
     "listeners": "{count, plural, one {# webhook listener does not run until it has} other {# webhook listeners do not run until they have}} {type, select, android {a device} workspace {an app or desktop} other {a virtual machine}}.",
     "startsUnknown": "{type, select, android {Schedules and webhook listeners on other machines do not run until they have a device.} docker {Schedules on other machines do not run until they have a container. Webhook listeners stop running this workflow. Webhooks do not start workflows for Docker containers.} workspace {Schedules and webhook listeners on other machines do not run until they have an app or desktop.} other {Schedules and webhook listeners on other machines do not run until they have a virtual machine.}}",
-    "listenersStop": "{count, plural, one {# webhook listener stops} other {# webhook listeners stop}} running this workflow. Webhooks do not start workflows for Docker containers."
+    "listenersStop": "{count, plural, one {# webhook listener stops} other {# webhook listeners stop}} running this workflow. Webhooks do not start workflows for Docker containers.",
+    "noMachine": "Manages machines, backups and images instead of running on one machine."
   }
 }

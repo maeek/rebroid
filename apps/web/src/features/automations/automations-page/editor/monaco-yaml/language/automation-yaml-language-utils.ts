@@ -1,6 +1,5 @@
 import { isMap, isScalar, type ParsedNode } from 'yaml'
-import { yamlNodeAtPath, yamlPathAt } from './automation-yaml-ast-utils'
-import type { AutomationCommand } from '@/shared/contracts/automation'
+import { yamlNodeAtPath } from './automation-yaml-ast-utils'
 import type * as Monaco from 'monaco-editor'
 
 export type JsonSchema = Record<string, unknown>
@@ -26,46 +25,6 @@ export const enumValues = (schema: unknown): string[] => {
 export const requiredPropertiesOf = (schema: unknown): string[] => {
   if (!isRecord(schema) || !Array.isArray(schema.required)) return []
   return schema.required.filter((item): item is string => typeof item === 'string')
-}
-
-export const schemaForCurrentProperty = (
-  model: Monaco.editor.ITextModel,
-  position: Monaco.Position,
-  root: ParsedNode | null,
-  propertyName: string,
-  commands: AutomationCommand[],
-  schema: JsonSchema
-) => {
-  const schemaContext = schemaContextForCurrentProperty(model, position, root, propertyName, commands)
-  if (schemaContext?.propertySchema) return schemaContext.propertySchema
-
-  return propertiesOf(schema)[propertyName]
-}
-
-export const schemaContextForCurrentProperty = (
-  model: Monaco.editor.ITextModel,
-  position: Monaco.Position,
-  root: ParsedNode | null,
-  propertyName: string,
-  commands: AutomationCommand[]
-): { parentSchema: JsonSchema | null; propertySchema: JsonSchema | null; inputBinding: boolean } | null => {
-  const path = ensureCurrentPropertyPath(yamlPathAt(root, Math.max(0, offsetAt(model, position) - 1)), propertyName)
-  const withIndex = path.lastIndexOf('with')
-  if (withIndex === -1) return null
-
-  const uses = nearestUsesFromPath(root, path.slice(0, withIndex)) ?? workflowContext(model, position)?.uses
-  const inputSchema = commands.find(command => command.uses === uses)?.inputSchema
-  if (!inputSchema) return null
-
-  const inputPath = path.slice(withIndex + 1)
-  if (inputPath.length === 0) return null
-
-  const node = yamlNodeAtPath(root, path)
-  return {
-    parentSchema: schemaAtPath(inputSchema, inputPath.slice(0, -1)),
-    propertySchema: schemaAtPath(inputSchema, inputPath),
-    inputBinding: isMap(node) && node.has('$ref')
-  }
 }
 
 export const workflowContext = (
@@ -109,27 +68,6 @@ const inferredBlankLineIndent = (model: Monaco.editor.ITextModel, lineNumber: nu
   return null
 }
 
-const ensureCurrentPropertyPath = (path: Array<string | number>, propertyName: string) => {
-  if (path.at(-1) === propertyName) return path
-  const withIndex = path.lastIndexOf('with')
-  return withIndex === -1 ? path : [...path, propertyName]
-}
-
-const schemaAtPath = (schema: unknown, path: Array<string | number>): JsonSchema | null => {
-  let current: unknown = schema
-
-  for (const pathItem of path) {
-    if (!isRecord(current)) return null
-    if (typeof pathItem === 'number') {
-      current = current.items
-      continue
-    }
-    current = propertiesOf(current)[pathItem]
-  }
-
-  return isRecord(current) ? current : null
-}
-
 export const nearestUsesFromPath = (root: ParsedNode | null, stepPath: Array<string | number>) => {
   const node = yamlNodeAtPath(root, stepPath)
   if (!node || !isMap(node)) return null
@@ -138,7 +76,7 @@ export const nearestUsesFromPath = (root: ParsedNode | null, stepPath: Array<str
   return usesPair?.value && isScalar(usesPair.value) ? String(usesPair.value.value) : null
 }
 
-export const offsetAt = (model: Monaco.editor.ITextModel, position: Monaco.Position) => {
+export const offsetAt = (model: Monaco.editor.ITextModel, position: Monaco.IPosition) => {
   if ('getOffsetAt' in model && typeof model.getOffsetAt === 'function') return model.getOffsetAt(position)
 
   let offset = 0

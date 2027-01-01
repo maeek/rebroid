@@ -14,7 +14,8 @@ export function UnsupportedStepsNotice({
   steps,
   tone
 }: {
-  type: WorkflowMachineType
+  /** Null for a workflow without a machine. */
+  type: WorkflowMachineType | null
   steps: readonly UnsupportedUse[]
   tone: 'danger' | 'warning'
 }) {
@@ -36,12 +37,12 @@ export function UnsupportedStepsNotice({
       {named.length > 0 ? (
         <Notice
           tone={tone}
-          title={t('title', { type: machineTypeWord(type) })}
+          title={type === null ? t('needMachine') : t('title', { type: machineTypeWord(type) })}
         >
           {list(named)}
         </Notice>
       ) : null}
-      {awaited.length > 0 ? (
+      {type !== null && awaited.length > 0 ? (
         <Notice
           tone={tone}
           title={t('statesTitle', { type: machineTypeWord(type), count: awaited.length })}

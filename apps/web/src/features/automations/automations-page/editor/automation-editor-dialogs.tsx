@@ -68,8 +68,8 @@ export const AiDraftDialog = ({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** What the edited workflow runs on. */
-  type: WorkflowMachineType
+  /** What the edited workflow runs on. Null without a machine. */
+  type: WorkflowMachineType | null
   busy: boolean
   canManageAi: boolean
   models: AiDraftModelChoice
@@ -148,7 +148,7 @@ export const AiDraftDialog = ({
                 rows={4}
                 variant='plain'
                 disabled={running}
-                placeholder={t('promptPlaceholder', { type: machineTypeWord(type) })}
+                placeholder={t('promptPlaceholder', { type: type === null ? 'none' : machineTypeWord(type) })}
                 onChange={onPromptChange}
                 onSubmit={() => {
                   if (canGenerate && !needsInput && !completed) onDraft()

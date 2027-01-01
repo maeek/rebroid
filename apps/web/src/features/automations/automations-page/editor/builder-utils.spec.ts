@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { visitStepScopes } from '../steps/tree/automation-step-tree'
+import { visitSteps } from '../steps/tree/automation-step-tree'
 import {
   buildDefinition,
   defaultConditionStep,
@@ -25,7 +25,7 @@ it('keeps the keys of the steps in every kind of block when the YAML is read aga
   ]
   const keys = (list: AutomationStepForm[]) => {
     const found: string[] = []
-    visitStepScopes(list, step => void found.push(step.clientKey))
+    visitSteps(list, step => void found.push(step.clientKey))
     return found
   }
   const read = definitionToForm(buildDefinition({ ...defaultForm(), steps }), null, steps)

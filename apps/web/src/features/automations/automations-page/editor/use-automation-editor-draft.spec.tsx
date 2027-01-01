@@ -42,7 +42,7 @@ it('applies validated YAML to Visual and keeps AI settings and edit history', as
     .mockResolvedValueOnce({ valid: true, definition: edited, errors: [], yaml: buildYaml(definitionToForm(edited)) })
   const { result } = renderHook(() => {
     const history = useAutomationEditorHistory(form)
-    return { ...history, ...useAutomationEditorDraft({ ...history, hasBrokenReferences: false }) }
+    return { ...history, ...useAutomationEditorDraft({ ...history, blocked: false }) }
   })
   act(() => result.current.toggleYamlEditor())
   await act(async () => vi.advanceTimersByTimeAsync(450))

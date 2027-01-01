@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Position, type Edge, type Node, type NodeHandle } from '@xyflow/react'
+import { samePlace, type ListPlace } from '../tree/list-places'
 import type { CanvasEdge, CanvasNode, WorkflowStartChip } from './workflow-canvas-model'
 import type { AutomationStepForm, AutomationStepOutcomeForm } from '../../editor/step-form'
+import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
 
 /**
  * Keeping the canvas fast: xyflow re-renders a node or edge only when it receives a new object for it, and draws only
@@ -15,12 +17,20 @@ type CanvasNodeData = {
   /** The sides a connection is drawn to or from. */
   occupied: string[]
   selected: boolean
-  /** Step and ref nodes: the step's title, a broken reference, and whether it can move down its list. */
+  /** Step and ref nodes: the step's title, what is wrong with it, and whether it can move down its list. */
   title: string
-  broken: boolean
+  /** What people can read of the step's problems. Empty while it has none to warn about. */
+  warning: string
+  /** The values that the step still needs, in words. */
+  toFillIn: string
+  /** What the step can do that nobody can undo. */
+  losesData: boolean
+  command?: WorkflowCommand
   canMoveDown: boolean
   /** Add nodes: where an inserted step lands, for example "before Wait". */
   insertLabel: string
+  /** Add nodes: what fits there. */
+  place?: ListPlace
   /** The Start node: its schedules and webhooks. */
   startChips: WorkflowStartChip[]
 }
@@ -33,6 +43,7 @@ type CanvasEdgeData = {
   active: boolean
   animate: boolean
   insertLabel: string
+  place?: ListPlace
   /** On an outcome connection: what the outcome is set to now. */
   outcomeValue?: AutomationStepOutcomeForm
 }
@@ -80,7 +91,8 @@ const sameCanvasNode = (a: CanvasNode, b: CanvasNode) =>
   stepOf(a) === stepOf(b) &&
   placeOf(a) === placeOf(b) &&
   sameInsert(a.kind === 'add' ? a.insert : undefined, b.kind === 'add' ? b.insert : undefined) &&
-  (a.kind === 'end' && b.kind === 'end' ? a.action === b.action : true)
+  (a.kind === 'end' && b.kind === 'end' ? a.action === b.action : true) &&
+  (a.kind === 'frame' && b.kind === 'frame' ? a.atEnd === b.atEnd : true)
 
 export const sameFlowNode = (a: CanvasFlowNode, b: CanvasFlowNode) =>
   a.type === b.type &&
@@ -88,7 +100,11 @@ export const sameFlowNode = (a: CanvasFlowNode, b: CanvasFlowNode) =>
   a.connectable === b.connectable &&
   a.data.selected === b.data.selected &&
   a.data.title === b.data.title &&
-  a.data.broken === b.data.broken &&
+  a.data.warning === b.data.warning &&
+  a.data.toFillIn === b.data.toFillIn &&
+  a.data.losesData === b.data.losesData &&
+  a.data.command === b.data.command &&
+  samePlace(a.data.place, b.data.place) &&
   a.data.canMoveDown === b.data.canMoveDown &&
   a.data.insertLabel === b.data.insertLabel &&
   a.data.startChips === b.data.startChips &&
@@ -104,6 +120,7 @@ export const sameFlowEdge = (a: CanvasFlowEdge, b: CanvasFlowEdge) => {
     a.data.active === b.data.active &&
     a.data.animate === b.data.animate &&
     a.data.insertLabel === b.data.insertLabel &&
+    samePlace(a.data.place, b.data.place) &&
     edgeA.kind === edgeB.kind &&
     edgeA.label === edgeB.label &&
     edgeA.outcome === edgeB.outcome &&

@@ -81,7 +81,7 @@ export function TriggerTargetFields({
   const t = useTranslations('automationTriggers.fields')
   const machineIssue = useMachineIssue()
   const router = useRouter()
-  const type = selectedWorkflow && workflowMachineType(selectedWorkflow)
+  const type = (selectedWorkflow && workflowMachineType(selectedWorkflow)) ?? undefined
   const fits = !selectedMachine || workflowMachineKinds[selectedMachine.kind].type === type
   const hint = () => {
     const isGone = type === 'docker' && fits && selectedMachine && !('containerId' in selectedMachine) && !missing[type]
@@ -159,8 +159,9 @@ export function TriggerInputFields({
   const t = useTranslations('automationTriggers.fields')
   const [confirmSecretRemoval, setConfirmSecretRemoval] = useState(false)
   const textInputs = selectedWorkflow?.inputs?.filter(input => input.type === 'text') ?? []
+  const resourceInputs = selectedWorkflow?.resourceInputs ?? []
   const obsoleteKeys = selectedWorkflow
-    ? Object.keys(form.inputs ?? {}).filter(key => !textInputs.some(input => input.key === key))
+    ? Object.keys(form.inputs ?? {}).filter(key => ![...textInputs, ...resourceInputs].some(input => input.key === key))
     : []
   const obsoleteSecretKeys =
     form.configuredSecrets?.filter(
@@ -228,6 +229,7 @@ export function TriggerInputFields({
       />
       <WorkflowRunInputs
         inputs={textInputs}
+        resourceInputs={resourceInputs}
         values={form.inputs ?? {}}
         onChange={inputs => onUpdateForm(current => ({ ...current, inputs }))}
       />

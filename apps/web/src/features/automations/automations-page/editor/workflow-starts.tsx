@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent, useId, useMemo, useState } from 'react'
-import { valueInputs } from '@rebroid/core/automation/workflow-inputs'
+import { resourceInputs, valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { IconClock, IconDotsVertical, IconPlus, IconWebhook } from '@tabler/icons-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -36,11 +36,14 @@ import type { Automation, AutomationOption } from '@/shared/contracts/automation
 export function WorkflowStartSection({
   workflow,
   starts,
+  losesData,
   canRun,
   dirty
 }: {
   workflow: Automation
   starts: ActionResult<WorkflowStarts>
+  /** What the steps can delete or overwrite, for the question before a schedule or a webhook runs them. */
+  losesData?: AutomationOption['losesData']
   canRun: boolean
   dirty: boolean
 }) {
@@ -64,6 +67,8 @@ export function WorkflowStartSection({
     inputRevision: workflow.inputRevision,
     configuredSecrets: workflow.configuredSecrets,
     inputs: valueInputs(workflow.definition.spec.inputs),
+    resourceInputs: resourceInputs(workflow.definition.spec.inputs),
+    losesData,
     topLevelStepCount: workflow.definition.spec.steps.length
   }
   return (

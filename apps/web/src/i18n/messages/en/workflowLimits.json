@@ -1,1 +1,43 @@
-{}
+{
+  "sections": {
+    "schedule": "Schedule sections",
+    "webhook": "Webhook sections"
+  },
+  "schedule": {
+    "hint": "What management steps can do in workflows that a schedule starts, within the permissions of the workflow’s owner. Workflows started by hand have no limits."
+  },
+  "webhook": {
+    "hint": "What management steps can do in workflows that a webhook starts, within the permissions of the workflow’s owner. Workflows started by hand have no limits.",
+    "never": "Never available to a webhook: Docker, hosts, templates and Rebroid administration, and changing or deleting workflows, schedules, webhooks and shortcuts."
+  },
+  "restoreDefaults": "Restore defaults",
+  "saveFailed": "Could not save the limits",
+  "dataLoss": {
+    "title": "This workflow can lose data",
+    "unattended": "This workflow can lose data, and nobody is asked before it runs",
+    "step": "<strong>{step}</strong>: {objects}",
+    "machine": "the machine it runs on",
+    "later": "what it finds during the run",
+    "more": "{count} more"
+  },
+  "assistant": {
+    "badge": "Changed by an assistant",
+    "title": "An AI assistant last changed this {of, select, workflow {workflow} schedule {schedule} shortcut {shortcut} other {listener}}",
+    "hint": "Until a person saves it here, its runs can do only what assistants are allowed to."
+  },
+  "run": {
+    "cleaningUp": "Cleaning up…",
+    "cleaningUpStep": "Cleaning up · {step}",
+    "stopNow": "Stop now",
+    "stopNowTitle": "Stop the clean-up?",
+    "stopNowDescription": "The remaining steps of “Always at the end” will not run. Machines and other objects that this run created can be left behind.",
+    "letFinish": "Let it finish",
+    "children": "{step} · {id}",
+    "childrenDone": "{done, number} of {total, number} succeeded",
+    "openChild": "Open run on {name}",
+    "openChildWorkflow": "Open run of {name}",
+    "created": "Created in this run",
+    "state": "{state, select, deleted {Deleted} left {Left behind} other {Kept}}",
+    "startedByRun": "Started by <run>another workflow run</run>"
+  }
+}

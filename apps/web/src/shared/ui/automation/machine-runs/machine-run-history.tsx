@@ -60,7 +60,10 @@ const runColumns = (
         >
           {run.automationName ?? t('deletedWorkflow')}
         </ResourceLink>
-        <span className='text-xs text-foreground-muted'>{t('history.run', { id: run.id.slice(0, 8) })}</span>
+        <span className='text-xs text-foreground-muted'>
+          {t('history.run', { id: run.id.slice(0, 8) })}
+          {run.parentRunId ? ` · ${t('history.startedByRun')}` : null}
+        </span>
       </div>
     )
   },

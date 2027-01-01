@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import type { AutomationRunStatus } from '@/shared/contracts/automation'
 
-type AutomationRunDisplayStatus = AutomationRunStatus | 'canceling'
+type AutomationRunDisplayStatus = AutomationRunStatus | 'canceling' | 'cleaning-up'
 
 const statusPresentation: Record<
   AutomationRunDisplayStatus,
@@ -37,6 +37,10 @@ const statusPresentation: Record<
   canceling: {
     className: 'border-warning/30 bg-warning/10 text-warning',
     dotTone: 'warning'
+  },
+  'cleaning-up': {
+    className: 'border-primary/30 bg-primary/10 text-primary',
+    dotTone: 'primary'
   }
 }
 
@@ -46,7 +50,8 @@ const statusTone = {
   success: 'success',
   failed: 'danger',
   canceled: 'neutral',
-  canceling: 'warning'
+  canceling: 'warning',
+  'cleaning-up': 'info'
 } as const satisfies Record<AutomationRunDisplayStatus, BadgeTone>
 
 export const AutomationRunStatusBadge = ({
@@ -72,7 +77,7 @@ export const AutomationRunStatusBadge = ({
       >
         <DataGridStatus
           tone={statusTone[status]}
-          pulse={status === 'running' || status === 'canceling'}
+          pulse={status === 'running' || status === 'canceling' || status === 'cleaning-up'}
           className={className}
         >
           {label}

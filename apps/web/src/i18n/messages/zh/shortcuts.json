@@ -89,7 +89,8 @@
     "viewRun": "查看运行",
     "openViewer": "打开观看端",
     "openConsole": "打开控制台",
-    "openContainer": "打开屏幕"
+    "openContainer": "打开屏幕",
+    "reviewDescriptionWithoutMachine": "检查 {workflow} 的输入。更改仅应用于此次运行。"
   },
   "save": {
     "action": "保存为快捷键",

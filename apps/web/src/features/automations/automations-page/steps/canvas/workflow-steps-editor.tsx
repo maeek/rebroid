@@ -1,15 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { IconAlertTriangle, IconFocusCentered, IconPlus } from '@tabler/icons-react'
-import { Button } from '@/components/ui/button'
-import { Notice } from '@/components/ui/notice'
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { IconAlertTriangle, IconFocusCentered, IconListCheck, IconPlus } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { useReorderFeedback } from '@/hooks/use-reorder-feedback'
 import { toast } from '@/hooks/use-toast'
+import { useValueChange } from '@/hooks/use-value-change'
 import { cn } from '@/lib/utils'
 import { PageBarAction } from '@/shared/ui/page/page-action-bar'
-import { RefusedStepsNotice } from '../../editor/refused-steps-notice'
-import { UnsupportedStepsNotice } from '../../editor/unsupported-steps-notice'
+import { TellMeSetting } from '../../editor/tell-me-setting'
 import { WorkflowInputSettings } from '../../editor/workflow-input-settings'
 import { AutomationStepInspector } from '../inspector/automation-step-inspector'
 import { useMediaQuery } from '../inspector/use-media-query'
@@ -27,28 +26,31 @@ import {
   selectionAfterDelete,
   WORKFLOW_START_KEY
 } from '../shared/automation-step-selection'
-import { useStepText } from '../shared/automation-step-utils'
+import { StepNamesContext, useStepText } from '../shared/automation-step-utils'
+import { StepPlaceProvider } from '../shared/step-place-provider'
+import { WorkflowMachineTypeContext } from '../shared/workflow-machine-type'
+import { isWarning, WorkflowProblemsContext } from '../shared/workflow-problems-context'
 import {
   findStepById,
   findStepLocation,
+  movableLength,
   moveStepByOffset,
   otherStepIds,
   replaceStepInList,
   ROOT_STEP_LIST_ID,
   stepListById,
-  updateStepList
+  updateStepList,
+  visitSteps
 } from '../tree/automation-step-tree'
+import { listPlaces } from '../tree/list-places'
+import { nestedListsForStep } from '../tree/step-branches'
 import { useWorkflowLibraryOpen } from './use-workflow-library-open'
 import { WorkflowCanvas, type CanvasInsets, type WorkflowCanvasHandle } from './workflow-canvas'
 import { WorkflowStepLibrary } from './workflow-step-library'
 import type { StepInsert, WorkflowStartChip } from './workflow-canvas-model'
 import type { AutomationStepForm } from '../../editor/step-form'
-import type { UnsupportedUse } from '../../editor/unsupported-steps'
 import type { StepMenuActions } from '../inspector/step-actions-menu'
-import type { StepReferenceIssues } from '../shared/automation-step-reference-issues'
-import type { AutomationCommand } from '@/shared/contracts/automation'
-import type { RefusedStep } from '@/shared/model/workflows/refused-step'
-import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
 
 /** Whether a paste lands in a text field, which keeps it instead of the workflow taking it as a step. */
 const isEditablePasteTarget = (target: EventTarget | null) => {
@@ -60,16 +62,30 @@ const isEditablePasteTarget = (target: EventTarget | null) => {
   return true
 }
 
+/** Puts a step into a list. What always runs at the end stays one block, so a second one joins it. */
+const withStep = (list: AutomationStepForm[], index: number, step: AutomationStepForm) => {
+  const end = list.at(-1)
+  return step.kind === 'always' && end?.kind === 'always'
+    ? [...list.slice(0, -1), { ...end, steps: [...end.steps, ...step.steps] }]
+    : [...list.slice(0, index), step, ...list.slice(index)]
+}
+
+const holdsMachines = (step: AutomationStepForm) => {
+  let holds = false
+  visitSteps([step], ({ kind }) => {
+    holds ||= kind === 'machines'
+  })
+  return holds
+}
+
 /**
  * The visual workflow editor: the canvas, the step library beside it and the inspector over it. Steps stay a tree of
  * forms; every edit goes back through `onChange`, so undo, redo and the YAML see the same changes.
  */
 export function WorkflowStepsEditor({
   steps,
-  referenceIssues,
-  unsupported,
-  refused = [],
   commands,
+  canTry = false,
   selectedStepKey,
   yamlStepKey,
   onSelectStep,
@@ -78,15 +94,14 @@ export function WorkflowStepsEditor({
   onStepChange,
   header,
   startChips = [],
+  onShowProblems,
+  emptyOffer,
   className
 }: {
   steps: AutomationStepForm[]
-  referenceIssues?: ReadonlyMap<string, StepReferenceIssues>
-  /** The steps that do not work on the workflow's type of machine. */
-  unsupported?: { type: WorkflowMachineType; steps: UnsupportedUse[] } | null
-  /** The steps that the account may not run on that type. */
-  refused?: readonly RefusedStep[]
-  commands: AutomationCommand[]
+  commands: WorkflowCommand[]
+  /** Whether the account may run a single step to see what it does. */
+  canTry?: boolean
   selectedStepKey: string | null
   yamlStepKey: string | null
   onSelectStep: (clientKey: string | null) => void
@@ -96,11 +111,14 @@ export function WorkflowStepsEditor({
   /** How the workflow starts: shown above its inputs when the Start node is selected. */
   header?: ReactNode
   startChips?: WorkflowStartChip[]
+  /** Opens the list of what is left to do, where the toolbar has no room for it. */
+  onShowProblems?: () => void
+  /** What a workflow without steps can begin with. */
+  emptyOffer?: ReactNode
   className?: string
 }) {
   const workspaceRef = useRef<HTMLDivElement | null>(null)
   const libraryRef = useRef<HTMLElement | null>(null)
-  const noticeRef = useRef<HTMLDivElement | null>(null)
   const inspectorRef = useRef<HTMLElement | null>(null)
   // Unknown until mounted: the library waits for it, so a phone never flashes the desktop panel on load.
   const desktopQuery = useMediaQuery('(min-width: 1280px)')
@@ -111,6 +129,7 @@ export function WorkflowStepsEditor({
   const { reportMove, announcement } = useReorderFeedback(workspaceRef)
   const stepText = useStepText()
   const { t } = stepText
+  const tProblems = useTranslations('workflowEditorBlocks.problems')
   const findStepButton = useCallback(
     (key: string | null) =>
       Array.from(workspaceRef.current?.querySelectorAll<HTMLButtonElement>('button[data-step-select]') ?? []).find(
@@ -120,6 +139,11 @@ export function WorkflowStepsEditor({
   )
   const returnFocus = () => findStepButton(selectedStepKey)
   const [inspectorOpen, setInspectorOpen] = useState(false)
+  const { problems, tried, focus } = useContext(WorkflowProblemsContext)
+  // A picked problem has already selected its step. A phone shows the step in a sheet.
+  useValueChange([focus], () => {
+    if (focus) setInspectorOpen(true)
+  })
   const selectStep = useCallback(
     (key: string | null) => {
       onSelectStep(key)
@@ -131,6 +155,16 @@ export function WorkflowStepsEditor({
   const hasInvalidSteps = safeSteps.length !== steps.length
   const commandByUses = useMemo(() => new Map(commands.map(command => [command.uses, command])), [commands])
   const selectedStep = selectedStepKey ? findStepById(safeSteps, selectedStepKey) : null
+  const places = useMemo(() => listPlaces(safeSteps), [safeSteps])
+  // Cards read the names of other steps, so the map changes only when a name does.
+  const nameList = useMemo(() => {
+    const names: [string, string][] = []
+    visitSteps(safeSteps, (step, id) => {
+      names.push([id, stepText.title(step, step.kind === 'action' ? commandByUses.get(step.uses) : undefined)])
+    })
+    return JSON.stringify(names)
+  }, [commandByUses, safeSteps, stepText])
+  const stepNames = useMemo(() => new Map(JSON.parse(nameList) as [string, string][]), [nameList])
   const startSelected = selectedStepKey === WORKFLOW_START_KEY
   const libraryOpen = useWorkflowLibraryOpen()
   const selectedLocation = selectedStepKey ? findStepLocation(safeSteps, selectedStepKey) : null
@@ -252,47 +286,52 @@ export function WorkflowStepsEditor({
 
   const insertStep = useCallback(
     (insert: StepInsert, nextStep: AutomationStepForm) => {
-      onChange(
-        updateStepList(safeSteps, insert.listId, list => [
-          ...list.slice(0, insert.index),
-          nextStep,
-          ...list.slice(insert.index)
-        ])
-      )
-      selectStep(nextStep.clientKey)
+      const place = places.get(insert.listId)
+      if (place?.onMachines && holdsMachines(nextStep)) {
+        toast({ title: t('editor.noNestedMachines'), variant: 'danger' })
+        return
+      }
+      const listId = nextStep.kind === 'always' ? (place?.endListId ?? ROOT_STEP_LIST_ID) : insert.listId
+      const end = nextStep.kind === 'always' ? stepListById(safeSteps, listId)?.at(-1) : undefined
+      onChange(updateStepList(safeSteps, listId, list => withStep(list, insert.index, nextStep)))
+      selectStep(end?.kind === 'always' ? end.clientKey : nextStep.clientKey)
     },
-    [onChange, safeSteps, selectStep]
+    [onChange, places, safeSteps, selectStep, t]
   )
 
+  const workflowType = useContext(WorkflowMachineTypeContext)
   const insertChoice = useCallback(
     (insert: StepInsert, choice: string) => {
       const list = stepListById(safeSteps, insert.listId) ?? []
-      // A new Go back step returns to the step just before it; the inspector lets people pick another.
-      const previous = list[insert.index - 1]
-      const nextStep = createStepForChoice(choice, commands, safeSteps, list.length + 1, previous?.id.trim() ?? '')
+      const nextStep = createStepForChoice(choice, {
+        commands,
+        rootSteps: safeSteps,
+        index: list.length + 1,
+        previous: list[insert.index - 1],
+        machineType: workflowType
+      })
       if (nextStep) insertStep(insert, nextStep)
     },
-    [commands, insertStep, safeSteps]
+    [commands, insertStep, safeSteps, workflowType]
   )
 
-  /** The library adds after the selected step, or at the end when nothing (or Start) is selected. */
-  const addFromLibrary = useCallback(
-    (choice: string) => {
-      const location = selectedStepKey ? findStepLocation(safeSteps, selectedStepKey) : null
-      if (startSelected) insertChoice({ listId: ROOT_STEP_LIST_ID, index: 0 }, choice)
-      else if (location) insertChoice({ listId: location.listId, index: location.index + 1 }, choice)
-      else insertChoice({ listId: ROOT_STEP_LIST_ID, index: safeSteps.length }, choice)
-    },
-    [insertChoice, safeSteps, selectedStepKey, startSelected]
-  )
+  /** Where the library adds: after the selected step, in a selected block that is empty, or at the end. */
+  const libraryInsert = useMemo<StepInsert>(() => {
+    if (startSelected) return { listId: ROOT_STEP_LIST_ID, index: 0 }
+    // The first list of a block, which is the one that it cannot do without.
+    const inside = selectedStep && selectedStep.kind !== 'action' ? nestedListsForStep(selectedStep)[0] : undefined
+    if (inside && (selectedStep?.kind === 'always' || inside.steps.length === 0))
+      return { listId: inside.id, index: inside.steps.length }
+    if (selectedLocation) return { listId: selectedLocation.listId, index: selectedLocation.index + 1 }
+    return { listId: ROOT_STEP_LIST_ID, index: movableLength(safeSteps) }
+  }, [safeSteps, selectedLocation, selectedStep, startSelected])
 
   const pasteStepAtRoot = useCallback(
     (nextStep: AutomationStepForm) => {
-      onChange([...safeSteps, nextStep])
-      selectStep(nextStep.clientKey)
+      insertStep({ listId: ROOT_STEP_LIST_ID, index: movableLength(safeSteps) }, nextStep)
       toast({ title: t('clipboard.pasted') })
     },
-    [onChange, selectStep, safeSteps, t]
+    [insertStep, safeSteps, t]
   )
 
   useEffect(() => {
@@ -320,12 +359,9 @@ export function WorkflowStepsEditor({
     const gap = 24
     // On phones the editor bar floats over the bottom of the canvas.
     const mobileBar = document.querySelector("[data-mobile-chrome-takeover='page']")?.getBoundingClientRect()
-    // The notice that no machine can run the workflow covers the top of the canvas.
-    const notice = noticeRef.current?.getBoundingClientRect()
     if (mobileBar) {
-      const canvasTop = document.querySelector('[data-workflow-toolbar]')?.getBoundingClientRect().bottom ?? 0
       return {
-        top: notice ? notice.bottom - canvasTop + gap : gap,
+        top: gap,
         right: gap,
         bottom: window.innerHeight - mobileBar.top + gap,
         left: gap,
@@ -339,7 +375,7 @@ export function WorkflowStepsEditor({
     const inspector = inspectorRef.current?.getBoundingClientRect()
     const toolbar = document.querySelector('[data-workflow-toolbar]')?.getBoundingClientRect()
     return {
-      top: (notice?.bottom ?? toolbar?.bottom ?? 0) + gap,
+      top: (toolbar?.bottom ?? 0) + gap,
       left: Math.max(sidebarRight, panel?.width ? panel.right : 0) + gap,
       right: inspector?.width ? window.innerWidth - inspector.left + gap : gap,
       bottom: gap,
@@ -372,23 +408,10 @@ export function WorkflowStepsEditor({
     },
     [scheduleRelayout]
   )
-  const trackNotice = useCallback(
-    (element: HTMLDivElement | null) => {
-      noticeRef.current = element
-      if (element) panelObserver.current?.observe(element)
-      scheduleRelayout()
-    },
-    [scheduleRelayout]
-  )
   useEffect(() => {
     const resize = new ResizeObserver(scheduleRelayout)
     panelObserver.current = resize
-    for (const element of [
-      libraryRef.current,
-      inspectorRef.current,
-      noticeRef.current,
-      document.querySelector('[data-workflow-toolbar]')
-    ])
+    for (const element of [libraryRef.current, inspectorRef.current, document.querySelector('[data-workflow-toolbar]')])
       if (element) resize.observe(element)
     const shell = document.querySelector('[data-slot="protected-shell"]')
     const sidebar = new MutationObserver(scheduleRelayout)
@@ -404,7 +427,9 @@ export function WorkflowStepsEditor({
   }, [scheduleRelayout])
 
   // The inspector's menu repeats the card toolbar's actions, which touch screens hide.
-  const selectedListLength = selectedLocation ? (stepListById(safeSteps, selectedLocation.listId)?.length ?? 0) : 0
+  const selectedListLength = selectedLocation
+    ? movableLength(stepListById(safeSteps, selectedLocation.listId) ?? [])
+    : 0
   const stepActions: StepMenuActions | undefined =
     selectedStep && selectedLocation
       ? {
@@ -424,11 +449,8 @@ export function WorkflowStepsEditor({
         }
       : undefined
 
-  const issueCount = referenceIssues?.size ?? 0
-  const firstIssue = referenceIssues?.keys().next().value
-  const issueText = t('editor.brokenReferences', { count: issueCount })
-  const workflowWarning = hasInvalidSteps ? t('editor.invalidStepsHidden') : issueText
-
+  const warning = problems.some(problem => isWarning(problem, tried))
+  const ProblemsIcon = warning ? IconAlertTriangle : IconListCheck
   const startContent = (
     <div className='grid gap-6'>
       {header}
@@ -436,166 +458,150 @@ export function WorkflowStepsEditor({
       <div data-workflow-inputs=''>
         <WorkflowInputSettings steps={safeSteps} />
       </div>
-      {issueCount ? (
-        <Notice
-          tone='warning'
-          title={issueText}
-          description={t('editor.brokenReferencesDescription')}
-        >
-          <ul className='grid gap-1'>
-            {Array.from(referenceIssues ?? [], ([clientKey, { step, id }]) => (
-              <li key={clientKey}>
-                <Button
-                  type='button'
-                  size='sm'
-                  variant='link'
-                  className='h-auto whitespace-normal break-all px-0 text-left'
-                  onClick={() => selectStep(clientKey)}
-                >
-                  {t('editor.issueStep', {
-                    step: stepText.title(step, step.kind === 'action' ? commandByUses.get(step.uses) : undefined),
-                    id
-                  })}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </Notice>
-      ) : null}
+      <TellMeSetting />
     </div>
   )
 
   return (
-    <div
-      ref={workspaceRef}
-      tabIndex={-1}
-      className={className}
-    >
-      <span
-        className='sr-only'
-        role='status'
+    <StepNamesContext value={stepNames}>
+      <div
+        ref={workspaceRef}
+        tabIndex={-1}
+        className={className}
       >
-        {announcement}
-      </span>
-      <div className='relative -mx-(--page-inline-gutter) grid min-w-0 xl:contents'>
-        {desktopQuery === null ? null : (
-          <WorkflowStepLibrary
-            isDesktop={isDesktop}
-            commands={commands}
-            panelRef={trackLibrary}
-            drawerOpen={libraryDrawerOpen}
-            onDrawerOpenChange={setLibraryDrawerOpen}
-            onAdd={addFromLibrary}
+        <span
+          className='sr-only'
+          role='status'
+        >
+          {announcement}
+        </span>
+        <div className='relative -mx-(--page-inline-gutter) grid min-w-0 xl:contents'>
+          {desktopQuery === null ? null : (
+            <StepPlaceProvider place={places.get(libraryInsert.listId)}>
+              <WorkflowStepLibrary
+                isDesktop={isDesktop}
+                commands={commands}
+                panelRef={trackLibrary}
+                drawerOpen={libraryDrawerOpen}
+                onDrawerOpenChange={setLibraryDrawerOpen}
+                onAdd={choice => insertChoice(libraryInsert, choice)}
+              />
+            </StepPlaceProvider>
+          )}
+          {/* Wider screens have the library beside the canvas and the zoom controls on it. */}
+          <PageBarAction
+            place='section'
+            icon={IconPlus}
+            label={t('canvas.addStep')}
+            onClick={() => setLibraryDrawerOpen(true)}
           />
-        )}
-        {/* Wider screens have the library beside the canvas and the zoom controls on it. */}
-        <PageBarAction
-          place='section'
-          icon={IconPlus}
-          label={t('canvas.addStep')}
-          onClick={() => setLibraryDrawerOpen(true)}
-        />
-        <PageBarAction
-          place='section'
-          icon={IconFocusCentered}
-          label={t('canvas.fit')}
-          onClick={() => canvasRef.current?.fit()}
-        />
-        {unsupported || refused.length > 0 || issueCount || hasInvalidSteps ? (
+          <PageBarAction
+            place='section'
+            icon={IconFocusCentered}
+            label={t('canvas.fit')}
+            onClick={() => canvasRef.current?.fit()}
+          />
+          {hasInvalidSteps || problems.length > 0 ? (
+            <div
+              className={cn(
+                'pointer-events-none absolute inset-x-0 top-3 z-20 grid justify-items-center gap-2 px-2 xl:fixed',
+                'xl:top-[calc(var(--workflow-toolbar-height)+0.5rem)]',
+                // Between the side panels that are open.
+                libraryOpen
+                  ? 'xl:left-[calc(var(--shell-sidebar-offset)+18.5rem)]'
+                  : 'xl:left-[calc(var(--shell-sidebar-offset)+3.5rem)]',
+                (startSelected || selectedStep) && 'xl:right-[calc(var(--workflow-inspector-width)+0.5rem)]'
+              )}
+            >
+              {hasInvalidSteps ? (
+                <p className='max-w-full truncate rounded-full bg-background px-3 py-1.5 text-sm text-warning shadow-control'>
+                  {t('editor.invalidStepsHidden')}
+                </p>
+              ) : null}
+              {problems.length > 0 && onShowProblems ? (
+                // Wider screens have it in the toolbar.
+                <button
+                  type='button'
+                  className={cn(
+                    'pointer-events-auto inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-surface-border bg-background px-3 text-sm shadow-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden touch:min-h-11',
+                    warning && 'text-warning'
+                  )}
+                  onClick={onShowProblems}
+                >
+                  <ProblemsIcon
+                    aria-hidden
+                    className='size-4 shrink-0'
+                  />
+                  {tProblems('count', { count: problems.length })}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+          {emptyOffer && safeSteps.length === 0 ? (
+            <div className='pointer-events-none absolute inset-x-0 bottom-8 z-20 px-4 *:pointer-events-auto max-lg:fixed max-lg:bottom-[calc(var(--console-bottom-inset)+6rem)] xl:fixed xl:bottom-10'>
+              {emptyOffer}
+            </div>
+          ) : null}
+          {/* On phones the canvas runs under the editor bar to the bottom of the screen. */}
+          <div className='h-[calc(100dvh-var(--console-top-inset)-var(--console-bottom-inset)-var(--workflow-toolbar-height))] min-h-[24rem] min-w-0 max-lg:fixed max-lg:inset-x-0 max-lg:top-[calc(var(--console-top-inset)+var(--workflow-toolbar-height))] max-lg:bottom-0 max-lg:h-auto max-lg:min-h-0 xl:fixed xl:inset-0 xl:z-0 xl:h-auto xl:min-h-0'>
+            {/* The first fit measures the panels around it, so it waits until they are known. */}
+            {desktopQuery === null ? null : (
+              <WorkflowCanvas
+                steps={safeSteps}
+                commands={commands}
+                commandByUses={commandByUses}
+                selectedStepKey={selectedStepKey}
+                places={places}
+                startChips={startChips}
+                onSelectStep={selectStep}
+                onStepChange={updateStep}
+                onDeleteStep={deleteStep}
+                onMoveStep={moveStep}
+                onInsertStep={insertStep}
+                onInsertChoice={insertChoice}
+                getInsets={canvasInsets}
+                canvasRef={canvasRef}
+              />
+            )}
+          </div>
           <div
+            id={inspectorId}
             className={cn(
-              'pointer-events-none absolute inset-x-0 top-14 z-20 grid justify-items-center gap-2 px-2 xl:fixed',
-              'xl:top-[calc(var(--workflow-toolbar-height)+0.5rem)]',
-              // Between the side panels that are open.
-              libraryOpen
-                ? 'xl:left-[calc(var(--shell-sidebar-offset)+18.5rem)]'
-                : 'xl:left-[calc(var(--shell-sidebar-offset)+3.5rem)]',
-              (startSelected || selectedStep) && 'xl:right-[calc(var(--workflow-inspector-width)+0.5rem)]'
+              'contents xl:fixed xl:right-2 xl:z-30 xl:block xl:w-(--workflow-inspector-width)',
+              'xl:top-[calc(var(--workflow-toolbar-height)+0.5rem)]'
             )}
           >
-            {unsupported || refused.length > 0 ? (
-              // The notice's own background is translucent, and the canvas runs under it.
-              <div
-                ref={trackNotice}
-                className='pointer-events-auto grid w-full max-w-xl gap-2 rounded-control bg-background'
-              >
-                {unsupported ? (
-                  <UnsupportedStepsNotice
-                    type={unsupported.type}
-                    steps={unsupported.steps}
-                    tone='danger'
-                  />
-                ) : null}
-                {refused.length > 0 ? <RefusedStepsNotice steps={refused} /> : null}
-              </div>
-            ) : null}
-            {issueCount || hasInvalidSteps ? (
-              <button
-                type='button'
-                className='pointer-events-auto flex max-w-full items-center gap-2 rounded-full bg-warning/15 px-3 py-1.5 text-sm text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-                onClick={() => selectStep(firstIssue ?? WORKFLOW_START_KEY)}
-              >
-                <IconAlertTriangle
-                  aria-hidden
-                  className='size-4 shrink-0'
-                />
-                <span className='truncate'>{workflowWarning}</span>
-              </button>
-            ) : null}
+            <StepPlaceProvider place={selectedLocation ? places.get(selectedLocation.listId) : undefined}>
+              <AutomationStepInspector
+                panelRef={trackInspector}
+                step={startSelected ? null : selectedStep}
+                startSelected={startSelected}
+                startContent={startContent}
+                mobileOpen={inspectorOpen}
+                returnFocus={returnFocus}
+                rootSteps={safeSteps}
+                commands={commands}
+                commandByUses={commandByUses}
+                canTry={canTry}
+                yamlStepKey={yamlStepKey}
+                onYamlStepKeyChange={onYamlStepKeyChange}
+                onChange={nextStep => {
+                  if (!selectedLocation) return
+                  updateStep(selectedLocation.listId, selectedLocation.index, nextStep)
+                }}
+                onUseMachine={() => {
+                  if (selectedLocation)
+                    insertChoice({ listId: selectedLocation.listId, index: selectedLocation.index + 1 }, 'machines')
+                }}
+                onSelectStep={selectStep}
+                onClose={() => setInspectorOpen(false)}
+                stepActions={stepActions}
+                onDismiss={() => selectStep(null)}
+              />
+            </StepPlaceProvider>
           </div>
-        ) : null}
-        {/* On phones the canvas runs under the editor bar to the bottom of the screen. */}
-        <div className='h-[calc(100dvh-var(--console-top-inset)-var(--console-bottom-inset)-var(--workflow-toolbar-height))] min-h-[24rem] min-w-0 max-lg:fixed max-lg:inset-x-0 max-lg:top-[calc(var(--console-top-inset)+var(--workflow-toolbar-height))] max-lg:bottom-0 max-lg:h-auto max-lg:min-h-0 xl:fixed xl:inset-0 xl:z-0 xl:h-auto xl:min-h-0'>
-          {/* The first fit measures the panels around it, so it waits until they are known. */}
-          {desktopQuery === null ? null : (
-            <WorkflowCanvas
-              steps={safeSteps}
-              commands={commands}
-              commandByUses={commandByUses}
-              selectedStepKey={selectedStepKey}
-              referenceIssues={referenceIssues}
-              startChips={startChips}
-              onSelectStep={selectStep}
-              onStepChange={updateStep}
-              onDeleteStep={deleteStep}
-              onMoveStep={moveStep}
-              onInsertStep={insertStep}
-              onInsertChoice={insertChoice}
-              getInsets={canvasInsets}
-              canvasRef={canvasRef}
-            />
-          )}
-        </div>
-        <div
-          id={inspectorId}
-          className={cn(
-            'contents xl:fixed xl:right-2 xl:z-30 xl:block xl:w-(--workflow-inspector-width)',
-            'xl:top-[calc(var(--workflow-toolbar-height)+0.5rem)]'
-          )}
-        >
-          <AutomationStepInspector
-            panelRef={trackInspector}
-            step={startSelected ? null : selectedStep}
-            startSelected={startSelected}
-            startContent={startContent}
-            referenceIssues={selectedStepKey ? referenceIssues?.get(selectedStepKey) : undefined}
-            mobileOpen={inspectorOpen}
-            returnFocus={returnFocus}
-            rootSteps={safeSteps}
-            commands={commands}
-            commandByUses={commandByUses}
-            yamlStepKey={yamlStepKey}
-            onYamlStepKeyChange={onYamlStepKeyChange}
-            onChange={nextStep => {
-              if (!selectedLocation) return
-              updateStep(selectedLocation.listId, selectedLocation.index, nextStep)
-            }}
-            onClose={() => setInspectorOpen(false)}
-            stepActions={stepActions}
-            onDismiss={() => selectStep(null)}
-          />
         </div>
       </div>
-    </div>
+    </StepNamesContext>
   )
 }

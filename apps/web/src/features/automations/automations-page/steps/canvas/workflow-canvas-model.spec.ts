@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultRefStep } from '../../editor/builder-utils'
+import { defaultAlwaysStep, defaultMachinesStep, defaultRefStep } from '../../editor/builder-utils'
 import { layoutWorkflowCanvas } from './workflow-canvas-model'
 import type { AutomationStepForm } from '../../editor/step-form'
 
@@ -65,6 +65,33 @@ describe('layoutWorkflowCanvas', () => {
       }
     ])
     expect(layout.brokenRefs).toEqual([])
+  })
+})
+
+describe('layoutWorkflowCanvas at the end', () => {
+  const always = (id: string, steps: AutomationStepForm[]) => ({ ...defaultAlwaysStep(steps), clientKey: `key-${id}` })
+
+  it('adds steps before the block that always runs, never after it', () => {
+    const layout = layoutWorkflowCanvas([action('open'), always('end', [action('clean')])])
+    const places = [
+      ...layout.edges.flatMap(({ insert }) => insert ?? []),
+      ...layout.nodes.flatMap(node => (node.kind === 'add' ? [node.insert] : []))
+    ]
+    expect(places.filter(({ listId }) => listId === 'root').map(({ index }) => index)).toEqual([0, 1])
+  })
+
+  it('lets the block on machines go on after its own end, without a place to add behind it', () => {
+    const machines: AutomationStepForm = {
+      ...defaultMachinesStep('android'),
+      clientKey: 'key-machines',
+      steps: [action('tap'), always('inner', [action('close')])]
+    }
+    const layout = layoutWorkflowCanvas([machines, action('after')])
+    expect(layout.edges.some(({ target }) => target === 'key-after')).toBe(true)
+    const inner = layout.nodes.find(({ id }) => id === 'key-close')
+    const after = layout.nodes.find(({ id }) => id === 'key-after')
+    expect(inner && after && inner.y < after.y).toBe(true)
+    expect(layout.edges.flatMap(({ insert }) => insert ?? []).filter(({ index }) => index === 2)).toEqual([])
   })
 })
 

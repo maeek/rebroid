@@ -1,8 +1,8 @@
 import { workflowStepId } from '../../editor/builder-utils'
 import { WORKFLOW_START_KEY } from '../shared/automation-step-selection'
-import { ROOT_STEP_LIST_ID } from '../tree/automation-step-tree'
+import { movableLength, ROOT_STEP_LIST_ID } from '../tree/automation-step-tree'
 import { actionOutcomeEntries, isOutcomeBranch, nestedListsForStep, outcomeListId } from '../tree/step-branches'
-import type { AutomationActionStepForm, AutomationStepForm } from '../../editor/step-form'
+import type { AutomationActionStepForm, AutomationAlwaysStepForm, AutomationStepForm } from '../../editor/step-form'
 import type { AutomationStepOutcomeAction } from '@rebroid/core/automation/definition'
 
 /**
@@ -24,7 +24,9 @@ const canvasSize = {
   endHeight: 36,
   junction: 12,
   gapX: 64,
-  gapY: 96
+  gapY: 96,
+  /** Between the frame of a block and what is in it. */
+  framePadding: 24
 } as const
 
 /** Where a new step goes: a list in the step tree and the index it takes there. */
@@ -38,6 +40,8 @@ type Box = { id: string; x: number; y: number; width: number; height: number }
 export type CanvasNode =
   | (Box & { kind: 'step' | 'ref'; step: AutomationStepForm; listId: string; index: number })
   | (Box & { kind: 'start' | 'junction' })
+  /** Drawn behind the steps of a block that runs them elsewhere, or at another time. */
+  | (Box & { kind: 'frame'; stepKey: string; atEnd: boolean })
   | (Box & { kind: 'add'; insert: StepInsert })
   | (Box & { kind: 'end'; action: Exclude<AutomationStepOutcomeAction, 'continue'>; stepKey: string })
 
@@ -99,6 +103,9 @@ export type CanvasLabels = {
   then: string
   otherwise: string
   eachTime: string
+  /** In a For each, and in a block on machines. */
+  forEach: string
+  eachMachine: string
   repeat: string
   unset: string
   outcome: Record<CanvasOutcome, string>
@@ -109,6 +116,8 @@ const englishCanvasLabels: CanvasLabels = {
   then: 'Then',
   otherwise: 'Otherwise',
   eachTime: 'Each time',
+  forEach: 'For each entry',
+  eachMachine: 'On each machine',
   repeat: 'Repeat',
   unset: 'unset',
   outcome: { success: 'Succeeded', failure: 'Failed', timeout: 'Timed out' },
@@ -120,7 +129,8 @@ const caseLabel = (labels: CanvasLabels, value: unknown) => `= ${JSON.stringify(
 const branchLabels = (labels: CanvasLabels, step: AutomationStepForm): string[] => {
   if (step.kind === 'condition') return [labels.then, labels.otherwise]
   if (step.kind === 'switch') return [...step.cases.map(item => caseLabel(labels, item.value)), labels.otherwise]
-  if (step.kind === 'repeat') return [labels.eachTime]
+  if (step.kind === 'repeat') return [step.mode === 'forEach' ? labels.forEach : labels.eachTime]
+  if (step.kind === 'machines') return [labels.eachMachine]
   return []
 }
 
@@ -311,8 +321,70 @@ const layoutActionOutcomes = (
   }
 }
 
+/** Puts a frame around the block, so that its steps read as done elsewhere or at another time. */
+const framed = (group: Group, stepKey: string, atEnd: boolean): Group => {
+  const { framePadding } = canvasSize
+  const width = group.width + 2 * framePadding
+  const height = group.height + 2 * framePadding
+  return {
+    ...group,
+    nodes: [
+      { id: `frame:${stepKey}`, kind: 'frame', stepKey, atEnd, x: 0, y: 0, width, height },
+      ...shift(group.nodes, framePadding, framePadding)
+    ],
+    width,
+    height
+  }
+}
+
+/** The steps that always run at the end: a list of their own, which ends in the place to add the next one. */
+const layoutEnd = (labels: CanvasLabels, step: AutomationAlwaysStepForm, listId: string, index: number): Group => {
+  const id = step.clientKey
+  const [inside] = nestedListsForStep(step)
+  const body = layoutList(labels, inside.steps, inside.id, [{ node: id }])
+  const width = Math.max(canvasSize.stepWidth, body.width)
+  const bodyTop = canvasSize.stepHeight + canvasSize.gapY
+  const appendId = `add:${inside.id}:end`
+  const appends = inside.steps.length > 0
+  const appendTop = bodyTop + body.height + canvasSize.gapY
+  const nodes: CanvasNode[] = [
+    {
+      id,
+      kind: 'step',
+      step,
+      listId,
+      index,
+      x: (width - canvasSize.stepWidth) / 2,
+      y: 0,
+      width: canvasSize.stepWidth,
+      height: canvasSize.stepHeight
+    },
+    ...shift(body.nodes, (width - body.width) / 2, bodyTop)
+  ]
+  if (appends)
+    nodes.push({
+      id: appendId,
+      kind: 'add',
+      insert: { listId: inside.id, index: inside.steps.length },
+      x: (width - canvasSize.addWidth) / 2,
+      y: appendTop,
+      width: canvasSize.addWidth,
+      height: canvasSize.addHeight
+    })
+  const group: Group = {
+    nodes,
+    edges: [...body.edges, ...(appends ? flowEdges(body.exits, appendId) : [])],
+    width,
+    height: appends ? appendTop + canvasSize.addHeight : bodyTop + body.height,
+    entry: id,
+    exits: appends ? [{ node: appendId }] : body.exits
+  }
+  return framed(group, id, true)
+}
+
 const layoutStep = (labels: CanvasLabels, step: AutomationStepForm, listId: string, index: number): Group => {
   const id = step.clientKey
+  if (step.kind === 'always') return layoutEnd(labels, step, listId, index)
   if (step.kind === 'action' && step.outcomes && Object.keys(step.outcomes).length > 0) {
     return layoutActionOutcomes(labels, step, listId, index)
   }
@@ -369,7 +441,8 @@ const layoutStep = (labels: CanvasLabels, step: AutomationStepForm, listId: stri
     nodes.push(...shift(branch.group.nodes, x, branchTop))
     edges.push(...branch.group.edges)
     // Appending from the edge into the junction keeps the new step inside this branch.
-    const append = branch.steps.length ? { listId: branch.id, index: branch.steps.length } : undefined
+    const endsItself = branch.steps.at(-1)?.kind === 'always'
+    const append = branch.steps.length && !endsItself ? { listId: branch.id, index: branch.steps.length } : undefined
     edges.push(...flowEdges(branch.group.exits, junctionId, append))
     x += branch.group.width + canvasSize.gapX
   }
@@ -377,7 +450,7 @@ const layoutStep = (labels: CanvasLabels, step: AutomationStepForm, listId: stri
     edges.push({ id: `repeat:${id}`, source: junctionId, target: id, kind: 'repeat', label: labels.repeat })
   }
 
-  return {
+  const group: Group = {
     nodes,
     edges,
     width,
@@ -385,23 +458,28 @@ const layoutStep = (labels: CanvasLabels, step: AutomationStepForm, listId: stri
     entry: id,
     exits: [{ node: junctionId }]
   }
+  return step.kind === 'machines' ? framed(group, id, false) : group
 }
 
 export const layoutWorkflowCanvas = (
   steps: AutomationStepForm[],
   labels: CanvasLabels = englishCanvasLabels
 ): CanvasLayout => {
-  const body = layoutList(labels, steps, ROOT_STEP_LIST_ID, [{ node: START_ID }])
-  const width = Math.max(body.width, canvasSize.startWidth, canvasSize.addWidth)
+  const length = movableLength(steps)
+  const last = steps[length]
+  const body = layoutList(labels, steps.slice(0, length), ROOT_STEP_LIST_ID, [{ node: START_ID }])
+  const end = last?.kind === 'always' ? layoutEnd(labels, last, ROOT_STEP_LIST_ID, length) : null
+  const width = Math.max(body.width, end?.width ?? 0, canvasSize.startWidth, canvasSize.addWidth)
   const top = canvasSize.startHeight + canvasSize.gapY
   const appendTop = top + body.height + canvasSize.gapY
+  const endTop = (length > 0 ? appendTop + canvasSize.addHeight : top + body.height) + canvasSize.gapY
   // There is no end node: the workflow ends after its last step, and the flow ends in a place to add the next one.
-  const append: CanvasNode[] = steps.length
+  const append: CanvasNode[] = length
     ? [
         {
           id: APPEND_ID,
           kind: 'add',
-          insert: { listId: ROOT_STEP_LIST_ID, index: steps.length },
+          insert: { listId: ROOT_STEP_LIST_ID, index: length },
           x: (width - canvasSize.addWidth) / 2,
           y: appendTop,
           width: canvasSize.addWidth,
@@ -419,9 +497,14 @@ export const layoutWorkflowCanvas = (
       height: canvasSize.startHeight
     },
     ...shift(body.nodes, (width - body.width) / 2, top),
-    ...append
+    ...append,
+    ...(end ? shift(end.nodes, (width - end.width) / 2, endTop) : [])
   ]
-  const edges = [...body.edges, ...(append.length ? flowEdges(body.exits, APPEND_ID) : [])]
+  const edges = [
+    ...body.edges,
+    ...(append.length ? flowEdges(body.exits, APPEND_ID) : []),
+    ...(end ? [...flowEdges(append.length ? [{ node: APPEND_ID }] : body.exits, end.entry), ...end.edges] : [])
+  ]
 
   const nodeBySavedId = new Map<string, string>()
   const collectIds = (list: AutomationStepForm[]) =>

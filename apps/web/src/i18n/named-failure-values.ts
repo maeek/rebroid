@@ -1,5 +1,4 @@
-import { currentStepName } from '@rebroid/core/automation/definition-upgrade'
-import { workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
+import { workflowRunStepLabel, workflowStepMessageKey } from '@/shared/model/workflow-action-presentation'
 import { areaOf } from '@/shared/permissions/access-areas'
 import { allPermissionIds } from '@/shared/permissions/permissions'
 import { asDynamicTranslator } from './dynamic-translator'
@@ -20,14 +19,15 @@ export const permissionName = (t: RootTranslator, id: string) => {
   })
 }
 
-const stepName = (t: RootTranslator, uses: string) => {
-  const key = `catalog.action.${currentStepName(uses)}`
-  return t.has(key as 'catalog.unknownStep') ? asDynamicTranslator(t)(key) : workflowRunStepLabel(uses)
+/** The name of a workflow step by its `uses`, or null where no message names it. */
+export const stepMessage = (t: RootTranslator, uses: string) => {
+  const key = workflowStepMessageKey(uses)
+  return t.has(key as 'catalog.unknownStep') ? asDynamicTranslator(t)(key) : null
 }
 
 /** A failure names a step and a permission by their ids. This puts their names in the active language in place. */
 export const namedFailureValues = (t: RootTranslator, values: MessageValues): MessageValues => ({
   ...values,
-  ...(typeof values.step === 'string' && { step: stepName(t, values.step) }),
+  ...(typeof values.step === 'string' && { step: stepMessage(t, values.step) ?? workflowRunStepLabel(values.step) }),
   ...(typeof values.permission === 'string' && { permission: permissionName(t, values.permission) })
 })

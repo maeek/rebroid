@@ -39,7 +39,7 @@ export const StartingPoints = ({
   onChange: (draft: AssistantDraft) => void
 }) => {
   const t = useTranslations('settingsAssistants')
-  const className = '@min-[30rem]/assistants:grid-cols-2 @min-[56rem]/assistants:grid-cols-4'
+  const className = '@min-[30rem]/rule-areas:grid-cols-2 @min-[56rem]/rule-areas:grid-cols-4'
   const options = assistantPresets.map(value => {
     // Within the bounds of the administrator, everything is no limit of one's own.
     if (bounds && value === 'everything')

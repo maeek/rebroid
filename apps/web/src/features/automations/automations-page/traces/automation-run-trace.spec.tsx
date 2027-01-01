@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { getBff, sendBff } from '@/lib/http/bff'
@@ -92,4 +92,52 @@ describe('a run on a virtual machine', () => {
     fireEvent.click(await log.findByText('Workflow access was denied'))
     expect(log.getByText(text)).toBeVisible()
   })
+})
+
+it('asks before it stops the clean-up, and shows what the run started and created', async () => {
+  vi.resetAllMocks()
+  vi.mocked(getBff).mockImplementation(() => new Promise(() => undefined))
+  vi.mocked(sendBff).mockResolvedValue(undefined)
+  const child = (id: string, targetDeviceId: string, status: 'success' | 'failed') => ({
+    ...run,
+    id,
+    targetDeviceId,
+    status,
+    stepId: 'phones',
+    automationName: 'Smoke test',
+    error: status === 'failed' ? 'The text did not appear.' : null
+  })
+  render(
+    <AutomationRunTrace
+      run={{
+        ...run,
+        status: 'running',
+        cleaningUp: true,
+        children: [child('first', 'pixel', 'success'), child('second', 'galaxy', 'failed')],
+        created: [
+          {
+            stepId: 'create',
+            kind: 'virtual-machine',
+            ref: { kind: 'virtual-machine', hostId: 'lab', uuid: 'copy', label: 'Copy 1' },
+            state: 'left-behind'
+          }
+        ]
+      }}
+      refresh={vi.fn().mockResolvedValue(undefined)}
+      showTargetId={false}
+    />
+  )
+  expect(screen.getByText('1 of 2 succeeded')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Open run on galaxy' })).toHaveAttribute(
+    'href',
+    '/automations/workflows/workflow-1/runs/second'
+  )
+  expect(screen.getByRole('link', { name: 'Copy 1' })).toHaveAttribute('href', '/machines/vm/lab/copy')
+  expect(screen.getByText('Left behind')).toBeVisible()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Stop now' }))
+  expect(sendBff).not.toHaveBeenCalled()
+  const question = within(await screen.findByRole('dialog', { name: 'Stop the clean-up?' }))
+  fireEvent.click(question.getByRole('button', { name: 'Stop now' }))
+  await waitFor(() => expect(sendBff).toHaveBeenCalledOnce())
 })

@@ -165,6 +165,10 @@
       "name": "工作流",
       "description": "工作流及其运行和触发器。"
     },
+    "notification": {
+      "name": "消息",
+      "description": "向接受消息的警报通知目标发送消息。"
+    },
     "ai": {
       "name": "AI 提供商",
       "description": "调用模型的步骤，可能产生费用。"
@@ -255,6 +259,9 @@
       "triggers": "更改计划、Webhook 和快捷方式",
       "delete": "删除工作流"
     },
+    "notification": {
+      "send": "发送消息"
+    },
     "ai": {
       "use": "使用 AI 步骤"
     },
@@ -279,7 +286,8 @@
       "users": "创建和更改用户和组",
       "settings": "更改设置、警报和出口网关",
       "features": "开启或关闭功能，并设置远程桌面可访问的范围",
-      "delete": "删除用户、组、备份、警报通知目标和出口网关"
+      "deleteBackup": "删除备份",
+      "delete": "删除用户、组、警报通知目标和出口网关"
     }
   },
   "shell": {

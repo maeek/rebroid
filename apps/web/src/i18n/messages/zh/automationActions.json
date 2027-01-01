@@ -390,7 +390,16 @@
     "empty": "APK 库为空。请先在其中添加 APK。",
     "notFound": "此 APK 已不在库中。请选择其他 APK。",
     "summary": "库中的 APK",
-    "advanced": "时间限制"
+    "advanced": "时间限制",
+    "which": "安装",
+    "choice": {
+      "one": "单个 APK",
+      "newest": "应用的最新 APK"
+    },
+    "app": "应用",
+    "chooseApp": "选择应用",
+    "newestDescription": "每次运行时安装库中的最新版本。",
+    "summaryNewest": "{packageName} 的最新 APK"
   },
   "readLog": {
     "packageId": "Android 包 ID",

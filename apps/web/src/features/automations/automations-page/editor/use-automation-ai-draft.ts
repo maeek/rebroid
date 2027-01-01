@@ -1,6 +1,11 @@
 'use client'
 
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import {
+  AUTOMATION_DRAFT_WORKFLOW_MAX_LENGTH,
+  type AutomationYamlDraft,
+  type AutomationYamlDraftStreamEvent
+} from '@rebroid/core/automation/yaml-draft'
 import { useTranslations } from 'next-intl'
 import { readBffFailure } from '@/lib/http/bff'
 import { readAutomationDraftStream } from '@/shared/model/automation-draft/read-automation-draft-stream'
@@ -9,7 +14,6 @@ import { useAiDraftModelSelection } from './use-ai-draft-model-selection'
 import type { EditorSnapshot } from './use-automation-editor-history'
 import type { DraftAutomationYamlInput } from '@/shared/contracts/automation'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
-import type { AutomationYamlDraft, AutomationYamlDraftStreamEvent } from '@rebroid/core/automation/yaml-draft'
 
 export type AiDraftStatus = 'idle' | 'running' | 'needs-input' | 'completed' | 'failed'
 
@@ -32,13 +36,16 @@ export const useAutomationAiDraft = ({
   setBusy,
   canUseAi,
   machineType,
+  currentYaml,
   workflowId
 }: {
   commitEditorChange: (update: () => EditorSnapshot) => void
   setBusy: Dispatch<SetStateAction<boolean>>
   canUseAi: boolean
-  /** What the edited workflow runs on, or null while that is not known. */
+  /** What the edited workflow runs on. Without a machine the model decides whether it needs one. */
   machineType: WorkflowMachineType | null
+  /** The open workflow, which the request can be about. Null while its steps cannot be written down. */
+  currentYaml: string | null
   workflowId: string | null
 }) => {
   const t = useTranslations('automationEditor.aiDraft')
@@ -130,7 +137,8 @@ export const useAutomationAiDraft = ({
       await consumeDraftStream(
         {
           prompt,
-          ...(machineType && { machineType }),
+          machineType,
+          ...(currentYaml && currentYaml.length <= AUTOMATION_DRAFT_WORKFLOW_MAX_LENGTH && { currentYaml }),
           providerId: selectedAiDraftProvider.id,
           modelId: selectedAiDraftModel.id,
           clarifications: nextClarifications
@@ -163,7 +171,8 @@ export const useAutomationAiDraft = ({
     const nextForm = definitionToForm(aiDraftResult.definition, workflowId)
     commitEditorChange(() => ({
       form: nextForm,
-      yamlOpen: true,
+      // A field that is still empty is filled in on the canvas. The text editor would only refuse it.
+      yamlOpen: !aiDraftResult.incomplete,
       yamlDraft: aiDraftResult.yaml
     }))
     setAiDraftOpenState(false)

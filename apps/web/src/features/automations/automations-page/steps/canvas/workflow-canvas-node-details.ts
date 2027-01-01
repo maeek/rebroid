@@ -1,4 +1,4 @@
-import { actionInputBinding } from '@rebroid/core/automation/command-registry'
+import { actionInputBinding, fieldText } from '@rebroid/core/automation/command-registry'
 import { cutText } from '@rebroid/core/text/cut-text'
 import { getAutomationActionDefinition } from '../../actions/action-registry'
 import { parseStepInput } from '../shared/automation-step-utils'
@@ -40,7 +40,8 @@ const shorten = (text: string, max = 32) => (text.length > max ? `${cutText(text
 const seconds = (ms: number) => Number((ms / 1000).toFixed(ms % 1000 === 0 ? 0 : 1))
 
 /** A setting as a short phrase, or null for empty values and for objects and lists, which read badly on a card. */
-const formatValue = (text: StepDetailText, key: string, value: unknown): string | null => {
+const formatValue = (text: StepDetailText, key: string, setting: unknown): string | null => {
+  const value = fieldText(setting) ?? setting
   if (value === null || value === undefined || value === '') return null
   const input = workflowInputKey(value)
   if (input) return text.input(input)

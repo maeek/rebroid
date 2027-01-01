@@ -14,9 +14,12 @@ export type TriggerFormState = {
   secretChanges?: Record<string, string | null>
   configuredSecrets?: string[]
   id?: string
+  /** Saving it as a person lifts the mark of an assistant. */
+  changedByAssistant?: true
   name: string
   description: string
   automationId: string
+  /** Null before one is chosen, and for a workflow that runs without a machine. */
   target: WorkflowTargetRef | null
   external?: boolean
   profileMode: ApplicationProfileMode

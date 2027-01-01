@@ -95,6 +95,7 @@
         "use": "Use",
         "manage": "Use and change",
         "run": "View and run",
+        "send": "Send",
         "control": "Control",
         "shell": "Control and shell",
         "full": "Also admins",
@@ -145,6 +146,10 @@
         "apks": {
           "name": "APKs",
           "description": "Files to install on devices."
+        },
+        "messages": {
+          "name": "Messages",
+          "description": "To the alert destinations that accept them."
         },
         "docker": {
           "name": "Docker management",

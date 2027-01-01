@@ -132,6 +132,9 @@ export const MachineRunSummary = ({
               <span className={cn('min-w-0', step.parentStepId && 'pl-4')}>
                 <span className='font-medium text-foreground'>{stepLabel(step.uses)}</span>
                 <span className='text-foreground-muted'>{` · ${step.stepId}`}</span>
+                {step.output?.commandOutcome === 'uncertain' ? (
+                  <span className='mt-0.5 block text-xs text-foreground-muted'>{t('summary.uncertain')}</span>
+                ) : null}
                 {step.status === 'skipped' ? (
                   <span className='mt-0.5 block text-xs text-foreground-muted'>{t('summary.skipped')}</span>
                 ) : null}

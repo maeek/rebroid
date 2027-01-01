@@ -1,7 +1,7 @@
 import { cutText } from '@rebroid/core/text/cut-text'
 import { fieldValuesEqual } from '@/components/ui/field-changes'
 import { cronToSchedule, defaultSchedule, scheduleToCron } from '@/shared/model/automation-schedule'
-import { machineTarget } from '@/shared/model/workflows/workflow-machine'
+import { machineTarget, workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { appProfileMode, appProfileName, getScheduleCron, getStartPolicy } from './automation-trigger-utils'
 import type { ScheduleMachine, TriggerFormState } from './automation-trigger-types'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
@@ -25,10 +25,8 @@ const defaultTriggerName = (
   automation: AutomationOption | undefined,
   machine: ScheduleMachine | undefined
 ) => {
-  if (automation && machine) {
-    return cutText(naming.named(automation.name, machine.name), 120)
-  }
-
+  if (automation && machine) return cutText(naming.named(automation.name, machine.name), 120)
+  if (automation && workflowMachineType(automation) === null) return cutText(automation.name, 120)
   return naming.untitled
 }
 
@@ -71,6 +69,7 @@ export const editTriggerFormState = ({
   machine: ScheduleMachine | undefined
 }): TriggerFormState => ({
   id: trigger.id,
+  ...(trigger.changedByAssistant && { changedByAssistant: true }),
   ...(trigger.triggerConfig.inputs !== null &&
     typeof trigger.triggerConfig.inputs === 'object' && {
       inputs: Object.fromEntries(
@@ -141,7 +140,7 @@ const deviceOptions = (form: TriggerFormState) => ({
 })
 
 export const triggerFormSavePayload = (form: TriggerFormState) => {
-  const onDevice = !form.target || form.target.kind === 'device'
+  const onDevice = form.target?.kind === 'device'
   return {
     name: form.name.trim(),
     description: form.description.trim() || null,
@@ -177,7 +176,8 @@ export const triggerFormUpdatePayload = (
   return {
     ...(form.inputRevision !== undefined && { inputRevision: form.inputRevision }),
     ...(next.secretChanges && { secretChanges: next.secretChanges }),
-    ...(next.name !== previous.name && { name: next.name }),
+    // Of a schedule that an assistant changed something is always sent, because only then it counts as looked at.
+    ...((next.name !== previous.name || form.changedByAssistant) && { name: next.name }),
     ...(next.description !== previous.description && { description: next.description }),
     ...(next.automationId !== previous.automationId && { automationId: next.automationId }),
     ...(form.target && !fieldValuesEqual(form.target, baseline.target) && { target: form.target }),

@@ -89,7 +89,8 @@
     "viewRun": "Zobacz uruchomienie",
     "openViewer": "Otwórz podgląd",
     "openConsole": "Otwórz konsolę",
-    "openContainer": "Otwórz ekran"
+    "openContainer": "Otwórz ekran",
+    "reviewDescriptionWithoutMachine": "Sprawdź dane wejściowe przepływu {workflow}. Zmiany dotyczą tylko tego uruchomienia."
   },
   "save": {
     "action": "Zapisz jako skrót",

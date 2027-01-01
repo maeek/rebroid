@@ -12,16 +12,20 @@ import type {
   AutomationSwitchStepForm,
   AutomationRepeatStepForm,
   AutomationRefStepForm,
+  AutomationMachinesStepForm,
+  AutomationAlwaysStepForm,
   AutomationStepOutcomeForm,
   AutomationStepOutcomesForm
 } from './step-form'
 import type { Automation, AutomationCommand } from '@/shared/contracts/automation'
 import type {
   AutomationActionStep,
+  AutomationAlwaysStep,
   AutomationConditionStep,
   AutomationDefinition,
   AutomationDefinitionStep,
   AutomationConditionExpression,
+  AutomationMachinesStep,
   AutomationRefStep,
   AutomationRepeatStep,
   AutomationSwitchStep,
@@ -38,6 +42,8 @@ export interface AutomationFormState {
   description: string
   tags: AutomationTag[]
   steps: AutomationStepForm[]
+  /** Keys of the workflow that this editor does not know. They go back as they came. */
+  rest?: { metadata: Record<string, unknown>; spec: Record<string, unknown> }
 }
 
 const createClientKey = (seed?: string) => seed ?? globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
@@ -81,9 +87,10 @@ export const firstWorkflowAction = (commands: readonly AutomationCommand[], type
 export const defaultForm = (
   action: string | AutomationCommand | null = 'android.viewerCommand',
   name = 'New workflow',
-  type: WorkflowMachineType = 'android'
+  /** Null for a workflow without a machine. */
+  type: WorkflowMachineType | null = 'android'
 ): AutomationFormState => ({
-  inputs: [newMachineInput(type)],
+  inputs: type === null ? [] : [newMachineInput(type)],
   id: null,
   name,
   description: '',
@@ -91,17 +98,9 @@ export const defaultForm = (
   steps: action ? [defaultStep(action, 1, 'spec.steps[0]')] : []
 })
 
+/** True in every run, until somebody says what it is about. A run on a machine knows its name, every run its date. */
 const defaultConditionExpression = (): AutomationConditionExpression => ({
-  groups: [
-    {
-      conditions: [
-        {
-          value: { source: 'runContext', key: 'targetDeviceId' },
-          operator: 'exists'
-        }
-      ]
-    }
-  ]
+  groups: [{ conditions: [{ value: { source: 'runContext', key: 'run.date' }, operator: 'exists' }] }]
 })
 
 export const defaultConditionStep = (
@@ -125,7 +124,7 @@ export const defaultSwitchStep = (
   kind: 'switch',
   clientKey: createClientKey(clientKey),
   id: `switch-${index}`,
-  value: { source: 'runContext', key: 'targetProfileName' },
+  value: { source: 'runContext', key: 'trigger' },
   cases: [
     {
       clientKey: createClientKey(),
@@ -159,6 +158,43 @@ export const defaultRefStep = (target: string, index = 1, clientKey?: string): A
   maxJumps: 3
 })
 
+/** Runs steps on machines that are not picked yet, or on one that an earlier step made. */
+export const defaultMachinesStep = (
+  machineType: WorkflowMachineType,
+  index = 1,
+  on: AutomationMachinesStepForm['on'] = []
+): AutomationMachinesStepForm => ({
+  kind: 'machines',
+  clientKey: createClientKey(),
+  id: `on-machines-${index}`,
+  machineType,
+  on,
+  steps: []
+})
+
+export const defaultAlwaysStep = (steps: AutomationStepForm[] = []): AutomationAlwaysStepForm => ({
+  kind: 'always',
+  clientKey: createClientKey(),
+  id: 'end',
+  steps
+})
+
+/** The keys of an object that are not among those the editor knows. Undefined when there are none. */
+const restOf = (value: object, known: readonly string[]) => {
+  const rest = Object.entries(value).filter(([key, item]) => !known.includes(key) && item !== undefined)
+  return rest.length > 0 ? Object.fromEntries(rest) : undefined
+}
+
+const knownStepKeys: Record<AutomationStepForm['kind'], readonly string[]> = {
+  action: ['uses', 'with', 'keep', 'timeoutMs', ...AUTOMATION_STEP_OUTCOMES],
+  condition: ['type', 'condition', 'then', 'else'],
+  switch: ['type', 'value', 'cases', 'default'],
+  repeat: ['type', 'count', 'while', 'forEach', 'maxIterations', 'steps'],
+  ref: ['type', 'target', 'maxJumps'],
+  machines: ['type', 'machineType', 'on', 'startIfNeeded', 'whenBusy', 'onMachineFailure', 'steps'],
+  always: ['type', 'steps']
+}
+
 export const definitionToForm = (
   definition: AutomationDefinition,
   id: string | null = null,
@@ -177,12 +213,18 @@ export const definitionToForm = (
   collectKeys(previousSteps)
   const resolveKey: StepClientKey = (stepId, path) => {
     const existingKey = keyByStepId.get(stepId)
+    // Two steps with one id are a mistake to fix, and never one step twice.
+    keyByStepId.delete(stepId)
     if (existingKey) return existingKey
     return createClientKey(usedKeys.has(path) ? undefined : path)
   }
 
+  const metadata = restOf(definition.metadata, ['name', 'description', 'tags'])
+  const spec = restOf(definition.spec, ['inputs', 'steps'])
+
   return {
     id,
+    ...((metadata || spec) && { rest: { metadata: metadata ?? {}, spec: spec ?? {} } }),
     inputs: definition.spec.inputs ?? [],
     name: definition.metadata.name,
     description: definition.metadata.description ?? '',
@@ -198,80 +240,90 @@ type StepClientKey = (id: string, path: string) => string
 
 const stepToForm = (step: AutomationDefinitionStep, path: string, resolveKey: StepClientKey): AutomationStepForm => {
   const clientKey = resolveKey(step.id, path)
-  if ('type' in step && step.type === 'condition') {
+  const list = (steps: AutomationDefinitionStep[] | undefined, key: string) =>
+    (steps ?? []).map((item, index) => stepToForm(item, `${path}.${key}[${index}]`, resolveKey))
+  const kind = 'uses' in step ? 'action' : step.type
+  const rest = restOf(step, ['id', 'name', ...knownStepKeys[kind]])
+  const shared = { clientKey, id: step.id, ...(step.name && { name: step.name }), ...(rest && { rest }) }
+
+  if ('uses' in step) {
+    const input = normalizeActionInput(step.uses, step.with ?? {})
+    const outcomes: AutomationStepOutcomesForm = {}
+    for (const key of AUTOMATION_STEP_OUTCOMES) {
+      const outcome = step[key]
+      if (outcome === undefined) continue
+      outcomes[key] = typeof outcome === 'string' ? outcome : { steps: list(outcome.steps, `${key}.steps`) }
+    }
     return {
-      kind: 'condition',
-      clientKey,
-      id: step.id,
-      condition: step.condition,
-      thenSteps: step.then.map((item, index) => stepToForm(item, `${path}.then[${index}]`, resolveKey)),
-      elseSteps: (step.else ?? []).map((item, index) => stepToForm(item, `${path}.else[${index}]`, resolveKey))
+      kind: 'action',
+      ...shared,
+      uses: step.uses,
+      withJson: JSON.stringify(input, null, 2),
+      uiState: getActionUiStateFromInput(step.uses, input),
+      ...(step.keep && { keep: step.keep }),
+      ...(step.timeoutMs !== undefined && { timeoutMs: step.timeoutMs }),
+      ...(Object.keys(outcomes).length > 0 && { outcomes })
     }
   }
 
-  if ('type' in step && step.type === 'switch') {
-    return {
-      kind: 'switch',
-      clientKey,
-      id: step.id,
-      value: step.value,
-      cases: step.cases.map((item, index) => ({
-        clientKey: createClientKey(`${clientKey}.cases[${index}]`),
-        value: item.value,
-        steps: item.steps.map((caseStep, stepIndex) =>
-          stepToForm(caseStep, `${path}.cases[${index}].steps[${stepIndex}]`, resolveKey)
-        )
-      })),
-      defaultSteps: (step.default ?? []).map((item, index) => stepToForm(item, `${path}.default[${index}]`, resolveKey))
-    }
-  }
-
-  if ('type' in step && step.type === 'ref') {
-    return { kind: 'ref', clientKey, id: step.id, target: step.target, maxJumps: step.maxJumps }
-  }
-
-  // The server refuses workflows with these until they can run. Without their settings the form would change them.
-  if ('type' in step && (step.type !== 'repeat' || step.forEach)) {
-    throw new Error(`The visual editor cannot show step "${step.id}" yet.`)
-  }
-
-  if ('type' in step) {
-    return {
-      kind: 'repeat',
-      clientKey,
-      id: step.id,
-      mode: step.count === undefined ? 'while' : 'count',
-      count: step.count ?? 1,
-      while: step.while ?? defaultConditionExpression(),
-      maxIterations: step.maxIterations,
-      steps: step.steps.map((item, index) => stepToForm(item, `${path}.steps[${index}]`, resolveKey))
-    }
-  }
-
-  const input = normalizeActionInput(step.uses, step.with ?? {})
-  const outcomes: AutomationStepOutcomesForm = {}
-  for (const key of AUTOMATION_STEP_OUTCOMES) {
-    const outcome = step[key]
-    if (outcome === undefined) continue
-    outcomes[key] =
-      typeof outcome === 'string'
-        ? outcome
-        : {
-            steps: outcome.steps.map((item, index) => stepToForm(item, `${path}.${key}.steps[${index}]`, resolveKey))
-          }
-  }
-
-  return {
-    kind: 'action',
-    clientKey,
-    id: step.id,
-    uses: step.uses,
-    withJson: JSON.stringify(input, null, 2),
-    uiState: getActionUiStateFromInput(step.uses, input),
-    ...(step.timeoutMs !== undefined && { timeoutMs: step.timeoutMs }),
-    ...(Object.keys(outcomes).length > 0 && { outcomes })
+  switch (step.type) {
+    case 'condition':
+      return {
+        kind: 'condition',
+        ...shared,
+        condition: step.condition,
+        thenSteps: list(step.then, 'then'),
+        elseSteps: list(step.else, 'else')
+      }
+    case 'switch':
+      return {
+        kind: 'switch',
+        ...shared,
+        value: step.value,
+        cases: step.cases.map((item, index) => ({
+          clientKey: createClientKey(`${clientKey}.cases[${index}]`),
+          value: item.value,
+          steps: list(item.steps, `cases[${index}].steps`)
+        })),
+        defaultSteps: list(step.default, 'default')
+      }
+    case 'ref':
+      return { kind: 'ref', ...shared, target: step.target, maxJumps: step.maxJumps }
+    case 'machines':
+      return {
+        kind: 'machines',
+        ...shared,
+        machineType: step.machineType,
+        on: step.on,
+        ...(step.startIfNeeded !== undefined && { startIfNeeded: step.startIfNeeded }),
+        ...(step.whenBusy && { whenBusy: step.whenBusy }),
+        ...(step.onMachineFailure && { onMachineFailure: step.onMachineFailure }),
+        steps: list(step.steps, 'steps')
+      }
+    case 'always':
+      return { kind: 'always', ...shared, steps: list(step.steps, 'steps') }
+    case 'repeat':
+      return {
+        kind: 'repeat',
+        ...shared,
+        mode: repeatModeOf(step),
+        count: step.count ?? 1,
+        while: step.while ?? defaultConditionExpression(),
+        ...(step.forEach && { forEach: step.forEach }),
+        maxIterations: step.maxIterations,
+        steps: list(step.steps, 'steps')
+      }
   }
 }
+
+const repeatModeOf = (step: AutomationRepeatStep): AutomationRepeatStepForm['mode'] => {
+  if (step.forEach) return 'forEach'
+  return step.count === undefined ? 'while' : 'count'
+}
+
+/** A block that always runs at the end is nothing without steps, so it is left out until it has one. */
+const listToDefinition = (steps: readonly AutomationStepForm[]): AutomationDefinitionStep[] =>
+  steps.filter(step => step.kind !== 'always' || step.steps.length > 0).map(stepFormToDefinition)
 
 /** A branch with no steps yet is left out, so the outcome keeps its default until steps are added. */
 const outcomeFormToDefinition = (outcome: AutomationStepOutcomeForm): AutomationStepOutcome | undefined => {
@@ -284,9 +336,9 @@ export const buildDefinition = ({
   description,
   tags,
   inputs,
-  steps
-}: Pick<AutomationFormState, 'name' | 'description' | 'tags' | 'inputs' | 'steps'>): AutomationDefinition => {
-  const normalizedSteps = steps.map((step, index) => stepFormToDefinition(step, index))
+  steps,
+  rest
+}: Pick<AutomationFormState, 'name' | 'description' | 'tags' | 'inputs' | 'steps' | 'rest'>): AutomationDefinition => {
   const trimmedDescription = description.trim()
 
   return {
@@ -295,11 +347,13 @@ export const buildDefinition = ({
     metadata: {
       name: name.trim() || 'Automation',
       ...(trimmedDescription ? { description: trimmedDescription } : {}),
-      ...(tags.length > 0 ? { tags } : {})
+      ...(tags.length > 0 ? { tags } : {}),
+      ...rest?.metadata
     },
     spec: {
       inputs: [...machineInputs(inputs), ...resourceInputs(inputs), ...valueInputs(inputs)],
-      steps: normalizedSteps
+      steps: listToDefinition(steps),
+      ...rest?.spec
     }
   }
 }
@@ -319,55 +373,83 @@ export const workflowStepId = (step: AutomationStepForm, index: number) => {
   return step.id.trim() || `${prefix}-${index + 1}`
 }
 
+const repeatSetting = (step: AutomationRepeatStepForm): Pick<AutomationRepeatStep, 'count' | 'while' | 'forEach'> => {
+  if (step.mode === 'count') return { count: step.count }
+  return step.mode === 'while' ? { while: step.while } : { forEach: step.forEach ?? { items: [] } }
+}
+
 const stepFormToDefinition = (step: AutomationStepForm, index: number): AutomationDefinitionStep => {
-  if (step.kind === 'action') {
-    return {
-      id: workflowStepId(step, index),
-      uses: step.uses,
-      with: normalizeActionInput(step.uses, parseObjectJson(step.withJson)),
-      ...(step.timeoutMs !== undefined && { timeoutMs: step.timeoutMs }),
-      ...Object.fromEntries(
-        actionOutcomeEntries(step).flatMap(({ key, outcome }) => {
-          const value = outcomeFormToDefinition(outcome)
-          return value === undefined ? [] : [[key, value]]
-        })
-      )
-    } satisfies AutomationActionStep
+  const name = step.name?.trim()
+  const shared = { id: workflowStepId(step, index), ...(name && { name }) }
+  switch (step.kind) {
+    case 'action':
+      return {
+        ...shared,
+        uses: step.uses,
+        with: normalizeActionInput(step.uses, parseObjectJson(step.withJson)),
+        ...(step.keep && { keep: step.keep }),
+        ...(step.timeoutMs !== undefined && { timeoutMs: step.timeoutMs }),
+        ...Object.fromEntries(
+          actionOutcomeEntries(step).flatMap(({ key, outcome }) => {
+            const value = outcomeFormToDefinition(outcome)
+            return value === undefined ? [] : [[key, value]]
+          })
+        ),
+        ...step.rest
+      } satisfies AutomationActionStep
+    case 'condition':
+      return {
+        ...shared,
+        type: 'condition',
+        condition: step.condition,
+        then: step.thenSteps.map(stepFormToDefinition),
+        ...(step.elseSteps.length > 0 ? { else: step.elseSteps.map(stepFormToDefinition) } : {}),
+        ...step.rest
+      } satisfies AutomationConditionStep
+    case 'switch':
+      return {
+        ...shared,
+        type: 'switch',
+        value: step.value,
+        cases: step.cases.map(item => ({ value: item.value, steps: item.steps.map(stepFormToDefinition) })),
+        ...(step.defaultSteps.length > 0 ? { default: step.defaultSteps.map(stepFormToDefinition) } : {}),
+        ...step.rest
+      } satisfies AutomationSwitchStep
+    case 'ref':
+      return {
+        ...shared,
+        type: 'ref',
+        target: step.target,
+        maxJumps: step.maxJumps,
+        ...step.rest
+      } satisfies AutomationRefStep
+    case 'machines':
+      return {
+        ...shared,
+        type: 'machines',
+        machineType: step.machineType,
+        on: step.on,
+        ...(step.startIfNeeded && { startIfNeeded: true }),
+        ...(step.whenBusy && { whenBusy: step.whenBusy }),
+        ...(step.onMachineFailure && { onMachineFailure: step.onMachineFailure }),
+        steps: listToDefinition(step.steps),
+        ...step.rest
+      } satisfies AutomationMachinesStep
+    case 'always':
+      return {
+        ...shared,
+        type: 'always',
+        steps: step.steps.map(stepFormToDefinition),
+        ...step.rest
+      } satisfies AutomationAlwaysStep
+    case 'repeat':
+      return {
+        ...shared,
+        type: 'repeat',
+        ...repeatSetting(step),
+        maxIterations: step.maxIterations,
+        steps: step.steps.map(stepFormToDefinition),
+        ...step.rest
+      } satisfies AutomationRepeatStep
   }
-  if (step.kind === 'condition') {
-    return {
-      id: workflowStepId(step, index),
-      type: 'condition',
-      condition: step.condition,
-      then: step.thenSteps.map(stepFormToDefinition),
-      ...(step.elseSteps.length > 0 ? { else: step.elseSteps.map(stepFormToDefinition) } : {})
-    } satisfies AutomationConditionStep
-  }
-  if (step.kind === 'switch') {
-    return {
-      id: workflowStepId(step, index),
-      type: 'switch',
-      value: step.value,
-      cases: step.cases.map(item => ({
-        value: item.value,
-        steps: item.steps.map(stepFormToDefinition)
-      })),
-      ...(step.defaultSteps.length > 0 ? { default: step.defaultSteps.map(stepFormToDefinition) } : {})
-    } satisfies AutomationSwitchStep
-  }
-  if (step.kind === 'ref') {
-    return {
-      id: workflowStepId(step, index),
-      type: 'ref',
-      target: step.target,
-      maxJumps: step.maxJumps
-    } satisfies AutomationRefStep
-  }
-  return {
-    id: workflowStepId(step, index),
-    type: 'repeat',
-    ...(step.mode === 'count' ? { count: step.count } : { while: step.while }),
-    maxIterations: step.maxIterations,
-    steps: step.steps.map(stepFormToDefinition)
-  } satisfies AutomationRepeatStep
 }

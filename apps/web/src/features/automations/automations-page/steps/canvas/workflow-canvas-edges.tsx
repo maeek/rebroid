@@ -2,6 +2,7 @@
 
 import { useContext, type CSSProperties } from 'react'
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type EdgeProps } from '@xyflow/react'
+import { StepPlaceProvider } from '../shared/step-place-provider'
 import { CanvasCommandsContext, useCanvasActions } from './workflow-canvas-actions'
 import { CanvasAddStep } from './workflow-canvas-add-step'
 import { type CanvasEdge } from './workflow-canvas-model'
@@ -88,14 +89,16 @@ function CanvasEdgeView({
         ) : null}
         {edge.kind === 'flow' && insert ? (
           <div style={labelStyle(edge.label ? targetX : labelX, edge.label ? targetY - 28 : labelY)}>
-            <CanvasAddStep
-              variant='edge'
-              commands={commands}
-              highlighted={highlighted}
-              insertLabel={data?.insertLabel}
-              onAdd={choice => actions.insertChoice(insert, choice)}
-              onPaste={() => actions.pasteAt(insert)}
-            />
+            <StepPlaceProvider place={data?.place}>
+              <CanvasAddStep
+                variant='edge'
+                commands={commands}
+                highlighted={highlighted}
+                insertLabel={data?.insertLabel}
+                onAdd={choice => actions.insertChoice(insert, choice)}
+                onPaste={() => actions.pasteAt(insert)}
+              />
+            </StepPlaceProvider>
           </div>
         ) : null}
         {edge.kind === 'jump' && edge.refKey ? (

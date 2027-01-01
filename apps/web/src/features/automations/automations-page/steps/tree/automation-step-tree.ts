@@ -1,7 +1,7 @@
-import { automationJumpTargets, forkAutomationStepScope } from '@rebroid/core/automation/definition'
+import { automationJumpTargets } from '@rebroid/core/automation/definition'
 import { workflowStepId } from '../../editor/builder-utils'
 import { mapStepBranches, nestedListsForStep } from './step-branches'
-import type { AutomationStepForm } from '../../editor/step-form'
+import type { AutomationMachinesStepForm, AutomationStepForm } from '../../editor/step-form'
 
 export const ROOT_STEP_LIST_ID = 'root'
 
@@ -10,34 +10,17 @@ type StepLocation = {
   index: number
 }
 
-export const visitStepScopes = (
+/** Visits every step with the id it will be saved with. Steps of a block on machines come with that block. */
+export const visitSteps = (
   steps: AutomationStepForm[],
-  visit: (
-    step: AutomationStepForm,
-    id: string,
-    scope: ReadonlyMap<string, AutomationStepForm>,
-    ancestors: string[]
-  ) => boolean | void
+  visit: (step: AutomationStepForm, id: string, block: AutomationMachinesStepForm | undefined) => void,
+  block?: AutomationMachinesStepForm
 ) => {
-  const visitList = (
-    items: AutomationStepForm[],
-    inherited: ReadonlyMap<string, AutomationStepForm>,
-    ancestors: string[]
-  ): boolean => {
-    const scope = new Map(inherited)
-    for (const [index, step] of items.entries()) {
-      const id = workflowStepId(step, index)
-      if (visit(step, id, scope, ancestors)) return true
-      for (const branch of nestedListsForStep(step)) {
-        const branchScope = forkAutomationStepScope(scope, { id, kind: step.kind, outputs: step })
-        if (visitList(branch.steps, branchScope, [...ancestors, step.clientKey])) return true
-      }
-      scope.set(id, step)
-    }
-    return false
+  for (const [index, step] of steps.entries()) {
+    visit(step, workflowStepId(step, index), block)
+    const inside = step.kind === 'machines' ? step : block
+    for (const branch of nestedListsForStep(step)) visitSteps(branch.steps, visit, inside)
   }
-
-  visitList(steps, new Map(), [])
 }
 
 export const mapAutomationSteps = (
@@ -89,18 +72,27 @@ export const findStepLocation = (steps: AutomationStepForm[], stepId: string) =>
 
 export const findStepById = (steps: AutomationStepForm[], stepId: string) => findStep(steps, stepId)?.step ?? null
 
+/** The steps that always run at the end come last, wherever an edit puts the others. */
+const withEndLast = (list: AutomationStepForm[]) => {
+  const index = list.findIndex(step => step.kind === 'always')
+  return index === -1 || index === list.length - 1
+    ? list
+    : [...list.slice(0, index), ...list.slice(index + 1), list[index]]
+}
+
 export const updateStepList = (
   steps: AutomationStepForm[],
   listId: string,
-  mapper: (list: AutomationStepForm[]) => AutomationStepForm[]
+  change: (list: AutomationStepForm[]) => AutomationStepForm[]
 ): AutomationStepForm[] => {
+  const mapper = (list: AutomationStepForm[]) => withEndLast(change(list))
   if (listId === ROOT_STEP_LIST_ID) return mapper(steps)
 
   return steps.map(step => {
     const holdsList = nestedListsForStep(step).some(({ id }) => id === listId)
     return mapStepBranches(step, (list, id) => {
       if (id === listId) return mapper(list)
-      return holdsList ? list : updateStepList(list, listId, mapper)
+      return holdsList ? list : updateStepList(list, listId, change)
     })
   })
 }
@@ -112,12 +104,17 @@ export const replaceStepInList = (
   nextStep: AutomationStepForm
 ) => updateStepList(steps, listId, list => list.map((step, itemIndex) => (itemIndex === index ? nextStep : step)))
 
+/** How many steps of a list can change places: all but the block that always runs at the end. */
+export const movableLength = (list: readonly AutomationStepForm[]) =>
+  list.at(-1)?.kind === 'always' ? list.length - 1 : list.length
+
 /** Swaps a step with its neighbour in the same list; a step at either end stays put. */
 export const moveStepByOffset = (steps: AutomationStepForm[], listId: string, stepId: string, offset: -1 | 1) => {
   const source = findStepLocation(steps, stepId)
   const list = stepListById(steps, listId)
   const target = (source?.index ?? -1) + offset
-  if (!source || source.listId !== listId || !list || target < 0 || target >= list.length) return steps
+  if (!source || source.listId !== listId || !list || target < 0 || target >= movableLength(list)) return steps
+  if (source.index >= movableLength(list)) return steps
   return updateStepList(steps, listId, items =>
     items.map((step, index) => {
       if (index === source.index) return items[target] ?? step
@@ -130,22 +127,26 @@ export const moveStepByOffset = (steps: AutomationStepForm[], listId: string, st
 /** The IDs every step except the given one will be saved with, generated IDs included. */
 export const otherStepIds = (steps: AutomationStepForm[], clientKey: string) => {
   const ids = new Set<string>()
-  visitStepScopes(steps, (step, id) => {
+  visitSteps(steps, (step, id) => {
     if (step.clientKey !== clientKey) ids.add(id)
   })
   return ids
 }
 
-type FormStepTree = { id: string; children: FormStepTree[][] }
+type FormStepTree = { id: string; closed: boolean; children: FormStepTree[][] }
 
 /** For each step, keyed by client key, the steps a ref placed there may jump back to, in workflow order. */
 export const formJumpTargets = (steps: AutomationStepForm[]) => {
   const byKey = new Map<string, { step: AutomationStepForm; id: string }>()
-  visitStepScopes(steps, (step, id) => {
+  visitSteps(steps, (step, id) => {
     byKey.set(step.clientKey, { step, id })
   })
   const toTree = (list: AutomationStepForm[]): FormStepTree[] =>
-    list.map(step => ({ id: step.clientKey, children: nestedListsForStep(step).map(branch => toTree(branch.steps)) }))
+    list.map(step => ({
+      id: step.clientKey,
+      closed: step.kind === 'machines' || step.kind === 'always',
+      children: nestedListsForStep(step).map(branch => toTree(branch.steps))
+    }))
   const targets = new Map<string, Array<{ step: AutomationStepForm; id: string }>>()
   for (const [key, available] of automationJumpTargets(toTree(steps))) {
     targets.set(

@@ -56,6 +56,7 @@ const phone: AlertDestination = {
   name: 'My phone',
   type: 'ntfy',
   enabled: true,
+  openToAll: false,
   server: 'ntfy.example.com',
   lastSentAt: '2026-12-29T10:00:00.000Z',
   problem: null,

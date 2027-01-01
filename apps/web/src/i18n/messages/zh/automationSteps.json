@@ -14,7 +14,16 @@
     "goBack": "跳回 {target}，最多 {count, plural, other {# 次}}",
     "noTarget": "（没有目标）",
     "usesInput": "使用工作流输入 → {key}",
-    "usesOutput": "使用 {step} → {output}"
+    "usesOutput": "使用 {step} → {output}",
+    "machines": "{count, plural, =0 {没有机器} other {# 台机器}}",
+    "always": "失败或停止运行后也会执行",
+    "entries": "{count, plural, =0 {没有条目} other {# 个条目}}",
+    "filtered": "已筛选",
+    "skips": "跳过前 {count, number} 项",
+    "atMost": "最多 {count, number} 项",
+    "machineFrom": "来自“{step}”的机器",
+    "listFrom": "“{step}”的结果",
+    "currentEntry": "当前条目"
   },
   "inspector": {
     "startSettings": "启动设置",
@@ -32,27 +41,35 @@
       "output": "输出",
       "lastRun": "上次运行"
     },
-    "emptyBranch": {
-      "title": "为此块添加步骤",
-      "condition": "「否则」分支至少需要一个步骤。",
-      "repeat": "重复体至少需要一个步骤。",
-      "switch": "每个分支至少需要一个步骤。"
-    },
     "issues": {
-      "title": "失效的步骤引用",
-      "item": "{field} 使用了 <code>{reference}</code>，{reason}",
       "field": {
         "source": "{key} 的来源",
         "switchValue": "Switch 值",
         "ruleValue": "组 {group, number}，规则 {rule, number, ::group-off} 值",
-        "ruleComparison": "组 {group, number}，规则 {rule, number, ::group-off} 比较值"
+        "ruleComparison": "组 {group, number}，规则 {rule, number, ::group-off} 比较值",
+        "machines": "机器",
+        "list": "列表"
       },
       "reason": {
         "unavailable": "该引用在此步骤不可用。",
         "singleInput": "必须指定单个工作流输入键。",
         "missingInput": "该键在工作流输入中缺失。",
         "wrongInputType": "但此字段不能使用 {type} 类型的工作流输入。"
-      }
+      },
+      "plain": "{field} 使用了 {reference}，{reason}"
+    },
+    "name": "名称",
+    "stepId": "ID：<code>{id}</code>",
+    "useMachine": "使用新机器",
+    "useMachineHint": "添加一个块，在此步骤创建的机器上运行步骤。",
+    "next": {
+      "close": "完成",
+      "next": "下一项",
+      "when": "何时运行？"
+    },
+    "written": {
+      "tellMe": "由<link>结束时通知我</link>添加。可在那里更改，或在此处进行更细致的设置。",
+      "afterRun": "由<link>{step}</link>的“运行结束后”设置添加。可在那里更改，或在此处进行更细致的设置。"
     }
   },
   "stepMenu": {
@@ -62,17 +79,13 @@
     "duplicate": "复制一份",
     "replace": "替换块",
     "replaceDescription": "替换后的块会以默认设置开始。",
-    "searchActions": "搜索动作",
     "delete": "删除步骤"
   },
   "outputs": {
     "empty": "此步骤没有输出。",
     "intro": "后续步骤可在字段中引用 <code>{step}</code> 来使用这些值。",
-    "thisStep": "此步骤"
-  },
-  "picker": {
-    "searchSteps": "搜索步骤",
-    "searchActions": "搜索动作"
+    "thisStep": "此步骤",
+    "introInside": "此块内的步骤可在字段中引用 <code>{step}</code> 来使用这些值。"
   },
   "blocks": {
     "condition": "在「否则」和「否则如果」之间选择。",
@@ -82,11 +95,6 @@
   },
   "library": {
     "virtualDevicesOnly": "仅限虚拟设备。",
-    "addItem": "添加 {step}",
-    "dragHint": "将其拖到画布上，或单击以添加到所选步骤之后。",
-    "search": "搜索步骤",
-    "noMatch": "没有与「{query}」匹配的步骤。",
-    "groupSteps": "{group} 步骤",
     "addStep": "添加步骤",
     "addStepDescription": "选择要添加到所选步骤之后的步骤。",
     "label": "步骤库",
@@ -168,7 +176,6 @@
     "title": "添加步骤",
     "insertAt": "在位置 {position} 插入步骤",
     "description": "选择要插入的动作或控制块。",
-    "search": "搜索步骤",
     "paste": "粘贴块",
     "pasteAt": "在位置 {position} 粘贴块"
   },
@@ -187,7 +194,9 @@
       "failure": "失败",
       "timeout": "超时"
     },
-    "jumps": "最多 {count, number}×"
+    "jumps": "最多 {count, number}×",
+    "forEach": "每个条目",
+    "eachMachine": "在每台机器上"
   },
   "handles": {
     "before": "拖动以在此步骤之前添加步骤，或拖到更早的步骤以跳回该步骤",
@@ -209,7 +218,6 @@
     "input": "输入 {name}",
     "seconds": "{value} 秒",
     "noSettings": "无设置",
-    "brokenReference": "引用失效",
     "goBackTo": "跳回 <mono>{target}</mono>",
     "max": "最大",
     "settings": {
@@ -237,10 +245,8 @@
     }
   },
   "editor": {
-    "brokenReferences": "{count, plural, other {# 个步骤存在失效的引用}}",
     "invalidStepsHidden": "部分无效步骤已隐藏。请在保存前修正 YAML。",
-    "brokenReferencesDescription": "选择受影响的步骤，在保存前修正其引用。",
-    "issueStep": "{step}（{id}）"
+    "noNestedMachines": "机器块不能包含另一个机器块"
   },
   "condition": {
     "groupsHint": "组内所有规则都必须匹配。任意一组匹配即通过。",
@@ -287,7 +293,8 @@
     "targetOption": "{step}（{id}）",
     "maxJumps": "最大跳转次数",
     "maxJumpsDescription": "每次运行的最大跳转次数。达到上限后，工作流继续执行下一步。",
-    "wholeNumber": "请输入 {min, number} 到 {max, number} 之间的整数。"
+    "wholeNumber": "请输入 {min, number} 到 {max, number} 之间的整数。",
+    "always": "失败后或有人停止运行时，这些步骤也会执行。它们可以使用运行的结束状态。"
   },
   "lastRun": {
     "stepStatus": {
@@ -310,17 +317,10 @@
     "secret": "密钥",
     "text": "文本",
     "workflowInputs": "工作流输入",
-    "useInputOrOutput": "使用输入或输出",
-    "useOutput": "使用步骤输出",
     "changeSource": "更改来源",
-    "useInputOrOutputFor": "为 {field} 使用输入或输出",
-    "useOutputFor": "为 {field} 使用步骤输出",
     "changeSourceFor": "更改 {field} 的来源",
     "valueFor": "{field} 的值",
     "searchFor": "搜索 {field} 的来源",
-    "searchInputsAndOutputs": "搜索变量和步骤输出",
-    "searchOutputs": "搜索步骤输出",
-    "acceptsTextInputs": "此字段接受文本输入。",
     "noInputs": "添加一个工作流输入，以便在工作流运行时设置此值。",
     "addInput": "添加工作流输入",
     "secretInput": "密钥输入",
@@ -342,5 +342,92 @@
     "unavailable": "{value}（不可用）",
     "placeholder": "查找值或输出",
     "enteredValue": "输入的值"
+  },
+  "afterRun": {
+    "title": "运行结束后",
+    "choice": {
+      "delete": "删除",
+      "delete-if-succeeded": "成功后删除",
+      "keep": "保留"
+    },
+    "hint": {
+      "delete": "失败后或有人停止运行时也会删除。",
+      "delete-if-succeeded": "失败后会保留，便于排查。",
+      "keep": "会一直保留，直到有人删除。"
+    },
+    "undecided": "选择运行结束时如何处理。",
+    "custom": "自定义。由“结束时始终执行”中的步骤决定。"
+  },
+  "tellMe": {
+    "title": "结束时通知我",
+    "choice": {
+      "never": "从不",
+      "failed": "失败时",
+      "always": "始终"
+    },
+    "destination": "发送到",
+    "textHint": "可在“结束时始终执行”下的对应步骤中更改消息内容。",
+    "custom": "自定义。由“结束时始终执行”中的步骤发送消息。",
+    "text": {
+      "failed": "运行失败：'{run.error}'",
+      "always": "运行已结束。结果：'{run.outcome}'"
+    }
+  },
+  "tryStep": {
+    "try": "试运行此步骤",
+    "tryNow": "运行步骤",
+    "trying": "运行中…",
+    "done": "“{step}”已完成",
+    "found": "{count, plural, =0 {未找到任何内容} other {找到 # 个条目}}",
+    "failed": "步骤失败",
+    "result": "结果",
+    "confirmTitle": "现在运行“{step}”？",
+    "confirmObject": "这会立即更改 {object}。",
+    "confirm": "更改会立即生效。",
+    "onMachine": "仅运行此步骤，并使用此处输入的值。",
+    "blocked": {
+      "bound": "此步骤使用的值只有在运行整个工作流时才有。",
+      "missing": "请先填写缺少的值。"
+    }
+  },
+  "machinesSettings": {
+    "type": "机器类型",
+    "machines": "机器",
+    "machinesHint": "步骤会依次在每台机器上运行。",
+    "inputName": "machines",
+    "startIfNeeded": "启动已关闭的设备",
+    "whenBusy": "机器被占用时",
+    "busy": {
+      "fail": "视为失败",
+      "skip": "跳过该机器"
+    },
+    "onMachineFailure": "某台机器失败时",
+    "failure": {
+      "finish": "完成其他机器后报告失败",
+      "stop": "立即停止",
+      "ignore": "继续"
+    }
+  },
+  "forEachSettings": {
+    "list": "列表",
+    "chooseList": "选择列表",
+    "earlierSteps": "先前步骤的结果",
+    "fixed": "固定",
+    "enterEntries": "手动输入条目",
+    "entries": "条目",
+    "entriesHint": "每行一个",
+    "entriesInYaml": "这些条目只能在 YAML 中编辑。",
+    "filter": "仅匹配的条目",
+    "addFilter": "添加筛选条件",
+    "removeFilter": "移除筛选条件",
+    "field": "字段",
+    "wholeEntry": "条目本身",
+    "condition": "条件",
+    "skip": "跳过前几项",
+    "skipHint": "在筛选之后计数。",
+    "limit": "最多",
+    "all": "全部",
+    "most": "安全上限",
+    "mostHint": "如果列表的条目更多，此步骤会失败。"
   }
 }

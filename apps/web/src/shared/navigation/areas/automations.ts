@@ -4,6 +4,12 @@ import { resourceIcons } from '../resource-icons'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 
 const managesWorkflows = (user: ShellUser) => Boolean(user.canManageWorkflows)
+/** What runs that nobody started by hand can do, which administrators decide. */
+const limits = {
+  feature: 'feature.workflows',
+  access: (user: ShellUser) => user.isPlatformAdmin,
+  title: 'limits'
+} as const
 const catalog = { feature: 'feature.workflows', access: managesWorkflows } as const
 /** While the MCP server is off, an administrator turns it on here. */
 const assistants = {
@@ -33,7 +39,9 @@ export const automationsArea = defineArea({
       Icon: resourceIcons.schedule,
       searchList: true
     },
+    '/automations/schedules/limits': limits,
     '/automations/webhooks': { ...catalog, title: 'webhooks', nav: true, Icon: resourceIcons.webhook },
+    '/automations/webhooks/limits': limits,
     '/automations/webhooks/[id]': { ...catalog, title: 'webhook' },
     '/automations/runs': {
       ...catalog,

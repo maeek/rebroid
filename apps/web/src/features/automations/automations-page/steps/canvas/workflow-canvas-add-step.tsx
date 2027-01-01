@@ -1,23 +1,16 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { IconClipboard, IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle,
-  ResponsiveDialogTrigger
-} from '@/components/ui/responsive-dialog'
+import { ResponsiveDialog, ResponsiveDialogTrigger } from '@/components/ui/responsive-dialog'
 import { cn } from '@/lib/utils'
-import { AutomationActionPicker } from '../catalog/automation-action-picker'
-import type { AutomationCommand } from '@/shared/contracts/automation'
+import { StepPickerDialogContent } from '../catalog/step-picker-dialog'
+import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
 
 type PickerProps = {
-  commands: AutomationCommand[]
+  commands: readonly WorkflowCommand[]
   /** Where an inserted step lands, for example “before Wait”. */
   insertLabel?: string
   onAdd: (choice: string) => void
@@ -27,50 +20,35 @@ type PickerProps = {
 /** The step picker dialog's content: search actions and blocks, or paste a copied block. */
 function StepPickerContent({ commands, insertLabel, onAdd, onPaste, close }: PickerProps & { close: () => void }) {
   const t = useTranslations('automationSteps.addStep')
-  const searchId = useId()
-  const title = insertLabel ? t('insertAt', { position: insertLabel }) : t('title')
   return (
-    <ResponsiveDialogContent
-      dialogClassName='max-w-full gap-4 sm:max-w-lg'
-      drawerClassName='max-h-[92dvh]'
-      initialFocus={() => document.getElementById(searchId)}
-    >
-      <ResponsiveDialogBody>
-        <ResponsiveDialogTitle className='[overflow-wrap:anywhere]'>{title}</ResponsiveDialogTitle>
-        <ResponsiveDialogDescription className='sr-only'>{t('description')}</ResponsiveDialogDescription>
-        <div className='grid min-w-0 gap-2'>
-          <AutomationActionPicker
-            id={searchId}
-            aria-label={t('search')}
-            commands={commands}
-            includeBlocks
-            inline
-            value=''
-            onChange={choice => {
-              close()
-              onAdd(choice)
-            }}
+    <StepPickerDialogContent
+      title={insertLabel ? t('insertAt', { position: insertLabel }) : t('title')}
+      description={t('description')}
+      commands={commands}
+      placement={insertLabel ?? ''}
+      onPick={choice => {
+        close()
+        onAdd(choice)
+      }}
+      footer={
+        <Button
+          type='button'
+          variant='ghost'
+          size='sm'
+          className='touch-control'
+          onClick={() => {
+            close()
+            onPaste()
+          }}
+        >
+          <IconClipboard
+            aria-hidden
+            className='size-4'
           />
-        </div>
-        <div className='border-t border-surface-border/60 pt-2'>
-          <Button
-            type='button'
-            variant='ghost'
-            size='sm'
-            onClick={() => {
-              close()
-              onPaste()
-            }}
-          >
-            <IconClipboard
-              aria-hidden
-              className='size-4'
-            />
-            {insertLabel ? t('pasteAt', { position: insertLabel }) : t('paste')}
-          </Button>
-        </div>
-      </ResponsiveDialogBody>
-    </ResponsiveDialogContent>
+          {insertLabel ? t('pasteAt', { position: insertLabel }) : t('paste')}
+        </Button>
+      }
+    />
   )
 }
 

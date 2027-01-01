@@ -43,7 +43,7 @@ export const useListenerForm = (
      */
     save: async (endpoint: () => string | Promise<string>, onSaved: () => void) => {
       if (workflow?.inputRevision === undefined || !target.ready) return
-      const { id: workflowId, inputRevision: workflowRevision, inputs = [] } = workflow
+      const { id: workflowId, inputRevision: workflowRevision } = workflow
       const problem = bindingIssue(workflow, bindings, saved)
       clearError()
       if (problem) {
@@ -52,7 +52,7 @@ export const useListenerForm = (
       }
       await run(async () => {
         const endpointId = await endpoint()
-        const listener = { workflowRevision, ...target.request(), ...listenerBindings(inputs, bindings, saved) }
+        const listener = { workflowRevision, ...target.request(), ...listenerBindings(workflow, bindings, saved) }
         unwrapActionResult(
           saved
             ? await updateWebhookListenerAction({

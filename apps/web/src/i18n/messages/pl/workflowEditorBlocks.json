@@ -1,1 +1,35 @@
-{}
+{
+  "problems": {
+    "title": "Do uzupełnienia",
+    "description": "Każda pozycja prowadzi do swojego pola.",
+    "count": "Do uzupełnienia: {count, number}",
+    "ready": "Gotowe",
+    "nothing": "Niczego nie brakuje.",
+    "warning": "Problem",
+    "when": "Kiedy ma działać?",
+    "whenDetail": "Zapisz przepływ i dodaj harmonogram.",
+    "enter": "Uzupełnij: {field}",
+    "part": {
+      "workflow": "Dodaj pierwszy krok",
+      "steps": "Dodaj krok do tego bloku",
+      "then": "Dodaj krok w gałęzi „Wtedy”",
+      "case": "Dodaj krok do każdego przypadku",
+      "cases": "Dodaj przypadek",
+      "machines": "Wybierz maszyny",
+      "list": "Wybierz listę",
+      "target": "Wybierz krok, do którego wrócić"
+    },
+    "needsMachine": "Wymaga maszyny. Przenieś krok do bloku „Na innych maszynach”.",
+    "wrongType": "Nie działa na {type, select, android {Androidzie} docker {kontenerach Dockera} workspace {aplikacjach i pulpitach} other {maszynach wirtualnych}}",
+    "wrongState": "Ten typ maszyny nigdy nie ma stanu „{state}”",
+    "needsPermission": "Wymaga uprawnienia, którego nie masz: {permissions}",
+    "gone": "„{name}” już nie istnieje",
+    "undecided": "Wybierz, co się z tym stanie po uruchomieniu",
+    "tellMe": "Powiadom o błędzie",
+    "tellMeDetail": "Wysyła wiadomość po zakończeniu."
+  },
+  "dataLoss": {
+    "joinedTitle": "Krok „{step}” może spowodować utratę danych",
+    "joined": "Ten przepływ uruchamia też harmonogram lub webhook, a wtedy nikt nie potwierdza tego kroku."
+  }
+}

@@ -1,25 +1,30 @@
-import type { ComponentType } from 'react'
+import { createElement, type ComponentType } from 'react'
 import {
   IconAlertTriangle,
   IconArrowBackUp,
+  IconArrowsSplit2,
   IconBug,
   IconCameraPlus,
   IconCheck,
   IconClick,
   IconClock,
   IconDeviceMobile,
+  IconDevices,
   IconFile,
   IconFileCheck,
   IconFileExport,
   IconFileImport,
   IconFiles,
+  IconFlag,
   IconKeyboard,
+  IconListDetails,
   IconMessage,
   IconMouse,
   IconNetwork,
   IconPlayerPause,
   IconPlayerPlay,
   IconPower,
+  IconRepeat,
   IconRestore,
   IconRotateClockwise,
   IconRoute,
@@ -34,6 +39,7 @@ import {
 } from '@tabler/icons-react'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { getAutomationActionDefinition } from '../../actions/action-registry'
+import { managementStepIcon } from './management-step-icons'
 import type { AutomationActionIconKey } from '../../actions/automation-action-definition'
 import type { AutomationStepForm } from '../../editor/step-form'
 
@@ -71,9 +77,21 @@ const commandIcons = {
   x: IconX
 } satisfies Record<AutomationActionIconKey, ComponentType<{ className?: string }>>
 
-function AutomationCommandIcon({ uses, className }: { uses: string; className?: string }) {
-  const Icon = commandIcons[getAutomationActionDefinition(uses).iconKey]
-  return <Icon className={className} />
+/** The icon of each block that people can add, by its name in the picker. */
+export const blockIcons = {
+  condition: IconArrowsSplit2,
+  switch: IconRoute,
+  repeat: IconRepeat,
+  forEach: IconListDetails,
+  ref: IconArrowBackUp,
+  machines: IconDevices,
+  always: IconFlag
+} as const
+
+export function AutomationCommandIcon({ uses, className }: { uses: string; className?: string }) {
+  return createElement(managementStepIcon(uses) ?? commandIcons[getAutomationActionDefinition(uses).iconKey], {
+    className
+  })
 }
 
 export function AutomationStepIcon({ step, className }: { step: AutomationStepForm; className?: string }) {
@@ -85,6 +103,6 @@ export function AutomationStepIcon({ step, className }: { step: AutomationStepFo
       />
     )
   }
-  if (step.kind === 'ref') return <IconArrowBackUp className={className} />
-  return <IconRoute className={className} />
+  const Icon = blockIcons[step.kind === 'repeat' && step.mode === 'forEach' ? 'forEach' : step.kind]
+  return <Icon className={className} />
 }

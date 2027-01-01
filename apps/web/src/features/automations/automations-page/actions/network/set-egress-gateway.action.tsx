@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { ActionResultError } from '@/shared/actions/action-result'
-import { AutomationActionField } from '../../steps/value-ref/automation-input-bindings'
+import { AutomationActionField } from '../../steps/value-ref/automation-action-field'
 import { SelectField } from '../shared/action-fields'
 import { booleanInputValue } from '../shared/input-values'
 import type {

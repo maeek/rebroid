@@ -95,6 +95,7 @@
         "use": "使用",
         "manage": "使用和更改",
         "run": "查看和运行",
+        "send": "发送",
         "control": "控制",
         "shell": "控制和 Shell",
         "full": "包括管理员",
@@ -145,6 +146,10 @@
         "apks": {
           "name": "APK",
           "description": "要安装到设备上的文件。"
+        },
+        "messages": {
+          "name": "消息",
+          "description": "发送到接受消息的警报通知目标。"
         },
         "docker": {
           "name": "Docker 管理",

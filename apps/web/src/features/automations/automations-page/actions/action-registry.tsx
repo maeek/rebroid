@@ -1,4 +1,6 @@
 import { hasActionInputBinding } from '@rebroid/core/automation/command-registry'
+import { isManagementStep } from '@rebroid/core/automation/management/action'
+import { workflowRunUses } from '@rebroid/core/automation/workflow-run-step'
 import { aiRunAction } from './ai/ai-run.action'
 import { adbShellAction } from './android/adb-shell.action'
 import {
@@ -56,6 +58,8 @@ import {
 } from './machine/power.action'
 import { createSnapshotAction, deleteSnapshotAction, revertSnapshotAction } from './machine/snapshot.action'
 import { waitForMachineStateAction } from './machine/wait-for-state.action'
+import { startingInput } from './management/form-layouts'
+import { ManagementEditor } from './management/management-editor'
 import { allowCidrAction } from './network/allow-cidr.action'
 import { clearAllowedCidrsAction } from './network/clear-allowed-cidrs.action'
 import { removeAllowedCidrAction } from './network/remove-allowed-cidr.action'
@@ -168,7 +172,17 @@ const fallbackIcon = (uses: string): AutomationActionIconKey => {
   return 'device'
 }
 
+/** Its card and its form come from what is known about its fields, so there is nothing to sum up in words here. */
+const createManagementDefinition = (uses: string): AutomationActionDefinition => ({
+  uses,
+  iconKey: 'route',
+  defaultInput: () => startingInput(uses),
+  summary: () => '',
+  Editor: ManagementEditor
+})
+
 const createFallbackDefinition = (uses: string, command?: AutomationCommand): AutomationActionDefinition => {
+  if (isManagementStep(uses) || uses === workflowRunUses) return createManagementDefinition(uses)
   return {
     uses,
     iconKey: fallbackIcon(uses),

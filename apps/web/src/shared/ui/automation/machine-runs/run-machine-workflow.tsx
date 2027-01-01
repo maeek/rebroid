@@ -15,8 +15,9 @@ import { getBff } from '@/lib/http/bff'
 import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
-import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
+import { WorkflowRunFields } from '@/shared/ui/automation/workflow-run-inputs'
 import { PageBarAction } from '@/shared/ui/page/page-action-bar'
+import { hasPickedObjects } from '../resource-input-field'
 import type { MachineWorkflowLaunch } from './machine-workflows-section'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { AutomationRun, RunnableAutomationOption, RunOnMachineInput } from '@/shared/contracts/automation'
@@ -140,9 +141,8 @@ export const RunMachineWorkflow = ({
                 options={items?.map(({ id, name }) => ({ value: id, label: name })) ?? []}
               />
             </FormField>
-            <WorkflowRunInputs
-              inputs={workflow?.inputs}
-              configuredSecrets={workflow?.configuredSecrets}
+            <WorkflowRunFields
+              workflow={workflow}
               values={inputs.values}
               onChange={inputs.setValues}
             />
@@ -151,7 +151,7 @@ export const RunMachineWorkflow = ({
           <DialogActions
             cancelRef={cancelButton}
             onCancel={close}
-            disabled={!workflow}
+            disabled={!workflow || !hasPickedObjects(workflow.resourceInputs, inputs.values)}
             pending={running}
             pendingLabel={t('queuing')}
             onSubmit={() => void run()}

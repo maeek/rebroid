@@ -99,7 +99,7 @@ test('workflow controls share neutral surfaces across themes and accents', async
     await details.getByRole('button', { name: 'Done', exact: true }).click()
     await page.getByRole('button', { name: 'Insert step before Write to run log', exact: true }).click()
     const catalog = page.getByRole('dialog', { name: 'Insert step before Write to run log' })
-    const search = catalog.getByRole('combobox', { name: 'Search steps' })
+    const search = catalog.getByRole('searchbox', { name: 'Search steps' })
     for (const accent of accents) {
       await setPalette(theme, accent)
       await expect(search).toHaveCSS('background-color', neutralSurfaces!.input)

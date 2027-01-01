@@ -8,5 +8,8 @@ type DeviceShortcutTarget = Extract<ShortcutTarget, { targetDeviceId: string }>
 export const isDeviceShortcutTarget = (target: ShortcutTarget): target is DeviceShortcutTarget =>
   'targetDeviceId' in target
 
-export const shortcutTargetKind = (target: ShortcutTarget): WorkflowTargetKind =>
-  isDeviceShortcutTarget(target) ? 'device' : target.kind
+/** Null for a workflow that runs without a machine. */
+export const shortcutTargetKind = (target: ShortcutTarget): WorkflowTargetKind | null => {
+  if (isDeviceShortcutTarget(target)) return 'device'
+  return target.kind === 'none' ? null : target.kind
+}

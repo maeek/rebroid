@@ -50,6 +50,7 @@
       "schedules": "计划",
       "webhooks": "Webhook",
       "webhook": "Webhook",
+      "limits": "限制",
       "administration": "管理",
       "docker": "Docker",
       "containers": "容器",

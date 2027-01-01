@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   IconArrowDown,
   IconArrowsExchange,
@@ -11,7 +11,6 @@ import {
 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,8 +18,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { AutomationActionPicker } from '../catalog/automation-action-picker'
-import type { AutomationCommand } from '@/shared/contracts/automation'
+import { ResponsiveDialog } from '@/components/ui/responsive-dialog'
+import { StepPickerDialogContent } from '../catalog/step-picker-dialog'
+import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
 
 /** What can be done to the selected step from the inspector, where touch screens have no card toolbar. */
 export type StepMenuActions = {
@@ -33,7 +33,7 @@ export type StepMenuActions = {
 
 /** Swapping an action keeps the step in place and starts the new action from its default settings. */
 type ReplaceAction = {
-  commands: AutomationCommand[]
+  commands: readonly WorkflowCommand[]
   value: string
   onReplace: (uses: string) => void
 }
@@ -43,7 +43,6 @@ const itemClassName = 'gap-2 px-3 py-2'
 export function StepActionsMenu({ actions, replace }: { actions?: StepMenuActions; replace?: ReplaceAction }) {
   const t = useTranslations('automationSteps.stepMenu')
   const [replaceOpen, setReplaceOpen] = useState(false)
-  const searchId = useId()
   const triggerRef = useRef<HTMLButtonElement>(null)
   // The replace dialog opens once the menu has closed, so focus never lands between the two.
   const replaceOnClose = useRef(false)
@@ -145,32 +144,23 @@ export function StepActionsMenu({ actions, replace }: { actions?: StepMenuAction
         </DropdownMenuContent>
       </DropdownMenu>
       {replace ? (
-        <Dialog
+        <ResponsiveDialog
           open={replaceOpen}
           onOpenChange={setReplaceOpen}
         >
-          <DialogContent
-            className='max-w-full gap-4 sm:max-w-lg'
-            initialFocus={() => document.getElementById(searchId)}
+          <StepPickerDialogContent
+            title={t('replace')}
+            description={t('replaceDescription')}
+            commands={replace.commands}
+            placement=''
+            replaces={replace.value}
             finalFocus={triggerRef}
-          >
-            <DialogTitle>{t('replace')}</DialogTitle>
-            <DialogDescription>{t('replaceDescription')}</DialogDescription>
-            <div className='grid min-w-0 gap-2'>
-              <AutomationActionPicker
-                inline
-                id={searchId}
-                aria-label={t('searchActions')}
-                commands={replace.commands}
-                value={replace.value}
-                onChange={uses => {
-                  setReplaceOpen(false)
-                  if (uses !== replace.value) replace.onReplace(uses)
-                }}
-              />
-            </div>
-          </DialogContent>
-        </Dialog>
+            onPick={uses => {
+              setReplaceOpen(false)
+              if (uses !== replace.value) replace.onReplace(uses)
+            }}
+          />
+        </ResponsiveDialog>
       ) : null}
     </>
   )

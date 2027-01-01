@@ -1,1 +1,43 @@
-{}
+{
+  "sections": {
+    "schedule": "计划页面的分区",
+    "webhook": "Webhook 页面的分区"
+  },
+  "schedule": {
+    "hint": "由计划启动的工作流中，管理步骤可以执行的操作，且不超出工作流所有者的权限。手动启动的工作流不受限制。"
+  },
+  "webhook": {
+    "hint": "由 Webhook 启动的工作流中，管理步骤可以执行的操作，且不超出工作流所有者的权限。手动启动的工作流不受限制。",
+    "never": "Webhook 始终无法使用：Docker、主机、模板和 Rebroid 管理，以及更改或删除工作流、计划、Webhook 和快捷方式。"
+  },
+  "restoreDefaults": "恢复默认值",
+  "saveFailed": "无法保存限制",
+  "dataLoss": {
+    "title": "此工作流可能造成数据丢失",
+    "unattended": "此工作流可能造成数据丢失，且运行前不会询问",
+    "step": "<strong>{step}</strong>：{objects}",
+    "machine": "运行所在的机器",
+    "later": "运行时找到的对象",
+    "more": "另外 {count} 个"
+  },
+  "assistant": {
+    "badge": "由助手更改",
+    "title": "此{of, select, workflow {工作流} schedule {计划} shortcut {快捷方式} other {监听器}}最近由 AI 助手更改",
+    "hint": "在有人于此处保存之前，其运行只能执行助手获准的操作。"
+  },
+  "run": {
+    "cleaningUp": "正在清理…",
+    "cleaningUpStep": "正在清理 · {step}",
+    "stopNow": "立即停止",
+    "stopNowTitle": "停止清理？",
+    "stopNowDescription": "“结束时始终执行”中剩余的步骤将不会运行。此次运行创建的机器和其他对象可能会残留。",
+    "letFinish": "让其完成",
+    "children": "{step} · {id}",
+    "childrenDone": "{total, number} 个中 {done, number} 个成功",
+    "openChild": "打开在 {name} 上的运行",
+    "openChildWorkflow": "打开 {name} 的运行",
+    "created": "此次运行创建的对象",
+    "state": "{state, select, deleted {已删除} left {残留} other {保留}}",
+    "startedByRun": "由<run>另一次工作流运行</run>启动"
+  }
+}

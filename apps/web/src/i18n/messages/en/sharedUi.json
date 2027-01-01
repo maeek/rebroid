@@ -382,7 +382,8 @@
     "success": "Completed",
     "failed": "Failed",
     "canceled": "Canceled",
-    "canceling": "Stopping"
+    "canceling": "Stopping",
+    "cleaning-up": "Cleaning up"
   },
   "runProgress": {
     "checkingTarget": "Checking app and profile…",
@@ -590,7 +591,7 @@
     "unavailable": "Usage could not be read"
   },
   "machineType": {
-    "name": "{type, select, android {Android} docker {Docker} workspace {App or desktop} other {Virtual machine}}",
+    "name": "{type, select, none {No machine} android {Android} docker {Docker} workspace {App or desktop} other {Virtual machine}}",
     "description": "{type, select, android {Runs on virtual Android devices and connected phones.} docker {Runs on Docker containers on this server. Only administrators can use it.} workspace {Runs on the apps and desktops that you start in containers.} other {Runs on virtual machines on your hosts.}}"
   },
   "webhookNoDocker": {
@@ -657,7 +658,8 @@
       "loadFailed": "Could not load workflow runs",
       "emptyTitle": "No workflow runs yet",
       "emptyDescription": "Run a workflow on this machine to see it here.",
-      "itemLabel": "runs"
+      "itemLabel": "runs",
+      "startedByRun": "Started by another run"
     },
     "trigger": {
       "webhook": "Webhook",
@@ -709,7 +711,8 @@
         "stopped": "Stopped",
         "running": "Running",
         "queued": "Queued"
-      }
+      },
+      "uncertain": "May have been done"
     },
     "stepTools": {
       "record": "Record steps",

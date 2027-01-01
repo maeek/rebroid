@@ -1,1 +1,35 @@
-{}
+{
+  "problems": {
+    "title": "待填写",
+    "description": "每一项都会跳转到对应字段。",
+    "count": "{count, number} 项待填写",
+    "ready": "就绪",
+    "nothing": "没有缺少的内容。",
+    "warning": "问题",
+    "when": "何时运行？",
+    "whenDetail": "保存工作流，然后添加计划。",
+    "enter": "填写：{field}",
+    "part": {
+      "workflow": "添加第一个步骤",
+      "steps": "向此块添加步骤",
+      "then": "在“则”分支中添加步骤",
+      "case": "为每个分支添加步骤",
+      "cases": "添加分支",
+      "machines": "选择机器",
+      "list": "选择列表",
+      "target": "选择要返回的步骤"
+    },
+    "needsMachine": "需要机器。请将其移入“在其他机器上”块。",
+    "wrongType": "不适用于{type, select, android { Android} docker { Docker 容器} workspace {应用和桌面} other {虚拟机}}",
+    "wrongState": "此类型的机器没有“{state}”状态",
+    "needsPermission": "需要你没有的权限：{permissions}",
+    "gone": "“{name}”已不存在",
+    "undecided": "选择运行结束后如何处理",
+    "tellMe": "失败时通知我",
+    "tellMeDetail": "运行结束时发送消息。"
+  },
+  "dataLoss": {
+    "joinedTitle": "“{step}”可能导致数据丢失",
+    "joined": "此工作流也会由计划或 Webhook 启动，届时不会有人确认该步骤。"
+  }
+}

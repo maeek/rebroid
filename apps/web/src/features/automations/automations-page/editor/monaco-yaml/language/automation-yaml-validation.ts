@@ -1,19 +1,25 @@
 import { currentStepName } from '@rebroid/core/automation/definition-upgrade'
 import { machineTypeTargets, worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import { waitsInVain } from '@rebroid/core/automation/target-capabilities'
-import { isMap, parseDocument } from 'yaml'
+import { parseDocument } from 'yaml'
+import { yamlKeyPathAt } from './automation-yaml-ast-utils'
 import {
   allowsAdditionalProperties,
-  enumValues,
   indentation,
   isRecord,
   propertiesOf,
   requiredPropertiesOf,
-  schemaContextForCurrentProperty,
   workflowContext,
   type JsonSchema
 } from './automation-yaml-language-utils'
-import { declaredMachineType, isOlderFormat, machineInputNodes, machineRuleBreaks } from './automation-yaml-machine'
+import {
+  declaredMachineType,
+  isOlderFormat,
+  machineInputNodes,
+  machineRuleBreaks,
+  machineTypeAt
+} from './automation-yaml-machine'
+import { allowedValues, schemasOfProperty } from './automation-yaml-schema-path'
 import type { AutomationYamlTranslator } from './automation-yaml-text'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type * as Monaco from 'monaco-editor'
@@ -38,7 +44,16 @@ export const validateAutomationYamlModel = ({
   const parsed = parseDocument(model.getValue(), { prettyErrors: false })
   for (const error of parsed.errors) markers.push(yamlParseMarker(t, monaco, model, error))
   const older = isOlderFormat(parsed)
-  const type = declaredMachineType(parsed)
+  // The blocks of an older format have other fields.
+  const known = older ? {} : schema
+  const declaredType = declaredMachineType(parsed)
+  const commandByUses = new Map(commands.map(command => [command.uses, command]))
+  /** The type of machine at a name on a line. */
+  const typeAt = (lineNumber: number, column: number) => {
+    if (!parsed.contents) return declaredType
+    const offset = model.getOffsetAt(new monaco.Position(lineNumber, column + 1))
+    return machineTypeAt(parsed.contents, yamlKeyPathAt(parsed.contents, offset) ?? [], declaredType)
+  }
   for (const input of machineInputNodes(parsed))
     for (const [start, end] of machineRuleBreaks(input)) {
       const from = model.getPositionAt(start)
@@ -59,27 +74,22 @@ export const validateAutomationYamlModel = ({
     if (usesMatch) {
       const uses = usesMatch[2] ?? ''
       const startOffset = usesMatch[1]?.length ?? 0
-      const command = commands.find(item => item.uses === (older ? currentStepName(uses) : uses))
+      const command = commandByUses.get(older ? currentStepName(uses) : uses)
+      const stepMarker = (message: string) => ({
+        severity: monaco.MarkerSeverity.Error,
+        message,
+        startLineNumber: lineNumber,
+        endLineNumber: lineNumber,
+        startColumn: startOffset + 1,
+        endColumn: startOffset + Math.max(uses.length, 1) + 1
+      })
       if (!command) {
-        markers.push(
-          enumMarker(
-            t,
-            monaco,
-            lineNumber,
-            startOffset,
-            uses,
-            commands.map(item => item.uses)
-          )
-        )
-      } else if (type !== null && !worksOnType(type, command.needs)) {
-        markers.push({
-          severity: monaco.MarkerSeverity.Error,
-          message: t('wrongType', { type: typeName(type) }),
-          startLineNumber: lineNumber,
-          endLineNumber: lineNumber,
-          startColumn: startOffset + 1,
-          endColumn: startOffset + uses.length + 1
-        })
+        markers.push(stepMarker(t('unknownStep', { step: uses })))
+      } else if (command.needs.length > 0) {
+        const type = typeAt(lineNumber, line.indexOf('uses'))
+        if (type === 'none') markers.push(stepMarker(t('needsMachine')))
+        else if (type !== null && !worksOnType(type, command.needs))
+          markers.push(stepMarker(t('wrongType', { type: typeName(type) })))
       }
       continue
     }
@@ -91,7 +101,7 @@ export const validateAutomationYamlModel = ({
           t,
           monaco,
           model,
-          commands,
+          commandByUses,
           lineNumber,
           withIndent: withMatch[1]?.length ?? 0,
           lineLength: line.length
@@ -119,50 +129,41 @@ export const validateAutomationYamlModel = ({
     const rawValue = propertyMatch[4] ?? ''
     const propertyStartOffset = line.indexOf(propertyName)
     const position = new monaco.Position(lineNumber, line.length + 1)
-    const schemaContext = schemaContextForCurrentProperty(model, position, parsed.contents, propertyName, commands)
+    const { parents, own } = schemasOfProperty(model, position, parsed.contents, propertyName, commandByUses, known)
 
     if (
-      schemaContext?.parentSchema &&
-      !allowsAdditionalProperties(schemaContext.parentSchema) &&
-      !(propertyName in propertiesOf(schemaContext.parentSchema))
+      parents.length > 0 &&
+      parents.every(parent => !allowsAdditionalProperties(parent) && !(propertyName in propertiesOf(parent)))
     ) {
       markers.push(unknownPropertyMarker(t, monaco, lineNumber, propertyStartOffset, propertyName))
       continue
     }
 
-    const propertySchema = schemaContext?.propertySchema ?? propertiesOf(schema)[propertyName]
-    const values = enumValues(propertySchema)
+    const choices = own.map(allowedValues)
+    if (choices.length === 0 || choices.includes(null)) continue
+    const values = [...new Set(choices.flatMap(choice => choice ?? []))]
     const value = rawValue.replace(/^['"]|['"]$/g, '')
-    const standaloneValue = schemaContext ? undefined : parsed.get(propertyName, true)
-    const inputBinding = schemaContext?.inputBinding || (isMap(standaloneValue) && standaloneValue.has('$ref'))
-    const uses = workflowContext(model, position)?.uses ?? ''
+    const valueOffset = line.indexOf(rawValue, propertyStartOffset + propertyName.length)
+    if (!values.includes(value)) {
+      markers.push(enumMarker(t, monaco, lineNumber, valueOffset, rawValue, values))
+      continue
+    }
+    const uses = workflowContext(model, position)?.uses
+    const type = uses ? typeAt(lineNumber, propertyStartOffset) : null
     if (
+      uses &&
       type !== null &&
-      values.includes(value) &&
+      type !== 'none' &&
       waitsInVain(machineTypeTargets[type], { uses, with: { [propertyName]: value } })
-    ) {
-      const startColumn = line.indexOf(rawValue, propertyStartOffset + propertyName.length) + 1
+    )
       markers.push({
         severity: monaco.MarkerSeverity.Error,
         message: t('wrongState', { type: typeName(type) }),
         startLineNumber: lineNumber,
         endLineNumber: lineNumber,
-        startColumn,
-        endColumn: startColumn + rawValue.length
+        startColumn: valueOffset + 1,
+        endColumn: valueOffset + 1 + rawValue.length
       })
-    }
-    if (values.length > 0 && !inputBinding && !values.includes(value)) {
-      markers.push(
-        enumMarker(
-          t,
-          monaco,
-          lineNumber,
-          line.indexOf(rawValue, propertyStartOffset + propertyName.length),
-          rawValue,
-          values
-        )
-      )
-    }
   }
 
   return markers
@@ -172,7 +173,7 @@ const missingRequiredPropertyMarkers = ({
   t,
   monaco,
   model,
-  commands,
+  commandByUses,
   lineNumber,
   withIndent,
   lineLength
@@ -180,14 +181,14 @@ const missingRequiredPropertyMarkers = ({
   t: AutomationYamlTranslator
   monaco: typeof Monaco
   model: Monaco.editor.ITextModel
-  commands: AutomationCommand[]
+  commandByUses: ReadonlyMap<string, AutomationCommand>
   lineNumber: number
   withIndent: number
   lineLength: number
 }) => {
   const contextLineNumber = Math.min(lineNumber + 1, model.getLineCount())
   const context = workflowContext(model, new monaco.Position(contextLineNumber, withIndent + 3))
-  const inputSchema = commands.find(command => command.uses === context?.uses)?.inputSchema
+  const inputSchema = commandByUses.get(context?.uses ?? '')?.inputSchema
   const requiredProperties = requiredPropertiesOf(inputSchema)
   if (requiredProperties.length === 0) return []
 

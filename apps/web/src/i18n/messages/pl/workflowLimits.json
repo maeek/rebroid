@@ -1,1 +1,43 @@
-{}
+{
+  "sections": {
+    "schedule": "Sekcje harmonogramów",
+    "webhook": "Sekcje webhooków"
+  },
+  "schedule": {
+    "hint": "Co kroki zarządzania mogą robić w przepływach uruchamianych przez harmonogram, w granicach uprawnień właściciela przepływu. Przepływy uruchamiane ręcznie nie mają limitów."
+  },
+  "webhook": {
+    "hint": "Co kroki zarządzania mogą robić w przepływach uruchamianych przez webhook, w granicach uprawnień właściciela przepływu. Przepływy uruchamiane ręcznie nie mają limitów.",
+    "never": "Nigdy niedostępne dla webhooka: Docker, hosty, szablony i administracja Rebroid oraz zmienianie i usuwanie przepływów pracy, harmonogramów, webhooków i skrótów."
+  },
+  "restoreDefaults": "Przywróć domyślne",
+  "saveFailed": "Nie udało się zapisać limitów",
+  "dataLoss": {
+    "title": "Ten przepływ pracy może usunąć dane",
+    "unattended": "Ten przepływ pracy może usunąć dane i uruchamia się bez pytania",
+    "step": "<strong>{step}</strong>: {objects}",
+    "machine": "maszyna, na której działa",
+    "later": "to, co znajdzie podczas uruchomienia",
+    "more": "jeszcze {count}"
+  },
+  "assistant": {
+    "badge": "Zmienione przez asystenta",
+    "title": "{of, select, workflow {Ten przepływ pracy} schedule {Ten harmonogram} shortcut {Ten skrót} other {Ten odbiornik}} ostatnio zmienił asystent AI",
+    "hint": "Dopóki ktoś nie zapisze zmian tutaj, uruchomienia mogą robić tylko to, na co pozwolono asystentom."
+  },
+  "run": {
+    "cleaningUp": "Porządkowanie…",
+    "cleaningUpStep": "Porządkowanie · {step}",
+    "stopNow": "Zatrzymaj teraz",
+    "stopNowTitle": "Przerwać porządkowanie?",
+    "stopNowDescription": "Pozostałe kroki z bloku „Zawsze na końcu” nie zostaną wykonane. Maszyny i inne obiekty utworzone w tym uruchomieniu mogą pozostać.",
+    "letFinish": "Pozwól dokończyć",
+    "children": "{step} · {id}",
+    "childrenDone": "Powodzenie: {done, number} z {total, number}",
+    "openChild": "Otwórz uruchomienie na: {name}",
+    "openChildWorkflow": "Otwórz uruchomienie: {name}",
+    "created": "Utworzone w tym uruchomieniu",
+    "state": "{state, select, deleted {Usunięto} left {Pozostało} other {Zachowano}}",
+    "startedByRun": "Uruchomione przez <run>inne uruchomienie przepływu</run>"
+  }
+}

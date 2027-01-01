@@ -151,6 +151,8 @@
       "type": "Send to",
       "saved": "Messages go to {type} at {server}.",
       "replace": "Change address",
+      "openToAll": "Workflows of all accounts may send here",
+      "openToAllHelp": "While this is off, only administrators can send messages here.",
       "optional": "{field} (optional)",
       "help": {
         "ntfy": "Sends push messages to a phone. Choose a topic that is hard to guess, because anyone who knows it can read the messages.",

@@ -165,6 +165,10 @@
       "name": "Przepływy pracy",
       "description": "Przepływy pracy, ich przebiegi i wyzwalacze."
     },
+    "notification": {
+      "name": "Wiadomości",
+      "description": "Wiadomości do miejsc docelowych alertów, które je przyjmują."
+    },
     "ai": {
       "name": "Dostawcy AI",
       "description": "Kroki, które wywołują model, co może kosztować."
@@ -255,6 +259,9 @@
       "triggers": "Zmiana harmonogramów, webhooków i skrótów",
       "delete": "Usuwanie przepływów pracy"
     },
+    "notification": {
+      "send": "Wysyłanie wiadomości"
+    },
     "ai": {
       "use": "Używanie kroków AI"
     },
@@ -279,7 +286,8 @@
       "users": "Tworzenie i zmiana użytkowników i grup",
       "settings": "Zmiana ustawień, alertów i bram wyjściowych",
       "features": "Włączanie i wyłączanie funkcji oraz ustalanie, z czym mogą się łączyć pulpity zdalne",
-      "delete": "Usuwanie użytkowników, grup, kopii zapasowych, miejsc docelowych alertów i bram wyjściowych"
+      "deleteBackup": "Usuwanie kopii zapasowych",
+      "delete": "Usuwanie użytkowników, grup, miejsc docelowych alertów i bram wyjściowych"
     }
   },
   "shell": {

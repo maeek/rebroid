@@ -4,7 +4,8 @@ import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { AutomationActionField, useAutomationField } from '../../steps/value-ref/automation-input-bindings'
+import { AutomationActionField } from '../../steps/value-ref/automation-action-field'
+import { useAutomationField } from '../../steps/value-ref/automation-input-bindings'
 
 interface FieldDetails {
   field?: string
@@ -109,6 +110,7 @@ export function TextField({
   return (
     <AutomationActionField
       field={field}
+      multiline={multiline}
       label={label}
       description={description}
       error={error}

@@ -6,6 +6,7 @@ import { Hint } from '@/components/ui/hint'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { ResourceInputField } from '@/shared/ui/automation/resource-input-field'
 import type { ProfileBinding } from './shortcut-draft'
 import type { ShortcutEditorController } from './use-shortcut-editor'
 
@@ -19,12 +20,18 @@ function secretHintKey(configured: boolean, required: boolean) {
 export function ShortcutInputsFieldset({ editor }: { editor: ShortcutEditorController }) {
   const t = useTranslations('shortcuts.inputs')
   const { draft, dispatch, selectedWorkflow, currentSettings, textValues, missing, busy } = editor
-  if (!selectedWorkflow?.inputs?.length) return null
+  const { inputs = [], resourceInputs = [] } = selectedWorkflow ?? {}
+  if (!selectedWorkflow || inputs.length + resourceInputs.length === 0) return null
   const defaultHint = (value?: string) => {
     if (value === undefined) return t('noDefault')
     return value ? t('default', { value }) : t('emptyDefault')
   }
   const revision = selectedWorkflow.inputRevision ?? 0
+  const change = (next: Record<string, string>) =>
+    dispatch({
+      type: 'edit',
+      fields: { settings: { revision, textValues: next, askBeforeRun: currentSettings?.askBeforeRun ?? false } }
+    })
   return (
     <fieldset
       className='grid gap-3'
@@ -40,7 +47,17 @@ export function ShortcutInputsFieldset({ editor }: { editor: ShortcutEditorContr
           {t('changed')}
         </Hint>
       ) : null}
-      {selectedWorkflow.inputs.map(input =>
+      {resourceInputs.map(input => (
+        // One that is left open is asked for at each run.
+        <ResourceInputField
+          key={input.key}
+          input={{ ...input, required: false }}
+          value={textValues[input.key]}
+          disabled={busy}
+          onChange={value => change({ ...textValues, [input.key]: value })}
+        />
+      ))}
+      {inputs.map(input =>
         input.type === 'text' ? (
           <FormField
             key={input.key}
@@ -56,12 +73,7 @@ export function ShortcutInputsFieldset({ editor }: { editor: ShortcutEditorContr
                 const next = { ...textValues }
                 if (event.target.value) next[input.key] = event.target.value
                 else delete next[input.key]
-                dispatch({
-                  type: 'edit',
-                  fields: {
-                    settings: { revision, textValues: next, askBeforeRun: currentSettings?.askBeforeRun ?? false }
-                  }
-                })
+                change(next)
               }}
             />
           </FormField>

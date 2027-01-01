@@ -3,11 +3,13 @@ import { runSafeAction } from '@/server/actions/safe-action'
 import { listEditorSteps, requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
+import { listWorkflowCommands } from '@/server/orchestrator/automations/workflow-steps'
 import { loadWorkflowTypes } from '@/server/orchestrator/automations/workflow-types'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
+import { offeredStarters } from '../../starters/offered-starters.server'
 import { loadScheduleMachines } from '../automation-triggers/schedule-machines.server'
 import type { WorkflowStarts } from '../../automations-page/editor/types'
 import type { Automation } from '@/shared/contracts/automation'
@@ -84,7 +86,8 @@ export const loadWorkflowEditor = (id?: string) =>
     async () => {
       const user = await requireAutomationUser('automations:manage')
       const initialAutomation = id === undefined ? null : await getWorkflow(user.ownerUserId, id)
-      const [{ commands, refused }, machineTypes, starts] = await Promise.all([
+      const [commands, { refused }, machineTypes, starts] = await Promise.all([
+        listWorkflowCommands(user),
         listEditorSteps(user),
         loadWorkflowTypes(user),
         initialAutomation
@@ -100,6 +103,7 @@ export const loadWorkflowEditor = (id?: string) =>
         initialCommands: commands,
         refusedSteps: refused,
         machineTypes,
+        starters: initialAutomation ? [] : offeredStarters(commands, machineTypes),
         draftOwnerUserId: id === undefined ? user.ownerUserId : undefined,
         canUseAi: hasPermission(user.permissions, 'automations:run-ai'),
         canManageAi: user.isPlatformAdmin

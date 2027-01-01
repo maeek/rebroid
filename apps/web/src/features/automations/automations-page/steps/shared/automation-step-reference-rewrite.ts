@@ -1,6 +1,6 @@
-import { actionInputBinding } from '@rebroid/core/automation/command-registry'
 import { mapAutomationSteps } from '../tree/automation-step-tree'
 import { parseStepInput } from './automation-step-utils'
+import { renameInValue } from './step-bindings'
 import type { AutomationStepForm } from '../../editor/step-form'
 import type { AutomationConditionExpression, AutomationValueRef } from '@rebroid/core/automation/definition'
 
@@ -29,22 +29,25 @@ export const rewriteAutomationStepReferences = (
         return { ...step, condition: rewriteExpression(step.condition) }
       case 'switch':
         return { ...step, value: rewriteValue(step.value) }
-      case 'repeat':
-        return { ...step, while: rewriteExpression(step.while) }
+      case 'repeat': {
+        const { forEach } = step
+        return {
+          ...step,
+          while: rewriteExpression(step.while),
+          ...(forEach &&
+            !Array.isArray(forEach.items) && { forEach: { ...forEach, items: rewriteValue(forEach.items) } })
+        }
+      }
+      case 'machines':
+        return Array.isArray(step.on) ? step : { ...step, on: rewriteValue(step.on) }
       case 'ref':
         return { ...step, target: ids.get(step.target) ?? step.target }
+      case 'always':
+        return step
       case 'action': {
         const input = parseStepInput(step)
-        let changed = false
-        for (const [key, value] of Object.entries(input)) {
-          const ref = actionInputBinding(value)
-          if (!ref) continue
-          const next = rewriteValue(ref)
-          if (next === ref) continue
-          input[key] = { $ref: next }
-          changed = true
-        }
-        return changed ? { ...step, withJson: JSON.stringify(input, null, 2) } : step
+        const next = renameInValue(input, ids)
+        return next === input ? step : { ...step, withJson: JSON.stringify(next, null, 2) }
       }
     }
   })

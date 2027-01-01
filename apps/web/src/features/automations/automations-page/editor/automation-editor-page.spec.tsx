@@ -38,16 +38,19 @@ vi.mock('../steps/canvas/workflow-steps-editor', () => ({
     steps,
     commands,
     onStepChange,
+    selectedStepKey,
     startChips = []
   }: {
     onChange: (steps: AutomationStepForm[]) => void
     steps: AutomationStepForm[]
     commands: AutomationCommand[]
     onStepChange: (index: number, step: AutomationStepForm) => void
+    selectedStepKey: string | null
     startChips?: { label: string }[]
   }) => (
     <>
       <p>{'Starts: ' + startChips.map(chip => chip.label).join(', ')}</p>
+      <p>{'Selected: ' + (steps.find(step => step.clientKey === selectedStepKey)?.id ?? 'none')}</p>
       <WorkflowInputSettings steps={steps} />
       {steps[0]?.kind === 'action' && commands.length > 0 && (
         <AutomationStepEditor
@@ -220,6 +223,37 @@ it('tests unsaved changes on a device without saving or leaving the editor', asy
   expect(screen.getByRole('heading', { name })).toBeVisible()
 })
 
+it('says what is missing in place of saving, and leads to it', async () => {
+  const command: AutomationCommand = {
+    uses: 'rebroid.backup.delete',
+    label: 'Delete a backup',
+    description: '',
+    requiredPermissions: [],
+    administratorOnly: false,
+    needs: [],
+    inputSchema: { type: 'object', properties: { backup: { type: 'object' } }, required: ['backup'] },
+    outputs: [],
+    editor: { inputDefaults: {}, inputFieldOrder: ['backup'], yamlSnippetFields: ['backup'] }
+  }
+  const unfinished = {
+    ...savedWorkflow,
+    definition: {
+      ...definition,
+      spec: {
+        ...definition.spec,
+        steps: [...definition.spec.steps, { id: 'empty', uses: 'rebroid.backup.delete', with: {} }]
+      }
+    }
+  }
+  renderEditor(unfinished, [command])
+  expect(screen.getByText('Selected: start')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(saveAutomationAction).not.toHaveBeenCalled()
+  expect(await screen.findByText('Selected: empty')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: '1 to fill in' }))
+  expect(within(await screen.findByRole('dialog', { name: 'To fill in' })).getAllByRole('button')).toHaveLength(1)
+})
+
 const bothTypes: WorkflowMachineType[] = ['android', 'virtual-machine']
 
 it('shows the type of the page when a handed-over draft is refused', async () => {
@@ -235,4 +269,22 @@ it('shows the type of the page when a handed-over draft is refused', async () =>
   expect(screen.getByRole('alert')).toHaveTextContent('Not allowed')
   expect(screen.getByText('Type: Android')).toBeVisible()
   window.sessionStorage.clear()
+})
+
+it('offers a message about a failure and a schedule for a job that runs by itself, unless schedules cannot do it', async () => {
+  const { unmount } = renderEditor(undefined, [], [], { newType: null, starter: 'backup', canRun: true })
+  const list = await screen.findByRole('dialog', { name: 'To fill in' })
+  expect(within(list).getByRole('button', { name: /When should it run/ })).toBeVisible()
+  fireEvent.click(within(list).getByRole('button', { name: /Tell me if it fails/ }))
+  expect(await screen.findByText('Selected: none')).toBeVisible()
+  unmount()
+
+  renderEditor(undefined, [], [], {
+    newType: null,
+    starter: 'backup',
+    starters: [{ id: 'backup', notScheduled: true }],
+    canRun: true
+  })
+  const limited = await screen.findByRole('dialog', { name: 'To fill in' })
+  expect(within(limited).queryByRole('button', { name: /When should it run/ })).toBeNull()
 })

@@ -72,22 +72,33 @@ it('binds a secret by key in a supported assertion', async () => {
       patch={patch}
     />
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Use input or output for Value' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Insert value: Value' }))
   fireEvent.click(await screen.findByRole('option', { name: /passphrase/ }))
   expect(patch).toHaveBeenLastCalledWith({ text: { $input: 'passphrase' } })
   expect(screen.getByRole('status', { name: 'Value' })).toHaveTextContent('Secret input')
 })
 
+it('offers nothing for a command that has to be written down', () => {
+  render(
+    <Field
+      uses='android.adbShell'
+      field='command'
+    />
+  )
+  expect(screen.queryByRole('button', { name: 'Insert value: Value' })).toBeNull()
+})
+
 it.each([
-  ['android.adbShell', 'command'],
   ['ai.run', 'prompt'],
   ['android.viewerCommand', 'command']
-])('does not offer workflow inputs for %s.%s', (uses, field) => {
+])('offers results but no workflow inputs for %s.%s', async (uses, field) => {
   render(
     <Field
       uses={uses}
       field={field}
     />
   )
-  expect(screen.queryByRole('button', { name: 'Use input or output for Value' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Insert value: Value' }))
+  expect(await screen.findByRole('option', { name: /Summary/ })).toBeInTheDocument()
+  expect(screen.queryByRole('option', { name: /releaseName|passphrase/ })).toBeNull()
 })

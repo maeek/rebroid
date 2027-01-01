@@ -100,7 +100,8 @@
       "delete": "Delete workflow",
       "run": "Run workflow",
       "step": {
-        "run": "Run workflow step"
+        "run": "Run workflow step",
+        "manage": "Run management step of a workflow"
       },
       "ai": {
         "run": "Run AI step"
@@ -254,7 +255,8 @@
         "create": "Add alert destination",
         "update": "Update alert destination",
         "delete": "Remove alert destination",
-        "test": "Test alert destination"
+        "test": "Test alert destination",
+        "message": "Send message to alert destination"
       },
       "android_rendering": {
         "update": "Update Android rendering"

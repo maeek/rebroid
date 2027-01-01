@@ -20,7 +20,7 @@ import { missingShortcutInputs } from '@/shared/model/shortcut-inputs'
 import { isDeviceShortcutTarget } from '@/shared/model/shortcut-target'
 import { deviceWorkflowRunsPath } from '@/shared/model/workflows/machine-runs-path'
 import { useAutomationRunEvents } from '@/shared/ui/automation/use-automation-run-events'
-import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
+import { WorkflowRunFields } from '@/shared/ui/automation/workflow-run-inputs'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
 import { ShortcutItemButton, type ShortcutItemActions } from './shortcut-item-button'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
@@ -55,7 +55,8 @@ const screenLabels = {
   'virtual-machine': { opens: 'opensConsole', open: 'openConsole' },
   'container-workspace': { opens: 'opensContainer', open: 'openContainer' },
   // A Docker container has no screen, so its shortcuts always stay here.
-  container: { opens: 'opensViewer', open: 'openViewer' }
+  container: { opens: 'opensViewer', open: 'openViewer' },
+  none: { opens: 'opensViewer', open: 'openViewer' }
 } as const satisfies Record<WorkflowShortcut['target']['kind'], { opens: string; open: string }>
 
 function runOutcomeKey(completed: boolean, failed: boolean) {
@@ -256,10 +257,12 @@ export function ShortcutRow({
   }
   const screen = screenLabels[shortcut.target.kind]
   const runHref = invocation && runHrefFor(shortcut.target, invocation)
+  const workflow = shortcut.workflowName === shortcut.name ? '' : shortcut.workflowName
+  const onTarget = workflow
+    ? t('workflowOnTarget', { workflow, target: shortcut.targetName })
+    : t('onTarget', { target: shortcut.targetName })
   const summary = [
-    shortcut.workflowName === shortcut.name
-      ? t('onTarget', { target: shortcut.targetName })
-      : t('workflowOnTarget', { workflow: shortcut.workflowName, target: shortcut.targetName }),
+    shortcut.target.kind === 'none' ? workflow : onTarget,
     shortcut.target.kind === 'managed' && shortcut.target.startPolicy === 'start-if-needed' ? t('startsApp') : '',
     shortcut.inputSettings?.askBeforeRun ? t('reviewsInputs') : '',
     shortcut.presentation === 'open-viewer-on-success' ? t(screen.opens) : t('staysHere')
@@ -293,7 +296,11 @@ export function ShortcutRow({
           }}
           finalFocus={() => runButton.current}
           title={t('reviewTitle', { name: shortcut.name })}
-          description={t('reviewDescription', { workflow: review.workflow.name, target: shortcut.targetName })}
+          description={
+            shortcut.target.kind === 'none'
+              ? t('reviewDescriptionWithoutMachine', { workflow: review.workflow.name })
+              : t('reviewDescription', { workflow: review.workflow.name, target: shortcut.targetName })
+          }
         >
           <DialogForm
             submitLabel={t('runWorkflow')}
@@ -309,9 +316,8 @@ export function ShortcutRow({
               })
             }
           >
-            <WorkflowRunInputs
-              inputs={review.workflow.inputs}
-              configuredSecrets={review.workflow.configuredSecrets}
+            <WorkflowRunFields
+              workflow={review.workflow}
               values={review.values}
               onChange={values => setReview({ ...review, values })}
             />

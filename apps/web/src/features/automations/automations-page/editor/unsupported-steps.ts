@@ -1,8 +1,9 @@
-import { machineTypeTargets, worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import { machineTypeTargets, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import { waitsInVain } from '@rebroid/core/automation/target-capabilities'
 import { parseStepInput } from '../steps/shared/automation-step-utils'
-import { visitStepScopes } from '../steps/tree/automation-step-tree'
-import type { AutomationStepForm } from './step-form'
+import { worksThere } from '../steps/shared/workflow-machine-type'
+import { visitSteps } from '../steps/tree/automation-step-tree'
+import type { AutomationActionStepForm, AutomationStepForm } from './step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 export type UnsupportedUse = {
@@ -11,29 +12,33 @@ export type UnsupportedUse = {
   state?: string
 }
 
-/**
- * What does not work on a type of machine, each once: steps, and states that a step waits for. A step that this account
- * does not know is left out: the server checks it on save.
- */
+/** What keeps a step from working on a type of machine, or without one. Undefined when nothing does. */
+export const unsupportedUseOf = (
+  type: WorkflowMachineType | null,
+  step: AutomationActionStepForm,
+  command: AutomationCommand | undefined
+): UnsupportedUse | undefined => {
+  const { uses } = step
+  // The server checks a step that this account does not know.
+  if (!command) return undefined
+  if (!worksThere(type, command.needs)) return { uses }
+  if (type === null) return undefined
+  const input = parseStepInput(step)
+  return waitsInVain(machineTypeTargets[type], { uses, with: input }) ? { uses, state: String(input.state) } : undefined
+}
+
+/** What does not work once the workflow is for a type of machine, each once. A block on machines has a type of its own. */
 export const unsupportedStepsFor = (
-  type: WorkflowMachineType,
+  type: WorkflowMachineType | null,
   steps: AutomationStepForm[],
   commands: readonly AutomationCommand[]
 ): UnsupportedUse[] => {
-  const unsupported = new Set(commands.filter(({ needs }) => !worksOnType(type, needs)).map(({ uses }) => uses))
-  const kind = machineTypeTargets[type]
+  const commandByUses = new Map(commands.map(command => [command.uses, command]))
   const found = new Map<string, UnsupportedUse>()
-  visitStepScopes(steps, step => {
-    if (step.kind !== 'action') return
-    const { uses } = step
-    if (unsupported.has(uses)) {
-      found.set(uses, { uses })
-      return
-    }
-    const input = parseStepInput(step)
-    if (!waitsInVain(kind, { uses, with: input })) return
-    const state = String(input.state)
-    found.set(`${uses} ${state}`, { uses, state })
+  visitSteps(steps, (step, _id, block) => {
+    if (step.kind !== 'action' || block) return
+    const use = unsupportedUseOf(type, step, commandByUses.get(step.uses))
+    if (use) found.set(`${use.uses} ${use.state ?? ''}`, use)
   })
   return [...found.values()]
 }

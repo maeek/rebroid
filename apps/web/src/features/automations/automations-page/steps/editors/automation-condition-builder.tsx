@@ -24,7 +24,7 @@ import type {
 } from '@rebroid/core/automation/definition'
 
 const createCondition = (): AutomationConditionRule => ({
-  value: { source: 'runContext', key: 'targetDeviceId' },
+  value: { source: 'runContext', key: 'run.date' },
   operator: 'exists'
 })
 

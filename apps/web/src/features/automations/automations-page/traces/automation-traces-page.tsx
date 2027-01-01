@@ -10,6 +10,7 @@ import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { workflowMachineLookup } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
+import { ParentRun } from '@/shared/ui/automation/parent-run'
 import { workflowMachineHref } from '@/shared/ui/automation/workflow-machine'
 import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-summary-panel'
 import { PageBarLink, PageWithBar } from '@/shared/ui/page/page-action-bar'
@@ -112,7 +113,7 @@ export function AutomationTracesPage({
                   {runLabel}
                   <AutomationRunStatusBadge
                     runId={selectedRun.id}
-                    status={selectedRun.status}
+                    status={selectedRun.cleaningUp ? 'cleaning-up' : selectedRun.status}
                   />
                 </span>
               ) : (
@@ -131,6 +132,7 @@ export function AutomationTracesPage({
             }
           />
           <PageContent>
+            {selectedRun?.parent ? <ParentRun parent={selectedRun.parent} /> : null}
             {source ? (
               <p className='text-sm'>
                 {t.rich('startedBy', {
@@ -138,6 +140,7 @@ export function AutomationTracesPage({
                 })}
               </p>
             ) : (
+              !selectedRun?.parent &&
               (selectedRun?.automationTriggerId || selectedRun?.webhookEndpointId) && (
                 <p className='break-all text-sm text-foreground-muted'>
                   {t('recordedSource', { id: selectedRun.automationTriggerId ?? selectedRun.webhookEndpointId ?? '' })}
@@ -156,6 +159,7 @@ export function AutomationTracesPage({
               <AutomationRunTrace
                 key={selectedRun.id}
                 run={selectedRun}
+                machines={applications}
                 showTargetId={!target}
                 refresh={() => detail.refetch({ throwOnError: true })}
               />

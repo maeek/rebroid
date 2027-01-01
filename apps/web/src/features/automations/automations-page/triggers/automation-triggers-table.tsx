@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
+import { AssistantBadge } from '@/shared/ui/automation/assistant-mark'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -189,6 +190,7 @@ export function AutomationTriggersTable({
                   >
                     {automation?.name ?? trigger.automationId}
                   </ResourceLink>
+                  {trigger.changedByAssistant ? <AssistantBadge /> : null}
                   <AutomationTags tags={trigger.tags} />
                 </div>
               </div>

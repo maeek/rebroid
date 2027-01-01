@@ -81,8 +81,11 @@ const checkToken = async () => {
 describe('the rules for AI assistants', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(saveAccessRulesAction).mockImplementation(({ assistantRules, ...fields }) =>
-      Promise.resolve(actionOk({ ...saved, ...fields, assistantRules: { ...saved.assistantRules, ...assistantRules } }))
+    vi.mocked(saveAccessRulesAction).mockImplementation(
+      ({ assistantRules, scheduleRules: _schedule, webhookRules: _webhook, ...fields }) =>
+        Promise.resolve(
+          actionOk({ ...saved, ...fields, assistantRules: { ...saved.assistantRules, ...assistantRules } })
+        )
     )
   })
 

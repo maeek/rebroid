@@ -165,6 +165,10 @@
       "name": "Workflows",
       "description": "Workflows, their runs and triggers."
     },
+    "notification": {
+      "name": "Messages",
+      "description": "Messages to alert destinations that accept them."
+    },
     "ai": {
       "name": "AI providers",
       "description": "Steps that call a model, which can cost money."
@@ -255,6 +259,9 @@
       "triggers": "Change schedules, webhooks and shortcuts",
       "delete": "Delete workflows"
     },
+    "notification": {
+      "send": "Send messages"
+    },
     "ai": {
       "use": "Use AI steps"
     },
@@ -279,7 +286,8 @@
       "users": "Create and change users and groups",
       "settings": "Change settings, alerts and egress gateways",
       "features": "Turn features on and off, and set what remote desktops can reach",
-      "delete": "Delete users, groups, backups, alert destinations and egress gateways"
+      "deleteBackup": "Delete backups",
+      "delete": "Delete users, groups, alert destinations and egress gateways"
     }
   },
   "shell": {

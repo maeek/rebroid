@@ -19,7 +19,8 @@ it('asks for a draft for the type of the edited workflow', async () => {
       setBusy: vi.fn(),
       canUseAi: true,
       machineType: 'virtual-machine',
-      workflowId: null
+      workflowId: null,
+      currentYaml: null
     })
   )
   act(() => result.current.setAiDraftPrompt('Start it every morning'))

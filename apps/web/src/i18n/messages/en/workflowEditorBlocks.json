@@ -1,1 +1,35 @@
-{}
+{
+  "problems": {
+    "title": "To fill in",
+    "description": "Each entry leads to its field.",
+    "count": "{count, number} to fill in",
+    "ready": "Ready",
+    "nothing": "Nothing is missing.",
+    "warning": "Problem",
+    "when": "When should it run?",
+    "whenDetail": "Save the workflow, then add a schedule.",
+    "enter": "Fill in: {field}",
+    "part": {
+      "workflow": "Add the first step",
+      "steps": "Add a step to this block",
+      "then": "Add a step under “Then”",
+      "case": "Add a step to every case",
+      "cases": "Add a case",
+      "machines": "Choose the machines",
+      "list": "Choose a list",
+      "target": "Choose the step to go back to"
+    },
+    "needsMachine": "Needs a machine. Move it into the block “On other machines”.",
+    "wrongType": "Does not work on {type, select, android {Android} docker {Docker containers} workspace {apps and desktops} other {virtual machines}}",
+    "wrongState": "This type of machine never has the state “{state}”",
+    "needsPermission": "Needs a permission you do not have: {permissions}",
+    "gone": "“{name}” no longer exists",
+    "undecided": "Choose what happens to it after the run",
+    "tellMe": "Tell me if it fails",
+    "tellMeDetail": "Sends a message when the run ends."
+  },
+  "dataLoss": {
+    "joinedTitle": "“{step}” can lose data",
+    "joined": "This workflow also starts by a schedule or webhook, and then nobody confirms the step."
+  }
+}

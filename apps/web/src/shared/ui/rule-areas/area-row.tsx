@@ -11,7 +11,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { AccessStrip, type AccessMark } from './access-strip'
-import { areaIcons, type PageAreaId } from './assistant-areas-model'
+import { areaIcons, type PageAreaId } from './area-icons'
 
 /** One area: what it comes to, its level, and what is in it once it is open. */
 export const AreaRow = <Level extends string>({
@@ -57,7 +57,7 @@ export const AreaRow = <Level extends string>({
       data-area={id}
       className='min-w-0'
     >
-      <div className='grid items-center gap-x-6 gap-y-3 px-6 py-3.5 @max-[40rem]/assistants:px-4 @min-[40rem]/assistants:grid-cols-[minmax(0,1fr)_auto]'>
+      <div className='grid items-center gap-x-6 gap-y-3 px-6 py-3.5 @max-[40rem]/rule-areas:px-4 @min-[40rem]/rule-areas:grid-cols-[minmax(0,1fr)_auto]'>
         <h2 className='min-w-0'>
           <button
             type='button'
@@ -97,12 +97,12 @@ export const AreaRow = <Level extends string>({
             </span>
           </button>
         </h2>
-        <div className='flex min-w-0 items-center gap-5 @max-[40rem]/assistants:ps-7'>
+        <div className='flex min-w-0 items-center gap-5 @max-[40rem]/rule-areas:ps-7'>
           <AccessStrip
             marks={marks}
-            className='w-18 @max-[54rem]/assistants:hidden'
+            className='w-18 @max-[54rem]/rule-areas:hidden'
           />
-          <div className='flex min-w-0 @min-[40rem]/assistants:min-w-66 @min-[40rem]/assistants:justify-end'>
+          <div className='flex min-w-0 @min-[40rem]/rule-areas:min-w-66 @min-[40rem]/rule-areas:justify-end'>
             {loading ? (
               <SegmentedControlPlaceholder options={options} />
             ) : (
@@ -124,7 +124,7 @@ export const AreaRow = <Level extends string>({
       {open ? (
         <div
           id={contentId}
-          className='grid min-w-0 gap-3 px-6 pb-4 @max-[40rem]/assistants:px-4 @min-[40rem]/assistants:ps-21'
+          className='grid min-w-0 gap-3 px-6 pb-4 @max-[40rem]/rule-areas:px-4 @min-[40rem]/rule-areas:ps-21'
         >
           {children}
         </div>

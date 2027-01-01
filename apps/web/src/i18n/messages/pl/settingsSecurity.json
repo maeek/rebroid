@@ -95,6 +95,7 @@
         "use": "Używanie",
         "manage": "Używanie i zmiany",
         "run": "Podgląd i start",
+        "send": "Wysyłanie",
         "control": "Sterowanie",
         "shell": "Także powłoka",
         "full": "Także admini",
@@ -145,6 +146,10 @@
         "apks": {
           "name": "Pliki APK",
           "description": "Do instalacji na urządzeniach."
+        },
+        "messages": {
+          "name": "Wiadomości",
+          "description": "Do miejsc docelowych alertów, które je przyjmują."
         },
         "docker": {
           "name": "Zarządzanie Dockerem",

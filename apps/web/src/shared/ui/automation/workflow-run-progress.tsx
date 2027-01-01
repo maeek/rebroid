@@ -25,9 +25,11 @@ export const preparationMessage = ({ data: { phase } }: Pick<AutomationRunEvent,
 
 const progressLabel = (
   t: ProgressTranslator,
+  tCleanUp: ReturnType<typeof useTranslations<'workflowLimits.run'>>,
   stepLabel: (uses: string) => string,
   status: AutomationRunStatus,
-  events: AutomationRunEvent[]
+  events: AutomationRunEvent[],
+  cleaningUp: boolean
 ) => {
   if (status === 'queued') {
     const preparing = events.findLast(event => event.type === 'run.preparing')
@@ -37,10 +39,12 @@ const progressLabel = (
   const step = events.findLast(
     event => event.type === 'step.started' || event.type === 'step.completed' || event.type === 'step.failed'
   )
-  if (step?.type === 'step.started' && typeof step.data.uses === 'string') {
-    return t('runningStep', { step: stepLabel(step.data.uses) })
-  }
-  return t('running')
+  const uses = step?.type === 'step.started' ? step.data.uses : undefined
+  if (cleaningUp)
+    return typeof uses === 'string' && uses !== 'flow.always'
+      ? tCleanUp('cleaningUpStep', { step: stepLabel(uses) })
+      : tCleanUp('cleaningUp')
+  return typeof uses === 'string' ? t('runningStep', { step: stepLabel(uses) }) : t('running')
 }
 
 export const WorkflowRunProgress = ({
@@ -48,18 +52,22 @@ export const WorkflowRunProgress = ({
   status,
   events,
   stopping,
+  cleaningUp = false,
   streamError
 }: {
   runId: string
   status: AutomationRunStatus
   events: AutomationRunEvent[]
   stopping: boolean
+  /** It does the steps that always run at its end. */
+  cleaningUp?: boolean
   streamError: string | null
 }) => {
   const t = useTranslations('sharedUi.runProgress')
+  const tCleanUp = useTranslations('workflowLimits.run')
   const stepLabel = useWorkflowStepLabel()
   if (!isActiveRunStatus(status)) return null
-  const label = stopping ? t('stopping') : progressLabel(t, stepLabel, status, events)
+  const label = stopping ? t('stopping') : progressLabel(t, tCleanUp, stepLabel, status, events, cleaningUp)
   return (
     <div
       role='status'

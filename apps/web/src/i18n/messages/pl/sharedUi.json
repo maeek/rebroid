@@ -382,7 +382,8 @@
     "success": "Ukończony",
     "failed": "Nieudany",
     "canceled": "Anulowany",
-    "canceling": "Zatrzymywanie"
+    "canceling": "Zatrzymywanie",
+    "cleaning-up": "Porządkowanie"
   },
   "runProgress": {
     "checkingTarget": "Sprawdzanie aplikacji i profilu…",
@@ -590,7 +591,7 @@
     "unavailable": "Nie udało się odczytać użycia"
   },
   "machineType": {
-    "name": "{type, select, android {Android} docker {Docker} workspace {Aplikacja lub pulpit} other {Maszyna wirtualna}}",
+    "name": "{type, select, none {Bez maszyny} android {Android} docker {Docker} workspace {Aplikacja lub pulpit} other {Maszyna wirtualna}}",
     "description": "{type, select, android {Działa na wirtualnych urządzeniach z Androidem i podłączonych telefonach.} docker {Działa na kontenerach Dockera tego serwera. Dostępne tylko dla administratorów.} workspace {Działa na aplikacjach i pulpitach, które uruchamiasz w kontenerach.} other {Działa na maszynach wirtualnych Twoich hostów.}}"
   },
   "webhookNoDocker": {
@@ -657,7 +658,8 @@
       "loadFailed": "Nie udało się wczytać uruchomień",
       "emptyTitle": "Brak uruchomień przepływów pracy",
       "emptyDescription": "Uruchom przepływ pracy na tej maszynie, aby zobaczyć go tutaj.",
-      "itemLabel": "uruchomień"
+      "itemLabel": "uruchomień",
+      "startedByRun": "Uruchomione przez inne uruchomienie"
     },
     "trigger": {
       "webhook": "Webhook",
@@ -709,7 +711,8 @@
         "stopped": "Zatrzymane",
         "running": "W toku",
         "queued": "W kolejce"
-      }
+      },
+      "uncertain": "Mogło zostać wykonane"
     },
     "stepTools": {
       "record": "Nagraj kroki",

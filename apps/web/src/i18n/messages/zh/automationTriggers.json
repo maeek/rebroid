@@ -50,7 +50,8 @@
     "saveChanges": "保存更改",
     "create": "创建计划",
     "saving": "保存中…",
-    "creating": "创建中…"
+    "creating": "创建中…",
+    "summaryWithoutMachine": "此计划将运行 {workflow}。"
   },
   "fields": {
     "enabled": "已启用",

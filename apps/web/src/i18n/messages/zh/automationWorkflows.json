@@ -70,7 +70,7 @@
   "runOnDevice": {
     "button": "运行",
     "title": "运行工作流",
-    "description": "选择要在哪台机器上运行「{name}」。开始前你可以查看其输入。",
+    "description": "选择如何运行「{name}」。",
     "unavailable": "此工作流已不可运行。",
     "review": "检查运行"
   },

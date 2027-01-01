@@ -390,7 +390,16 @@
     "empty": "The APK library is empty. Add an APK there first.",
     "notFound": "This APK is no longer in the library. Choose another one.",
     "summary": "An APK from the library",
-    "advanced": "Time limit"
+    "advanced": "Time limit",
+    "which": "Install",
+    "choice": {
+      "one": "One APK",
+      "newest": "Newest of an app"
+    },
+    "app": "App",
+    "chooseApp": "Choose an app",
+    "newestDescription": "Installs the newest version that the library has at each run.",
+    "summaryNewest": "Newest APK of {packageName}"
   },
   "readLog": {
     "packageId": "Android package ID",

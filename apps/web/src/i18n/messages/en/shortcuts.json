@@ -89,7 +89,8 @@
     "viewRun": "View run",
     "openViewer": "Open viewer",
     "openConsole": "Open console",
-    "openContainer": "Open screen"
+    "openContainer": "Open screen",
+    "reviewDescriptionWithoutMachine": "Review inputs for {workflow}. Changes apply to this run only."
   },
   "save": {
     "action": "Save as shortcut",

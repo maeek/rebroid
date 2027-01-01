@@ -70,7 +70,7 @@
   "runOnDevice": {
     "button": "Uruchom",
     "title": "Uruchom przepływ",
-    "description": "Wybierz maszynę, na której uruchomisz „{name}”. Przed startem możesz sprawdzić dane wejściowe.",
+    "description": "Wybierz, jak uruchomić „{name}”.",
     "unavailable": "Tego przepływu nie można już uruchomić.",
     "review": "Sprawdź uruchomienie"
   },

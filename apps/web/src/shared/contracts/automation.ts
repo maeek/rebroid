@@ -87,9 +87,10 @@ export type RunAutomationInput = Omit<RunAutomation, 'ownerUserId' | 'target' | 
   targetDeviceId: string
 }
 
-/** A manual run on a machine that is not a device: no profile and no start option, which are a device's. */
+/** A manual run on a machine that is not a device, or without one: no profile and no start option, which are a device's. */
 export interface RunOnMachineInput {
-  target: Exclude<WorkflowTargetRef, { kind: 'device' }>
+  /** Left out for a workflow that runs without a machine. */
+  target?: Exclude<WorkflowTargetRef, { kind: 'device' }>
   inputRevision?: number
   inputs?: Record<string, string>
 }

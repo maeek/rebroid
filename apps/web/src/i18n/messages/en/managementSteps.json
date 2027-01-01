@@ -1,1 +1,2493 @@
-{}
+{
+  "picker": {
+    "search": "Search steps",
+    "list": "Steps",
+    "noMatch": "No step matches “{query}”.",
+    "noMatchHint": "Search for what it does or what it is about, such as “create vm”.",
+    "results": "{count, plural, one {# step} other {# steps}}",
+    "recent": "Recent",
+    "common": "Common",
+    "thisMachine": "On this machine",
+    "withoutMachine": "Flow and timing",
+    "manage": "Manage",
+    "more": "More",
+    "groupSteps": "{group}: steps",
+    "reading": "Read",
+    "losesData": "Can lose data",
+    "back": "All steps",
+    "current": "Current step",
+    "add": "Add {step}",
+    "replaceWith": "Replace with {step}",
+    "dragHint": "Drag onto the canvas, or click to add after the selected step.",
+    "expand": "Show steps: {area}",
+    "limited": "The first {shown, number} of {count, number} steps. Another word narrows the list.",
+    "needsMachine": "Needs a machine. Add it inside “On other machines”."
+  },
+  "unavailable": {
+    "permission": "Needs a permission you do not have: {permission}",
+    "administrator": "For administrators only",
+    "feature": "The feature {feature} is off",
+    "featureUnknown": "The feature is off",
+    "limit": "Turned off in the access rules"
+  },
+  "resource": {
+    "fromWorkflow": "From this workflow",
+    "thisMachine": "Current machine",
+    "askAtRun": "Ask at each run",
+    "askAtRunHint": "The person who starts the workflow chooses it.",
+    "askRefused": "Not possible for a step that can lose data.",
+    "gone": "No longer exists",
+    "search": "Search",
+    "searchKind": "Search: {kind}",
+    "loading": "Loading…",
+    "failed": "The list could not be read.",
+    "retry": "Try again",
+    "incomplete": "Some hosts could not be read, so the list can be incomplete.",
+    "noMatch": "Nothing matches “{query}”.",
+    "noPermission": "You do not have permission to see these.",
+    "administratorsOnly": "Only administrators can see these.",
+    "featureOff": "The feature is off.",
+    "input": "Input",
+    "result": "Result of {step}",
+    "remove": "Remove {name}",
+    "add": "Add",
+    "clear": "Clear {field}"
+  },
+  "form": {
+    "moreOptions": "More options ({count, number})",
+    "edit": "Edit",
+    "editTitle": "{step}: settings",
+    "apply": "Apply",
+    "cancel": "Cancel",
+    "notSet": "Not set",
+    "unchanged": "No change",
+    "byDefault": "Default",
+    "on": "On",
+    "off": "Off",
+    "noFields": "This step has no settings.",
+    "addEntry": "Add entry",
+    "entry": "Entry {number, number}",
+    "removeEntry": "Remove entry {number, number}",
+    "key": "Name",
+    "value": "Value",
+    "numbersInvalid": "Enter whole numbers separated by commas.",
+    "jsonInvalid": "Enter valid JSON.",
+    "required": "Fill in this field.",
+    "secretHint": "Takes a secret input of the workflow, so the value is never in the definition.",
+    "chooseSecret": "Choose a secret input",
+    "noSecrets": "The workflow has no secret inputs. Add one with “Insert value”.",
+    "listHint": "One per line",
+    "kindOfMachine": "Type of machine",
+    "machineNone": "No machine",
+    "diskSource": "Disk from",
+    "diskNew": "New empty disk",
+    "diskClone": "Copy of an image",
+    "diskExisting": "Existing disk",
+    "diskPool": "Storage pool for the new disk",
+    "diskImage": "Image",
+    "diskVolume": "Disk",
+    "diskMode": "Copy",
+    "diskCopy": "Full copy",
+    "diskLinked": "Linked to the image",
+    "diskSize": "Size",
+    "diskSizeAsImage": "Same size as the image",
+    "disksOwn": "Its own disks",
+    "disksOwnHint": "Keeps disks that another machine or a template uses.",
+    "disksKeep": "Keep all disks",
+    "disksChosen": "Chosen disks",
+    "machine": "Machine",
+    "activeProfile": "The active profile"
+  },
+  "value": {
+    "insert": "Insert value",
+    "insertFor": "Insert value: {field}",
+    "search": "Search values",
+    "none": "No earlier step has a value that fits.",
+    "run": "This run",
+    "inputs": "Workflow inputs",
+    "preview": "Result: {text}",
+    "previewLast": "With the last run: {text}",
+    "editAsText": "Edit as text",
+    "runValue": {
+      "run_date": "Date",
+      "run_time": "Time",
+      "run_id": "Run ID",
+      "target_name": "Name of the machine",
+      "target_id": "ID of the machine",
+      "run_failed": "Whether the run failed",
+      "run_outcome": "Result of the run",
+      "run_error": "Error of the run",
+      "run_leftBehind": "What the run left behind",
+      "runId": "Run ID",
+      "trigger": "What started the run",
+      "targetProfileMode": "Profile mode of the device",
+      "targetProfileName": "Profile name of the device",
+      "target_kind": "Kind of the machine",
+      "device_id": "ID of the device",
+      "device_kind": "Kind of the device",
+      "device_status": "Status of the device",
+      "device_profileName": "Active profile name",
+      "device_profileMode": "Active profile mode",
+      "target": "Current machine",
+      "targetDeviceId": "ID of the machine"
+    },
+    "editAsTextFor": "Edit as text: {field}"
+  },
+  "summary": {
+    "fill": "Fill in: {field}",
+    "more": "and {count, number} more",
+    "askAtRun": "asked at each run"
+  },
+  "unit": {
+    "gib": "GiB",
+    "mib": "MiB",
+    "gb": "GB",
+    "kib": "KiB",
+    "kibs": "KiB/s",
+    "mibs": "MiB/s",
+    "mbps": "Mbit/s",
+    "cpus": "CPUs",
+    "seconds": "s",
+    "minutes": "min",
+    "hours": "h",
+    "days": "days",
+    "microseconds": "µs",
+    "bytesSec": "B/s"
+  },
+  "blocks": {
+    "condition": "Condition",
+    "switch": "Switch",
+    "repeat": "Repeat",
+    "forEach": "For each entry",
+    "machines": "On other machines",
+    "always": "Always at the end",
+    "forEachDescription": "Runs steps once for each entry of a list, such as the result of an earlier step.",
+    "machinesDescription": "Runs steps on machines that you choose, or on one that an earlier step created.",
+    "alwaysDescription": "Runs these steps after the others, also when the run failed or was canceled."
+  },
+  "synonym": {
+    "create": "new add make",
+    "add": "new create",
+    "import": "new add",
+    "clone": "copy duplicate",
+    "copy": "clone duplicate",
+    "delete": "remove destroy erase",
+    "remove": "delete destroy",
+    "forget": "remove delete",
+    "update": "edit modify change settings",
+    "edit": "change modify update",
+    "set": "change configure",
+    "rename": "name change",
+    "start": "power on boot run",
+    "stop": "power off shut down",
+    "shut": "power off stop turn off",
+    "force": "power off kill stop",
+    "kill": "force stop end",
+    "restart": "reboot",
+    "reboot": "restart",
+    "reset": "restart power cycle",
+    "pause": "suspend freeze",
+    "resume": "continue unpause",
+    "unpause": "resume continue",
+    "list": "show find all see",
+    "get": "show read details see",
+    "read": "show get see logs",
+    "install": "add put deploy",
+    "pull": "download fetch",
+    "download": "pull fetch get",
+    "check": "test look",
+    "test": "check try",
+    "send": "notify push message alert chat",
+    "revert": "restore roll back undo",
+    "resize": "grow bigger disk",
+    "cancel": "stop abort",
+    "connect": "attach join",
+    "disconnect": "detach",
+    "detach": "disconnect remove",
+    "attach": "connect",
+    "block": "forbid deny",
+    "unblock": "allow",
+    "run": "execute start",
+    "approve": "allow accept"
+  },
+  "synonymArea": {
+    "android": "phone emulator device app",
+    "phone": "phone adb usb tablet",
+    "apk": "app package",
+    "vm": "vm machine kvm qemu guest",
+    "workspace": "container workspace desktop app browser",
+    "remote": "rdp vnc ssh",
+    "docker": "docker compose",
+    "host": "server hypervisor agent",
+    "hostNetwork": "vm network bridge nat",
+    "storagePool": "storage disk vm",
+    "storageVolume": "disk image vm",
+    "guestTools": "virtio drivers iso cd",
+    "workflow": "automation",
+    "schedule": "cron timer trigger",
+    "webhook": "trigger http url",
+    "shortcut": "button",
+    "user": "account person",
+    "group": "permissions role team",
+    "audit": "history log events",
+    "platform": "rebroid settings server",
+    "maintenance": "clean up task cron",
+    "job": "task progress",
+    "release": "version update upgrade",
+    "backup": "archive export",
+    "alert": "notification warning",
+    "alertDestination": "notification channel",
+    "notification": "telegram discord slack ntfy message notify",
+    "egressGateway": "vpn route internet",
+    "imageBuild": "gapps play store"
+  },
+  "kind": {
+    "android-device": {
+      "name": "Android device",
+      "choose": "Choose an Android device",
+      "none": "No Android devices"
+    },
+    "connected-phone": {
+      "name": "External device",
+      "choose": "Choose an external device",
+      "none": "No external devices"
+    },
+    "virtual-machine": {
+      "name": "Virtual machine",
+      "choose": "Choose a virtual machine",
+      "none": "No virtual machines"
+    },
+    "container-workspace": {
+      "name": "App or desktop",
+      "choose": "Choose an app or desktop",
+      "none": "No apps or desktops"
+    },
+    "vm-template": {
+      "name": "Template",
+      "choose": "Choose a template",
+      "none": "No templates"
+    },
+    "workspace-template": {
+      "name": "Template",
+      "choose": "Choose a template",
+      "none": "No templates"
+    },
+    "image-registry": {
+      "name": "Image registry",
+      "choose": "Choose an image registry",
+      "none": "No image registries"
+    },
+    "container": {
+      "name": "Container",
+      "choose": "Choose a container",
+      "none": "No containers"
+    },
+    "image": {
+      "name": "Image",
+      "choose": "Choose an image",
+      "none": "No images"
+    },
+    "network": {
+      "name": "Network",
+      "choose": "Choose a network",
+      "none": "No networks"
+    },
+    "volume": {
+      "name": "Volume",
+      "choose": "Choose a volume",
+      "none": "No volumes"
+    },
+    "host": {
+      "name": "Host",
+      "choose": "Choose a host",
+      "none": "No hosts"
+    },
+    "host-network": {
+      "name": "Virtual network",
+      "choose": "Choose a virtual network",
+      "none": "No virtual networks"
+    },
+    "storage-pool": {
+      "name": "Storage pool",
+      "choose": "Choose a storage pool",
+      "none": "No storage pools"
+    },
+    "storage-volume": {
+      "name": "Storage volume",
+      "choose": "Choose a storage volume",
+      "none": "No storage volumes"
+    },
+    "guest-tools": {
+      "name": "Guest tools",
+      "choose": "Choose guest tools",
+      "none": "No guest tools"
+    },
+    "apk": {
+      "name": "APK",
+      "choose": "Choose an APK",
+      "none": "No APKs"
+    },
+    "egress-gateway": {
+      "name": "Egress gateway",
+      "choose": "Choose an egress gateway",
+      "none": "No egress gateways"
+    },
+    "remote-desktop": {
+      "name": "Remote desktop",
+      "choose": "Choose a remote desktop",
+      "none": "No remote desktops"
+    },
+    "workflow": {
+      "name": "Workflow",
+      "choose": "Choose a workflow",
+      "none": "No workflows"
+    },
+    "schedule": {
+      "name": "Schedule",
+      "choose": "Choose a schedule",
+      "none": "No schedules"
+    },
+    "webhook": {
+      "name": "Webhook",
+      "choose": "Choose a webhook",
+      "none": "No webhooks"
+    },
+    "shortcut": {
+      "name": "Shortcut",
+      "choose": "Choose a shortcut",
+      "none": "No shortcuts"
+    },
+    "user": {
+      "name": "User",
+      "choose": "Choose a user",
+      "none": "No users"
+    },
+    "group": {
+      "name": "Group",
+      "choose": "Choose a group",
+      "none": "No groups"
+    },
+    "backup": {
+      "name": "Backup",
+      "choose": "Choose a backup",
+      "none": "No backups"
+    },
+    "maintenance-task": {
+      "name": "Maintenance task",
+      "choose": "Choose a maintenance task",
+      "none": "No maintenance tasks"
+    },
+    "alert-destination": {
+      "name": "Destination",
+      "choose": "Choose a destination",
+      "none": "No destinations. An administrator can add one under Alerts."
+    },
+    "ai-provider": {
+      "name": "AI provider",
+      "choose": "Choose an AI provider",
+      "none": "No AI providers"
+    },
+    "job": {
+      "name": "Background job",
+      "choose": "Choose a background job",
+      "none": "No background jobs"
+    }
+  },
+  "action": {
+    "android": {
+      "list": {
+        "name": "List Android devices",
+        "about": "Names, states and settings of the devices that Rebroid runs."
+      },
+      "listImages": {
+        "name": "List Android images",
+        "about": "Images that a new Android device can run."
+      },
+      "listEgressGateways": {
+        "name": "List egress gateways for Android",
+        "about": "Gateways that an Android device can be routed through."
+      },
+      "get": {
+        "name": "Get Android device details",
+        "about": "State, settings and addresses of one device."
+      },
+      "create": {
+        "name": "Create Android device",
+        "about": "Creates a device and starts it, with an APK if you choose one."
+      },
+      "update": {
+        "name": "Change Android device settings",
+        "about": "Name, memory, CPU and idle limit. Fields left empty stay as they are."
+      },
+      "start": {
+        "name": "Start Android device",
+        "about": "Starts the device with its saved profile, another one or a temporary one."
+      },
+      "stop": {
+        "name": "Stop Android device",
+        "about": "Ends its viewers. Data of a temporary profile is deleted."
+      },
+      "restart": {
+        "name": "Restart Android device",
+        "about": "Stops the device and starts it with the same profile."
+      },
+      "recreate": {
+        "name": "Recreate Android device",
+        "about": "Replaces the container of the device. Saved profiles stay."
+      },
+      "clone": {
+        "name": "Clone Android device",
+        "about": "Creates and starts a device with the same settings and APK, without the data."
+      },
+      "delete": {
+        "name": "Delete Android device",
+        "about": "Its data is deleted too, unless the settings keep it."
+      },
+      "deleteProfile": {
+        "name": "Delete Android profile",
+        "about": "Deletes one saved profile of a device with its data."
+      },
+      "setNetworkPolicy": {
+        "name": "Set Android network policy",
+        "about": "Restricts where the device can connect to."
+      },
+      "applyNetworkPolicy": {
+        "name": "Apply Android network policy again",
+        "about": "Sends the saved network policy to the firewall again."
+      },
+      "setEgressGateway": {
+        "name": "Set egress gateway of Android device",
+        "about": "Switches at once, which ends open connections."
+      },
+      "installApk": {
+        "name": "Install APK on Android device",
+        "about": "Installs an APK from the library on a running device."
+      },
+      "getLog": {
+        "name": "Read log of Android device",
+        "about": "Log of Android, of the container or of Rebroid."
+      },
+      "listFiles": {
+        "name": "List files on Android device",
+        "about": "Content of one folder of a running device."
+      },
+      "createFolder": {
+        "name": "Create folder on Android device",
+        "about": "Creates an empty folder in shared storage or app data."
+      },
+      "renameFile": {
+        "name": "Rename file on Android device",
+        "about": "Renames a file or folder in place."
+      },
+      "deleteFile": {
+        "name": "Delete file on Android device",
+        "about": "Deletes a file, or a folder with everything in it."
+      }
+    },
+    "phone": {
+      "list": {
+        "name": "List external devices",
+        "about": "Connected phones and Android machines on the network, with their state."
+      },
+      "connect": {
+        "name": "Connect external device",
+        "about": "Connects a device that Rebroid remembers."
+      },
+      "disconnect": {
+        "name": "Disconnect external device",
+        "about": "Ends the connection. Rebroid still remembers the device."
+      },
+      "refresh": {
+        "name": "Check external device",
+        "about": "Reads the state and details of the device again."
+      },
+      "remember": {
+        "name": "Remember external device",
+        "about": "Saves a connected device so that it can connect again later."
+      },
+      "stopRemembering": {
+        "name": "Stop remembering external device",
+        "about": "The device stays connected until it disconnects."
+      },
+      "setUnattendedConnect": {
+        "name": "Set unattended connection of external device",
+        "about": "Whether workflows can connect the device by themselves."
+      },
+      "forget": {
+        "name": "Forget external device",
+        "about": "Removes the device and its saved details from Rebroid."
+      }
+    },
+    "apk": {
+      "list": {
+        "name": "List APKs",
+        "about": "Your APKs and the shared ones, newest first."
+      },
+      "review": {
+        "name": "List all APKs for review",
+        "about": "Every APK in the library with its owners and block rules."
+      },
+      "block": {
+        "name": "Block APKs",
+        "about": "Nobody can install blocked APKs."
+      },
+      "unblock": {
+        "name": "Unblock APKs",
+        "about": "Blocked APKs can be installed again."
+      },
+      "delete": {
+        "name": "Delete APKs from library",
+        "about": "Deletes the files for everyone. Installed apps stay."
+      }
+    },
+    "vm": {
+      "list": {
+        "name": "List virtual machines",
+        "about": "Your virtual machines on every host, or those of everyone."
+      },
+      "create": {
+        "name": "Create virtual machine",
+        "about": "Creates a machine on a host from a full hardware definition."
+      },
+      "import": {
+        "name": "Create virtual machine from XML",
+        "about": "Defines a machine from a libvirt domain XML. Its disks must be on the host already."
+      },
+      "listTemplates": {
+        "name": "List virtual machine templates",
+        "about": "Templates that you can create virtual machines from."
+      },
+      "getTemplate": {
+        "name": "Get virtual machine template",
+        "about": "Hardware and settings that a template gives its machines."
+      },
+      "createTemplate": {
+        "name": "Create virtual machine template",
+        "about": "While it is enabled, everyone who can create machines can use it."
+      },
+      "updateTemplate": {
+        "name": "Replace virtual machine template",
+        "about": "Replaces all settings of the template. Existing machines stay as they are."
+      },
+      "deleteTemplate": {
+        "name": "Delete virtual machine template",
+        "about": "Machines created from it stay."
+      },
+      "createFromTemplate": {
+        "name": "Create virtual machine from template",
+        "about": "Copying a large disk can take minutes."
+      },
+      "delete": {
+        "name": "Delete virtual machine",
+        "about": "Deletes the machine and its snapshots, and the disks that you choose."
+      },
+      "listOwners": {
+        "name": "List possible virtual machine owners",
+        "about": "Accounts that can own a virtual machine."
+      },
+      "setOwner": {
+        "name": "Set virtual machine owner",
+        "about": "The previous owner can no longer see or use the machine."
+      },
+      "get": {
+        "name": "Get virtual machine details",
+        "about": "State, settings and addresses of one machine."
+      },
+      "updateDetails": {
+        "name": "Change virtual machine details",
+        "about": "Display name, icon, tags and note. The libvirt name stays."
+      },
+      "start": {
+        "name": "Start virtual machine",
+        "about": "Counts toward the limit of open machines of its owner."
+      },
+      "shutDown": {
+        "name": "Shut down virtual machine",
+        "about": "Asks the guest to shut down, as its power button does."
+      },
+      "reboot": {
+        "name": "Restart virtual machine",
+        "about": "Asks the guest to restart."
+      },
+      "pause": {
+        "name": "Pause virtual machine",
+        "about": "The machine keeps its memory and stops running until it is resumed."
+      },
+      "resume": {
+        "name": "Resume virtual machine",
+        "about": "Continues a paused machine."
+      },
+      "forceOff": {
+        "name": "Force off virtual machine",
+        "about": "Cuts the power. Data that the guest has not written to disk is lost."
+      },
+      "reset": {
+        "name": "Reset virtual machine",
+        "about": "Restarts without a shutdown. Data that the guest has not written to disk is lost."
+      },
+      "setAutostart": {
+        "name": "Set virtual machine autostart",
+        "about": "Whether the machine starts with its host."
+      },
+      "listSnapshots": {
+        "name": "List virtual machine snapshots",
+        "about": "Snapshots of one machine with their times."
+      },
+      "createSnapshot": {
+        "name": "Take virtual machine snapshot",
+        "about": "Saves the disks, and the memory of a running machine."
+      },
+      "revertSnapshot": {
+        "name": "Revert virtual machine to snapshot",
+        "about": "Everything written since the snapshot is lost."
+      },
+      "deleteSnapshot": {
+        "name": "Delete virtual machine snapshot",
+        "about": "The machine and its other snapshots stay as they are."
+      },
+      "getGuest": {
+        "name": "Get guest details of virtual machine",
+        "about": "Addresses, operating system and file systems, mostly from the guest agent."
+      },
+      "getHealth": {
+        "name": "Get virtual machine health",
+        "about": "Disk usage, memory and warnings."
+      },
+      "getStats": {
+        "name": "Get virtual machine counters",
+        "about": "Current CPU, memory, disk and network counters."
+      },
+      "getMetrics": {
+        "name": "Get virtual machine usage history",
+        "about": "CPU, memory, network and disk use over time."
+      },
+      "getXml": {
+        "name": "Get virtual machine XML",
+        "about": "The libvirt domain XML of the machine."
+      },
+      "listActivity": {
+        "name": "List virtual machine activity",
+        "about": "Who changed the machine and what went wrong, newest first."
+      },
+      "getHardware": {
+        "name": "Get virtual machine hardware",
+        "about": "Stored hardware settings with the revision that a change needs."
+      },
+      "listHostDevices": {
+        "name": "List host devices for virtual machine",
+        "about": "PCI, USB and mediated devices of the host that the machine can get."
+      },
+      "updateHardware": {
+        "name": "Change virtual machine hardware",
+        "about": "CPU, memory and devices. A running machine gets the change at its next start."
+      },
+      "listPendingHardware": {
+        "name": "List pending hardware changes",
+        "about": "Changes that wait for the next start of the machine."
+      },
+      "discardPendingHardware": {
+        "name": "Discard pending hardware changes",
+        "about": "Changes that wait for the next start are lost."
+      },
+      "setUpConsole": {
+        "name": "Set up virtual machine console",
+        "about": "Adds a VNC console. A running machine must be shut down and started for it."
+      },
+      "setUpClipboard": {
+        "name": "Set up virtual machine clipboard",
+        "about": "Adds the channel for a shared clipboard. A running machine must be shut down and started for it."
+      },
+      "setKeyboardLayout": {
+        "name": "Set virtual machine keyboard layout",
+        "about": "The layout that workflows type with. It must match the guest."
+      },
+      "listGuestTools": {
+        "name": "List guest tools",
+        "about": "Approved discs that can go into the CD drive of the machine."
+      },
+      "insertGuestTools": {
+        "name": "Insert guest tools",
+        "about": "Puts the disc in the CD drive. A person runs it in the guest."
+      },
+      "ejectGuestTools": {
+        "name": "Eject guest tools",
+        "about": "Takes the disc out of the CD drive."
+      },
+      "getTuning": {
+        "name": "Get virtual machine tuning",
+        "about": "CPU pinning, limits and other tuning, as it runs and for the next start."
+      },
+      "updateTuning": {
+        "name": "Change virtual machine tuning",
+        "about": "Taking CPUs or memory from a running machine can end programs in the guest."
+      },
+      "getStorage": {
+        "name": "Get virtual machine storage",
+        "about": "Disk images, checkpoints and running jobs."
+      },
+      "resizeDisk": {
+        "name": "Enlarge virtual machine disk",
+        "about": "A disk cannot be made smaller again. The guest still has to enlarge its file system."
+      },
+      "startDiskJob": {
+        "name": "Start virtual machine disk job",
+        "about": "Merges or copies the images of a disk while the machine runs."
+      },
+      "setDiskJobSpeed": {
+        "name": "Set disk job speed",
+        "about": "Changes the speed limit of a running disk job."
+      },
+      "endDiskJob": {
+        "name": "End disk job",
+        "about": "Cancels the job, or switches the machine to its new image."
+      },
+      "createCheckpoint": {
+        "name": "Create virtual machine checkpoint",
+        "about": "Marks a point for incremental backups. It holds no data."
+      },
+      "deleteCheckpoint": {
+        "name": "Delete virtual machine checkpoint",
+        "about": "No incremental backup can start from it any more."
+      },
+      "startBackup": {
+        "name": "Back up virtual machine disks",
+        "about": "Writes disks of a running machine to a folder on its host."
+      },
+      "cancelJob": {
+        "name": "Cancel virtual machine job",
+        "about": "Cancels the running job of a machine, such as a backup."
+      },
+      "freezeFilesystems": {
+        "name": "Freeze guest file systems",
+        "about": "The guest cannot write to disk until the file systems are thawed. Needs the guest agent."
+      },
+      "thawFilesystems": {
+        "name": "Thaw guest file systems",
+        "about": "The guest can write to disk again. Needs the guest agent."
+      }
+    },
+    "workspace": {
+      "listTemplates": {
+        "name": "List app and desktop templates",
+        "about": "Templates that you can start containers from."
+      },
+      "getTemplate": {
+        "name": "Get app or desktop template",
+        "about": "What the template sets for its containers."
+      },
+      "createTemplate": {
+        "name": "Create app or desktop template",
+        "about": "By default everyone can use it, with internet access and saved files."
+      },
+      "updateTemplate": {
+        "name": "Change app or desktop template",
+        "about": "Its containers get the change at their next start."
+      },
+      "deleteTemplate": {
+        "name": "Delete app or desktop template",
+        "about": "Containers made from it stay, but cannot start again."
+      },
+      "listImages": {
+        "name": "List app and desktop images",
+        "about": "Images that a template can use."
+      },
+      "listRegistries": {
+        "name": "List image registries",
+        "about": "Added registries of app and desktop images."
+      },
+      "addRegistry": {
+        "name": "Add image registry",
+        "about": "Reads the file behind the link once and offers its images."
+      },
+      "updateRegistry": {
+        "name": "Change link of image registry",
+        "about": "Reads the file behind the new link."
+      },
+      "refreshRegistry": {
+        "name": "Read image registry again",
+        "about": "Containers use the images it names from their next start."
+      },
+      "deleteRegistry": {
+        "name": "Remove image registry",
+        "about": "Nothing starts from its images any more, even if the registry is added again."
+      },
+      "list": {
+        "name": "List apps and desktops",
+        "about": "Your containers with an app or desktop, and their state."
+      },
+      "get": {
+        "name": "Get app or desktop details",
+        "about": "State, template and settings of one container."
+      },
+      "create": {
+        "name": "Create app or desktop from template",
+        "about": "Creates a container and starts it."
+      },
+      "start": {
+        "name": "Start app or desktop",
+        "about": "Continues before the start is done, which can download a new image."
+      },
+      "stop": {
+        "name": "Stop app or desktop",
+        "about": "The saved home folder stays. All other files are deleted."
+      },
+      "stopAndDeleteFiles": {
+        "name": "Stop app or desktop without saved files",
+        "about": "For a container that keeps no files. Everything in it is deleted."
+      },
+      "setIdleLimit": {
+        "name": "Set idle limit of app or desktop",
+        "about": "When the container stops because nobody watches it."
+      },
+      "setColor": {
+        "name": "Set color of app or desktop",
+        "about": "The color of its icon."
+      },
+      "resetHome": {
+        "name": "Delete saved files of app or desktop",
+        "about": "Deletes the home folder of a stopped container. The next start has an empty one."
+      },
+      "delete": {
+        "name": "Delete app or desktop",
+        "about": "Files outside the saved home folder are deleted with it."
+      },
+      "listFiles": {
+        "name": "List files of app or desktop",
+        "about": "Content of one folder in the home folder."
+      }
+    },
+    "remote": {
+      "list": {
+        "name": "List remote desktops",
+        "about": "Saved RDP, VNC and SSH connections."
+      },
+      "get": {
+        "name": "Get remote desktop details",
+        "about": "Address and options of one connection."
+      },
+      "create": {
+        "name": "Add remote desktop",
+        "about": "Saves a connection. Passwords are saved in the console only."
+      },
+      "update": {
+        "name": "Change remote desktop",
+        "about": "Another address or protocol ends open sessions and the use of the saved sign-in."
+      },
+      "delete": {
+        "name": "Delete remote desktop",
+        "about": "Ends its open sessions. The computer itself is not changed."
+      },
+      "check": {
+        "name": "Check connection to remote desktop",
+        "about": "Connects without signing in, for up to 25 seconds."
+      },
+      "listAttempts": {
+        "name": "List connection attempts of remote desktop",
+        "about": "Your last attempts, newest first."
+      }
+    },
+    "docker": {
+      "listHosts": {
+        "name": "List Docker hosts",
+        "about": "Hosts with a container engine and their state."
+      },
+      "getEngine": {
+        "name": "Get container engine details",
+        "about": "Version and settings of the engine on a host."
+      },
+      "listContainers": {
+        "name": "List containers",
+        "about": "Containers on every Docker host, with their state and updates."
+      },
+      "getContainer": {
+        "name": "Get container details",
+        "about": "State, image, ports, networks and mounts."
+      },
+      "getContainerLogs": {
+        "name": "Read container log",
+        "about": "The last lines of the output of a container."
+      },
+      "getContainerStats": {
+        "name": "Get container usage",
+        "about": "CPU, memory, disk and network use right now."
+      },
+      "getContainerMetrics": {
+        "name": "Get container usage history",
+        "about": "CPU, memory, disk and network use over time."
+      },
+      "listContainerProcesses": {
+        "name": "List container processes",
+        "about": "Processes that run in a container."
+      },
+      "getContainerSettings": {
+        "name": "Get container settings",
+        "about": "Variables, ports, mounts and limits that an edit starts from."
+      },
+      "startContainer": {
+        "name": "Start container",
+        "about": "Starts a stopped container."
+      },
+      "stopContainer": {
+        "name": "Stop container",
+        "about": "A container that removes itself when it stops is gone with its files."
+      },
+      "restartContainer": {
+        "name": "Restart container",
+        "about": "Stops the container and starts it again."
+      },
+      "pauseContainer": {
+        "name": "Pause container",
+        "about": "Its processes stop until the container is resumed."
+      },
+      "unpauseContainer": {
+        "name": "Resume container",
+        "about": "Continues a paused container."
+      },
+      "killContainer": {
+        "name": "Force off container",
+        "about": "Ends it at once. Unsaved work in the container is lost."
+      },
+      "renameContainer": {
+        "name": "Rename container",
+        "about": "The container keeps running."
+      },
+      "editContainer": {
+        "name": "Edit container",
+        "about": "Replaces the container. Files written inside it, outside volumes and mounts, are lost."
+      },
+      "copyContainer": {
+        "name": "Copy container",
+        "about": "Creates a second container with the same settings. Both use the same volumes."
+      },
+      "checkContainerUpdates": {
+        "name": "Check for container updates",
+        "about": "Asks the registries for newer images. Downloads and restarts nothing."
+      },
+      "updateContainer": {
+        "name": "Update container",
+        "about": "Pulls the newest image and replaces the container. Files written inside it, outside volumes and mounts, are lost."
+      },
+      "getContainerJob": {
+        "name": "Get progress of container update or edit",
+        "about": "State and log of the job."
+      },
+      "removeContainer": {
+        "name": "Remove container",
+        "about": "Deletes the files inside it. Its volumes stay."
+      },
+      "listImages": {
+        "name": "List images",
+        "about": "Images on every Docker host, with their use and updates."
+      },
+      "getImage": {
+        "name": "Get image details",
+        "about": "Names, size and settings of one image."
+      },
+      "checkImageUpdates": {
+        "name": "Check for image updates",
+        "about": "Asks the registries for newer versions. Downloads nothing."
+      },
+      "pullImage": {
+        "name": "Pull image",
+        "about": "Containers keep running on the image they have."
+      },
+      "getImagePull": {
+        "name": "Get progress of image pull",
+        "about": "State and log of the download."
+      },
+      "removeImage": {
+        "name": "Remove image",
+        "about": "An image that was built here and not pushed is gone for good."
+      },
+      "listNetworks": {
+        "name": "List Docker networks",
+        "about": "Networks on every Docker host."
+      },
+      "getNetwork": {
+        "name": "Get Docker network details",
+        "about": "Addresses, options and containers of one network."
+      },
+      "connectNetwork": {
+        "name": "Connect container to network",
+        "about": "The container keeps its other networks."
+      },
+      "detachNetwork": {
+        "name": "Detach container from network",
+        "about": "Its connections in that network end at once."
+      },
+      "removeNetwork": {
+        "name": "Remove Docker network",
+        "about": "Only works on a network without containers."
+      },
+      "listVolumes": {
+        "name": "List Docker volumes",
+        "about": "Volumes on every Docker host, with their use."
+      },
+      "getVolume": {
+        "name": "Get Docker volume details",
+        "about": "Options of one volume and the containers that mount it."
+      },
+      "removeVolume": {
+        "name": "Remove Docker volume",
+        "about": "Deletes the volume with everything in it."
+      },
+      "measureVolumes": {
+        "name": "Measure Docker volumes",
+        "about": "Reads every file, which can take long. Runs in the background."
+      },
+      "cancelVolumeMeasurement": {
+        "name": "Stop measuring Docker volumes",
+        "about": "Sizes that are already known stay."
+      },
+      "getCleanUpSettings": {
+        "name": "Get Docker clean-up settings",
+        "about": "What a clean-up removes."
+      },
+      "updateCleanUpSettings": {
+        "name": "Change Docker clean-up settings",
+        "about": "Scheduled clean-ups remove what you choose here without asking."
+      },
+      "previewCleanUp": {
+        "name": "Preview Docker clean-up",
+        "about": "What a clean-up would remove now on the server of Rebroid."
+      },
+      "runCleanUp": {
+        "name": "Clean up Docker",
+        "about": "Removes what you choose, if it is still unused. Runs in the background."
+      },
+      "getCleanUp": {
+        "name": "Get progress of Docker clean-up",
+        "about": "State and result of the last clean-up."
+      }
+    },
+    "host": {
+      "list": {
+        "name": "List hosts",
+        "about": "Hosts with virtual machines or Docker, and their connection."
+      },
+      "get": {
+        "name": "Get host details",
+        "about": "State, capacity and use of one host."
+      },
+      "update": {
+        "name": "Change host",
+        "about": "Rebroid does not use a disabled host. What runs there keeps running."
+      },
+      "reconnect": {
+        "name": "Reconnect host",
+        "about": "For hosts over SSH. An agent connects by itself."
+      },
+      "delete": {
+        "name": "Remove host",
+        "about": "Owners, names and notes of its virtual machines are deleted in Rebroid. The machines keep running."
+      }
+    },
+    "hostNetwork": {
+      "list": {
+        "name": "List virtual networks",
+        "about": "Virtual networks of one host."
+      },
+      "get": {
+        "name": "Get virtual network details",
+        "about": "Stored settings with the revision that a change needs."
+      },
+      "listLeases": {
+        "name": "List DHCP leases",
+        "about": "Machines that got an address from a virtual network."
+      },
+      "create": {
+        "name": "Create virtual network",
+        "about": "A network with NAT, or one that stays on the host."
+      },
+      "update": {
+        "name": "Change virtual network",
+        "about": "Replaces all settings of the network. A running network can need a restart."
+      },
+      "setAutostart": {
+        "name": "Set virtual network autostart",
+        "about": "Whether the network starts with its host."
+      },
+      "start": {
+        "name": "Start virtual network",
+        "about": "Virtual machines on it can connect again."
+      },
+      "stop": {
+        "name": "Stop virtual network",
+        "about": "Its virtual machines lose their connection until it runs again."
+      },
+      "restart": {
+        "name": "Restart virtual network",
+        "about": "Applies stored settings. Its virtual machines lose their connection for a moment."
+      },
+      "delete": {
+        "name": "Delete virtual network",
+        "about": "Only works on a stopped network. Machines that use it do not start until they get another one."
+      }
+    },
+    "storagePool": {
+      "list": {
+        "name": "List storage pools",
+        "about": "Storage pools of one host and their free space."
+      },
+      "create": {
+        "name": "Create storage pool",
+        "about": "Uses a folder on the host for disks and images."
+      },
+      "start": {
+        "name": "Start storage pool",
+        "about": "Its volumes can be used again."
+      },
+      "stop": {
+        "name": "Stop storage pool",
+        "about": "Machines with disks in it do not start until it runs again."
+      },
+      "setAutostart": {
+        "name": "Set storage pool autostart",
+        "about": "Whether the pool starts with its host."
+      },
+      "delete": {
+        "name": "Remove storage pool",
+        "about": "Only works on a stopped pool. Its files stay on the host."
+      }
+    },
+    "storageVolume": {
+      "list": {
+        "name": "List storage volumes",
+        "about": "Disks and images in one storage pool."
+      },
+      "create": {
+        "name": "Create storage volume",
+        "about": "An empty disk for a virtual machine."
+      },
+      "delete": {
+        "name": "Delete storage volume",
+        "about": "Deletes the disk or image with its data."
+      }
+    },
+    "guestTools": {
+      "approve": {
+        "name": "Approve guest tools",
+        "about": "Everyone who can see a machine of the host can insert an approved disc."
+      },
+      "download": {
+        "name": "Download guest tools",
+        "about": "Downloads an ISO image in the background and approves it."
+      }
+    },
+    "workflow": {
+      "run": {
+        "name": "Run workflow",
+        "about": "Runs another workflow and waits for its result."
+      },
+      "delete": {
+        "name": "Delete workflow",
+        "about": "Deletes the workflow and its schedules. Past runs stay."
+      },
+      "listRuns": {
+        "name": "List runs of workflow",
+        "about": "The latest runs of one workflow and their results."
+      },
+      "listAllRuns": {
+        "name": "List runs of all workflows",
+        "about": "The latest runs, newest first."
+      }
+    },
+    "schedule": {
+      "get": {
+        "name": "Get schedule details",
+        "about": "Time, machine and inputs of one schedule."
+      },
+      "list": {
+        "name": "List schedules",
+        "about": "Schedules of workflows with their next runs."
+      },
+      "create": {
+        "name": "Create schedule",
+        "about": "Runs a workflow at set times."
+      },
+      "update": {
+        "name": "Change schedule",
+        "about": "Fields left empty stay as they are."
+      },
+      "delete": {
+        "name": "Delete schedule",
+        "about": "The workflow stays."
+      }
+    },
+    "webhook": {
+      "list": {
+        "name": "List webhooks",
+        "about": "Webhooks and the workflows that listen to them."
+      },
+      "rename": {
+        "name": "Rename webhook",
+        "about": "Its link stays the same."
+      },
+      "updateSettings": {
+        "name": "Change webhook settings",
+        "about": "Allowed HTTP methods and the end date."
+      },
+      "setEnabled": {
+        "name": "Turn webhook on or off",
+        "about": "A webhook that is off refuses requests."
+      },
+      "delete": {
+        "name": "Delete webhook",
+        "about": "Its link stops working for good."
+      },
+      "addListener": {
+        "name": "Add workflow to webhook",
+        "about": "Requests to the webhook then run the workflow."
+      },
+      "updateListener": {
+        "name": "Change workflow on webhook",
+        "about": "Changes its machine and inputs, and approves its current version."
+      },
+      "removeListener": {
+        "name": "Remove workflow from webhook",
+        "about": "Requests no longer run the workflow."
+      },
+      "listDeliveries": {
+        "name": "List webhook deliveries",
+        "about": "The latest requests and what came of them."
+      }
+    },
+    "shortcut": {
+      "list": {
+        "name": "List shortcuts",
+        "about": "Your own shortcuts to workflows."
+      },
+      "create": {
+        "name": "Create shortcut",
+        "about": "Adds a button that runs a workflow on a chosen machine."
+      },
+      "update": {
+        "name": "Replace shortcut settings",
+        "about": "Replaces all settings of the shortcut."
+      },
+      "delete": {
+        "name": "Delete shortcut",
+        "about": "The workflow stays."
+      }
+    },
+    "user": {
+      "list": {
+        "name": "List users",
+        "about": "Accounts of Rebroid with their groups."
+      },
+      "get": {
+        "name": "Get user details",
+        "about": "Name, groups and state of one account."
+      },
+      "create": {
+        "name": "Create user",
+        "about": "Nobody can sign in with the account until it has a password."
+      },
+      "update": {
+        "name": "Change user",
+        "about": "Fields left empty stay as they are."
+      },
+      "delete": {
+        "name": "Delete user",
+        "about": "Deletes the account and signs it out."
+      }
+    },
+    "group": {
+      "list": {
+        "name": "List groups",
+        "about": "Groups with their permissions and limits."
+      },
+      "get": {
+        "name": "Get group details",
+        "about": "Members, permissions and limits of one group."
+      },
+      "create": {
+        "name": "Create group",
+        "about": "A set of permissions and limits for users."
+      },
+      "update": {
+        "name": "Change group",
+        "about": "Its members get the new permissions at once."
+      },
+      "delete": {
+        "name": "Delete group",
+        "about": "Its members lose the permissions of the group."
+      }
+    },
+    "audit": {
+      "list": {
+        "name": "List audit events",
+        "about": "Who did what, newest first."
+      }
+    },
+    "platform": {
+      "getFeatures": {
+        "name": "Get features",
+        "about": "Which features are on and how they run."
+      },
+      "getSettings": {
+        "name": "Get console settings",
+        "about": "Defaults of the console, viewer and accounts."
+      },
+      "updateSettings": {
+        "name": "Change console settings",
+        "about": "Defaults of the console, viewer and accounts."
+      },
+      "getAndroidSettings": {
+        "name": "Get Android settings",
+        "about": "Defaults for Android devices."
+      },
+      "updateAndroidSettings": {
+        "name": "Change Android settings",
+        "about": "Defaults for Android devices."
+      },
+      "listAiProviders": {
+        "name": "List AI providers",
+        "about": "Providers, their models and roles."
+      },
+      "updateAiProvider": {
+        "name": "Change AI provider",
+        "about": "Renames a provider, or turns it on or off."
+      },
+      "getHealth": {
+        "name": "Get health of Rebroid",
+        "about": "State of every service of Rebroid."
+      },
+      "getResources": {
+        "name": "Get server usage",
+        "about": "What the server has and what Rebroid uses of it."
+      },
+      "readLogs": {
+        "name": "Read Rebroid logs",
+        "about": "Logs of the services of Rebroid."
+      },
+      "restartDisplayService": {
+        "name": "Restart display service",
+        "about": "Open Android viewers lose their picture until they connect again."
+      },
+      "getStorage": {
+        "name": "Get Rebroid storage",
+        "about": "Where Rebroid keeps its data and how much space it takes."
+      },
+      "updateStorage": {
+        "name": "Set free space limit",
+        "about": "New work is refused when it would leave less free space."
+      },
+      "getLogLevels": {
+        "name": "Get log levels",
+        "about": "How much every service writes to its log."
+      },
+      "updateLogLevels": {
+        "name": "Change log levels",
+        "about": "How much services write to their logs."
+      },
+      "getMetricSettings": {
+        "name": "Get metric settings",
+        "about": "How hosts are measured and how long the history is kept."
+      },
+      "updateMetricSettings": {
+        "name": "Change metric settings",
+        "about": "A shorter period deletes older measurements."
+      },
+      "getRemoteDesktopSettings": {
+        "name": "Get remote desktop settings",
+        "about": "What remote desktops can reach."
+      },
+      "updateRemoteDesktopSettings": {
+        "name": "Change remote desktop settings",
+        "about": "Whether SSH to the server of Rebroid is allowed."
+      }
+    },
+    "maintenance": {
+      "list": {
+        "name": "List maintenance tasks",
+        "about": "Scheduled maintenance tasks and their last results."
+      },
+      "get": {
+        "name": "Get maintenance task details",
+        "about": "Time, action and last result of one task."
+      },
+      "create": {
+        "name": "Create maintenance task",
+        "about": "The task deletes old data at set times."
+      },
+      "update": {
+        "name": "Change maintenance task",
+        "about": "A shorter period deletes more data at the next run."
+      },
+      "run": {
+        "name": "Run maintenance task",
+        "about": "Deletes the data that the task names now."
+      },
+      "delete": {
+        "name": "Delete maintenance task",
+        "about": "Built-in tasks cannot be deleted."
+      }
+    },
+    "job": {
+      "list": {
+        "name": "List background jobs",
+        "about": "Pulls, updates, downloads and backups."
+      },
+      "get": {
+        "name": "Get background job details",
+        "about": "State and last log lines of one job."
+      }
+    },
+    "release": {
+      "get": {
+        "name": "Get Rebroid release",
+        "about": "The installed version and the newest known one."
+      },
+      "check": {
+        "name": "Check for Rebroid release",
+        "about": "Asks GitHub now. Rebroid never updates itself."
+      }
+    },
+    "backup": {
+      "list": {
+        "name": "List backups",
+        "about": "Backup files and the jobs that made them, newest first."
+      },
+      "estimate": {
+        "name": "Estimate backup size",
+        "about": "How large a backup would be now."
+      },
+      "create": {
+        "name": "Create backup",
+        "about": "Backs up the data of Rebroid in the background."
+      },
+      "getJob": {
+        "name": "Get progress of backup",
+        "about": "State and result of one backup job."
+      },
+      "cancel": {
+        "name": "Cancel backup",
+        "about": "Stops a backup that is being made."
+      },
+      "delete": {
+        "name": "Delete backup",
+        "about": "Deletes the backup file for good."
+      }
+    },
+    "alert": {
+      "list": {
+        "name": "List alerts",
+        "about": "Open alerts about hosts and containers, and the latest that ended."
+      },
+      "getRules": {
+        "name": "Get alert rules",
+        "about": "What starts an alert."
+      },
+      "updateRules": {
+        "name": "Change alert rules",
+        "about": "Rules that you leave out stay as they are."
+      }
+    },
+    "alertDestination": {
+      "list": {
+        "name": "List alert destinations",
+        "about": "Where alerts are sent."
+      },
+      "create": {
+        "name": "Add alert destination",
+        "about": "ntfy, Discord, Slack, Telegram or a webhook."
+      },
+      "update": {
+        "name": "Change alert destination",
+        "about": "Fields left empty stay as they are."
+      },
+      "test": {
+        "name": "Test alert destination",
+        "about": "Sends a test message and returns the problem, if any."
+      },
+      "delete": {
+        "name": "Delete alert destination",
+        "about": "Alerts are no longer sent there."
+      }
+    },
+    "notification": {
+      "listDestinations": {
+        "name": "List message destinations",
+        "about": "Destinations that you can send messages to."
+      },
+      "send": {
+        "name": "Send message",
+        "about": "To a phone or chat through an alert destination."
+      }
+    },
+    "egressGateway": {
+      "list": {
+        "name": "List egress gateways",
+        "about": "VPN containers that machines can be routed through."
+      },
+      "create": {
+        "name": "Add egress gateway",
+        "about": "Uses a VPN container that already runs."
+      },
+      "update": {
+        "name": "Change egress gateway",
+        "about": "Renames the gateway or moves it to another container."
+      },
+      "delete": {
+        "name": "Delete egress gateway",
+        "about": "The VPN container stays. A gateway in use cannot be deleted."
+      },
+      "test": {
+        "name": "Get public IP of egress gateway",
+        "about": "Asks a service on the internet through the tunnel."
+      },
+      "attach": {
+        "name": "Attach egress gateway container",
+        "about": "Connects the VPN container to the egress network without a restart."
+      },
+      "attachWithRestart": {
+        "name": "Attach and restart egress gateway container",
+        "about": "Restarts the VPN container, which ends its connections."
+      },
+      "rebuild": {
+        "name": "Rebuild egress gateway",
+        "about": "Creates its network and router again without a restart."
+      },
+      "rebuildWithRestart": {
+        "name": "Rebuild and restart egress gateway",
+        "about": "Creates its network and router again, and restarts the VPN container."
+      }
+    },
+    "imageBuild": {
+      "listGooglePlay": {
+        "name": "List Android versions with Google Play",
+        "about": "Versions that an image can be built for."
+      },
+      "startGooglePlay": {
+        "name": "Build Android image with Google Play",
+        "about": "Runs in the background."
+      },
+      "clearGooglePlayCache": {
+        "name": "Clear Google Play build cache",
+        "about": "The next build for this version downloads everything again."
+      },
+      "get": {
+        "name": "Get progress of image build",
+        "about": "State and end of the log."
+      },
+      "cancel": {
+        "name": "Cancel image build",
+        "about": "Stops a build that is running."
+      }
+    }
+  },
+  "field": {
+    "accentColor": "Accent color",
+    "acceptNewImage": "Accept a newer image",
+    "action": "Action",
+    "actionType": "What to clean",
+    "active": "Commit the newest image",
+    "actor": "Account",
+    "addIothreads": "Add I/O threads",
+    "address": "Address",
+    "ipv4_address": "Network address",
+    "ips_address": "Address",
+    "aiContextualSuggestionsEnabled": "AI suggestions",
+    "aliases": "Aliases",
+    "allLocalNetworks": "All local networks",
+    "allowedMethods": "Allowed methods",
+    "androidVersion": "Android version",
+    "apks": "APKs",
+    "appArguments": "App arguments",
+    "appListRefreshIntervalSeconds": "Refresh interval of lists",
+    "approved": "Approved",
+    "askBeforeRun": "Ask for values before each run",
+    "attachmentId": "Connection ID",
+    "audience": "Who can use it",
+    "auditRetentionDays": "Keep audit log for",
+    "authorization": "Authorization header",
+    "autostart": "Start with the host",
+    "avatarDataUrl": "Picture",
+    "average": "Average",
+    "bandwidth": "Bandwidth",
+    "bandwidthMiBs": "Speed limit",
+    "base": "Base image number",
+    "before": "Before job",
+    "botToken": "Bot token",
+    "bridge": "Bridge",
+    "hostNetwork_create_bridge": "Bridge name",
+    "buildCache": "Build cache",
+    "burst": "Burst",
+    "bytes": "New size",
+    "category": "Category",
+    "cdrom": "Installation disc",
+    "changes": "Changes",
+    "chatId": "Chat ID",
+    "checkpointName": "New checkpoint",
+    "children": "Later checkpoints",
+    "clean": "Start without saved files",
+    "clipboard": "Shared clipboard",
+    "clock": "Clock",
+    "color": "Color",
+    "command": "Command",
+    "options_command": "SSH command",
+    "component": "Service",
+    "containerImage": "Android image",
+    "containerName": "VPN container",
+    "containers": "Containers",
+    "containersPerUser": "Containers per user",
+    "cpuLimitCpus": "CPU limit",
+    "cpuMode": "CPU model",
+    "cpuShares": "CPU weight",
+    "cpus": "CPUs",
+    "vcpuPins_cpus": "Host CPUs",
+    "iothreadPins_cpus": "Host CPUs",
+    "crash": "On crash",
+    "cronExpression": "Schedule",
+    "days": "Older than",
+    "defaultInactivityTimeoutSeconds": "Idle limit of new devices",
+    "defaultLocale": "Default language",
+    "defaultViewerBitrateMbps": "Viewer bitrate",
+    "defaultViewerKeyboardCaptureEnabled": "Send the keyboard to the screen",
+    "defaultViewerPreset": "Viewer quality",
+    "defaultViewerSoundEnabled": "Sound in the viewer",
+    "delay": "Forward delay",
+    "deleteHome": "Delete the saved home folder too",
+    "description": "Description",
+    "destination": "Destination",
+    "destinationDir": "Folder on the host",
+    "device": "Host interface",
+    "devices": "Devices",
+    "dhcp": "DHCP",
+    "disabled": "Disabled",
+    "disk": "Disk",
+    "recipe_disk": "Disk",
+    "diskBus": "Disk bus",
+    "disks": "Disks",
+    "displayName": "Display name",
+    "dns": "DNS",
+    "docker": "Use its Docker",
+    "domain": "Domain",
+    "domain_name": "Domain name",
+    "domainXml": "Domain XML",
+    "downloads": "Downloads",
+    "effects": "Effects",
+    "emulatorPeriod": "Emulator CPU period",
+    "emulatorPin": "Host CPUs for the emulator",
+    "emulatorQuota": "Emulator CPU quota",
+    "enabled": "Enabled",
+    "setAutostart_enabled": "Start with the host",
+    "phone_setUnattendedConnect_enabled": "Workflows can connect it",
+    "schedule_list_enabled": "State",
+    "end": "To",
+    "ended": "Ended alerts",
+    "endpoint": "New address",
+    "env": "Variables",
+    "environment": "Variables",
+    "exclusive": "Disconnect other viewers",
+    "expectedChainRevision": "Disk chain revision",
+    "expectedRevision": "Revision",
+    "expiresAt": "Expires",
+    "family": "Protocol",
+    "fields": "Settings",
+    "firmware": "Firmware",
+    "fixedIp": "Fixed IP address",
+    "floor": "Guaranteed",
+    "force": "Remove while in use",
+    "docker_removeContainer_force": "Remove while running",
+    "docker_removeImage_force": "Remove in any case",
+    "forceOff": "Force off first",
+    "format": "Format",
+    "forward": "Connection",
+    "forwarders": "DNS servers",
+    "from": "From",
+    "globalPeriod": "CPU period of the machine",
+    "globalQuota": "CPU quota of the machine",
+    "groupName": "Limit group",
+    "groups": "Groups",
+    "workspace_groups": "Groups that can use it",
+    "guestAgent": "Guest agent channel",
+    "hardLimitKib": "Hard limit",
+    "home": "Files",
+    "host": "Host",
+    "remote_host": "Host name or IP address",
+    "hostIp": "Host address",
+    "hostPort": "Host port",
+    "containerPort": "Container port",
+    "hostnames": "Host names",
+    "hosts": "Host names",
+    "dhcp_hosts": "Reserved addresses",
+    "hyperv": "Hyper-V enlightenments",
+    "icon": "Icon",
+    "id": "Image ID",
+    "devices_id": "Device ID",
+    "iothreadPins_id": "I/O thread",
+    "idleMinutes": "Idle limit",
+    "image": "Image",
+    "docker_pullImage_image": "Image name",
+    "images": "Images",
+    "inactivityTimeoutSeconds": "Idle limit",
+    "inbound": "Inbound",
+    "include": "Include",
+    "updateCleanUpSettings_include": "Remove in a full clean-up",
+    "includeUploads": "Include uploaded files",
+    "incrementalFrom": "Since checkpoint",
+    "inputRevision": "Input revision",
+    "inputSettings": "Input values",
+    "inputs": "Input values",
+    "interfaces": "Host interfaces",
+    "updateTuning_interfaces": "Network limits",
+    "internet": "Internet access",
+    "iothreadPeriod": "I/O thread CPU period",
+    "iothreadPins": "I/O thread pinning",
+    "iothreadQuota": "I/O thread CPU quota",
+    "ip": "IP address",
+    "ips": "Addresses",
+    "ipv4": "IPv4",
+    "ipv4Address": "IPv4 address",
+    "ipv6Address": "IPv6 address",
+    "isDefault": "Default group",
+    "jobs": "Backup jobs",
+    "keepAttached": "Attach again by itself",
+    "keepHistory": "Keep history",
+    "keepHome": "Save files",
+    "keyboardLayout": "Keyboard layout",
+    "options_keyboardLayout": "Keyboard layout",
+    "kind": "Type",
+    "label": "Name",
+    "level": "Level",
+    "android_level": "Level",
+    "lifecycle": "Guest events",
+    "limit": "Number of entries",
+    "rules_limit": "Threshold",
+    "limits": "Limits",
+    "lines": "Lines",
+    "listenerId": "Listener ID",
+    "localNetworks": "Local addresses",
+    "localOnly": "Do not forward its names",
+    "mac": "MAC address",
+    "mappings": "Values from the request",
+    "maxApkUploadSizeMb": "Largest APK",
+    "maxCpuCpus": "CPUs",
+    "maxMemoryMb": "Memory",
+    "maxOpenApps": "Open machines",
+    "maxPerUser": "Machines per user",
+    "maxSessionSeconds": "Longest idle limit",
+    "maximumRetries": "Retries",
+    "memoryBytes": "Memory",
+    "memoryKib": "Current memory",
+    "memoryLimitMb": "Memory limit",
+    "memoryLimits": "Memory limits",
+    "memoryMb": "Memory",
+    "memoryMiB": "Memory",
+    "memoryMib": "Memory",
+    "memoryStatsPeriod": "Memory statistics",
+    "minGuaranteeKib": "Guaranteed memory",
+    "minimumFreeGb": "Free space to keep",
+    "minutes": "Idle limit",
+    "rules_minutes": "For at least",
+    "mode": "Mode",
+    "numa_mode": "NUMA placement",
+    "mounts": "Mounts",
+    "mtu": "MTU",
+    "name": "Name",
+    "restartPolicy_name": "Restart policy",
+    "bridge_name": "Bridge name",
+    "network_name": "Network name",
+    "environment_name": "Variable",
+    "portGroups_name": "Name",
+    "vm_create_name": "Name",
+    "vm_import_name": "Name",
+    "vm_createSnapshot_name": "Snapshot name",
+    "vm_revertSnapshot_name": "Snapshot name",
+    "vm_deleteSnapshot_name": "Snapshot name",
+    "vm_createCheckpoint_name": "Checkpoint name",
+    "vm_deleteCheckpoint_name": "Checkpoint name",
+    "android_createFolder_name": "Folder name",
+    "android_renameFile_name": "New name",
+    "storagePool_create_name": "Name",
+    "docker_renameContainer_name": "New name",
+    "docker_copyContainer_name": "Name of the copy",
+    "webhook_rename_name": "New name",
+    "nanoCpus": "CPUs",
+    "natPorts": "NAT ports",
+    "network": "Network",
+    "networkPolicyAllowCidrs": "Allowed addresses",
+    "networkPolicyAllowInternet": "Allow the internet",
+    "networkPolicyEnabled": "Restrict network access",
+    "networks": "Networks",
+    "nicModel": "Network card",
+    "nodeset": "NUMA nodes",
+    "note": "Note",
+    "numa": "NUMA",
+    "op": "Change",
+    "openToAll": "Open to everyone",
+    "options": "Options",
+    "osPreset": "Operating system",
+    "outbound": "Outbound",
+    "outcome": "Result",
+    "owner": "Owner",
+    "vm_list_owner": "Machines of",
+    "workspace_list_owner": "Containers of",
+    "parentPath": "In folder",
+    "passphrase": "Passphrase",
+    "password": "Password",
+    "passwordMinimumLength": "Shortest password",
+    "path": "Path",
+    "workspace_path": "Folder",
+    "storagePool_path": "Folder on the host",
+    "destination_path": "File on the host",
+    "payload": "Options",
+    "peak": "Peak",
+    "permissions": "Permissions",
+    "pivot": "Switch to the new image",
+    "points": "Number of points",
+    "pool": "Storage pool",
+    "poolUuid": "Storage pool",
+    "port": "Port",
+    "remote_port": "Port",
+    "host_port": "SSH port",
+    "portGroups": "Port groups",
+    "ports": "Ports",
+    "poweroff": "On power off",
+    "prefix": "Prefix length",
+    "presentation": "After the start",
+    "profileMode": "Profile",
+    "profileName": "Profile name",
+    "project": "Compose project",
+    "protocol": "Protocol",
+    "quiesce": "Freeze the guest file systems",
+    "quotas": "Limits",
+    "range": "Time range",
+    "ranges": "Address ranges",
+    "readOnly": "Read-only",
+    "reason": "Reason",
+    "reboot": "On reboot",
+    "recipe": "Hardware",
+    "reference": "Image name",
+    "remove": "Remove variables",
+    "removeDataOnDelete": "Delete data with a device",
+    "removeIothreads": "Remove I/O threads",
+    "removeRuntimeOnStop": "Remove the container when a device stops",
+    "replace": "Replace another disc",
+    "replacesId": "Image before the pull",
+    "resourceId": "Resource ID",
+    "resourceType": "Resource type",
+    "resources": "CPU and memory",
+    "restartPolicy": "Restart",
+    "retentionDays": "Keep for",
+    "reuseExternal": "Overwrite an existing file",
+    "revision": "Revision",
+    "rules": "Rules",
+    "sampleSeconds": "Measure every",
+    "scheduler": "CPU time",
+    "scope": "Scope",
+    "apk_scope": "Applies to",
+    "vm_scope": "When",
+    "images_scope": "Which images",
+    "search": "Search",
+    "server": "Server",
+    "serverSshPort": "SSH port of the server",
+    "service": "Service",
+    "services": "Services",
+    "set": "Set variables",
+    "settings": "Settings",
+    "sha256": "SHA-256",
+    "shallow": "Copy the newest image only",
+    "sinceSeconds": "Written in the last",
+    "sizeBytes": "Size",
+    "sizeGiB": "Size",
+    "softLimitKib": "Soft limit",
+    "sort": "Sort by",
+    "sound": "Sound card",
+    "source": "Source",
+    "image_source": "Image from",
+    "mounts_source": "From",
+    "mounts_target": "In the container",
+    "start": "Start it",
+    "vm_start": "Start the machine",
+    "hostNetwork_create_start": "Start the network",
+    "storagePool_create_start": "Start the pool",
+    "docker_copyContainer_start": "Start the copy",
+    "dhcp_start": "From",
+    "ranges_start": "From",
+    "natPorts_start": "From",
+    "startPolicy": "If the device is stopped",
+    "state": "State",
+    "docker_state": "State",
+    "workspace_state": "State",
+    "status": "State",
+    "android_status": "State",
+    "stp": "Spanning tree (STP)",
+    "stream": "Output",
+    "swapHardLimitKib": "Memory and swap limit",
+    "tags": "Tags",
+    "target": "Machine",
+    "alertDestination_target": "Where messages go",
+    "disks_target": "Disk",
+    "targetImage": "Image name",
+    "text": "Text",
+    "textValues": "Input values",
+    "title": "Title",
+    "to": "To",
+    "token": "Access token",
+    "top": "Top image number",
+    "topic": "Topic",
+    "tpm": "TPM 2.0",
+    "triggerConfig": "When and how",
+    "tuning": "XML by element",
+    "type": "Type",
+    "unattendedConnect": "Workflows can connect it",
+    "update": "Updates",
+    "uploads": "Uploads",
+    "url": "Link",
+    "guestTools_url": "Link",
+    "workspace_url": "Link",
+    "used": "Use",
+    "username": "User name",
+    "remote_username": "User name",
+    "host_username": "SSH user",
+    "value": "Value",
+    "values": "Input values",
+    "vcpu": "vCPU",
+    "vcpuPeriod": "CPU period per vCPU",
+    "vcpuPins": "CPU pinning",
+    "vcpuQuota": "CPU quota per vCPU",
+    "vcpus": "Virtual CPUs",
+    "video": "Graphics",
+    "viewOnly": "View only",
+    "virtualMachines": "Use its virtual machines",
+    "vlanTag": "VLAN",
+    "volume": "Volume",
+    "guestTools_volume": "ISO image",
+    "volumes": "Volumes",
+    "docker_measureVolumes_volumes": "Volumes",
+    "workflowRevision": "Workflow revision",
+    "xml": "XML",
+    "vm_create_xml": "Domain XML",
+    "vm_import_xml": "Domain XML",
+    "hostNetwork_update_xml": "Network XML",
+    "totalBytesSec": "Total rate",
+    "readBytesSec": "Read rate",
+    "writeBytesSec": "Write rate",
+    "totalIopsSec": "Total operations",
+    "readIopsSec": "Read operations",
+    "writeIopsSec": "Write operations",
+    "totalBytesSecMax": "Total rate in a burst",
+    "readBytesSecMax": "Read rate in a burst",
+    "writeBytesSecMax": "Write rate in a burst",
+    "totalIopsSecMax": "Total operations in a burst",
+    "readIopsSecMax": "Read operations in a burst",
+    "writeIopsSecMax": "Write operations in a burst",
+    "totalBytesSecMaxLength": "Burst of the total rate",
+    "readBytesSecMaxLength": "Burst of the read rate",
+    "writeBytesSecMaxLength": "Burst of the write rate",
+    "totalIopsSecMaxLength": "Burst of all operations",
+    "readIopsSecMaxLength": "Burst of read operations",
+    "writeIopsSecMaxLength": "Burst of write operations",
+    "sizeIopsSec": "Size of one operation"
+  },
+  "help": {
+    "accentColor": "The color of the account in the console.",
+    "acceptNewImage": "Without this, the change is refused when the image name points to a newer image now.",
+    "action": "Such as user.create.",
+    "active": "The job then waits until you end it with a switch to the new image.",
+    "actor": "The ID of the account that acted.",
+    "addIothreads": "Thread numbers, separated by commas.",
+    "ipv4_address": "The address of the host in this network.",
+    "aliases": "Other names under which containers in this network find it.",
+    "allLocalNetworks": "The server and Rebroid stay blocked.",
+    "allowedMethods": "HTTP methods that the webhook accepts.",
+    "appArguments": "Added when the app starts. Only some images use them.",
+    "approved": "Everyone who can see a machine of the host can insert the disc.",
+    "attachmentId": "Comes from the details of the connected device.",
+    "authorization": "Sent with each message.",
+    "avatarDataUrl": "An image as a data URL.",
+    "bandwidthMiBs": "0 removes the limit.",
+    "base": "The image in the chain where the job stops. Needed for a commit.",
+    "before": "The last job of the previous page, to continue after it.",
+    "hostNetwork_create_bridge": "Left empty, libvirt chooses one.",
+    "bytes": "A disk can only grow.",
+    "category": "Such as user, settings or docker.",
+    "checkpointName": "Created with the backup, for the next incremental one.",
+    "clean": "Only for this run. The saved files stay.",
+    "color": "The color of the icon.",
+    "command": "Runs beside the app, or instead of the command of your own image.",
+    "options_command": "Runs in the terminal instead of the shell.",
+    "containerImage": "Left empty, the default image is used.",
+    "containerName": "The name of a running container that Rebroid does not manage.",
+    "cpuShares": "Relative to other machines. 1024 is the usual value.",
+    "vcpuPins_cpus": "Numbers separated by commas.",
+    "iothreadPins_cpus": "Numbers separated by commas.",
+    "cronExpression": "A cron expression, such as 0 3 * * 1 for Monday at 03:00.",
+    "deleteHome": "Otherwise its volume stays on the server, but no container uses it.",
+    "destinationDir": "An existing folder. Each disk becomes one file in it.",
+    "disabled": "The account cannot sign in.",
+    "disk": "Its name in the machine, such as vda.",
+    "displayName": "What Rebroid calls the machine.",
+    "docker": "For hosts with an agent only.",
+    "domainXml": "The whole XML, instead of single changes.",
+    "downloads": "Whether people can get files out of the container.",
+    "effects": "RDP only. Fewer effects need less bandwidth.",
+    "emulatorPin": "Numbers separated by commas.",
+    "ended": "How many of them to list, the latest first.",
+    "endpoint": "Address and port. Android changes them when wireless debugging restarts.",
+    "environment": "All variables. Those that are left out are removed.",
+    "exclusive": "VNC only.",
+    "expectedChainRevision": "From the storage details of the machine. Needed for a commit.",
+    "expectedRevision": "From a step that reads the settings. The change is refused when somebody else changed them since.",
+    "expiresAt": "Date and time, such as 2027-06-30T12:00:00Z.",
+    "docker_removeImage_force": "Also with several names, or while stopped containers use it.",
+    "forceOff": "Otherwise a running machine is not deleted.",
+    "forwarders": "The network asks these servers.",
+    "groupName": "Disks in one group share its limits.",
+    "workspace_groups": "Without a group nobody but administrators can.",
+    "hardLimitKib": "The most memory the host gives the machine.",
+    "hyperv": "For Windows guests.",
+    "devices_id": "From a step that reads the hardware.",
+    "idleMinutes": "Containers stop after this long without a viewer.",
+    "docker_pullImage_image": "Such as nginx:latest or ghcr.io/owner/image:tag.",
+    "inactivityTimeoutSeconds": "The device stops after this long without use.",
+    "updateCleanUpSettings_include": "A clean-up of this kind alone removes them either way.",
+    "includeUploads": "APKs and the files for image builds.",
+    "incrementalFrom": "Copies only what changed since this checkpoint.",
+    "inputRevision": "From a step that reads the schedule. Only needed to change saved credentials.",
+    "ipv4Address": "Left empty, Docker chooses one.",
+    "ipv6Address": "Left empty, Docker chooses one if the network has IPv6.",
+    "jobs": "How many of the latest jobs to list.",
+    "keepAttached": "When the VPN container was recreated or restarted without the egress network. This can restart the container.",
+    "keepHistory": "Without it there are no graphs and no alerts about sustained use.",
+    "keepHome": "The home folder stays when the container stops, if the template allows it.",
+    "options_keyboardLayout": "RDP only.",
+    "android_level": "Lines of this level and worse ones, in the Android log only.",
+    "lines": "The newest ones.",
+    "listenerId": "From the list of webhooks.",
+    "localNetworks": "Addresses or networks that containers can reach, such as 192.168.1.0/24.",
+    "localOnly": "Names of this domain are never asked elsewhere.",
+    "mappings": "Input of the workflow and where its value is in the request body.",
+    "maximumRetries": "For restarts on failure only. 0 never gives up.",
+    "memoryKib": "Up to the maximum of the machine.",
+    "memoryStatsPeriod": "How often the guest reports its memory use. 0 turns it off.",
+    "minimumFreeGb": "New work is refused below this.",
+    "mounts": "All mounts except those that an edit keeps anyway. A list replaces all of them.",
+    "network_name": "A virtual network or a bridge of the host.",
+    "vm_create_name": "The name in libvirt: letters, digits, dots, dashes and underscores.",
+    "vm_import_name": "The name in libvirt: letters, digits, dots, dashes and underscores.",
+    "vm_createSnapshot_name": "Letters, digits, dots, dashes and underscores.",
+    "android_renameFile_name": "Without a path.",
+    "storagePool_create_name": "Letters, digits, dots, dashes and underscores.",
+    "networkPolicyAllowCidrs": "Addresses or networks, such as 192.168.1.0/24. Rebroid itself is always allowed.",
+    "networkPolicyAllowInternet": "Local networks stay blocked, except for the allowed addresses.",
+    "networkPolicyEnabled": "The device can only connect to allowed addresses.",
+    "nodeset": "Numbers separated by commas.",
+    "note": "Replaces the note.",
+    "openToAll": "Workflows and tokens of every account can send messages here.",
+    "vm_list_owner": "Only administrators can list those of everyone.",
+    "workspace_list_owner": "Only administrators can list those of everyone.",
+    "parentPath": "A folder in /data. Shared storage is /data/media/0.",
+    "passphrase": "Encrypts the backup, with 12 characters or more. Nobody can restore the backup without it.",
+    "path": "In /data. Shared storage is /data/media/0.",
+    "workspace_path": "In the home folder. Leave empty for the home folder itself.",
+    "storagePool_path": "An absolute path, such as /var/lib/libvirt/images.",
+    "destination_path": "An absolute path for the new image.",
+    "pivot": "Otherwise the job is canceled. The job must be ready.",
+    "points": "Each one is the average of its part of the time range.",
+    "remote_port": "Left empty, the usual port of the protocol is used.",
+    "ports": "All published ports. A list replaces all of them.",
+    "prefix": "24 is a network with 254 addresses.",
+    "project": "The exact name.",
+    "quiesce": "For a consistent state. Needs the guest agent.",
+    "reason": "Shown to people who want to install the APK.",
+    "reference": "For your own image, such as registry.example.com/app:latest.",
+    "remove": "A variable of the image goes back to its value there.",
+    "removeIothreads": "Thread numbers, separated by commas.",
+    "replace": "Otherwise the step fails when the drive is not empty.",
+    "replacesId": "From the step that started the pull.",
+    "revision": "From a step that reads the settings. The change is refused when somebody else changed them since.",
+    "search": "Only entries with this text.",
+    "server": "Left empty for ntfy.sh.",
+    "serverSshPort": "The one port that SSH connections can open on the server of Rebroid.",
+    "sha256": "The download is refused when it does not match.",
+    "shallow": "The older images stay where they are.",
+    "softLimitKib": "Preferred limit when the host is short of memory.",
+    "sort": "Such as createdAt:desc. Up to three, separated by commas.",
+    "mounts_source": "The name of a volume or a folder of the host.",
+    "docker_state": "Such as running, exited or paused.",
+    "workspace_state": "Such as running or stopped.",
+    "android_status": "Such as running, stopped or error.",
+    "tags": "Replaces the tags. At most 20, each up to 32 characters.",
+    "disks_target": "Its name in the machine, such as vda.",
+    "targetImage": "Left empty, the name follows the Android version.",
+    "text": "About 1,900 characters fit. The rest is cut off.",
+    "title": "The first line, or the title of a push message.",
+    "to": "A day or a moment. A day counts in full.",
+    "token": "For a protected topic.",
+    "top": "Where a commit starts.",
+    "tuning": "Fragments of the domain XML, as a step that reads the hardware gives them.",
+    "unattendedConnect": "Without a person who starts the connection.",
+    "uploads": "Whether people can send files to the container.",
+    "guestTools_url": "The HTTPS address of an ISO image.",
+    "workspace_url": "The JSON file of the registry.",
+    "remote_username": "Filled in at the sign-in.",
+    "viewOnly": "VNC only. Sends no keys, pointer or text.",
+    "virtualMachines": "For hosts with an agent only.",
+    "docker_measureVolumes_volumes": "Left empty, every volume is measured.",
+    "workflowRevision": "The version that you approve for the webhook.",
+    "vm_create_xml": "Used instead of the hardware settings. It must keep the name.",
+    "vm_import_xml": "As it was exported from libvirt.",
+    "hostNetwork_update_xml": "Used instead of the settings.",
+    "osPreset": "Sets the icon and the defaults for the hardware.",
+    "cdrom": "The machine installs from this ISO image.",
+    "vm_delete_disks": "Deleted disks cannot be restored.",
+    "devices_kind": "The kind of device to add.",
+    "devices_fields": "For disks, network interfaces and graphics. A change keeps the fields that are not listed.",
+    "devices_xml": "The whole XML of the device, instead of its fields.",
+    "updateTuning_scope": "The running machine, its next start, or both.",
+    "updateTuning_vcpus": "Enabled CPUs, up to the maximum of the machine.",
+    "interfaces_mac": "The MAC address of the interface.",
+    "inbound": "Traffic to the machine.",
+    "outbound": "Traffic from the machine.",
+    "bandwidth_inbound": "Traffic to the machines.",
+    "bandwidth_outbound": "Traffic from the machines.",
+    "floor": "The guaranteed rate. Only for inbound traffic.",
+    "disks_limits": "Limits by name. 0 removes a limit.",
+    "changes_limits": "Limits that are turned off are removed.",
+    "startDiskJob_destination": "Where the new image goes. Only for a copy.",
+    "reuseExternal": "Writes into a file that exists already. Only for a copy.",
+    "createCheckpoint_disks": "Without any, every disk that supports checkpoints.",
+    "deleteCheckpoint_children": "What happens to the later checkpoints.",
+    "workspace_createTemplate_enabled": "Administrators can start containers from a template that is off.",
+    "workspace_updateTemplate_enabled": "Administrators can start containers from a template that is off.",
+    "environment_value": "Without a value, a saved one is kept.",
+    "remote_host": "A host name or an IP address.",
+    "ports_hostIp": "The address of the host to listen on.",
+    "ports_hostPort": "The port on the host.",
+    "images_scope": "Images without a name, or every image that no container and no machine needs.",
+    "containers_days": "Counted from when the container stopped.",
+    "networks_days": "Counted from when the network was created.",
+    "images_days": "Counted from when the image was pulled, built or tagged.",
+    "buildCache_days": "Counted from the last build that used the entry.",
+    "host_update_port": "Only for hosts over SSH.",
+    "host_update_username": "Only for hosts over SSH.",
+    "ipv4_dhcp": "Gives machines on the network an address from this range.",
+    "storagePool_create_type": "Only directory pools can be created.",
+    "listRuns_status": "Searches the last 50 runs.",
+    "schedule_target": "The machine that the workflow runs on.",
+    "webhook_target": "The machine that the workflow runs on.",
+    "shortcut_target": "The machine that the workflow runs on.",
+    "alertDestination_target": "Where messages go. The address is not shown again.",
+    "startPolicy": "Only for an Android device. A virtual machine is started by a step of the workflow.",
+    "user_password": "For an administrator account this takes the permission to manage administrators.",
+    "readLogs_sinceSeconds": "Up to 30 days.",
+    "updateRules_rules": "Rules that are not listed stay as they are.",
+    "host_address": "For hosts over SSH only.",
+    "audit_from": "A day or a moment, such as 2026-12-24.",
+    "image_id": "From the list of app and desktop images.",
+    "setIdleLimit_minutes": "The container stops after this long without a viewer.",
+    "android_getLog_source": "The Android log, the output of the container, or what Rebroid did.",
+    "recipe_disk": "A new disk, a copy of an image, or a disk that exists already."
+  },
+  "option": {
+    "accentColor": {
+      "blue": "Blue",
+      "cyan": "Cyan",
+      "green": "Green",
+      "purple": "Purple",
+      "pink": "Pink",
+      "red": "Red",
+      "amber": "Amber"
+    },
+    "androidVersion": {
+      "13": "Android 13",
+      "14": "Android 14",
+      "15": "Android 15",
+      "16": "Android 16"
+    },
+    "audience": {
+      "everyone": "Everyone",
+      "groups": "Chosen groups"
+    },
+    "children": {
+      "none": "Keep them",
+      "children": "Delete them too",
+      "children-only": "Delete only them"
+    },
+    "component": {
+      "rebroid": "Rebroid",
+      "display-sidecar": "Display service",
+      "external-adb": "External devices",
+      "firewall-agent": "Firewall agent",
+      "egress-adapter": "Egress gateways",
+      "ocr-sidecar": "Text recognition",
+      "stream-relay": "Stream relay"
+    },
+    "service": {
+      "orchestrator": "Orchestrator",
+      "web": "Console",
+      "display-sidecar": "Display service",
+      "external-adb": "External devices"
+    },
+    "defaultLocale": {
+      "en": "English",
+      "pl": "Polski",
+      "zh": "简体中文"
+    },
+    "diskBus": {
+      "virtio": "VirtIO",
+      "sata": "SATA",
+      "scsi": "SCSI"
+    },
+    "nicModel": {
+      "virtio": "VirtIO",
+      "e1000e": "Intel e1000e",
+      "rtl8139": "Realtek RTL8139"
+    },
+    "video": {
+      "virtio": "VirtIO",
+      "qxl": "QXL",
+      "vga": "VGA",
+      "bochs": "Bochs"
+    },
+    "effects": {
+      "reduced": "Reduced",
+      "standard": "Standard",
+      "full": "Full"
+    },
+    "enabled": {
+      "true": "On",
+      "false": "Off"
+    },
+    "family": {
+      "ipv4": "IPv4",
+      "ipv6": "IPv6"
+    },
+    "format": {
+      "qcow2": "qcow2",
+      "raw": "Raw"
+    },
+    "forward": {
+      "nat": "Through the host (NAT)",
+      "isolated": "Stays on the host"
+    },
+    "home": {
+      "kept": "Kept",
+      "temporary": "Deleted at each stop"
+    },
+    "kind": {
+      "network": "Virtual network",
+      "bridge": "Bridge",
+      "pull": "Pull into the newest image",
+      "rebase": "Change the base image",
+      "commit": "Commit into an older image",
+      "copy": "Copy to a new file",
+      "containers": "Containers",
+      "networks": "Networks",
+      "images": "Images",
+      "volumes": "Volumes"
+    },
+    "level": {
+      "error": "Error",
+      "warning": "Warning",
+      "warn": "Warning",
+      "info": "Info",
+      "debug": "Debug"
+    },
+    "mode": {
+      "nat": "NAT",
+      "isolated": "Isolated",
+      "route": "Routed",
+      "open": "Open",
+      "bridge": "Bridge",
+      "private": "macvtap private",
+      "vepa": "macvtap VEPA",
+      "passthrough": "macvtap passthrough"
+    },
+    "op": {
+      "add": "Add",
+      "update": "Change",
+      "remove": "Remove"
+    },
+    "outcome": {
+      "success": "Succeeded",
+      "failure": "Failed"
+    },
+    "owner": {
+      "me": "You",
+      "all": "Everyone"
+    },
+    "presentation": {
+      "stay-here": "Stay on the page",
+      "open-viewer-on-success": "Open the screen"
+    },
+    "profileMode": {
+      "persistent": "Saved",
+      "temporary": "Temporary"
+    },
+    "protocol": {
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "ssh": "SSH",
+      "tcp": "TCP",
+      "udp": "UDP",
+      "sctp": "SCTP"
+    },
+    "range": {
+      "1h": "Last hour",
+      "6h": "Last 6 hours",
+      "24h": "Last 24 hours",
+      "7d": "Last 7 days"
+    },
+    "sampleSeconds": {
+      "15": "15 seconds",
+      "30": "30 seconds",
+      "60": "60 seconds"
+    },
+    "apk_scope": {
+      "sha256": "This file",
+      "package": "Every version of the app"
+    },
+    "vm_scope": {
+      "live": "Now",
+      "config": "At the next start",
+      "both": "Now and at the next start"
+    },
+    "images_scope": {
+      "untagged": "Without a name",
+      "all": "Every unused image"
+    },
+    "sinceSeconds": {
+      "900": "15 minutes",
+      "3600": "Hour",
+      "86400": "24 hours"
+    },
+    "source": {
+      "orchestrator": "Rebroid",
+      "container": "Container",
+      "adb": "Android"
+    },
+    "image_source": {
+      "catalogue": "Catalog",
+      "own": "Your own image"
+    },
+    "startPolicy": {
+      "require-running": "Skip the run",
+      "start-if-needed": "Start it"
+    },
+    "state": {
+      "running": "Running",
+      "blocked": "Blocked",
+      "paused": "Paused",
+      "shutting-down": "Shutting down",
+      "shutoff": "Off",
+      "crashed": "Crashed",
+      "suspended": "Suspended",
+      "unknown": "Unknown"
+    },
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "success": "Succeeded",
+      "failed": "Failed",
+      "canceled": "Canceled"
+    },
+    "stream": {
+      "stdout": "Output",
+      "stderr": "Errors"
+    },
+    "type": {
+      "pci": "PCI",
+      "usb": "USB",
+      "mdev": "Mediated device",
+      "dir": "Folder",
+      "ntfy": "ntfy",
+      "discord": "Discord",
+      "slack": "Slack",
+      "telegram": "Telegram",
+      "webhook": "Webhook",
+      "volume": "Volume",
+      "bind": "Folder of the host",
+      "tmpfs": "Temporary"
+    },
+    "update": {
+      "available": "Update available",
+      "current": "Up to date",
+      "failed": "Check failed",
+      "local": "Not from a registry"
+    },
+    "used": {
+      "true": "In use",
+      "false": "Unused"
+    },
+    "includeUploads": {
+      "true": "Included",
+      "false": "Left out"
+    },
+    "allowedMethods": {
+      "GET": "GET",
+      "POST": "POST",
+      "PUT": "PUT",
+      "PATCH": "PATCH",
+      "DELETE": "DELETE"
+    }
+  },
+  "none": {
+    "default": "None",
+    "owner": "Nobody",
+    "gateway": "Direct connection",
+    "egressGateway": "Direct connection",
+    "color": "Automatic",
+    "icon": "Default icon",
+    "displayName": "Use the other name",
+    "vm_create_displayName": "Use the libvirt name",
+    "vm_import_displayName": "Use the libvirt name",
+    "vm_updateDetails_displayName": "Use the libvirt name",
+    "vm_createFromTemplate_displayName": "Use the name of the template",
+    "mac": "Automatic",
+    "fixedIp": "Automatic",
+    "bridge": "Automatic",
+    "bridge_name": "Automatic",
+    "device": "Any",
+    "mtu": "Default",
+    "delay": "Default",
+    "domain_name": "No domain",
+    "xml": "Use the hardware settings",
+    "disk": "No disk",
+    "cdrom": "No disc",
+    "network": "No network",
+    "dhcp": "Off",
+    "natPorts": "Any ports",
+    "inbound": "No limit",
+    "outbound": "No limit",
+    "peak": "No limit",
+    "burst": "No limit",
+    "payload": "None",
+    "minutes": "As the template says",
+    "idleMinutes": "As the server settings say",
+    "keyboardLayout": "As the computer has it",
+    "memoryLimitMb": "No limit",
+    "cpuLimitCpus": "No limit",
+    "memoryBytes": "No limit",
+    "nanoCpus": "No limit",
+    "maxPerUser": "No limit",
+    "maxOpenApps": "No limit",
+    "maxSessionSeconds": "No limit",
+    "maxMemoryMb": "No limit",
+    "maxCpuCpus": "No limit",
+    "hardLimitKib": "No limit",
+    "softLimitKib": "No limit",
+    "swapHardLimitKib": "No limit",
+    "minGuaranteeKib": "None",
+    "base": "The oldest image",
+    "minimumFreeGb": "By the size of the disk",
+    "serverSshPort": "Not allowed",
+    "sha256": "Do not check",
+    "expiresAt": "Never",
+    "avatarDataUrl": "No picture",
+    "vlanTag": "No VLAN",
+    "rules_limit": "Default",
+    "rules_minutes": "Default",
+    "hostIp": "All addresses",
+    "hostPort": "Automatic",
+    "mounts_source": "None",
+    "dhcp_hosts_mac": "None",
+    "dhcp_hosts_name": "None",
+    "sizeBytes": "As the image",
+    "never": "Never"
+  }
+}

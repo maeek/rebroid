@@ -86,7 +86,9 @@ export function useListenerTarget(
   const savedMachine = saved?.target && machinesByTarget(machines).get(workflowTargetKey(saved.target))
   const kept = choiceOf(savedMachine, saved)
   const choice = edited ?? kept
-  const type = workflow && workflowMachineType(workflow)
+  const ownType = workflow && workflowMachineType(workflow)
+  const type = ownType ?? undefined
+  const withoutMachine = ownType === null
   const chosen = byKey(choice.key)
   const machine = chosen && canRunOnMachine(chosen, type) ? chosen : undefined
   const request = machine && machineRequest(machine, choice)
@@ -104,6 +106,7 @@ export function useListenerTarget(
     canStart,
     canSwitchProfile,
     type,
+    withoutMachine,
     saved,
     savedMachine,
     machine,
@@ -111,7 +114,7 @@ export function useListenerTarget(
     change: (patch: Partial<MachineChoice>) => setEdited({ ...choice, ...patch }),
     select: (key: string) => setEdited(choiceOf(byKey(key))),
     reset: () => setEdited(undefined),
-    ready: type !== 'docker' && Boolean(machine || isUnreadMachine),
+    ready: withoutMachine || (type !== 'docker' && Boolean(machine || isUnreadMachine)),
     /** What to save about the machine. Nothing while a listener keeps the one it has. */
     request: () => (unchanged ? undefined : request)
   }
@@ -135,6 +138,7 @@ export function ListenerTargetFields({ target }: { target: ListenerTarget }) {
   const machineIssue = useMachineIssue()
   const router = useRouter()
   const { type, saved, machine, missing, choice, change } = target
+  if (target.withoutMachine) return null
   if (type === 'docker') return <NoDockerWebhooks />
   const app = machine?.app
   const managed = machine?.kind === 'managed'

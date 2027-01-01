@@ -1,7 +1,13 @@
 import { useCallback, useMemo, useReducer, useRef } from 'react'
+import { newMachineInput } from '@rebroid/core/automation/definition-upgrade'
 import { isMachineInput, isResourceInput } from '@rebroid/core/automation/workflow-inputs'
-import { buildDefinition, definitionToYaml, type AutomationFormState } from './builder-utils'
-import type { AutomationDefinition, WorkflowValueInput } from '@rebroid/core/automation/definition'
+import { buildDefinition, definitionToForm, definitionToYaml, type AutomationFormState } from './builder-utils'
+import type {
+  AutomationDefinition,
+  WorkflowInputDeclaration,
+  WorkflowResourceInput,
+  WorkflowValueInput
+} from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 // Undo and redo need pending writes in memory. A symbol keeps them out of serialized snapshots.
@@ -115,6 +121,13 @@ const updateHistory = (history: EditorHistory, action: HistoryAction): EditorHis
   }
 }
 
+/** A workflow has one machine or none. A new one comes first, where every workflow has it. */
+const withMachineType = (inputs: WorkflowInputDeclaration[], type: WorkflowMachineType | null) => {
+  if (type === null) return inputs.filter(input => !isMachineInput(input))
+  if (!inputs.some(isMachineInput)) return [newMachineInput(type, new Set(inputs.map(({ key }) => key))), ...inputs]
+  return inputs.map(input => (isMachineInput(input) ? { ...input, type } : input))
+}
+
 const defineVisualDraft = (form: AutomationFormState) => {
   try {
     return buildDefinition(form)
@@ -176,14 +189,29 @@ export const useAutomationEditorHistory = (initialForm: AutomationFormState) => 
       return { ...next, [pendingSecrets]: Object.keys(secrets).length ? secrets : undefined }
     })
   }
-  const changeMachineType = (type: WorkflowMachineType) =>
+  const changeMachineType = (type: WorkflowMachineType | null) =>
     commitEditorChange(snapshot => ({
       ...snapshot,
-      form: {
-        ...snapshot.form,
-        inputs: snapshot.form.inputs.map(input => (isMachineInput(input) ? { ...input, type } : input))
-      }
+      form: { ...snapshot.form, inputs: withMachineType(snapshot.form.inputs, type) }
     }))
+  /** Changes the workflow as a whole, for settings that are steps of it. Steps that stay keep their place on the canvas. */
+  const editDefinition = (edit: (definition: AutomationDefinition) => AutomationDefinition) =>
+    commitEditorChange(snapshot => {
+      const definition = defineVisualDraft(snapshot.form)
+      const edited = definition && edit(definition)
+      if (!edited || edited === definition) return snapshot
+      const { id, steps } = snapshot.form
+      return { ...snapshot, form: definitionToForm(edited, id, steps) }
+    })
+  /** Adds or replaces the input for an object, or removes it. */
+  const editResourceInput = (key: string, next: WorkflowResourceInput | null) =>
+    commitEditorChange(snapshot => {
+      const { inputs } = snapshot.form
+      const edited = inputs.some(input => input.key === key)
+        ? inputs.flatMap(input => (input.key === key ? (next ?? []) : input))
+        : [...inputs, ...(next ? [next] : [])]
+      return { ...snapshot, form: { ...snapshot.form, inputs: edited } }
+    })
   const changeEditorView = useCallback((update: EditorUpdate) => dispatch({ type: 'view', update }), [])
   const markEditorSaved = useCallback((snapshot: EditorSnapshot) => dispatch({ type: 'saved', snapshot }), [])
   const discardChanges = useCallback(() => dispatch({ type: 'discard' }), [])
@@ -201,6 +229,8 @@ export const useAutomationEditorHistory = (initialForm: AutomationFormState) => 
     secretChanges: current[pendingSecrets] ?? {},
     editInputs,
     changeMachineType,
+    editDefinition,
+    editResourceInput,
     groupEditorChanges,
     commitEditorChange,
     changeEditorView,

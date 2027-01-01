@@ -68,8 +68,10 @@ const noop = () => undefined
 
 /** The cards while the type has to be asked, else the editor. */
 export const AutomationCreatePageSkeleton = ({ types }: { types: readonly WorkflowMachineType[] }) => {
-  const requested = useSearchParams()?.get('type')
-  if (newWorkflowType(types, requested)) return <AutomationEditorPageSkeleton creating />
+  const params = useSearchParams()
+  const requested = params?.get('type')
+  if (params?.get('starter') || requested === 'none' || newWorkflowType(types, requested))
+    return <AutomationEditorPageSkeleton creating />
   return (
     <WorkflowTypeChooser
       types={types}
@@ -107,7 +109,7 @@ export const AutomationEditorPageSkeleton = ({ creating = false }: { creating?: 
           onToggleYaml={noop}
         />
       }
-      type={null}
+      type={undefined}
       yamlOpen={false}
       disabled
       onToggleYaml={noop}

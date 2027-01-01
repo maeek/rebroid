@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -26,12 +27,22 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { defaultRefStep } from '../../editor/builder-utils'
-import { STEP_DRAG_TYPE } from '../catalog/automation-step-palette'
+import { canLoseData } from '../../editor/problems/use-data-loss'
+import { STEP_DRAG_TYPE } from '../catalog/step-groups'
 import { useMediaQuery } from '../inspector/use-media-query'
 import { cloneAutomationStep, readAutomationStepFromClipboard } from '../shared/automation-step-clipboard'
 import { withUniqueStepId } from '../shared/automation-step-create'
 import { useStepText } from '../shared/automation-step-utils'
-import { formJumpTargets, ROOT_STEP_LIST_ID, stepListById, visitStepScopes } from '../tree/automation-step-tree'
+import { StepPlaceProvider } from '../shared/step-place-provider'
+import { WorkflowMachineTypeContext } from '../shared/workflow-machine-type'
+import { isWarning, WorkflowProblemsContext } from '../shared/workflow-problems-context'
+import {
+  formJumpTargets,
+  movableLength,
+  ROOT_STEP_LIST_ID,
+  stepListById,
+  visitSteps
+} from '../tree/automation-step-tree'
 import { outcomeListId } from '../tree/step-branches'
 import {
   CanvasActionsContext,
@@ -64,8 +75,8 @@ import {
 import { ZoomControls } from './workflow-canvas-zoom-controls'
 import styles from './workflow-canvas.module.css'
 import type { AutomationStepForm } from '../../editor/step-form'
-import type { StepReferenceIssues } from '../shared/automation-step-reference-issues'
-import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { ListPlace } from '../tree/list-places'
+import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
 import '@xyflow/react/dist/base.css'
 
 /** Pixels the floating panels cover on each side of the canvas, measured from its edges. */
@@ -119,7 +130,7 @@ export function WorkflowCanvas({
   commands,
   commandByUses,
   selectedStepKey,
-  referenceIssues,
+  places,
   startChips,
   onSelectStep,
   onStepChange,
@@ -131,10 +142,11 @@ export function WorkflowCanvas({
   canvasRef
 }: {
   steps: AutomationStepForm[]
-  commands: AutomationCommand[]
-  commandByUses: ReadonlyMap<string, AutomationCommand>
+  commands: WorkflowCommand[]
+  commandByUses: ReadonlyMap<string, WorkflowCommand>
   selectedStepKey: string | null
-  referenceIssues?: ReadonlyMap<string, StepReferenceIssues>
+  /** What each list of steps allows, by its ID. */
+  places: ReadonlyMap<string, ListPlace>
   startChips: WorkflowStartChip[]
   onSelectStep: (clientKey: string | null) => void
   onStepChange: (listId: string, index: number, step: AutomationStepForm) => void
@@ -157,6 +169,8 @@ export function WorkflowCanvas({
       then: t('branches.then'),
       otherwise: t('branches.otherwise'),
       eachTime: t('branches.eachTime'),
+      forEach: t('branches.forEach'),
+      eachMachine: t('branches.eachMachine'),
       repeat: t('branches.repeat'),
       unset: t('summary.unsetValue'),
       outcome: {
@@ -229,7 +243,7 @@ export function WorkflowCanvas({
   const jumpTargets = useMemo(() => formJumpTargets(rootSteps), [rootSteps])
   const savedIds = useMemo(() => {
     const ids = new Map<string, string>()
-    visitStepScopes(rootSteps, (step, id) => {
+    visitSteps(rootSteps, (step, id) => {
       ids.set(step.clientKey, id)
     })
     return ids
@@ -453,13 +467,32 @@ export function WorkflowCanvas({
     return used
   }, [layout])
 
+  const workflowType = useContext(WorkflowMachineTypeContext)
+  const { byStep, tried } = useContext(WorkflowProblemsContext)
+  const warningOf = useCallback(
+    (stepKey: string) =>
+      (byStep.get(stepKey) ?? [])
+        .filter(problem => isWarning(problem, tried))
+        .map(({ text }) => text)
+        .join(' '),
+    [byStep, tried]
+  )
+  const toFillIn = useCallback(
+    (stepKey: string) =>
+      (byStep.get(stepKey) ?? [])
+        .filter(({ kind, field }) => kind === 'missing' && field !== undefined)
+        .map(({ text }) => text)
+        .join(' · '),
+    [byStep]
+  )
+
   // Built fresh from the layout, then each node keeps its previous object unless something it shows changed.
   const nextNodes = useMemo<CanvasFlowNode[]>(() => {
     const lengths = new Map<string, number>()
     const listLength = (listId: string) => {
       const known = lengths.get(listId)
       if (known !== undefined) return known
-      const length = stepListById(rootSteps, listId)?.length ?? 0
+      const length = movableLength(stepListById(rootSteps, listId) ?? [])
       lengths.set(listId, length)
       return length
     }
@@ -478,13 +511,19 @@ export function WorkflowCanvas({
           occupied: occupiedSides.get(node.id) ?? [],
           selected: selectedStepKey === node.id,
           title: placed ? stepText.title(placed.step, command) : '',
-          broken: Boolean(referenceIssues?.has(node.id)),
+          warning: warningOf(node.id),
+          toFillIn: toFillIn(node.id),
+          losesData: placed !== undefined && canLoseData(command, places.get(placed.listId)?.blockType ?? workflowType),
+          command,
           canMoveDown: placed ? placed.index < listLength(placed.listId) - 1 : false,
           insertLabel: node.kind === 'add' ? insertLabel(node.insert) : '',
+          place: node.kind === 'add' ? places.get(node.insert.listId) : undefined,
           startChips: node.kind === 'start' ? startChips : noStartChips
         },
         draggable: false,
         selectable: false,
+        // The ground of a block lies below its steps and takes no clicks.
+        ...(node.kind === 'frame' && { zIndex: -1, style: { pointerEvents: 'none' as const } }),
         connectable: node.kind === 'step' || node.kind === 'ref' || node.kind === 'start',
         className: selectedStepKey === node.id ? styles.selected : undefined
       }
@@ -494,11 +533,14 @@ export function WorkflowCanvas({
     insertLabel,
     layout,
     occupiedSides,
-    referenceIssues,
+    places,
     rootSteps,
     selectedStepKey,
     startChips,
-    stepText
+    stepText,
+    toFillIn,
+    warningOf,
+    workflowType
   ])
   // Steps glide to their new places when the layout changes, so an insert or a new path reads as movement.
   const nodes = useAnimatedPositions(useReusedItems(nextNodes, sameFlowNode), !reducedMotion, styles.entering)
@@ -521,7 +563,8 @@ export function WorkflowCanvas({
             outcomeValue: outcomeValueOf(edge),
             active,
             animate: !reducedMotion,
-            insertLabel: edge.kind === 'flow' && edge.insert ? insertLabel(edge.insert) : ''
+            insertLabel: edge.kind === 'flow' && edge.insert ? insertLabel(edge.insert) : '',
+            place: edge.kind === 'flow' && edge.insert ? places.get(edge.insert.listId) : undefined
           },
           selectable: false,
           className: cn(
@@ -545,7 +588,7 @@ export function WorkflowCanvas({
               })
         }
       }),
-    [insertLabel, layout, nodeById, outcomeValueOf, reducedMotion, selectedStepKey]
+    [insertLabel, layout, nodeById, outcomeValueOf, places, reducedMotion, selectedStepKey]
   )
   const edges = useReusedItems(nextEdges, sameFlowEdge)
 
@@ -616,26 +659,28 @@ export function WorkflowCanvas({
             />
           </ReactFlow>
         </div>
-        <StepPickerDialog
-          open={pendingInsert !== null}
-          onOpenChange={open => {
-            if (open) return
-            setPendingInsert(null)
-            const outcome = pendingOutcome.current
-            pendingOutcome.current = null
-            if (outcome && !outcome.added) actions.setOutcome(outcome.stepKey, 'onFailure', undefined)
-          }}
-          commands={commands}
-          insertLabel={pendingInsert ? insertLabel(pendingInsert) : undefined}
-          onAdd={choice => {
-            if (pendingOutcome.current) pendingOutcome.current.added = true
-            if (pendingInsert) onInsertChoice(pendingInsert, choice)
-          }}
-          onPaste={() => {
-            if (pendingOutcome.current) pendingOutcome.current.added = true
-            if (pendingInsert) pasteAt(pendingInsert)
-          }}
-        />
+        <StepPlaceProvider place={pendingInsert ? places.get(pendingInsert.listId) : undefined}>
+          <StepPickerDialog
+            open={pendingInsert !== null}
+            onOpenChange={open => {
+              if (open) return
+              setPendingInsert(null)
+              const outcome = pendingOutcome.current
+              pendingOutcome.current = null
+              if (outcome && !outcome.added) actions.setOutcome(outcome.stepKey, 'onFailure', undefined)
+            }}
+            commands={commands}
+            insertLabel={pendingInsert ? insertLabel(pendingInsert) : undefined}
+            onAdd={choice => {
+              if (pendingOutcome.current) pendingOutcome.current.added = true
+              if (pendingInsert) onInsertChoice(pendingInsert, choice)
+            }}
+            onPaste={() => {
+              if (pendingOutcome.current) pendingOutcome.current.added = true
+              if (pendingInsert) pasteAt(pendingInsert)
+            }}
+          />
+        </StepPlaceProvider>
       </CanvasCommandsContext.Provider>
     </CanvasActionsContext.Provider>
   )

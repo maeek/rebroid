@@ -1,9 +1,10 @@
+import type { OfferedStarter } from '../../starters/starter-tiles'
+import type { StarterId } from '../../starters/workflow-starters'
 import type { TriggerApplication } from '../triggers/automation-trigger-resource-options'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type {
   MissingMachines,
   Automation,
-  AutomationCommand,
   AutomationTrigger,
   AutomationRun,
   AutomationStepResult,
@@ -17,6 +18,7 @@ import type {
 } from '@/shared/contracts/automation'
 import type { WorkflowHistoryRetention } from '@/shared/contracts/scheduled-task'
 import type { WebhookDelivery, WebhookEndpoint } from '@/shared/contracts/webhooks'
+import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
 import type { RefusedStep } from '@/shared/model/workflows/refused-step'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
@@ -63,13 +65,17 @@ export interface AutomationEditorPageProps {
   starts?: ActionResult<WorkflowStarts>
   initialAutomation?: Automation | null
   draftOwnerUserId?: string
-  initialCommands: AutomationCommand[]
+  initialCommands: WorkflowCommand[]
   /** The steps that the account may not use on a kind of machine, for want of a permission. */
   refusedSteps?: readonly RefusedStep[]
   /** The types a workflow can have here. */
   machineTypes: WorkflowMachineType[]
-  /** The type of a workflow that is being created. */
-  newType?: WorkflowMachineType
+  /** The type of a workflow that is being created, or null for one without a machine. */
+  newType?: WorkflowMachineType | null
+  /** The common job that a new workflow begins with. */
+  starter?: StarterId
+  /** The common jobs that an empty workflow can become. */
+  starters?: readonly OfferedStarter[]
   canRun?: boolean
   canUseAi: boolean
   canManageAi: boolean

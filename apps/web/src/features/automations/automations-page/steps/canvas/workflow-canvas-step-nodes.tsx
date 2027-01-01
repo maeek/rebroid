@@ -1,16 +1,18 @@
 'use client'
 
-import { type ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { IconAlertTriangle, IconArrowBackUp, IconGitBranch } from '@tabler/icons-react'
 import { type NodeProps } from '@xyflow/react'
 import { useTranslations } from 'next-intl'
 import { asDynamicTranslator } from '@/i18n/dynamic-translator'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
+import { useStepSummary, type StepSummary, type SummaryPart } from '../../actions/management/step-summary'
 import { AutomationStepIcon } from '../catalog/automation-command-catalog'
-import { stepGroupForStep, stepGroupToneClassName } from '../catalog/automation-step-palette'
+import { stepGroupForStep, stepGroupToneClassName } from '../catalog/step-groups'
 import { StepLastRunStatus } from '../run-status/workflow-last-run'
-import { useStepText } from '../shared/automation-step-utils'
+import { outputWords, StepNamesContext, useStepText, type StepsTranslator } from '../shared/automation-step-utils'
+import { DataLossMark } from '../shared/data-loss-mark'
 import { useCanvasActions, type StepCanvasNode } from './workflow-canvas-actions'
 import { stepDetailRows } from './workflow-canvas-node-details'
 import { type CanvasFlowNode } from './workflow-canvas-render-state'
@@ -122,12 +124,49 @@ function AddBranchButton({ node }: { node: StepCanvasNode }) {
   )
 }
 
-function StepDetails({ node }: { node: StepCanvasNode }) {
+/** A result reads as `step-id → output` in a summary, and by the name of the step on a card. */
+const withStepName = (t: StepsTranslator, text: string, names: ReadonlyMap<string, string>) => {
+  const [id, output] = text.split(' → ')
+  const name = output === undefined ? undefined : names.get(id)
+  return name ? `${name} → ${outputWords(t, output)}` : text
+}
+
+/** A value that only a run knows, such as the result of an earlier step, drawn apart from what is set. */
+const Parts = ({ parts }: { parts: SummaryPart[] }) => {
+  const t = useTranslations('automationSteps')
+  const names = useContext(StepNamesContext)
+  return parts.map(({ text, bound }, index) =>
+    bound ? (
+      <span
+        key={index}
+        className='rounded-sm bg-primary/10 px-1 text-primary'
+      >
+        {withStepName(t, text, names)}
+      </span>
+    ) : (
+      <span key={index}>{text}</span>
+    )
+  )
+}
+
+/** What a step still needs. It is nobody's mistake yet, so it only looks unfinished. */
+const ToFillIn = ({ text }: { text: string }) => (
+  <p className='truncate text-foreground-muted underline decoration-dotted underline-offset-4'>{text}</p>
+)
+
+function StepDetails({ node, summary, toFillIn }: { node: StepCanvasNode; summary: StepSummary; toFillIn: string }) {
   const stepText = useStepText()
+  const names = useContext(StepNamesContext)
   const { t } = stepText
   const format = useFormatters()
   const actions = useCanvasActions()
   const { step } = node
+  if (toFillIn)
+    return (
+      <div className='text-xs'>
+        <ToFillIn text={toFillIn} />
+      </div>
+    )
   if (step.kind === 'switch' || step.kind === 'condition') {
     return (
       <div className='flex min-w-0 items-center gap-2 text-xs'>
@@ -147,9 +186,25 @@ function StepDetails({ node }: { node: StepCanvasNode }) {
       />
     )
   }
+  const { values } = summary
+  if (values.length)
+    return (
+      <p className='truncate text-xs text-foreground-muted'>
+        {values.map(({ field, label, parts }, index) => (
+          <span key={field}>
+            {index ? ' · ' : null}
+            {label}{' '}
+            <span className='text-foreground'>
+              <Parts parts={parts} />
+            </span>
+          </span>
+        ))}
+      </p>
+    )
+  if (summary.object) return null
   // The action's own summary first, in words; then a line of simple settings the summary does not already say.
-  const summary = stepText.summary(step)
-  const rows = stepDetailRows(step, summary, 2, {
+  const words = stepText.summary(step, names)
+  const rows = stepDetailRows(step, words, 2, {
     on: t('stepNode.on'),
     off: t('stepNode.off'),
     input: name => t('stepNode.input', { name }),
@@ -159,9 +214,11 @@ function StepDetails({ node }: { node: StepCanvasNode }) {
     },
     seconds: value => t('stepNode.seconds', { value: format.number(value) })
   })
+    .map(({ label, value }) => ({ label, value: withStepName(t, value, names) }))
+    .filter(({ value }) => !words.includes(value))
   return (
     <div className='grid gap-0.5 text-xs'>
-      {summary ? <p className='truncate'>{summary}</p> : null}
+      {words ? <p className='truncate'>{words}</p> : null}
       {rows.length ? (
         <p className='truncate text-foreground-muted'>
           {rows.map((row, index) => (
@@ -172,16 +229,20 @@ function StepDetails({ node }: { node: StepCanvasNode }) {
           ))}
         </p>
       ) : null}
-      {!summary && !rows.length ? <p className='truncate text-foreground-muted'>{t('stepNode.noSettings')}</p> : null}
+      {!words && !rows.length ? <p className='truncate text-foreground-muted'>{t('stepNode.noSettings')}</p> : null}
     </div>
   )
 }
 
 export function StepNodeView({ data }: NodeProps<CanvasFlowNode>) {
-  const t = useTranslations('automationSteps.stepNode')
-  const { node, selected, title, broken, canMoveDown } = data
+  const stepText = useStepText()
+  const summaryOf = useStepSummary()
+  const { node, selected, title, warning, toFillIn, losesData, command, canMoveDown } = data
   if (node.kind !== 'step') return null
   const { step } = node
+  const summary = summaryOf(step, command)
+  // A step with a name of its own says below it what it does, unless what it is about says more.
+  const type = step.name?.trim() ? stepText.type(step, command) : ''
   return (
     <>
       <SideHandles
@@ -219,11 +280,16 @@ export function StepNodeView({ data }: NodeProps<CanvasFlowNode>) {
             className='flex-1'
           >
             <span className='truncate text-sm font-medium'>{title}</span>
-            <span className='truncate font-mono text-xs text-foreground-muted'>{step.id}</span>
+            {summary.object || type ? (
+              <span className='truncate text-xs text-foreground-muted'>
+                {summary.object ? <Parts parts={summary.object} /> : type}
+              </span>
+            ) : null}
           </SelectStepButton>
-          {broken ? (
+          {warning ? (
             <IconAlertTriangle
-              aria-label={t('brokenReference')}
+              role='img'
+              aria-label={warning}
               className='size-4 shrink-0 text-warning'
             />
           ) : null}
@@ -231,8 +297,13 @@ export function StepNodeView({ data }: NodeProps<CanvasFlowNode>) {
         </div>
         <div className='flex min-w-0 items-center border-t border-surface-border/50 px-3'>
           <div className='min-w-0 flex-1'>
-            <StepDetails node={node} />
+            <StepDetails
+              node={node}
+              summary={summary}
+              toFillIn={toFillIn}
+            />
           </div>
+          {losesData ? <DataLossMark className='ml-2' /> : null}
         </div>
       </div>
     </>

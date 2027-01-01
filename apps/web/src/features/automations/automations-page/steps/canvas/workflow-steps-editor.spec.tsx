@@ -68,6 +68,15 @@ describe('workflow canvas editor', () => {
         .map(step => step.clientKey)
     ).toEqual(['first', 'second'])
   })
+
+  it('adds the first step into the selected block', () => {
+    const condition = { ...defaultConditionStep(3, 'check'), id: 'check', thenSteps: [] }
+    const { onChange } = renderList('check', [first, condition])
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search steps' }), { target: { value: 'run log' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Write to run log' }))
+
+    expect(onChange.mock.calls.at(-1)?.[0]).toMatchObject([{ id: 'first' }, { thenSteps: [{ uses: 'debug.log' }] }])
+  })
 })
 
 describe('step actions in the inspector menu', () => {

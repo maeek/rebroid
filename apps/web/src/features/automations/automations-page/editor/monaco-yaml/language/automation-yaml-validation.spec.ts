@@ -1,6 +1,7 @@
 import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
+import { buildAutomationYamlSchema } from '../schema/automation-yaml-schema'
 import { validateAutomationYamlModel } from './automation-yaml-validation'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
@@ -212,6 +213,94 @@ spec:
       onFailure: *steps`
     for (const message of ['*bold*', 'plain'])
       expect(validate(older(message), automationSchema).map(({ startLineNumber }) => startLineNumber)).toEqual([1, 5])
+  })
+
+  it('knows the blocks, and asks for a machine only outside of them', () => {
+    const listImages: AutomationCommand = {
+      ...commands[0],
+      uses: 'rebroid.docker.updateContainer',
+      needs: [],
+      inputSchema: {
+        type: 'object',
+        properties: {
+          container: { anyOf: [{ type: 'object', properties: { kind: { enum: ['container'] }, name: {} } }] },
+          pull: { type: 'string', enum: ['always', 'missing'] }
+        },
+        required: ['container'],
+        additionalProperties: false
+      }
+    }
+    const available = [...commands, listImages]
+    const text = (machineType: string, more = '') => `apiVersion: rebroid.io/automation/v3
+kind: Workflow
+metadata:
+  name: Blocks
+spec:
+  inputs:
+    - key: box
+      type: resource
+      kind: container
+      required: true
+  steps:
+    - id: update
+      name: Update it
+      uses: rebroid.docker.updateContainer
+      keep: true
+      with:
+        container:
+          kind: container
+          name: web
+        pull:
+          $ref:
+            source: runContext
+            key: run.date
+    - id: each
+      type: repeat
+      forEach:
+        items:
+          source: stepOutput
+          stepId: update
+          outputKey: containers
+        where:
+          - key: name
+            operator: contains
+            value: web
+        skip: 1
+      maxIterations: 10
+      steps:
+        - id: on-machines
+          type: machines
+          machineType: ${machineType}
+          on:
+            - kind: device
+              id: one
+          onMachineFailure: stop${more}
+          steps:
+            - uses: vision.locate
+              with:
+                query: Settings
+    - id: end
+      type: always
+      steps:
+        - uses: rebroid.docker.updateContainer
+          with:
+            container:
+              $input: box`
+    const marks = (...input: Parameters<typeof text>) =>
+      validate(text(...input), buildAutomationYamlSchema(available), available).map(({ message, startLineNumber }) => [
+        message,
+        startLineNumber
+      ])
+    expect(marks('android')).toEqual([])
+    expect(marks('docker')).toEqual([['This step does not work on: Docker', 46]])
+    expect(marks('android', '\n          whenBusy: wait\n          retries: 2')).toEqual([
+      ['Expected one of: fail, skip', 45],
+      ['Unknown property: retries', 46]
+    ])
+    const outside = validate(workflowYaml('vision.locate', ['        query: Settings']), {})
+    expect(outside.map(({ message }) => message)).toEqual([
+      'This step needs a machine. Declare one in spec.inputs, or put the step in a machines block.'
+    ])
   })
 
   it('validates enum values inside array item objects', () => {

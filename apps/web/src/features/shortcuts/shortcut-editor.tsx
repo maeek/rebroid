@@ -11,7 +11,9 @@ import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { Switch } from '@/components/ui/switch'
 import { machineTarget, workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
+import { AssistantHint } from '@/shared/ui/automation/assistant-mark'
 import { useMachineIssue } from '@/shared/ui/automation/use-machine-issue'
+import { WorkflowDataLossList } from '@/shared/ui/automation/workflow-data-loss'
 import { NoMachines, WorkflowMachineField } from '@/shared/ui/automation/workflow-target-field'
 import { noScreens, openLabels, screenOf, type OpenableScreens } from './shortcut-draft'
 import { ShortcutInputsFieldset, ShortcutManagedTargetFields } from './shortcut-editor-fields'
@@ -77,6 +79,7 @@ export function ShortcutEditor({
             className='grid gap-5'
             onSubmit={event => void editor.save(event)}
           >
+            {shortcut?.changedByAssistant ? <AssistantHint of='shortcut' /> : null}
             {optionsError ? (
               <Notice
                 tone='warning'
@@ -114,7 +117,7 @@ export function ShortcutEditor({
                 onValueChange={id => dispatch({ type: 'select-workflow', id, workflows: choices?.workflows ?? [] })}
               />
             </FormField>
-            {choices && (
+            {choices && !editor.withoutMachine && (
               <WorkflowMachineField
                 type={type}
                 machines={editor.machines}
@@ -147,6 +150,7 @@ export function ShortcutEditor({
               />
             </FormField>
             <ShortcutInputsFieldset editor={editor} />
+            <WorkflowDataLossList losesData={selectedWorkflow?.losesData} />
             {machine?.kind === 'external' ? (
               <p className='text-sm text-foreground-muted'>{t('externalConnection')}</p>
             ) : null}

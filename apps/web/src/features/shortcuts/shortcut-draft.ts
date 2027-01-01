@@ -35,7 +35,8 @@ export type ShortcutDraftAction =
   | { type: 'edit'; fields: Partial<DraftFields> }
   | { type: 'select-workflow'; id: string; workflows: readonly ShortcutWorkflowOption[] }
 
-const savedMachine = (target: WorkflowShortcutInput['target']): WorkflowMachineRef => {
+const savedMachine = (target: WorkflowShortcutInput['target']): WorkflowMachineRef | undefined => {
+  if (target.kind === 'none') return undefined
   if (isDeviceShortcutTarget(target)) return { kind: target.kind, id: target.targetDeviceId }
   if (target.kind === 'container') return { kind: target.kind, id: target.name }
   return target.kind === 'container-workspace' ? target : { kind: target.kind, hostId: target.hostId, id: target.uuid }
@@ -89,7 +90,8 @@ function profileOf(draft: ShortcutDraft) {
   }
 }
 
-function targetOf(draft: ShortcutDraft, machine: WorkflowRunMachine): WorkflowShortcutInput['target'] {
+function targetOf(draft: ShortcutDraft, machine: WorkflowRunMachine | undefined): WorkflowShortcutInput['target'] {
+  if (!machine) return { kind: 'none' }
   if (!isDevice(machine)) return machineTarget(machine)
   if (machine.kind === 'external') return { kind: machine.kind, targetDeviceId: machine.id }
   return {
@@ -109,7 +111,7 @@ export const noScreens: OpenableScreens = { console: false, container: false }
 export const openLabels = { viewer: 'openViewer', console: 'openConsole', container: 'openContainer' } as const
 
 /** What a shortcut can open after its run: the viewer of a device, a console, or the screen of a container. */
-export function screenOf(type: WorkflowMachineType | undefined, openable: OpenableScreens) {
+export function screenOf(type: WorkflowMachineType | null | undefined, openable: OpenableScreens) {
   if (type === 'android') return 'viewer'
   if (type === 'container-workspace' && openable.container) return 'container'
   return type === 'virtual-machine' && openable.console ? 'console' : null
@@ -120,21 +122,24 @@ export function canSaveShortcutDraft(
   workflow?: ShortcutWorkflowOption,
   machine?: WorkflowRunMachine
 ) {
-  if (!draft.name.trim() || !workflow || !machine) return false
+  if (!draft.name.trim() || !workflow) return false
+  if (workflowMachineType(workflow) === null) return true
+  if (!machine) return false
   return !(machine.kind === 'managed' && draft.binding === 'persistent' && !draft.profileName.trim())
 }
 
 export function shortcutDraftInput(
   draft: ShortcutDraft,
   workflow: ShortcutWorkflowOption,
-  machine: WorkflowRunMachine,
+  /** Undefined for a workflow that runs without one. */
+  machine: WorkflowRunMachine | undefined,
   openable: OpenableScreens
 ): WorkflowShortcutInput {
   const settings = currentInputSettings(draft, workflow)
   return {
     name: draft.name.trim(),
     automationId: draft.workflow,
-    ...(workflow.inputs?.length && {
+    ...((workflow.inputs?.length || workflow.resourceInputs?.length) && {
       inputSettings: {
         revision: workflow.inputRevision ?? 0,
         textValues: settings?.textValues ?? {},

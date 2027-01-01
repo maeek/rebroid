@@ -151,6 +151,8 @@
       "type": "发送到",
       "saved": "消息发送到 {server} 上的 {type}。",
       "replace": "更改地址",
+      "openToAll": "允许所有账户的工作流向此处发送消息",
+      "openToAllHelp": "关闭时，只有管理员可以向此处发送消息。",
       "optional": "{field}（可选）",
       "help": {
         "ntfy": "手机推送消息。请选择难以猜到的主题：任何知道主题的人都能读取。",

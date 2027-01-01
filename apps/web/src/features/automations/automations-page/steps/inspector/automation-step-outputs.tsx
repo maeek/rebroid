@@ -1,17 +1,63 @@
-import { controlStepOutputs } from '@rebroid/core/automation/metadata'
+import { controlStepOutputs, forEachOutputs } from '@rebroid/core/automation/metadata'
 import { useTranslations } from 'next-intl'
+import { entriesOf, placeOf } from '../shared/step-values'
 import type { AutomationStepForm } from '../../editor/step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { AutomationCommandOutput } from '@rebroid/core/automation/definition'
 
 /** What a step makes available to later steps, for the inspector's Output tab. */
-export function AutomationStepOutputs({ step, command }: { step: AutomationStepForm; command?: AutomationCommand }) {
+export function AutomationStepOutputs({
+  step,
+  command,
+  rootSteps,
+  commandByUses
+}: {
+  step: AutomationStepForm
+  command?: AutomationCommand
+  rootSteps: AutomationStepForm[]
+  commandByUses: ReadonlyMap<string, AutomationCommand>
+}) {
   const t = useTranslations('automationSteps.outputs')
   const outputs = step.kind === 'action' ? (command?.outputs ?? []) : (controlStepOutputs[`flow.${step.kind}`] ?? [])
-  if (outputs.length === 0) return <p className='text-sm text-foreground-muted'>{t('empty')}</p>
+  const items = step.kind === 'repeat' && step.mode === 'forEach' ? step.forEach?.items : undefined
+  const inside =
+    items && forEachOutputs(entriesOf(items, placeOf(rootSteps, commandByUses, step.clientKey)?.values ?? new Map()))
+  if (outputs.length === 0 && !inside) return <p className='text-sm text-foreground-muted'>{t('empty')}</p>
+  return (
+    <div className='grid gap-6'>
+      {inside ? (
+        <OutputList
+          step={step}
+          intro='introInside'
+          outputs={inside}
+        />
+      ) : null}
+      {outputs.length > 0 ? (
+        <OutputList
+          step={step}
+          intro='intro'
+          outputs={outputs}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function OutputList({
+  step,
+  intro,
+  outputs
+}: {
+  step: AutomationStepForm
+  /** Whether later steps read them, or the steps inside the block. */
+  intro: 'intro' | 'introInside'
+  outputs: readonly AutomationCommandOutput[]
+}) {
+  const t = useTranslations('automationSteps.outputs')
   return (
     <div className='grid gap-3'>
       <p className='text-sm text-pretty text-foreground-muted'>
-        {t.rich('intro', {
+        {t.rich(intro, {
           step: step.id || t('thisStep'),
           code: chunks => <code className='font-mono text-foreground'>{chunks}</code>
         })}

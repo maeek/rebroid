@@ -34,8 +34,8 @@ export const WorkflowEditorWorkspace = ({
   actions: ReactNode
   /** Runs the workflow; sits beside undo and redo, and in the bar of a phone. */
   runAction?: ReactNode
-  /** What the workflow runs on, or null until that is known. */
-  type: WorkflowMachineType | null
+  /** What the workflow runs on, null without a machine, and undefined until that is known. */
+  type: WorkflowMachineType | null | undefined
   children: ReactNode
   yamlOpen: boolean
   disabled?: boolean
@@ -129,14 +129,16 @@ export const WorkflowEditorWorkspace = ({
               }
             />
             {/* Holds the line's place while the workflow loads. */}
-            {type === null ? (
+            {type === undefined ? (
               <Skeleton className='my-0.5 h-4 w-28 max-w-full xl:ml-3' />
             ) : (
               <p
                 data-workflow-type=''
                 className='text-sm text-foreground-muted xl:ml-3 xl:shrink-0 xl:border-l xl:border-border xl:pl-3'
               >
-                {t('type', { type: typeName('name', { type: machineTypeWord(type) }) })}
+                {type === null
+                  ? typeName('name', { type: 'none' })
+                  : t('type', { type: typeName('name', { type: machineTypeWord(type) }) })}
               </p>
             )}
           </div>

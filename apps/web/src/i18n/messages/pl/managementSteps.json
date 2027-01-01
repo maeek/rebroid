@@ -1,1 +1,2493 @@
-{}
+{
+  "picker": {
+    "search": "Szukaj kroków",
+    "list": "Kroki",
+    "noMatch": "Żaden krok nie pasuje do „{query}”.",
+    "noMatchHint": "Szukaj według działania lub obiektu, na przykład „utwórz maszynę”.",
+    "results": "{count, plural, one {# krok} few {# kroki} many {# kroków} other {# kroku}}",
+    "recent": "Ostatnio używane",
+    "common": "Częste",
+    "thisMachine": "Na tej maszynie",
+    "withoutMachine": "Przebieg i czas",
+    "manage": "Zarządzanie",
+    "more": "Więcej",
+    "groupSteps": "{group}: kroki",
+    "reading": "Odczyt",
+    "losesData": "Możliwa utrata danych",
+    "back": "Wszystkie kroki",
+    "current": "Obecny krok",
+    "add": "Dodaj: {step}",
+    "replaceWith": "Zastąp krokiem: {step}",
+    "dragHint": "Przeciągnij na obszar roboczy albo kliknij, aby dodać za wybranym krokiem.",
+    "expand": "Pokaż kroki: {area}",
+    "limited": "Pierwsze {shown, number} z {count, number} kroków. Kolejne słowo zawęzi listę.",
+    "needsMachine": "Wymaga maszyny. Dodaj krok w bloku „Na innych maszynach”."
+  },
+  "unavailable": {
+    "permission": "Wymaga uprawnienia, którego nie masz: {permission}",
+    "administrator": "Tylko dla administratorów",
+    "feature": "Funkcja {feature} jest wyłączona",
+    "featureUnknown": "Funkcja jest wyłączona",
+    "limit": "Wyłączone w regułach dostępu"
+  },
+  "resource": {
+    "fromWorkflow": "Z tego przepływu pracy",
+    "thisMachine": "Bieżąca maszyna",
+    "askAtRun": "Pytaj przy każdym uruchomieniu",
+    "askAtRunHint": "Wybiera osoba, która uruchamia przepływ pracy.",
+    "askRefused": "Niemożliwe dla kroku, który może usunąć dane.",
+    "gone": "Już nie istnieje",
+    "search": "Szukaj",
+    "searchKind": "Szukaj: {kind}",
+    "loading": "Wczytywanie…",
+    "failed": "Nie udało się odczytać listy.",
+    "retry": "Spróbuj ponownie",
+    "incomplete": "Nie udało się odczytać niektórych hostów, więc lista może być niepełna.",
+    "noMatch": "Nic nie pasuje do „{query}”.",
+    "noPermission": "Nie masz uprawnień, aby je zobaczyć.",
+    "administratorsOnly": "Widzą je tylko administratorzy.",
+    "featureOff": "Funkcja jest wyłączona.",
+    "input": "Dane wejściowe",
+    "result": "Wynik kroku {step}",
+    "remove": "Usuń {name}",
+    "add": "Dodaj",
+    "clear": "Wyczyść: {field}"
+  },
+  "form": {
+    "moreOptions": "Więcej opcji ({count, number})",
+    "edit": "Edytuj",
+    "editTitle": "{step}: ustawienia",
+    "apply": "Zastosuj",
+    "cancel": "Anuluj",
+    "notSet": "Nie ustawiono",
+    "unchanged": "Bez zmian",
+    "byDefault": "Domyślnie",
+    "on": "Włączone",
+    "off": "Wyłączone",
+    "noFields": "Ten krok nie ma ustawień.",
+    "addEntry": "Dodaj wpis",
+    "entry": "Wpis {number, number}",
+    "removeEntry": "Usuń wpis {number, number}",
+    "key": "Nazwa",
+    "value": "Wartość",
+    "numbersInvalid": "Wpisz liczby całkowite oddzielone przecinkami.",
+    "jsonInvalid": "Wpisz poprawny JSON.",
+    "required": "Wypełnij to pole.",
+    "secretHint": "Przyjmuje sekretną daną wejściową przepływu pracy, więc wartości nigdy nie ma w definicji.",
+    "chooseSecret": "Wybierz sekretną daną wejściową",
+    "noSecrets": "Przepływ pracy nie ma sekretnych danych wejściowych. Dodaj je przyciskiem „Wstaw wartość”.",
+    "listHint": "Po jednej w wierszu",
+    "kindOfMachine": "Rodzaj maszyny",
+    "machineNone": "Bez maszyny",
+    "diskSource": "Źródło dysku",
+    "diskNew": "Nowy pusty dysk",
+    "diskClone": "Kopia obrazu",
+    "diskExisting": "Istniejący dysk",
+    "diskPool": "Magazyn nowego dysku",
+    "diskImage": "Obraz",
+    "diskVolume": "Dysk",
+    "diskMode": "Kopia",
+    "diskCopy": "Pełna kopia",
+    "diskLinked": "Powiązana z obrazem",
+    "diskSize": "Rozmiar",
+    "diskSizeAsImage": "Rozmiar jak obraz",
+    "disksOwn": "Własne dyski maszyny",
+    "disksOwnHint": "Zachowuje dyski używane przez inną maszynę lub szablon.",
+    "disksKeep": "Zachowaj wszystkie dyski",
+    "disksChosen": "Wybrane dyski",
+    "machine": "Maszyna",
+    "activeProfile": "Aktywny profil"
+  },
+  "value": {
+    "insert": "Wstaw wartość",
+    "insertFor": "Wstaw wartość: {field}",
+    "search": "Szukaj wartości",
+    "none": "Żaden wcześniejszy krok nie ma pasującej wartości.",
+    "run": "Ten przebieg",
+    "inputs": "Dane wejściowe przepływu pracy",
+    "preview": "Wynik: {text}",
+    "previewLast": "Z ostatnim przebiegiem: {text}",
+    "editAsText": "Edytuj jako tekst",
+    "runValue": {
+      "run_date": "Data",
+      "run_time": "Godzina",
+      "run_id": "Identyfikator przebiegu",
+      "target_name": "Nazwa maszyny",
+      "target_id": "Identyfikator maszyny",
+      "run_failed": "Czy przebieg się nie powiódł",
+      "run_outcome": "Wynik przebiegu",
+      "run_error": "Błąd przebiegu",
+      "run_leftBehind": "Co pozostało po przebiegu",
+      "runId": "Identyfikator przebiegu",
+      "trigger": "Co uruchomiło przebieg",
+      "targetProfileMode": "Tryb profilu urządzenia",
+      "targetProfileName": "Nazwa profilu urządzenia",
+      "target_kind": "Rodzaj maszyny",
+      "device_id": "Identyfikator urządzenia",
+      "device_kind": "Rodzaj urządzenia",
+      "device_status": "Stan urządzenia",
+      "device_profileName": "Nazwa aktywnego profilu",
+      "device_profileMode": "Tryb aktywnego profilu",
+      "target": "Bieżąca maszyna",
+      "targetDeviceId": "Identyfikator maszyny"
+    },
+    "editAsTextFor": "Edytuj jako tekst: {field}"
+  },
+  "summary": {
+    "fill": "Uzupełnij: {field}",
+    "more": "i jeszcze {count, number}",
+    "askAtRun": "pytanie przy każdym uruchomieniu"
+  },
+  "unit": {
+    "gib": "GiB",
+    "mib": "MiB",
+    "gb": "GB",
+    "kib": "KiB",
+    "kibs": "KiB/s",
+    "mibs": "MiB/s",
+    "mbps": "Mbit/s",
+    "cpus": "CPU",
+    "seconds": "s",
+    "minutes": "min",
+    "hours": "godz.",
+    "days": "dni",
+    "microseconds": "µs",
+    "bytesSec": "B/s"
+  },
+  "blocks": {
+    "condition": "Warunek",
+    "switch": "Wybór",
+    "repeat": "Powtarzanie",
+    "forEach": "Dla każdego wpisu",
+    "machines": "Na innych maszynach",
+    "always": "Zawsze na końcu",
+    "forEachDescription": "Wykonuje kroki dla każdego wpisu listy, na przykład wyniku wcześniejszego kroku.",
+    "machinesDescription": "Wykonuje kroki na wybranych maszynach albo na maszynie utworzonej we wcześniejszym kroku.",
+    "alwaysDescription": "Wykonuje te kroki po pozostałych, także po błędzie lub anulowaniu."
+  },
+  "synonym": {
+    "create": "nowy nowa dodaj stwórz załóż",
+    "add": "nowy nowa utwórz stwórz",
+    "import": "nowy dodaj",
+    "clone": "kopia kopiuj powiel",
+    "copy": "kopia sklonuj powiel",
+    "delete": "skasuj wyrzuć",
+    "remove": "skasuj wyrzuć",
+    "forget": "usuń skasuj",
+    "update": "edytuj modyfikuj ustawienia",
+    "edit": "zmień modyfikuj",
+    "set": "zmień skonfiguruj",
+    "rename": "nazwa",
+    "start": "włącz zasilanie",
+    "stop": "wyłącz zamknij",
+    "shut": "wyłącz zatrzymaj",
+    "force": "wyłącz zabij",
+    "kill": "zabij zatrzymaj",
+    "restart": "uruchom ponownie reboot",
+    "reboot": "uruchom ponownie",
+    "reset": "uruchom ponownie",
+    "pause": "zawieś uśpij",
+    "resume": "kontynuuj",
+    "unpause": "kontynuuj",
+    "list": "pokaż znajdź lista",
+    "get": "pokaż odczytaj",
+    "read": "pokaż dziennik logi",
+    "install": "dodaj wgraj",
+    "pull": "ściągnij",
+    "download": "ściągnij",
+    "check": "test zobacz",
+    "test": "sprawdź wypróbuj",
+    "send": "powiadom powiadomienie",
+    "revert": "cofnij odtwórz",
+    "resize": "rozmiar większy",
+    "cancel": "przerwij zatrzymaj",
+    "connect": "dołącz",
+    "disconnect": "odłącz",
+    "detach": "rozłącz",
+    "attach": "podepnij",
+    "block": "zabroń",
+    "unblock": "zezwól",
+    "run": "wykonaj",
+    "approve": "zezwól zaakceptuj"
+  },
+  "synonymArea": {
+    "android": "telefon emulator",
+    "phone": "telefon tablet adb",
+    "apk": "aplikacja paczka",
+    "vm": "vm maszyna wirtualka kvm",
+    "workspace": "kontener pulpit przeglądarka środowisko",
+    "remote": "rdp vnc ssh",
+    "docker": "docker compose",
+    "host": "serwer agent",
+    "hostNetwork": "sieć most nat",
+    "storagePool": "dysk pamięć masowa",
+    "storageVolume": "dysk obraz",
+    "guestTools": "sterowniki virtio iso",
+    "workflow": "automatyzacja",
+    "schedule": "cron termin wyzwalacz",
+    "webhook": "wyzwalacz http",
+    "shortcut": "przycisk",
+    "user": "konto osoba",
+    "group": "uprawnienia rola zespół",
+    "audit": "historia log",
+    "platform": "rebroid ustawienia serwer",
+    "maintenance": "czyszczenie cron",
+    "job": "postęp",
+    "release": "wersja aktualizacja",
+    "backup": "archiwum",
+    "alert": "powiadomienie ostrzeżenie",
+    "alertDestination": "powiadomienie kanał",
+    "notification": "telegram discord slack ntfy powiadomienie",
+    "egressGateway": "vpn trasa internet",
+    "imageBuild": "gapps sklep play"
+  },
+  "kind": {
+    "android-device": {
+      "name": "Urządzenie z Androidem",
+      "choose": "Wybierz urządzenie z Androidem",
+      "none": "Brak urządzeń z Androidem"
+    },
+    "connected-phone": {
+      "name": "Urządzenie zewnętrzne",
+      "choose": "Wybierz urządzenie zewnętrzne",
+      "none": "Brak urządzeń zewnętrznych"
+    },
+    "virtual-machine": {
+      "name": "Maszyna wirtualna",
+      "choose": "Wybierz maszynę wirtualną",
+      "none": "Brak maszyn wirtualnych"
+    },
+    "container-workspace": {
+      "name": "Aplikacja lub pulpit",
+      "choose": "Wybierz aplikację lub pulpit",
+      "none": "Brak aplikacji i pulpitów"
+    },
+    "vm-template": {
+      "name": "Szablon",
+      "choose": "Wybierz szablon",
+      "none": "Brak szablonów"
+    },
+    "workspace-template": {
+      "name": "Szablon",
+      "choose": "Wybierz szablon",
+      "none": "Brak szablonów"
+    },
+    "image-registry": {
+      "name": "Rejestr obrazów",
+      "choose": "Wybierz rejestr obrazów",
+      "none": "Brak rejestrów obrazów"
+    },
+    "container": {
+      "name": "Kontener",
+      "choose": "Wybierz kontener",
+      "none": "Brak kontenerów"
+    },
+    "image": {
+      "name": "Obraz",
+      "choose": "Wybierz obraz",
+      "none": "Brak obrazów"
+    },
+    "network": {
+      "name": "Sieć",
+      "choose": "Wybierz sieć",
+      "none": "Brak sieci"
+    },
+    "volume": {
+      "name": "Wolumen",
+      "choose": "Wybierz wolumen",
+      "none": "Brak wolumenów"
+    },
+    "host": {
+      "name": "Host",
+      "choose": "Wybierz hosta",
+      "none": "Brak hostów"
+    },
+    "host-network": {
+      "name": "Sieć wirtualna",
+      "choose": "Wybierz sieć wirtualną",
+      "none": "Brak sieci wirtualnych"
+    },
+    "storage-pool": {
+      "name": "Magazyn",
+      "choose": "Wybierz magazyn",
+      "none": "Brak magazynów"
+    },
+    "storage-volume": {
+      "name": "Wolumen magazynu",
+      "choose": "Wybierz wolumen magazynu",
+      "none": "Brak wolumenów magazynu"
+    },
+    "guest-tools": {
+      "name": "Narzędzia gościa",
+      "choose": "Wybierz narzędzia gościa",
+      "none": "Brak narzędzi gościa"
+    },
+    "apk": {
+      "name": "Plik APK",
+      "choose": "Wybierz plik APK",
+      "none": "Brak plików APK"
+    },
+    "egress-gateway": {
+      "name": "Brama wyjściowa",
+      "choose": "Wybierz bramę wyjściową",
+      "none": "Brak bram wyjściowych"
+    },
+    "remote-desktop": {
+      "name": "Pulpit zdalny",
+      "choose": "Wybierz pulpit zdalny",
+      "none": "Brak pulpitów zdalnych"
+    },
+    "workflow": {
+      "name": "Przepływ pracy",
+      "choose": "Wybierz przepływ pracy",
+      "none": "Brak przepływów pracy"
+    },
+    "schedule": {
+      "name": "Harmonogram",
+      "choose": "Wybierz harmonogram",
+      "none": "Brak harmonogramów"
+    },
+    "webhook": {
+      "name": "Webhook",
+      "choose": "Wybierz webhook",
+      "none": "Brak webhooków"
+    },
+    "shortcut": {
+      "name": "Skrót",
+      "choose": "Wybierz skrót",
+      "none": "Brak skrótów"
+    },
+    "user": {
+      "name": "Użytkownik",
+      "choose": "Wybierz użytkownika",
+      "none": "Brak użytkowników"
+    },
+    "group": {
+      "name": "Grupa",
+      "choose": "Wybierz grupę",
+      "none": "Brak grup"
+    },
+    "backup": {
+      "name": "Kopia zapasowa",
+      "choose": "Wybierz kopię zapasową",
+      "none": "Brak kopii zapasowych"
+    },
+    "maintenance-task": {
+      "name": "Zadanie konserwacyjne",
+      "choose": "Wybierz zadanie konserwacyjne",
+      "none": "Brak zadań konserwacyjnych"
+    },
+    "alert-destination": {
+      "name": "Miejsce docelowe",
+      "choose": "Wybierz miejsce docelowe",
+      "none": "Brak miejsc docelowych. Administrator może je dodać na stronie Alerty."
+    },
+    "ai-provider": {
+      "name": "Dostawca AI",
+      "choose": "Wybierz dostawcę AI",
+      "none": "Brak dostawców AI"
+    },
+    "job": {
+      "name": "Zadanie w tle",
+      "choose": "Wybierz zadanie w tle",
+      "none": "Brak zadań w tle"
+    }
+  },
+  "action": {
+    "android": {
+      "list": {
+        "name": "Wyświetl listę urządzeń z Androidem",
+        "about": "Nazwy, stany i ustawienia urządzeń uruchamianych przez Rebroid."
+      },
+      "listImages": {
+        "name": "Wyświetl listę obrazów Androida",
+        "about": "Obrazy, na których może działać nowe urządzenie z Androidem."
+      },
+      "listEgressGateways": {
+        "name": "Wyświetl listę bram wyjściowych dla Androida",
+        "about": "Bramy, przez które można kierować ruch urządzenia z Androidem."
+      },
+      "get": {
+        "name": "Pobierz szczegóły urządzenia z Androidem",
+        "about": "Stan, ustawienia i adresy jednego urządzenia."
+      },
+      "create": {
+        "name": "Utwórz urządzenie z Androidem",
+        "about": "Tworzy urządzenie i uruchamia je, a z wybranym plikiem APK także go instaluje."
+      },
+      "update": {
+        "name": "Zmień ustawienia urządzenia z Androidem",
+        "about": "Nazwa, pamięć, procesor i limit bezczynności. Puste pola pozostają bez zmian."
+      },
+      "start": {
+        "name": "Uruchom urządzenie z Androidem",
+        "about": "Uruchamia urządzenie z zapisanym, innym lub tymczasowym profilem."
+      },
+      "stop": {
+        "name": "Zatrzymaj urządzenie z Androidem",
+        "about": "Kończy podglądy. Dane tymczasowego profilu są usuwane."
+      },
+      "restart": {
+        "name": "Zrestartuj urządzenie z Androidem",
+        "about": "Zatrzymuje urządzenie i uruchamia je z tym samym profilem."
+      },
+      "recreate": {
+        "name": "Utwórz ponownie urządzenie z Androidem",
+        "about": "Zastępuje kontener urządzenia. Zapisane profile pozostają."
+      },
+      "clone": {
+        "name": "Sklonuj urządzenie z Androidem",
+        "about": "Tworzy i uruchamia urządzenie z tymi samymi ustawieniami i plikiem APK, bez danych."
+      },
+      "delete": {
+        "name": "Usuń urządzenie z Androidem",
+        "about": "Jego dane także są usuwane, chyba że ustawienia je zachowują."
+      },
+      "deleteProfile": {
+        "name": "Usuń profil urządzenia z Androidem",
+        "about": "Usuwa jeden zapisany profil urządzenia razem z danymi."
+      },
+      "setNetworkPolicy": {
+        "name": "Ustaw zasady sieciowe urządzenia z Androidem",
+        "about": "Ogranicza, z czym urządzenie może się łączyć."
+      },
+      "applyNetworkPolicy": {
+        "name": "Zastosuj ponownie zasady sieciowe urządzenia z Androidem",
+        "about": "Ponownie wysyła zapisane zasady sieciowe do zapory."
+      },
+      "setEgressGateway": {
+        "name": "Ustaw bramę wyjściową urządzenia z Androidem",
+        "about": "Przełącza natychmiast, co zrywa otwarte połączenia."
+      },
+      "installApk": {
+        "name": "Zainstaluj plik APK na urządzeniu z Androidem",
+        "about": "Instaluje plik APK z biblioteki na działającym urządzeniu."
+      },
+      "getLog": {
+        "name": "Odczytaj log urządzenia z Androidem",
+        "about": "Log Androida, kontenera lub Rebroid."
+      },
+      "listFiles": {
+        "name": "Wyświetl listę plików na urządzeniu z Androidem",
+        "about": "Zawartość jednego folderu działającego urządzenia."
+      },
+      "createFolder": {
+        "name": "Utwórz folder na urządzeniu z Androidem",
+        "about": "Tworzy pusty folder w pamięci współdzielonej lub danych aplikacji."
+      },
+      "renameFile": {
+        "name": "Zmień nazwę pliku na urządzeniu z Androidem",
+        "about": "Zmienia nazwę pliku lub folderu bez przenoszenia go."
+      },
+      "deleteFile": {
+        "name": "Usuń plik na urządzeniu z Androidem",
+        "about": "Usuwa plik albo folder z całą zawartością."
+      }
+    },
+    "phone": {
+      "list": {
+        "name": "Wyświetl listę urządzeń zewnętrznych",
+        "about": "Podłączone telefony i maszyny z Androidem w sieci wraz z ich stanem."
+      },
+      "connect": {
+        "name": "Połącz urządzenie zewnętrzne",
+        "about": "Łączy z urządzeniem, które Rebroid pamięta."
+      },
+      "disconnect": {
+        "name": "Rozłącz urządzenie zewnętrzne",
+        "about": "Kończy połączenie. Rebroid nadal pamięta urządzenie."
+      },
+      "refresh": {
+        "name": "Sprawdź urządzenie zewnętrzne",
+        "about": "Ponownie odczytuje stan i szczegóły urządzenia."
+      },
+      "remember": {
+        "name": "Zapamiętaj urządzenie zewnętrzne",
+        "about": "Zapisuje połączone urządzenie, aby mogło połączyć się później."
+      },
+      "stopRemembering": {
+        "name": "Przestań pamiętać urządzenie zewnętrzne",
+        "about": "Urządzenie pozostaje połączone do rozłączenia."
+      },
+      "setUnattendedConnect": {
+        "name": "Ustaw połączenie bez nadzoru urządzenia zewnętrznego",
+        "about": "Czy przepływy pracy mogą same łączyć się z urządzeniem."
+      },
+      "forget": {
+        "name": "Zapomnij urządzenie zewnętrzne",
+        "about": "Usuwa urządzenie i jego zapisane dane z Rebroid."
+      }
+    },
+    "apk": {
+      "list": {
+        "name": "Wyświetl listę plików APK",
+        "about": "Twoje i udostępnione pliki APK, od najnowszych."
+      },
+      "review": {
+        "name": "Wyświetl wszystkie pliki APK do przeglądu",
+        "about": "Wszystkie pliki APK w bibliotece z właścicielami i regułami blokad."
+      },
+      "block": {
+        "name": "Zablokuj pliki APK",
+        "about": "Zablokowanych plików APK nikt nie może instalować."
+      },
+      "unblock": {
+        "name": "Odblokuj pliki APK",
+        "about": "Zablokowane pliki APK można znowu instalować."
+      },
+      "delete": {
+        "name": "Usuń pliki APK z biblioteki",
+        "about": "Usuwa pliki dla wszystkich. Zainstalowane aplikacje pozostają."
+      }
+    },
+    "vm": {
+      "list": {
+        "name": "Wyświetl listę maszyn wirtualnych",
+        "about": "Twoje maszyny wirtualne na wszystkich hostach albo maszyny wszystkich."
+      },
+      "create": {
+        "name": "Utwórz maszynę wirtualną",
+        "about": "Tworzy maszynę na hoście z pełnej definicji sprzętu."
+      },
+      "import": {
+        "name": "Utwórz maszynę wirtualną z XML",
+        "about": "Definiuje maszynę z pliku XML domeny libvirt. Jej dyski muszą już być na hoście."
+      },
+      "listTemplates": {
+        "name": "Wyświetl listę szablonów maszyn wirtualnych",
+        "about": "Szablony, z których możesz tworzyć maszyny wirtualne."
+      },
+      "getTemplate": {
+        "name": "Pobierz szablon maszyny wirtualnej",
+        "about": "Sprzęt i ustawienia, które szablon nadaje maszynom."
+      },
+      "createTemplate": {
+        "name": "Utwórz szablon maszyny wirtualnej",
+        "about": "Gdy jest włączony, może go używać każdy, kto może tworzyć maszyny."
+      },
+      "updateTemplate": {
+        "name": "Zastąp szablon maszyny wirtualnej",
+        "about": "Zastępuje wszystkie ustawienia szablonu. Istniejące maszyny pozostają bez zmian."
+      },
+      "deleteTemplate": {
+        "name": "Usuń szablon maszyny wirtualnej",
+        "about": "Utworzone z niego maszyny pozostają."
+      },
+      "createFromTemplate": {
+        "name": "Utwórz maszynę wirtualną z szablonu",
+        "about": "Kopiowanie dużego dysku może potrwać kilka minut."
+      },
+      "delete": {
+        "name": "Usuń maszynę wirtualną",
+        "about": "Usuwa maszynę, jej migawki i wybrane dyski."
+      },
+      "listOwners": {
+        "name": "Wyświetl możliwych właścicieli maszyn wirtualnych",
+        "about": "Konta, które mogą być właścicielami maszyny wirtualnej."
+      },
+      "setOwner": {
+        "name": "Ustaw właściciela maszyny wirtualnej",
+        "about": "Poprzedni właściciel nie będzie już widzieć maszyny ani jej używać."
+      },
+      "get": {
+        "name": "Pobierz szczegóły maszyny wirtualnej",
+        "about": "Stan, ustawienia i adresy jednej maszyny."
+      },
+      "updateDetails": {
+        "name": "Zmień szczegóły maszyny wirtualnej",
+        "about": "Nazwa wyświetlana, ikona, tagi i notatka. Nazwa w libvirt pozostaje."
+      },
+      "start": {
+        "name": "Uruchom maszynę wirtualną",
+        "about": "Liczy się do limitu otwartych maszyn właściciela."
+      },
+      "shutDown": {
+        "name": "Zamknij system maszyny wirtualnej",
+        "about": "Prosi system gościa o zamknięcie, jak przycisk zasilania."
+      },
+      "reboot": {
+        "name": "Zrestartuj maszynę wirtualną",
+        "about": "Prosi system gościa o ponowne uruchomienie."
+      },
+      "pause": {
+        "name": "Wstrzymaj maszynę wirtualną",
+        "about": "Maszyna zachowuje pamięć i nie działa do czasu wznowienia."
+      },
+      "resume": {
+        "name": "Wznów maszynę wirtualną",
+        "about": "Wznawia wstrzymaną maszynę."
+      },
+      "forceOff": {
+        "name": "Wymuś wyłączenie maszyny wirtualnej",
+        "about": "Odcina zasilanie. Dane, których gość nie zapisał na dysku, przepadają."
+      },
+      "reset": {
+        "name": "Zresetuj maszynę wirtualną",
+        "about": "Uruchamia ponownie bez zamykania systemu. Dane, których gość nie zapisał na dysku, przepadają."
+      },
+      "setAutostart": {
+        "name": "Ustaw autostart maszyny wirtualnej",
+        "about": "Czy maszyna uruchamia się razem z hostem."
+      },
+      "listSnapshots": {
+        "name": "Wyświetl listę migawek maszyny wirtualnej",
+        "about": "Migawki jednej maszyny wraz z czasem utworzenia."
+      },
+      "createSnapshot": {
+        "name": "Utwórz migawkę maszyny wirtualnej",
+        "about": "Zapisuje dyski, a dla działającej maszyny także pamięć."
+      },
+      "revertSnapshot": {
+        "name": "Przywróć maszynę wirtualną do migawki",
+        "about": "Wszystko, co zapisano od czasu migawki, przepada."
+      },
+      "deleteSnapshot": {
+        "name": "Usuń migawkę maszyny wirtualnej",
+        "about": "Maszyna i jej pozostałe migawki pozostają bez zmian."
+      },
+      "getGuest": {
+        "name": "Pobierz dane systemu gościa maszyny wirtualnej",
+        "about": "Adresy, system operacyjny i systemy plików, głównie z agenta gościa."
+      },
+      "getHealth": {
+        "name": "Pobierz stan zdrowia maszyny wirtualnej",
+        "about": "Użycie dysków, pamięć i ostrzeżenia."
+      },
+      "getStats": {
+        "name": "Pobierz liczniki maszyny wirtualnej",
+        "about": "Bieżące liczniki procesora, pamięci, dysków i sieci."
+      },
+      "getMetrics": {
+        "name": "Pobierz historię użycia maszyny wirtualnej",
+        "about": "Użycie procesora, pamięci, sieci i dysków w czasie."
+      },
+      "getXml": {
+        "name": "Pobierz XML maszyny wirtualnej",
+        "about": "XML domeny libvirt tej maszyny."
+      },
+      "listActivity": {
+        "name": "Wyświetl aktywność maszyny wirtualnej",
+        "about": "Kto zmienił maszynę i co się nie powiodło, od najnowszych."
+      },
+      "getHardware": {
+        "name": "Pobierz sprzęt maszyny wirtualnej",
+        "about": "Zapisane ustawienia sprzętu wraz z rewizją potrzebną do zmiany."
+      },
+      "listHostDevices": {
+        "name": "Wyświetl urządzenia hosta dla maszyny wirtualnej",
+        "about": "Urządzenia PCI, USB i pośredniczone hosta, które można przypisać maszynie."
+      },
+      "updateHardware": {
+        "name": "Zmień sprzęt maszyny wirtualnej",
+        "about": "Procesor, pamięć i urządzenia. Działająca maszyna otrzyma zmianę przy następnym uruchomieniu."
+      },
+      "listPendingHardware": {
+        "name": "Wyświetl oczekujące zmiany sprzętu",
+        "about": "Zmiany, które czekają na następne uruchomienie maszyny."
+      },
+      "discardPendingHardware": {
+        "name": "Odrzuć oczekujące zmiany sprzętu",
+        "about": "Zmiany czekające na następne uruchomienie przepadają."
+      },
+      "setUpConsole": {
+        "name": "Skonfiguruj konsolę maszyny wirtualnej",
+        "about": "Dodaje konsolę VNC. Działającą maszynę trzeba zamknąć i uruchomić."
+      },
+      "setUpClipboard": {
+        "name": "Skonfiguruj schowek maszyny wirtualnej",
+        "about": "Dodaje kanał wspólnego schowka. Działającą maszynę trzeba zamknąć i uruchomić."
+      },
+      "setKeyboardLayout": {
+        "name": "Ustaw układ klawiatury maszyny wirtualnej",
+        "about": "Układ, którym piszą przepływy pracy. Musi być zgodny z układem gościa."
+      },
+      "listGuestTools": {
+        "name": "Wyświetl listę narzędzi gościa",
+        "about": "Zatwierdzone płyty, które można włożyć do napędu CD maszyny."
+      },
+      "insertGuestTools": {
+        "name": "Włóż płytę z narzędziami gościa",
+        "about": "Wkłada płytę do napędu CD. W systemie gościa uruchamia ją człowiek."
+      },
+      "ejectGuestTools": {
+        "name": "Wysuń płytę z narzędziami gościa",
+        "about": "Wyjmuje płytę z napędu CD."
+      },
+      "getTuning": {
+        "name": "Pobierz strojenie maszyny wirtualnej",
+        "about": "Przypięcie procesorów, limity i inne ustawienia, bieżące i dla następnego uruchomienia."
+      },
+      "updateTuning": {
+        "name": "Zmień strojenie maszyny wirtualnej",
+        "about": "Odebranie działającej maszynie procesorów lub pamięci może zakończyć programy w systemie gościa."
+      },
+      "getStorage": {
+        "name": "Pobierz magazyn maszyny wirtualnej",
+        "about": "Obrazy dysków, punkty kontrolne i działające zadania."
+      },
+      "resizeDisk": {
+        "name": "Powiększ dysk maszyny wirtualnej",
+        "about": "Dysku nie można potem zmniejszyć. System gościa musi jeszcze powiększyć swój system plików."
+      },
+      "startDiskJob": {
+        "name": "Rozpocznij zadanie dysku maszyny wirtualnej",
+        "about": "Scala lub kopiuje obrazy dysku podczas pracy maszyny."
+      },
+      "setDiskJobSpeed": {
+        "name": "Ustaw szybkość zadania dysku",
+        "about": "Zmienia limit szybkości trwającego zadania dysku."
+      },
+      "endDiskJob": {
+        "name": "Zakończ zadanie dysku",
+        "about": "Anuluje zadanie albo przełącza maszynę na nowy obraz."
+      },
+      "createCheckpoint": {
+        "name": "Utwórz punkt kontrolny maszyny wirtualnej",
+        "about": "Oznacza punkt dla kopii przyrostowych. Nie zawiera danych."
+      },
+      "deleteCheckpoint": {
+        "name": "Usuń punkt kontrolny maszyny wirtualnej",
+        "about": "Nie można już od niego zacząć kopii przyrostowej."
+      },
+      "startBackup": {
+        "name": "Utwórz kopię dysków maszyny wirtualnej",
+        "about": "Zapisuje dyski działającej maszyny w folderze na jej hoście."
+      },
+      "cancelJob": {
+        "name": "Anuluj zadanie maszyny wirtualnej",
+        "about": "Anuluje trwające zadanie maszyny, na przykład kopię dysków."
+      },
+      "freezeFilesystems": {
+        "name": "Zamroź systemy plików gościa",
+        "about": "System gościa nie może zapisywać na dysku do czasu odmrożenia. Wymaga agenta gościa."
+      },
+      "thawFilesystems": {
+        "name": "Odmroź systemy plików gościa",
+        "about": "System gościa może znowu zapisywać na dysku. Wymaga agenta gościa."
+      }
+    },
+    "workspace": {
+      "listTemplates": {
+        "name": "Wyświetl listę szablonów aplikacji i pulpitów",
+        "about": "Szablony, z których możesz uruchamiać kontenery."
+      },
+      "getTemplate": {
+        "name": "Pobierz szablon aplikacji lub pulpitu",
+        "about": "Ustawienia, które szablon nadaje swoim kontenerom."
+      },
+      "createTemplate": {
+        "name": "Utwórz szablon aplikacji lub pulpitu",
+        "about": "Domyślnie może go używać każdy, z dostępem do internetu i zapisywaniem plików."
+      },
+      "updateTemplate": {
+        "name": "Zmień szablon aplikacji lub pulpitu",
+        "about": "Jego kontenery otrzymają zmianę przy następnym uruchomieniu."
+      },
+      "deleteTemplate": {
+        "name": "Usuń szablon aplikacji lub pulpitu",
+        "about": "Utworzone z niego kontenery pozostają, ale nie można ich ponownie uruchomić."
+      },
+      "listImages": {
+        "name": "Wyświetl listę obrazów aplikacji i pulpitów",
+        "about": "Obrazy, których może używać szablon."
+      },
+      "listRegistries": {
+        "name": "Wyświetl listę rejestrów obrazów",
+        "about": "Dodane rejestry obrazów aplikacji i pulpitów."
+      },
+      "addRegistry": {
+        "name": "Dodaj rejestr obrazów",
+        "about": "Odczytuje raz plik spod adresu i udostępnia jego obrazy."
+      },
+      "updateRegistry": {
+        "name": "Zmień adres rejestru obrazów",
+        "about": "Odczytuje plik spod nowego adresu."
+      },
+      "refreshRegistry": {
+        "name": "Odczytaj ponownie rejestr obrazów",
+        "about": "Kontenery użyją wskazanych w nim obrazów od następnego uruchomienia."
+      },
+      "deleteRegistry": {
+        "name": "Usuń rejestr obrazów",
+        "about": "Z jego obrazów nic się już nie uruchomi, nawet po ponownym dodaniu rejestru."
+      },
+      "list": {
+        "name": "Wyświetl listę aplikacji i pulpitów",
+        "about": "Twoje kontenery z aplikacją lub pulpitem i ich stan."
+      },
+      "get": {
+        "name": "Pobierz szczegóły aplikacji lub pulpitu",
+        "about": "Stan, szablon i ustawienia jednego kontenera."
+      },
+      "create": {
+        "name": "Utwórz aplikację lub pulpit z szablonu",
+        "about": "Tworzy kontener i go uruchamia."
+      },
+      "start": {
+        "name": "Uruchom aplikację lub pulpit",
+        "about": "Przechodzi dalej przed końcem uruchamiania, które może pobierać nowy obraz."
+      },
+      "stop": {
+        "name": "Zatrzymaj aplikację lub pulpit",
+        "about": "Zapisany folder domowy pozostaje. Wszystkie inne pliki są usuwane."
+      },
+      "stopAndDeleteFiles": {
+        "name": "Zatrzymaj aplikację lub pulpit bez zapisanych plików",
+        "about": "Dla kontenera, który nie zachowuje plików. Cała jego zawartość jest usuwana."
+      },
+      "setIdleLimit": {
+        "name": "Ustaw limit bezczynności aplikacji lub pulpitu",
+        "about": "Kiedy kontener ma się zatrzymać, bo nikt go nie ogląda."
+      },
+      "setColor": {
+        "name": "Ustaw kolor aplikacji lub pulpitu",
+        "about": "Kolor ikony."
+      },
+      "resetHome": {
+        "name": "Usuń zapisane pliki aplikacji lub pulpitu",
+        "about": "Usuwa folder domowy zatrzymanego kontenera. Następne uruchomienie zacznie z pustym."
+      },
+      "delete": {
+        "name": "Usuń aplikację lub pulpit",
+        "about": "Razem z nią znikają pliki spoza zapisanego folderu domowego."
+      },
+      "listFiles": {
+        "name": "Wyświetl listę plików aplikacji lub pulpitu",
+        "about": "Zawartość jednego folderu w folderze domowym."
+      }
+    },
+    "remote": {
+      "list": {
+        "name": "Wyświetl listę pulpitów zdalnych",
+        "about": "Zapisane połączenia RDP, VNC i SSH."
+      },
+      "get": {
+        "name": "Pobierz szczegóły pulpitu zdalnego",
+        "about": "Adres i opcje jednego połączenia."
+      },
+      "create": {
+        "name": "Dodaj pulpit zdalny",
+        "about": "Zapisuje połączenie. Hasła zapisuje się tylko w konsoli."
+      },
+      "update": {
+        "name": "Zmień pulpit zdalny",
+        "about": "Inny adres lub protokół kończy otwarte sesje i użycie zapisanego logowania."
+      },
+      "delete": {
+        "name": "Usuń pulpit zdalny",
+        "about": "Kończy otwarte sesje. Sam komputer pozostaje bez zmian."
+      },
+      "check": {
+        "name": "Sprawdź połączenie z pulpitem zdalnym",
+        "about": "Łączy się bez logowania, maksymalnie przez 25 sekund."
+      },
+      "listAttempts": {
+        "name": "Wyświetl próby połączenia z pulpitem zdalnym",
+        "about": "Twoje ostatnie próby, od najnowszych."
+      }
+    },
+    "docker": {
+      "listHosts": {
+        "name": "Wyświetl listę hostów Dockera",
+        "about": "Hosty z silnikiem kontenerów i ich stan."
+      },
+      "getEngine": {
+        "name": "Pobierz szczegóły silnika kontenerów",
+        "about": "Wersja i ustawienia silnika na hoście."
+      },
+      "listContainers": {
+        "name": "Wyświetl listę kontenerów",
+        "about": "Kontenery na wszystkich hostach Dockera, ich stan i aktualizacje."
+      },
+      "getContainer": {
+        "name": "Pobierz szczegóły kontenera",
+        "about": "Stan, obraz, porty, sieci i montowania."
+      },
+      "getContainerLogs": {
+        "name": "Odczytaj log kontenera",
+        "about": "Ostatnie wiersze danych wyjściowych kontenera."
+      },
+      "getContainerStats": {
+        "name": "Pobierz użycie zasobów kontenera",
+        "about": "Bieżące użycie procesora, pamięci, dysku i sieci."
+      },
+      "getContainerMetrics": {
+        "name": "Pobierz historię użycia zasobów kontenera",
+        "about": "Użycie procesora, pamięci, dysku i sieci w czasie."
+      },
+      "listContainerProcesses": {
+        "name": "Wyświetl listę procesów kontenera",
+        "about": "Procesy działające w kontenerze."
+      },
+      "getContainerSettings": {
+        "name": "Pobierz ustawienia kontenera",
+        "about": "Zmienne, porty, montowania i limity, od których zaczyna się edycja."
+      },
+      "startContainer": {
+        "name": "Uruchom kontener",
+        "about": "Uruchamia zatrzymany kontener."
+      },
+      "stopContainer": {
+        "name": "Zatrzymaj kontener",
+        "about": "Kontener, który usuwa się po zatrzymaniu, znika razem z plikami."
+      },
+      "restartContainer": {
+        "name": "Zrestartuj kontener",
+        "about": "Zatrzymuje kontener i uruchamia go ponownie."
+      },
+      "pauseContainer": {
+        "name": "Wstrzymaj kontener",
+        "about": "Procesy zatrzymują się do czasu wznowienia kontenera."
+      },
+      "unpauseContainer": {
+        "name": "Wznów kontener",
+        "about": "Wznawia wstrzymany kontener."
+      },
+      "killContainer": {
+        "name": "Wymuś wyłączenie kontenera",
+        "about": "Kończy go natychmiast. Niezapisane dane w kontenerze przepadają."
+      },
+      "renameContainer": {
+        "name": "Zmień nazwę kontenera",
+        "about": "Kontener działa dalej."
+      },
+      "editContainer": {
+        "name": "Edytuj kontener",
+        "about": "Zastępuje kontener. Pliki zapisane w nim poza wolumenami i montowaniami przepadają."
+      },
+      "copyContainer": {
+        "name": "Skopiuj kontener",
+        "about": "Tworzy drugi kontener z tymi samymi ustawieniami. Oba używają tych samych wolumenów."
+      },
+      "checkContainerUpdates": {
+        "name": "Sprawdź aktualizacje kontenerów",
+        "about": "Pyta rejestry o nowsze obrazy. Niczego nie pobiera ani nie restartuje."
+      },
+      "updateContainer": {
+        "name": "Zaktualizuj kontener",
+        "about": "Pobiera najnowszy obraz i zastępuje kontener. Pliki zapisane w nim poza wolumenami i montowaniami przepadają."
+      },
+      "getContainerJob": {
+        "name": "Pobierz postęp aktualizacji lub edycji kontenera",
+        "about": "Stan i log zadania."
+      },
+      "removeContainer": {
+        "name": "Usuń kontener",
+        "about": "Usuwa pliki w kontenerze. Jego wolumeny pozostają."
+      },
+      "listImages": {
+        "name": "Wyświetl listę obrazów",
+        "about": "Obrazy na wszystkich hostach Dockera, ich użycie i aktualizacje."
+      },
+      "getImage": {
+        "name": "Pobierz szczegóły obrazu",
+        "about": "Nazwy, rozmiar i ustawienia jednego obrazu."
+      },
+      "checkImageUpdates": {
+        "name": "Sprawdź aktualizacje obrazów",
+        "about": "Pyta rejestry o nowsze wersje. Niczego nie pobiera."
+      },
+      "pullImage": {
+        "name": "Pobierz obraz",
+        "about": "Kontenery działają dalej na obrazach, które mają."
+      },
+      "getImagePull": {
+        "name": "Pobierz postęp pobierania obrazu",
+        "about": "Stan i log pobierania."
+      },
+      "removeImage": {
+        "name": "Usuń obraz",
+        "about": "Obraz zbudowany tutaj i niewysłany do rejestru przepada na dobre."
+      },
+      "listNetworks": {
+        "name": "Wyświetl listę sieci Dockera",
+        "about": "Sieci na wszystkich hostach Dockera."
+      },
+      "getNetwork": {
+        "name": "Pobierz szczegóły sieci Dockera",
+        "about": "Adresy, opcje i kontenery jednej sieci."
+      },
+      "connectNetwork": {
+        "name": "Podłącz kontener do sieci",
+        "about": "Kontener zachowuje pozostałe sieci."
+      },
+      "detachNetwork": {
+        "name": "Odłącz kontener od sieci",
+        "about": "Jego połączenia w tej sieci kończą się natychmiast."
+      },
+      "removeNetwork": {
+        "name": "Usuń sieć Dockera",
+        "about": "Działa tylko dla sieci bez kontenerów."
+      },
+      "listVolumes": {
+        "name": "Wyświetl listę wolumenów Dockera",
+        "about": "Wolumeny na wszystkich hostach Dockera i ich użycie."
+      },
+      "getVolume": {
+        "name": "Pobierz szczegóły wolumenu Dockera",
+        "about": "Opcje jednego wolumenu i kontenery, które go montują."
+      },
+      "removeVolume": {
+        "name": "Usuń wolumen Dockera",
+        "about": "Usuwa wolumen z całą zawartością."
+      },
+      "measureVolumes": {
+        "name": "Zmierz wolumeny Dockera",
+        "about": "Odczytuje każdy plik, co może długo trwać. Działa w tle."
+      },
+      "cancelVolumeMeasurement": {
+        "name": "Zatrzymaj pomiar wolumenów Dockera",
+        "about": "Znane już rozmiary pozostają."
+      },
+      "getCleanUpSettings": {
+        "name": "Pobierz ustawienia czyszczenia Dockera",
+        "about": "Co usuwa czyszczenie."
+      },
+      "updateCleanUpSettings": {
+        "name": "Zmień ustawienia czyszczenia Dockera",
+        "about": "Zaplanowane czyszczenia usuwają wybrane tu elementy bez pytania."
+      },
+      "previewCleanUp": {
+        "name": "Podejrzyj czyszczenie Dockera",
+        "about": "Co czyszczenie usunęłoby teraz z serwera Rebroid."
+      },
+      "runCleanUp": {
+        "name": "Wyczyść Dockera",
+        "about": "Usuwa wybrane elementy, jeśli nadal są nieużywane. Działa w tle."
+      },
+      "getCleanUp": {
+        "name": "Pobierz postęp czyszczenia Dockera",
+        "about": "Stan i wynik ostatniego czyszczenia."
+      }
+    },
+    "host": {
+      "list": {
+        "name": "Wyświetl listę hostów",
+        "about": "Hosty z maszynami wirtualnymi lub Dockerem i stan połączenia."
+      },
+      "get": {
+        "name": "Pobierz szczegóły hosta",
+        "about": "Stan, pojemność i użycie jednego hosta."
+      },
+      "update": {
+        "name": "Zmień hosta",
+        "about": "Rebroid nie używa wyłączonego hosta. To, co na nim działa, działa dalej."
+      },
+      "reconnect": {
+        "name": "Połącz ponownie z hostem",
+        "about": "Dla hostów przez SSH. Agent łączy się sam."
+      },
+      "delete": {
+        "name": "Usuń hosta",
+        "about": "Właściciele, nazwy i notatki jego maszyn wirtualnych są usuwane z Rebroid. Maszyny działają dalej."
+      }
+    },
+    "hostNetwork": {
+      "list": {
+        "name": "Wyświetl listę sieci wirtualnych",
+        "about": "Sieci wirtualne jednego hosta."
+      },
+      "get": {
+        "name": "Pobierz szczegóły sieci wirtualnej",
+        "about": "Zapisane ustawienia wraz z rewizją potrzebną do zmiany."
+      },
+      "listLeases": {
+        "name": "Wyświetl listę dzierżaw DHCP",
+        "about": "Maszyny, które dostały adres z sieci wirtualnej."
+      },
+      "create": {
+        "name": "Utwórz sieć wirtualną",
+        "about": "Sieć z NAT albo sieć ograniczona do hosta."
+      },
+      "update": {
+        "name": "Zmień sieć wirtualną",
+        "about": "Zastępuje wszystkie ustawienia sieci. Działająca sieć może wymagać restartu."
+      },
+      "setAutostart": {
+        "name": "Ustaw autostart sieci wirtualnej",
+        "about": "Czy sieć uruchamia się razem z hostem."
+      },
+      "start": {
+        "name": "Uruchom sieć wirtualną",
+        "about": "Jej maszyny wirtualne znowu mogą się łączyć."
+      },
+      "stop": {
+        "name": "Zatrzymaj sieć wirtualną",
+        "about": "Jej maszyny wirtualne tracą połączenie do czasu ponownego uruchomienia."
+      },
+      "restart": {
+        "name": "Zrestartuj sieć wirtualną",
+        "about": "Stosuje zapisane ustawienia. Jej maszyny wirtualne na chwilę tracą połączenie."
+      },
+      "delete": {
+        "name": "Usuń sieć wirtualną",
+        "about": "Działa tylko dla zatrzymanej sieci. Używające jej maszyny nie uruchomią się bez innej sieci."
+      }
+    },
+    "storagePool": {
+      "list": {
+        "name": "Wyświetl listę magazynów",
+        "about": "Magazyny jednego hosta i ich wolne miejsce."
+      },
+      "create": {
+        "name": "Utwórz magazyn",
+        "about": "Przeznacza folder na hoście na dyski i obrazy."
+      },
+      "start": {
+        "name": "Uruchom magazyn",
+        "about": "Jego wolumenów można znowu używać."
+      },
+      "stop": {
+        "name": "Zatrzymaj magazyn",
+        "about": "Maszyny z dyskami w tym magazynie nie uruchomią się, dopóki znowu nie będzie działać."
+      },
+      "setAutostart": {
+        "name": "Ustaw autostart magazynu",
+        "about": "Czy magazyn uruchamia się razem z hostem."
+      },
+      "delete": {
+        "name": "Usuń magazyn",
+        "about": "Działa tylko dla zatrzymanego magazynu. Jego pliki pozostają na hoście."
+      }
+    },
+    "storageVolume": {
+      "list": {
+        "name": "Wyświetl listę wolumenów magazynu",
+        "about": "Dyski i obrazy w jednym magazynie."
+      },
+      "create": {
+        "name": "Utwórz wolumen magazynu",
+        "about": "Pusty dysk dla maszyny wirtualnej."
+      },
+      "delete": {
+        "name": "Usuń wolumen magazynu",
+        "about": "Usuwa dysk lub obraz razem z danymi."
+      }
+    },
+    "guestTools": {
+      "approve": {
+        "name": "Zatwierdź narzędzia gościa",
+        "about": "Zatwierdzoną płytę może włożyć każdy, kto widzi maszynę na tym hoście."
+      },
+      "download": {
+        "name": "Pobierz narzędzia gościa",
+        "about": "Pobiera obraz ISO w tle i go zatwierdza."
+      }
+    },
+    "workflow": {
+      "run": {
+        "name": "Uruchom przepływ pracy",
+        "about": "Uruchamia inny przepływ pracy i czeka na jego wynik."
+      },
+      "delete": {
+        "name": "Usuń przepływ pracy",
+        "about": "Usuwa przepływ pracy i jego harmonogramy. Dawne przebiegi pozostają."
+      },
+      "listRuns": {
+        "name": "Wyświetl przebiegi przepływu pracy",
+        "about": "Ostatnie przebiegi jednego przepływu pracy i ich wyniki."
+      },
+      "listAllRuns": {
+        "name": "Wyświetl przebiegi wszystkich przepływów pracy",
+        "about": "Ostatnie przebiegi, od najnowszych."
+      }
+    },
+    "schedule": {
+      "get": {
+        "name": "Pobierz szczegóły harmonogramu",
+        "about": "Czas, maszyna i dane wejściowe jednego harmonogramu."
+      },
+      "list": {
+        "name": "Wyświetl listę harmonogramów",
+        "about": "Harmonogramy przepływów pracy i ich następne uruchomienia."
+      },
+      "create": {
+        "name": "Utwórz harmonogram",
+        "about": "Uruchamia przepływ pracy o ustalonych porach."
+      },
+      "update": {
+        "name": "Zmień harmonogram",
+        "about": "Puste pola pozostają bez zmian."
+      },
+      "delete": {
+        "name": "Usuń harmonogram",
+        "about": "Przepływ pracy pozostaje."
+      }
+    },
+    "webhook": {
+      "list": {
+        "name": "Wyświetl listę webhooków",
+        "about": "Webhooki i nasłuchujące ich przepływy pracy."
+      },
+      "rename": {
+        "name": "Zmień nazwę webhooka",
+        "about": "Jego link pozostaje bez zmian."
+      },
+      "updateSettings": {
+        "name": "Zmień ustawienia webhooka",
+        "about": "Dozwolone metody HTTP i data wygaśnięcia."
+      },
+      "setEnabled": {
+        "name": "Włącz lub wyłącz webhook",
+        "about": "Wyłączony webhook odrzuca żądania."
+      },
+      "delete": {
+        "name": "Usuń webhook",
+        "about": "Jego link na dobre przestaje działać."
+      },
+      "addListener": {
+        "name": "Dodaj przepływ pracy do webhooka",
+        "about": "Żądania do webhooka uruchamiają wtedy przepływ pracy."
+      },
+      "updateListener": {
+        "name": "Zmień przepływ pracy webhooka",
+        "about": "Zmienia maszynę i dane wejściowe oraz zatwierdza bieżącą wersję."
+      },
+      "removeListener": {
+        "name": "Usuń przepływ pracy z webhooka",
+        "about": "Żądania nie uruchamiają już przepływu pracy."
+      },
+      "listDeliveries": {
+        "name": "Wyświetl żądania webhooka",
+        "about": "Ostatnie żądania i ich wyniki."
+      }
+    },
+    "shortcut": {
+      "list": {
+        "name": "Wyświetl listę skrótów",
+        "about": "Twoje skróty do przepływów pracy."
+      },
+      "create": {
+        "name": "Utwórz skrót",
+        "about": "Dodaje przycisk, który uruchamia przepływ pracy na wybranej maszynie."
+      },
+      "update": {
+        "name": "Zastąp ustawienia skrótu",
+        "about": "Zastępuje wszystkie ustawienia skrótu."
+      },
+      "delete": {
+        "name": "Usuń skrót",
+        "about": "Przepływ pracy pozostaje."
+      }
+    },
+    "user": {
+      "list": {
+        "name": "Wyświetl listę użytkowników",
+        "about": "Konta Rebroid i ich grupy."
+      },
+      "get": {
+        "name": "Pobierz szczegóły użytkownika",
+        "about": "Nazwa, grupy i stan jednego konta."
+      },
+      "create": {
+        "name": "Utwórz użytkownika",
+        "about": "Na konto bez hasła nikt się nie zaloguje."
+      },
+      "update": {
+        "name": "Zmień użytkownika",
+        "about": "Puste pola pozostają bez zmian."
+      },
+      "delete": {
+        "name": "Usuń użytkownika",
+        "about": "Usuwa konto i je wylogowuje."
+      }
+    },
+    "group": {
+      "list": {
+        "name": "Wyświetl listę grup",
+        "about": "Grupy, ich uprawnienia i limity."
+      },
+      "get": {
+        "name": "Pobierz szczegóły grupy",
+        "about": "Członkowie, uprawnienia i limity jednej grupy."
+      },
+      "create": {
+        "name": "Utwórz grupę",
+        "about": "Zestaw uprawnień i limitów dla użytkowników."
+      },
+      "update": {
+        "name": "Zmień grupę",
+        "about": "Jej członkowie od razu dostają nowe uprawnienia."
+      },
+      "delete": {
+        "name": "Usuń grupę",
+        "about": "Jej członkowie tracą uprawnienia grupy."
+      }
+    },
+    "audit": {
+      "list": {
+        "name": "Wyświetl zdarzenia audytu",
+        "about": "Kto co zrobił, od najnowszych."
+      }
+    },
+    "platform": {
+      "getFeatures": {
+        "name": "Pobierz funkcje",
+        "about": "Które funkcje są włączone i jak działają."
+      },
+      "getSettings": {
+        "name": "Pobierz ustawienia konsoli",
+        "about": "Domyślne ustawienia konsoli, podglądu i kont."
+      },
+      "updateSettings": {
+        "name": "Zmień ustawienia konsoli",
+        "about": "Domyślne ustawienia konsoli, podglądu i kont."
+      },
+      "getAndroidSettings": {
+        "name": "Pobierz ustawienia Androida",
+        "about": "Domyślne ustawienia urządzeń z Androidem."
+      },
+      "updateAndroidSettings": {
+        "name": "Zmień ustawienia Androida",
+        "about": "Domyślne ustawienia urządzeń z Androidem."
+      },
+      "listAiProviders": {
+        "name": "Wyświetl listę dostawców AI",
+        "about": "Dostawcy, ich modele i role."
+      },
+      "updateAiProvider": {
+        "name": "Zmień dostawcę AI",
+        "about": "Zmienia nazwę dostawcy albo go włącza lub wyłącza."
+      },
+      "getHealth": {
+        "name": "Pobierz stan zdrowia Rebroid",
+        "about": "Stan wszystkich usług Rebroid."
+      },
+      "getResources": {
+        "name": "Pobierz użycie zasobów serwera",
+        "about": "Zasoby serwera i ich część używana przez Rebroid."
+      },
+      "readLogs": {
+        "name": "Odczytaj logi Rebroid",
+        "about": "Logi usług Rebroid."
+      },
+      "restartDisplayService": {
+        "name": "Zrestartuj usługę ekranu",
+        "about": "Otwarte podglądy Androida tracą obraz do czasu ponownego połączenia."
+      },
+      "getStorage": {
+        "name": "Pobierz użycie miejsca przez Rebroid",
+        "about": "Gdzie Rebroid trzyma dane i ile zajmują miejsca."
+      },
+      "updateStorage": {
+        "name": "Ustaw limit wolnego miejsca",
+        "about": "Nowe zadania są odrzucane, gdy zostawiłyby mniej wolnego miejsca."
+      },
+      "getLogLevels": {
+        "name": "Pobierz poziomy logów",
+        "about": "Jak dużo każda usługa zapisuje w logu."
+      },
+      "updateLogLevels": {
+        "name": "Zmień poziomy logów",
+        "about": "Jak dużo usługi zapisują w logach."
+      },
+      "getMetricSettings": {
+        "name": "Pobierz ustawienia metryk",
+        "about": "Jak mierzone są hosty i jak długo zachowywana jest historia."
+      },
+      "updateMetricSettings": {
+        "name": "Zmień ustawienia metryk",
+        "about": "Krótszy okres usuwa starsze pomiary."
+      },
+      "getRemoteDesktopSettings": {
+        "name": "Pobierz ustawienia pulpitów zdalnych",
+        "about": "Z czym mogą się łączyć pulpity zdalne."
+      },
+      "updateRemoteDesktopSettings": {
+        "name": "Zmień ustawienia pulpitów zdalnych",
+        "about": "Czy dozwolone jest SSH do serwera Rebroid."
+      }
+    },
+    "maintenance": {
+      "list": {
+        "name": "Wyświetl listę zadań konserwacyjnych",
+        "about": "Zaplanowane zadania konserwacyjne i ich ostatnie wyniki."
+      },
+      "get": {
+        "name": "Pobierz szczegóły zadania konserwacyjnego",
+        "about": "Czas, działanie i ostatni wynik jednego zadania."
+      },
+      "create": {
+        "name": "Utwórz zadanie konserwacyjne",
+        "about": "Zadanie usuwa stare dane o ustalonych porach."
+      },
+      "update": {
+        "name": "Zmień zadanie konserwacyjne",
+        "about": "Krótszy okres usunie więcej danych przy następnym uruchomieniu."
+      },
+      "run": {
+        "name": "Uruchom zadanie konserwacyjne",
+        "about": "Od razu usuwa dane wskazane w zadaniu."
+      },
+      "delete": {
+        "name": "Usuń zadanie konserwacyjne",
+        "about": "Wbudowanych zadań nie można usunąć."
+      }
+    },
+    "job": {
+      "list": {
+        "name": "Wyświetl listę zadań w tle",
+        "about": "Pobrania obrazów, aktualizacje, pobieranie plików i kopie zapasowe."
+      },
+      "get": {
+        "name": "Pobierz szczegóły zadania w tle",
+        "about": "Stan i ostatnie wiersze logu jednego zadania."
+      }
+    },
+    "release": {
+      "get": {
+        "name": "Pobierz informacje o wydaniu Rebroid",
+        "about": "Zainstalowana wersja i najnowsza znana."
+      },
+      "check": {
+        "name": "Sprawdź nowe wydanie Rebroid",
+        "about": "Pyta od razu GitHub. Rebroid nigdy nie aktualizuje się sam."
+      }
+    },
+    "backup": {
+      "list": {
+        "name": "Wyświetl listę kopii zapasowych",
+        "about": "Pliki kopii i zadania, które je utworzyły, od najnowszych."
+      },
+      "estimate": {
+        "name": "Oszacuj rozmiar kopii zapasowej",
+        "about": "Jak duża byłaby teraz kopia."
+      },
+      "create": {
+        "name": "Utwórz kopię zapasową",
+        "about": "Tworzy w tle kopię danych Rebroid."
+      },
+      "getJob": {
+        "name": "Pobierz postęp kopii zapasowej",
+        "about": "Stan i wynik jednego zadania kopii."
+      },
+      "cancel": {
+        "name": "Anuluj kopię zapasową",
+        "about": "Zatrzymuje trwające tworzenie kopii."
+      },
+      "delete": {
+        "name": "Usuń kopię zapasową",
+        "about": "Bezpowrotnie usuwa plik kopii."
+      }
+    },
+    "alert": {
+      "list": {
+        "name": "Wyświetl listę alertów",
+        "about": "Otwarte alerty o hostach i kontenerach oraz ostatnio zakończone."
+      },
+      "getRules": {
+        "name": "Pobierz reguły alertów",
+        "about": "Co wywołuje alert."
+      },
+      "updateRules": {
+        "name": "Zmień reguły alertów",
+        "about": "Pominięte reguły pozostają bez zmian."
+      }
+    },
+    "alertDestination": {
+      "list": {
+        "name": "Wyświetl miejsca docelowe alertów",
+        "about": "Dokąd wysyłane są alerty."
+      },
+      "create": {
+        "name": "Dodaj miejsce docelowe alertów",
+        "about": "ntfy, Discord, Slack, Telegram lub webhook."
+      },
+      "update": {
+        "name": "Zmień miejsce docelowe alertów",
+        "about": "Puste pola pozostają bez zmian."
+      },
+      "test": {
+        "name": "Przetestuj miejsce docelowe alertów",
+        "about": "Wysyła wiadomość testową i zwraca ewentualny problem."
+      },
+      "delete": {
+        "name": "Usuń miejsce docelowe alertów",
+        "about": "Alerty nie będą już tam wysyłane."
+      }
+    },
+    "notification": {
+      "listDestinations": {
+        "name": "Wyświetl miejsca docelowe wiadomości",
+        "about": "Miejsca, do których możesz wysyłać wiadomości."
+      },
+      "send": {
+        "name": "Wyślij wiadomość",
+        "about": "Na telefon lub czat przez miejsce docelowe alertów."
+      }
+    },
+    "egressGateway": {
+      "list": {
+        "name": "Wyświetl listę bram wyjściowych",
+        "about": "Kontenery VPN, przez które można kierować ruch maszyn."
+      },
+      "create": {
+        "name": "Dodaj bramę wyjściową",
+        "about": "Używa działającego już kontenera VPN."
+      },
+      "update": {
+        "name": "Zmień bramę wyjściową",
+        "about": "Zmienia nazwę bramy albo przenosi ją do innego kontenera."
+      },
+      "delete": {
+        "name": "Usuń bramę wyjściową",
+        "about": "Kontener VPN pozostaje. Używanej bramy nie można usunąć."
+      },
+      "test": {
+        "name": "Pobierz publiczny adres IP bramy wyjściowej",
+        "about": "Pyta usługę w internecie przez tunel."
+      },
+      "attach": {
+        "name": "Podłącz kontener bramy wyjściowej",
+        "about": "Podłącza kontener VPN do sieci wyjściowej bez restartu."
+      },
+      "attachWithRestart": {
+        "name": "Podłącz i zrestartuj kontener bramy wyjściowej",
+        "about": "Restartuje kontener VPN, co zrywa jego połączenia."
+      },
+      "rebuild": {
+        "name": "Przebuduj bramę wyjściową",
+        "about": "Ponownie tworzy jej sieć i router bez restartu."
+      },
+      "rebuildWithRestart": {
+        "name": "Przebuduj i zrestartuj bramę wyjściową",
+        "about": "Ponownie tworzy jej sieć i router oraz restartuje kontener VPN."
+      }
+    },
+    "imageBuild": {
+      "listGooglePlay": {
+        "name": "Wyświetl wersje Androida z Google Play",
+        "about": "Wersje, dla których można zbudować obraz."
+      },
+      "startGooglePlay": {
+        "name": "Zbuduj obraz Androida z Google Play",
+        "about": "Działa w tle."
+      },
+      "clearGooglePlayCache": {
+        "name": "Wyczyść pamięć podręczną budowania Google Play",
+        "about": "Następne budowanie dla tej wersji pobierze wszystko od nowa."
+      },
+      "get": {
+        "name": "Pobierz postęp budowania obrazu",
+        "about": "Stan i koniec logu."
+      },
+      "cancel": {
+        "name": "Anuluj budowanie obrazu",
+        "about": "Zatrzymuje trwające budowanie."
+      }
+    }
+  },
+  "field": {
+    "accentColor": "Kolor akcentu",
+    "acceptNewImage": "Zaakceptuj nowszy obraz",
+    "action": "Działanie",
+    "actionType": "Co wyczyścić",
+    "active": "Scal najnowszy obraz",
+    "actor": "Konto",
+    "addIothreads": "Dodaj wątki I/O",
+    "address": "Adres",
+    "ipv4_address": "Adres sieci",
+    "ips_address": "Adres",
+    "aiContextualSuggestionsEnabled": "Sugestie AI",
+    "aliases": "Aliasy",
+    "allLocalNetworks": "Wszystkie sieci lokalne",
+    "allowedMethods": "Dozwolone metody",
+    "androidVersion": "Wersja Androida",
+    "apks": "Pliki APK",
+    "appArguments": "Argumenty aplikacji",
+    "appListRefreshIntervalSeconds": "Odświeżanie list",
+    "approved": "Zatwierdzone",
+    "askBeforeRun": "Pytaj o wartości przed każdym uruchomieniem",
+    "attachmentId": "Identyfikator połączenia",
+    "audience": "Kto może używać",
+    "auditRetentionDays": "Przechowywanie dziennika audytu",
+    "authorization": "Nagłówek Authorization",
+    "autostart": "Uruchamiaj razem z hostem",
+    "avatarDataUrl": "Zdjęcie",
+    "average": "Średnio",
+    "bandwidth": "Przepustowość",
+    "bandwidthMiBs": "Limit szybkości",
+    "base": "Numer obrazu bazowego",
+    "before": "Przed zadaniem",
+    "botToken": "Token bota",
+    "bridge": "Most",
+    "hostNetwork_create_bridge": "Nazwa mostu",
+    "buildCache": "Pamięć podręczna budowania",
+    "burst": "Seria",
+    "bytes": "Nowy rozmiar",
+    "category": "Kategoria",
+    "cdrom": "Płyta instalacyjna",
+    "changes": "Zmiany",
+    "chatId": "Identyfikator czatu",
+    "checkpointName": "Nowy punkt kontrolny",
+    "children": "Późniejsze punkty kontrolne",
+    "clean": "Uruchom bez zapisanych plików",
+    "clipboard": "Wspólny schowek",
+    "clock": "Zegar",
+    "color": "Kolor",
+    "command": "Polecenie",
+    "options_command": "Polecenie SSH",
+    "component": "Usługa",
+    "containerImage": "Obraz Androida",
+    "containerName": "Kontener VPN",
+    "containers": "Kontenery",
+    "containersPerUser": "Kontenery na użytkownika",
+    "cpuLimitCpus": "Limit procesora",
+    "cpuMode": "Model procesora",
+    "cpuShares": "Waga procesora",
+    "cpus": "Procesory",
+    "vcpuPins_cpus": "Procesory hosta",
+    "iothreadPins_cpus": "Procesory hosta",
+    "crash": "Po awarii",
+    "cronExpression": "Harmonogram",
+    "days": "Starsze niż",
+    "defaultInactivityTimeoutSeconds": "Limit bezczynności nowych urządzeń",
+    "defaultLocale": "Język domyślny",
+    "defaultViewerBitrateMbps": "Przepływność podglądu",
+    "defaultViewerKeyboardCaptureEnabled": "Wysyłaj klawiaturę do ekranu",
+    "defaultViewerPreset": "Jakość podglądu",
+    "defaultViewerSoundEnabled": "Dźwięk w podglądzie",
+    "delay": "Opóźnienie przekazywania",
+    "deleteHome": "Usuń także zapisany folder domowy",
+    "description": "Opis",
+    "destination": "Miejsce docelowe",
+    "destinationDir": "Folder na hoście",
+    "device": "Interfejs hosta",
+    "devices": "Urządzenia",
+    "dhcp": "DHCP",
+    "disabled": "Wyłączone",
+    "disk": "Dysk",
+    "recipe_disk": "Dysk",
+    "diskBus": "Magistrala dysku",
+    "disks": "Dyski",
+    "displayName": "Nazwa wyświetlana",
+    "dns": "DNS",
+    "docker": "Używaj jego Dockera",
+    "domain": "Domena",
+    "domain_name": "Nazwa domeny",
+    "domainXml": "XML domeny",
+    "downloads": "Pobieranie plików",
+    "effects": "Efekty",
+    "emulatorPeriod": "Okres procesora emulatora",
+    "emulatorPin": "Procesory hosta dla emulatora",
+    "emulatorQuota": "Przydział procesora emulatora",
+    "enabled": "Włączone",
+    "setAutostart_enabled": "Uruchamiaj razem z hostem",
+    "phone_setUnattendedConnect_enabled": "Przepływy pracy mogą się z nim łączyć",
+    "schedule_list_enabled": "Stan",
+    "end": "Do",
+    "ended": "Zakończone alerty",
+    "endpoint": "Nowy adres",
+    "env": "Zmienne",
+    "environment": "Zmienne",
+    "exclusive": "Rozłącz innych oglądających",
+    "expectedChainRevision": "Rewizja łańcucha dysku",
+    "expectedRevision": "Rewizja",
+    "expiresAt": "Wygasa",
+    "family": "Protokół",
+    "fields": "Ustawienia",
+    "firmware": "Oprogramowanie układowe",
+    "fixedIp": "Stały adres IP",
+    "floor": "Gwarantowane",
+    "force": "Usuń mimo używania",
+    "docker_removeContainer_force": "Usuń działający kontener",
+    "docker_removeImage_force": "Usuń mimo to",
+    "forceOff": "Najpierw wymuś wyłączenie",
+    "format": "Format",
+    "forward": "Połączenie",
+    "forwarders": "Serwery DNS",
+    "from": "Od",
+    "globalPeriod": "Okres procesora maszyny",
+    "globalQuota": "Przydział procesora maszyny",
+    "groupName": "Grupa limitów",
+    "groups": "Grupy",
+    "workspace_groups": "Grupy, które mogą używać",
+    "guestAgent": "Kanał agenta gościa",
+    "hardLimitKib": "Twardy limit",
+    "home": "Pliki",
+    "host": "Host",
+    "remote_host": "Nazwa hosta lub adres IP",
+    "hostIp": "Adres hosta",
+    "hostPort": "Port hosta",
+    "containerPort": "Port kontenera",
+    "hostnames": "Nazwy hostów",
+    "hosts": "Nazwy hostów",
+    "dhcp_hosts": "Zarezerwowane adresy",
+    "hyperv": "Rozszerzenia Hyper-V",
+    "icon": "Ikona",
+    "id": "Identyfikator obrazu",
+    "devices_id": "Identyfikator urządzenia",
+    "iothreadPins_id": "Wątek I/O",
+    "idleMinutes": "Limit bezczynności",
+    "image": "Obraz",
+    "docker_pullImage_image": "Nazwa obrazu",
+    "images": "Obrazy",
+    "inactivityTimeoutSeconds": "Limit bezczynności",
+    "inbound": "Przychodzące",
+    "include": "Uwzględnij",
+    "updateCleanUpSettings_include": "Usuwaj przy pełnym czyszczeniu",
+    "includeUploads": "Dołącz przesłane pliki",
+    "incrementalFrom": "Od punktu kontrolnego",
+    "inputRevision": "Rewizja danych wejściowych",
+    "inputSettings": "Wartości wejściowe",
+    "inputs": "Wartości wejściowe",
+    "interfaces": "Interfejsy hosta",
+    "updateTuning_interfaces": "Ograniczenia sieci",
+    "internet": "Dostęp do internetu",
+    "iothreadPeriod": "Okres procesora wątków I/O",
+    "iothreadPins": "Przypinanie wątków I/O",
+    "iothreadQuota": "Przydział procesora wątków I/O",
+    "ip": "Adres IP",
+    "ips": "Adresy",
+    "ipv4": "IPv4",
+    "ipv4Address": "Adres IPv4",
+    "ipv6Address": "Adres IPv6",
+    "isDefault": "Grupa domyślna",
+    "jobs": "Zadania kopii",
+    "keepAttached": "Podłączaj automatycznie",
+    "keepHistory": "Zachowuj historię",
+    "keepHome": "Zapisuj pliki",
+    "keyboardLayout": "Układ klawiatury",
+    "options_keyboardLayout": "Układ klawiatury",
+    "kind": "Rodzaj",
+    "label": "Nazwa",
+    "level": "Poziom",
+    "android_level": "Poziom",
+    "lifecycle": "Zdarzenia gościa",
+    "limit": "Liczba wpisów",
+    "rules_limit": "Próg",
+    "limits": "Limity",
+    "lines": "Wiersze",
+    "listenerId": "Identyfikator odbiornika",
+    "localNetworks": "Adresy lokalne",
+    "localOnly": "Nie przekazuj jej nazw",
+    "mac": "Adres MAC",
+    "mappings": "Wartości z żądania",
+    "maxApkUploadSizeMb": "Największy plik APK",
+    "maxCpuCpus": "Procesory",
+    "maxMemoryMb": "Pamięć",
+    "maxOpenApps": "Otwarte maszyny",
+    "maxPerUser": "Maszyny na użytkownika",
+    "maxSessionSeconds": "Najdłuższy limit bezczynności",
+    "maximumRetries": "Liczba prób",
+    "memoryBytes": "Pamięć",
+    "memoryKib": "Bieżąca pamięć",
+    "memoryLimitMb": "Limit pamięci",
+    "memoryLimits": "Limity pamięci",
+    "memoryMb": "Pamięć",
+    "memoryMiB": "Pamięć",
+    "memoryMib": "Pamięć",
+    "memoryStatsPeriod": "Statystyki pamięci",
+    "minGuaranteeKib": "Gwarantowana pamięć",
+    "minimumFreeGb": "Wolne miejsce do zachowania",
+    "minutes": "Limit bezczynności",
+    "rules_minutes": "Przez co najmniej",
+    "mode": "Tryb",
+    "numa_mode": "Rozmieszczenie NUMA",
+    "mounts": "Montowania",
+    "mtu": "MTU",
+    "name": "Nazwa",
+    "restartPolicy_name": "Zasady restartu",
+    "bridge_name": "Nazwa mostu",
+    "network_name": "Nazwa sieci",
+    "environment_name": "Zmienna",
+    "portGroups_name": "Nazwa",
+    "vm_create_name": "Nazwa",
+    "vm_import_name": "Nazwa",
+    "vm_createSnapshot_name": "Nazwa migawki",
+    "vm_revertSnapshot_name": "Nazwa migawki",
+    "vm_deleteSnapshot_name": "Nazwa migawki",
+    "vm_createCheckpoint_name": "Nazwa punktu kontrolnego",
+    "vm_deleteCheckpoint_name": "Nazwa punktu kontrolnego",
+    "android_createFolder_name": "Nazwa folderu",
+    "android_renameFile_name": "Nowa nazwa",
+    "storagePool_create_name": "Nazwa",
+    "docker_renameContainer_name": "Nowa nazwa",
+    "docker_copyContainer_name": "Nazwa kopii",
+    "webhook_rename_name": "Nowa nazwa",
+    "nanoCpus": "Procesory",
+    "natPorts": "Porty NAT",
+    "network": "Sieć",
+    "networkPolicyAllowCidrs": "Dozwolone adresy",
+    "networkPolicyAllowInternet": "Zezwól na internet",
+    "networkPolicyEnabled": "Ogranicz dostęp do sieci",
+    "networks": "Sieci",
+    "nicModel": "Karta sieciowa",
+    "nodeset": "Węzły NUMA",
+    "note": "Notatka",
+    "numa": "NUMA",
+    "op": "Zmiana",
+    "openToAll": "Dostępne dla wszystkich",
+    "options": "Opcje",
+    "osPreset": "System operacyjny",
+    "outbound": "Wychodzące",
+    "outcome": "Wynik",
+    "owner": "Właściciel",
+    "vm_list_owner": "Maszyny",
+    "workspace_list_owner": "Kontenery",
+    "parentPath": "W folderze",
+    "passphrase": "Hasło szyfrowania",
+    "password": "Hasło",
+    "passwordMinimumLength": "Najkrótsze hasło",
+    "path": "Ścieżka",
+    "workspace_path": "Folder",
+    "storagePool_path": "Folder na hoście",
+    "destination_path": "Plik na hoście",
+    "payload": "Opcje",
+    "peak": "Szczyt",
+    "permissions": "Uprawnienia",
+    "pivot": "Przełącz na nowy obraz",
+    "points": "Liczba punktów",
+    "pool": "Magazyn",
+    "poolUuid": "Magazyn",
+    "port": "Port",
+    "remote_port": "Port",
+    "host_port": "Port SSH",
+    "portGroups": "Grupy portów",
+    "ports": "Porty",
+    "poweroff": "Po wyłączeniu",
+    "prefix": "Długość prefiksu",
+    "presentation": "Po uruchomieniu",
+    "profileMode": "Profil",
+    "profileName": "Nazwa profilu",
+    "project": "Projekt Compose",
+    "protocol": "Protokół",
+    "quiesce": "Zamroź systemy plików gościa",
+    "quotas": "Limity",
+    "range": "Zakres czasu",
+    "ranges": "Zakresy adresów",
+    "readOnly": "Tylko do odczytu",
+    "reason": "Powód",
+    "reboot": "Po ponownym uruchomieniu",
+    "recipe": "Sprzęt",
+    "reference": "Nazwa obrazu",
+    "remove": "Usuń zmienne",
+    "removeDataOnDelete": "Usuwaj dane razem z urządzeniem",
+    "removeIothreads": "Usuń wątki I/O",
+    "removeRuntimeOnStop": "Usuwaj kontener po zatrzymaniu urządzenia",
+    "replace": "Zastąp inną płytę",
+    "replacesId": "Obraz sprzed pobrania",
+    "resourceId": "Identyfikator zasobu",
+    "resourceType": "Rodzaj zasobu",
+    "resources": "Procesor i pamięć",
+    "restartPolicy": "Restart",
+    "retentionDays": "Przechowywanie",
+    "reuseExternal": "Nadpisz istniejący plik",
+    "revision": "Rewizja",
+    "rules": "Reguły",
+    "sampleSeconds": "Pomiar co",
+    "scheduler": "Czas procesora",
+    "scope": "Zakres",
+    "apk_scope": "Dotyczy",
+    "vm_scope": "Kiedy",
+    "images_scope": "Które obrazy",
+    "search": "Szukaj",
+    "server": "Serwer",
+    "serverSshPort": "Port SSH serwera",
+    "service": "Usługa",
+    "services": "Usługi",
+    "set": "Ustaw zmienne",
+    "settings": "Ustawienia",
+    "sha256": "SHA-256",
+    "shallow": "Kopiuj tylko najnowszy obraz",
+    "sinceSeconds": "Zapisane w ciągu ostatnich",
+    "sizeBytes": "Rozmiar",
+    "sizeGiB": "Rozmiar",
+    "softLimitKib": "Miękki limit",
+    "sort": "Sortuj według",
+    "sound": "Karta dźwiękowa",
+    "source": "Źródło",
+    "image_source": "Źródło obrazu",
+    "mounts_source": "Z",
+    "mounts_target": "W kontenerze",
+    "start": "Uruchom",
+    "vm_start": "Uruchom maszynę",
+    "hostNetwork_create_start": "Uruchom sieć",
+    "storagePool_create_start": "Uruchom magazyn",
+    "docker_copyContainer_start": "Uruchom kopię",
+    "dhcp_start": "Od",
+    "ranges_start": "Od",
+    "natPorts_start": "Od",
+    "startPolicy": "Gdy urządzenie jest zatrzymane",
+    "state": "Stan",
+    "docker_state": "Stan",
+    "workspace_state": "Stan",
+    "status": "Stan",
+    "android_status": "Stan",
+    "stp": "Drzewo rozpinające (STP)",
+    "stream": "Wyjście",
+    "swapHardLimitKib": "Limit pamięci i swapu",
+    "tags": "Tagi",
+    "target": "Maszyna",
+    "alertDestination_target": "Dokąd trafiają wiadomości",
+    "disks_target": "Dysk",
+    "targetImage": "Nazwa obrazu",
+    "text": "Tekst",
+    "textValues": "Wartości wejściowe",
+    "title": "Tytuł",
+    "to": "Do",
+    "token": "Token dostępu",
+    "top": "Numer górnego obrazu",
+    "topic": "Temat",
+    "tpm": "TPM 2.0",
+    "triggerConfig": "Kiedy i jak",
+    "tuning": "XML według elementów",
+    "type": "Rodzaj",
+    "unattendedConnect": "Przepływy pracy mogą się z nim łączyć",
+    "update": "Aktualizacje",
+    "uploads": "Przesyłanie plików",
+    "url": "Link",
+    "guestTools_url": "Link",
+    "workspace_url": "Link",
+    "used": "Użycie",
+    "username": "Nazwa użytkownika",
+    "remote_username": "Nazwa użytkownika",
+    "host_username": "Użytkownik SSH",
+    "value": "Wartość",
+    "values": "Wartości wejściowe",
+    "vcpu": "vCPU",
+    "vcpuPeriod": "Okres procesora na vCPU",
+    "vcpuPins": "Przypinanie procesorów",
+    "vcpuQuota": "Przydział procesora na vCPU",
+    "vcpus": "Wirtualne procesory",
+    "video": "Grafika",
+    "viewOnly": "Tylko podgląd",
+    "virtualMachines": "Używaj jego maszyn wirtualnych",
+    "vlanTag": "VLAN",
+    "volume": "Wolumen",
+    "guestTools_volume": "Obraz ISO",
+    "volumes": "Wolumeny",
+    "docker_measureVolumes_volumes": "Wolumeny",
+    "workflowRevision": "Rewizja przepływu pracy",
+    "xml": "XML",
+    "vm_create_xml": "XML domeny",
+    "vm_import_xml": "XML domeny",
+    "hostNetwork_update_xml": "XML sieci",
+    "totalBytesSec": "Łączna szybkość",
+    "readBytesSec": "Szybkość odczytu",
+    "writeBytesSec": "Szybkość zapisu",
+    "totalIopsSec": "Łączna liczba operacji",
+    "readIopsSec": "Operacje odczytu",
+    "writeIopsSec": "Operacje zapisu",
+    "totalBytesSecMax": "Łączna szybkość w serii",
+    "readBytesSecMax": "Szybkość odczytu w serii",
+    "writeBytesSecMax": "Szybkość zapisu w serii",
+    "totalIopsSecMax": "Łączna liczba operacji w serii",
+    "readIopsSecMax": "Operacje odczytu w serii",
+    "writeIopsSecMax": "Operacje zapisu w serii",
+    "totalBytesSecMaxLength": "Czas serii łącznej szybkości",
+    "readBytesSecMaxLength": "Czas serii szybkości odczytu",
+    "writeBytesSecMaxLength": "Czas serii szybkości zapisu",
+    "totalIopsSecMaxLength": "Czas serii wszystkich operacji",
+    "readIopsSecMaxLength": "Czas serii operacji odczytu",
+    "writeIopsSecMaxLength": "Czas serii operacji zapisu",
+    "sizeIopsSec": "Rozmiar jednej operacji"
+  },
+  "help": {
+    "accentColor": "Kolor konta w konsoli.",
+    "acceptNewImage": "Bez tego zmiana jest odrzucana, gdy nazwa obrazu wskazuje już nowszy obraz.",
+    "action": "Na przykład user.create.",
+    "active": "Zadanie czeka potem na zakończenie z przełączeniem na nowy obraz.",
+    "actor": "Identyfikator konta, które wykonało działanie.",
+    "addIothreads": "Numery wątków oddzielone przecinkami.",
+    "ipv4_address": "Adres hosta w tej sieci.",
+    "aliases": "Inne nazwy, pod którymi znajdują go kontenery w tej sieci.",
+    "allLocalNetworks": "Serwer i Rebroid pozostają zablokowane.",
+    "allowedMethods": "Metody HTTP przyjmowane przez webhook.",
+    "appArguments": "Dodawane przy uruchamianiu aplikacji. Używają ich tylko niektóre obrazy.",
+    "approved": "Płytę może włożyć każdy, kto widzi maszynę na tym hoście.",
+    "attachmentId": "Pochodzi ze szczegółów połączonego urządzenia.",
+    "authorization": "Wysyłany z każdą wiadomością.",
+    "avatarDataUrl": "Obraz jako adres URL typu data.",
+    "bandwidthMiBs": "0 usuwa limit.",
+    "base": "Obraz w łańcuchu, na którym kończy się zadanie. Wymagany przy scalaniu w dół.",
+    "before": "Ostatnie zadanie poprzedniej strony, aby kontynuować po nim.",
+    "hostNetwork_create_bridge": "Puste pole pozostawia wybór libvirt.",
+    "bytes": "Dysk można tylko powiększyć.",
+    "category": "Na przykład user, settings lub docker.",
+    "checkpointName": "Tworzony razem z kopią, dla następnej kopii przyrostowej.",
+    "clean": "Tylko ten jeden raz. Zapisane pliki pozostają.",
+    "color": "Kolor ikony.",
+    "command": "Działa obok aplikacji albo zastępuje polecenie własnego obrazu.",
+    "options_command": "Działa w terminalu zamiast powłoki.",
+    "containerImage": "Puste pole oznacza obraz domyślny.",
+    "containerName": "Nazwa działającego kontenera, którym nie zarządza Rebroid.",
+    "cpuShares": "Względem innych maszyn. Zwykle 1024.",
+    "vcpuPins_cpus": "Numery oddzielone przecinkami.",
+    "iothreadPins_cpus": "Numery oddzielone przecinkami.",
+    "cronExpression": "Wyrażenie cron, na przykład 0 3 * * 1 dla poniedziałku o 03:00.",
+    "deleteHome": "W przeciwnym razie jego wolumen pozostaje na serwerze, ale nie używa go żaden kontener.",
+    "destinationDir": "Istniejący folder. Każdy dysk staje się w nim jednym plikiem.",
+    "disabled": "Na to konto nie można się zalogować.",
+    "disk": "Nazwa w maszynie, na przykład vda.",
+    "displayName": "Nazwa maszyny w Rebroid.",
+    "docker": "Tylko dla hostów z agentem.",
+    "domainXml": "Cały plik XML zamiast pojedynczych zmian.",
+    "downloads": "Czy można pobierać pliki z kontenera.",
+    "effects": "Tylko RDP. Mniej efektów wymaga mniejszej przepustowości.",
+    "emulatorPin": "Numery oddzielone przecinkami.",
+    "ended": "Ile z nich wyświetlić, od najnowszych.",
+    "endpoint": "Adres i port. Android zmienia je po ponownym włączeniu debugowania bezprzewodowego.",
+    "environment": "Wszystkie zmienne. Pominięte zostaną usunięte.",
+    "exclusive": "Tylko VNC.",
+    "expectedChainRevision": "Z informacji o magazynie maszyny. Wymagana przy scalaniu w dół.",
+    "expectedRevision": "Z kroku, który odczytuje ustawienia. Zmiana jest odrzucana, jeśli ktoś je w tym czasie zmienił.",
+    "expiresAt": "Data i godzina, na przykład 2027-06-30T12:00:00Z.",
+    "docker_removeImage_force": "Także gdy ma kilka nazw lub używają go zatrzymane kontenery.",
+    "forceOff": "W przeciwnym razie działająca maszyna nie zostanie usunięta.",
+    "forwarders": "Sieć pyta te serwery.",
+    "groupName": "Dyski w jednej grupie dzielą jej limity.",
+    "workspace_groups": "Bez grupy mogą tylko administratorzy.",
+    "hardLimitKib": "Najwięcej pamięci, ile host da maszynie.",
+    "hyperv": "Dla systemów Windows.",
+    "devices_id": "Z kroku, który odczytuje sprzęt.",
+    "idleMinutes": "Kontenery zatrzymują się po takim czasie bez oglądającego.",
+    "docker_pullImage_image": "Na przykład nginx:latest lub ghcr.io/owner/image:tag.",
+    "inactivityTimeoutSeconds": "Urządzenie zatrzymuje się po takim czasie bez użycia.",
+    "updateCleanUpSettings_include": "Czyszczenie samego tego rodzaju usuwa je niezależnie od tego.",
+    "includeUploads": "Pliki APK i pliki do budowania obrazów.",
+    "incrementalFrom": "Kopiuje tylko to, co zmieniło się od tego punktu.",
+    "inputRevision": "Z kroku, który odczytuje harmonogram. Potrzebna tylko do zmiany zapisanych danych logowania.",
+    "ipv4Address": "Puste pole pozostawia wybór Dockerowi.",
+    "ipv6Address": "Puste pole pozostawia wybór Dockerowi, jeśli sieć ma IPv6.",
+    "jobs": "Ile ostatnich zadań wyświetlić.",
+    "keepAttached": "Gdy kontener VPN został utworzony ponownie lub zrestartowany bez sieci wyjściowej. Może to zrestartować kontener.",
+    "keepHistory": "Bez niej nie ma wykresów ani alertów o długotrwałym użyciu.",
+    "keepHome": "Folder domowy pozostaje po zatrzymaniu kontenera, jeśli szablon na to pozwala.",
+    "options_keyboardLayout": "Tylko RDP.",
+    "android_level": "Wiersze tego poziomu i poważniejsze, tylko w logu Androida.",
+    "lines": "Najnowsze.",
+    "listenerId": "Z listy webhooków.",
+    "localNetworks": "Adresy lub sieci dostępne dla kontenerów, na przykład 192.168.1.0/24.",
+    "localOnly": "O nazwy z tej domeny sieć nie pyta innych serwerów.",
+    "mappings": "Dane wejściowe przepływu pracy i miejsce ich wartości w treści żądania.",
+    "maximumRetries": "Tylko przy restarcie po błędzie. 0 oznacza bez końca.",
+    "memoryKib": "Do maksimum maszyny.",
+    "memoryStatsPeriod": "Jak często gość zgłasza użycie pamięci. 0 wyłącza.",
+    "minimumFreeGb": "Poniżej tej wartości nowe zadania są odrzucane.",
+    "mounts": "Wszystkie montowania poza tymi, które edycja i tak zachowuje. Lista zastępuje całość.",
+    "network_name": "Sieć wirtualna lub most hosta.",
+    "vm_create_name": "Nazwa w libvirt: litery, cyfry, kropki, łączniki i podkreślenia.",
+    "vm_import_name": "Nazwa w libvirt: litery, cyfry, kropki, łączniki i podkreślenia.",
+    "vm_createSnapshot_name": "Litery, cyfry, kropki, łączniki i podkreślenia.",
+    "android_renameFile_name": "Bez ścieżki.",
+    "storagePool_create_name": "Litery, cyfry, kropki, łączniki i podkreślenia.",
+    "networkPolicyAllowCidrs": "Adresy lub sieci, na przykład 192.168.1.0/24. Sam Rebroid jest zawsze dozwolony.",
+    "networkPolicyAllowInternet": "Sieci lokalne pozostają zablokowane, poza dozwolonymi adresami.",
+    "networkPolicyEnabled": "Urządzenie może łączyć się tylko z dozwolonymi adresami.",
+    "nodeset": "Numery oddzielone przecinkami.",
+    "note": "Zastępuje notatkę.",
+    "openToAll": "Wiadomości mogą tu wysyłać przepływy pracy i tokeny wszystkich kont.",
+    "vm_list_owner": "Maszyny wszystkich mogą wyświetlić tylko administratorzy.",
+    "workspace_list_owner": "Kontenery wszystkich mogą wyświetlić tylko administratorzy.",
+    "parentPath": "Folder w /data. Pamięć współdzielona to /data/media/0.",
+    "passphrase": "Szyfruje kopię, co najmniej 12 znaków. Bez niego nikt nie przywróci kopii.",
+    "path": "W /data. Pamięć współdzielona to /data/media/0.",
+    "workspace_path": "W folderze domowym. Puste pole oznacza sam folder domowy.",
+    "storagePool_path": "Ścieżka bezwzględna, na przykład /var/lib/libvirt/images.",
+    "destination_path": "Ścieżka bezwzględna nowego obrazu.",
+    "pivot": "W przeciwnym razie zadanie zostanie anulowane. Zadanie musi być gotowe.",
+    "points": "Każdy jest średnią ze swojej części zakresu.",
+    "remote_port": "Puste pole oznacza zwykły port protokołu.",
+    "ports": "Wszystkie opublikowane porty. Lista zastępuje całość.",
+    "prefix": "24 to sieć z 254 adresami.",
+    "project": "Dokładna nazwa.",
+    "quiesce": "Dla spójnego stanu. Wymaga agenta gościa.",
+    "reason": "Widoczny dla osób, które chcą zainstalować plik APK.",
+    "reference": "Dla własnego obrazu, na przykład registry.example.com/app:latest.",
+    "remove": "Zmienna obrazu wraca do wartości z obrazu.",
+    "removeIothreads": "Numery wątków oddzielone przecinkami.",
+    "replace": "W przeciwnym razie krok kończy się błędem, gdy napęd nie jest pusty.",
+    "replacesId": "Z kroku, który rozpoczął pobieranie.",
+    "revision": "Z kroku, który odczytuje ustawienia. Zmiana jest odrzucana, jeśli ktoś je w tym czasie zmienił.",
+    "search": "Tylko wpisy z tym tekstem.",
+    "server": "Puste pole oznacza ntfy.sh.",
+    "serverSshPort": "Jedyny port, który połączenia SSH mogą otwierać na serwerze Rebroid.",
+    "sha256": "Pobrany plik jest odrzucany, gdy się nie zgadza.",
+    "shallow": "Starsze obrazy pozostają na miejscu.",
+    "softLimitKib": "Preferowany limit, gdy hostowi brakuje pamięci.",
+    "sort": "Na przykład createdAt:desc. Najwyżej trzy, oddzielone przecinkami.",
+    "mounts_source": "Nazwa wolumenu lub folder hosta.",
+    "docker_state": "Na przykład running, exited lub paused.",
+    "workspace_state": "Na przykład running lub stopped.",
+    "android_status": "Na przykład running, stopped lub error.",
+    "tags": "Zastępuje tagi. Najwyżej 20, każdy do 32 znaków.",
+    "disks_target": "Nazwa w maszynie, na przykład vda.",
+    "targetImage": "Puste pole oznacza nazwę według wersji Androida.",
+    "text": "Mieści się około 1900 znaków. Reszta jest ucinana.",
+    "title": "Pierwszy wiersz albo tytuł powiadomienia push.",
+    "to": "Dzień lub chwila. Dzień liczy się w całości.",
+    "token": "Dla chronionego tematu.",
+    "top": "Od którego zaczyna się scalanie w dół.",
+    "tuning": "Fragmenty XML domeny, w postaci zwracanej przez krok odczytujący sprzęt.",
+    "unattendedConnect": "Bez osoby, która rozpoczyna połączenie.",
+    "uploads": "Czy można wysyłać pliki do kontenera.",
+    "guestTools_url": "Adres HTTPS obrazu ISO.",
+    "workspace_url": "Plik JSON rejestru.",
+    "remote_username": "Wypełniana przy logowaniu.",
+    "viewOnly": "Tylko VNC. Nie wysyła klawiszy, wskaźnika ani tekstu.",
+    "virtualMachines": "Tylko dla hostów z agentem.",
+    "docker_measureVolumes_volumes": "Puste pole oznacza wszystkie wolumeny.",
+    "workflowRevision": "Wersja, którą zatwierdzasz dla webhooka.",
+    "vm_create_xml": "Używany zamiast ustawień sprzętu. Musi zachować nazwę.",
+    "vm_import_xml": "W postaci wyeksportowanej z libvirt.",
+    "hostNetwork_update_xml": "Używany zamiast ustawień.",
+    "osPreset": "Określa ikonę i domyślny sprzęt.",
+    "cdrom": "Maszyna instaluje system z tego obrazu ISO.",
+    "vm_delete_disks": "Usuniętych dysków nie da się przywrócić.",
+    "devices_kind": "Rodzaj dodawanego urządzenia.",
+    "devices_fields": "Dla dysków, interfejsów sieciowych i grafiki. Zmiana zachowuje pola, których tu nie ma.",
+    "devices_xml": "Cały XML urządzenia zamiast jego pól.",
+    "updateTuning_scope": "Działająca maszyna, jej następne uruchomienie lub jedno i drugie.",
+    "updateTuning_vcpus": "Włączone procesory, do maksimum maszyny.",
+    "interfaces_mac": "Adres MAC interfejsu.",
+    "inbound": "Ruch do maszyny.",
+    "outbound": "Ruch z maszyny.",
+    "bandwidth_inbound": "Ruch do maszyn.",
+    "bandwidth_outbound": "Ruch z maszyn.",
+    "floor": "Gwarantowana przepływność. Tylko dla ruchu przychodzącego.",
+    "disks_limits": "Limity według nazw. 0 usuwa limit.",
+    "changes_limits": "Wyłączone limity są usuwane.",
+    "startDiskJob_destination": "Miejsce nowego obrazu. Tylko dla kopii.",
+    "reuseExternal": "Zapisuje do istniejącego pliku. Tylko dla kopii.",
+    "createCheckpoint_disks": "Bez wyboru: wszystkie dyski, które obsługują punkty kontrolne.",
+    "deleteCheckpoint_children": "Co stanie się z późniejszymi punktami kontrolnymi.",
+    "workspace_createTemplate_enabled": "Administratorzy mogą uruchamiać kontenery z wyłączonego szablonu.",
+    "workspace_updateTemplate_enabled": "Administratorzy mogą uruchamiać kontenery z wyłączonego szablonu.",
+    "environment_value": "Bez wartości zostaje zapisana wcześniej.",
+    "remote_host": "Nazwa hosta lub adres IP.",
+    "ports_hostIp": "Adres hosta, na którym port nasłuchuje.",
+    "ports_hostPort": "Port na hoście.",
+    "images_scope": "Obrazy bez nazwy albo wszystkie, których nie potrzebuje żaden kontener ani maszyna.",
+    "containers_days": "Liczone od zatrzymania kontenera.",
+    "networks_days": "Liczone od utworzenia sieci.",
+    "images_days": "Liczone od pobrania, zbudowania lub otagowania obrazu.",
+    "buildCache_days": "Liczone od ostatniego budowania, które użyło wpisu.",
+    "host_update_port": "Tylko dla hostów przez SSH.",
+    "host_update_username": "Tylko dla hostów przez SSH.",
+    "ipv4_dhcp": "Przydziela maszynom w sieci adresy z tego zakresu.",
+    "storagePool_create_type": "Można utworzyć tylko magazyn w katalogu.",
+    "listRuns_status": "Przeszukuje 50 ostatnich uruchomień.",
+    "schedule_target": "Maszyna, na której działa przepływ pracy.",
+    "webhook_target": "Maszyna, na której działa przepływ pracy.",
+    "shortcut_target": "Maszyna, na której działa przepływ pracy.",
+    "alertDestination_target": "Dokąd trafiają wiadomości. Adres nie będzie już pokazany.",
+    "startPolicy": "Tylko dla urządzenia z Androidem. Maszynę wirtualną uruchamia krok przepływu pracy.",
+    "user_password": "W przypadku konta administratora wymaga uprawnienia do zarządzania administratorami.",
+    "readLogs_sinceSeconds": "Najwyżej 30 dni.",
+    "updateRules_rules": "Reguły, których tu nie ma, pozostają bez zmian.",
+    "host_address": "Tylko dla hostów przez SSH.",
+    "audit_from": "Dzień lub chwila, na przykład 2026-12-24.",
+    "image_id": "Z listy obrazów aplikacji i pulpitów.",
+    "setIdleLimit_minutes": "Kontener zatrzymuje się po takim czasie bez oglądającego.",
+    "android_getLog_source": "Log Androida, dane wyjściowe kontenera albo działania Rebroid.",
+    "recipe_disk": "Nowy dysk, kopia obrazu albo istniejący dysk."
+  },
+  "option": {
+    "accentColor": {
+      "blue": "Niebieski",
+      "cyan": "Cyjan",
+      "green": "Zielony",
+      "purple": "Fioletowy",
+      "pink": "Różowy",
+      "red": "Czerwony",
+      "amber": "Bursztynowy"
+    },
+    "androidVersion": {
+      "13": "Android 13",
+      "14": "Android 14",
+      "15": "Android 15",
+      "16": "Android 16"
+    },
+    "audience": {
+      "everyone": "Wszyscy",
+      "groups": "Wybrane grupy"
+    },
+    "children": {
+      "none": "Zachowaj je",
+      "children": "Usuń także je",
+      "children-only": "Usuń tylko je"
+    },
+    "component": {
+      "rebroid": "Rebroid",
+      "display-sidecar": "Usługa ekranu",
+      "external-adb": "Urządzenia zewnętrzne",
+      "firewall-agent": "Agent zapory",
+      "egress-adapter": "Bramy wyjściowe",
+      "ocr-sidecar": "Rozpoznawanie tekstu",
+      "stream-relay": "Przekaźnik strumieni"
+    },
+    "service": {
+      "orchestrator": "Orkiestrator",
+      "web": "Konsola",
+      "display-sidecar": "Usługa ekranu",
+      "external-adb": "Urządzenia zewnętrzne"
+    },
+    "defaultLocale": {
+      "en": "English",
+      "pl": "Polski",
+      "zh": "简体中文"
+    },
+    "diskBus": {
+      "virtio": "VirtIO",
+      "sata": "SATA",
+      "scsi": "SCSI"
+    },
+    "nicModel": {
+      "virtio": "VirtIO",
+      "e1000e": "Intel e1000e",
+      "rtl8139": "Realtek RTL8139"
+    },
+    "video": {
+      "virtio": "VirtIO",
+      "qxl": "QXL",
+      "vga": "VGA",
+      "bochs": "Bochs"
+    },
+    "effects": {
+      "reduced": "Ograniczone",
+      "standard": "Standardowe",
+      "full": "Pełne"
+    },
+    "enabled": {
+      "true": "Włączone",
+      "false": "Wyłączone"
+    },
+    "family": {
+      "ipv4": "IPv4",
+      "ipv6": "IPv6"
+    },
+    "format": {
+      "qcow2": "qcow2",
+      "raw": "Raw"
+    },
+    "forward": {
+      "nat": "Przez hosta (NAT)",
+      "isolated": "Tylko na hoście"
+    },
+    "home": {
+      "kept": "Zachowywane",
+      "temporary": "Usuwane przy zatrzymaniu"
+    },
+    "kind": {
+      "network": "Sieć wirtualna",
+      "bridge": "Most",
+      "pull": "Wciągnij do najnowszego obrazu",
+      "rebase": "Zmień obraz bazowy",
+      "commit": "Scal do starszego obrazu",
+      "copy": "Kopiuj do nowego pliku",
+      "containers": "Kontenery",
+      "networks": "Sieci",
+      "images": "Obrazy",
+      "volumes": "Wolumeny"
+    },
+    "level": {
+      "error": "Błąd",
+      "warning": "Ostrzeżenie",
+      "warn": "Ostrzeżenie",
+      "info": "Informacje",
+      "debug": "Debugowanie"
+    },
+    "mode": {
+      "nat": "NAT",
+      "isolated": "Izolowana",
+      "route": "Routowana",
+      "open": "Otwarta",
+      "bridge": "Most",
+      "private": "macvtap private",
+      "vepa": "macvtap VEPA",
+      "passthrough": "macvtap passthrough"
+    },
+    "op": {
+      "add": "Dodaj",
+      "update": "Zmień",
+      "remove": "Usuń"
+    },
+    "outcome": {
+      "success": "Powodzenie",
+      "failure": "Niepowodzenie"
+    },
+    "owner": {
+      "me": "Twoje",
+      "all": "Wszystkich"
+    },
+    "presentation": {
+      "stay-here": "Pozostań na stronie",
+      "open-viewer-on-success": "Otwórz ekran"
+    },
+    "profileMode": {
+      "persistent": "Zapisany",
+      "temporary": "Tymczasowy"
+    },
+    "protocol": {
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "ssh": "SSH",
+      "tcp": "TCP",
+      "udp": "UDP",
+      "sctp": "SCTP"
+    },
+    "range": {
+      "1h": "Ostatnia godzina",
+      "6h": "Ostatnie 6 godzin",
+      "24h": "Ostatnie 24 godziny",
+      "7d": "Ostatnie 7 dni"
+    },
+    "sampleSeconds": {
+      "15": "15 sekund",
+      "30": "30 sekund",
+      "60": "60 sekund"
+    },
+    "apk_scope": {
+      "sha256": "Ten plik",
+      "package": "Wszystkie wersje aplikacji"
+    },
+    "vm_scope": {
+      "live": "Teraz",
+      "config": "Przy następnym uruchomieniu",
+      "both": "Teraz i przy następnym uruchomieniu"
+    },
+    "images_scope": {
+      "untagged": "Bez nazwy",
+      "all": "Wszystkie nieużywane"
+    },
+    "sinceSeconds": {
+      "900": "15 minut",
+      "3600": "Godziny",
+      "86400": "24 godzin"
+    },
+    "source": {
+      "orchestrator": "Rebroid",
+      "container": "Kontener",
+      "adb": "Android"
+    },
+    "image_source": {
+      "catalogue": "Katalog",
+      "own": "Własny obraz"
+    },
+    "startPolicy": {
+      "require-running": "Pomiń przebieg",
+      "start-if-needed": "Uruchom je"
+    },
+    "state": {
+      "running": "Działa",
+      "blocked": "Zablokowana",
+      "paused": "Wstrzymana",
+      "shutting-down": "Zamykanie",
+      "shutoff": "Wyłączona",
+      "crashed": "Awaria",
+      "suspended": "Uśpiona",
+      "unknown": "Nieznany"
+    },
+    "status": {
+      "queued": "W kolejce",
+      "running": "Działa",
+      "success": "Powodzenie",
+      "failed": "Niepowodzenie",
+      "canceled": "Anulowane"
+    },
+    "stream": {
+      "stdout": "Dane wyjściowe",
+      "stderr": "Błędy"
+    },
+    "type": {
+      "pci": "PCI",
+      "usb": "USB",
+      "mdev": "Urządzenie pośredniczone",
+      "dir": "Folder",
+      "ntfy": "ntfy",
+      "discord": "Discord",
+      "slack": "Slack",
+      "telegram": "Telegram",
+      "webhook": "Webhook",
+      "volume": "Wolumen",
+      "bind": "Folder hosta",
+      "tmpfs": "Tymczasowe"
+    },
+    "update": {
+      "available": "Dostępna aktualizacja",
+      "current": "Aktualne",
+      "failed": "Błąd sprawdzania",
+      "local": "Spoza rejestru"
+    },
+    "used": {
+      "true": "Używane",
+      "false": "Nieużywane"
+    },
+    "includeUploads": {
+      "true": "Dołączone",
+      "false": "Pominięte"
+    },
+    "allowedMethods": {
+      "GET": "GET",
+      "POST": "POST",
+      "PUT": "PUT",
+      "PATCH": "PATCH",
+      "DELETE": "DELETE"
+    }
+  },
+  "none": {
+    "default": "Brak",
+    "owner": "Nikt",
+    "gateway": "Połączenie bezpośrednie",
+    "egressGateway": "Połączenie bezpośrednie",
+    "color": "Automatyczny",
+    "icon": "Ikona domyślna",
+    "displayName": "Użyj drugiej nazwy",
+    "vm_create_displayName": "Użyj nazwy z libvirt",
+    "vm_import_displayName": "Użyj nazwy z libvirt",
+    "vm_updateDetails_displayName": "Użyj nazwy z libvirt",
+    "vm_createFromTemplate_displayName": "Użyj nazwy szablonu",
+    "mac": "Automatyczny",
+    "fixedIp": "Automatyczny",
+    "bridge": "Automatyczna",
+    "bridge_name": "Automatyczna",
+    "device": "Dowolny",
+    "mtu": "Domyślne",
+    "delay": "Domyślne",
+    "domain_name": "Bez domeny",
+    "xml": "Użyj ustawień sprzętu",
+    "disk": "Bez dysku",
+    "cdrom": "Bez płyty",
+    "network": "Bez sieci",
+    "dhcp": "Wyłączone",
+    "natPorts": "Dowolne porty",
+    "inbound": "Bez limitu",
+    "outbound": "Bez limitu",
+    "peak": "Bez limitu",
+    "burst": "Bez limitu",
+    "payload": "Brak",
+    "minutes": "Według szablonu",
+    "idleMinutes": "Według ustawień serwera",
+    "keyboardLayout": "Według komputera",
+    "memoryLimitMb": "Bez limitu",
+    "cpuLimitCpus": "Bez limitu",
+    "memoryBytes": "Bez limitu",
+    "nanoCpus": "Bez limitu",
+    "maxPerUser": "Bez limitu",
+    "maxOpenApps": "Bez limitu",
+    "maxSessionSeconds": "Bez limitu",
+    "maxMemoryMb": "Bez limitu",
+    "maxCpuCpus": "Bez limitu",
+    "hardLimitKib": "Bez limitu",
+    "softLimitKib": "Bez limitu",
+    "swapHardLimitKib": "Bez limitu",
+    "minGuaranteeKib": "Brak",
+    "base": "Najstarszy obraz",
+    "minimumFreeGb": "Według rozmiaru dysku",
+    "serverSshPort": "Niedozwolony",
+    "sha256": "Nie sprawdzaj",
+    "expiresAt": "Nigdy",
+    "avatarDataUrl": "Bez zdjęcia",
+    "vlanTag": "Bez VLAN",
+    "rules_limit": "Domyślny",
+    "rules_minutes": "Domyślny",
+    "hostIp": "Wszystkie adresy",
+    "hostPort": "Automatyczny",
+    "mounts_source": "Brak",
+    "dhcp_hosts_mac": "Brak",
+    "dhcp_hosts_name": "Brak",
+    "sizeBytes": "Jak obraz",
+    "never": "Nigdy"
+  }
+}

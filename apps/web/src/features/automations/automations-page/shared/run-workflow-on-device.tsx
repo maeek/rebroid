@@ -28,9 +28,10 @@ import {
   workflowMachineType
 } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
+import { hasPickedObjects } from '@/shared/ui/automation/resource-input-field'
 import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
-import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
+import { WorkflowRunFields } from '@/shared/ui/automation/workflow-run-inputs'
 import {
   canRunOnMachine,
   NoMachines,
@@ -116,13 +117,20 @@ function WorkflowMachineChoices({ workflowId, close }: { workflowId: string; clo
   const target = options.data?.targets.find(
     machine => workflowMachineKey(machine) === choice && canRunOnMachine(machine, type)
   )
-  const ready = target && workflow && !options.isFetching && !options.error
+  const withoutMachine = type === null
+  const ready =
+    (withoutMachine || target) &&
+    workflow &&
+    !options.isFetching &&
+    !options.error &&
+    (target && isDevice(target) ? true : hasPickedObjects(workflow.resourceInputs, inputs.values))
   const navigate = (href: Route) => {
     close()
     afterClosingBackEntry(() => router.push(href))
   }
-  const run = (machine: Exclude<WorkflowRunMachine, { kind: 'managed' | 'external' }>) =>
-    start(() => runOnMachineAction({ id: workflowId, input: { target: machineTarget(machine), ...inputs.payload } }), {
+  const run = (machine?: Exclude<WorkflowRunMachine, { kind: 'managed' | 'external' }>) => {
+    const on = machine && { target: machineTarget(machine) }
+    return start(() => runOnMachineAction({ id: workflowId, input: { ...on, ...inputs.payload } }), {
       started: result => navigate(workflowTraceHref(workflowId, result.id)),
       staleInputs: () => {
         inputs.setValues({})
@@ -131,39 +139,41 @@ function WorkflowMachineChoices({ workflowId, close }: { workflowId: string; clo
       failed: t('testRun.runFailed'),
       fallback: t('testRun.runFailedFallback')
     })
+  }
   // Before a choice the button says what every machine this workflow runs on has in common.
   const runsFromHere = target ? !isDevice(target) : type !== undefined && type !== 'android'
   const submit = () => {
     if (!ready) return
     // A device has its own run form, with its profile and start options.
-    if (isDevice(target))
+    if (target && isDevice(target))
       navigate(deviceWorkflowsHref[target.kind](target.id, 'workflows', { launchWorkflow: workflowId }))
     else void run(target)
   }
   return (
     <>
-      <WorkflowTargetField
-        options={options}
-        type={type}
-        value={target ? choice : ''}
-        onValueChange={setChoice}
-        unavailable={workflow ? null : <Hint live>{t('runOnDevice.unavailable')}</Hint>}
-        empty={
-          <NoMachines type={type}>
-            <Button
-              type='button'
-              variant='outline'
-              onClick={() => navigate(pagePath(type === 'docker' ? '/admin/docker/containers' : '/machines'))}
-            >
-              {type === 'docker' ? t('targetField.openContainers') : t('targetField.openMachines')}
-            </Button>
-          </NoMachines>
-        }
-      />
-      {target && !isDevice(target) ? (
-        <WorkflowRunInputs
-          inputs={workflow?.inputs}
-          configuredSecrets={workflow?.configuredSecrets}
+      {withoutMachine ? null : (
+        <WorkflowTargetField
+          options={options}
+          type={type}
+          value={target ? choice : ''}
+          onValueChange={setChoice}
+          unavailable={workflow ? null : <Hint live>{t('runOnDevice.unavailable')}</Hint>}
+          empty={
+            <NoMachines type={type}>
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => navigate(pagePath(type === 'docker' ? '/admin/docker/containers' : '/machines'))}
+              >
+                {type === 'docker' ? t('targetField.openContainers') : t('targetField.openMachines')}
+              </Button>
+            </NoMachines>
+          }
+        />
+      )}
+      {withoutMachine || (target && !isDevice(target)) ? (
+        <WorkflowRunFields
+          workflow={workflow}
           values={inputs.values}
           onChange={inputs.setValues}
         />

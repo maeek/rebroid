@@ -44,6 +44,8 @@ export interface WorkflowShortcutInput {
     | VirtualMachineTargetRef
     | ContainerWorkspaceTargetRef
     | ContainerTargetRef
+    /** The workflow runs without a machine. */
+    | { kind: 'none' }
 }
 
 export type ShortcutScope = 'all' | 'managed' | 'external'
@@ -57,8 +59,11 @@ export interface WorkflowShortcut extends WorkflowShortcutInput, ShortcutIdentit
   schemaVersion: 1
   createdAt: string
   updatedAt: string
+  /** Empty without a machine. */
   targetName: string
   workflowName: string
+  /** An AI assistant changed it last, so its runs keep to the rules for assistants until a person saves it again. */
+  changedByAssistant?: true
 }
 
 /** The machine that a shortcut opens. */

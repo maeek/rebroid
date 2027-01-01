@@ -11,6 +11,8 @@ import { AutomationReferencePicker } from '../value-ref/automation-reference-pic
 import { defaultLiteralValue, literalKind, typeForValueRef } from '../value-ref/automation-value-ref-utils'
 import { AutomationConditionBuilder } from './automation-condition-builder'
 import { AutomationLiteralValueEditor } from './automation-literal-value-editor'
+import { ForEachSettings } from './for-each-settings'
+import { MachinesSettings } from './machines-settings'
 import type {
   AutomationConditionStepForm,
   AutomationRefStepForm,
@@ -19,6 +21,7 @@ import type {
   AutomationSwitchCaseForm,
   AutomationSwitchStepForm
 } from '../../editor/step-form'
+import type { ValueSource } from '../shared/step-values'
 import type { AutomationStepReferenceOption } from '../value-ref/automation-value-ref-constants'
 
 const createCase = (value: unknown): AutomationSwitchCaseForm => ({
@@ -31,10 +34,15 @@ export function AutomationStepBlockSettingsEditor({
   step,
   stepOptions,
   jumpTargets,
+  values,
+  titleOf,
   onChange
 }: {
   step: Exclude<AutomationStepForm, { kind: 'action' }>
   stepOptions: AutomationStepReferenceOption[]
+  /** What earlier steps give, in the detail that lists and machines need. */
+  values: ReadonlyMap<string, ValueSource> | undefined
+  titleOf: (step: AutomationStepForm) => string
   /** Steps a ref may jump back to, by saved ID. */
   jumpTargets?: Array<{ id: string; title: string }>
   onChange: (step: AutomationStepForm) => void
@@ -66,6 +74,27 @@ export function AutomationStepBlockSettingsEditor({
       />
     )
   }
+  if (step.kind === 'machines') {
+    return (
+      <MachinesSettings
+        step={step}
+        values={values}
+        titleOf={titleOf}
+        onChange={onChange}
+      />
+    )
+  }
+  if (step.kind === 'always') return <AlwaysSettings />
+  if (step.mode === 'forEach') {
+    return (
+      <ForEachSettings
+        step={step}
+        values={values}
+        titleOf={titleOf}
+        onChange={onChange}
+      />
+    )
+  }
   return (
     <RepeatBlockSettings
       step={step}
@@ -73,6 +102,11 @@ export function AutomationStepBlockSettingsEditor({
       onChange={onChange}
     />
   )
+}
+
+const AlwaysSettings = () => {
+  const t = useTranslations('automationSteps.blockSettings')
+  return <p className='text-sm text-pretty text-foreground-muted'>{t('always')}</p>
 }
 
 function ConditionBlockSettings({
@@ -249,7 +283,10 @@ function RefStepSettings({
   const t = useTranslations('automationSteps.blockSettings')
   const valid = targets.some(target => target.id === step.target)
   return (
-    <div className='grid gap-5'>
+    <div
+      data-step-field='target'
+      className='grid gap-5'
+    >
       <FormField
         label={t('target')}
         layout='vertical'

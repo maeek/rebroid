@@ -14,6 +14,7 @@ import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { TriggerSections } from '../run-limits/trigger-sections'
 import { buildAutomationTagCatalog } from '../shared/automation-tags'
 import { buildAutomationGridHref } from '../shared/grid-query-utils'
 import { useAutomationGridPages } from '../shared/use-automation-grid-pages'
@@ -164,13 +165,23 @@ export function AutomationTriggersPage({
                 }
               />
 
-              <PageContent className='grid gap-4'>{content}</PageContent>
+              <PageContent className='grid gap-4'>
+                <TriggerSections
+                  trigger='schedule'
+                  current='list'
+                />
+                {content}
+              </PageContent>
             </StandardPage>
           )}
         >
           {empty ? (
             <EmptySchedules
-              missingMachines={choices.length === 0 && !hasUnread(missing)}
+              missingMachines={
+                choices.length === 0 &&
+                !hasUnread(missing) &&
+                initialAutomations.every(workflow => workflowMachineType(workflow) !== null)
+              }
               missingWorkflows={initialAutomations.length === 0}
               containersOnly={!missing.docker && initialAutomations.every(isForContainers)}
               canCreateApp={canCreateApp}

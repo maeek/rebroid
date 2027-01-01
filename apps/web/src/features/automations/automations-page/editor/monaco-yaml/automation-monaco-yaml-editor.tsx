@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
-import { useCatalogLabel } from '@/i18n/catalog'
+import { useWorkflowStepLabel } from '@/i18n/catalog'
 import { loadMonaco } from '@/lib/monaco/load-monaco'
 import { cn } from '@/lib/utils'
 import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
@@ -16,7 +16,7 @@ import {
 import { useStepText } from '../../steps/shared/workflow-machine-type'
 import { createEditorTextSync } from './editor-text-sync'
 import { buildAutomationYamlSchema } from './schema/automation-yaml-schema'
-import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
 import type * as Monaco from 'monaco-editor'
 
 const automationYamlMarkerOwner = 'rebroid-automation-yaml'
@@ -34,7 +34,7 @@ export function AutomationMonacoYamlEditor({
   onValidationChange
 }: {
   value: string
-  commands?: AutomationCommand[]
+  commands?: WorkflowCommand[]
   schema?: Record<string, unknown>
   modelUri?: string
   className?: string
@@ -44,7 +44,7 @@ export function AutomationMonacoYamlEditor({
 }) {
   const t = useTranslations('automationEditor.yaml')
   const typeName = useTranslations('sharedUi.machineType')
-  const catalogLabel = useCatalogLabel()
+  const stepLabel = useWorkflowStepLabel()
   const describe = useStepText()
   const ariaLabel = ariaLabelProp ?? t('editorLabel')
   const { resolvedTheme } = useTheme()
@@ -64,10 +64,10 @@ export function AutomationMonacoYamlEditor({
     () =>
       resolvedCommands.map(command => ({
         ...command,
-        label: catalogLabel('action', command.uses, command.label),
+        label: stepLabel(command.uses),
         description: describe(command)
       })),
-    [catalogLabel, describe, resolvedCommands]
+    [describe, stepLabel, resolvedCommands]
   )
   const resolvedSchema = useMemo(() => schema ?? buildAutomationYamlSchema(commands ?? []), [commands, schema])
   const monacoTheme = resolvedTheme === 'light' ? 'vs' : 'vs-dark'
@@ -93,6 +93,7 @@ export function AutomationMonacoYamlEditor({
     let markersDisposable: Monaco.IDisposable | null = null
     let contentDisposable: Monaco.IDisposable | null = null
     let completionDisposable: Monaco.IDisposable | null = null
+    let validation: number | undefined
 
     const initialize = async () => {
       try {
@@ -183,7 +184,9 @@ export function AutomationMonacoYamlEditor({
         contentDisposable = model.onDidChangeContent(() => {
           const nextValue = model.getValue()
           if (sync.edited(nextValue)) onChangeRef.current(nextValue)
-          validateModel()
+          // A check of a long workflow takes longer than the time between two keys.
+          window.clearTimeout(validation)
+          validation = window.setTimeout(validateModel, 150)
         })
         markersDisposable = monaco.editor.onDidChangeMarkers(uris => {
           if (!uris.some(item => item.toString() === model.uri.toString())) return
@@ -214,6 +217,7 @@ export function AutomationMonacoYamlEditor({
 
     return () => {
       disposed = true
+      window.clearTimeout(validation)
       try {
         contentDisposable?.dispose()
         markersDisposable?.dispose()

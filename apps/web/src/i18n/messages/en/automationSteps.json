@@ -14,7 +14,16 @@
     "goBack": "To {target}, up to {count, plural, one {# time} other {# times}}",
     "noTarget": "(no target)",
     "usesInput": "Uses workflow input → {key}",
-    "usesOutput": "Uses {step} → {output}"
+    "usesOutput": "Uses {step} → {output}",
+    "machines": "{count, plural, =0 {No machines} one {# machine} other {# machines}}",
+    "always": "Also after a failure or Stop run",
+    "entries": "{count, plural, =0 {No entries} one {# entry} other {# entries}}",
+    "filtered": "filtered",
+    "skips": "without the first {count, number}",
+    "atMost": "at most {count, number}",
+    "machineFrom": "The machine from “{step}”",
+    "listFrom": "Results of “{step}”",
+    "currentEntry": "current entry"
   },
   "inspector": {
     "startSettings": "Start settings",
@@ -32,27 +41,35 @@
       "output": "Output",
       "lastRun": "Last run"
     },
-    "emptyBranch": {
-      "title": "Add a step to this block",
-      "condition": "The Then branch needs at least one step.",
-      "repeat": "The repeat body needs at least one step.",
-      "switch": "Each case needs at least one step."
-    },
     "issues": {
-      "title": "Broken step references",
-      "item": "{field} uses <code>{reference}</code>, {reason}",
       "field": {
         "source": "Source for {key}",
         "switchValue": "Switch value",
         "ruleValue": "Group {group, number}, rule {rule, number, ::group-off} value",
-        "ruleComparison": "Group {group, number}, rule {rule, number, ::group-off} comparison"
+        "ruleComparison": "Group {group, number}, rule {rule, number, ::group-off} comparison",
+        "machines": "Machines",
+        "list": "List"
       },
       "reason": {
         "unavailable": "which is unavailable at this step.",
         "singleInput": "which must specify a single workflow input key.",
         "missingInput": "which is missing from Workflow inputs.",
         "wrongInputType": "but this field cannot use a {type} workflow input."
-      }
+      },
+      "plain": "{field} uses {reference}, {reason}"
+    },
+    "name": "Name",
+    "stepId": "ID: <code>{id}</code>",
+    "useMachine": "Use the new machine",
+    "useMachineHint": "Adds a block that runs steps on the machine this step creates.",
+    "next": {
+      "close": "Done",
+      "next": "Next",
+      "when": "When should it run?"
+    },
+    "written": {
+      "tellMe": "Added by <link>Tell me when it ends</link>. Change it there, or here for more control.",
+      "afterRun": "Added by “After the run” of <link>{step}</link>. Change it there, or here for more control."
     }
   },
   "stepMenu": {
@@ -62,17 +79,13 @@
     "duplicate": "Duplicate",
     "replace": "Replace block",
     "replaceDescription": "The replacement starts with its default settings.",
-    "searchActions": "Search actions",
     "delete": "Delete step"
   },
   "outputs": {
     "empty": "This step has no outputs.",
     "intro": "Later steps can use these values by referring to <code>{step}</code> in their fields.",
-    "thisStep": "this step"
-  },
-  "picker": {
-    "searchSteps": "Search steps",
-    "searchActions": "Search actions"
+    "thisStep": "this step",
+    "introInside": "Steps inside this block can use these values by referring to <code>{step}</code> in their fields."
   },
   "blocks": {
     "condition": "Choose between Then and Otherwise.",
@@ -82,11 +95,6 @@
   },
   "library": {
     "virtualDevicesOnly": "Virtual devices only.",
-    "addItem": "Add {step}",
-    "dragHint": "Drag it onto the canvas, or click to add it after the selected step.",
-    "search": "Search steps",
-    "noMatch": "No step matches “{query}”.",
-    "groupSteps": "{group} steps",
     "addStep": "Add step",
     "addStepDescription": "Choose a step to add after the selected step.",
     "label": "Step library",
@@ -168,7 +176,6 @@
     "title": "Add step",
     "insertAt": "Insert step {position}",
     "description": "Choose an action or a control block to insert.",
-    "search": "Search steps",
     "paste": "Paste block",
     "pasteAt": "Paste block {position}"
   },
@@ -187,7 +194,9 @@
       "failure": "Failed",
       "timeout": "Timed out"
     },
-    "jumps": "up to {count, number}×"
+    "jumps": "up to {count, number}×",
+    "forEach": "Each entry",
+    "eachMachine": "On each machine"
   },
   "handles": {
     "before": "Drag to add a step before this one, or to an earlier step to loop back to it",
@@ -209,7 +218,6 @@
     "input": "input {name}",
     "seconds": "{value} s",
     "noSettings": "No settings",
-    "brokenReference": "Broken reference",
     "goBackTo": "Go back to <mono>{target}</mono>",
     "max": "Max",
     "settings": {
@@ -237,10 +245,8 @@
     }
   },
   "editor": {
-    "brokenReferences": "{count, plural, one {# step has broken references} other {# steps have broken references}}",
     "invalidStepsHidden": "Some invalid steps are hidden. Fix the YAML before saving.",
-    "brokenReferencesDescription": "Select an affected step to fix its references before saving.",
-    "issueStep": "{step} ({id})"
+    "noNestedMachines": "A machines block cannot contain another one"
   },
   "condition": {
     "groupsHint": "All rules in a group must match. Any matching group passes.",
@@ -287,7 +293,8 @@
     "targetOption": "{step} ({id})",
     "maxJumps": "Maximum jumps",
     "maxJumpsDescription": "Maximum number of jumps per run. After reaching the limit, the workflow continues to the next step.",
-    "wholeNumber": "Enter a whole number from {min, number} to {max, number}."
+    "wholeNumber": "Enter a whole number from {min, number} to {max, number}.",
+    "always": "These steps also run after a failure and when someone stops the run. They can use how the run ended."
   },
   "lastRun": {
     "stepStatus": {
@@ -310,17 +317,10 @@
     "secret": "Secret",
     "text": "Text",
     "workflowInputs": "Workflow inputs",
-    "useInputOrOutput": "Use input or output",
-    "useOutput": "Use step output",
     "changeSource": "Change source",
-    "useInputOrOutputFor": "Use input or output for {field}",
-    "useOutputFor": "Use step output for {field}",
     "changeSourceFor": "Change source for {field}",
     "valueFor": "Value for {field}",
     "searchFor": "Search sources for {field}",
-    "searchInputsAndOutputs": "Search variables and step outputs",
-    "searchOutputs": "Search step outputs",
-    "acceptsTextInputs": "This field accepts text inputs.",
     "noInputs": "Add a workflow input to set this value when the workflow runs.",
     "addInput": "Add workflow input",
     "secretInput": "Secret input",
@@ -342,5 +342,92 @@
     "unavailable": "{value} (unavailable)",
     "placeholder": "Find a value or output",
     "enteredValue": "Entered value"
+  },
+  "afterRun": {
+    "title": "After the run",
+    "choice": {
+      "delete": "Delete",
+      "delete-if-succeeded": "Delete if it succeeded",
+      "keep": "Keep"
+    },
+    "hint": {
+      "delete": "Deletes it also after a failure or when someone stops the run.",
+      "delete-if-succeeded": "Stays after a failure, so that you can look into it.",
+      "keep": "Stays until someone deletes it."
+    },
+    "undecided": "Choose what happens to it when the run ends.",
+    "custom": "Custom. The steps under “Always at the end” decide what happens to it."
+  },
+  "tellMe": {
+    "title": "Tell me when it ends",
+    "choice": {
+      "never": "Never",
+      "failed": "If it fails",
+      "always": "Always"
+    },
+    "destination": "Send to",
+    "textHint": "You can change the message in its step under “Always at the end”.",
+    "custom": "Custom. The steps under “Always at the end” send the message.",
+    "text": {
+      "failed": "The run failed: '{run.error}'",
+      "always": "The run ended. Result: '{run.outcome}'"
+    }
+  },
+  "tryStep": {
+    "try": "Try this step",
+    "tryNow": "Run step",
+    "trying": "Running…",
+    "done": "“{step}” finished",
+    "found": "{count, plural, =0 {Nothing found} one {# entry found} other {# entries found}}",
+    "failed": "The step failed",
+    "result": "Result",
+    "confirmTitle": "Run “{step}” now?",
+    "confirmObject": "This changes {object} right away.",
+    "confirm": "This takes effect right away.",
+    "onMachine": "Runs only this step, with the values entered here.",
+    "blocked": {
+      "bound": "This step uses values that only a run of the whole workflow has.",
+      "missing": "Fill in the missing values first."
+    }
+  },
+  "machinesSettings": {
+    "type": "Type of machine",
+    "machines": "Machines",
+    "machinesHint": "The steps run on one machine after another.",
+    "inputName": "machines",
+    "startIfNeeded": "Start devices that are off",
+    "whenBusy": "If a machine is in use",
+    "busy": {
+      "fail": "Count it as failed",
+      "skip": "Leave it out"
+    },
+    "onMachineFailure": "If one machine fails",
+    "failure": {
+      "finish": "Do the others, then fail",
+      "stop": "Stop at once",
+      "ignore": "Go on"
+    }
+  },
+  "forEachSettings": {
+    "list": "List",
+    "chooseList": "Choose a list",
+    "earlierSteps": "Results of earlier steps",
+    "fixed": "Fixed",
+    "enterEntries": "Enter the entries",
+    "entries": "Entries",
+    "entriesHint": "One per line",
+    "entriesInYaml": "These entries can only be edited in YAML.",
+    "filter": "Only entries that match",
+    "addFilter": "Add filter",
+    "removeFilter": "Remove filter",
+    "field": "Field",
+    "wholeEntry": "The entry itself",
+    "condition": "Condition",
+    "skip": "Leave out the first",
+    "skipHint": "Counted after the filters.",
+    "limit": "At most",
+    "all": "All",
+    "most": "Safety limit",
+    "mostHint": "The step fails if the list has more entries."
   }
 }

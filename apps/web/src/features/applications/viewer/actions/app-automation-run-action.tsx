@@ -24,9 +24,10 @@ import { runAutomationAction } from '@/server/orchestrator/automations/automatio
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
+import { hasPickedObjects } from '@/shared/ui/automation/resource-input-field'
 import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
-import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
+import { WorkflowRunFields } from '@/shared/ui/automation/workflow-run-inputs'
 import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
 import type { AutomationRun, RunnableAutomationOption } from '@/shared/contracts/automation'
@@ -186,9 +187,8 @@ export const AppAutomationRunAction = ({
                 options={automations?.map(workflow => ({ value: workflow.id, label: workflow.name })) ?? []}
               />
             </FormField>
-            <WorkflowRunInputs
-              inputs={selectedWorkflow?.inputs}
-              configuredSecrets={selectedWorkflow?.configuredSecrets}
+            <WorkflowRunFields
+              workflow={selectedWorkflow}
               values={inputs.values}
               onChange={inputs.setValues}
             />
@@ -267,7 +267,7 @@ export const AppAutomationRunAction = ({
             }
             cancelRef={cancelButton}
             onCancel={() => setOpen(false)}
-            disabled={!selectedWorkflow}
+            disabled={!selectedWorkflow || !hasPickedObjects(selectedWorkflow.resourceInputs, inputs.values)}
             pending={running}
             pendingLabel={t('queuing')}
             onSubmit={() => void run()}

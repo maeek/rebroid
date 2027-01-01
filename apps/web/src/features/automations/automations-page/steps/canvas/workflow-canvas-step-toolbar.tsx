@@ -105,10 +105,15 @@ export function StepToolbar({ node, canMoveDown }: { node: StepCanvasNode; canMo
   const failureText = useFailureText()
   const actions = useCanvasActions()
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const items: Array<MenuItem | 'separator'> = [
+  // What always runs at the end is there once, and last.
+  const isEnd = node.step.kind === 'always'
+  const moves: Array<MenuItem | 'separator'> = [
     [t('stepMenu.moveUp'), IconArrowUp, () => actions.moveStep(node, -1), node.index === 0],
     [t('stepMenu.moveDown'), IconArrowDown, () => actions.moveStep(node, 1), !canMoveDown],
-    'separator',
+    'separator'
+  ]
+  const items: Array<MenuItem | 'separator'> = [
+    ...(isEnd ? [] : moves),
     ...outcomeMenuItems(t, node, actions),
     [tCommon('copy.action'), IconCopy, () => copyStep(t, failureText, node.step)]
   ]
@@ -119,12 +124,14 @@ export function StepToolbar({ node, canMoveDown }: { node: StepCanvasNode; canMo
         aria-label={t('toolbar.label')}
         className='flex items-center gap-0.5 rounded-control bg-surface-navigation p-0.5 shadow-control'
       >
-        <ToolbarButton
-          label={t('stepMenu.duplicate')}
-          icon={IconCopyPlus}
-          run={() => actions.duplicate(node)}
-        />
-        {node.kind === 'step' ? (
+        {isEnd ? null : (
+          <ToolbarButton
+            label={t('stepMenu.duplicate')}
+            icon={IconCopyPlus}
+            run={() => actions.duplicate(node)}
+          />
+        )}
+        {node.kind === 'step' && !isEnd ? (
           <ToolbarButton
             label={t('toolbar.loopBack')}
             icon={IconArrowBackUp}

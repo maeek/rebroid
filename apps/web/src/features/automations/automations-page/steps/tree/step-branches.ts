@@ -39,7 +39,8 @@ export const mapStepBranches = (
       defaultSteps: map(step.defaultSteps, `${clientKey}:default`)
     }
   }
-  if (step.kind === 'repeat') return { ...step, steps: map(step.steps, `${clientKey}:steps`) }
+  if (step.kind === 'repeat' || step.kind === 'machines' || step.kind === 'always')
+    return { ...step, steps: map(step.steps, `${clientKey}:steps`) }
   if (step.kind === 'action' && step.outcomes) {
     const outcomes = Object.fromEntries(
       actionOutcomeEntries(step).map(({ key, outcome }): [AutomationStepOutcomeKey, AutomationStepOutcomeForm] => [

@@ -16,8 +16,8 @@ import {
   type AssistantTokenCheck
 } from '@/shared/model/settings/assistant-token-check'
 import { usePermissionTexts } from '../../users/components/use-permission-texts'
-import type { AccessMark } from './access-strip'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
+import type { AccessMark } from '@/shared/ui/rule-areas/access-strip'
 
 /**
  * The token that somebody checks, and what the page says about it. Without one everything allowed works. Texts speak to

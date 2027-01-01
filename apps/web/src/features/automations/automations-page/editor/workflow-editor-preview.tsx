@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { summaryOutput } from '@rebroid/core/automation/command-registry'
-import { machineInputs, valueInputs } from '@rebroid/core/automation/workflow-inputs'
+import { machineInputs } from '@rebroid/core/automation/workflow-inputs'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
@@ -10,16 +10,19 @@ import { getAutomationActionDefinitions } from '../actions/action-registry'
 import { RunWorkflowOnDevice } from '../shared/run-workflow-on-device'
 import { WorkflowStepsEditor } from '../steps/canvas/workflow-steps-editor'
 import { collectStepReferenceIssues } from '../steps/shared/automation-step-reference-issues'
+import { WorkflowProblemsContext } from '../steps/shared/workflow-problems-context'
 import { AutomationDetailsSection } from './automation-details-section'
 import { AutomationEditorActions } from './automation-editor-actions'
 import { AutomationYamlEditorSection } from './automation-yaml-editor-section'
 import { defaultForm, defaultStep, firstWorkflowAction, type AutomationFormState } from './builder-utils'
+import { useEditorProblems } from './problems/use-editor-problems'
+import { useWorkflowProblems } from './problems/use-workflow-problems'
 import { unsupportedStepsFor } from './unsupported-steps'
 import { useAutomationEditorHistory } from './use-automation-editor-history'
 import { useAutomationEditorSelection } from './use-automation-editor-selection'
 import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
 import { WorkflowInputsProvider } from './workflow-input-settings'
-import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import type { TargetCapability } from '@rebroid/core/automation/target-capabilities'
 
@@ -35,7 +38,7 @@ const previewNeeds = (uses: string): TargetCapability[] => {
   return uses === 'flow.wait' || uses === 'debug.log' ? [] : ['android']
 }
 
-const previewCommands: AutomationCommand[] = getAutomationActionDefinitions().map(action => ({
+const previewCommands: WorkflowCommand[] = getAutomationActionDefinitions().map(action => ({
   uses: action.uses,
   label: commandLabels[action.uses] ?? action.label ?? action.uses,
   description: action.description ?? '',
@@ -51,6 +54,8 @@ const previewCommands: AutomationCommand[] = getAutomationActionDefinitions().ma
     yamlSnippetFields: []
   }
 }))
+
+const previewCommandByUses = new Map(previewCommands.map(command => [command.uses, command]))
 
 const noop = () => undefined
 
@@ -89,17 +94,31 @@ export const WorkflowEditorPreview = ({
   )
   const history = useAutomationEditorHistory(initialForm)
   const { form, yamlOpen, yamlDraft, visualYaml, commitEditorChange, changeEditorView } = history
+  const type = machineInputs(form.inputs)[0]?.type ?? null
   const referenceIssues = useMemo(
-    () => collectStepReferenceIssues(form.steps, previewCommands, valueInputs(form.inputs)),
-    [form.steps, form.inputs]
+    () => collectStepReferenceIssues(form.steps, previewCommands, form.inputs, type),
+    [form.steps, form.inputs, type]
   )
-  const hasBrokenReferences = !yamlOpen && referenceIssues.size > 0
+  const problems = useWorkflowProblems(
+    {
+      steps: form.steps,
+      type,
+      definition: history.visualDefinition,
+      commandByUses: previewCommandByUses,
+      refused: [],
+      referenceIssues
+    },
+    null
+  )
   const updateForm = (patch: Partial<AutomationFormState>) =>
     commitEditorChange(snapshot => ({ ...snapshot, form: { ...snapshot.form, ...patch } }))
-  const type = machineInputs(form.inputs)[0].type
-  const unsupportedSteps = unsupportedStepsFor(type, form.steps, previewCommands)
   const workflowId = form.id
   const selection = useAutomationEditorSelection(form.steps)
+  const todo = useEditorProblems(problems, {
+    isPhone: false,
+    startsOpen: false,
+    select: selection.setSelectedStepKey
+  })
   const toggleYaml = () =>
     changeEditorView(snapshot => ({ ...snapshot, yamlOpen: !snapshot.yamlOpen, yamlDraft: visualYaml ?? '' }))
   return (
@@ -117,10 +136,11 @@ export const WorkflowEditorPreview = ({
             />
           }
           busy={false}
-          canSaveOrExport={yamlOpen || (!hasBrokenReferences && unsupportedSteps.length === 0 && visualYaml !== null)}
+          canSaveOrExport={yamlOpen || (todo.blocking.length === 0 && visualYaml !== null)}
           canDraftFromPrompt={canDraftFromPrompt}
           canDelete={!creating}
           yamlOpen={yamlOpen}
+          problemCount={yamlOpen ? 0 : todo.blocking.length}
           onSave={noop}
           onDelete={noop}
           onDraftFromPrompt={noop}
@@ -157,20 +177,20 @@ export const WorkflowEditorPreview = ({
           onInputs={history.editInputs}
           groupEditorChanges={history.groupEditorChanges}
         >
-          <WorkflowStepsEditor
-            steps={form.steps}
-            referenceIssues={referenceIssues}
-            unsupported={unsupportedSteps.length > 0 ? { type, steps: unsupportedSteps } : null}
-            commands={previewCommands}
-            selectedStepKey={selection.selectedStepKey}
-            yamlStepKey={selection.yamlStepKey}
-            onSelectStep={selection.setSelectedStepKey}
-            onYamlStepKeyChange={selection.setYamlStepKey}
-            onChange={steps => updateForm({ steps })}
-            onStepChange={(index, step) =>
-              updateForm({ steps: form.steps.map((item, i) => (i === index ? step : item)) })
-            }
-          />
+          <WorkflowProblemsContext value={todo.context}>
+            <WorkflowStepsEditor
+              steps={form.steps}
+              commands={previewCommands}
+              selectedStepKey={selection.selectedStepKey}
+              yamlStepKey={selection.yamlStepKey}
+              onSelectStep={selection.setSelectedStepKey}
+              onYamlStepKeyChange={selection.setYamlStepKey}
+              onChange={steps => updateForm({ steps })}
+              onStepChange={(index, step) =>
+                updateForm({ steps: form.steps.map((item, i) => (i === index ? step : item)) })
+              }
+            />
+          </WorkflowProblemsContext>
         </WorkflowInputsProvider>
       )}
     </WorkflowEditorWorkspace>

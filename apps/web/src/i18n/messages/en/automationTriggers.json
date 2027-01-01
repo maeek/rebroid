@@ -50,7 +50,8 @@
     "saveChanges": "Save changes",
     "create": "Create schedule",
     "saving": "Saving…",
-    "creating": "Creating…"
+    "creating": "Creating…",
+    "summaryWithoutMachine": "This schedule will run {workflow}."
   },
   "fields": {
     "enabled": "Enabled",

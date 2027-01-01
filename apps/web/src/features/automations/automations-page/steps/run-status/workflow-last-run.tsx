@@ -25,6 +25,12 @@ type LastRunState = {
 
 const LastRunContext = createContext<LastRunState | null>(null)
 
+/** Which run the editor shows the results of, for what else it has to say. */
+export const useLastRun = () => {
+  const state = useContext(LastRunContext)
+  return useMemo(() => (state ? { workflowId: state.workflowId, runId: state.run.id } : null), [state])
+}
+
 const durationMs = ({ startedAt, completedAt }: WorkflowLastRunStep) => {
   const value = Date.parse(completedAt) - Date.parse(startedAt)
   return Number.isFinite(value) && value >= 0 ? value : null

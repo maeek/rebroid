@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { targetIdOf } from '@rebroid/core/automation/stored-target'
+import { useTranslations } from 'next-intl'
+import { cn } from '@/lib/utils'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
@@ -74,9 +76,14 @@ export const workflowMachineArtwork = (machine: WorkflowMachineRef) => {
 
 type RunTarget = Pick<AutomationRun, 'targetKind' | 'targetDeviceId' | 'targetHostId' | 'targetContainerId'>
 
+const NoMachine = ({ className }: { className?: string }) => {
+  const t = useTranslations('sharedUi.machineType')
+  return <span className={cn('text-foreground-muted', className)}>{t('name', { type: 'none' })}</span>
+}
+
 /**
  * Names and links the machine of a run, by its id once the account cannot see it. A container is only named then:
- * its page is for administrators, and is gone with it. A run without a machine names none.
+ * its page is for administrators, and is gone with it.
  */
 export function RunMachineLink({
   run,
@@ -88,7 +95,7 @@ export function RunMachineLink({
   fallback?: string
 }) {
   const ref = runMachine(run)
-  if (!ref) return null
+  if (!ref) return <NoMachine className='truncate' />
   const machine = machineOfRun(machines, run)
   if (!machine && run.targetKind === 'container') return <span className='truncate'>{run.targetDeviceId}</span>
   return (
@@ -101,10 +108,7 @@ export function RunMachineLink({
   )
 }
 
-/**
- * Names and links the machine of a schedule. One that is gone or not visible has no page, so it is only its id. A
- * schedule without a machine names none.
- */
+/** Names and links the machine of a schedule. One that is gone or not visible has no page, so it is only its id. */
 export function TargetMachineLink({
   target,
   machines,
@@ -115,7 +119,7 @@ export function TargetMachineLink({
   machines: ReadonlyMap<string, WorkflowMachine>
   className?: string
 }) {
-  if (!target) return null
+  if (!target) return <NoMachine className={className} />
   const machine = machines.get(workflowTargetKey(target))
   if (!machine) {
     return <span className={className}>{targetIdOf(target)}</span>

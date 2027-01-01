@@ -15,6 +15,9 @@ import {
 } from '@/components/ui/responsive-dialog'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
+import { AssistantHint } from '@/shared/ui/automation/assistant-mark'
+import { hasPickedObjects } from '@/shared/ui/automation/resource-input-field'
+import { WorkflowDataLossList } from '@/shared/ui/automation/workflow-data-loss'
 import { canRunOnMachine } from '@/shared/ui/automation/workflow-target-field'
 import {
   TriggerDescriptionFields,
@@ -75,7 +78,8 @@ export function AutomationTriggerFormDialog({
     Boolean(form?.id) &&
     form?.automationId === baseline?.automationId &&
     fieldValuesEqual(form?.target, baseline?.target)
-  const validTarget = Boolean(selectedWorkflow) && (runnable || isStored)
+  const withoutMachine = selectedWorkflow !== undefined && workflowMachineType(selectedWorkflow) === null
+  const validTarget = Boolean(selectedWorkflow) && (withoutMachine || runnable || isStored)
   const fieldProps = { saving, onUpdateForm }
   const targetProps = {
     ...fieldProps,
@@ -87,6 +91,12 @@ export function AutomationTriggerFormDialog({
     onUpdateMachine
   }
   const inputProps = { selectedWorkflow, onUpdateForm }
+  const dataLoss = (
+    <WorkflowDataLossList
+      unattended
+      losesData={selectedWorkflow?.losesData}
+    />
+  )
   const descriptionProps = { ...fieldProps, tagSuggestions }
   return (
     <FieldChangesProvider
@@ -126,6 +136,7 @@ export function AutomationTriggerFormDialog({
                 if (!saving) onSave()
               }}
             >
+              {form.changedByAssistant ? <AssistantHint of='schedule' /> : null}
               <div className='scrollbar-thin -mx-3 min-h-0 grow overflow-y-auto transform-gpu px-3 py-1'>
                 {workflowFixed ? (
                   <fieldset
@@ -138,18 +149,21 @@ export function AutomationTriggerFormDialog({
                         {...fieldProps}
                       />
                     </div>
-                    <div className='grid min-w-0 gap-4'>
-                      <TriggerTargetFields
-                        form={form}
-                        {...targetProps}
-                      />
-                    </div>
+                    {withoutMachine ? null : (
+                      <div className='grid min-w-0 gap-4'>
+                        <TriggerTargetFields
+                          form={form}
+                          {...targetProps}
+                        />
+                      </div>
+                    )}
                     <div className='grid min-w-0 gap-4 empty:hidden'>
                       <TriggerInputFields
                         form={form}
                         {...inputProps}
                       />
                     </div>
+                    {dataLoss}
                     <TriggerNameField
                       form={form}
                       {...fieldProps}
@@ -209,10 +223,13 @@ export function AutomationTriggerFormDialog({
                           onValueChange={onUpdateWorkflow}
                         />
                       </FormField>
-                      <TriggerTargetFields
-                        form={form}
-                        {...targetProps}
-                      />
+                      {withoutMachine ? null : (
+                        <TriggerTargetFields
+                          form={form}
+                          {...targetProps}
+                        />
+                      )}
+                      {dataLoss}
                     </fieldset>
                     <div className='grid min-w-0 gap-x-form-column gap-y-4 lg:col-span-2 lg:grid-cols-2 xl:col-span-1 xl:grid-cols-1'>
                       <TriggerInputFields
@@ -227,11 +244,13 @@ export function AutomationTriggerFormDialog({
                   </fieldset>
                 )}
               </div>
-              {selectedWorkflow && runnable && selectedMachine && form.enabled && (
+              {selectedWorkflow && form.enabled && (withoutMachine || (runnable && selectedMachine)) ? (
                 <p className='text-sm text-foreground-muted'>
-                  {t('summary', { workflow: selectedWorkflow.name, target: selectedMachine.name })}
+                  {selectedMachine && !withoutMachine
+                    ? t('summary', { workflow: selectedWorkflow.name, target: selectedMachine.name })
+                    : t('summaryWithoutMachine', { workflow: selectedWorkflow.name })}
                 </p>
-              )}
+              ) : null}
               <DialogActions
                 className='shrink-0'
                 onCancel={() => onOpenChange(false)}
@@ -243,7 +262,11 @@ export function AutomationTriggerFormDialog({
                 }
                 pending={saving}
                 pendingLabel={form.id ? t('saving') : t('creating')}
-                disabled={form.name.trim().length < 2 || !validTarget}
+                disabled={
+                  form.name.trim().length < 2 ||
+                  !validTarget ||
+                  !hasPickedObjects(selectedWorkflow?.resourceInputs, form.inputs ?? {})
+                }
               />
             </form>
           ) : null}
