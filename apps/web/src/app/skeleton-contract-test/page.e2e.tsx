@@ -100,7 +100,6 @@ import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/schedule
 import { appResourceViews } from '@/shared/model/applications/app-resource-links'
 import { readContainerResourceView } from '@/shared/model/container-resource-href'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
-import { machineKinds, type MachineKindId } from '@/shared/model/machines/machine-kinds'
 import { readVolumeResourceView } from '@/shared/model/platform/platform-resource-view'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import {
@@ -124,6 +123,7 @@ import { ConsolePlayerPreview } from './console-player-preview'
 import { DeviceStagePreview } from './device-stage-preview'
 import { InteractionPolishPreview } from './interaction-polish-preview'
 import { containerWorkspacePreviews, isContainerWorkspacePreview } from './new-container-preview'
+import { ChooserPreview, NewMachineLoadingPreview, NewMachinePreview } from './new-machine-preview'
 import {
   AppActivityPreview,
   AuditLogPreview,
@@ -152,10 +152,6 @@ const virtualMachinesPreview: Record<string, 'ready' | 'outage'> = {
   'device-inventory-every-kind': 'ready',
   'device-inventory-vm-outage': 'outage'
 }
-
-const everyKind = (Object.keys(machineKinds) as MachineKindId[]).toSorted(
-  (left, right) => machineKinds[left].order - machineKinds[right].order
-)
 
 const consolePreviewStates = [
   'connected',
@@ -190,6 +186,7 @@ export default async function SkeletonContractPage({
     abilities?: string
     host?: string
     icon?: string
+    kinds?: string
   }>
 }) {
   if (process.env.ENABLE_SKELETON_CONTRACT_ROUTE !== '1') notFound()
@@ -388,7 +385,21 @@ export default async function SkeletonContractPage({
         manifest={inventoryPreviewManifest}
         canEnrollExternalDevices
       >
-        <AddDeviceChooser kinds={editor === 'add-device-every-kind' ? everyKind : ['android', 'external']} />
+        {editor === 'add-device' ? (
+          <AddDeviceChooser kinds={['android', 'external']} />
+        ) : (
+          <ChooserPreview kinds={params.kinds} />
+        )}
+      </ConsoleShellPreview>
+    )
+  if (editor === 'new-machine' || editor === 'new-machine-administrator' || editor === 'new-machine-loading')
+    return (
+      <ConsoleShellPreview manifest={inventoryPreviewManifest}>
+        {editor === 'new-machine-loading' ? (
+          <NewMachineLoadingPreview />
+        ) : (
+          <NewMachinePreview administrator={editor === 'new-machine-administrator'} />
+        )}
       </ConsoleShellPreview>
     )
   if (isContainerWorkspacePreview(editor))

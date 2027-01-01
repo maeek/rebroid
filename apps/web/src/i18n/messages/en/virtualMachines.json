@@ -3375,7 +3375,6 @@
     "scratch": "From scratch",
     "scratchDescription": "Choose the system, size, disk and network yourself.",
     "import": "Import a definition",
-    "importDescription": "Make a machine from a libvirt domain XML.",
     "manageTemplates": "Manage templates",
     "empty": "No templates are available",
     "emptyDescription": "An administrator makes templates available for creating machines.",
@@ -3389,7 +3388,8 @@
       "start": "Start after creating",
       "create": "Create machine",
       "creating": "Creating…"
-    }
+    },
+    "startFrom": "Start from"
   },
   "delete": {
     "action": "Delete",

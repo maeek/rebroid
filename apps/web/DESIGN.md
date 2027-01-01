@@ -555,6 +555,14 @@ Like the frames they draw hardware or windows in fixed graphite, and the accent 
 Where a picture stands on something to pick, it is grey and dimmed until that is picked.
 They scale with their box in container units, and phones that lack the room show the icon of the kind instead.
 
+### Choice cards
+
+**New machine** has one card per area (`shared/ui/machine-choice-card`), and every row of a card adds one machine or leads to its editor.
+A card has at most four rows.
+With more choices it shows three, and **And N more…** leads to the page with all of them, so that the row never stands for a single choice.
+Where there would be one card, its choices are picture tiles (`shared/ui/machine-kind-cards`), and where there would be one choice, the page redirects to its editor.
+What a person picked there is not asked again: the editor of a remote desktop has no protocol field.
+
 ### Steps
 
 A task with a fixed order, such as the first setup or adding a host, shows its steps in one line above the heading (`components/ui/stepper`).

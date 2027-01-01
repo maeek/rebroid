@@ -34,11 +34,11 @@
     }
   },
   "new": {
-    "description": "连接到已接受 RDP、VNC 或 SSH 的电脑或服务器，并在浏览器中使用它。",
+    "description": "连接到已接受 {protocol} 的计算机，并在浏览器中使用它。",
     "title": "计算机",
-    "submit": "添加远程桌面",
+    "submit": "添加连接",
     "pending": "正在添加…",
-    "failed": "无法添加远程桌面",
+    "failed": "无法添加连接",
     "added": "已添加 {name}",
     "link": {
       "action": "关联到虚拟机",

@@ -34,6 +34,26 @@ test('device setup choices retain their layout while loading and fit the phone',
   await expect(external).toBeFocused()
   await page.screenshot({ path: testInfo.outputPath('add-device.png') })
 })
+test('every kind has a card whose rows each add one machine', async ({ page, isMobile }, testInfo) => {
+  if (!isMobile) await page.setViewportSize({ width: 1680, height: 900 })
+  await page.goto('/skeleton-contract-test?editor=add-device-every-kind')
+  const card = (name: string) => page.getByRole('region', { name })
+  await expect(card('Android').getByRole('link')).toHaveText(['New device', 'Connect a phone'])
+  await expect(card('Another computer').getByRole('link', { name: 'SSH' })).toHaveAttribute('href', '/machines/new/ssh')
+  const more = card('Virtual machine').getByRole('link', { name: 'And 2 more…' })
+  await expect(more).toHaveAttribute('href', '/machines/new/vm')
+  const apps = card('App or desktop')
+  // The one that is open already comes first, and opens instead of starting another.
+  await expect(apps.getByRole('listitem').first().getByRole('link')).toHaveAttribute('href', /\/machines\/containers\//)
+  await expect(apps.getByRole('listitem')).toHaveCount(4)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await page.screenshot({ path: testInfo.outputPath('cards.png'), fullPage: true })
+
+  await page.goto('/skeleton-contract-test?editor=add-device-every-kind&kinds=remote-desktop')
+  const protocols = page.getByRole('group', { name: 'Machine kinds' }).getByRole('link')
+  await expect(protocols).toHaveCount(3)
+  await expect(protocols.first()).toHaveAttribute('href', '/machines/new/rdp')
+})
 test('lifecycle and resources is a compact keyboard-operable disclosure', async ({ page, isMobile }, testInfo) => {
   if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/skeleton-contract-test?editor=app')

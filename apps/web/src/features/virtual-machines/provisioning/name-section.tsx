@@ -11,29 +11,29 @@ import { formGridClassName } from './form-grid'
 import type { MachineColorKey } from '@rebroid/core/machines/colors'
 
 /**
- * The name people see, the name libvirt keeps and the icon's color. The caller adds what else belongs to the machine as a
+ * The name people see, the name libvirt keeps and the icon's color. A template names the machine on the host itself. The
+ * caller adds what else belongs to the machine as a
  * whole, such as where it runs.
  */
 export const NameSection = ({
   displayName,
-  hostName,
+  placeholder,
+  host,
   color,
   onColorChange,
   onDisplayNameChange,
-  onHostNameChange,
-  hostNameError,
   children
 }: {
   displayName: string
-  hostName: string
+  /** What the machine is called while no name is typed. */
+  placeholder?: string
+  /** The name on the host, where the person chooses it. */
+  host?: { name: string; error: string | undefined; onChange: (value: string) => void }
   color: MachineColorKey | null
   onColorChange: (color: MachineColorKey | null) => void
   onDisplayNameChange: (value: string) => void
-  onHostNameChange: (value: string) => void
-  /** What is wrong with the name on the host, if anything is. */
-  hostNameError: string | undefined
   /** More fields of the machine as a whole. */
-  children: ReactNode
+  children?: ReactNode
 }) => {
   const t = useTranslations('virtualMachines.provisioning.name')
   return (
@@ -49,27 +49,29 @@ export const NameSection = ({
           <Input
             value={displayName}
             maxLength={machineMetadataLimits.maxDisplayNameLength}
-            placeholder={t('placeholder')}
+            placeholder={placeholder ?? t('placeholder')}
             onChange={event => onDisplayNameChange(event.target.value)}
           />
         </FormField>
-        <FormField
-          layout='vertical'
-          label={t('hostName')}
-          error={hostNameError}
-        >
-          <Input
-            value={hostName}
-            maxLength={64}
-            className='font-mono'
-            aria-invalid={hostNameError ? true : undefined}
-            onChange={event => onHostNameChange(event.target.value)}
-          />
-        </FormField>
+        {host ? (
+          <FormField
+            layout='vertical'
+            label={t('hostName')}
+            error={host.error}
+          >
+            <Input
+              value={host.name}
+              maxLength={64}
+              className='font-mono'
+              aria-invalid={host.error ? true : undefined}
+              onChange={event => host.onChange(event.target.value)}
+            />
+          </FormField>
+        ) : null}
         {children}
         <div className='col-span-full'>
           <MachineColorField
-            name={displayName.trim() || hostName}
+            name={displayName.trim() || host?.name || placeholder || ''}
             value={color}
             onChange={onColorChange}
           />

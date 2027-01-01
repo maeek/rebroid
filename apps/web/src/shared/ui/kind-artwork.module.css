@@ -281,6 +281,106 @@
   content: '';
 }
 
+.mirrored {
+  position: relative;
+  width: 80cqi;
+  height: 52cqi;
+}
+
+.mirrored .monitor {
+  position: absolute;
+  width: 50cqi;
+  height: 32cqi;
+  margin: 0;
+}
+
+.mirrored .monitor:first-child {
+  top: 1cqi;
+  left: 0;
+  width: 46cqi;
+  height: 29cqi;
+  filter: brightness(0.7);
+}
+
+.mirrored .monitor:last-child {
+  right: 0;
+  bottom: 8cqi;
+  box-shadow: 0 1cqi 3cqi #0006;
+}
+
+.mirroredPointer {
+  position: absolute;
+  right: 7cqi;
+  bottom: 5cqi;
+  width: 9cqi;
+  height: 9cqi;
+  color: #e7eaed;
+}
+
+.terminal {
+  position: relative;
+  display: grid;
+  width: 62cqi;
+  height: 44cqi;
+  align-content: start;
+  gap: 3.4cqi;
+  padding: 10cqi 5cqi 0;
+  border: max(1px, 0.6cqi) solid #64696f;
+  border-radius: 2.4cqi;
+  background:
+    linear-gradient(#4a4e52, #4a4e52) top / 100% 5cqi no-repeat,
+    radial-gradient(circle at 30% 75%, color-mix(in oklab, var(--color-primary) 32%, transparent), transparent 60%),
+    linear-gradient(160deg, #2b3640, #161b21);
+}
+
+.terminal::before {
+  position: absolute;
+  top: 1.9cqi;
+  left: 2.4cqi;
+  width: 1.3cqi;
+  height: 1.3cqi;
+  border-radius: 50%;
+  background: #8d949b;
+  box-shadow:
+    2.4cqi 0 #8d949b,
+    4.8cqi 0 #8d949b;
+  content: '';
+}
+
+.terminalLine {
+  width: 70%;
+  height: 1.6cqi;
+  border-radius: 1cqi;
+  background: #5b6168;
+}
+
+.terminalLine + .terminalLine {
+  width: 46%;
+}
+
+.prompt {
+  display: flex;
+  height: 7cqi;
+  align-items: center;
+  gap: 2.5cqi;
+}
+
+.prompt > svg {
+  width: 8cqi;
+  height: 8cqi;
+  margin-inline-start: -2cqi;
+  color: var(--color-primary);
+}
+
+/* The cursor. */
+.prompt::after {
+  width: 3.6cqi;
+  height: 6cqi;
+  border-radius: 0.4cqi;
+  background: #e7eaed;
+  content: '';
+}
+
 .whale {
   width: 62cqi;
   height: auto;

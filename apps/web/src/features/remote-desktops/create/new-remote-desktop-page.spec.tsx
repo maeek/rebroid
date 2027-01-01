@@ -10,7 +10,7 @@ import { NewRemoteDesktopPage } from './new-remote-desktop-page'
 const push = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', async original => ({
   ...(await original<typeof import('next/navigation')>()),
-  usePathname: () => '/machines/new/remote',
+  usePathname: () => '/machines/new/ssh',
   useRouter: () => ({ push })
 }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
@@ -31,6 +31,7 @@ it('links the connection to the chosen machine instead of adding a remote deskto
   render(
     <TooltipProvider>
       <NewRemoteDesktopPage
+        protocol='ssh'
         available={{ value: true }}
         ownMachines={{ value: [{ hostId: 'lab', hostName: 'Lab', uuid: 'build', name: 'Build server' }] }}
       />
@@ -40,7 +41,7 @@ it('links the connection to the chosen machine instead of adding a remote deskto
   fireEvent.click(screen.getByRole('button', { name: 'Link to machine' }))
   fireEvent.click(await screen.findByRole('option', { name: 'Build server' }))
   await screen.findByText('Leave it empty to use the address the host finds.')
-  fireEvent.click(screen.getByRole('button', { name: 'Add remote desktop' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add connection' }))
   await waitFor(() => expect(push).toHaveBeenCalledWith('/machines/vm/lab/build/console#connections'))
   expect(sendBff).toHaveBeenCalledWith(
     connections,

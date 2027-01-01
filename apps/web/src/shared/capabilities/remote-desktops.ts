@@ -22,7 +22,8 @@ export const remoteDesktops: CapabilityPresentation<typeof capability.remoteDesk
     'remote-desktop': {
       feature: 'feature.remote-desktops',
       order: 27,
-      newHref: pagePath('/machines/new/remote'),
+      // The chooser, where each protocol has a form of its own.
+      newHref: pagePath('/machines/new'),
       mayAdd: account => remoteDesktopAbilities(account.permissions, account.isPlatformAdmin).create
     }
   }

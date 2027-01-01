@@ -7,10 +7,6 @@ import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useStreamed } from '@/hooks/use-streamed'
-import { useStreamedQuery } from '@/hooks/use-streamed-query'
-import { getBff } from '@/lib/http/bff'
-import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
-import { containerWorkspaceListQueryKey, containerWorkspacesBffPath } from '@/shared/model/machines/container-workspace'
 import { pagePath } from '@/shared/navigation/path'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
@@ -23,15 +19,16 @@ import { containsWords, imageGroup } from './image-groups'
 import { NewWorkspaceHeader } from './new-workspace-header'
 import { NoMatch } from './no-match'
 import { TemplateCard } from './template-card'
+import { useOwnWorkspaces, type OwnWorkspacesRead } from './use-own-workspaces'
 import { useStartTemplate } from './use-start-template'
-import type { ContainerWorkspaces, WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
-import type { PageRead, Streamed } from '@/shared/model/streamed'
+import type { WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
+import type { Streamed } from '@/shared/model/streamed'
 
 type Reads = {
   /** Without it the page is loading, with the templates this browser saw last. */
   templates: WorkspaceTemplatesRead
   /** A container of the account changes its card, so nothing starts before this answers. A failure lets it start. */
-  workspaces: Streamed<PageRead<ContainerWorkspaces>>
+  workspaces: OwnWorkspacesRead
   /** Whether the deployment can show the screen of a container, or null when that could not be read. */
   relayInstalled: Streamed<boolean | null>
   userId: string
@@ -84,19 +81,12 @@ const Gallery = ({
   const descriptionOf = useImageDescription()
   const [search, setSearch] = useState('')
   const { data: relayInstalled } = useStreamed(relaySource)
-  const { data, outdated: ownOutdated } = useStreamedQuery(workspaces, {
-    queryKey: containerWorkspaceListQueryKey,
-    queryFn: ({ signal }) => getBff<ContainerWorkspaces>(containerWorkspacesBffPath, signal),
-    // The other pages with this list go on with it, and so does this one.
-    keepOnFailure: true,
-    ...useLiveQueryOptions(['container-workspaces'], 5_000)
-  })
+  const { own, outdated: ownOutdated } = useOwnWorkspaces(workspaces, userId)
   const waiting = outdated || ownOutdated
   const { start, startingId } = useStartTemplate((template, error) => {
     failureText.toast(t('actions.startFailed', { name: template.name }), error)
   })
 
-  const own = data?.workspaces.filter(({ ownerUserId }) => ownerUserId === userId) ?? []
   const describe = ({ description, image }: WorkspaceTemplate) => description || descriptionOf(image.id ?? '')
   const found = templates?.filter(template =>
     containsWords(

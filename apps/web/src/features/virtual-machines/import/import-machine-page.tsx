@@ -168,12 +168,10 @@ const ImportForm = ({
           ) : null}
           <NameSection
             displayName={displayName}
-            hostName={hostName}
-            hostNameError={nameProblem}
+            host={{ name: hostName, error: nameProblem, onChange: setHostName }}
             color={color}
             onColorChange={setColor}
             onDisplayNameChange={setDisplayName}
-            onHostNameChange={setHostName}
           >
             {hosts.length > 1 && hostId ? (
               <HostSelect

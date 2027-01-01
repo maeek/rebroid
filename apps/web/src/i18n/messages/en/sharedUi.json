@@ -980,5 +980,8 @@
     "merge": "Docker Compose merges both files. A service that is already in your compose.yaml is not added twice.",
     "apply": "Apply the change",
     "applyDescription": "Run this in the same folder. Rebroid restarts."
+  },
+  "machineChoices": {
+    "more": "And {count, number} more…"
   }
 }

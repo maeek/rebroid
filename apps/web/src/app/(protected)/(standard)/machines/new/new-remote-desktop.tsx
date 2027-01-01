@@ -7,12 +7,11 @@ import { readRemoteDesktops } from '@/server/orchestrator/remote-desktops/reads'
 import { loadConnectableMachines } from '@/server/orchestrator/virtual-machines/connection-access'
 import { streamed } from '@/server/streamed'
 import { machineKinds } from '@/shared/model/machines/machine-kinds'
-import { pageMetadata } from '@/shared/navigation/page-metadata'
 import { pagePath } from '@/shared/navigation/path'
+import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values'
 
-export const generateMetadata = pageMetadata('/machines/new/remote')
-
-export default async function NewRemoteDesktop() {
+/** The page of each protocol: who may open it, and what its form reads. */
+export const NewRemoteDesktop = async ({ protocol }: { protocol: RemoteDesktopProtocol }) => {
   await requireFeature('feature.remote-desktops')
   const user = await getCurrentUserContext()
   if (!machineKinds['remote-desktop'].mayAdd(user)) redirect(pagePath('/machines'))
@@ -23,6 +22,7 @@ export default async function NewRemoteDesktop() {
   ])
   return (
     <NewRemoteDesktopPage
+      protocol={protocol}
       available={available}
       ownMachines={ownMachines}
     />

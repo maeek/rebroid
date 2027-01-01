@@ -13,7 +13,7 @@ import { useStreamed } from '@/hooks/use-streamed'
 import { toast } from '@/hooks/use-toast'
 import { createRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { remoteDesktopHref } from '@/shared/model/machines/remote-desktop'
+import { remoteDesktopHref, remoteDesktopProtocolNames } from '@/shared/model/machines/remote-desktop'
 import { virtualMachineConnectionsHref } from '@/shared/model/machines/virtual-machine-links'
 import { hostResourceKey } from '@/shared/model/virtual-machines/host-resource-key'
 import { loadingConnectionAccess } from '@/shared/ui/connection-access/use-connection-access'
@@ -31,13 +31,14 @@ import { LinkedMachineField, LinkMachineButton } from './linked-machine-field'
 import type { CreateRemoteDesktopInput } from '@/shared/contracts/remote-desktops'
 import type { ConnectableMachine } from '@/shared/contracts/virtual-machines'
 import type { Streamed } from '@/shared/model/streamed'
+import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values'
 
-const Header = () => {
+const Header = ({ protocol }: { protocol: RemoteDesktopProtocol }) => {
   const t = useTranslations('remoteDesktops.new')
   return (
     <PageHeader
-      page='/machines/new/remote'
-      description={t('description')}
+      page={`/machines/new/${protocol}`}
+      description={t('description', { protocol: remoteDesktopProtocolNames[protocol] })}
     />
   )
 }
@@ -64,6 +65,7 @@ const Panel = ({
       {machine}
       <RemoteDesktopFields
         {...fields}
+        protocolChosen
         disabled={pending}
       />
       <div className='flex justify-end'>
@@ -100,9 +102,11 @@ const useMachineLink = (machines: ConnectableMachine[]) => {
  * machine is a connection of that machine, and opens on its Console tab.
  */
 export const NewRemoteDesktopPage = ({
+  protocol,
   available: availableSource,
   ownMachines: ownMachinesSource
 }: {
+  protocol: RemoteDesktopProtocol
   /** Whether the deployment has the stream relay. The form does not wait for it. */
   available: Streamed<boolean>
   /** The account's virtual machines, to which it may link the connection. */
@@ -116,6 +120,7 @@ export const NewRemoteDesktopPage = ({
   const { data: ownMachines = [] } = useStreamed(ownMachinesSource)
   const { key, setKey, machine, link, error } = useMachineLink(ownMachines)
   const form = useRemoteDesktopForm({
+    initial: { ...newRemoteDesktopDraft, protocol },
     link,
     blocked: key !== null && !link?.reach,
     save: async (input: CreateRemoteDesktopInput) => {
@@ -132,19 +137,13 @@ export const NewRemoteDesktopPage = ({
       router.push(href)
     }
   })
-  const startLink = () => {
-    setKey('')
-    // RDP at the address of the machine is there without a connection, so an untouched form starts with another one.
-    const { protocol, host, port } = form.draft
-    if (protocol === 'rdp' && !host.trim() && port === null) form.change({ protocol: 'ssh' })
-  }
   const machineError = () => {
     if (error) return failure.message(error)
     return form.submitted && !machine ? t('link.missing') : undefined
   }
   return (
     <StandardPage>
-      <Header />
+      <Header protocol={protocol} />
       <PageContent>
         <DiffuseTransition
           state={available === false ? 'missing' : null}
@@ -169,7 +168,7 @@ export const NewRemoteDesktopPage = ({
               key === null && ownMachines.length > 0 ? (
                 <LinkMachineButton
                   disabled={form.pending}
-                  onClick={startLink}
+                  onClick={() => setKey('')}
                 />
               ) : undefined
             }
@@ -192,13 +191,13 @@ export const NewRemoteDesktopPage = ({
   )
 }
 
-export const NewRemoteDesktopLoading = () => (
+export const NewRemoteDesktopLoading = ({ protocol }: { protocol: RemoteDesktopProtocol }) => (
   <StandardPage>
-    <Header />
+    <Header protocol={protocol} />
     <PageContent>
       <FormLoadingBoundary>
         <Panel
-          draft={newRemoteDesktopDraft}
+          draft={{ ...newRemoteDesktopDraft, protocol }}
           onChange={() => undefined}
           invalid={[]}
           access={loadingConnectionAccess}

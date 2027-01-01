@@ -1,1 +1,1 @@
-export { TemplateGalleryLoading as default } from '@/features/virtual-machines/provisioning/template-gallery'
+export { NewMachineLoading as default } from '@/features/virtual-machines/provisioning/new-machine-page'

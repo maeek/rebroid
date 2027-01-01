@@ -3375,7 +3375,6 @@
     "scratch": "Od zera",
     "scratchDescription": "Sam wybierz system, rozmiar, dysk i sieć.",
     "import": "Importuj definicję",
-    "importDescription": "Utwórz maszynę z pliku XML domeny libvirt.",
     "manageTemplates": "Zarządzaj szablonami",
     "empty": "Brak dostępnych szablonów",
     "emptyDescription": "Administrator udostępnia szablony do tworzenia maszyn.",
@@ -3389,7 +3388,8 @@
       "start": "Uruchom po utworzeniu",
       "create": "Utwórz maszynę",
       "creating": "Tworzenie…"
-    }
+    },
+    "startFrom": "Zacznij od"
   },
   "delete": {
     "action": "Usuń",

@@ -1,4 +1,5 @@
 import { NewWorkspaceLoading, NewWorkspacePage } from '@/features/container-workspaces/create/new-workspace-page'
+import { WorkspaceChoices } from '@/features/container-workspaces/create/workspace-choices'
 import { previewCatalog, previewTemplate, previewWorkspace } from '@/features/container-workspaces/preview-data'
 import { WorkspaceLoading } from '@/features/container-workspaces/workspace/workspace-loading'
 import { WorkspacePage } from '@/features/container-workspaces/workspace/workspace-page'
@@ -40,6 +41,15 @@ const NewContainer = () => (
     relayInstalled={{ value: true }}
     userId={previewWorkspace.ownerUserId!}
     administrator={false}
+  />
+)
+
+/** The rows of apps on the New page. */
+export const WorkspaceChoicesPreview = () => (
+  <WorkspaceChoices
+    templates={{ value: { ok: true, data: { templates } } }}
+    workspaces={{ value: { ok: true, data: { workspaces: [previewWorkspace] } } }}
+    userId={previewWorkspace.ownerUserId!}
   />
 )
 

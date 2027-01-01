@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import type { ReactNode } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import {
   createVirtualMachineAction,
+  createVirtualMachineFromTemplateAction,
   saveVirtualMachineTemplateAction
 } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { actionError } from '@/shared/actions/action-result'
@@ -15,8 +18,14 @@ import { initialDraft, recipeOf } from './recipe-draft'
 import { RegistryTemplatesLoading } from './registry-templates-page'
 import { TemplateEditorPage } from './template-editor-page'
 import { useCreationOptions } from './use-creation-options'
+import { machineTemplatesQueryKey, type MachineTemplatesRead } from './use-machine-templates'
 import type { NewMachineHosts } from './use-machine-host'
-import type { VirtualMachineCreationOptions, VirtualMachineTemplate } from '@/shared/contracts/virtual-machines'
+import type {
+  VirtualMachineCreationOptions,
+  VirtualMachineTemplate,
+  VirtualMachineTemplateList
+} from '@/shared/contracts/virtual-machines'
+import type { PageRead } from '@/shared/model/streamed'
 
 const push = vi.fn()
 const refresh = vi.fn()
@@ -26,12 +35,13 @@ vi.mock('@/hooks/use-toast', async importOriginal => ({
 }))
 vi.mock('next/navigation', () => ({
   unstable_rethrow: vi.fn(),
-  usePathname: () => '/machines/new/vm/custom',
+  usePathname: () => '/machines/new/vm',
   useRouter: () => ({ push, refresh }),
   useSearchParams: () => new URLSearchParams()
 }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/provisioning-actions', () => ({
   createVirtualMachineAction: vi.fn(),
+  createVirtualMachineFromTemplateAction: vi.fn(),
   saveVirtualMachineTemplateAction: vi.fn()
 }))
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn(), getBff: vi.fn() }))
@@ -94,8 +104,101 @@ const options = {
 const offer = (data: VirtualMachineCreationOptions) =>
   vi.mocked(useCreationOptions).mockReturnValue({ data, isPending: false, isError: false } as never)
 
+const lab = {
+  id: 'template-1',
+  name: 'Lab',
+  description: '',
+  maxPerUser: 1,
+  ownedByCaller: 0,
+  enabled: true,
+  hostId,
+  summary: { osPreset: 'ubuntu', vcpus: 2, memoryMib: 4096, diskSource: 'none', diskBytes: null }
+} as unknown as VirtualMachineTemplate
+const templates: MachineTemplatesRead = { value: { ok: true, data: { templates: [lab] } } }
+
+describe('a new virtual machine from a template', () => {
+  beforeEach(() => void offer(options))
+  const wrapperWith = (seen?: VirtualMachineTemplate[]) => {
+    const client = new QueryClient()
+    if (seen) client.setQueryData(machineTemplatesQueryKey, { templates: seen })
+    return ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+  }
+  const create = () =>
+    within(screen.getByRole('complementary', { name: 'Summary' })).getByRole('button', { name: 'Create machine' })
+
+  it('keeps the name while an administrator moves between a template and a machine from scratch', async () => {
+    vi.mocked(createVirtualMachineFromTemplateAction).mockResolvedValue(
+      actionError({ code: 'conflict', message: 'x' }) as never
+    )
+    render(
+      <NewMachinePage
+        hosts={hosts}
+        templates={templates}
+        administrator
+        mayStart
+      />,
+      { wrapper: wrapperWith() }
+    )
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Mine' } })
+    expect(screen.getByRole('heading', { name: 'System' })).toBeVisible()
+    fireEvent.click(screen.getByRole('radio', { name: 'Lab' }))
+    expect(screen.queryByRole('heading', { name: 'System' })).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Mine')
+    fireEvent.click(create())
+    await waitFor(() =>
+      expect(createVirtualMachineFromTemplateAction).toHaveBeenCalledWith({
+        templateId: 'template-1',
+        machine: { displayName: 'Mine', color: null, start: true }
+      })
+    )
+  })
+
+  it('begins with the first template that is not used up, for an account that has to use one', () => {
+    const used = { ...lab, id: 'template-0', name: 'A used one', ownedByCaller: 1 }
+    render(
+      <NewMachinePage
+        templates={{ value: { ok: true, data: { templates: [used, lab] } } }}
+        templateId='template-0'
+        administrator={false}
+        mayStart={false}
+      />,
+      { wrapper: wrapperWith() }
+    )
+    expect(screen.getByRole('radio', { name: 'Lab' })).toBeChecked()
+    expect(screen.queryByRole('radio', { name: 'From scratch' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Start after creating' })).toBeNull()
+  })
+
+  it('creates a machine only once the templates seen last are current', async () => {
+    const late = Promise.withResolvers<PageRead<VirtualMachineTemplateList>>()
+    render(
+      <NewMachinePage
+        templates={{ pending: late.promise }}
+        administrator={false}
+        mayStart
+      />,
+      { wrapper: wrapperWith([lab]) }
+    )
+    expect(create()).toBeDisabled()
+    await act(async () => late.resolve({ ok: true, data: { templates: [{ ...lab, name: 'Lab 2' }] } }))
+    expect(screen.getByRole('radio', { name: 'Lab 2' })).toBeChecked()
+    expect(create()).toBeEnabled()
+  })
+})
+
 describe('a new virtual machine', () => {
-  const open = () => render(<NewMachinePage hosts={hosts} />, { wrapper: QueryClientWrapper })
+  const open = () =>
+    render(
+      <NewMachinePage
+        hosts={hosts}
+        templates={templates}
+        administrator
+        mayStart
+      />,
+      { wrapper: QueryClientWrapper }
+    )
   const summary = () => within(screen.getByRole('complementary', { name: 'Summary' }))
 
   it('says so when the host refuses the machine', async () => {
@@ -119,7 +222,11 @@ describe('a new virtual machine whose agent has not answered', () => {
   it('says so when the agents could not be read, and when there is none', () => {
     waiting()
     const { unmount } = render(
-      <NewMachinePage hosts={{ value: { ok: false, failure: { kind: 'unavailable', requestId: 'r-9' } } }} />,
+      <NewMachinePage
+        administrator
+        mayStart
+        hosts={{ value: { ok: false, failure: { kind: 'unavailable', requestId: 'r-9' } } }}
+      />,
       { wrapper: QueryClientWrapper }
     )
     expect(screen.getByText('The agents could not be read.')).toBeVisible()
@@ -127,7 +234,14 @@ describe('a new virtual machine whose agent has not answered', () => {
     expect(refresh).toHaveBeenCalledOnce()
     unmount()
 
-    render(<NewMachinePage hosts={{ value: { ok: true, data: [] } }} />, { wrapper: QueryClientWrapper })
+    render(
+      <NewMachinePage
+        administrator
+        mayStart
+        hosts={{ value: { ok: true, data: [] } }}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
     expect(screen.getByText(/There is no agent yet/)).toBeVisible()
   })
 })

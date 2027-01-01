@@ -34,11 +34,11 @@
     }
   },
   "new": {
-    "description": "Połącz się z komputerem lub serwerem, który przyjmuje już połączenia RDP, VNC lub SSH, i używaj go w przeglądarce.",
+    "description": "Połącz się z komputerem, który przyjmuje już połączenia {protocol}, i używaj go w przeglądarce.",
     "title": "Komputer",
-    "submit": "Dodaj pulpit zdalny",
+    "submit": "Dodaj połączenie",
     "pending": "Dodawanie…",
-    "failed": "Nie dodano pulpitu zdalnego",
+    "failed": "Nie dodano połączenia",
     "added": "Dodano: {name}",
     "link": {
       "action": "Powiąż z maszyną",

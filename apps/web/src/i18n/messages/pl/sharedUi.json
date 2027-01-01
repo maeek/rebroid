@@ -980,5 +980,8 @@
     "merge": "Docker Compose łączy oba pliki. Usługa, która już jest w compose.yaml, nie zostanie dodana drugi raz.",
     "apply": "Zastosuj zmianę",
     "applyDescription": "Uruchom w tym samym folderze. Rebroid uruchomi się ponownie."
+  },
+  "machineChoices": {
+    "more": "I jeszcze {count, number}…"
   }
 }

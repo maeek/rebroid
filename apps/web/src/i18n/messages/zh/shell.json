@@ -25,7 +25,6 @@
       "androidDevice": "Android 设备",
       "externalDevice": "外部设备",
       "virtualMachine": "虚拟机",
-      "customMachine": "自定义虚拟机",
       "importMachine": "导入虚拟机",
       "console": "控制台",
       "hardware": "硬件",
@@ -133,7 +132,10 @@
       "networking": "网络",
       "system": "系统",
       "integrations": "集成",
-      "security": "安全"
+      "security": "安全",
+      "newRdp": "RDP",
+      "newVnc": "VNC",
+      "newSsh": "SSH"
     },
     "descriptions": {
       "metrics": "代理、容器和虚拟机的测量方式及数据保留时间。",

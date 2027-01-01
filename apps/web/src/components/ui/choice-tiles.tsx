@@ -105,7 +105,7 @@ const Tile = <Value extends string>({
             {badge ? (
               <span
                 id={`${id}-badge`}
-                className='contents'
+                className='contents *:shrink-0 *:whitespace-nowrap'
               >
                 {badge}
               </span>

@@ -12,6 +12,7 @@ import { panelSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { containerWorkspaceCondition, containerWorkspaceHref } from '@/shared/model/machines/container-workspace'
 import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
+import { templateStart } from './template-start'
 import type { ContainerWorkspace, WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
 
 /**
@@ -20,24 +21,6 @@ import type { ContainerWorkspace, WorkspaceTemplate } from '@/shared/contracts/c
  */
 const wholeCardClassName =
   "after:absolute after:inset-0 after:rounded-panel after:content-[''] motion-safe:active:scale-none"
-
-/** Why nothing can start from a template now, as `containerWorkspaces.create.blocked.*` says it. */
-const blockOf = ({ management, needsFirewall }: WorkspaceTemplate) => {
-  if (management && management.settings === null) return 'unreadable'
-  return needsFirewall ? 'firewall' : null
-}
-
-/**
- * The container that a card opens. A running one comes first, then the one that changed last. One that is being deleted
- * has nothing to open.
- */
-const openable = (own: readonly ContainerWorkspace[]) =>
-  own
-    .filter(({ state }) => state !== 'removing')
-    .toSorted(
-      (a, b) => Number(b.state === 'running') - Number(a.state === 'running') || b.updatedAt.localeCompare(a.updatedAt)
-    )
-    .at(0)
 
 /** One app or desktop: starts a container, or opens the one the account already has. */
 export const TemplateCard = ({
@@ -65,9 +48,7 @@ export const TemplateCard = ({
   // The container that starts now arrives in the list before its page opens, and must not change the card until then.
   const [known, setKnown] = useState(own)
   if (!starting && known !== own) setKnown(own)
-  const existing = openable(known)
-  const blocked = blockOf(template)
-  const mayStart = blocked === null && known.length < template.containersPerUser
+  const { existing, blocked, mayStart } = templateStart(template, known)
   const state = (existing ?? known.at(0)) && containerWorkspaceCondition(existing ?? known[0])
   const held = disabled || starting
   const start = (another: boolean) => (

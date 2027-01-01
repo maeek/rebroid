@@ -25,7 +25,6 @@
       "androidDevice": "Urządzenie z Androidem",
       "externalDevice": "Urządzenie zewnętrzne",
       "virtualMachine": "Maszyna wirtualna",
-      "customMachine": "Własna maszyna wirtualna",
       "importMachine": "Import maszyny wirtualnej",
       "console": "Konsola",
       "hardware": "Sprzęt",
@@ -133,7 +132,10 @@
       "networking": "Sieć",
       "system": "System",
       "integrations": "Integracje",
-      "security": "Bezpieczeństwo"
+      "security": "Bezpieczeństwo",
+      "newRdp": "RDP",
+      "newVnc": "VNC",
+      "newSsh": "SSH"
     },
     "descriptions": {
       "metrics": "Jak mierzeni są agenci, kontenery i maszyny wirtualne oraz jak długo przechowywane są pomiary.",

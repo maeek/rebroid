@@ -200,9 +200,15 @@
       "title": "应用或桌面",
       "description": "在容器中运行的 Firefox、VS Code 或完整的 Linux 桌面。"
     },
-    "remote-desktop": {
-      "title": "远程桌面",
-      "description": "你已有的计算机，通过 RDP、VNC 或 SSH 连接。"
+    "androidCard": {
+      "title": "Android",
+      "both": "在你的服务器上运行的设备，或你自己的手机。",
+      "new": "新建设备",
+      "connect": "连接手机"
+    },
+    "remoteCard": {
+      "title": "其他计算机",
+      "description": "你已有的电脑或服务器。"
     }
   },
   "vm": {

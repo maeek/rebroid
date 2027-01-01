@@ -409,7 +409,7 @@ This needs the [`external-adb`](#components) service, which the quick start does
    Enter a range such as `10.20.0.0/24`, or a single address with `/32`.
    **Edit as text** changes the whole list at once.
    Nothing is allowed at first.
-3. Add the device under **Machines → New machine → External device**.
+3. Add the device under **Machines → New machine → Connect a phone**.
    The [user guide](user-guide.md#external-android-devices) has the steps.
 
 **"Broker network is protected".** Rebroid refuses addresses on the networks of the `external-adb` container itself.

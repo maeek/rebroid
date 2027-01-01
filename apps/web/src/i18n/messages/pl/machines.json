@@ -200,9 +200,15 @@
       "title": "Aplikacja lub pulpit",
       "description": "Firefox, VS Code albo cały pulpit Linuksa w kontenerze."
     },
-    "remote-desktop": {
-      "title": "Pulpit zdalny",
-      "description": "Komputer, który już masz, przez RDP, VNC lub SSH."
+    "androidCard": {
+      "title": "Android",
+      "both": "Urządzenie na Twoim serwerze albo Twój własny telefon.",
+      "new": "Nowe urządzenie",
+      "connect": "Podłącz telefon"
+    },
+    "remoteCard": {
+      "title": "Inny komputer",
+      "description": "Komputer lub serwer, który już masz."
     }
   },
   "vm": {

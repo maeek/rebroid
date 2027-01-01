@@ -980,5 +980,8 @@
     "merge": "Docker Compose 会合并这两个文件。compose.yaml 中已有的服务不会重复添加。",
     "apply": "应用更改",
     "applyDescription": "在同一文件夹中运行。Rebroid 会重新启动。"
+  },
+  "machineChoices": {
+    "more": "还有 {count, number} 个…"
   }
 }

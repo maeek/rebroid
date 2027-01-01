@@ -3375,7 +3375,6 @@
     "scratch": "从头创建",
     "scratchDescription": "自行选择系统、大小、磁盘和网络。",
     "import": "导入定义",
-    "importDescription": "从 libvirt 域 XML 创建机器。",
     "manageTemplates": "管理模板",
     "empty": "没有可用的模板",
     "emptyDescription": "管理员负责提供用于创建机器的模板。",
@@ -3389,7 +3388,8 @@
       "start": "创建后启动",
       "create": "创建机器",
       "creating": "正在创建…"
-    }
+    },
+    "startFrom": "起点"
   },
   "delete": {
     "action": "删除",

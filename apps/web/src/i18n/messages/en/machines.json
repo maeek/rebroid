@@ -200,9 +200,15 @@
       "title": "App or desktop",
       "description": "Firefox, VS Code or a whole Linux desktop, in a container."
     },
-    "remote-desktop": {
-      "title": "Remote desktop",
-      "description": "A computer you already have, over RDP, VNC or SSH."
+    "androidCard": {
+      "title": "Android",
+      "both": "A device on your server, or your own phone.",
+      "new": "New device",
+      "connect": "Connect a phone"
+    },
+    "remoteCard": {
+      "title": "Another computer",
+      "description": "A PC or server you already have."
     }
   },
   "vm": {

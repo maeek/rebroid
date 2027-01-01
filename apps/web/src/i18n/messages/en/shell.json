@@ -25,7 +25,6 @@
       "androidDevice": "Android device",
       "externalDevice": "External device",
       "virtualMachine": "Virtual machine",
-      "customMachine": "Custom virtual machine",
       "importMachine": "Import virtual machine",
       "console": "Console",
       "hardware": "Hardware",
@@ -133,7 +132,10 @@
       "networking": "Networking",
       "system": "System",
       "integrations": "Integrations",
-      "security": "Security"
+      "security": "Security",
+      "newRdp": "RDP",
+      "newVnc": "VNC",
+      "newSsh": "SSH"
     },
     "descriptions": {
       "metrics": "How agents, containers and virtual machines are measured, and for how long.",

@@ -41,17 +41,19 @@ const ownMachines: ConnectableMachine[] = [
 export const remoteDesktopPreviews = {
   'remote-desktop-new': () => (
     <NewRemoteDesktopPage
+      protocol='ssh'
       available={{ value: true }}
       ownMachines={{ value: [] }}
     />
   ),
   'remote-desktop-new-own-machines': () => (
     <NewRemoteDesktopPage
+      protocol='ssh'
       available={{ value: true }}
       ownMachines={{ value: ownMachines }}
     />
   ),
-  'remote-desktop-new-loading': () => <NewRemoteDesktopLoading />,
+  'remote-desktop-new-loading': () => <NewRemoteDesktopLoading protocol='ssh' />,
   'remote-desktop': () => (
     <RemoteDesktopPage
       initial={office}

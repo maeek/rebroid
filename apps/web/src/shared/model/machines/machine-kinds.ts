@@ -6,6 +6,7 @@ import { pagePath } from '@/shared/navigation/path'
 import type * as capabilities from '@/shared/capabilities'
 import type { MachineAccount, MachineKind } from '@/shared/capabilities/definition'
 import type { FeatureCheck } from '@/shared/navigation/area'
+import type { Route } from 'next'
 
 export type MachineKindId = capabilities.MachineKindId
 export type { MachineAccount }
@@ -33,8 +34,11 @@ export const enabledKinds = (kinds: readonly MachineKindId[], enabled: FeatureCh
 export const addableKinds = (account: MachineAccount, enabled: FeatureCheck) =>
   enabledKinds(machineKindIds, enabled).filter(id => machineKinds[id].mayAdd(account))
 
-/** The New destination: the kind itself when only one is offered, the chooser when several are, null when none. */
-export const newMachineDestination = (kinds: readonly MachineKindId[]) => {
+/**
+ * The New destination: the kind itself when only one is offered, the chooser when several are, null when none. Remote
+ * desktops alone still need the chooser, for the protocol.
+ */
+export const newMachineDestination = (kinds: readonly MachineKindId[]): Route | null => {
   if (kinds.length === 0) return null
   return kinds.length === 1 ? machineKinds[kinds[0]].newHref : pagePath('/machines/new')
 }

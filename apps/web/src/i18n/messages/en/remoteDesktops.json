@@ -34,11 +34,11 @@
     }
   },
   "new": {
-    "description": "Connect to a PC or server that already accepts RDP, VNC or SSH, and use it in your browser.",
+    "description": "Connect to a computer that already accepts {protocol}, and use it in your browser.",
     "title": "Computer",
-    "submit": "Add remote desktop",
+    "submit": "Add connection",
     "pending": "Adding…",
-    "failed": "The remote desktop was not added",
+    "failed": "The connection was not added",
     "added": "{name} was added",
     "link": {
       "action": "Link to machine",

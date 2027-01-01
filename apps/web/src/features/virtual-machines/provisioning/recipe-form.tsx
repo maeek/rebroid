@@ -889,7 +889,8 @@ export const RecipeForm = ({
   draft: RecipeDraft | null
   options: VirtualMachineCreationOptions | undefined
 }) => (
-  <div className='grid min-w-0 gap-5'>
+  // A grid would not let the empty transition give its gap back.
+  <div className='flex min-w-0 flex-col gap-5'>
     <DiffuseTransition
       state={trouble ? 'trouble' : null}
       gap='1.25rem'

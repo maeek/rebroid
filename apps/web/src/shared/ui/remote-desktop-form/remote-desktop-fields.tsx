@@ -2,7 +2,6 @@
 
 import { useId, type ReactNode } from 'react'
 import { remoteDesktopLimits, remoteDesktopProtocols } from '@rebroid/core/contracts/remote-desktop-values'
-import { IconBrandWindows, IconScreenShare, IconTerminal2 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { ChoiceTiles, ChoiceTilesPlaceholder } from '@/components/ui/choice-tiles'
 import { FormField } from '@/components/ui/form-field'
@@ -10,6 +9,7 @@ import { Input, plainNumberClassName } from '@/components/ui/input'
 import { displayNameLength } from '@/shared/model/input-limits'
 import { ConnectionAccessFields } from '@/shared/ui/connection-access/connection-access-fields'
 import { MachineColorField } from '@/shared/ui/machine-icon/machine-color-picker'
+import { protocolIcons } from './protocol-icons'
 import {
   draftValues,
   readDraft,
@@ -19,7 +19,6 @@ import {
 } from './remote-desktop-draft'
 import type { ConnectionAccessForm } from '@/shared/ui/connection-access/use-connection-access'
 
-const protocolIcons = { rdp: IconBrandWindows, vnc: IconScreenShare, ssh: IconTerminal2 } as const
 const protocolTilesClassName = 'sm:grid-cols-3'
 
 /** What an empty address does for a connection of a virtual machine, and why one cannot be entered. */
@@ -51,6 +50,7 @@ export const RemoteDesktopFields = ({
   accessInvalid = [],
   link,
   addressAction,
+  protocolChosen = false,
   disabled = false,
   loading = false
 }: {
@@ -64,6 +64,8 @@ export const RemoteDesktopFields = ({
   link?: MachineLink
   /** Beside the label of the address, such as another way to say which computer it is. */
   addressAction?: ReactNode
+  /** The page is for one protocol, so the form does not ask for it. */
+  protocolChosen?: boolean
   disabled?: boolean
   loading?: boolean
 }) => {
@@ -96,29 +98,31 @@ export const RemoteDesktopFields = ({
   })
   return (
     <div className='grid gap-5'>
-      <div className='grid gap-2'>
-        <span
-          id={protocolId}
-          className='text-sm leading-5 font-medium touch:text-base/6'
-        >
-          {t('fields.protocol')}
-        </span>
-        {loading ? (
-          <ChoiceTilesPlaceholder
-            options={protocols}
-            className={protocolTilesClassName}
-          />
-        ) : (
-          <ChoiceTiles
-            aria-labelledby={protocolId}
-            value={values.protocol}
-            onValueChange={protocol => onChange({ protocol })}
-            options={protocols}
-            disabled={disabled || fixedTarget}
-            className={protocolTilesClassName}
-          />
-        )}
-      </div>
+      {protocolChosen ? null : (
+        <div className='grid gap-2'>
+          <span
+            id={protocolId}
+            className='text-sm leading-5 font-medium touch:text-base/6'
+          >
+            {t('fields.protocol')}
+          </span>
+          {loading ? (
+            <ChoiceTilesPlaceholder
+              options={protocols}
+              className={protocolTilesClassName}
+            />
+          ) : (
+            <ChoiceTiles
+              aria-labelledby={protocolId}
+              value={values.protocol}
+              onValueChange={protocol => onChange({ protocol })}
+              options={protocols}
+              disabled={disabled || fixedTarget}
+              className={protocolTilesClassName}
+            />
+          )}
+        </div>
+      )}
       <div className='grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_8rem] sm:gap-4'>
         <FormField
           layout='vertical'

@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
-import { IconPointerFilled } from '@tabler/icons-react'
+import { IconBrandWindowsFilled, IconChevronRight, IconPointerFilled } from '@tabler/icons-react'
 import Image from 'next/image'
 import { StateIllustration } from '@/shared/ui/state-illustration'
 import { WorkspaceGlyph } from '@/shared/ui/workspace-icon/workspace-icon'
 import artwork from './kind-artwork.module.css'
 import type { MachineKindId } from '@/shared/model/machines/machine-kinds'
+import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values'
 
-/** Docker containers are not listed as machines, but have a picture beside them. */
-export type KindArtworkId = MachineKindId | 'docker'
+/** Docker containers are not listed as machines, and a protocol is not one, but they have a picture beside them. */
+export type KindArtworkId = MachineKindId | RemoteDesktopProtocol | 'docker'
 
 /** Three handsets, the front one in use. */
 const VirtualDeviceArtwork = () => (
@@ -34,21 +35,27 @@ const VirtualDeviceArtwork = () => (
   </span>
 )
 
-/** A monitor on its stand with the desktop of the guest: one open window and a taskbar. */
+/** A monitor on its stand with one open window and a taskbar. */
+const Monitor = ({ children }: { children?: ReactNode }) => (
+  <span className={artwork.monitor}>
+    <span className={artwork.desktop}>
+      <span className={artwork.desktopWindow}>
+        <span className={artwork.desktopLine} />
+        <span className={artwork.desktopLineShort} />
+      </span>
+      <span className={artwork.taskbar} />
+      {children}
+    </span>
+  </span>
+)
+
+/** The desktop of the guest. */
 const VirtualMachineArtwork = () => (
   <span
     aria-hidden='true'
     className={artwork.artwork}
   >
-    <span className={artwork.monitor}>
-      <span className={artwork.desktop}>
-        <span className={artwork.desktopWindow}>
-          <span className={artwork.desktopLine} />
-          <span className={artwork.desktopLineShort} />
-        </span>
-        <span className={artwork.taskbar} />
-      </span>
-    </span>
+    <Monitor />
   </span>
 )
 
@@ -76,17 +83,46 @@ const ContainerWorkspaceArtwork = () => (
 )
 
 /** The laptop in use, and the computer it shows. */
-const RemoteDesktopArtwork = () => (
+const RemoteDesktopArtwork = ({ children }: { children: ReactNode }) => (
   <span
     aria-hidden='true'
     className={artwork.artwork}
   >
     <span className={artwork.remote}>
-      <span className={artwork.laptop}>
-        <IconPointerFilled className={artwork.pointer} />
-      </span>
+      <span className={artwork.laptop}>{children}</span>
       <span className={artwork.line} />
       <span className={artwork.tower} />
+    </span>
+  </span>
+)
+
+/** The same screen on two monitors, the front one in use. */
+const VncArtwork = () => (
+  <span
+    aria-hidden='true'
+    className={artwork.artwork}
+  >
+    <span className={artwork.mirrored}>
+      <Monitor />
+      <Monitor>
+        <IconPointerFilled className={artwork.mirroredPointer} />
+      </Monitor>
+    </span>
+  </span>
+)
+
+/** A terminal at its prompt. */
+const SshArtwork = () => (
+  <span
+    aria-hidden='true'
+    className={artwork.artwork}
+  >
+    <span className={artwork.terminal}>
+      <span className={artwork.terminalLine} />
+      <span className={artwork.terminalLine} />
+      <span className={artwork.prompt}>
+        <IconChevronRight />
+      </span>
     </span>
   </span>
 )
@@ -144,7 +180,18 @@ const kindArtwork: Record<KindArtworkId, ReactNode> = {
   android: <VirtualDeviceArtwork />,
   'virtual-machine': <VirtualMachineArtwork />,
   'container-workspace': <ContainerWorkspaceArtwork />,
-  'remote-desktop': <RemoteDesktopArtwork />,
+  'remote-desktop': (
+    <RemoteDesktopArtwork>
+      <IconPointerFilled className={artwork.pointer} />
+    </RemoteDesktopArtwork>
+  ),
+  rdp: (
+    <RemoteDesktopArtwork>
+      <IconBrandWindowsFilled className={artwork.pointer} />
+    </RemoteDesktopArtwork>
+  ),
+  vnc: <VncArtwork />,
+  ssh: <SshArtwork />,
   docker: <DockerArtwork />,
   external: (
     <StateIllustration
@@ -154,5 +201,5 @@ const kindArtwork: Record<KindArtworkId, ReactNode> = {
   )
 }
 
-/** The picture of a kind of machine, or of Docker. It is 7 by 4 and scales with the width it gets. */
+/** The picture of a kind of machine, of a protocol or of Docker. It is 7 by 4 and scales with the width it gets. */
 export const KindArtwork = ({ kind }: { kind: KindArtworkId }) => kindArtwork[kind]

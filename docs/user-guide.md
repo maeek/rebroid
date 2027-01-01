@@ -13,7 +13,8 @@ What you see depends on what is turned on and on your account's permissions; adm
 | [Container](#containers)                     | An app or a Linux desktop on the server, used in the browser |
 | [Remote desktop](#remote-desktops)           | A PC or server you already have, over RDP, VNC or SSH        |
 
-To add one, choose **New machine** next to **Machines** in the sidebar or on the page, then the kind.
+To add one, choose **New machine** next to **Machines** in the sidebar or on the page, then what to add.
+Virtual machine templates, apps and your running containers are listed there by name; **And N more…** shows the rest.
 With only one kind available, you go straight to it.
 
 **Search.** Press **⌘K** (**Ctrl+K** on Windows and Linux) on any page to search pages, machines, workflows and APKs.
@@ -22,7 +23,7 @@ On a phone, use **Shortcuts** in the bottom navigation.
 
 ## Virtual devices
 
-1. Choose **New machine → Android device** and give it a name.
+1. Choose **New machine → New device** under **Android** and give it a name.
 2. Review the Android image and network access, and choose **Change** where you need something else.
    To install an app at first boot, select an APK.
 3. Choose **Create device** and follow the progress on its page.
@@ -86,7 +87,7 @@ If the picture freezes or keeps reconnecting, see [Viewer problems](operations.m
 
 An administrator must first turn on and configure [external devices](deployment.md#external-android-devices).
 
-1. Choose **New machine → External device**.
+1. Choose **New machine → Connect a phone**.
 2. Connect the device:
    - **Wireless (Android 11 or later).** On the phone, open **Developer options → Wireless debugging → Pair device with QR code** and scan the code.
      If that fails, choose **Pairing code** in Rebroid and use **Pair device with pairing code** on the phone.
@@ -146,9 +147,10 @@ A machine that was made outside Rebroid has no owner until an administrator choo
 Starting, stopping, restarting and the console each need their own permission, and the **Hardware**, **Health**, **Recovery** and **XML** tabs need **Virtual machines: View technical details**.
 A running virtual machine counts toward the same open-machine limit as a running device.
 
-**Create one.** Choose **New machine → Virtual machine**.
+**Create one.** Choose **New machine**, then a template or **From scratch** under **Virtual machine**.
+The page that opens lists them under **Start from**, so you can still change your mind.
 
-- With the permission **Virtual machines: Create from templates**, pick a template and give the machine a name.
+- With the permission **Virtual machines: Create from templates**, you pick a template and give the machine a name.
   **Registry → Machine templates** lists the same templates.
   Each one can limit how many machines you have from it.
   Starting the machine right away also needs the permission **Virtual machines: Start**.
@@ -235,7 +237,7 @@ Choose **Add** under **Connections** on the **Console** tab, and pick a protocol
 Leave the address empty to use the one the machine's host finds, or enter one.
 Typing an address also needs the permission **Remote desktops: Add and change**.
 Hosts connected over SSH always need an address.
-You can also start from **New machine → Remote desktop** and choose **Link to machine**.
+You can also start from **New machine** with **RDP**, **VNC** or **SSH**, and choose **Link to machine**.
 **Diagnostics** in the row of a connection shows why it does not open.
 
 A connection belongs to the machine.
@@ -329,7 +331,7 @@ Owners can only export the machine's definition there.
 It needs **View virtual machine backend details**.
 The file holds no disk contents, no UEFI settings and nothing of a TPM.
 
-To make a machine from such a file, an administrator chooses **Import from file** on **Machines**, or **New machine → Virtual machine → Import a definition**.
+To make a machine from such a file, an administrator chooses **Import from file** on **Machines**, or **New machine → From scratch → Import a definition**.
 Files from Rebroid, virt-manager, Unraid and `virsh dumpxml` work.
 The page shows what the file becomes on the chosen agent, and **Create machine** makes it.
 
@@ -381,10 +383,10 @@ A container runs one app, such as Firefox, LibreOffice or VS Code, or a whole Li
 An administrator first [turns containers on](deployment.md#containers) and grants the permissions, which no group has at first.
 Containers are new.
 
-Choose **New machine → App or desktop** and click what you want to use.
+Choose **New machine** and click what you want to use under **App or desktop**.
 The container starts at once, and its screen opens on its page when it runs.
 The first start of an app downloads 0.5–1.5 GB.
-If you already have a container from the same card, the card opens that one.
+If you already have a container of an app, clicking the app opens that one.
 
 The page shows the workspaces an administrator [set up](#workspaces) for you.
 If it is empty, none has been.
@@ -502,7 +504,7 @@ A remote desktop is a computer that Rebroid does not manage, such as your PC or 
 Rebroid is only the client: it shows the computer over RDP, VNC or SSH in the browser, installs nothing there and does not know whether it is on.
 An administrator first [turns this on](deployment.md#remote-desktops) and grants the permissions, which no group has at first.
 
-Choose **New machine → Remote desktop**, then the protocol, the address and a name.
+Choose **New machine**, then **RDP**, **VNC** or **SSH** under **Another computer**, and enter the address and a name.
 It appears on **Machines** for you and for administrators.
 **Connect** on its page opens it.
 
