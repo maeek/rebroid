@@ -98,10 +98,7 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "fitToView": "Fit to view",
-    "editorToolbar": "Workflow editor",
     "addStep": "Add step",
-    "undo": "Undo",
-    "redo": "Redo",
     "fit": "Fit",
     "label": "Workflow canvas"
   },

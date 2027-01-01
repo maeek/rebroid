@@ -76,6 +76,7 @@
   },
   "testRun": {
     "testDraft": "测试草稿",
+    "short": "测试",
     "runOnDevice": "运行工作流",
     "run": "运行",
     "runFailed": "无法运行工作流",

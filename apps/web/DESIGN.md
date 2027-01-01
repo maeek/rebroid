@@ -530,6 +530,8 @@ An action that cannot run now is disabled with its reason (`disabledReason`), or
     The last is the navigation's own **More**, which then has **Shortcuts** too.
   - Between them are at most four tools, and three on a machine, each an icon above a word or two.
     What does not fit there stays in the page or its "…" menu, and so does everything that destroys something.
+  - In the workflow editor the tools are **Add step**, **Fit**, the test run and **Save**, and with YAML open only the last two.
+    Undo and redo are in its toolbar.
   - `PageBarAction` puts the main action of a heading or section in the bar instead of in the page, never in both.
   - Bars that come and go (unsaved changes, a selection, the summary of a new machine) cover it while they are there.
 

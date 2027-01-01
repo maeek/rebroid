@@ -37,6 +37,7 @@ import {
   useWorkflowRunTargets,
   WorkflowTargetField
 } from '@/shared/ui/automation/workflow-target-field'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import type { WorkflowRunMachine } from '@/shared/contracts/automation'
 import type { Route } from 'next'
 
@@ -50,20 +51,27 @@ export function RunWorkflowOnDevice({ workflow }: { workflow: { id: string; name
       open={open}
       onOpenChange={setOpen}
     >
-      <ResponsiveDialogTrigger asChild>
-        <Button
-          type='button'
-          variant='secondary'
-          className='max-lg:min-h-11'
-          data-workflow-run-on-device=''
-        >
-          <IconPlayerPlay
-            aria-hidden
-            className='size-4'
-          />
-          {t('button')}
-        </Button>
-      </ResponsiveDialogTrigger>
+      <PageBarAction
+        place='test'
+        icon={IconPlayerPlay}
+        label={t('button')}
+        onClick={() => setOpen(true)}
+      >
+        <ResponsiveDialogTrigger asChild>
+          <Button
+            type='button'
+            variant='secondary'
+            className='max-lg:min-h-11'
+            data-workflow-run-on-device=''
+          >
+            <IconPlayerPlay
+              aria-hidden
+              className='size-4'
+            />
+            {t('button')}
+          </Button>
+        </ResponsiveDialogTrigger>
+      </PageBarAction>
       <WorkflowDevicePicker
         workflow={workflow}
         close={() => setOpen(false)}

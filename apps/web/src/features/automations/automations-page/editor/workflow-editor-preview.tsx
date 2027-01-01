@@ -158,7 +158,6 @@ export const WorkflowEditorPreview = ({
           groupEditorChanges={history.groupEditorChanges}
         >
           <WorkflowStepsEditor
-            history={history}
             steps={form.steps}
             referenceIssues={referenceIssues}
             unsupported={unsupportedSteps.length > 0 ? { type, steps: unsupportedSteps } : null}

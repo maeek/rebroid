@@ -76,6 +76,7 @@
   },
   "testRun": {
     "testDraft": "Testuj szkic",
+    "short": "Testuj",
     "runOnDevice": "Uruchom przepływ",
     "run": "Uruchom",
     "runFailed": "Nie udało się uruchomić przepływu",

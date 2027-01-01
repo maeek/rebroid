@@ -239,11 +239,10 @@ test('long workflows draw only the steps on screen and keep the editor in place'
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
   }
 
-  const visibleActions = ['Save', 'More workflow actions']
-  if (!isMobile) visibleActions.push('Undo', 'Redo')
-  for (const name of visibleActions) {
+  for (const name of ['More workflow actions', 'Undo', 'Redo']) {
     await expect(toolbar.getByRole('button', { name, exact: true })).toBeInViewport()
   }
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeInViewport()
   if (!isMobile) {
     for (const name of ['Visual editor', 'YAML']) {
       await expect(toolbar.getByRole('radio', { name, exact: true })).toBeInViewport()
@@ -382,30 +381,33 @@ test('mobile workflow keeps core actions visible and fits YAML above the dock', 
     const more = toolbar.getByRole('button', { name: 'More workflow actions' })
     // The canvas runs to the bottom of the screen, under the editor bar that replaces the bottom navigation.
     const bar = page.getByRole('toolbar', { name: 'Workflow editor' })
-    for (const name of ['Add step', 'Undo', 'Redo', 'Fit']) {
-      const button = bar.getByRole('button', { name, exact: true })
-      await expect(button).toBeInViewport({ ratio: 1 })
-      expect(Math.round((await button.boundingBox())!.height)).toBeGreaterThanOrEqual(44)
+    const expectTools = async (names: string[]) => {
+      await expect(bar.getByRole('button')).toHaveText(names)
+      for (const name of names) {
+        const button = bar.getByRole('button', { name, exact: true })
+        await expect(button).toBeInViewport({ ratio: 1 })
+        expect(Math.round((await button.boundingBox())!.height)).toBeGreaterThanOrEqual(44)
+      }
     }
+    await expectTools(['Add step', 'Fit', 'Run', 'Save'])
     await expect(bar.getByRole('link', { name: 'Back to Workflows', exact: true })).toHaveAttribute(
       'href',
       '/automations/workflows'
     )
-    await expect(toolbar.getByRole('button', { name: 'Undo', exact: true })).toBeHidden()
+    for (const name of ['Save', 'Run']) await expect(toolbar.getByRole('button', { name, exact: true })).toBeHidden()
     expect((await workflowCanvas(page).boundingBox())!.y + (await workflowCanvas(page).boundingBox())!.height).toBe(
       height
     )
-    const save = toolbar.getByRole('button', { name: 'Save', exact: true })
-    await expect(save).toBeInViewport({ ratio: 1 })
-    const saveBox = (await save.boundingBox())!
-    const heading = (await toolbar.getByRole('heading', { level: 1 }).boundingBox())!
     const gutter = width < 640 ? 16 : 24
-    expect(saveBox.y + saveBox.height / 2).toBeCloseTo(heading.y + heading.height / 2)
-    expect(saveBox.x + saveBox.width).toBe(width - gutter)
-    expect(saveBox.y).toBeLessThan((await more.boundingBox())!.y)
+    // Under the title stand undo and redo at the start, and Draft with AI and the menu at the end.
+    const undoBox = (await toolbar.getByRole('button', { name: 'Undo', exact: true }).boundingBox())!
+    const draftBox = (await toolbar.getByRole('button', { name: 'Draft with AI' }).boundingBox())!
+    const moreBox = (await more.boundingBox())!
+    expect(undoBox.x).toBe(gutter)
+    expect(moreBox.x + moreBox.width).toBe(width - gutter)
+    for (const box of [undoBox, draftBox])
+      expect(box.y + box.height / 2).toBeCloseTo(moreBox.y + moreBox.height / 2)
     await expect(toolbar.getByRole('group', { name: 'Editor mode' })).toBeHidden()
-    // The space the history buttons left holds the quick actions instead of the menu.
-    await expect(toolbar.getByRole('button', { name: 'Draft with AI' })).toBeVisible()
 
     await more.press('Enter')
     await expect(page.getByRole('menuitem', { name: 'Draft with AI' })).toBeHidden()
@@ -420,6 +422,7 @@ test('mobile workflow keeps core actions visible and fits YAML above the dock', 
 
     const editor = page.getByLabel('Automation YAML editor', { exact: true })
     await expect(editor.locator('.monaco-editor')).toBeVisible()
+    await expectTools(['Run', 'Save'])
     const dock = page.getByRole('navigation', { name: 'Mobile navigation' })
     const dockBox = (await dock.boundingBox())!
     const toolbarBox = (await toolbar.boundingBox())!
@@ -435,6 +438,7 @@ test('mobile workflow keeps core actions visible and fits YAML above the dock', 
     await expect(yaml).toBeChecked()
     await visual.click()
     await expect(workflowCanvas(page)).toBeVisible()
+    await expectTools(['Add step', 'Fit', 'Run', 'Save'])
     await more.click()
     await expect(visual).toBeChecked()
     await visual.click()
@@ -805,8 +809,7 @@ test('a step can be inserted between two steps and lands where the dialog says',
   const inserted = canvas.getByRole('button', { name: 'Edit step 2: Write to run log', exact: true })
   await expect(inserted).toHaveAttribute('aria-pressed', 'true')
   await expect(canvas.getByRole('button', { name: 'Edit step 3: Wait for a duration', exact: true })).toBeVisible()
-  // Phones undo from the editor bar that replaces the bottom navigation.
-  await page.getByRole('button', { name: 'Undo', exact: true }).filter({ visible: true }).click()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(canvas.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true })).toBeVisible()
 })
 

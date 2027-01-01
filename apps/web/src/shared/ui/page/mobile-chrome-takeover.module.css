@@ -57,7 +57,9 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .dock.dock[data-mobile-chrome-takeover] > * {
+    /* A place has no box of its own, so what stands in it moves. */
+    .dock.dock[data-mobile-chrome-takeover] > *,
+    .page > .place > * {
       animation: takeover-content-in 260ms cubic-bezier(0.2, 0.75, 0.25, 1);
     }
   }

@@ -31,6 +31,7 @@ import {
   useWorkflowRunTargets,
   WorkflowTargetField
 } from '@/shared/ui/automation/workflow-target-field'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import type { AutomationRun, WorkflowRunMachine } from '@/shared/contracts/automation'
 import type { WorkflowValueInput } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
@@ -91,21 +92,29 @@ export function TestWorkflowOnDevice({
       open={open}
       onOpenChange={setOpen}
     >
-      <ResponsiveDialogTrigger asChild>
-        <Button
-          type='button'
-          variant='secondary'
-          className='max-lg:min-h-11'
-          data-workflow-run-on-device=''
-          disabled={disabled}
-        >
-          <IconPlayerPlay
-            aria-hidden
-            className='size-4'
-          />
-          {unsaved ? t('testDraft') : t('runOnDevice')}
-        </Button>
-      </ResponsiveDialogTrigger>
+      <PageBarAction
+        place='test'
+        icon={IconPlayerPlay}
+        label={unsaved ? t('short') : t('run')}
+        name={unsaved ? t('testDraft') : t('runOnDevice')}
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
+        <ResponsiveDialogTrigger asChild>
+          <Button
+            type='button'
+            variant='secondary'
+            data-workflow-run-on-device=''
+            disabled={disabled}
+          >
+            <IconPlayerPlay
+              aria-hidden
+              className='size-4'
+            />
+            {unsaved ? t('testDraft') : t('runOnDevice')}
+          </Button>
+        </ResponsiveDialogTrigger>
+      </PageBarAction>
       {open ? (
         <TestRunDialog
           workflow={workflow}

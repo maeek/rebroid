@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode, type Ref } from 'react'
 import {
   IconAdjustments,
+  IconCheck,
   IconDeviceFloppy,
   IconDownload,
   IconHistory,
@@ -35,6 +36,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import { compactPageActionClassName } from '@/shared/ui/page/page-header'
 
 export const AutomationEditorActions = ({
@@ -75,10 +77,13 @@ export const AutomationEditorActions = ({
   onToggleYaml: () => void
 }) => {
   const t = useTranslations('automationEditor.actions')
+  const mutation = useTranslations('ui.mutation')
   const isDesktop = useDesktopViewport()
   const editorMode = yamlOpen ? 'yaml' : 'visual'
-  const quickActionsOnPhone = !yamlOpen
-  const menuIoClassName = cn('gap-2 px-3 py-2 2xl:hidden', quickActionsOnPhone && 'max-lg:hidden')
+  const menuIoClassName = 'gap-2 px-3 py-2 2xl:hidden'
+  let saveLabel = t('save')
+  if (saved) saveLabel = mutation('saved')
+  if (saving) saveLabel = t('saving')
   const menuTriggerRef = useRef<HTMLButtonElement>(null)
   const pendingMenuAction = useRef<(() => void) | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -88,10 +93,6 @@ export const AutomationEditorActions = ({
 
   return (
     <>
-      {/*
-        Phones in the visual editor have undo and redo in the bottom bar, which frees the start of the second row for
-        these; wide screens show them all, and in between Import and Export wait in the menu.
-      */}
       <div
         data-workflow-quick-actions=''
         className='flex items-center gap-2'
@@ -99,7 +100,7 @@ export const AutomationEditorActions = ({
         {canDraftFromPrompt ? (
           <div
             data-toolbar-pill=''
-            className={cn(actionPillClassName, 'flex', !quickActionsOnPhone && 'max-lg:hidden')}
+            className={cn(actionPillClassName, 'flex')}
           >
             <IconAction
               label={t('draftWithAi')}
@@ -114,7 +115,7 @@ export const AutomationEditorActions = ({
           role='group'
           aria-label={t('importExport')}
           data-toolbar-pill=''
-          className={cn(actionPillClassName, quickActionsOnPhone ? 'flex lg:max-2xl:hidden' : 'hidden 2xl:flex')}
+          className={cn(actionPillClassName, 'hidden 2xl:flex')}
         >
           <IconAction
             label={t('import')}
@@ -203,18 +204,6 @@ export const AutomationEditorActions = ({
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
                 <DropdownMenuSeparator />
-                {canDraftFromPrompt && !quickActionsOnPhone ? (
-                  <DropdownMenuItem
-                    disabled={busy}
-                    className='gap-2 px-3 py-2'
-                    onSelect={() => {
-                      pendingMenuAction.current = onDraftFromPrompt
-                    }}
-                  >
-                    <GradientSparklesIcon className='size-4' />
-                    {t('draftWithAi')}
-                  </DropdownMenuItem>
-                ) : null}
               </>
             ) : null}
             <DropdownMenuItem
@@ -248,7 +237,7 @@ export const AutomationEditorActions = ({
               </DropdownMenuItem>
             ) : null}
             {/* Wide screens show Import and Export in the toolbar. */}
-            <DropdownMenuSeparator className={cn('2xl:hidden', quickActionsOnPhone && 'max-lg:hidden')} />
+            <DropdownMenuSeparator className='2xl:hidden' />
             <DropdownMenuItem
               disabled={busy}
               className={menuIoClassName}
@@ -283,21 +272,31 @@ export const AutomationEditorActions = ({
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      <MutationButton
-        data-workflow-save=''
-        className={cn('max-lg:h-11', compactPageActionClassName)}
+      <PageBarAction
+        place='heading'
+        icon={saved ? IconCheck : IconDeviceFloppy}
+        label={saveLabel}
+        accent
         pending={saving}
-        pendingLabel={t('saving')}
-        success={saved}
         disabled={busy || !canSave}
         onClick={onSave}
       >
-        <IconDeviceFloppy
-          aria-hidden
-          className='size-4'
-        />
-        {t('save')}
-      </MutationButton>
+        <MutationButton
+          data-workflow-save=''
+          className={compactPageActionClassName}
+          pending={saving}
+          pendingLabel={t('saving')}
+          success={saved}
+          disabled={busy || !canSave}
+          onClick={onSave}
+        >
+          <IconDeviceFloppy
+            aria-hidden
+            className='size-4'
+          />
+          {t('save')}
+        </MutationButton>
+      </PageBarAction>
       {details ? (
         <ResponsiveDialog
           open={detailsOpen && !busy && !yamlOpen}

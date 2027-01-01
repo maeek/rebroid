@@ -1,12 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { IconAlertTriangle } from '@tabler/icons-react'
+import { IconAlertTriangle, IconFocusCentered, IconPlus } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useReorderFeedback } from '@/hooks/use-reorder-feedback'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import { RefusedStepsNotice } from '../../editor/refused-steps-notice'
 import { UnsupportedStepsNotice } from '../../editor/unsupported-steps-notice'
 import { WorkflowInputSettings } from '../../editor/workflow-input-settings'
@@ -39,7 +40,6 @@ import {
 } from '../tree/automation-step-tree'
 import { useWorkflowLibraryOpen } from './use-workflow-library-open'
 import { WorkflowCanvas, type CanvasInsets, type WorkflowCanvasHandle } from './workflow-canvas'
-import { WorkflowMobileEditorBar, type EditorHistoryControls } from './workflow-mobile-editor-bar'
 import { WorkflowStepLibrary } from './workflow-step-library'
 import type { StepInsert, WorkflowStartChip } from './workflow-canvas-model'
 import type { AutomationStepForm } from '../../editor/step-form'
@@ -78,7 +78,6 @@ export function WorkflowStepsEditor({
   onStepChange,
   header,
   startChips = [],
-  history,
   className
 }: {
   steps: AutomationStepForm[]
@@ -97,8 +96,6 @@ export function WorkflowStepsEditor({
   /** How the workflow starts: shown above its inputs when the Start node is selected. */
   header?: ReactNode
   startChips?: WorkflowStartChip[]
-  /** Undo and redo for the phone editor bar, which takes the bottom navigation's place. */
-  history?: EditorHistoryControls
   className?: string
 }) {
   const workspaceRef = useRef<HTMLDivElement | null>(null)
@@ -491,10 +488,18 @@ export function WorkflowStepsEditor({
             onAdd={addFromLibrary}
           />
         )}
-        <WorkflowMobileEditorBar
-          history={history}
-          onAddStep={() => setLibraryDrawerOpen(true)}
-          onFit={() => canvasRef.current?.fit()}
+        {/* Wider screens have the library beside the canvas and the zoom controls on it. */}
+        <PageBarAction
+          place='section'
+          icon={IconPlus}
+          label={t('canvas.addStep')}
+          onClick={() => setLibraryDrawerOpen(true)}
+        />
+        <PageBarAction
+          place='section'
+          icon={IconFocusCentered}
+          label={t('canvas.fit')}
+          onClick={() => canvasRef.current?.fit()}
         />
         {unsupported || refused.length > 0 || issueCount || hasInvalidSteps ? (
           <div

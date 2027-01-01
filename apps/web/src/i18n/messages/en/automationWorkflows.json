@@ -76,6 +76,7 @@
   },
   "testRun": {
     "testDraft": "Test draft",
+    "short": "Test",
     "runOnDevice": "Run workflow",
     "run": "Run",
     "runFailed": "Could not run workflow",

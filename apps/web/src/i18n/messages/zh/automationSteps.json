@@ -98,10 +98,7 @@
     "zoomIn": "放大",
     "zoomOut": "缩小",
     "fitToView": "适应视图",
-    "editorToolbar": "工作流编辑器",
     "addStep": "添加步骤",
-    "undo": "撤销",
-    "redo": "重做",
     "fit": "适应",
     "label": "工作流画布"
   },

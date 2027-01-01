@@ -18,6 +18,7 @@ import {
 } from '@/shared/model/automation-draft/pending-automation-draft'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { pagePath, withQuery } from '@/shared/navigation/path'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import { UnsavedChangesDialog } from '@/shared/ui/unsaved-changes-dialog'
 import { TestWorkflowOnDevice, type WorkflowTestRun } from '../shared/test-workflow-on-device'
 import { WorkflowStepsEditor } from '../steps/canvas/workflow-steps-editor'
@@ -68,6 +69,7 @@ export function AutomationEditorPage({
   canManageAi
 }: AutomationEditorPageProps) {
   const t = useTranslations('automationEditor.page')
+  const testText = useTranslations('automationWorkflows.testRun')
   const router = useRouter()
   const [automation, setAutomation] = useState<Automation | null>(initialAutomation ?? null)
   const [initialForm] = useState(() =>
@@ -282,20 +284,31 @@ export function AutomationEditorPage({
       />
     )
   } else if (canRun) {
+    const disabled = busy || draft.switchingToVisual || !draft.canSave
+    const saveAndTest = () => void workflowSave.save({ thenTest: true })
     runAction = (
-      <Button
-        type='button'
-        variant='secondary'
-        data-workflow-run-on-device=''
-        disabled={busy || draft.switchingToVisual || !draft.canSave}
-        onClick={() => void workflowSave.save({ thenTest: true })}
+      <PageBarAction
+        place='test'
+        icon={IconPlayerPlay}
+        label={testText('short')}
+        name={t('saveAndTest')}
+        disabled={disabled}
+        onClick={saveAndTest}
       >
-        <IconPlayerPlay
-          aria-hidden
-          className='size-4'
-        />
-        {t('saveAndTest')}
-      </Button>
+        <Button
+          type='button'
+          variant='secondary'
+          data-workflow-run-on-device=''
+          disabled={disabled}
+          onClick={saveAndTest}
+        >
+          <IconPlayerPlay
+            aria-hidden
+            className='size-4'
+          />
+          {t('saveAndTest')}
+        </Button>
+      </PageBarAction>
     )
   }
 
@@ -387,7 +400,6 @@ export function AutomationEditorPage({
                 initial={testRun ?? (starts?.ok ? starts.data.latest : null)}
               >
                 <WorkflowStepsEditor
-                  history={history}
                   header={
                     starts && automation ? (
                       <WorkflowStartSection

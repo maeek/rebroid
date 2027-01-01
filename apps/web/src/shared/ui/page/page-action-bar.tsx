@@ -101,29 +101,32 @@ export const PageActionBar = ({ page, label, children }: { page: AppPath; label?
   )
 }
 
-/** The places that a page keeps in its bar for what its heading and its open section do. */
-type PageBarPlace = 'heading' | 'section'
-type PageBarPlaces = Record<PageBarPlace, HTMLElement | null>
+/** The places that a page keeps in its bar: for what its heading and its open section do, and for trying it out. */
+type PageBarPlace = 'heading' | 'section' | 'test'
+/** Null for a place that is about to be drawn. */
+type PageBarPlaces = Partial<Record<PageBarPlace, HTMLElement | null>>
 
 /** Null where the page has no bar, and everything stands where it is written. */
 export const PageBarPlacesContext = createContext<PageBarPlaces | null>(null)
 
-/** A place in the bar. It takes no room while it is empty. */
+/** A place in the bar. Each tool in it gets a column of the bar, so it takes no room while it is empty. */
 export const PageBarSlot = ({ ref }: { ref: Ref<HTMLDivElement> }) => (
   <div
     ref={ref}
-    className='grid empty:hidden'
+    className={cn(takeover.place, 'contents')}
   />
 )
 
-/** The main action of a page's heading or section: in the bar on a phone, and everywhere else as its children. */
+/**
+ * A main action of the page: in the bar on a phone, and everywhere else as its children. Without children the page has
+ * another way to it there.
+ */
 export const PageBarAction = ({
   place,
   children,
   ...button
-}: { place: PageBarPlace; children: ReactNode } & PageBarButtonProps) => {
-  const places = useContext(PageBarPlacesContext)
-  if (!places) return children
-  const target = places[place]
+}: { place: PageBarPlace; children?: ReactNode } & PageBarButtonProps) => {
+  const target = useContext(PageBarPlacesContext)?.[place]
+  if (target === undefined) return children
   return target ? createPortal(<PageBarButton {...button} />, target) : null
 }
