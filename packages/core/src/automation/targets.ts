@@ -2,7 +2,7 @@ import { z } from "zod";
 import { hostIdSchema } from "../virtual-machines/common";
 import type { WorkflowTargetKind } from "./target-capabilities";
 
-const deviceTarget = z.strictObject({
+export const deviceTargetSchema = z.strictObject({
   kind: z.literal("device" satisfies WorkflowTargetKind),
   id: z.string().min(1).max(120),
 });
@@ -30,7 +30,7 @@ export const containerTargetSchema = z.strictObject({
 
 /** The machine a workflow runs on, by its kind. For servers: browser code reads `target-capabilities`. */
 export const workflowTargetSchema = z.discriminatedUnion("kind", [
-  deviceTarget,
+  deviceTargetSchema,
   virtualMachineTargetSchema,
   containerWorkspaceTargetSchema,
   containerTargetSchema,

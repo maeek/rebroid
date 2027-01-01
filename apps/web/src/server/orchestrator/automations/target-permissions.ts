@@ -22,8 +22,12 @@ import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 type CommandNeeds = Pick<AutomationCommand, 'uses' | 'needs'>
 
-/** The kind of target a workflow runs on. */
-export const targetKindOf = (definition: AutomationDefinition) => machineTypeTargets[machineTypeOf(definition)]
+/** The kind of target a workflow runs on. Refuses one without a machine. */
+export const targetKindOf = (definition: AutomationDefinition) => {
+  const type = machineTypeOf(definition)
+  if (type === null) throw new PublicActionError('This workflow runs without a machine.', { code: 'validation' })
+  return machineTypeTargets[type]
+}
 
 /** Refuses a workflow that is for another type of machine. */
 export const assertWorkflowType = (definition: AutomationDefinition, kind: WorkflowTargetKind) => {

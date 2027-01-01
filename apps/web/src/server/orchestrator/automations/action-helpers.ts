@@ -1,5 +1,6 @@
 import { isDefaultAiCapability, isSelectableAiCapability } from '@rebroid/core/automation/ai-run'
 import { stepUsesAi, visitAutomationSteps, type AutomationDefinition } from '@rebroid/core/automation/definition'
+import { notYetRunnable } from '@rebroid/core/automation/not-yet-runnable'
 import {
   externalDefinitionIssue,
   offersAll,
@@ -124,6 +125,8 @@ export const assertDefinitionPermissions = async (
   definition: AutomationDefinition,
   target?: WorkflowTargetOffer
 ) => {
+  const notBuilt = notYetRunnable(definition)
+  if (notBuilt) throw new PublicActionError(notBuilt, { code: 'validation' })
   if (target) {
     assertMayUseKind(user, kindOf(target))
     assertWorkflowType(definition, kindOf(target))

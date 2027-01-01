@@ -12,7 +12,12 @@ export const loadActiveWorkflowRuns = async () => {
   const runs = await listActiveWorkflowRuns(user.ownerUserId)
   if (runs.length === 0) return { runs, targets: [] }
 
-  const running = new Set(runs.map(run => workflowMachineKey(runMachine(run))))
+  const running = new Set(
+    runs.flatMap(run => {
+      const machine = runMachine(run)
+      return machine ? [workflowMachineKey(machine)] : []
+    })
+  )
   const machines = await listWorkflowMachines(user)
   return { runs, targets: machines.filter(machine => running.has(workflowMachineKey(machine))) }
 }

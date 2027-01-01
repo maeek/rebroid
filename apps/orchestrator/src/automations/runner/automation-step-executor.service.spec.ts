@@ -85,6 +85,7 @@ const createState = ({
   trigger: AutomationRunTrigger.Manual,
   targetProfileMode: null,
   targetProfileName: null,
+  runValues: { startedAt: new Date(), target: null },
   outputsByStepId: new Map(),
 });
 

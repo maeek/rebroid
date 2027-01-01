@@ -8,19 +8,22 @@ import type {
   AutomationDefinition,
   WorkflowInputDeclaration,
   WorkflowMachineInput,
+  WorkflowResourceInput,
 } from '@rebroid/core/automation/definition';
 import {
   isWorkflowMachineType,
-  workflowMachineTypes,
   type WorkflowMachineType,
 } from '@rebroid/core/automation/machine-types';
+import { managedKinds } from '@rebroid/core/automation/management/action';
+import { readManagedRef } from '@rebroid/core/automation/management/ref';
 import {
+  isMachineInput,
+  isResourceInput,
   isWorkflowInputKey,
   machineInputs,
   machineKeyIssue,
   maxWorkflowInputs,
   maxWorkflowInputValueLength,
-  valueInputs,
 } from '@rebroid/core/automation/workflow-inputs';
 import { isRecord } from '../../common/object-record';
 import type { Automation } from '../entities/automation.entity';
@@ -48,6 +51,22 @@ const machineInputDeclaration = (
   return { key, type, required: true };
 };
 
+const resourceInputDeclaration = (
+  key: string,
+  { kind: wanted, required, ...others }: Record<string, unknown>,
+): WorkflowResourceInput => {
+  const kind = managedKinds.find((known) => known === wanted);
+  if (
+    !kind ||
+    others.default !== undefined ||
+    (required !== undefined && typeof required !== 'boolean')
+  )
+    throw new BadRequestException(
+      `The input "${key}" picks an object. It needs one of the kinds ${managedKinds.join(', ')} and has no default.`,
+    );
+  return { key, type: 'resource', kind, ...(required && { required }) };
+};
+
 /** A value for an input is missing, is not declared or does not fit. */
 export class WorkflowInputsError extends BadRequestException {}
 
@@ -66,13 +85,17 @@ export function workflowInputDeclarations(
         !isWorkflowInputKey(entry.key) ||
         keys.has(entry.key) ||
         Object.keys(entry).some(
-          (k) => !['key', 'type', 'required', 'default'].includes(k),
+          (k) =>
+            !['key', 'type', 'required', 'default'].includes(k) &&
+            !(k === 'kind' && entry.type === 'resource'),
         )
       )
         throw invalidDeclaration(index);
       keys.add(entry.key);
       if (isWorkflowMachineType(entry.type))
         return machineInputDeclaration(entry.key, entry.type, entry);
+      if (entry.type === 'resource')
+        return resourceInputDeclaration(entry.key, entry);
       if (
         (entry.type !== 'text' && entry.type !== 'secret') ||
         (entry.required !== undefined && typeof entry.required !== 'boolean') ||
@@ -88,18 +111,15 @@ export function workflowInputDeclarations(
       };
     },
   );
-  const values = valueInputs(declared);
-  if (values.length > maxWorkflowInputs) throw tooManyInputs();
-  const [machine, another] = machineInputs(declared);
-  if (!machine)
-    throw new BadRequestException(
-      `This workflow does not say what it runs on. Add an input with the key "machine" and one of the types ${workflowMachineTypes.join(', ')}.`,
-    );
+  const others = declared.filter((input) => !isMachineInput(input));
+  if (others.length > maxWorkflowInputs) throw tooManyInputs();
+  const machines = machineInputs(declared);
+  const another = machines.at(1);
   if (another)
     throw new BadRequestException(
       `A workflow runs on one machine. Remove the input "${another.key}".`,
     );
-  return [machine, ...values];
+  return [...machines, ...others];
 }
 
 /** The machine of a run is chosen apart from its values, so it is refused by name here. */
@@ -207,7 +227,10 @@ export function textInputOverrides(
       !validValue(v) ||
       (definition &&
         !definition.spec.inputs?.some(
-          (i) => i.type === 'text' && i.key === key,
+          (i) =>
+            i.key === key &&
+            (i.type === 'text' ||
+              (isResourceInput(i) && readManagedRef(i.kind, v) !== null)),
         ))
     )
       throw new BadRequestException(
@@ -225,7 +248,9 @@ export function resolveWorkflowInputs(
   withoutDefaults?: ReadonlySet<string>,
 ) {
   refuseMachineKeys(definition, supplied);
-  const declared = valueInputs(definition.spec.inputs);
+  const declared = (definition.spec.inputs ?? []).filter(
+    (input) => !isMachineInput(input),
+  );
   if (
     supplied !== undefined &&
     (!isRecord(supplied) ||
@@ -241,7 +266,8 @@ export function resolveWorkflowInputs(
   >;
   for (const input of declared) {
     const allowDefault = !withoutDefaults?.has(input.key);
-    let value = allowDefault ? input.default : undefined;
+    let value =
+      allowDefault && !isResourceInput(input) ? input.default : undefined;
     if (supplied && Object.hasOwn(supplied, input.key))
       value = supplied[input.key];
     else if (
@@ -254,6 +280,10 @@ export function resolveWorkflowInputs(
     if (!validValue(value) || (input.required && !value.length))
       throw new WorkflowInputsError(
         `Provide a valid value for workflow input "${input.key}".`,
+      );
+    if (isResourceInput(input) && !readManagedRef(input.kind, value))
+      throw new WorkflowInputsError(
+        `The workflow input "${input.key}" takes an object of the kind "${input.kind}", written as JSON.`,
       );
     result[input.key] = value;
   }

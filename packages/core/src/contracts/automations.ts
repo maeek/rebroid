@@ -6,6 +6,7 @@ import type {
 } from "../automation/definition";
 import { permissionIds } from "../access/permissions";
 import { workflowMachineTypes } from "../automation/machine-types";
+import { managedKinds } from "../automation/management/action";
 import { featureFlagKeys } from "../capabilities/index";
 import {
   targetCapabilities,
@@ -145,7 +146,7 @@ const definitionOutline: z.ZodType = z
     spec: z.looseObject({ steps: z.array(z.unknown()) }).meta({
       id: "AutomationDefinitionSpecDto",
       description:
-        "Its steps, and its inputs: values, and the type of machine the workflow runs on, which is always required and has no default.",
+        "Its steps, and its inputs: values, objects to pick, and the type of machine the workflow runs on. Without a machine input it runs without a machine.",
     }),
   })
   .meta({ id: "AutomationDefinitionDto" });
@@ -159,8 +160,15 @@ export const workflowMachineRequestSchema = named("WorkflowMachineRequestDto", {
     .meta({ description: "The type of machine the workflow runs on." }),
 });
 
-/** The machines to choose for each run. There is one for now. */
-const machineInputsField = z.array(workflowMachineRequestSchema).min(1);
+/** The machines to choose for each run: one, or none for a workflow that runs without a machine. */
+const machineInputsField = z.array(workflowMachineRequestSchema);
+
+/** An object to pick for each run. Its value goes with the other inputs, as the JSON text of what names the object. */
+export const workflowResourceInputSchema = named("WorkflowResourceInputDto", {
+  key: z.string(),
+  kind: z.enum(managedKinds),
+  required: z.boolean().optional(),
+});
 
 const summaryFields = {
   id: z.string(),
@@ -225,6 +233,7 @@ export type AutomationsGridPage = z.output<typeof automationsGridPageSchema>;
 
 const runnableOptionFields = {
   machineInputs: machineInputsField,
+  resourceInputs: z.array(workflowResourceInputSchema).optional(),
   inputRevision: z.int().min(0).optional(),
   inputs: z
     .array(

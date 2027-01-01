@@ -395,10 +395,6 @@ describe('AutomationDefinitionNormalizerService', () => {
 
     it.each([
       [
-        [],
-        'This workflow does not say what it runs on. Add an input with the key "machine" and one of the types android, docker, virtual-machine, container-workspace.',
-      ],
-      [
         [machine, { key: 'phone', type: 'android' }],
         'A workflow runs on one machine. Remove the input "phone".',
       ],
@@ -573,10 +569,10 @@ describe('AutomationDefinitionNormalizerService', () => {
     });
 
     it.each([
-      [{}, 'Step "loop" must define count or while.'],
+      [{}, 'Step "loop" must define count, while or forEach.'],
       [
         { count: 2, while: alwaysTrue },
-        'Step "loop" cannot define both count and while.',
+        'Step "loop" can only define one of count, while and forEach.',
       ],
       [{ count: 0 }, 'Step "loop" count must be a positive integer.'],
       [{ count: 1.5 }, 'Step "loop" count must be a positive integer.'],

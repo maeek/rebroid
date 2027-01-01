@@ -17,17 +17,22 @@ import {
   AUTOMATION_STEP_TIMEOUT_MAX_MS,
   AUTOMATION_STEP_TIMEOUT_MIN_MS,
   type AutomationActionStep,
+  type AutomationMachinesStep,
   type AutomationStepOutcome,
 } from '@rebroid/core/automation/definition';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
+import { AutomationConditionService } from '../condition/automation-condition.service';
 import {
-  AutomationConditionService,
-  type AvailableStepOutputs,
-} from '../condition/automation-condition.service';
-import { acceptsWorkflowInput } from '@rebroid/core/automation/command-registry';
+  checkExpressionRefs,
+  checkValueRef,
+  normalizeValueRef,
+  type ValueScope,
+} from '../condition/value-refs';
+import { normalizeCommandOutputs } from '@rebroid/core/automation/command-registry';
 import {
   machineTypeTargets,
   machineTypePurpose,
+  workflowMachineTypes,
 } from '@rebroid/core/automation/machine-types';
 import { unsupportedSteps } from '@rebroid/core/automation/target-capabilities';
 import {
@@ -37,22 +42,33 @@ import {
   isControlStepType,
   upgradeAutomationDefinition,
 } from '@rebroid/core/automation/definition-upgrade';
-import { controlStepOutputs } from '@rebroid/core/automation/metadata';
+import { isManagementStep } from '@rebroid/core/automation/management/action';
+import { managementAction } from '@rebroid/core/automation/management/find-action';
 import {
-  isMachineInput,
+  controlStepOutputs,
+  forEachOutputs,
+} from '@rebroid/core/automation/metadata';
+import {
+  machineInputs,
   machineTypeOf,
 } from '@rebroid/core/automation/workflow-inputs';
+import { workflowInputDeclarations } from './workflow-inputs';
+import { assertNotPicked, normalizeManagementInput } from './management-input';
 import {
-  workflowInputDeclarations,
-  workflowInputReference,
-} from './workflow-inputs';
+  assertBlocksDoNotNest,
+  normalizeForEach,
+  normalizeMachinesBlock,
+  scopeAtEnd,
+} from './automation-blocks';
 import { normalizeActionInputs } from './automation-action-input-bindings';
 import { namedSteps } from './named-steps';
 import { currentAutomationDefinitionFormat } from './stored-automation-definition';
 import { normalizeAutomationTags } from '../tags/automation-tags';
 import {
+  assertReadableDepth,
   normalizePositiveInteger,
   normalizeStepId,
+  normalizeStepName,
 } from './automation-definition-normalizer.utils';
 
 @Injectable()
@@ -63,6 +79,7 @@ export class AutomationDefinitionNormalizerService {
   ) {}
 
   normalize(received: unknown): AutomationDefinition {
+    assertReadableDepth(received);
     const upgraded = upgradeAutomationDefinition(received);
     if (!isRecord(received) || !isRecord(upgraded)) {
       throw new BadRequestException('Automation definition must be an object.');
@@ -78,36 +95,21 @@ export class AutomationDefinitionNormalizerService {
       );
     }
 
-    const seenIds = new Set<string>();
+    const inputs = workflowInputDeclarations(spec.inputs);
     const steps = this.normalizeSteps(
       spec.steps,
-      seenIds,
+      new Set(),
       'spec.steps',
-      new Map(),
+      {
+        outputs: new Map(),
+        inputs,
+        machineType: machineInputs(inputs).at(0)?.type ?? null,
+      },
+      true,
     );
 
     this.validateJumpTargets(steps);
-    const inputs = workflowInputDeclarations(spec.inputs);
-    visitAutomationSteps(steps, (step) => {
-      if (!('uses' in step)) return;
-      for (const [field, value] of Object.entries(step.with)) {
-        const key = workflowInputReference(value);
-        if (!key) continue;
-        const input = inputs.find((i) => i.key === key);
-        if (!input)
-          throw new BadRequestException(
-            `Step "${step.id}" references an undeclared workflow input.`,
-          );
-        if (isMachineInput(input))
-          throw new BadRequestException(
-            `Step "${step.id}" uses the machine input "${key}" as a value. Use target.name or target.id instead.`,
-          );
-        if (!acceptsWorkflowInput(step.uses, field, input.type))
-          throw new BadRequestException(
-            'Secret inputs can only be used as the text of a UI text assertion.',
-          );
-      }
-    });
+    assertBlocksDoNotNest(steps);
     const definition: AutomationDefinition = {
       apiVersion: AUTOMATION_API_VERSION,
       kind: AUTOMATION_KIND,
@@ -123,11 +125,15 @@ export class AutomationDefinitionNormalizerService {
     const steps = unsupportedSteps(
       definition,
       (uses) => this.registry.needsOf(uses),
-      machineTypeTargets[type],
+      type === null ? null : machineTypeTargets[type],
     );
     if (steps.length === 0) return;
+    const hint =
+      type === null
+        ? ` To run on a machine, add an input with the key "machine" and one of the types ${workflowMachineTypes.join(', ')}.`
+        : '';
     throw new BadRequestException(
-      `${machineTypePurpose(type)}. These steps do not work there: ${namedSteps(steps)}.`,
+      `${machineTypePurpose(type)}. These steps do not work there: ${namedSteps(steps)}.${hint}`,
     );
   }
 
@@ -154,20 +160,30 @@ export class AutomationDefinitionNormalizerService {
     rawSteps: unknown[],
     seenIds: Set<string>,
     path: string,
-    availableStepOutputs: AvailableStepOutputs,
+    scope: ValueScope,
+    /** Whether the last step may be the one that always runs. */
+    mayHaveEnd = false,
   ): AutomationDefinitionStep[] {
-    const scope = new Map(availableStepOutputs);
+    const outputs = new Map(scope.outputs);
     const steps: AutomationDefinitionStep[] = [];
     for (const [index, rawStep] of rawSteps.entries()) {
+      const isEnd = isRecord(rawStep) && rawStep.type === 'always';
+      if (isEnd && !(mayHaveEnd && index === rawSteps.length - 1)) {
+        throw new BadRequestException(
+          `${path}[${index}] always runs at the end, so it must be the last step of the workflow or of a block on machines.`,
+        );
+      }
       const step = this.normalizeStep(
         rawStep,
         index,
         seenIds,
         `${path}[${index}]`,
-        scope,
+        isEnd
+          ? scopeAtEnd(scope, steps, (earlier) => this.outputsForStep(earlier))
+          : { ...scope, outputs },
       );
       steps.push(step);
-      scope.set(step.id, this.outputsForStep(step));
+      outputs.set(step.id, this.outputsForStep(step));
     }
     return steps;
   }
@@ -177,7 +193,25 @@ export class AutomationDefinitionNormalizerService {
     index: number,
     seenIds: Set<string>,
     path: string,
-    availableStepOutputs: AvailableStepOutputs,
+    scope: ValueScope,
+  ): AutomationDefinitionStep {
+    const step = this.normalizeUnnamedStep(
+      rawStep,
+      index,
+      seenIds,
+      path,
+      scope,
+    );
+    const name = isRecord(rawStep) && normalizeStepName(rawStep.name);
+    return name ? Object.assign({ id: step.id, name }, step) : step;
+  }
+
+  private normalizeUnnamedStep(
+    rawStep: unknown,
+    index: number,
+    seenIds: Set<string>,
+    path: string,
+    scope: ValueScope,
   ): AutomationDefinitionStep {
     if (!isRecord(rawStep)) {
       throw new BadRequestException(`Step ${index + 1} must be an object.`);
@@ -191,37 +225,37 @@ export class AutomationDefinitionNormalizerService {
     seenIds.add(id);
 
     if (type === 'condition') {
-      return this.normalizeConditionStep(
-        rawStep,
-        id,
-        path,
-        seenIds,
-        availableStepOutputs,
-      );
+      return this.normalizeConditionStep(rawStep, id, path, seenIds, scope);
     }
 
     if (type === 'switch') {
-      return this.normalizeSwitchStep(
-        rawStep,
-        id,
-        path,
-        seenIds,
-        availableStepOutputs,
-      );
+      return this.normalizeSwitchStep(rawStep, id, path, seenIds, scope);
     }
 
     if (type === 'repeat') {
-      return this.normalizeRepeatStep(
-        rawStep,
-        id,
-        path,
-        seenIds,
-        availableStepOutputs,
-      );
+      return this.normalizeRepeatStep(rawStep, id, path, seenIds, scope);
     }
 
     if (type === 'ref') {
       return this.normalizeRefStep(rawStep, id);
+    }
+
+    if (type === 'machines') {
+      return this.normalizeMachinesStep(rawStep, id, path, seenIds, scope);
+    }
+
+    if (type === 'always') {
+      return {
+        id,
+        type,
+        steps: this.normalizeNestedSteps(
+          rawStep.steps,
+          seenIds,
+          `${path}.steps`,
+          id,
+          scope,
+        ),
+      };
     }
 
     if (typeof rawStep.uses !== 'string' || !rawStep.uses.trim()) {
@@ -234,13 +268,7 @@ export class AutomationDefinitionNormalizerService {
         `"${uses}" is called "${name}" in this format.`,
       );
     }
-    return this.normalizeActionStep(
-      rawStep,
-      id,
-      path,
-      seenIds,
-      availableStepOutputs,
-    );
+    return this.normalizeActionStep(rawStep, id, path, seenIds, scope);
   }
 
   private normalizeConditionStep(
@@ -248,22 +276,14 @@ export class AutomationDefinitionNormalizerService {
     id: string,
     path: string,
     seenIds: Set<string>,
-    availableStepOutputs: AvailableStepOutputs,
+    scope: ValueScope,
   ) {
     const condition = this.conditions.normalizeExpression(
       rawStep.condition,
       `${path}.condition`,
     );
-    this.conditions.validateExpressionReferences(
-      condition,
-      availableStepOutputs,
-      `${path}.condition`,
-    );
-    const branchOutputs = forkAutomationStepScope(availableStepOutputs, {
-      id,
-      kind: 'condition',
-      outputs: controlStepOutputs['flow.condition'],
-    });
+    checkExpressionRefs(condition, scope, `${path}.condition`);
+    const branchScope = withOwnOutputs(scope, id, 'condition');
     return {
       id,
       type: 'condition' as const,
@@ -273,7 +293,7 @@ export class AutomationDefinitionNormalizerService {
         seenIds,
         `${path}.then`,
         id,
-        branchOutputs,
+        branchScope,
       ),
       ...(rawStep.else === undefined
         ? {}
@@ -283,7 +303,7 @@ export class AutomationDefinitionNormalizerService {
               seenIds,
               `${path}.else`,
               id,
-              branchOutputs,
+              branchScope,
             ),
           }),
     };
@@ -294,16 +314,12 @@ export class AutomationDefinitionNormalizerService {
     id: string,
     path: string,
     seenIds: Set<string>,
-    availableStepOutputs: AvailableStepOutputs,
+    scope: ValueScope,
   ) {
     if (!Array.isArray(rawStep.cases)) {
       throw new BadRequestException(`Step "${id}" cases must be an array.`);
     }
-    const caseOutputs = forkAutomationStepScope(availableStepOutputs, {
-      id,
-      kind: 'switch',
-      outputs: controlStepOutputs['flow.switch'],
-    });
+    const caseScope = withOwnOutputs(scope, id, 'switch');
     const cases: AutomationSwitchCase[] = rawStep.cases.map(
       (rawCase, caseIndex) => {
         if (!isRecord(rawCase)) {
@@ -318,19 +334,17 @@ export class AutomationDefinitionNormalizerService {
             seenIds,
             `${path}.cases[${caseIndex}].steps`,
             id,
-            caseOutputs,
+            caseScope,
           ),
         };
       },
     );
+    const value = normalizeValueRef(rawStep.value, `${path}.value`);
+    checkValueRef(value, scope, `${path}.value`);
     return {
       id,
       type: 'switch' as const,
-      value: this.normalizeSwitchValueRef(
-        rawStep.value,
-        `${path}.value`,
-        availableStepOutputs,
-      ),
+      value,
       cases,
       ...(rawStep.default === undefined
         ? {}
@@ -340,7 +354,7 @@ export class AutomationDefinitionNormalizerService {
               seenIds,
               `${path}.default`,
               id,
-              caseOutputs,
+              caseScope,
             ),
           }),
     };
@@ -351,7 +365,7 @@ export class AutomationDefinitionNormalizerService {
     id: string,
     path: string,
     seenIds: Set<string>,
-    availableStepOutputs: AvailableStepOutputs,
+    scope: ValueScope,
   ) {
     const count =
       rawStep.count === undefined
@@ -361,23 +375,23 @@ export class AutomationDefinitionNormalizerService {
       rawStep.while === undefined
         ? undefined
         : this.conditions.normalizeExpression(rawStep.while, `${path}.while`);
-    if (predicate) {
-      this.conditions.validateExpressionReferences(
-        predicate,
-        availableStepOutputs,
-        `${path}.while`,
+    const list =
+      rawStep.forEach === undefined
+        ? undefined
+        : normalizeForEach(rawStep.forEach, scope, `${path}.forEach`);
+    const modes = [count, predicate, list].filter((mode) => mode !== undefined);
+    if (modes.length === 0) {
+      throw new BadRequestException(
+        `Step "${id}" must define count, while or forEach.`,
       );
     }
-    if (count === undefined && predicate === undefined) {
-      throw new BadRequestException(`Step "${id}" must define count or while.`);
-    }
-    if (count !== undefined && predicate !== undefined) {
+    if (modes.length > 1) {
       throw new BadRequestException(
-        `Step "${id}" cannot define both count and while.`,
+        `Step "${id}" can only define one of count, while and forEach.`,
       );
     }
     const maxIterations = normalizePositiveInteger(
-      rawStep.maxIterations ?? count,
+      rawStep.maxIterations ?? count ?? list?.forEach.limit,
       `Step "${id}" maxIterations`,
     );
     if (maxIterations > 1000) {
@@ -385,18 +399,59 @@ export class AutomationDefinitionNormalizerService {
         `Step "${id}" maxIterations must be 1000 or fewer.`,
       );
     }
+    const steps = this.normalizeNestedSteps(
+      rawStep.steps,
+      seenIds,
+      `${path}.steps`,
+      id,
+      list ? withOutputsOf(scope, [[id, forEachOutputs(list.entries)]]) : scope,
+    );
+    if (predicate) {
+      // It is asked before each round, so it can read the round before. In the first one those values are missing.
+      const body = steps.map(
+        (step) => [step.id, this.outputsForStep(step)] as const,
+      );
+      checkExpressionRefs(
+        predicate,
+        withOutputsOf(scope, body),
+        `${path}.while`,
+      );
+    }
     return {
       id,
       type: 'repeat' as const,
       ...(count === undefined ? {} : { count }),
       ...(predicate === undefined ? {} : { while: predicate }),
+      ...(list && { forEach: list.forEach }),
       maxIterations,
+      steps,
+    };
+  }
+
+  private normalizeMachinesStep(
+    rawStep: Record<string, unknown>,
+    id: string,
+    path: string,
+    seenIds: Set<string>,
+    { outputs, inputs, ...scope }: ValueScope,
+  ): AutomationMachinesStep {
+    const block = normalizeMachinesBlock(
+      rawStep,
+      { ...scope, outputs, inputs },
+      path,
+    );
+    return {
+      id,
+      type: 'machines',
+      ...block,
+      // Each machine gets a run of its own, so these steps know nothing about how this one went.
       steps: this.normalizeNestedSteps(
         rawStep.steps,
         seenIds,
         `${path}.steps`,
         id,
-        availableStepOutputs,
+        { outputs, inputs, machineType: block.machineType },
+        true,
       ),
     };
   }
@@ -440,7 +495,7 @@ export class AutomationDefinitionNormalizerService {
     id: string,
     path: string,
     seenIds: Set<string>,
-    scope: AvailableStepOutputs,
+    scope: ValueScope,
   ): AutomationActionStep {
     const uses = typeof rawStep.uses === 'string' ? rawStep.uses.trim() : '';
     const input = rawStep.with === undefined ? {} : rawStep.with;
@@ -450,15 +505,14 @@ export class AutomationDefinitionNormalizerService {
     const step: AutomationActionStep = {
       id,
       uses,
-      with: normalizeActionInputs(
-        this.registry,
-        this.conditions,
-        uses,
-        input,
+      with: this.normalizeInput(
+        { id, uses, with: input },
         scope,
         `${path}.with`,
       ),
     };
+    if (rawStep.keep === true && managementAction(uses)?.creates)
+      step.keep = true;
     if (rawStep.timeoutMs !== undefined) {
       const timeoutMs = rawStep.timeoutMs;
       if (
@@ -474,7 +528,7 @@ export class AutomationDefinitionNormalizerService {
       step.timeoutMs = timeoutMs;
     }
     // Outcome branches can read this step's outputs, including a failure summary.
-    const branchScope = new Map(scope).set(id, this.outputsForStep(step));
+    const branchScope = withOutputsOf(scope, [[id, this.outputsForStep(step)]]);
     for (const key of AUTOMATION_STEP_OUTCOMES) {
       const outcome = this.normalizeStepOutcome(
         rawStep[key],
@@ -489,13 +543,29 @@ export class AutomationDefinitionNormalizerService {
     return step;
   }
 
+  private normalizeInput(
+    step: AutomationActionStep,
+    scope: ValueScope,
+    path: string,
+  ) {
+    if (!isManagementStep(step.uses))
+      return normalizeActionInputs(this.registry, step, scope, path);
+    const action = managementAction(step.uses);
+    if (!action)
+      throw new BadRequestException(
+        `Rebroid does not know the step "${step.uses}". It may be from a newer release.`,
+      );
+    if (action.losesData) assertNotPicked(step.with, scope, path);
+    return normalizeManagementInput(action.fields, step.with, scope, path);
+  }
+
   private normalizeStepOutcome(
     raw: unknown,
     id: string,
     key: string,
     path: string,
     seenIds: Set<string>,
-    scope: AvailableStepOutputs,
+    scope: ValueScope,
   ): AutomationStepOutcome | undefined {
     if (raw === undefined || raw === null) return undefined;
     if (raw === 'continue' || raw === 'stop' || raw === 'fail') return raw;
@@ -521,32 +591,50 @@ export class AutomationDefinitionNormalizerService {
     seenIds: Set<string>,
     path: string,
     id: string,
-    availableStepOutputs: AvailableStepOutputs,
+    scope: ValueScope,
+    mayHaveEnd = false,
   ) {
     if (!Array.isArray(rawSteps) || rawSteps.length === 0) {
       throw new BadRequestException(`Step "${id}" ${path} must contain steps.`);
     }
-    return this.normalizeSteps(rawSteps, seenIds, path, availableStepOutputs);
-  }
-
-  private normalizeSwitchValueRef(
-    value: unknown,
-    path: string,
-    availableStepOutputs: AvailableStepOutputs,
-  ) {
-    const ref = this.conditions.normalizeValueRef(value, path);
-    this.conditions.validateValueRef(ref, availableStepOutputs, path);
-    return ref;
+    return this.normalizeSteps(rawSteps, seenIds, path, scope, mayHaveEnd);
   }
 
   private outputsForStep(
     step: AutomationDefinitionStep,
   ): readonly AutomationCommandOutputMetadata[] {
-    return 'uses' in step
-      ? this.registry.outputsFor(step.uses)
-      : (controlStepOutputs[`flow.${step.type}`] ?? []);
+    if (!('uses' in step)) return controlStepOutputs[`flow.${step.type}`] ?? [];
+    return isManagementStep(step.uses)
+      ? normalizeCommandOutputs([
+          ...(managementAction(step.uses)?.outputs ?? []),
+        ])
+      : this.registry.outputsFor(step.uses);
   }
 }
+
+const withOutputsOf = (
+  scope: ValueScope,
+  outputs: Iterable<
+    readonly [string, readonly AutomationCommandOutputMetadata[]]
+  >,
+): ValueScope => ({
+  ...scope,
+  outputs: new Map([...scope.outputs, ...outputs]),
+});
+
+/** The branches of a step can read what it decided. */
+const withOwnOutputs = (
+  scope: ValueScope,
+  id: string,
+  kind: 'condition' | 'switch',
+): ValueScope => ({
+  ...scope,
+  outputs: forkAutomationStepScope(scope.outputs, {
+    id,
+    kind,
+    outputs: controlStepOutputs[`flow.${kind}`],
+  }),
+});
 
 /** Refuses a document whose apiVersion or kind this release does not read. */
 const assertReadableFormat = ({

@@ -118,7 +118,7 @@ export const draftWorkflowFromAdHocRunAction = async (request: {
   const external = run.targetKind === 'external'
   const on = external ? 'external-device' : 'device'
   await assertDeviceCommand(user, on, 'ai.run')
-  if (run.status !== 'success') {
+  if (run.status !== 'success' || run.targetDeviceId === undefined) {
     throw new Error('Only successful AI runs can be saved as workflow drafts.')
   }
   const events = await orchestratorAutomationsClient.listRunConversationEvents(user.ownerUserId, runId)

@@ -1,5 +1,6 @@
 import type {
   AutomationCommandOutputMetadata,
+  AutomationFieldRef,
   AutomationStepOutputRef,
 } from "./definition";
 
@@ -98,15 +99,20 @@ export const acceptsWorkflowInput = (
   );
 };
 
-export const hasActionInputBinding = (
-  value: unknown,
-): value is Record<"$ref", unknown> =>
+const hasReference = (value: unknown): value is Record<"$ref", unknown> =>
   isRecord(value) && Object.hasOwn(value, "$ref");
+
+const hasText = (value: unknown): value is Record<"$text", unknown> =>
+  isRecord(value) && Object.hasOwn(value, "$text");
+
+/** Whether the field gets its value only when the step runs. */
+export const hasActionInputBinding = (value: unknown) =>
+  hasReference(value) || hasText(value);
 
 export const actionInputBinding = (
   value: unknown,
 ): AutomationStepOutputRef | undefined => {
-  if (!hasActionInputBinding(value) || !isRecord(value.$ref)) return undefined;
+  if (!hasReference(value) || !isRecord(value.$ref)) return undefined;
   if (Object.keys(value).length !== 1 || Object.keys(value.$ref).length !== 3)
     return undefined;
   const { source, stepId, outputKey } = value.$ref;
@@ -118,6 +124,29 @@ export const actionInputBinding = (
     return undefined;
   if (!stepId.trim() || !outputKey.trim()) return undefined;
   return { source, stepId: stepId.trim(), outputKey: outputKey.trim() };
+};
+
+/** What a field takes from an earlier step or from the run, such as its machine. */
+export const fieldReference = (
+  value: unknown,
+): AutomationFieldRef | undefined => {
+  const output = actionInputBinding(value);
+  if (output) return output;
+  if (!hasReference(value) || !isRecord(value.$ref)) return undefined;
+  if (Object.keys(value).length !== 1 || Object.keys(value.$ref).length !== 2)
+    return undefined;
+  const { source, key } = value.$ref;
+  return source === "runContext" && typeof key === "string" && key.trim()
+    ? { source, key: key.trim() }
+    : undefined;
+};
+
+/** The text of a field that takes values into it, such as `nightly-{run.date}`. Null when it is not one text. */
+export const fieldText = (value: unknown): string | null | undefined => {
+  if (!hasText(value)) return undefined;
+  return Object.keys(value).length === 1 && typeof value.$text === "string"
+    ? value.$text
+    : null;
 };
 
 export const buildCommandEditorMetadata = (

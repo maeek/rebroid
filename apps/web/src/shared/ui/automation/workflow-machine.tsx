@@ -76,7 +76,7 @@ type RunTarget = Pick<AutomationRun, 'targetKind' | 'targetDeviceId' | 'targetHo
 
 /**
  * Names and links the machine of a run, by its id once the account cannot see it. A container is only named then:
- * its page is for administrators, and is gone with it.
+ * its page is for administrators, and is gone with it. A run without a machine names none.
  */
 export function RunMachineLink({
   run,
@@ -87,11 +87,13 @@ export function RunMachineLink({
   machines: ReadonlyMap<string, WorkflowMachine>
   fallback?: string
 }) {
+  const ref = runMachine(run)
+  if (!ref) return null
   const machine = machineOfRun(machines, run)
   if (!machine && run.targetKind === 'container') return <span className='truncate'>{run.targetDeviceId}</span>
   return (
     <ResourceLink
-      href={workflowMachineHref(runMachine(run))}
+      href={workflowMachineHref(ref)}
       className='truncate'
     >
       {machine?.name ?? fallback ?? run.targetDeviceId}

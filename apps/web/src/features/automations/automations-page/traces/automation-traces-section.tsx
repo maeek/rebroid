@@ -56,7 +56,7 @@ const triggerLabel = (t: HistoryTranslator, run: { trigger: string; draft?: bool
 
 /** How the run used its machine, under the machine's name. */
 const targetDetails: Record<
-  AutomationRunHistoryRow['targetKind'],
+  NonNullable<AutomationRunHistoryRow['targetKind']>,
   (t: HistoryTranslator, run: AutomationRunHistoryRow) => string
 > = {
   managed: (t, run) =>
@@ -193,7 +193,9 @@ export function AutomationTracesSection({
               run={run}
               machines={machines.byKey}
             />
-            <span className='truncate text-foreground-muted'>{targetDetails[run.targetKind](t, run)}</span>
+            <span className='truncate text-foreground-muted'>
+              {run.targetKind && targetDetails[run.targetKind](t, run)}
+            </span>
           </div>
         )
       },

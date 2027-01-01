@@ -2,6 +2,7 @@ import type {
   AutomationDefinition,
   WorkflowInputDeclaration,
   WorkflowMachineInput,
+  WorkflowResourceInput,
   WorkflowValueInput,
 } from "./definition";
 import {
@@ -9,7 +10,7 @@ import {
   type WorkflowMachineType,
 } from "./machine-types";
 
-/** The most text and secret inputs a workflow can declare. */
+/** The most inputs a workflow can declare besides its machine. */
 export const maxWorkflowInputs = 32;
 
 /** The longest value, default or secret a workflow input accepts. */
@@ -30,18 +31,28 @@ export const isMachineInput = (
   input: WorkflowInputDeclaration,
 ): input is WorkflowMachineInput => isWorkflowMachineType(input.type);
 
-/** The inputs that take a text or a secret, without the machine. */
+export const isResourceInput = (
+  input: WorkflowInputDeclaration,
+): input is WorkflowResourceInput => input.type === "resource";
+
+/** The inputs that take a text or a secret, without the machine and the picked objects. */
 export const valueInputs = (inputs: Inputs = []): WorkflowValueInput[] =>
-  inputs.filter((input): input is WorkflowValueInput => !isMachineInput(input));
+  inputs.filter(
+    (input): input is WorkflowValueInput =>
+      !isMachineInput(input) && !isResourceInput(input),
+  );
+
+export const resourceInputs = (inputs: Inputs = []): WorkflowResourceInput[] =>
+  inputs.filter(isResourceInput);
 
 export const machineInputs = (inputs: Inputs = []): WorkflowMachineInput[] =>
   inputs.filter(isMachineInput);
 
-/** The type of a definition that passed the normalizer or the upgrade. */
+/** The type of machine a workflow runs on. Null when it runs without one. */
 export const machineTypeOf = ({
   spec,
-}: Pick<AutomationDefinition, "spec">): WorkflowMachineType =>
-  machineInputs(spec.inputs)[0].type;
+}: Pick<AutomationDefinition, "spec">): WorkflowMachineType | null =>
+  machineInputs(spec.inputs).at(0)?.type ?? null;
 
 /** Why these values cannot go with a run: one is under the key of its machine. Null when none is. */
 export const machineKeyIssue = (

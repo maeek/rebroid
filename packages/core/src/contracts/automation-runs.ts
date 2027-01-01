@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { managedKinds } from "../automation/management/action";
+import { managedRefSchema } from "../automation/management/ref";
 import { workflowTargetSchema } from "../automation/targets";
 import {
   automationGridFilterFields,
@@ -104,10 +106,19 @@ const targetFields = {
   }),
 };
 
+/** A run without a machine leaves them all out, and never puts another id there. */
+const runTargetFields = {
+  ...targetFields,
+  targetDeviceId: targetFields.targetDeviceId.optional(),
+  targetKind: targetFields.targetKind
+    .optional()
+    .meta({ description: "Left out for a run without a machine." }),
+};
+
 export const activeAutomationRunSchema = named("ActiveAutomationRunDto", {
   id: z.string(),
   automationId: z.string(),
-  ...targetFields,
+  ...runTargetFields,
   status: z.enum(["queued", "running"]),
   createdAt: isoDateTimeField,
   workflowName: z.string().nullable(),
@@ -183,11 +194,31 @@ const runRowFields = {
 
 const historyFields = {
   ...runRowFields,
-  ...targetFields,
+  ...runTargetFields,
   targetProfileMode: z.string().nullable(),
   targetProfileName: z.string().nullable(),
   error: z.string().nullable(),
 };
+
+/** What became of something that a step of the run created. */
+export const createdInRunStates = ["kept", "deleted", "left-behind"] as const;
+
+const createdInRunSchema = named("CreatedInRunDto", {
+  stepId: z.string(),
+  kind: z.enum(managedKinds),
+  ref: managedRefSchema,
+  state: z.enum(createdInRunStates),
+});
+export type CreatedInRun = z.output<typeof createdInRunSchema>;
+
+/** A run that a step of another run started, on one machine of a block or for another workflow. */
+const childRunSchema = named("ChildRunDto", {
+  ...runRowFields,
+  ...runTargetFields,
+  stepId: z.string().meta({ description: "The step that started it." }),
+  error: z.string().nullable(),
+});
+export type ChildRun = z.output<typeof childRunSchema>;
 
 const runFields = {
   ...historyFields,
@@ -199,6 +230,16 @@ const runFields = {
   ownerUserId: z.string(),
   targetAttachmentId: z.string().nullable().optional(),
   stepResults: z.array(stepResultSchema),
+  parent: z
+    .object({ runId: z.string(), stepId: z.string() })
+    .optional()
+    .meta({ description: "The run and the step that started this one." }),
+  children: z.array(childRunSchema).optional(),
+  created: z.array(createdInRunSchema).optional(),
+  cleaningUp: z.boolean().optional().meta({
+    description:
+      "True while the run does the steps that always run at its end.",
+  }),
   failureRequestId: z.string().optional().meta({
     description: "Request ID recorded for a failed service request.",
   }),

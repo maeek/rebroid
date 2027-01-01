@@ -198,7 +198,11 @@ export class AutomationStepExecutorService {
     if (step.type === 'ref') {
       return this.executeRefStep(state, run, step, options);
     }
-    return this.executeRepeatStep(state, run, step, options);
+    if (step.type === 'repeat' && !step.forEach) {
+      return this.executeRepeatStep(state, run, step, options);
+    }
+    // Runs with such a step are refused before they start. Without this, a skipped one would look done.
+    throw new ConflictException(`Rebroid cannot run step "${step.id}" yet.`);
   }
 
   private async executeActionStep(
@@ -414,10 +418,8 @@ export class AutomationStepExecutorService {
     step: ActionStep,
     state: AutomationExecutionState,
   ) {
-    const commandInput = resolveActionInputBindings(
-      step.with,
-      (ref) => this.conditions.resolveValueRef(ref, state),
-      state.inputs,
+    const commandInput = resolveActionInputBindings(step.with, (ref) =>
+      this.conditions.resolveValueRef(ref, state),
     );
     if (step.uses !== 'ai.run' || commandInput.capabilities !== undefined)
       return commandInput;

@@ -2,17 +2,19 @@ import { isRecord } from '../../common/object-record';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import {
   AutomationConditionExpression,
-  AutomationCommandOutputMetadata,
   AutomationConditionOperator,
   AutomationConditionRule,
   AutomationValueRef,
 } from '@rebroid/core/automation/definition';
 import {
   conditionOperators,
-  isRunContextKey,
+  isMachineContextKey,
+  runTargetOutput,
   unaryOperators,
 } from '@rebroid/core/automation/metadata';
 import { evaluateConditionPredicate } from './automation-condition-predicates';
+import { runContextOf, type RunValues } from './run-values';
+import { normalizeValueRef, valueAtPath } from './value-refs';
 import type { PreparedTarget } from '../../workflow-targets/contracts/workflow-targets.port';
 
 const conditionOperatorSet = new Set<AutomationConditionOperator>(
@@ -26,12 +28,9 @@ interface AutomationConditionRuntimeState {
   targetProfileName: string | null;
   target: Pick<PreparedTarget, 'conditionValues'>;
   outputsByStepId: Map<string, Record<string, unknown> | null>;
+  inputs?: Record<string, string>;
+  runValues: RunValues;
 }
-
-export type AvailableStepOutputs = ReadonlyMap<
-  string,
-  readonly AutomationCommandOutputMetadata[]
->;
 
 @Injectable()
 export class AutomationConditionService {
@@ -85,49 +84,36 @@ export class AutomationConditionService {
     ref: AutomationValueRef,
     state: AutomationConditionRuntimeState,
   ) {
-    if (ref.source === 'literal') {
-      return ref.value;
+    switch (ref.source) {
+      case 'literal':
+        return ref.value;
+      case 'input':
+        return state.inputs?.[ref.key];
+      case 'runContext':
+        return this.runContextValue(ref.key, state);
+      case 'stepOutput':
+        return valueAtPath(
+          state.outputsByStepId.get(ref.stepId) ?? undefined,
+          ref.outputKey,
+        );
     }
-    if (ref.source === 'runContext') {
-      return this.valueAtPath(
-        {
-          ...state.target.conditionValues(),
-          runId: state.runId,
-          trigger: state.trigger,
-          targetProfileMode: state.targetProfileMode,
-          targetProfileName: state.targetProfileName,
-        },
-        ref.key,
-      );
-    }
-    return this.valueAtPath(
-      state.outputsByStepId.get(ref.stepId) ?? undefined,
-      ref.outputKey,
-    );
   }
 
-  validateExpressionReferences(
-    expression: AutomationConditionExpression,
-    availableStepOutputs: AvailableStepOutputs,
-    path: string,
-  ) {
-    expression.groups.forEach((group, groupIndex) => {
-      group.conditions.forEach((condition, conditionIndex) => {
-        const conditionPath = `${path}.groups[${groupIndex}].conditions[${conditionIndex}]`;
-        this.validateValueRef(
-          condition.value,
-          availableStepOutputs,
-          `${conditionPath}.value`,
-        );
-        if (condition.compare) {
-          this.validateValueRef(
-            condition.compare,
-            availableStepOutputs,
-            `${conditionPath}.compare`,
-          );
+  private runContextValue(key: string, state: AutomationConditionRuntimeState) {
+    if (key === runTargetOutput.key) return state.runValues.target;
+    // Only these ask the machine, which may be gone when the last steps run.
+    const values = isMachineContextKey(key)
+      ? {
+          ...state.target.conditionValues(),
+          targetProfileMode: state.targetProfileMode,
+          targetProfileName: state.targetProfileName,
         }
-      });
-    });
+      : {
+          runId: state.runId,
+          trigger: state.trigger,
+          run: runContextOf(state.runValues),
+        };
+    return valueAtPath(values, key);
   }
 
   private normalizeRule(value: unknown, path: string): AutomationConditionRule {
@@ -142,71 +128,14 @@ export class AutomationConditionService {
     }
     const operator = value.operator as AutomationConditionOperator;
     return {
-      value: this.normalizeValueRef(value.value, `${path}.value`),
+      value: normalizeValueRef(value.value, `${path}.value`),
       operator,
       ...(unaryOperators.has(operator)
         ? {}
         : {
-            compare: this.normalizeValueRef(value.compare, `${path}.compare`),
+            compare: normalizeValueRef(value.compare, `${path}.compare`),
           }),
     };
-  }
-
-  normalizeValueRef(value: unknown, path: string): AutomationValueRef {
-    if (!isRecord(value)) {
-      throw new BadRequestException(`${path} must be an object.`);
-    }
-    if (value.source === 'literal') {
-      return { source: 'literal', value: value.value };
-    }
-    if (value.source === 'runContext') {
-      if (typeof value.key !== 'string' || !value.key.trim()) {
-        throw new BadRequestException(`${path}.key is required.`);
-      }
-      return { source: 'runContext', key: value.key.trim() };
-    }
-    if (value.source === 'stepOutput') {
-      if (typeof value.stepId !== 'string' || !value.stepId.trim()) {
-        throw new BadRequestException(`${path}.stepId is required.`);
-      }
-      if (typeof value.outputKey !== 'string' || !value.outputKey.trim()) {
-        throw new BadRequestException(`${path}.outputKey is required.`);
-      }
-      return {
-        source: 'stepOutput',
-        stepId: value.stepId.trim(),
-        outputKey: value.outputKey.trim(),
-      };
-    }
-    throw new BadRequestException(`${path}.source is invalid.`);
-  }
-
-  validateValueRef(
-    ref: AutomationValueRef,
-    availableStepOutputs: AvailableStepOutputs,
-    path: string,
-  ) {
-    if (ref.source === 'literal') return;
-    if (ref.source === 'runContext') {
-      if (!isRunContextKey(ref.key)) {
-        throw new BadRequestException(`${path}.key "${ref.key}" is unknown.`);
-      }
-      return;
-    }
-
-    const outputs = availableStepOutputs.get(ref.stepId);
-    if (!outputs) {
-      throw new BadRequestException(
-        `${path}.stepId "${ref.stepId}" must reference an earlier step.`,
-      );
-    }
-    const output = outputs.find((item) => item.key === ref.outputKey);
-    if (!output) {
-      throw new BadRequestException(
-        `${path}.outputKey "${ref.outputKey}" is not available on step "${ref.stepId}".`,
-      );
-    }
-    return output;
   }
 
   private evaluateRule(
@@ -219,23 +148,5 @@ export class AutomationConditionService {
       : undefined;
 
     return evaluateConditionPredicate(condition.operator, value, compare);
-  }
-
-  private valueAtPath(value: unknown, path?: string) {
-    if (!path) {
-      return value;
-    }
-    return path.split('.').reduce<unknown>((current, segment) => {
-      if (current === undefined || current === null) {
-        return undefined;
-      }
-      if (Array.isArray(current) && /^\d+$/.test(segment)) {
-        return current[Number(segment)];
-      }
-      if (typeof current === 'object' && Object.hasOwn(current, segment)) {
-        return (current as Record<string, unknown>)[segment];
-      }
-      return undefined;
-    }, value);
   }
 }

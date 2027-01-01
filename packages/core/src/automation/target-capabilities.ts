@@ -1,8 +1,20 @@
 import type { PermissionId } from "../access/permissions";
 import { visitAutomationSteps, type AutomationDefinition } from "./definition";
+import type { WorkflowMachineType } from "./machine-types";
+import { isManagementStep } from "./management/action";
 
 export type WorkflowTargetKind =
   "device" | "virtual-machine" | "container-workspace" | "container";
+
+/** The kind of target each type runs on. */
+export const machineTypeTargets: Readonly<
+  Record<WorkflowMachineType, WorkflowTargetKind>
+> = {
+  android: "device",
+  docker: "container",
+  "virtual-machine": "virtual-machine",
+  "container-workspace": "container-workspace",
+};
 
 /** The host stored for a container. Rebroid drives one engine. Never empty, which means a device. */
 export const containerEngineHostId = "container-engine";
@@ -227,6 +239,8 @@ export interface UnsupportedStep {
   uses: string;
   /** Set when the step works, but waits for this state, which the kind does not have. */
   state?: string;
+  /** Set for a step in a block that runs on other machines: their type. */
+  machineType?: WorkflowMachineType;
 }
 
 /** Whether a step waits for a state that machines of the kind never reach. */
@@ -241,19 +255,30 @@ export const waitsInVain = (
 
 type NeedsOf = (uses: string) => readonly TargetCapability[];
 
-/** The steps of a workflow that a kind of target cannot run. */
+/**
+ * The steps of a workflow that a kind of target cannot run. Without a kind there is no machine, so a step that needs
+ * one cannot run at all. Management steps run everywhere, because they name what they are about.
+ */
 export const unsupportedSteps = (
   definition: AutomationDefinition,
   needsOf: NeedsOf,
-  kind: WorkflowTargetKind,
+  kind: WorkflowTargetKind | null,
 ): UnsupportedStep[] => {
   const unsupported: UnsupportedStep[] = [];
-  visitAutomationSteps(definition.spec.steps, (step) => {
-    if (!("uses" in step)) return;
+  visitAutomationSteps(definition.spec.steps, (step, block) => {
+    if (!("uses" in step) || isManagementStep(step.uses)) return;
     const { id, uses } = step;
-    if (!offersAll(kind, needsOf(uses))) unsupported.push({ id, uses });
-    else if (waitsInVain(kind, step))
-      unsupported.push({ id, uses, state: String(step.with.state) });
+    const on = block ? machineTypeTargets[block.machineType] : kind;
+    const needs = needsOf(uses);
+    const found = {
+      id,
+      uses,
+      ...(block && { machineType: block.machineType }),
+    };
+    if (on === null ? needs.length > 0 : !offersAll(on, needs))
+      unsupported.push(found);
+    else if (on !== null && waitsInVain(on, step))
+      unsupported.push({ ...found, state: String(step.with.state) });
   });
   return unsupported;
 };
@@ -288,8 +313,9 @@ export const externalDefinitionIssue = (
   needsOf: NeedsOf,
 ): string | undefined => {
   let issue: string | undefined;
-  visitAutomationSteps(definition.spec.steps, (step) => {
-    if (issue || !("uses" in step)) return;
+  visitAutomationSteps(definition.spec.steps, (step, block) => {
+    if (issue || block || !("uses" in step) || isManagementStep(step.uses))
+      return;
     const reason = externalStepIssue(step, needsOf);
     if (reason) issue = `Step "${step.id}" ${reason}`;
   });

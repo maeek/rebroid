@@ -1,10 +1,12 @@
 import type { WorkflowMachineType } from "./machine-types";
+import type { ManagedKind, ManagedRef } from "./management/action";
 
 export const AUTOMATION_API_VERSION = "rebroid.io/automation/v3" as const;
 export const AUTOMATION_KIND = "Workflow" as const;
 
+/** `resource` names an object, such as a machine or a backup, as a `ManagedRef`. */
 export type AutomationValueType =
-  "string" | "number" | "boolean" | "array" | "object" | "unknown";
+  "string" | "number" | "boolean" | "array" | "object" | "resource" | "unknown";
 
 export interface AutomationTag {
   name: string;
@@ -25,6 +27,14 @@ export interface AutomationCommandOutputMetadata {
   type: AutomationValueType;
   description: string;
   example?: unknown;
+  /** What a `resource` is, or what each entry of a list names. */
+  kind?: ManagedKind;
+  /** What the entries of a list are: plain values, or objects with these outputs. */
+  item?:
+    | "string"
+    | "number"
+    | "boolean"
+    | readonly AutomationCommandOutputMetadata[];
 }
 
 export type AutomationCommandOutput = AutomationCommandOutputMetadata;
@@ -53,6 +63,10 @@ export const AUTOMATION_STEP_TIMEOUT_MAX_MS = 3_600_000;
 
 export interface AutomationActionStep {
   id: string;
+  /** What people call the step. */
+  name?: string;
+  /** Somebody decided that what the step creates stays after the run. Only the editor asks. */
+  keep?: true;
   uses: string;
   with: Record<string, unknown>;
   /** Ends the step as timed out after this many milliseconds. */
@@ -117,6 +131,10 @@ export type AutomationValueRef =
       key: string;
     }
   | {
+      source: "input";
+      key: string;
+    }
+  | {
       source: "stepOutput";
       stepId: string;
       outputKey: string;
@@ -125,6 +143,12 @@ export type AutomationValueRef =
 export type AutomationStepOutputRef = Extract<
   AutomationValueRef,
   { source: "stepOutput" }
+>;
+
+/** What `$ref` puts into a field of a step. */
+export type AutomationFieldRef = Extract<
+  AutomationValueRef,
+  { source: "stepOutput" | "runContext" }
 >;
 
 export const forkAutomationStepScope = <T>(
@@ -156,6 +180,7 @@ export interface AutomationSwitchCase {
 export interface AutomationConditionStep {
   id: string;
   type: "condition";
+  name?: string;
   condition: AutomationConditionExpression;
   then: AutomationDefinitionStep[];
   else?: AutomationDefinitionStep[];
@@ -164,16 +189,35 @@ export interface AutomationConditionStep {
 export interface AutomationSwitchStep {
   id: string;
   type: "switch";
+  name?: string;
   value: AutomationValueRef;
   cases: AutomationSwitchCase[];
   default?: AutomationDefinitionStep[];
 }
 
+/**
+ * Goes through a list. First `where` chooses entries, then `skip` leaves out the first of those and `limit` the rest.
+ * A condition names a field of an entry, or `item` when the entries are plain values.
+ */
+export interface AutomationForEach {
+  items: AutomationValueRef | unknown[];
+  where?: {
+    key: string;
+    operator: AutomationConditionOperator;
+    value?: unknown;
+  }[];
+  skip?: number;
+  limit?: number;
+}
+
+/** Has one of `count`, `while` and `forEach`. */
 export interface AutomationRepeatStep {
   id: string;
   type: "repeat";
+  name?: string;
   count?: number;
   while?: AutomationConditionExpression;
+  forEach?: AutomationForEach;
   maxIterations: number;
   steps: AutomationDefinitionStep[];
 }
@@ -185,27 +229,56 @@ export interface AutomationRepeatStep {
 export interface AutomationRefStep {
   id: string;
   type: "ref";
+  name?: string;
   target: string;
   maxJumps: number;
 }
 
 export const AUTOMATION_REF_MAX_JUMPS = 1000;
 
+/** Runs its steps on each of these machines, one machine after another. */
+export interface AutomationMachinesStep {
+  id: string;
+  type: "machines";
+  name?: string;
+  machineType: WorkflowMachineType;
+  on: AutomationValueRef | ManagedRef[];
+  /** For Android devices only. Other machines are started by a step. */
+  startIfNeeded?: boolean;
+  /** Defaults to fail. */
+  whenBusy?: "fail" | "skip";
+  /** Defaults to finish: the other machines still get their turn, then the step fails. */
+  onMachineFailure?: "finish" | "stop" | "ignore";
+  steps: AutomationDefinitionStep[];
+}
+
+/** The last step of a workflow, or of a machines block. It also runs after a failure and after a cancellation. */
+export interface AutomationAlwaysStep {
+  id: string;
+  type: "always";
+  name?: string;
+  steps: AutomationDefinitionStep[];
+}
+
 export type AutomationDefinitionStep =
   | AutomationActionStep
   | AutomationConditionStep
   | AutomationSwitchStep
   | AutomationRepeatStep
-  | AutomationRefStep;
+  | AutomationRefStep
+  | AutomationMachinesStep
+  | AutomationAlwaysStep;
 
 type StepTreeNode = {
   id: string;
+  /** No step inside jumps out of it. */
+  closed?: boolean;
   children: readonly (readonly StepTreeNode[])[];
 };
 
 /**
  * The step IDs each step may jump back to: earlier steps in its own list, and every enclosing block with the
- * steps before it. Works on any step tree, so editors can check a connection before writing it.
+ * steps before it, up to a closed one. Works on any step tree, so editors can check a connection before writing it.
  */
 export const automationJumpTargets = (
   steps: readonly StepTreeNode[],
@@ -219,7 +292,8 @@ export const automationJumpTargets = (
     for (const step of list) {
       targets.set(step.id, new Set(available));
       available.add(step.id);
-      for (const branch of step.children) visitList(branch, available);
+      const reachable = step.closed ? new Set<string>() : available;
+      for (const branch of step.children) visitList(branch, reachable);
     }
   };
   visitList(steps, new Set());
@@ -242,31 +316,25 @@ export const toStepTree = (
 ): StepTreeNode[] =>
   steps.map((step) => ({
     id: step.id,
+    closed:
+      !("uses" in step) && (step.type === "machines" || step.type === "always"),
     children: definitionStepChildren(step).map(toStepTree),
   }));
 
+/** Visits every step. Steps of a machines block come with that block, because they run on its machines. */
 export const visitAutomationSteps = (
   steps: readonly AutomationDefinitionStep[],
-  visit: (step: AutomationDefinitionStep) => void,
+  visit: (
+    step: AutomationDefinitionStep,
+    block: AutomationMachinesStep | undefined,
+  ) => void,
+  block?: AutomationMachinesStep,
 ): void => {
   for (const step of steps) {
-    visit(step);
-    if ("uses" in step) {
-      for (const branch of actionOutcomeBranches(step))
-        visitAutomationSteps(branch, visit);
-      continue;
-    }
-    if (step.type === "ref") continue;
-    if (step.type === "condition") {
-      visitAutomationSteps(step.then, visit);
-      if (step.else) visitAutomationSteps(step.else, visit);
-    } else if (step.type === "switch") {
-      for (const branch of step.cases)
-        visitAutomationSteps(branch.steps, visit);
-      if (step.default) visitAutomationSteps(step.default, visit);
-    } else {
-      visitAutomationSteps(step.steps, visit);
-    }
+    visit(step, block);
+    const inside = !("uses" in step) && step.type === "machines" ? step : block;
+    for (const branch of definitionStepChildren(step))
+      visitAutomationSteps(branch, visit, inside);
   }
 };
 
@@ -296,8 +364,16 @@ export interface WorkflowMachineInput {
   required: true;
 }
 
+/** An object that is picked when the workflow starts. Its value is a `ManagedRef` as JSON text. */
+export interface WorkflowResourceInput {
+  key: string;
+  type: "resource";
+  kind: ManagedKind;
+  required?: boolean;
+}
+
 export type WorkflowInputDeclaration =
-  WorkflowValueInput | WorkflowMachineInput;
+  WorkflowValueInput | WorkflowMachineInput | WorkflowResourceInput;
 
 export interface AutomationDefinition {
   apiVersion: typeof AUTOMATION_API_VERSION;

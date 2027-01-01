@@ -13,6 +13,16 @@ const isEmpty = (value: unknown) => {
 const lengthOf = (value: unknown) =>
   typeof value === 'string' || Array.isArray(value) ? value.length : Number.NaN;
 
+/** A list contains whole entries. They are compared as text, because a literal may be typed as one. */
+const contains = (value: unknown, compare: unknown) => {
+  const wanted = String(compare ?? '');
+  return Array.isArray(value)
+    ? value.some(
+        (entry) => typeof entry !== 'object' && String(entry) === wanted,
+      )
+    : String(value ?? '').includes(wanted);
+};
+
 const matches = (value: unknown, compare: unknown) => {
   try {
     return new RegExp(String(compare ?? '')).test(String(value ?? ''));
@@ -30,10 +40,8 @@ const predicates: Record<AutomationConditionOperator, ConditionPredicate> = {
   isFalse: (value) => value === false,
   equals: (value, compare) => Object.is(value, compare),
   notEquals: (value, compare) => !Object.is(value, compare),
-  contains: (value, compare) =>
-    String(value ?? '').includes(String(compare ?? '')),
-  doesNotContain: (value, compare) =>
-    !String(value ?? '').includes(String(compare ?? '')),
+  contains,
+  doesNotContain: (value, compare) => !contains(value, compare),
   matches,
   greaterThan: (value, compare) => Number(value) > Number(compare),
   greaterThanOrEqual: (value, compare) => Number(value) >= Number(compare),

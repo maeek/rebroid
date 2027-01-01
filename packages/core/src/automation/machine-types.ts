@@ -1,8 +1,11 @@
 import {
+  machineTypeTargets,
   offersAll,
   type TargetCapability,
   type WorkflowTargetKind,
 } from "./target-capabilities";
+
+export { machineTypeTargets } from "./target-capabilities";
 
 export const workflowMachineTypes = [
   "android",
@@ -12,16 +15,6 @@ export const workflowMachineTypes = [
 ] as const;
 
 export type WorkflowMachineType = (typeof workflowMachineTypes)[number];
-
-/** The kind of target each type runs on. */
-export const machineTypeTargets: Readonly<
-  Record<WorkflowMachineType, WorkflowTargetKind>
-> = {
-  android: "device",
-  docker: "container",
-  "virtual-machine": "virtual-machine",
-  "container-workspace": "container-workspace",
-};
 
 /** Whether a command with these needs works on a type. */
 export const worksOnType = (
@@ -50,9 +43,11 @@ export const machineTypeNouns: Readonly<Record<WorkflowMachineType, string>> = {
   "container-workspace": "container workspaces",
 };
 
-/** Says what a workflow of a type is for, in a message about something else. */
-export const machineTypePurpose = (type: WorkflowMachineType) =>
-  `This workflow is for ${machineTypeNouns[type]}`;
+/** Says what a workflow of a type is for, in a message about something else. Null is a workflow without a machine. */
+export const machineTypePurpose = (type: WorkflowMachineType | null) =>
+  type === null
+    ? "This workflow runs without a machine"
+    : `This workflow is for ${machineTypeNouns[type]}`;
 
 /** What one machine of a kind is called, in English messages. */
 export const targetNouns: Readonly<Record<WorkflowTargetKind, string>> = {
@@ -64,9 +59,9 @@ export const targetNouns: Readonly<Record<WorkflowTargetKind, string>> = {
 
 /** Why a workflow of a type cannot run on a kind of target. Null when it can. */
 export const machineTypeIssue = (
-  type: WorkflowMachineType,
+  type: WorkflowMachineType | null,
   kind: WorkflowTargetKind,
 ): string | null =>
-  machineTypeTargets[type] === kind
+  type !== null && machineTypeTargets[type] === kind
     ? null
     : `${machineTypePurpose(type)} and cannot run on ${targetNouns[kind]}.`;

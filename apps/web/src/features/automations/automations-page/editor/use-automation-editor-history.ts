@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useReducer, useRef } from 'react'
-import { isMachineInput, machineInputs } from '@rebroid/core/automation/workflow-inputs'
+import { isMachineInput, isResourceInput } from '@rebroid/core/automation/workflow-inputs'
 import { buildDefinition, definitionToYaml, type AutomationFormState } from './builder-utils'
 import type { AutomationDefinition, WorkflowValueInput } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
@@ -157,7 +157,10 @@ export const useAutomationEditorHistory = (initialForm: AutomationFormState) => 
   }
   const editInputs: WorkflowInputEdit = (values, change) => {
     commitEditorChange(snapshot => {
-      const inputs = [...machineInputs(snapshot.form.inputs), ...values]
+      const inputs = [
+        ...snapshot.form.inputs.filter(input => isMachineInput(input) || isResourceInput(input)),
+        ...values
+      ]
       const next = { ...snapshot, form: { ...snapshot.form, inputs } }
       const removed = Object.keys(snapshot[pendingSecrets] ?? {}).filter(
         key => !values.some(input => input.key === key && input.type === 'secret')

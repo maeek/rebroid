@@ -8,6 +8,9 @@ import type { WorkflowTargetRef } from "./targets";
 /** The host stored for a device. Every other kind has one. */
 export const deviceHostId = "";
 
+/** The host stored for a run without a machine, so that nobody takes it for a device or a virtual machine. */
+export const noMachineHostId = "no-machine";
+
 type HostedKind = Exclude<WorkflowTargetKind, "device">;
 
 /** How a table keeps the machine that something starts a workflow on. */
@@ -65,10 +68,11 @@ export const storedTargetOf = ({
   }
 };
 
-/** The kind whose machines are stored with this host. */
+/** The kind whose machines are stored with this host. Undefined for the host of runs without a machine. */
 export const targetKindOnHost = (
   targetHostId: string,
-): StoredTarget["targetKind"] => {
+): StoredTarget["targetKind"] | undefined => {
+  if (targetHostId === noMachineHostId) return undefined;
   if (targetHostId === deviceHostId) return null;
   if (targetHostId === containerWorkspaceHostId) return "container-workspace";
   return targetHostId === containerEngineHostId

@@ -1,4 +1,5 @@
 import type { AutomationDefinitionStep } from '@rebroid/core/automation/definition';
+import { storedTargetOf } from '@rebroid/core/automation/stored-target';
 import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
@@ -305,6 +306,10 @@ export class AutomationRunExecutionService {
       trigger: run.trigger,
       targetProfileMode: run.targetProfileMode,
       targetProfileName: run.targetProfileName,
+      runValues: {
+        startedAt: run.startedAt ?? new Date(),
+        target: runTarget(run),
+      },
       outputsByStepId: new Map(),
     };
   }
@@ -330,6 +335,19 @@ export class AutomationRunExecutionService {
       );
   }
 }
+
+/** The machine of a run as a field of a step names it. */
+const runTarget = ({
+  targetKind = 'managed',
+  targetHostId = '',
+  targetDeviceId,
+}: AutomationRun) =>
+  storedTargetOf({
+    targetKind:
+      targetKind === 'managed' || targetKind === 'external' ? null : targetKind,
+    targetHostId,
+    targetDeviceId,
+  });
 
 /** Whether there is something to see. A machine without a state to read, such as a device, always runs. */
 const showsScreen = async (target: PreparedTarget, signal: AbortSignal) => {

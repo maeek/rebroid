@@ -1,3 +1,4 @@
+import { machineTypeNouns } from '@rebroid/core/automation/machine-types';
 import type { UnsupportedStep } from '@rebroid/core/automation/target-capabilities';
 
 const maxNamedSteps = 5;
@@ -7,8 +8,8 @@ export const namedSteps = (steps: readonly UnsupportedStep[]) => {
   const named = steps
     .slice(0, maxNamedSteps)
     .map(
-      ({ id, uses, state }) =>
-        `"${id}" (${uses}${state === undefined ? '' : ` with the state "${state}"`})`,
+      ({ id, uses, state, machineType }) =>
+        `"${id}" (${uses}${machineType === undefined ? '' : ` on ${machineTypeNouns[machineType]}`}${state === undefined ? '' : ` with the state "${state}"`})`,
     )
     .join(', ');
   const others = steps.length - maxNamedSteps;

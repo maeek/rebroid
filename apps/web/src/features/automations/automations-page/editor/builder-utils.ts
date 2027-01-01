@@ -1,7 +1,7 @@
 import { AUTOMATION_API_VERSION, AUTOMATION_KIND, AUTOMATION_STEP_OUTCOMES } from '@rebroid/core/automation/definition'
 import { newMachineInput } from '@rebroid/core/automation/definition-upgrade'
 import { worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
-import { machineInputs, valueInputs } from '@rebroid/core/automation/workflow-inputs'
+import { machineInputs, resourceInputs, valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { stringify as stringifyYaml } from 'yaml'
 import { getActionUiStateFromInput, getDefaultActionInput, normalizeActionInput } from '../actions/action-registry'
 import { actionOutcomeEntries, isOutcomeBranch, nestedListsForStep } from '../steps/tree/step-branches'
@@ -31,7 +31,7 @@ import type {
 } from '@rebroid/core/automation/definition'
 
 export interface AutomationFormState {
-  /** The machine and the text and secret values. */
+  /** The machine, the objects to pick and the text and secret values. */
   inputs: WorkflowInputDeclaration[]
   id: string | null
   name: string
@@ -230,7 +230,12 @@ const stepToForm = (step: AutomationDefinitionStep, path: string, resolveKey: St
     return { kind: 'ref', clientKey, id: step.id, target: step.target, maxJumps: step.maxJumps }
   }
 
-  if ('type' in step && step.type === 'repeat') {
+  // The server refuses workflows with these until they can run. Without their settings the form would change them.
+  if ('type' in step && (step.type !== 'repeat' || step.forEach)) {
+    throw new Error(`The visual editor cannot show step "${step.id}" yet.`)
+  }
+
+  if ('type' in step) {
     return {
       kind: 'repeat',
       clientKey,
@@ -293,7 +298,7 @@ export const buildDefinition = ({
       ...(tags.length > 0 ? { tags } : {})
     },
     spec: {
-      inputs: [...machineInputs(inputs), ...valueInputs(inputs)],
+      inputs: [...machineInputs(inputs), ...resourceInputs(inputs), ...valueInputs(inputs)],
       steps: normalizedSteps
     }
   }

@@ -61,6 +61,7 @@ const runOn = async (
     trigger: AutomationRunTrigger.Manual,
     targetProfileMode: null,
     targetProfileName: null,
+    runValues: { startedAt: new Date(), target: null },
     outputsByStepId: new Map(),
   };
   const run = { id: 'run-1', ownerUserId: 'user-1', error: null };

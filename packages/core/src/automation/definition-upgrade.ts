@@ -53,7 +53,14 @@ export const stableStepId = (base: string, index: number) =>
 const isRecord = (value: unknown): value is Document =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const controlStepTypes = ["condition", "switch", "repeat", "ref"] as const;
+const controlStepTypes = [
+  "condition",
+  "switch",
+  "repeat",
+  "ref",
+  "machines",
+  "always",
+] as const;
 
 export const isControlStepType = (
   value: unknown,

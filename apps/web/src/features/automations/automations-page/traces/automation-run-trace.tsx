@@ -29,7 +29,7 @@ const targetIdLabels = {
   'virtual-machine': 'targetMachineId',
   'container-workspace': 'targetWorkspaceId',
   container: 'targetContainer'
-} as const satisfies Record<AutomationRun['targetKind'], string>
+} as const satisfies Record<NonNullable<AutomationRun['targetKind']>, string>
 
 /** The trigger of a run, or the draft label when it tested unsaved editor changes. */
 const runSourceLabel = (t: TraceTranslator, run: { trigger: string; draft?: boolean }) =>
@@ -188,7 +188,7 @@ export function AutomationRunTrace({
                   }
                 ]
               : []),
-            ...(showTargetId
+            ...(showTargetId && run.targetKind && run.targetDeviceId
               ? [
                   {
                     label: t(`fields.${targetIdLabels[run.targetKind]}`),

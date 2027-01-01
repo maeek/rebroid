@@ -157,6 +157,7 @@ function shortcutViewerHref(user: ShortcutUser, { presentation, target }: Workfl
     return containerWorkspaceAbilities(user.permissions, user.isPlatformAdmin).open
       ? containerWorkspaceViewerHref(target.id)
       : null
+  if (run.targetDeviceId === undefined) return null
   if (target.kind === 'managed')
     return withQuery(pagePath('/viewer/devices/[id]', { id: run.targetDeviceId }), new URLSearchParams({ run: run.id }))
   return run.targetAttachmentId ? externalDeviceViewerHref(run.targetDeviceId, run.targetAttachmentId) : null

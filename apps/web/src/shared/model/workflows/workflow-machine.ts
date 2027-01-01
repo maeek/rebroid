@@ -16,9 +16,14 @@ type RunTarget = Pick<AutomationRun, 'targetKind' | 'targetDeviceId' | 'targetHo
 
 type MachineFilter = { targetDeviceId?: string; targetHostId?: string }
 
-/** The machine a run is on. */
-export const runMachine = (run: RunTarget): WorkflowMachineRef => {
+type MachineTarget = RunTarget & { targetKind: WorkflowMachineRef['kind']; targetDeviceId: string }
+
+/** The machine a run is on. Null for a run without one. */
+export function runMachine(run: MachineTarget): WorkflowMachineRef
+export function runMachine(run: RunTarget): WorkflowMachineRef | null
+export function runMachine(run: RunTarget): WorkflowMachineRef | null {
   const { targetKind: kind, targetDeviceId: id, targetHostId, targetContainerId } = run
+  if (!kind || id === undefined) return null
   if (kind === 'virtual-machine') return { kind, hostId: targetHostId ?? '', id }
   if (kind === 'container') return { kind, id, containerId: targetContainerId }
   return { kind, id }
@@ -64,7 +69,8 @@ export const machinesByTarget = <Machine extends WorkflowMachineRef>(machines: r
 export const filteredTarget = ({ targetDeviceId, targetHostId }: MachineFilter): WorkflowTargetRef | null => {
   if (!targetDeviceId) return null
   const hostId = targetHostId ?? deviceHostId
-  return storedTargetOf({ targetKind: targetKindOnHost(hostId), targetHostId: hostId, targetDeviceId })
+  const targetKind = targetKindOnHost(hostId)
+  return targetKind === undefined ? null : storedTargetOf({ targetKind, targetHostId: hostId, targetDeviceId })
 }
 
 /** What filters a list by a machine, or by none. */
@@ -75,7 +81,8 @@ export const machineFilter = (machine?: WorkflowMachineRef): MachineFilter => ({
 
 /** The machine of a run. A container that another one replaced under its name is not it. */
 export const machineOfRun = (byKey: ReadonlyMap<string, WorkflowMachine>, run: RunTarget) => {
-  const machine = byKey.get(workflowMachineKey(runMachine(run)))
+  const ref = runMachine(run)
+  const machine = ref ? byKey.get(workflowMachineKey(ref)) : undefined
   const replaced =
     machine?.kind === 'container' && run.targetContainerId && machine.containerId !== run.targetContainerId
   return replaced ? undefined : machine
@@ -87,8 +94,11 @@ export const workflowMachineLookup = (machines: readonly WorkflowMachine[]) => {
   return {
     byKey,
     of: (run: RunTarget) => machineOfRun(byKey, run),
-    /** The name of a run's machine, or its id once the account cannot see it. */
-    nameOf: (run: RunTarget) => byKey.get(workflowMachineKey(runMachine(run)))?.name ?? run.targetDeviceId
+    /** The name of a run's machine, or its id once the account cannot see it. Empty for a run without one. */
+    nameOf: (run: RunTarget) => {
+      const ref = runMachine(run)
+      return (ref && byKey.get(workflowMachineKey(ref))?.name) ?? run.targetDeviceId ?? ''
+    }
   }
 }
 

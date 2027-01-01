@@ -113,6 +113,20 @@ export const runContextOutputs: AutomationCommandOutputMetadata[] = [
     description: "How the automation run started.",
   },
   {
+    key: "run.date",
+    label: "Run date",
+    type: "string",
+    description:
+      "Day the run started, such as 2027-01-31, by the clock that schedules use.",
+  },
+  {
+    key: "run.time",
+    label: "Run time",
+    type: "string",
+    description:
+      "Time the run started, such as 03:00, by the clock that schedules use.",
+  },
+  {
     key: "targetDeviceId",
     label: "Target device ID",
     type: "string",
@@ -180,13 +194,58 @@ export const runContextOutputs: AutomationCommandOutputMetadata[] = [
   },
 ];
 
+/** The machine itself, for a field that names one. */
+export const runTargetOutput: AutomationCommandOutputMetadata = {
+  key: "target",
+  label: "This machine",
+  type: "resource",
+  description: "The machine this run works on.",
+};
+
+/** How the run went. Only the steps that always run at the end can read these. */
+export const runEndOutputs: AutomationCommandOutputMetadata[] = [
+  {
+    key: "run.failed",
+    label: "Run failed",
+    type: "boolean",
+    description: "Whether a step failed the run.",
+  },
+  {
+    key: "run.outcome",
+    label: "Run outcome",
+    type: "string",
+    description: "success, failed or canceled.",
+  },
+  {
+    key: "run.error",
+    label: "Run error",
+    type: "string",
+    description: "Why the run failed.",
+  },
+  {
+    key: "run.leftBehind",
+    label: "Left behind",
+    type: "string",
+    description: "Names what the run created and did not delete.",
+  },
+];
+
+/** What a run knows about itself under a key. Undefined for a key that no run has. */
+export const runContextOutput = (key: string) =>
+  [...runContextOutputs, runTargetOutput, ...runEndOutputs].find(
+    (output) => output.key === key,
+  );
+
+/** Whether only a run on a machine has the value. */
+export const isMachineContextKey = (key: string) =>
+  key.startsWith("target") || key.startsWith("device.");
+
 /** Offered by earlier versions, but a run never had a value for them. */
 export const retiredRunContextKeys = ["device.packageName"];
 
 /** Whether a workflow may refer to the key. Saved workflows keep their retired keys. */
 export const isRunContextKey = (key: string) =>
-  runContextOutputs.some((output) => output.key === key) ||
-  retiredRunContextKeys.includes(key);
+  runContextOutput(key) !== undefined || retiredRunContextKeys.includes(key);
 
 export const controlStepOutputs: Record<
   string,
@@ -264,6 +323,38 @@ export const controlStepOutputs: Record<
       description: "Configured repeat iteration limit.",
     },
   ],
+  "flow.machines": [
+    {
+      key: "summary",
+      label: "Summary",
+      type: "string",
+      description: "Human-readable result of all machines.",
+    },
+    {
+      key: "succeeded",
+      label: "Succeeded",
+      type: "number",
+      description: "Number of machines on which the steps succeeded.",
+    },
+    {
+      key: "failed",
+      label: "Failed",
+      type: "number",
+      description: "Number of machines on which the steps failed.",
+    },
+    {
+      key: "skipped",
+      label: "Skipped",
+      type: "number",
+      description: "Number of machines left out because they were in use.",
+    },
+    {
+      key: "failedNames",
+      label: "Failed machines",
+      type: "string",
+      description: "Names of the machines on which the steps failed.",
+    },
+  ],
   "flow.ref": [
     {
       key: "summary",
@@ -284,4 +375,43 @@ export const controlStepOutputs: Record<
       description: "Jumps this step has made in the run.",
     },
   ],
+};
+
+/** What the steps inside a For each can read of it, from what is known about its list. */
+export const forEachOutputs = ({
+  kind,
+  item,
+}: Pick<
+  AutomationCommandOutputMetadata,
+  "kind" | "item"
+>): AutomationCommandOutputMetadata[] => {
+  const fields = Array.isArray(item) ? item : [];
+  return [
+    {
+      key: "item",
+      label: "Current entry",
+      type: entryTypeOf({ kind, item }),
+      description: "Entry of the list that this round is about.",
+      ...(kind && { kind }),
+    },
+    {
+      key: "index",
+      label: "Round",
+      type: "number",
+      description: "Number of this round, which starts at 0.",
+    },
+    ...fields.map((field) => ({ ...field, key: `item.${field.key}` })),
+  ];
+};
+
+const entryTypeOf = ({
+  kind,
+  item,
+}: Pick<
+  AutomationCommandOutputMetadata,
+  "kind" | "item"
+>): AutomationValueType => {
+  if (kind) return "resource";
+  if (typeof item === "string") return item;
+  return item ? "object" : "unknown";
 };

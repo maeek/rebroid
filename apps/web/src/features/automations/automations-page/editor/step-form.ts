@@ -10,6 +10,7 @@ import type { AutomationConditionOperator, AutomationValueRef } from '@rebroid/c
 const valueRefSchema = z.discriminatedUnion('source', [
   z.object({ source: z.literal('literal'), value: z.unknown().optional() }),
   z.object({ source: z.literal('runContext'), key: z.string() }),
+  z.object({ source: z.literal('input'), key: z.string() }),
   z.object({ source: z.literal('stepOutput'), stepId: z.string(), outputKey: z.string() })
 ]) satisfies z.ZodType<AutomationValueRef>
 

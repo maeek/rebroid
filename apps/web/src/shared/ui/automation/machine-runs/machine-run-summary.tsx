@@ -80,7 +80,8 @@ export const MachineRunSummary = ({
   const authorizationFailure = useRunAuthorizationFailure(run.failureCode, run.targetKind, run.error)
   const failureText = useRunFailureText()
   const active = isActiveRunStatus(run.status)
-  const profile = isDevice(runMachine(run)) ? profileLabel(t, run) : null
+  const machine = runMachine(run)
+  const profile = machine && isDevice(machine) ? profileLabel(t, run) : null
   const recentLabel = recent ? recentRunsLabel(recent, run.id, t, formatters.locale) : null
 
   return (

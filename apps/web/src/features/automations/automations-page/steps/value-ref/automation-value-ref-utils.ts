@@ -114,6 +114,7 @@ export const valueRefLabel = (value: AutomationValueRef, stepOptions: Automation
   if (value.source === 'runContext') {
     return runContextOutputs.find(output => output.key === value.key)?.label ?? value.key
   }
+  if (value.source === 'input') return value.key
   const step = stepOptions.find(option => option.id === value.stepId)
   const output = step?.outputs.find(item => item.key === value.outputKey)
   return step && output ? `${step.label} > ${output.label}` : `${value.stepId} > ${value.outputKey}`

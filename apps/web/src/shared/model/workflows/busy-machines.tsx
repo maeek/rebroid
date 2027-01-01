@@ -40,7 +40,7 @@ export const useBusyMachine = (machine: WorkflowMachineRef | null | undefined): 
 
 /** Every machine in a run that the account hears of. */
 export const useBusyMachineRefs = (): WorkflowMachineRef[] =>
-  [...useContext(BusyMachinesContext).values()].map(runMachine)
+  [...useContext(BusyMachinesContext).values()].map(machine => runMachine(machine))
 
 /** Whether a machine is in a run, for a handler that decides when it is called. */
 export const useIsBusyMachine = () => {

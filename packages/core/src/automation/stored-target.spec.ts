@@ -2,6 +2,7 @@ import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
 import {
   isSameTarget,
+  noMachineHostId,
   storedTargetColumns,
   storedTargetOf,
   targetIdOf,
@@ -29,6 +30,10 @@ describe("the stored form of a machine", () => {
       assert.equal(targetKindOnHost(columns.targetHostId), columns.targetKind);
       assert.equal(columns.targetDeviceId, targetIdOf(targets[kind]));
     }
+  });
+
+  it("takes no machine for none of the kinds", () => {
+    assert.equal(targetKindOnHost(noMachineHostId), undefined);
   });
 
   it("takes one id on two hosts or of two kinds for two machines", () => {

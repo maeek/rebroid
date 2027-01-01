@@ -4,6 +4,7 @@ import {
   machineTypeIssue,
   targetNouns,
 } from '@rebroid/core/automation/machine-types';
+import { notYetRunnable } from '@rebroid/core/automation/not-yet-runnable';
 import { unsupportedSteps } from '@rebroid/core/automation/target-capabilities';
 import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs';
 import type { WorkflowTargetProvider } from '../../workflow-targets/contracts/workflow-targets.port';
@@ -17,7 +18,8 @@ export const assertTargetRuns = (
   commands: Pick<AutomationCommandRegistryService, 'needsOf'>,
 ) => {
   const issue = machineTypeIssue(machineTypeOf(definition), target.kind);
-  if (issue) throw new BadRequestException(issue);
+  const refusal = issue ?? notYetRunnable(definition);
+  if (refusal) throw new BadRequestException(refusal);
   // A saved workflow was checked, but what a kind offers can change with a release.
   const steps = unsupportedSteps(definition, commands.needsOf, target.kind);
   if (steps.length === 0) return;
