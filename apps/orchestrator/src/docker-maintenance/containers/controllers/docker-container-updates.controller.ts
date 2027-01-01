@@ -15,6 +15,7 @@ import {
 } from '@rebroid/core/contracts/docker';
 import { JobStarter } from '../../../job-log/job-starter.decorator';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
+import { ByApiToken } from '../../../common/by-api-token.decorator';
 import { DockerHostIdPipe } from '../../hosts/docker-host-id';
 import { DockerContainerUpdateService } from '../services/docker-container-update.service';
 
@@ -40,9 +41,13 @@ export class DockerContainerUpdatesController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Body({ schema: startContainerUpdateSchema })
     { containerId }: StartContainerUpdate,
+    @ByApiToken() byApiToken: boolean,
     @JobStarter() startedByUserId?: string,
   ): Promise<StartedContainerUpdate> {
-    return this.updates.start(hostId, containerId, startedByUserId);
+    return this.updates.start(hostId, containerId, {
+      byApiToken,
+      startedByUserId,
+    });
   }
 
   @Get(':id')

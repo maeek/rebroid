@@ -5,7 +5,8 @@ import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
 import { serverAction } from '@/server/actions/server-action'
 import { actionId, parseActionInput } from '@/server/actions/validated-action'
-import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
+import { getActingUser } from '@/server/auth/acting-user'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import { requireFeature } from '../features'
@@ -21,10 +22,11 @@ import { resolveContainerApplicationNames } from './container-application-names'
 import { startImagePull } from './image-pulls'
 import { resolveManualImageReference } from './manual-image-reference'
 import { auditedDockerHostChange, auditedPlatformChange, dockerHostAction } from './platform-audit'
+import { assertImageNameForToken } from './token-image-name'
 import type { ContainerImageBuildKind, DockerResourceRef } from '@/shared/contracts/platform'
 
 const requireImageBuilder = async () => {
-  const admin = await requireAdmin()
+  const admin = await requireActingAdmin()
   await requireFeature('feature.image-builder')
   return admin
 }
@@ -43,25 +45,25 @@ const pullInput = z.object({
 
 /** The images of Rebroid's own host, where devices run and images are built. */
 export const listPlatformImagesAction = async () => {
-  await requireAdmin()
+  await requireActingAdmin()
   return client.listPlatformImages(localDockerHostId)
 }
 
 /** Images a device form can offer: the platform list for administrators, and none for anyone else. */
 export const listSelectableRuntimeImagesAction = async () => {
-  const user = await getCurrentUser()
+  const user = await getActingUser()
   return user.isPlatformAdmin ? client.listPlatformImages(localDockerHostId) : []
 }
 
 export const getPlatformImageAction = async (image: DockerResourceRef) => {
   const { hostId, id } = parseActionInput(platformResourceTarget, image)
-  await requireAdmin()
+  await requireActingAdmin()
   const details = await client.getPlatformImage(hostId, id)
   return { ...details, relatedContainers: await resolveContainerApplicationNames(hostId, details.relatedContainers) }
 }
 
 export const pullPlatformImageAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: pullInput,
   failure: 'Could not pull the image. Check the image reference and registry access, then try again.',
   run: ({ registry, draft, hostId }, admin) => {
@@ -70,6 +72,7 @@ export const pullPlatformImageAction = serverAction({
       const message = refusedReference[registry]
       throw new PublicActionError(message, { code: 'validation', status: 400, fieldErrors: { image: [message] } })
     }
+    assertImageNameForToken(image)
     return auditedDockerHostChange(admin, {
       action: 'docker.image.pull',
       operation: adminId => startImagePull(hostId, image, adminId),
@@ -119,19 +122,21 @@ export const createImageBuildRecipeAction = serverAction({
   access: requireImageBuilder,
   input: imageRecipeInput,
   failure: 'Could not create image build recipe.',
-  run: (input, admin) =>
-    auditedPlatformChange(admin, {
+  run: (input, admin) => {
+    assertImageNameForToken(input.targetImage)
+    return auditedPlatformChange(admin, {
       action: 'docker.image_build.recipe.create',
       details: { targetImage: input.targetImage, baseImage: input.baseImage },
       operation: () => client.createImageBuildRecipe(input),
       resourceType: 'docker_image_build_recipe',
       resourceId: input.targetImage
     })
+  }
 })
 
 export const getLatestImageBuildAction = async (requestedBuildKind: ContainerImageBuildKind) => {
   const { buildKind } = parseActionInput(latestImageBuildQuerySchema, { buildKind: requestedBuildKind })
-  await requireAdmin()
+  await requireActingAdmin()
   return client.getLatestImageBuild(buildKind)
 }
 
@@ -139,14 +144,16 @@ export const startImageBuildAction = serverAction({
   access: requireImageBuilder,
   input: imageBuildInput,
   failure: 'Could not start image build.',
-  run: (input, admin) =>
-    auditedPlatformChange(admin, {
+  run: (input, admin) => {
+    assertImageNameForToken(input.targetImage)
+    return auditedPlatformChange(admin, {
       action: 'docker.image_build.start',
       details: { targetImage: input.targetImage, baseImage: input.baseImage },
       operation: () => client.startImageBuild(input),
       resourceType: 'docker_image_build',
       resourceId: input.targetImage
     })
+  }
 })
 
 export const listGappsBuildPresetsAction = async () => {

@@ -133,7 +133,7 @@ describe('egress gateway actions', () => {
     client.update.mockResolvedValue({ ...gateway, containerName: 'wireguard' })
 
     expect(await updateEgressGatewayAction('gw-1', { containerName: 'wireguard' })).toMatchObject({ ok: true })
-    expect(requireFeature).toHaveBeenCalledWith('feature.egress-gateways')
+    expect(requireFeature).toHaveBeenCalledWith('feature.egress-gateways', 'api')
     expect(client.update).toHaveBeenCalledWith('gw-1', { containerName: 'wireguard' })
     expect(vi.mocked(recordAuditEvent).mock.calls[0][0]).toMatchObject({
       action: 'egress_gateway.update',
@@ -178,7 +178,7 @@ describe('egress gateway actions', () => {
       const answer = { ...plan, containerRunning: true, attached: false, routeConflict: true }
       client.attachPlan.mockResolvedValue(answer)
       expect(await getEgressGatewayAttachPlanAction('gw-1')).toEqual({ ok: true, data: plan, requestId: 'request-1' })
-      expect(requireFeature).toHaveBeenCalledWith('feature.egress-gateways')
+      expect(requireFeature).toHaveBeenCalledWith('feature.egress-gateways', 'api')
 
       vi.mocked(requireAdmin).mockRejectedValue(new PublicActionError('Forbidden', { code: 'forbidden', status: 403 }))
       expect(await getEgressGatewayAttachPlanAction('gw-1')).toMatchObject({ ok: false, error: { code: 'forbidden' } })

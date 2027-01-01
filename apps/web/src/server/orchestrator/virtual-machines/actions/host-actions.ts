@@ -17,7 +17,7 @@ import { serverAction } from '@/server/actions/server-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { routeResourceId } from '@/server/http/route-input'
 import { emptyRequest, jsonRequest, jsonRequestVoid, requestVoid } from '../../request'
 import { authorizeAdminChange } from '../admin-change'
@@ -48,7 +48,7 @@ const authorizeAdmin = async () => (await authorizeAdminChange()).admin
 /** For the host itself, which may be there for Docker alone. */
 const authorizeHostAdmin = async () => {
   await authorizeHosts()
-  return requireAdmin('api')
+  return requireActingAdmin('api')
 }
 const shown = async (host: VirtualMachineHost) => (await withShownState([host]))[0] ?? host
 

@@ -33,7 +33,10 @@
       "installApk": "Zainstaluj APK",
       "stopPackage": "Zatrzymaj aplikację",
       "clearPackageData": "Wyczyść dane aplikacji",
-      "uninstallPackage": "Odinstaluj aplikację"
+      "uninstallPackage": "Odinstaluj aplikację",
+      "readLog": "Odczytaj dziennik Androida",
+      "openLink": "Otwórz link",
+      "launchActivity": "Uruchom aktywność"
     },
     "flow": {
       "stop": "Zakończ przepływ pomyślnie",
@@ -79,7 +82,8 @@
       "findText": "Znajdź tekst na obrazie",
       "readText": "Odczytaj cały tekst z obrazu",
       "waitForText": "Czekaj na tekst na obrazie",
-      "tapText": "Kliknij tekst na obrazie"
+      "tapText": "Kliknij tekst na obrazie",
+      "readUi": "Odczytaj elementy ekranu"
     },
     "mouse": {
       "click": "Kliknij",
@@ -128,10 +132,13 @@
       },
       "assertTextExists": "Kończy się błędem, jeśli w bieżącej hierarchii interfejsu Androida nie ma pasującej widocznej etykiety.",
       "assertTextMissing": "Kończy się błędem, gdy w bieżącej hierarchii interfejsu Androida jest pasująca widoczna etykieta.",
-      "installApk": "Instaluje aplikację z biblioteki APK właściciela urządzenia albo ją aktualizuje. Aplikacja, z którą utworzono urządzenie, pozostaje.",
+      "installApk": "Instaluje aplikację z biblioteki APK właściciela urządzenia albo ją aktualizuje. Aplikacja, z którą utworzono urządzenie, pozostaje. Na podłączonym telefonie aplikacja sama prosi o uprawnienia, a telefon może poprosić o potwierdzenie instalacji.",
       "stopPackage": "Kończy aplikację i jej pracę w tle. Krok kończy się błędem, gdy aplikacja nie jest zainstalowana.",
       "clearPackageData": "Usuwa wszystko, co aplikacja zapisała na urządzeniu, na przykład logowanie i ustawienia, i kończy ją. Krok kończy się błędem, gdy aplikacja nie jest zainstalowana.",
-      "uninstallPackage": "Usuwa aplikację i jej dane z urządzenia. Krok nie kończy się błędem, gdy aplikacja nie jest zainstalowana: jego wynikiem jest wtedy not_found."
+      "uninstallPackage": "Usuwa aplikację i jej dane z urządzenia. Krok nie kończy się błędem, gdy aplikacja nie jest zainstalowana: jego wynikiem jest wtedy not_found.",
+      "readLog": "Odczytuje najnowsze wiersze dziennika Androida (logcat), jednej aplikacji albo całego urządzenia. Dziennik aplikacji obejmuje jej awarie i wiersze procesów, które już się zakończyły. Wiersze są zapisywane w uruchomieniu.",
+      "openLink": "Otwiera adres internetowy lub link do aplikacji (deep link) w aplikacji, którą wybierze Android, albo w podanej. Krok kończy się błędem, gdy żadna aplikacja nie może go otworzyć. Linki do plików, skryptów i intencji są odrzucane.",
+      "launchActivity": "Uruchamia jedną aktywność zainstalowanej aplikacji według nazwy klasy. Krok kończy się błędem, gdy Android odmówi. Podłączone telefony uruchamiają tylko aktywności wyeksportowane przez aplikację."
     },
     "flow": {
       "stop": "Kończy automatyzację pomyślnie na tym kroku.",
@@ -173,7 +180,8 @@
       "findText": "Odczytuje tekst z obrazu ekranu, bez modelu AI, i podaje, gdzie jest szukany tekst. Krok nie kończy się błędem, gdy tekstu nie ma: jego wynikiem jest wtedy not_found.",
       "readText": "Odczytuje cały tekst z obrazu ekranu, bez modelu AI, wiersz po wierszu od góry do dołu, z położeniem każdego wiersza.",
       "waitForText": "Odczytuje tekst z obrazów ekranu, bez modelu AI, aż pojawi się szukany tekst.",
-      "tapText": "Odczytuje tekst z obrazów ekranu, bez modelu AI, aż pojawi się szukany tekst, a potem go dotyka lub klika."
+      "tapText": "Odczytuje tekst z obrazów ekranu, bez modelu AI, aż pojawi się szukany tekst, a potem go dotyka lub klika.",
+      "readUi": "Wymienia elementy ekranu Androida z ich tekstem i położeniem, bez OCR i modelu AI. Aplikacje, które same rysują swoją zawartość, na przykład gry, pokazują ich niewiele albo żadnego. Tekst pól haseł jest pomijany."
     },
     "mouse": {
       "click": "Klika przyciskiem myszy w punkcie ekranu podanym od 0 do 1.",

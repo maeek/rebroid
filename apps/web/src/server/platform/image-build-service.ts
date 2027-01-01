@@ -1,15 +1,16 @@
 import { supportedGappsAndroidVersions } from '@rebroid/core/android/redroid-runtime'
 import 'server-only'
 import { z } from 'zod'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { orchestratorPlatformClient } from '@/server/orchestrator/platform/client'
 import { runAuditedPlatformAction } from '@/server/orchestrator/platform/platform-audit'
+import { assertImageNameForToken } from '@/server/orchestrator/platform/token-image-name'
 import type { StartGappsBuildInput } from '@/shared/contracts/platform'
 
 export const gappsAndroidVersionSchema = z.enum(supportedGappsAndroidVersions)
 
 export const getImageBuildJob = async (id: string) => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   return orchestratorPlatformClient.getImageBuildJob(id)
 }
 
@@ -24,6 +25,7 @@ export const cancelImageBuild = async (id: string) => {
 }
 
 export const startGappsBuild = async (input: StartGappsBuildInput) => {
+  assertImageNameForToken(input.targetImage)
   return runAuditedPlatformAction({
     action: 'docker.image_build.gapps_patch.start',
     response: 'api',

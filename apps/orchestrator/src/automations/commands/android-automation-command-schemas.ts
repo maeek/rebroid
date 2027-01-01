@@ -1,4 +1,26 @@
-import { deviceUserStoragePathIssue } from '@rebroid/core/android/device-storage';
+import {
+  activityExtraMaxLength,
+  activityExtraNamePattern,
+  activityExtrasMax,
+  activityNamePattern,
+  deviceLinkIssue,
+  deviceLinkMaxLength,
+} from '@rebroid/core/android/device-activity';
+import {
+  androidPackageNamePattern,
+  deviceShellCommandMaxLength,
+  deviceShellCommandMaxMs,
+} from '@rebroid/core/android/device-command';
+import {
+  deviceLogLevels,
+  deviceLogMaxLines,
+  deviceLogMaxMinutes,
+} from '@rebroid/core/android/device-log';
+import {
+  deviceFilePathMaxLength,
+  deviceFilePushMaxLength,
+  deviceUserStoragePathIssue,
+} from '@rebroid/core/android/device-storage';
 import { screenOrientations } from '@rebroid/core/android/screen-orientation';
 import { z } from 'zod';
 import { applicationViewerControlCommands } from '../../android-apps/contracts/application-viewer-control';
@@ -60,9 +82,94 @@ const packageNameField = z
   .trim()
   .min(1)
   .max(255)
-  .regex(/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/, {
+  .regex(androidPackageNamePattern, {
     message: 'Package name must be a valid Android package identifier.',
   });
+
+/** Empty, as the editor leaves it, means none. */
+const optionalPackageNameField = z
+  .string()
+  .trim()
+  .max(255)
+  .regex(new RegExp(`^$|${androidPackageNamePattern.source}`), {
+    message: 'Package name must be a valid Android package identifier.',
+  })
+  .default('');
+
+export const readLogSchema = z.object({
+  packageName: optionalPackageNameField.describe(
+    'Only lines of this app and lines that name it, such as those about its crash. Empty reads the lines of every app and of Android.',
+  ),
+  level: z
+    .enum(deviceLogLevels)
+    .default('info')
+    .describe('The lowest level to read. Crashes are errors.'),
+  lines: z
+    .int()
+    .min(1)
+    .max(deviceLogMaxLines)
+    .default(200)
+    .describe('How many of the newest matching lines to read.'),
+  sinceMinutes: z
+    .int()
+    .min(0)
+    .max(deviceLogMaxMinutes)
+    .default(0)
+    .describe(
+      'Only lines of the last minutes. 0 reads as far back as Android keeps its log.',
+    ),
+  timeoutMs: timeoutSchema,
+});
+
+export const openLinkSchema = z.object({
+  url: z
+    .string()
+    .trim()
+    .min(1)
+    .max(deviceLinkMaxLength)
+    .superRefine((url, context) => {
+      const issue = deviceLinkIssue(url);
+      if (issue) context.addIssue({ code: 'custom', message: issue });
+    })
+    .describe(
+      'A web address or a deep link of an app, such as https://example.com or myapp://page.',
+    ),
+  packageName: optionalPackageNameField.describe(
+    'The app that opens the link. Empty lets Android choose, which can ask on the screen.',
+  ),
+  timeoutMs: timeoutSchema,
+});
+
+export const launchActivitySchema = z.object({
+  packageName: packageNameField,
+  activity: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .regex(activityNamePattern, {
+      message: 'Activity must be the name of a class.',
+    })
+    .describe(
+      'The class of the activity, such as com.example.app.SettingsActivity, or .SettingsActivity when it is in the package of the app.',
+    ),
+  extras: z
+    .record(
+      z.string().regex(activityExtraNamePattern),
+      z
+        .string()
+        .max(activityExtraMaxLength)
+        .refine((value) => !value.includes('\0'), {
+          message: 'A NUL character is not allowed.',
+        }),
+    )
+    .refine((extras) => Object.keys(extras).length <= activityExtrasMax, {
+      message: `An activity takes at most ${activityExtrasMax} extras.`,
+    })
+    .default({})
+    .describe('Text values that the activity gets, by name.'),
+  timeoutMs: timeoutSchema,
+});
 
 export const packageChangeSchema = z.object({
   packageName: packageNameField,
@@ -114,8 +221,14 @@ export const textWaitSchema = z.object({
 });
 
 export const shellSchema = z.object({
-  command: z.string().min(1).max(4_000),
-  timeoutMs: z.number().int().min(100).max(120_000).optional().default(15_000),
+  command: z.string().min(1).max(deviceShellCommandMaxLength),
+  timeoutMs: z
+    .number()
+    .int()
+    .min(100)
+    .max(deviceShellCommandMaxMs)
+    .optional()
+    .default(15_000),
 });
 
 export const androidSettingSchema = z.object({
@@ -134,7 +247,7 @@ export const androidSettingSchema = z.object({
 const remotePathSchema = z
   .string()
   .min(1)
-  .max(500)
+  .max(deviceFilePathMaxLength)
   .superRefine((value, context) => {
     const issue = deviceUserStoragePathIssue(value);
     if (issue) context.addIssue({ code: 'custom', message: issue });
@@ -146,5 +259,5 @@ export const fileSchema = z.object({
 
 export const filePushSchema = z.object({
   path: remotePathSchema,
-  contentBase64: z.string().max(8_000_000),
+  contentBase64: z.string().max(deviceFilePushMaxLength),
 });

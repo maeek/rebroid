@@ -8,6 +8,7 @@ import {
   type DockerRemoval,
 } from '@rebroid/core/contracts/docker';
 import { explainedChange } from '../../../docker/contracts/docker-hosts.port';
+import { ByApiToken } from '../../../common/by-api-token.decorator';
 import { DockerHostIdPipe } from '../../hosts/docker-host-id';
 import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
@@ -48,6 +49,7 @@ export class DockerMaintenanceNetworksController {
       ipv6Address,
       aliases = [],
     }: ConnectNetworkContainer,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<DockerNetworkConnect> {
     const connection = {
       ipv4Address: ipv4Address ?? null,
@@ -55,7 +57,7 @@ export class DockerMaintenanceNetworksController {
       aliases,
     };
     return explainedChange(
-      this.networksOf(hostId).connect(id, containerId, connection),
+      this.changesOf(hostId, byApiToken).connect(id, containerId, connection),
     );
   }
 
@@ -68,19 +70,25 @@ export class DockerMaintenanceNetworksController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
     @Param('containerId') containerId: string,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<DockerNetworkDetach> {
-    return this.networksOf(hostId).detach(id, containerId);
+    return this.changesOf(hostId, byApiToken).detach(id, containerId);
   }
 
   @Delete(':id')
   removeNetwork(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<DockerRemoval> {
-    return this.networksOf(hostId).remove(id);
+    return this.changesOf(hostId, byApiToken).remove(id);
   }
 
   private networksOf(hostId: string) {
     return this.hosts.of(hostId).networks;
+  }
+
+  private changesOf(hostId: string, byApiToken: boolean) {
+    return this.hosts.changes(hostId, byApiToken).networks;
   }
 }

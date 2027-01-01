@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import 'server-only'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { requireFeature } from '../features'
@@ -24,9 +24,9 @@ const listDockerHosts = async (signal?: AbortSignal): Promise<DockerHost[]> => {
 }
 
 /** The Docker hosts and their states for an administrator, Rebroid's own first. */
-export const readDockerHostList = async (): Promise<DockerHost[]> => {
-  await requireAdmin()
-  await requireFeature('feature.docker')
+export const readDockerHostList = async (response?: 'api'): Promise<DockerHost[]> => {
+  await requireActingAdmin(response)
+  await requireFeature('feature.docker', response)
   return listDockerHosts()
 }
 

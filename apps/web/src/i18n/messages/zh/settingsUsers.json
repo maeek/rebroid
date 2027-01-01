@@ -347,7 +347,7 @@
     },
     "automations:run-adb-shell": {
       "name": "运行 shell 步骤",
-      "description": "在设备的 root shell 中运行命令。设备可以访问主机时，只有管理员可以这样做，因为该 shell 也可以访问主机。"
+      "description": "在虚拟设备的 root shell 或已连接手机的 ADB shell 中运行命令。虚拟设备可以访问主机时，只有管理员可以这样做，因为该 shell 也可以访问主机。"
     },
     "automations:manage-network": {
       "name": "在步骤中更改网络访问",

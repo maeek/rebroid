@@ -7,7 +7,7 @@ import { backupOptionsRequestSchema, backupPassphraseField } from '@rebroid/core
 import 'server-only'
 import { z } from 'zod'
 import { auditActorLabel } from '@/server/audit/actor-label'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { logger } from '@/server/observability/logger'
 import { orchestratorBackupsClient } from '@/server/orchestrator/backups/client'
 import { recordBackupAudit } from './backup-audit'
@@ -28,7 +28,7 @@ export const backupJobIdInput = z.uuid()
 export const backupFileNameInput = z.string().refine(isBackupFileName)
 
 export const loadBackupsOverview = async (): Promise<BackupsOverview> => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   const [files, jobs, restoreResult] = await Promise.all([
     orchestratorBackupsClient.listFiles(),
     orchestratorBackupsClient.listJobs(),
@@ -42,12 +42,12 @@ export const loadBackupsOverview = async (): Promise<BackupsOverview> => {
 }
 
 export const estimateBackup = async (options: BackupChoices) => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   return orchestratorBackupsClient.estimate(options)
 }
 
 export const getBackupJob = async (id: string) => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   return orchestratorBackupsClient.getJob(id)
 }
 
@@ -56,7 +56,7 @@ export const getBackupJob = async (id: string) => {
  * orchestrator and is never logged or audited.
  */
 export const createBackup = async ({ options, passphrase }: CreateBackupInput) => {
-  const admin = await requireAdmin('api')
+  const admin = await requireActingAdmin('api')
   const job = await orchestratorBackupsClient.createJob({
     options,
     ...(passphrase ? { passphrase } : {}),
@@ -76,7 +76,7 @@ export const createBackup = async ({ options, passphrase }: CreateBackupInput) =
 }
 
 export const cancelBackup = async (id: string) => {
-  const admin = await requireAdmin('api')
+  const admin = await requireActingAdmin('api')
   const job = await orchestratorBackupsClient.cancelJob(id)
   recordBackupAudit(admin, 'cancelled', { type: 'backup_job', id: job.id })
   return job
@@ -84,7 +84,7 @@ export const cancelBackup = async (id: string) => {
 
 /** The passphrase goes only to the orchestrator and is never logged or audited. */
 export const readBackupDefinitions = async (fileName: string, passphrase?: string, signal?: AbortSignal) => {
-  const admin = await requireAdmin('api')
+  const admin = await requireActingAdmin('api')
   const definitions = await orchestratorBackupsClient.readDefinitions(
     fileName,
     passphrase ? { passphrase } : {},
@@ -95,7 +95,7 @@ export const readBackupDefinitions = async (fileName: string, passphrase?: strin
 }
 
 export const deleteBackupFile = async (fileName: string) => {
-  const admin = await requireAdmin('api')
+  const admin = await requireActingAdmin('api')
   await orchestratorBackupsClient.deleteFile(fileName)
   recordBackupAudit(admin, 'deleted', { type: 'backup_file', id: fileName })
   return { fileName }

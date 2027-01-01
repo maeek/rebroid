@@ -1,6 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { parseRouteInput } from '@/server/http/route-input'
 import { readUserDisplayNames } from '@/server/persistence/users-repository'
 import { orchestratorJobsClient as client } from './client'
@@ -21,7 +21,7 @@ const listInput = z.object({ before: z.uuid().optional() })
 
 /** What Rebroid does in the background, and a page of what ended. */
 export const readJobs = async (requested: { before?: string }): Promise<Jobs> => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   const { running, ended, hasMore } = await client.list(parseRouteInput(listInput, requested).before)
   const names = namesOf([...running, ...ended])
   return {
@@ -34,7 +34,7 @@ export const readJobs = async (requested: { before?: string }): Promise<Jobs> =>
 const jobInput = z.object({ id: z.uuid() })
 
 export const readJob = async (requested: { id: string }): Promise<JobDetails> => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   const job = await client.get(parseRouteInput(jobInput, requested).id)
   return withStarter(job, namesOf([job]))
 }

@@ -127,7 +127,7 @@ export const workflowOperations = [
   workflows.get(
     '/workflows',
     'List runnable saved workflows',
-    { response: z.array(workflowOption) },
+    { assistant: { rule: 'workflow.read' }, response: z.array(workflowOption) },
     async ({ actor }) => {
       assertAutomationPermission(actor, 'automations:run')
       return client.listRunnableOptions(actor.ownerUserId)
@@ -137,6 +137,7 @@ export const workflowOperations = [
     '/workflows/{id}',
     'Read a workflow and its YAML',
     {
+      assistant: { rule: 'workflow.read' },
       response: z.object({
         id: z.string(),
         name: z.string(),
@@ -158,6 +159,7 @@ export const workflowOperations = [
     '/workflows/validate',
     'Validate workflow YAML',
     {
+      assistant: { rule: 'workflow.read' },
       response: z.object({ valid: z.boolean(), errors: z.array(z.string()) }),
       body: yaml,
       scopeNote: machineScopeNote
@@ -170,7 +172,13 @@ export const workflowOperations = [
   workflows.post(
     '/workflows',
     'Create a workflow from YAML',
-    { response: receipt, body: writeWorkflow, status: 201, scopeNote: machineScopeNote },
+    {
+      assistant: { rule: 'workflow.write' },
+      response: receipt,
+      body: writeWorkflow,
+      status: 201,
+      scopeNote: machineScopeNote
+    },
     async (_, body) => {
       const { id } = await actionData(saveAutomationAction({ id: null, ...body }))
       return { id }
@@ -179,20 +187,28 @@ export const workflowOperations = [
   workflows.patch(
     '/workflows/{id}',
     'Replace workflow YAML and update saved inputs',
-    { response: receipt, body: writeWorkflow, scopeNote: machineScopeNote },
+    { assistant: { rule: 'workflow.write' }, response: receipt, body: writeWorkflow, scopeNote: machineScopeNote },
     async ({ params }, body) => {
       await actionData(saveAutomationAction({ id: params.id, ...body }))
       return { id: params.id }
     }
   ),
-  workflows.delete('/workflows/{id}', 'Delete a workflow', { response: receipt }, async ({ params }) => {
-    await actionData(deleteAutomationAction(params.id))
-    return { id: params.id }
-  }),
+  workflows.delete(
+    '/workflows/{id}',
+    'Delete a workflow',
+    { assistant: { rule: 'workflow.delete', name: 'workflow.delete', losesData: true }, response: receipt },
+    async ({ params }) => {
+      await actionData(deleteAutomationAction(params.id))
+      return { id: params.id }
+    }
+  ),
   runsRead(
     '/workflows/{id}/runs',
     'List recent runs for a workflow',
-    { response: z.array(runResponse.omit({ failureCode: true })) },
+    {
+      assistant: { rule: 'workflow.read', name: 'workflow.listRuns' },
+      response: z.array(runResponse.omit({ failureCode: true }))
+    },
     async ({ actor, params }) => {
       assertAutomationPermission(actor, 'automations:run')
       return (await client.listRunHistory(actor.ownerUserId, params.id)).map(row => ({
@@ -208,7 +224,7 @@ export const workflowOperations = [
   workflows.get(
     '/schedules/{id}',
     'Read a schedule and its input revision',
-    { response: scheduleView },
+    { assistant: { rule: 'workflow.read', name: 'schedule.get' }, response: scheduleView },
     async ({ actor, params }) => {
       assertAutomationPermission(actor, 'automations:manage')
       return client.getTrigger(actor.ownerUserId, params.id)
@@ -217,7 +233,13 @@ export const workflowOperations = [
   runsStart(
     '/workflows/{id}/runs',
     'Start a saved workflow',
-    { body: runInput.refine(namesOneMachine), response: receipt, status: 202, scopeNote: machineScopeNote },
+    {
+      assistant: { rule: 'workflow.run' },
+      body: runInput.refine(namesOneMachine),
+      response: receipt,
+      status: 202,
+      scopeNote: machineScopeNote
+    },
     async ({ actor, params, request }, body) => {
       const key = request.headers.get('idempotency-key')
       if (key !== null && !/^[!-~]{1,128}$/.test(key))
@@ -228,18 +250,29 @@ export const workflowOperations = [
       return startSavedWorkflow(actor, params.id, body, key === null ? null : { key, credential: bearerOf(request) })
     }
   ),
-  runsRead('/runs/{id}', 'Read run status', { response: runResponse }, async ({ actor, params }) => {
-    assertAutomationPermission(actor, 'automations:run')
-    return runSummary(await client.getRun(actor.ownerUserId, params.id))
-  }),
-  runsCancel('/runs/{id}/cancel', 'Cancel a workflow run', { response: runResponse }, async ({ actor, params }) => {
-    assertAutomationPermission(actor, 'automations:run')
-    return runSummary(await client.cancelRun(actor.ownerUserId, params.id))
-  }),
+  runsRead(
+    '/runs/{id}',
+    'Read run status',
+    { assistant: { rule: 'workflow.read' }, response: runResponse },
+    async ({ actor, params }) => {
+      assertAutomationPermission(actor, 'automations:run')
+      return runSummary(await client.getRun(actor.ownerUserId, params.id))
+    }
+  ),
+  runsCancel(
+    '/runs/{id}/cancel',
+    'Cancel a workflow run',
+    { assistant: { rule: 'workflow.run' }, response: runResponse },
+    async ({ actor, params }) => {
+      assertAutomationPermission(actor, 'automations:run')
+      return runSummary(await client.cancelRun(actor.ownerUserId, params.id))
+    }
+  ),
   workflows.get(
     '/schedules',
     'List scheduled triggers',
     {
+      assistant: { rule: 'workflow.read', name: 'schedule.list' },
       query: pageQuery,
       response: z.object({ items: z.array(scheduleView), total: z.number(), page: z.number(), pageSize: z.number() })
     },
@@ -253,6 +286,7 @@ export const workflowOperations = [
     '/schedules',
     'Schedule a workflow',
     {
+      assistant: { rule: 'workflow.triggers', name: 'schedule.create' },
       response: scheduleView,
       body: schedule.refine(namesOneMachine),
       status: 201,
@@ -267,6 +301,7 @@ export const workflowOperations = [
     '/schedules/{id}',
     'Update a scheduled trigger',
     {
+      assistant: { rule: 'workflow.triggers', name: 'schedule.update' },
       response: scheduleView,
       body: schedule
         .partial()
@@ -279,7 +314,10 @@ export const workflowOperations = [
       return actionData(updateAutomationTriggerAction({ id: params.id, input }))
     }
   ),
-  workflows.delete('/schedules/{id}', 'Delete a scheduled trigger', { response: scheduleView }, async ({ params }) =>
-    actionData(deleteAutomationTriggerAction(params.id))
+  workflows.delete(
+    '/schedules/{id}',
+    'Delete a scheduled trigger',
+    { assistant: { rule: 'workflow.triggers', name: 'schedule.delete', losesData: true }, response: scheduleView },
+    async ({ params }) => actionData(deleteAutomationTriggerAction(params.id))
   )
 ]

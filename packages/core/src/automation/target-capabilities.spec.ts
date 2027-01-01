@@ -167,8 +167,8 @@ describe("a workflow for a connected device", () => {
   it("names the first step the device does not support", () => {
     assert.equal(issue("screen.capture"), undefined);
     assert.equal(
-      issue("android.adbShell"),
-      'Step "step" uses "android.adbShell", which this external device does not support.',
+      issue("android.rotateDisplay"),
+      'Step "step" uses "android.rotateDisplay", which this external device does not support.',
     );
   });
 
@@ -184,7 +184,7 @@ describe("a workflow for a connected device", () => {
     );
     assert.match(
       issue("ai.run", { rawShellPolicy: "allowlisted" }) ?? "",
-      /ADB shell access/,
+      /AI agent run ADB shell/,
     );
     assert.match(
       issue("ai.run", { capabilities: ["screen.capture", "machine.start"] }) ??

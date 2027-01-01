@@ -48,7 +48,7 @@ const CommandInput = ({
   'aria-describedby'?: string
   'aria-invalid'?: AriaAttributes['aria-invalid']
 }) => {
-  const t = useTranslations('settingsSecurity.apiAccess.shell')
+  const t = useTranslations('settingsAssistants.shell')
   return (
     <div className='flex w-full min-w-0 gap-2'>
       <Input
@@ -97,7 +97,7 @@ const CommandListForm = ({
   onSave: (commands: string[]) => Promise<void>
   onSaved: () => void
 }) => {
-  const t = useTranslations('settingsSecurity.apiAccess.shell')
+  const t = useTranslations('settingsAssistants.shell')
   const [commands, setCommands] = useState(() => sorted(saved))
   const [text, setText] = useState('')
   const input = useRef<HTMLInputElement>(null)
@@ -216,14 +216,16 @@ export const CommandListField = ({
   list,
   commands,
   loading,
-  onSave
+  onSave,
+  className
 }: {
   list: CommandListName
   commands: readonly string[]
   loading: boolean
   onSave: (commands: string[]) => Promise<void>
+  className?: string
 }) => {
-  const t = useTranslations('settingsSecurity.apiAccess.shell')
+  const t = useTranslations('settingsAssistants.shell')
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const more = commands.length - shownCommands
@@ -252,6 +254,7 @@ export const CommandListField = ({
     <SettingsItem
       title={t(list)}
       description={summary()}
+      className={className}
     >
       <Button
         ref={trigger}

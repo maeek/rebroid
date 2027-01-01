@@ -465,6 +465,7 @@ const createQueuedBuild = (
     lifecycle,
     admission,
     disk,
+    { assertImageName: vi.fn() } as never,
   );
 
   return {

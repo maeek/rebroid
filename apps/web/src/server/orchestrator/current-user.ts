@@ -1,8 +1,7 @@
 import { cache } from 'react'
-import { AsyncLocalStorage } from 'node:async_hooks'
 import { getCurrentUser } from '@/server/auth/authorization'
+import { currentOperationActor, type OperationActor } from '@/server/auth/operation-actor'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import type { ApiTokenScope } from '@/shared/contracts/api-token'
 
 const getBrowserUserContext = cache(async (response?: 'api') => {
   const user = response ? await getCurrentUser(response) : await getCurrentUser()
@@ -16,18 +15,5 @@ const getBrowserUserContext = cache(async (response?: 'api') => {
   }
 })
 
-// Only the public API dispatcher installs this context after verifying a bearer and its operation scope.
-// Browser session/identity APIs remain independent for operations that require an interactive sign-in.
-type OperationActor = Awaited<ReturnType<typeof getBrowserUserContext>> & {
-  /** The API token that a request came with. Never set for a browser session. */
-  tokenId?: string
-  /** What that token may do. The dispatcher checked the scope of the operation, but not what a machine needs besides. */
-  scopes?: readonly ApiTokenScope[]
-}
-const operationActor = new AsyncLocalStorage<OperationActor>()
-
-export const withOperationActor = <T>(actor: OperationActor, operation: () => Promise<T>) =>
-  operationActor.run(actor, operation)
-
 export const getCurrentUserContext = async (response?: 'api'): Promise<OperationActor> =>
-  operationActor.getStore() ?? getBrowserUserContext(response)
+  currentOperationActor() ?? getBrowserUserContext(response)

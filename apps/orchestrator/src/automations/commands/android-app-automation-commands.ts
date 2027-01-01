@@ -1,7 +1,5 @@
-import type {
-  AndroidAppsPort,
-  AndroidPackageChange,
-} from '../../android-apps/contracts/android-apps-automation.port';
+import type { DevicePackageChange } from '@rebroid/core/android/device-packages';
+import type { AndroidAppsPort } from '../../android-apps/contracts/android-apps-automation.port';
 import {
   installApkSchema,
   packageChangeSchema,
@@ -36,7 +34,7 @@ const packageChange = (
   change: (
     apps: AndroidAppsPort,
     ...input: Parameters<AndroidAppsPort['stop']>
-  ) => Promise<AndroidPackageChange>,
+  ) => Promise<DevicePackageChange>,
   { done, refused }: { done: string; refused: string },
   whenMissing: Pick<AutomationCommandResult, 'outcome'> = {},
 ) =>
@@ -66,14 +64,14 @@ const packageChange = (
     },
   });
 
-/** Steps that change the apps on a managed device. */
+/** Steps that change the apps on a device. */
 export const createAndroidAppAutomationCommands =
   (): AutomationCommandDefinition[] => [
     defineAutomationCommand({
       uses: 'android.installApk',
       label: 'Install APK',
       description:
-        "Installs an app from the APK library of the device's owner, or updates it. The app that the device was set up with stays.",
+        "Installs an app from the APK library of the device's owner, or updates it. The app that the device was set up with stays. On a connected phone the app asks for its permissions itself, and the phone can ask to confirm the installation.",
       requiredPermissions: ['automations:run', 'applications:update-apk'],
       needs: ['android-install'],
       schema: installApkSchema,

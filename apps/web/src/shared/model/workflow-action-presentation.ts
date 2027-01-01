@@ -42,6 +42,8 @@ type Presentation = readonly [group: Group, label: string, keywords?: string]
 
 export const automationActionPresentation: Readonly<Partial<Record<string, Presentation>>> = {
   'android.launchPackage': ['Device & apps', 'Launch app', 'open application package'],
+  'android.launchActivity': ['Device & apps', 'Launch activity', 'open start screen class component extras'],
+  'android.openLink': ['Device & apps', 'Open link', 'URL deep link browser web address'],
   'android.installApk': ['Device & apps', 'Install APK', 'application package update library'],
   'android.stopPackage': ['Device & apps', 'Stop app', 'force stop close kill application package'],
   'android.clearPackageData': ['Device & apps', 'Clear app data', 'reset sign out storage cache application package'],
@@ -53,6 +55,7 @@ export const automationActionPresentation: Readonly<Partial<Record<string, Prese
   'android.collapsePanels': ['Device & apps', 'Close Android panels', 'quick settings'],
   'android.rotateDisplay': ['Device & apps', 'Set screen orientation', 'rotation portrait landscape'],
   'android.listPackages': ['Device & apps', 'List installed apps', 'package IDs'],
+  'android.readLog': ['Device & apps', 'Read Android log', 'logcat logs crash error output'],
   'android.getSetting': ['Device & apps', 'Read Android setting', 'namespace'],
   'android.adbShell': ['Device & apps', 'Run ADB shell command', 'terminal'],
   'machine.start': ['Power', 'Start machine', 'power on boot turn on virtual machine VM container Docker'],
@@ -113,6 +116,7 @@ export const automationActionPresentation: Readonly<Partial<Record<string, Prese
   'vision.locate': ['Screen & vision', 'Find on screen', 'locate OCR element text'],
   'screen.findText': ['Screen & vision', 'Find text in picture', 'OCR read recognize'],
   'screen.readText': ['Screen & vision', 'Read all text in picture', 'OCR recognize lines'],
+  'screen.readUi': ['Screen & vision', 'Read screen elements', 'UI hierarchy accessibility buttons labels dump tree'],
   'screen.waitForText': ['Screen & vision', 'Wait for text in picture', 'OCR read recognize visible'],
   'screen.tapText': ['Screen & vision', 'Click text in picture', 'OCR read recognize tap button label'],
   'android.network.allowCidr': ['Network', 'Allow IPv4 address or range', 'CIDR allowlist'],

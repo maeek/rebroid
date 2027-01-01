@@ -16,6 +16,7 @@ import type { ExternalDeviceScreenshot } from '@rebroid/core/contracts/external-
 import type { ScreenPreview } from '@rebroid/core/contracts/shared-answers';
 import { screenPreviewOf } from '../../../common/screen-preview';
 import {
+  brokerOutdated,
   ExternalAdbBrokerClient,
   type ExternalDesktopDisplay,
 } from './external-adb-broker.client';
@@ -169,12 +170,7 @@ export class ExternalDeviceViewerService {
       .desktopMode(id, attachmentId)
       .catch((error: unknown) => {
         // A broker built before this check exists has no such endpoint.
-        if (error instanceof NotFoundException)
-          throw new ConflictException({
-            code: 'external_adb_broker_outdated',
-            message:
-              'The device broker is older than this console. Update the display sidecar image.',
-          });
+        if (error instanceof NotFoundException) throw brokerOutdated();
         throw error;
       });
     const device = await this.attachedDevice(

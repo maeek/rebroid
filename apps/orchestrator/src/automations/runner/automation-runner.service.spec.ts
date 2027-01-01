@@ -289,7 +289,7 @@ describe('AutomationRunnerService', () => {
       JSON.stringify(vi.mocked(events.enqueueRun).mock.calls),
     ).not.toContain('only for this launch');
   });
-  it.each(['android.adbShell', 'android.pullFile'])(
+  it.each(['android.rotateDisplay', 'android.network.allowCidr'])(
     'rejects a nested external %s before reservation',
     async (uses) => {
       const definition = {

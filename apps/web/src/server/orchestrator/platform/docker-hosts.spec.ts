@@ -79,7 +79,7 @@ describe('reading the Docker hosts themselves', () => {
   it('lists them with their states', async () => {
     listHosts.mockResolvedValue([local, attic])
     await expect(readDockerHostList()).resolves.toEqual([{ ...local, name: 'This machine' }, attic])
-    expect(requireFeature).toHaveBeenCalledWith('feature.docker')
+    expect(requireFeature).toHaveBeenCalledWith('feature.docker', undefined)
   })
 })
 

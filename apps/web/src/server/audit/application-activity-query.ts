@@ -1,5 +1,5 @@
 import 'server-only'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { listAuditEvents } from '@/server/persistence/audit-repository'
 import { getWebSettings } from '@/server/web-settings/store'
 import { paginationFromSearchParams } from '@/shared/model/search-params'
@@ -11,7 +11,7 @@ export const loadApplicationActivity = async (
   searchParams: AuditSearchParams,
   resourceType: 'device' | 'virtual_machine' = 'device'
 ) => {
-  await requireAdmin()
+  await requireActingAdmin()
   const settings = await getWebSettings()
   const filters = {
     ...auditFiltersFromSearchParams(searchParams),

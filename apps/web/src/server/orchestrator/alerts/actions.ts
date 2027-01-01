@@ -5,7 +5,7 @@ import { serverAction } from '@/server/actions/server-action'
 import { actionId } from '@/server/actions/validated-action'
 import { auditActorLabel, type AuditActor } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { orchestratorAlertsClient as client } from './client'
 import type { AlertDestination } from '@/shared/contracts/alerts'
@@ -29,7 +29,7 @@ const auditDestination = (
   })
 
 export const saveAlertRulesAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: saveAlertRulesSchema.shape.rules,
   failure: 'Could not save the alert rules.',
   run: async (rules, admin) => {
@@ -48,7 +48,7 @@ export const saveAlertRulesAction = serverAction({
 
 /** Adds a destination, or changes the one with this id. Without a target the saved address stays. */
 export const saveAlertDestinationAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: saveAlertDestinationSchema.extend({ id: actionId.nullable() }),
   failure: 'Could not save the destination.',
   run: async ({ id, ...input }, admin) => {
@@ -64,7 +64,7 @@ export const saveAlertDestinationAction = serverAction({
 })
 
 export const deleteAlertDestinationAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: actionId,
   failure: 'Could not remove the destination.',
   run: async (id, admin) => {
@@ -82,7 +82,7 @@ export const deleteAlertDestinationAction = serverAction({
 
 /** Sends a test message. A message that did not arrive is a result, in `problem`, not a failure of the action. */
 export const testAlertDestinationAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: actionId,
   failure: 'Could not send a test message.',
   run: async (id, admin) => {

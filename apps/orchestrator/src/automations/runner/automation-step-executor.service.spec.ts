@@ -533,7 +533,7 @@ describe('AutomationStepExecutorService', () => {
       );
 
       await service.executeSteps(
-        [{ id: 'shell', uses: 'android.adbShell', with: { command: 'id' } }],
+        [{ id: 'rotate', uses: 'android.rotateDisplay', with: {} }],
         { ...createState(), target },
         createRun(),
         stepOptions,
@@ -543,8 +543,8 @@ describe('AutomationStepExecutorService', () => {
       expect(recordStepFailed).toHaveBeenCalledWith(
         expect.any(Object),
         expect.any(Object),
-        expect.objectContaining({ stepId: 'shell' }),
-        'Command "android.adbShell" is not available on this machine.',
+        expect.objectContaining({ stepId: 'rotate' }),
+        'Command "android.rotateDisplay" is not available on this machine.',
         undefined,
       );
     });

@@ -101,25 +101,34 @@ const webhooks = resource('webhooks:read', 'webhooks:write')
 const workflows = resource('workflows:read', 'workflows:write')
 
 export const integrationOperations = [
-  webhooks.get('/webhooks', 'List webhook endpoints and listeners', { response: z.array(endpoint) }, async () =>
-    actionData(listWebhooksAction())
+  webhooks.get(
+    '/webhooks',
+    'List webhook endpoints and listeners',
+    { assistant: { rule: 'workflow.read', name: 'webhook.list' }, response: z.array(endpoint) },
+    async () => actionData(listWebhooksAction())
   ),
   webhooks.post(
     '/webhooks',
     'Create a webhook endpoint',
-    { response: issued, body: webhookName.extend(deliverySettings.partial().shape), status: 201 },
+    {
+      assistant: { rule: 'workflow.triggers', name: 'webhook.create' },
+      response: issued,
+      body: webhookName.extend(deliverySettings.partial().shape),
+      status: 201
+    },
     async (_, body) => actionData(createWebhookAction(body))
   ),
   webhooks.patch(
     '/webhooks/{id}/name',
     'Rename a webhook',
-    { response: endpoint, body: webhookName },
+    { assistant: { rule: 'workflow.triggers', name: 'webhook.rename' }, response: endpoint, body: webhookName },
     async ({ params }, body) => actionData(renameWebhookAction({ id: params.id, name: body.name }))
   ),
   webhooks.patch(
     '/webhooks/{id}/settings',
     'Set allowed HTTP methods and expiration',
     {
+      assistant: { rule: 'workflow.triggers', name: 'webhook.updateSettings' },
       response: endpoint,
       body: deliverySettings.partial().refine(value => Object.keys(value).length > 0),
       scopeNote: machineScopeNote
@@ -129,25 +138,43 @@ export const integrationOperations = [
   webhooks.patch(
     '/webhooks/{id}',
     'Enable or disable deliveries',
-    { response: endpoint, body: z.strictObject({ enabled: z.boolean() }), scopeNote: machineScopeNote },
+    {
+      assistant: { rule: 'workflow.triggers', name: 'webhook.setEnabled' },
+      response: endpoint,
+      body: z.strictObject({ enabled: z.boolean() }),
+      scopeNote: machineScopeNote
+    },
     async ({ params }, body) => actionData(setWebhookEnabledAction({ id: params.id, enabled: body.enabled }))
   ),
   webhooks.post(
     '/webhooks/{id}/rotate',
     'Replace the webhook URL',
-    { response: issued, scopeNote: machineScopeNote },
+    {
+      assistant: { rule: 'workflow.triggers', name: 'webhook.replaceUrl', losesData: true },
+      response: issued,
+      scopeNote: machineScopeNote
+    },
     async ({ params }) => actionData(rotateWebhookAction(params.id))
   ),
   webhooks.delete(
     '/webhooks/{id}',
     'Delete an endpoint',
-    { response: z.object({ id: z.string() }) },
+    {
+      assistant: { rule: 'workflow.triggers', name: 'webhook.delete', losesData: true },
+      response: z.object({ id: z.string() })
+    },
     async ({ params }) => actionData(deleteWebhookAction(params.id))
   ),
   webhooks.post(
     '/webhooks/{id}/listeners',
     'Subscribe a workflow and target',
-    { response: endpoint, body: listener.refine(namesOneMachine), status: 201, scopeNote: machineScopeNote },
+    {
+      assistant: { rule: 'workflow.triggers', name: 'webhook.addListener' },
+      response: endpoint,
+      body: listener.refine(namesOneMachine),
+      status: 201,
+      scopeNote: machineScopeNote
+    },
     async ({ params }, body) => {
       assertNoDeviceOptions(body.target, body)
       return actionData(addWebhookListenerAction({ id: params.id, listener: body }))
@@ -157,6 +184,7 @@ export const integrationOperations = [
     '/webhooks/{id}/listeners/{listenerId}',
     'Update the machine or the inputs of a listener and approve the current workflow revision',
     {
+      assistant: { rule: 'workflow.triggers', name: 'webhook.updateListener' },
       response: endpoint,
       body: listener
         .omit({ workflowId: true })
@@ -173,31 +201,42 @@ export const integrationOperations = [
   webhooks.delete(
     '/webhooks/{id}/listeners/{listenerId}',
     'Remove a workflow listener',
-    { response: endpoint },
+    { assistant: { rule: 'workflow.triggers', name: 'webhook.removeListener', losesData: true }, response: endpoint },
     async ({ params }) => actionData(removeWebhookListenerAction({ id: params.id, listenerId: params.listenerId }))
   ),
   webhooks.get(
     '/webhooks/{id}/deliveries',
     'Read recent delivery outcomes',
-    { response: z.array(delivery) },
+    { assistant: { rule: 'workflow.read', name: 'webhook.listDeliveries' }, response: z.array(delivery) },
     async ({ params }) => actionData(listWebhookDeliveriesAction(params.id))
   ),
   workflows.get(
     '/shortcuts',
     'List personal workflow shortcuts',
-    { response: z.array(shortcutView), scopeNote: machineScopeNote },
+    {
+      assistant: { rule: 'workflow.read', name: 'shortcut.list' },
+      response: z.array(shortcutView),
+      scopeNote: machineScopeNote
+    },
     async () => readWorkflowShortcuts()
   ),
   workflows.post(
     '/shortcuts',
     'Create a personal workflow shortcut',
-    { response: shortcutView, body: workflowShortcutInput, status: 201, scopeNote: machineScopeNote },
+    {
+      assistant: { rule: 'workflow.triggers', name: 'shortcut.create' },
+      response: shortcutView,
+      body: workflowShortcutInput,
+      status: 201,
+      scopeNote: machineScopeNote
+    },
     async (_, body) => actionData(saveShortcutAction(body))
   ),
   workflows.patch(
     '/shortcuts/{id}',
     'Replace shortcut settings',
     {
+      assistant: { rule: 'workflow.triggers', name: 'shortcut.update' },
       response: shortcutView,
       body: z.strictObject({ revision: z.int().positive(), settings: workflowShortcutInput }),
       scopeNote: machineScopeNote
@@ -208,7 +247,11 @@ export const integrationOperations = [
   workflows.delete(
     '/shortcuts/{id}',
     'Delete a shortcut at its current revision',
-    { response: z.null(), body: z.strictObject({ revision: z.int().positive() }) },
+    {
+      assistant: { rule: 'workflow.triggers', name: 'shortcut.delete', losesData: true },
+      response: z.null(),
+      body: z.strictObject({ revision: z.int().positive() })
+    },
     async ({ params }, body) => actionData(deleteWorkflowShortcutAction(params.id, body.revision))
   )
 ]

@@ -141,9 +141,9 @@ const glances: Partial<Record<AppPath, () => Promise<ReactNode>>> = {
     )
   },
   '/admin/integrations/ocr': () => serviceGlance('ocr'),
-  '/admin/integrations/api-access': async () => {
+  '/admin/integrations/assistants': async () => {
     const [t, manifest] = await Promise.all([texts(), loadFeatureFlags()])
-    return isFeatureEffective(manifest, 'feature.mcp') ? <Glance value={t('apiAccess.on')} /> : null
+    return isFeatureEffective(manifest, 'feature.mcp') ? <Glance value={t('assistants.on')} /> : null
   },
   '/admin/security/users': async () => {
     const [t, { users }] = await Promise.all([texts(), readUsersFile()])

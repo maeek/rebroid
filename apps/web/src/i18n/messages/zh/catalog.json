@@ -33,7 +33,10 @@
       "installApk": "安装 APK",
       "stopPackage": "停止应用",
       "clearPackageData": "清除应用数据",
-      "uninstallPackage": "卸载应用"
+      "uninstallPackage": "卸载应用",
+      "readLog": "读取 Android 日志",
+      "openLink": "打开链接",
+      "launchActivity": "启动 Activity"
     },
     "flow": {
       "stop": "成功结束工作流",
@@ -79,7 +82,8 @@
       "findText": "在画面中查找文本",
       "readText": "读取画面中的全部文本",
       "waitForText": "等待画面中的文本",
-      "tapText": "点击画面中的文本"
+      "tapText": "点击画面中的文本",
+      "readUi": "读取屏幕元素"
     },
     "mouse": {
       "click": "点击",
@@ -128,10 +132,13 @@
       },
       "assertTextExists": "当前 Android UI 层级中没有匹配的可见标签时失败。",
       "assertTextMissing": "当前 Android UI 层级中有匹配的可见标签时失败。",
-      "installApk": "从设备所有者的 APK 库安装或更新应用。设备创建时所用的应用会保留。",
+      "installApk": "从设备所有者的 APK 库安装或更新应用。设备创建时所用的应用会保留。在已连接的手机上，应用会自行请求权限，手机也可能要求确认安装。",
       "stopPackage": "结束应用及其后台任务。如果应用未安装，则步骤失败。",
       "clearPackageData": "删除应用在设备上保存的所有内容，例如登录信息和设置，并结束应用。如果应用未安装，则步骤失败。",
-      "uninstallPackage": "从设备中移除应用及其数据。如果应用未安装，步骤不会失败，其结果为 not_found。"
+      "uninstallPackage": "从设备中移除应用及其数据。如果应用未安装，步骤不会失败，其结果为 not_found。",
+      "readLog": "读取 Android 日志（logcat）中最新的若干行，可以是单个应用或整个设备的日志。应用的日志包括其崩溃信息和已结束进程的日志行。这些行保存在运行记录中。",
+      "openLink": "在 Android 选择的应用或指定的应用中打开网址或深层链接。如果没有应用能打开，则步骤失败。指向文件、脚本和 intent 的链接会被拒绝。",
+      "launchActivity": "按类名启动已安装应用的一个 Activity。如果 Android 拒绝启动，则步骤失败。已连接的手机只能启动应用导出的 Activity。"
     },
     "flow": {
       "stop": "在此步骤成功停止自动化。",
@@ -173,7 +180,8 @@
       "findText": "不使用 AI 模型，读取屏幕画面中的文本，并给出目标文本的位置。如果没有该文本，步骤不会失败，其结果为 not_found。",
       "readText": "不使用 AI 模型，从上到下逐行读取屏幕画面中的全部文本，并给出每行的位置。",
       "waitForText": "不使用 AI 模型，反复读取屏幕画面中的文本，直到出现目标文本。",
-      "tapText": "不使用 AI 模型，反复读取屏幕画面中的文本，直到出现目标文本，然后点击它。"
+      "tapText": "不使用 AI 模型，反复读取屏幕画面中的文本，直到出现目标文本，然后点击它。",
+      "readUi": "列出 Android 屏幕上的元素及其文本和位置，不使用 OCR 或 AI 模型。自行绘制内容的应用（例如游戏）只有很少的元素或没有元素。密码字段的文本不会包含在内。"
     },
     "mouse": {
       "click": "在屏幕上的某一点点击鼠标按键，坐标取值为 0 到 1。",

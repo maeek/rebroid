@@ -18,7 +18,7 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
   let db: DataSource;
   let devices: Repository<ExternalAndroidDevice>;
   let service: ExternalAutomationDeviceService;
-  const broker = { inspect: vi.fn(), automate: vi.fn() };
+  const broker = { inspect: vi.fn(), automate: vi.fn(), installApk: vi.fn() };
   const registrations = {
     assertEnabled: vi.fn(),
     recordAttachmentActivity: vi.fn(),
@@ -190,5 +190,42 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
       cause: { outcome: 'uncertain' },
     });
     await expect(adb.dumpUi(expected)).rejects.toBe(lost);
+  });
+
+  it('says whether an installation was refused or may have finished', async () => {
+    const install = () =>
+      service.installApk(expected, '/apk', { timeoutMs: 5_000 });
+    broker.installApk.mockResolvedValueOnce({
+      installed: false,
+      reason: 'INSTALL_FAILED_USER_RESTRICTED',
+    });
+    await expect(install()).rejects.toMatchObject({
+      outcome: 'failed',
+      message:
+        'Android did not install the APK (INSTALL_FAILED_USER_RESTRICTED).',
+    });
+    broker.installApk.mockRejectedValueOnce(
+      new ServiceUnavailableException('Broker unavailable.'),
+    );
+    await expect(install()).rejects.toMatchObject({
+      outcome: 'uncertain',
+      timedOut: true,
+    });
+  });
+
+  it('asks the broker for no more time than the run has left', async () => {
+    broker.automate.mockResolvedValue({ stdout: '', stderr: '', exitCode: 0 });
+    const { adb } = service.adapters();
+    await adb.shell(expected, 'id', 60_000, undefined, Date.now() + 2_000);
+    const [, , operation] = broker.automate.mock.calls[0] as [
+      string,
+      string,
+      { timeoutMs: number },
+    ];
+    expect(operation.timeoutMs).toBeLessThanOrEqual(2_000);
+    await expect(
+      adb.shell(expected, 'id', 60_000, undefined, Date.now() - 1),
+    ).rejects.toThrow('deadline');
+    expect(broker.automate).toHaveBeenCalledTimes(1);
   });
 });

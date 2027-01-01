@@ -9,6 +9,7 @@ import {
   type StartedContainerUpdate,
 } from '@rebroid/core/contracts/docker';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
+import { ByApiToken } from '../../../common/by-api-token.decorator';
 import { DockerHostIdPipe } from '../../hosts/docker-host-id';
 import { explainedChange } from '../../../docker/contracts/docker-hosts.port';
 import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
@@ -28,7 +29,7 @@ export class DockerContainerEditsController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ): Promise<ContainerSettings> {
-    return explainedChange(this.containersOf(hostId).settings(id));
+    return explainedChange(this.hosts.of(hostId).containers.settings(id));
   }
 
   /**
@@ -40,9 +41,10 @@ export class DockerContainerEditsController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Body({ schema: startContainerEditSchema })
     { containerId, ...edit }: StartContainerEdit,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<StartedContainerUpdate> {
     return explainedChange(
-      this.containersOf(hostId).startEdit(containerId, edit),
+      this.changesOf(hostId, byApiToken).startEdit(containerId, edit),
     );
   }
 
@@ -51,11 +53,12 @@ export class DockerContainerEditsController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
     @Body({ schema: copyContainerSchema }) copy: CopyContainer,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<ContainerCopy> {
-    return explainedChange(this.containersOf(hostId).copy(id, copy));
+    return explainedChange(this.changesOf(hostId, byApiToken).copy(id, copy));
   }
 
-  private containersOf(hostId: string) {
-    return this.hosts.of(hostId).containers;
+  private changesOf(hostId: string, byApiToken: boolean) {
+    return this.hosts.changes(hostId, byApiToken).containers;
   }
 }

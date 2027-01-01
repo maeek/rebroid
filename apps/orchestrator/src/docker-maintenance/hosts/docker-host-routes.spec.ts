@@ -7,6 +7,10 @@ import {
   vi,
   type Mock,
 } from 'vitest';
+import {
+  requestSourceHeader,
+  requestSources,
+} from '@rebroid/core/access/headers';
 import { EngineError } from '@rebroid/engine-adapter/contracts';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { AndroidAppsFacadeService } from '../../android-apps/services/android-apps-facade.service';
@@ -16,6 +20,8 @@ import {
   DOCKER_PLATFORM_CONTAINERS,
   type AdmitPlatformContainerChange,
 } from '../../docker/contracts/docker-platform-containers.port';
+import { RequestRejectedError } from '../../common/errors/request-rejected.error';
+import { DOCKER_ORDINARY_RESOURCES } from '../../docker/contracts/docker-ordinary-resources.port';
 import { DOCKER_PLATFORM_IMAGES } from '../../docker/contracts/docker-platform-images.port';
 import { DOCKER_PLATFORM_NETWORKS } from '../../docker/contracts/docker-platform-networks.port';
 import { DOCKER_VOLUME_SIZES } from '../../docker/contracts/docker-volume-sizes.port';
@@ -63,6 +69,9 @@ const changes = {
 };
 const edit = { containerId: 'db', changes, acceptNewImage: false };
 const copy = { name: 'db-2', start: false, changes, acceptNewImage: false };
+
+const fromConsole = { [requestSourceHeader]: requestSources.console };
+const fromToken = { [requestSourceHeader]: requestSources.token };
 
 const openRoutes = async () => {
   const far = openRemoteHost();
@@ -133,6 +142,15 @@ const openRoutes = async () => {
         change(),
     ),
   };
+  /** What belongs to Rebroid is for the service that answers this. */
+  const ordinary = {
+    container: vi.fn(async ({ id }: { id: string }) => id),
+    network: vi.fn(async ({ id }: { id: string }) => id),
+    unusedNetwork: vi.fn(async ({ id }: { id: string }) => id),
+    unusedVolume: vi.fn(async ({ id }: { id: string }) => id),
+    unusedImage: vi.fn(async ({ id }: { id: string }) => id),
+    assertMounts: vi.fn(async () => {}),
+  };
   const app = await serveControllers({
     controllers: [
       DockerHostsController,
@@ -167,6 +185,7 @@ const openRoutes = async () => {
         },
       },
       { provide: DOCKER_HOSTS, useValue: far.hosts },
+      { provide: DOCKER_ORDINARY_RESOURCES, useValue: ordinary },
       { provide: AndroidAppsFacadeService, useValue: android },
       {
         provide: DOCKER_CONTAINER_ACCESS,
@@ -191,9 +210,11 @@ const openRoutes = async () => {
   const send = async (
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
+    headers: Record<string, string> = fromConsole,
   ) => {
     const { statusCode, body } = await app.inject({
       method,
+      headers,
       url: `/platform/docker/${path}`,
       ...(path.endsWith('/rename') && { payload: { name: 'shop' } }),
       ...((path.endsWith('/container-updates') ||
@@ -217,7 +238,7 @@ const openRoutes = async () => {
   ].flatMap((port) => Object.values(port) as Mock[]);
   const localCalls = () =>
     localMocks.reduce((count, mock) => count + mock.mock.calls.length, 0);
-  return { app, far, android, send, localCalls };
+  return { app, far, android, ordinary, send, localCalls };
 };
 
 const image = encodeURIComponent('postgres:17');
@@ -257,6 +278,11 @@ const shared = [
   ['DELETE', 'volumes/old'],
 ] as const;
 
+/** Every one that changes a resource. */
+const changing = shared.filter(
+  ([method, path]) => method !== 'GET' && !path.endsWith('/check'),
+);
+
 const localOnly = [
   ['POST', 'volumes/sizes/refresh'],
   ['POST', 'volumes/sizes/cancel'],
@@ -282,6 +308,42 @@ describe('the routes of Docker resources by host', () => {
     },
   );
 
+  it.each(
+    ['local', farHostId].flatMap((hostId) =>
+      changing.map(([method, path]) => [method, hostId, path] as const),
+    ),
+  )(
+    "lets an API token %s on %s only what is not Rebroid's: %s",
+    async (method, hostId, path) => {
+      const { send, far, localCalls, ordinary } = routes;
+      for (const check of Object.values(ordinary))
+        check.mockRejectedValue(
+          new RequestRejectedError('conflict', 'This belongs to Rebroid.'),
+        );
+      const url = `hosts/${hostId}/${path}`;
+      // Without a word about its source it counts as one of a token.
+      for (const headers of [fromToken, {}]) {
+        const { statusCode, body } = await send(method, url, headers);
+        expect(statusCode).toBe(409);
+        expect(body).toMatchObject({ message: 'This belongs to Rebroid.' });
+      }
+      expect(localCalls()).toBe(0);
+      expect(far.engine.calls).toEqual([]);
+    },
+  );
+
+  it('changes for an API token what was checked, and not what it named', async () => {
+    const { send, ordinary, far } = routes;
+    ordinary.container.mockResolvedValue('db');
+    const path = `hosts/${farHostId}/containers/renamed-meanwhile/kill`;
+    await expect(send('POST', path, fromToken)).resolves.toMatchObject({
+      statusCode: 201,
+    });
+    expect(far.engine.calls).toEqual([
+      { method: 'containers.kill', args: [{ hostId: farHostId, id: 'db' }] },
+    ]);
+  });
+
   it('admits a change of a device only on the local host', async () => {
     const { send, android, far } = routes;
     await send('POST', `hosts/${farHostId}/containers/device/stop`);
@@ -305,6 +367,7 @@ describe('the routes of Docker resources by host', () => {
     const answer = await app.inject({
       method: 'POST',
       url: `/platform/docker/hosts/${farHostId}/networks/empty/containers`,
+      headers: fromConsole,
       payload: { containerId: 'db', ipv4Address: '172.20.0.9' },
     });
     expect(answer.statusCode).toBe(409);
@@ -320,6 +383,7 @@ describe('the routes of Docker resources by host', () => {
       app.inject({
         method: 'POST',
         url: `/platform/docker/hosts/${host}/${path}`,
+        headers: fromConsole,
         payload,
       });
     const wrong = {

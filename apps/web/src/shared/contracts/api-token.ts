@@ -11,13 +11,22 @@ export const apiTokenScopes = [
   'webhooks:read',
   'webhooks:write',
   'virtual-machines:read',
-  // Alone it allows nothing: the other scopes of the token then also apply to workflows for virtual machines.
+  // Alone it allows nothing. Workflows of the token can then run on virtual machines, and a token that also has
+  // `machines:control` or `virtual-machines:write` can start and stop them.
   'virtual-machines:use',
+  'virtual-machines:write',
   'container-workspaces:read',
-  // As `virtual-machines:use`, for workflows that run on container workspaces.
+  // As `virtual-machines:use`, for container workspaces.
   'container-workspaces:use',
+  'container-workspaces:write',
+  'remote-desktops:read',
+  'remote-desktops:write',
   // As `virtual-machines:use`, for Docker containers that Rebroid did not create. The access rules decide too.
   'containers:use',
+  'docker:read',
+  'docker:write',
+  'hosts:read',
+  'hosts:write',
   // What an AI assistant needs to see and use machines step by step, over MCP.
   'machines:control',
   // Lets a token with `machines:control` run shell commands, within the access rules.
@@ -57,4 +66,6 @@ export interface CreateApiTokenInput {
 }
 
 export const personalTokenScopeOptions = (isPlatformAdmin: boolean) =>
-  apiTokenScopes.filter(scope => isPlatformAdmin || !/^(containers|users|groups|audit|platform):/.test(scope))
+  apiTokenScopes.filter(
+    scope => isPlatformAdmin || !/^(containers|docker|hosts|users|groups|audit|platform):/.test(scope)
+  )

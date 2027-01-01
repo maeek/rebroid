@@ -49,7 +49,10 @@ describe('the MCP page', () => {
 
   it('says only where to turn the server on while it is off', () => {
     show(false)
-    expect(screen.getByRole('link', { name: 'Features' })).toHaveAttribute('href', '/admin/system/features')
+    expect(screen.getByRole('link', { name: 'AI assistants' })).toHaveAttribute(
+      'href',
+      '/admin/integrations/assistants'
+    )
     expect(screen.queryByRole('button', { name: 'Generate token' })).toBeNull()
     expect(screen.queryByText(address)).toBeNull()
   })

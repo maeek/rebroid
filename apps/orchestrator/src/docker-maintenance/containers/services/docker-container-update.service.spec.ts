@@ -13,6 +13,7 @@ import {
   engineRejection,
   type DockerHostsPort,
 } from '../../../docker/contracts/docker-hosts.port';
+import type { DockerOrdinaryResourcesPort } from '../../../docker/contracts/docker-ordinary-resources.port';
 import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
 import { hostEnginesOver } from '../../hosts/testing/host-engines';
 import { openOwnHost } from '../../hosts/testing/own-docker-host';
@@ -122,7 +123,11 @@ const setup = (
     }),
   } as unknown as DockerHostsPort;
   const { host: own, admission, disk } = openOwnHost(containers);
-  const resources = new DockerHostResourcesService(own, hosts);
+  const resources = new DockerHostResourcesService(
+    own,
+    hosts,
+    {} as DockerOrdinaryResourcesPort,
+  );
   const engines = hostEnginesOver({ containers, images: imagesPort, hosts });
   const service = new DockerContainerUpdateService(
     resources,
@@ -266,7 +271,9 @@ describe(DockerContainerUpdateService.name, () => {
 
   it('starts one on another host through its agent', async () => {
     const { service, ports, admission } = setup([]);
-    await expect(service.start(remote, 'a')).resolves.toEqual({ id: 'far' });
+    await expect(
+      service.start(remote, 'a', { byApiToken: false }),
+    ).resolves.toEqual({ id: 'far' });
     expect(ports.containers.startUpdate).toHaveBeenCalledWith({
       hostId: remote,
       id: 'a',
@@ -281,7 +288,7 @@ describe(DockerContainerUpdateService.name, () => {
     await service.progress(local, 'job');
     await expect(stateOf('new')).resolves.toBeNull();
 
-    await service.start(local, 'a');
+    await service.start(local, 'a', { byApiToken: false });
     await service.progress(local, 'job');
     await expect(stateOf('new')).resolves.toBe('current');
     expect(digestFor).not.toHaveBeenCalled();
@@ -307,7 +314,7 @@ describe(DockerContainerUpdateService.name, () => {
     const fresh = row('new', 'web:1', { imageId: 'image of new' });
     const { service, update, stateOf } = setup([fresh]);
     update.phase = 'failed' satisfies ContainerUpdate['phase'];
-    await service.start(local, 'a');
+    await service.start(local, 'a', { byApiToken: false });
     await service.progress(local, 'job');
     await expect(stateOf('new')).resolves.toBeNull();
   });

@@ -1,11 +1,11 @@
 import 'server-only'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { orchestratorDiagnosticsClient } from '@/server/orchestrator/diagnostics/client'
 import { buildResourceLimitBounds } from '@/server/orchestrator/diagnostics/resource-limits'
 
 export const getSystemResources = async (signal?: AbortSignal) => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   return orchestratorDiagnosticsClient.getSystemResources(signal)
 }
 

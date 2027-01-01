@@ -8,7 +8,7 @@ import { serverAction } from '@/server/actions/server-action'
 import { actionId } from '@/server/actions/validated-action'
 import { auditActorLabel, type AuditActor } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { assertPermission, forbiddenError } from '@/server/auth/permission-errors'
 import { findSetupAdministrator } from '@/server/backups/setup-administrator'
 import { getCurrentUserContext } from '../current-user'
@@ -42,13 +42,13 @@ const settingsChanged = (
 }
 
 export const getOrchestratorSettingsAction = async () => {
-  await requireAdmin()
+  await requireActingAdmin()
   return client.getSettings()
 }
 
 /** Returns a result so a refusal keeps its message and the devices that cause it in production builds. */
 export const updateFeatureFlagsAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: updateFeatureFlagsSchema,
   failure: 'Could not update the feature.',
   run: async (input, admin) => {
@@ -71,7 +71,7 @@ export const updateFeatureFlagsAction = serverAction({
 export const refreshFeatureSupportAction = async () =>
   runSafeAction(
     async () => {
-      await requireAdmin()
+      await requireActingAdmin()
       const result = await client.refreshFeatureSupport()
       revalidateOrchestratorSettingsPage()
       return result
@@ -81,14 +81,14 @@ export const refreshFeatureSupportAction = async () =>
 
 /** What turning features off would stop, for the confirmation before the change. */
 export const previewFeatureImpactAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: featureFlagChangesSchema,
   failure: 'Could not check what the change stops.',
   run: changes => client.previewFeatureImpact(changes)
 })
 
 export const retryFeatureSynchronizationAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: featureKeyInput,
   failure: 'Could not retry the change.',
   run: async (feature, admin) => {
@@ -135,12 +135,12 @@ export const applyUsageSetupAction = serverAction({
 })
 
 export const listAutomationAiProvidersAction = async () => {
-  await requireAdmin()
+  await requireActingAdmin()
   return client.listAiProviders()
 }
 
 export const createAutomationAiProviderAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: aiProviderInput,
   failure: 'Could not add the AI provider.',
   run: async (input, admin) => {
@@ -155,14 +155,14 @@ export const createAutomationAiProviderAction = serverAction({
 })
 
 export const checkAutomationAiProviderCandidateHealthAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: aiProviderInput,
   failure: 'Could not check the AI provider.',
   run: input => client.checkAiProviderCandidateHealth(input)
 })
 
 export const updateAutomationAiProviderAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: providerTarget.extend({ input: aiProviderInput.partial() }),
   failure: 'Could not update the AI provider.',
   run: async ({ providerId, input }, admin) => {
@@ -177,7 +177,7 @@ export const updateAutomationAiProviderAction = serverAction({
 })
 
 const deleteAutomationAiProvider = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: actionId,
   failure: 'Could not delete the AI provider.',
   run: async (providerId, admin) => {
@@ -212,14 +212,14 @@ export const checkAutomationAiProviderHealthAction = serverAction({
 
 /** Returns a result: a thrown error loses its message in production builds and shows as a React error code. */
 export const listAutomationAiProviderRemoteModelsAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: actionId,
   failure: 'Could not load the models of the AI provider.',
   run: providerId => client.listAiProviderRemoteModels(providerId)
 })
 
 export const createAutomationAiProviderModelAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: providerTarget.extend({ model: aiProviderModelInput }),
   failure: 'Could not add the model.',
   run: async ({ providerId, model }, admin) => {
@@ -235,7 +235,7 @@ export const createAutomationAiProviderModelAction = serverAction({
 })
 
 export const downloadAutomationAiProviderModelAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: providerTarget.extend(downloadAiProviderModelSchema.shape),
   failure: 'Could not download the model.',
   run: async ({ providerId, ...model }, admin) => {
@@ -251,7 +251,7 @@ export const downloadAutomationAiProviderModelAction = serverAction({
 })
 
 export const getAutomationAiProviderModelDownloadAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: providerTarget.extend({ downloadId: actionId }),
   failure: 'Could not read the progress of the download.',
   run: ({ providerId, downloadId }) => client.getAiProviderModelDownload(providerId, downloadId)

@@ -2,7 +2,7 @@ import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { containerResourceHref, networkHref } from '@/shared/model/container-resource-href'
 import { outboundAccessLabel, outboundEnforcement } from '@/shared/model/network/outbound-policy'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
-import { readNetworkInspect } from '../inspect/docker-inspect'
+import { readNetworkInspect } from '@/shared/model/platform/docker-inspect'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type {
   DockerResourceRef,

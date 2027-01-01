@@ -1,3 +1,9 @@
+import { startDeviceActivity } from '@rebroid/core/android/device-activity';
+import { readDeviceLog } from '@rebroid/core/android/device-log';
+import {
+  changeDevicePackage,
+  listDevicePackages,
+} from '@rebroid/core/android/device-packages';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import { readImageSize } from '../../common/image-data-url';
 import type {
@@ -5,12 +11,11 @@ import type {
   AndroidAutomationApplication,
   AndroidConnectedAdapters,
   AndroidControlPort,
+  AndroidOperationLimits,
   ExternalAutomationApplication,
   ManagedAutomationApplication,
 } from '../contracts/android-apps-automation.port';
-import { changeManagedPackage } from './change-managed-package';
 import { launchManagedPackage } from './launch-managed-package';
-import { listManagedPackages } from './list-managed-packages';
 
 /** Names the run of a device, for evidence that an AI step collects about it. */
 export const deviceIdentity = (app: AndroidAutomationApplication) =>
@@ -31,10 +36,17 @@ const sharedAdapters = (
     adb,
     display,
   }: {
-    adb: Omit<AndroidConnectedAdapters['adb'], 'launchPackage'>;
+    adb: Omit<
+      AndroidConnectedAdapters['adb'],
+      | 'launchPackage'
+      | 'readLog'
+      | 'startActivity'
+      | 'listPackages'
+      | 'changePackage'
+    >;
     display: AndroidConnectedAdapters['display'];
   },
-  launchPackage: AndroidControlPort['launchPackage'],
+  apps: Pick<AndroidControlPort, 'launchPackage' | 'startActivity'>,
 ) =>
   ({
     screen: {
@@ -68,39 +80,81 @@ const sharedAdapters = (
       read: (signal) => adb.getClipboard(app, signal),
       write: (text, signal) => adb.setClipboard(app, text, signal),
     },
+    shell: {
+      run: (command, { timeoutMs, signal, deadline }) =>
+        adb.shell(app, command, timeoutMs, signal, deadline),
+    },
+    files: {
+      push: async (path, contentBase64, signal) => {
+        await adb.pushFile(app, path, contentBase64, signal);
+      },
+      pull: (path, signal) => adb.pullFile(app, path, signal),
+      delete: async (path, signal) => {
+        await adb.deleteFile(app, path, signal);
+      },
+      exists: (path, signal) => adb.fileExists(app, path, signal),
+      list: (path, signal) => adb.listFiles(app, path, signal),
+    },
     android: {
       key: async (key, signal) => {
         await adb.key(app, key, signal);
       },
       viewerControl: (command, signal) =>
         display.viewerControl(app, command, signal),
-      launchPackage,
+      ...apps,
     },
   }) satisfies TargetAdapters;
+
+/** Ends a request to the broker at the time limit of the step. */
+const withinLimits = ({
+  timeoutMs,
+  signal,
+  deadline = Infinity,
+}: AndroidOperationLimits) => {
+  const timeout = AbortSignal.timeout(
+    Math.max(0, Math.min(timeoutMs, deadline - Date.now())),
+  );
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+};
 
 /** What a workflow can use on a device that the owner connected. */
 export const connectedDeviceAdapters = (
   app: ExternalAutomationApplication,
   adapters: AndroidConnectedAdapters,
-): TargetAdapters =>
-  sharedAdapters(
-    app,
-    adapters,
-    async (packageName, { timeoutMs, signal, deadline = Infinity }) => {
-      const timeout = AbortSignal.timeout(
-        Math.max(0, Math.min(timeoutMs, deadline - Date.now())),
-      );
-      const result = await adapters.adb.launchPackage(
-        app,
-        packageName,
-        signal ? AbortSignal.any([signal, timeout]) : timeout,
-      );
-      const reason = result.installed
-        ? 'Launcher activity failed.'
-        : 'Package is not installed.';
-      return { ...result, reason: result.launched ? null : reason };
+): TargetAdapters => {
+  const { adb, apks } = adapters;
+  return {
+    ...sharedAdapters(app, adapters, {
+      launchPackage: async (packageName, limits) => {
+        const result = await adb.launchPackage(
+          app,
+          packageName,
+          withinLimits(limits),
+        );
+        const reason = result.installed
+          ? 'Launcher activity failed.'
+          : 'Package is not installed.';
+        return { ...result, reason: result.launched ? null : reason };
+      },
+      startActivity: (request, limits) =>
+        adb.startActivity(app, request, withinLimits(limits)),
+    }),
+    deviceLog: {
+      read: (request, limits) =>
+        adb.readLog(app, request, withinLimits(limits)),
     },
-  );
+    androidApps: {
+      list: (options, limits) => adb.listPackages(app, options, limits),
+      install: (apkId, limits) => apks.install(app, apkId, limits),
+      stop: (packageName, limits) =>
+        adb.changePackage(app, 'stop', packageName, limits),
+      clearData: (packageName, limits) =>
+        adb.changePackage(app, 'clearData', packageName, limits),
+      uninstall: (packageName, limits) =>
+        adb.changePackage(app, 'uninstall', packageName, limits),
+    },
+  };
+};
 
 /** What a workflow can use on a device that Rebroid runs. */
 export const managedDeviceAdapters = (
@@ -108,10 +162,8 @@ export const managedDeviceAdapters = (
   adapters: AndroidAutomationAdapters,
 ): TargetAdapters => {
   const { adb, apks, networkPolicy } = adapters;
-  const shell: TargetAdapters['shell'] = {
-    run: (command, { timeoutMs, signal, deadline }) =>
-      adb.shell(app, command, timeoutMs, signal, deadline),
-  };
+  const runWithin = (limits: AndroidOperationLimits) => (command: string) =>
+    adb.shell(app, command, limits.timeoutMs, limits.signal, limits.deadline);
   // Conditions of later steps read the policy from the device.
   const notePolicy = ({
     networkPolicyEnabled,
@@ -125,30 +177,24 @@ export const managedDeviceAdapters = (
     });
   };
   return {
-    ...sharedAdapters(app, adapters, (packageName, limits) =>
-      launchManagedPackage(shell, packageName, limits),
-    ),
-    shell,
+    ...sharedAdapters(app, adapters, {
+      launchPackage: (packageName, limits) =>
+        launchManagedPackage(runWithin(limits), packageName),
+      startActivity: (request, limits) =>
+        startDeviceActivity(runWithin(limits), request),
+    }),
+    deviceLog: {
+      read: (request, limits) => readDeviceLog(runWithin(limits), request),
+    },
     androidApps: {
-      list: (options, limits) => listManagedPackages(shell, options, limits),
+      list: (options, limits) => listDevicePackages(runWithin(limits), options),
       install: (apkId, limits) => apks.install(app, apkId, limits),
       stop: (packageName, limits) =>
-        changeManagedPackage(shell, 'stop', packageName, limits),
+        changeDevicePackage(runWithin(limits), 'stop', packageName),
       clearData: (packageName, limits) =>
-        changeManagedPackage(shell, 'clearData', packageName, limits),
+        changeDevicePackage(runWithin(limits), 'clearData', packageName),
       uninstall: (packageName, limits) =>
-        changeManagedPackage(shell, 'uninstall', packageName, limits),
-    },
-    files: {
-      push: async (path, contentBase64, signal) => {
-        await adb.pushFile(app, path, contentBase64, signal);
-      },
-      pull: (path, signal) => adb.pullFile(app, path, signal),
-      delete: async (path, signal) => {
-        await adb.deleteFile(app, path, signal);
-      },
-      exists: (path, signal) => adb.fileExists(app, path, signal),
-      list: (path, signal) => adb.listFiles(app, path, signal),
+        changeDevicePackage(runWithin(limits), 'uninstall', packageName),
     },
     network: {
       deviceId: app.id,

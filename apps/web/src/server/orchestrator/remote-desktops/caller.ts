@@ -1,6 +1,6 @@
 import { remoteDesktopCallerHeaders as names } from '@rebroid/core/access/headers'
 import 'server-only'
-import { getCurrentUser } from '@/server/auth/authorization'
+import { getActingUser } from '@/server/auth/acting-user'
 import { forbiddenError } from '@/server/auth/permission-errors'
 import { requireFeature } from '@/server/orchestrator/features'
 import { remoteDesktopAbilities, type RemoteDesktopAbilities } from '@/shared/permissions/remote-desktops'
@@ -14,11 +14,11 @@ export const remoteDesktopCallerHeaders = ({ userId, scope }: RemoteDesktopCalle
 })
 
 /**
- * The signed-in account with one permission on remote desktops. Administrators act with scope `all`; everyone else
+ * The account that acts, with one permission on remote desktops. Administrators act with scope `all`; everyone else
  * only on those they saved.
  */
 export const authorizeRemoteDesktopAccount = async (requirement: keyof RemoteDesktopAbilities) => {
-  const user = await getCurrentUser('api')
+  const user = await getActingUser()
   const abilities = remoteDesktopAbilities(user.effectivePermissions, user.isPlatformAdmin)
   if (!abilities[requirement]) throw forbiddenError('You do not have permission to do that.', 'errors.forbidden')
   const caller: RemoteDesktopCaller = { userId: user.id, scope: user.isPlatformAdmin ? 'all' : 'owner' }

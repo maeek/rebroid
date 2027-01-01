@@ -1,6 +1,6 @@
 import 'server-only'
 import { getAuditMessages } from '@/server/audit/audit-messages'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { listAuditEvents } from '@/server/persistence/audit-repository'
 import { auditActionLabel, auditActorLabel } from '@/shared/model/audit-event-presentation'
 import type { PlatformActivityItem } from '@/shared/contracts/platform-operations'
@@ -10,7 +10,7 @@ const activityLimit = 8
 const quietCategories = new Set(['auth'])
 
 export const getPlatformActivity = async (): Promise<PlatformActivityItem[]> => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   const audit = await getAuditMessages()
   const { events } = listAuditEvents({}, { page: 1, pageSize: 50, sorting: [{ id: 'createdAt', desc: true }] })
   return events

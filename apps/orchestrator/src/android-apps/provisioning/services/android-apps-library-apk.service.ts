@@ -1,4 +1,5 @@
 import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
+import { installRefusalReason } from '@rebroid/core/android/device-packages';
 import { randomUUID } from 'node:crypto';
 import {
   APK_CATALOG,
@@ -21,6 +22,10 @@ import {
   type DeviceGuestShellPort,
 } from '../../../device-runtime/contracts/device-guest-shell.port';
 import { TargetOperationError } from '../../../workflow-targets/contracts/machine-ports';
+import {
+  apkInstallUnanswered,
+  apkRefused,
+} from '../../common/utils/apk-install-failure';
 import type {
   AndroidAutomationAdapters,
   AndroidInstalledApk,
@@ -53,17 +58,13 @@ export class AndroidAppsLibraryApkService implements Pick<
   ) {}
 
   install(
-    app: ManagedAutomationApplication,
+    { ownerUserId, containerId }: ManagedAutomationApplication,
     apkId: string,
     { timeoutMs, signal, deadline = Infinity }: AndroidOperationLimits,
   ): Promise<AndroidInstalledApk> {
-    // The reference keeps the file from being deleted meanwhile.
-    return this.apks.withReference(apkId, async (apk) => {
-      const { containerId } = app;
-      if (!availableToApkOwner(apk, app.ownerUserId) || !containerId)
-        throw new ConflictException(
-          'The APK is not in the library of the owner of this device.',
-        );
+    return this.installWith(apkId, ownerUserId, async (filePath) => {
+      if (!containerId)
+        throw new ConflictException('The device has no container.');
       const ends = Math.min(deadline, Date.now() + timeoutMs);
       const fileName = `rebroid-install-${randomUUID()}.apk`;
       const path = `${stagingFolder}/${fileName}`;
@@ -71,7 +72,7 @@ export class AndroidAppsLibraryApkService implements Pick<
       try {
         await this.files.copyFileIntoGuest(
           containerId,
-          apk.filePath,
+          filePath,
           stagingFolder,
           fileName,
         );
@@ -80,6 +81,22 @@ export class AndroidAppsLibraryApkService implements Pick<
       } finally {
         await this.removeStaged(containerId, path);
       }
+    });
+  }
+
+  /** Hands an APK that the owner of a device has to what installs it there. */
+  installWith(
+    apkId: string,
+    ownerUserId: string | null,
+    install: (filePath: string) => Promise<void>,
+  ): Promise<AndroidInstalledApk> {
+    // The reference keeps the file from being deleted meanwhile.
+    return this.apks.withReference(apkId, async (apk) => {
+      if (!availableToApkOwner(apk, ownerUserId))
+        throw new ConflictException(
+          'The APK is not in the library of the owner of this device.',
+        );
+      await install(apk.filePath);
       return {
         packageName: await this.packageNameOf(apk.filePath),
         fileName: apk.originalName,
@@ -114,19 +131,19 @@ export class AndroidAppsLibraryApkService implements Pick<
         },
       );
       // Android can report a failure with exit code 0.
-      if (!/^Success\b/m.test(stdout)) throw refused(`${stdout}\n${stderr}`);
+      if (!/^Success\b/m.test(stdout))
+        throw apkRefused(installRefusalReason(`${stdout}\n${stderr}`));
     } catch (error) {
       if (error instanceof TargetOperationError) throw error;
       if (error instanceof GuestCommandFailedException) {
         const { exitCode, stdout, stderr } = error.details;
         if (!timeoutExitCodes.includes(exitCode))
-          throw refused(`${stdout ?? ''}\n${stderr ?? ''}`, error);
+          throw apkRefused(
+            installRefusalReason(`${stdout ?? ''}\n${stderr ?? ''}`),
+            error,
+          );
       } else if (!sent) throw error;
-      throw new TargetOperationError(
-        'The installation may have finished: Android did not answer in time. Rebroid does not repeat it.',
-        'uncertain',
-        { cause: error, timedOut: true },
-      );
+      throw apkInstallUnanswered(error);
     }
   }
 
@@ -150,13 +167,3 @@ export class AndroidAppsLibraryApkService implements Pick<
     }
   }
 }
-
-/** Android names the reason in capitals, such as INSTALL_FAILED_NO_MATCHING_ABIS. */
-const refused = (output: string, cause?: unknown) => {
-  const reason = /\b(INSTALL_[A-Z_]+)\b/.exec(output)?.[1];
-  return new TargetOperationError(
-    `Android did not install the APK${reason ? ` (${reason})` : ''}.`,
-    'failed',
-    { cause },
-  );
-};

@@ -1,5 +1,5 @@
 import 'server-only'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
 import { listActiveWorkflowRuns } from '@/server/orchestrator/automations/active-workflow-runs-query'
 import { loadFeatureFlags, readWhileOn } from '@/server/orchestrator/features'
@@ -13,7 +13,7 @@ import type { PlatformOperationsSnapshot } from '@/shared/contracts/platform-ope
 const overviewItemLimit = 3
 
 export const getPlatformOperations = async (): Promise<PlatformOperationsSnapshot> => {
-  const admin = await requireAdmin('api')
+  const admin = await requireActingAdmin('api')
   const [manifest, apps, runs] = await Promise.all([
     loadFeatureFlags(),
     readWhileOn('feature.android', () => orchestratorAppCatalogClient.listApplicationGallery(), []),

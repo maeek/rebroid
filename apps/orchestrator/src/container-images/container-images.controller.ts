@@ -33,6 +33,7 @@ import {
   type StartGappsBuild,
   type StartImageBuild,
 } from '@rebroid/core/contracts/container-images';
+import { ByApiToken } from '../common/by-api-token.decorator';
 import { JobStarter } from '../job-log/job-starter.decorator';
 import { RequiresFeature } from '../feature-flags/feature-flags.guard';
 import {
@@ -64,9 +65,10 @@ export class ContainerImagesController {
   @RequiresFeature('feature.docker')
   startPull(
     @Body({ schema: pullImageSchema }) dto: PullImage,
+    @ByApiToken() byApiToken: boolean,
     @JobStarter() startedByUserId?: string,
   ): Promise<ImagePull> {
-    return this.pulls.start(dto, startedByUserId);
+    return this.pulls.start(dto, { startedByUserId, byApiToken });
   }
 
   @Get('pulls/:id')
@@ -125,8 +127,11 @@ export class ContainerImagesController {
   @RequiresFeature('feature.image-builder')
   async startGappsBuild(
     @Body({ schema: startGappsBuildSchema }) dto: StartGappsBuild,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<ImageBuildJob> {
-    return presentBuildJob(await this.gappsBuilder.startBuild(dto));
+    return presentBuildJob(
+      await this.gappsBuilder.startBuild(dto, { byApiToken }),
+    );
   }
 
   @Delete('gapps-cache/:androidVersion')

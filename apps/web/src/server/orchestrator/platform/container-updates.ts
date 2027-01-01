@@ -1,6 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteInput } from '@/server/http/route-input'
 import { orchestratorScheduledTasksClient } from '../scheduled-tasks/client'
@@ -14,7 +14,7 @@ import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 const checkEveryHost = async (
   check: (hostId: string, adminId: string) => Promise<Omit<PlatformUpdateCheck, 'unavailableHosts'>>
 ): Promise<PlatformUpdateCheck> => {
-  const { id } = await requireAdmin('api')
+  const { id } = await requireActingAdmin('api')
   const { answers, unavailableHosts } = await checkEveryDockerHost(hostId => check(hostId, id))
   const total = (field: 'checked' | 'available' | 'failed' | 'notReached') =>
     answers.reduce((sum, answer) => sum + answer[field], 0)
@@ -37,7 +37,7 @@ export const checkImageUpdates = (signal?: AbortSignal) =>
 
 /** The maintenance task that looks for newer versions of all images by itself. */
 export const readAutomaticUpdateCheck = async (): Promise<ScheduledTask> => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   const task = (await orchestratorScheduledTasksClient.list()).find(
     ({ predefinedKey }) => predefinedKey === 'check-image-updates'
   )
@@ -51,7 +51,7 @@ export const readContainerUpdate = async (
   requested: { hostId: string; jobId: string },
   signal?: AbortSignal
 ): Promise<PlatformContainerUpdate> => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   const { hostId, jobId } = parseRouteInput(updateInput, requested)
   return askDockerHost(hostId, () => orchestratorPlatformClient.getContainerUpdate(hostId, jobId, signal))
 }

@@ -1,29 +1,22 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChoiceTiles } from '@/components/ui/choice-tiles'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { mcpPath, type ApiTokenScope } from '@/shared/contracts/api-token'
 import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { SettingsBlock, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { GenerateTokenDialog } from '../../ui/generate-token-dialog'
+import { McpAddress, useMcpAddress } from '../../ui/mcp-address'
 import { AssistantArtwork } from './assistant-artwork'
 import { assistantSetup, assistantTools, tokenPlaceholder, type AssistantTool } from './assistant-setup'
+import type { ApiTokenScope } from '@/shared/contracts/api-token'
 
 const coveredToken = '••••••••'
-
-/** Empty until the browser shows the page. */
-const useOrigin = () =>
-  useSyncExternalStore(
-    () => () => undefined,
-    () => window.location.origin,
-    () => ''
-  )
 
 export const McpPageClient = ({
   on,
@@ -38,12 +31,10 @@ export const McpPageClient = ({
   loading?: boolean
 }) => {
   const t = useTranslations('settingsSecurity.mcp')
-  const tServer = useTranslations('settingsSecurity.apiAccess.assistants')
-  const origin = useOrigin()
+  const address = useMcpAddress()
   const [tool, setTool] = useState<AssistantTool>('claudeCode')
   // Kept in this page only, so that what a person copies is complete. Leaving the page forgets it.
   const [token, setToken] = useState('')
-  const address = origin + mcpPath
 
   return (
     <StandardPage className='gap-2'>
@@ -57,17 +48,10 @@ export const McpPageClient = ({
             <>
               <SettingsSection title={t('connection.title')}>
                 <SettingsItem title={t('connection.address')}>
-                  {origin ? (
-                    <span className='flex min-w-0 items-center gap-2'>
-                      <code className='min-w-0 text-sm [overflow-wrap:anywhere]'>{address}</code>
-                      <CopyButton
-                        value={address}
-                        label={t('connection.copyAddress')}
-                      />
-                    </span>
-                  ) : (
-                    <Skeleton className='h-6 w-56' />
-                  )}
+                  <McpAddress
+                    address={address}
+                    copyLabel={t('connection.copyAddress')}
+                  />
                 </SettingsItem>
                 <SettingsItem
                   title={t('connection.token')}
@@ -124,10 +108,10 @@ export const McpPageClient = ({
                       <CopyButton
                         value={assistantSetup(tool, address, token || tokenPlaceholder)}
                         label={t('setup.copy')}
-                        disabled={!origin}
+                        disabled={!address}
                       />
                     </div>
-                    {origin ? (
+                    {address ? (
                       <pre className='m-0 min-w-0 px-4 py-3 font-mono text-sm whitespace-pre-wrap [overflow-wrap:anywhere]'>
                         <code>{assistantSetup(tool, address, token ? coveredToken : tokenPlaceholder)}</code>
                       </pre>
@@ -141,9 +125,11 @@ export const McpPageClient = ({
           ) : (
             <SettingsSection title={t('connection.title')}>
               <SettingsItem
-                title={tServer('server')}
-                description={tServer.rich('off', {
-                  link: chunks => <ResourceLink href={pagePath('/admin/system/features')}>{chunks}</ResourceLink>
+                title={t('connection.server')}
+                description={t.rich('connection.off', {
+                  link: chunks => (
+                    <ResourceLink href={pagePath('/admin/integrations/assistants')}>{chunks}</ResourceLink>
+                  )
                 })}
               />
             </SettingsSection>

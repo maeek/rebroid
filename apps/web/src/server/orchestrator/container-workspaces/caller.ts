@@ -1,6 +1,6 @@
 import { workspaceCallerHeaders } from '@rebroid/core/access/headers'
 import 'server-only'
-import { getCurrentUser } from '@/server/auth/authorization'
+import { getActingUser } from '@/server/auth/acting-user'
 import { assertPlatformAdmin, forbiddenError } from '@/server/auth/permission-errors'
 import { requireFeature } from '@/server/orchestrator/features'
 import {
@@ -23,11 +23,11 @@ export const containerWorkspaceCallerHeaders = ({ userId, scope, groupIds }: Con
 })
 
 /**
- * The signed-in account with one permission on container workspaces. Administrators act with scope `all`; everyone
+ * The account that acts, with one permission on container workspaces. Administrators act with scope `all`; everyone
  * else only on workspaces they own.
  */
 export const authorizeWorkspaceAccount = async (requirement: keyof ContainerWorkspaceAbilities) => {
-  const user = await getCurrentUser('api')
+  const user = await getActingUser()
   const abilities = containerWorkspaceAbilities(user.effectivePermissions, user.isPlatformAdmin)
   if (!abilities[requirement]) throw forbiddenError('You do not have permission to do that.', 'errors.forbidden')
   const caller: ContainerWorkspaceCaller = {

@@ -1,5 +1,5 @@
 import 'server-only'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
 import { orchestratorSettingsClient } from '../settings/client'
@@ -14,7 +14,7 @@ export const loadDeviceEgressPolicy = async (
   applicationId: string | null | undefined
 ): Promise<FirewallPolicyApplication | null> => {
   if (!applicationId) return null
-  await requireAdmin()
+  await requireActingAdmin()
   const manifest = await orchestratorSettingsClient.getFeatures()
   if (!isFeatureEffective(manifest, 'feature.firewall') || !isFeatureEffective(manifest, 'feature.android')) return null
 

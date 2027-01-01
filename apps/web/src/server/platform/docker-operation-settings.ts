@@ -2,19 +2,19 @@ import { dockerOperationLimitsSchema } from '@rebroid/core/contracts/settings-fo
 import 'server-only'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { request } from '@/server/orchestrator/request'
 
 const path = '/platform/docker/operation-limits'
 
 export const readDockerOperationLimits = async () => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   return request(path, undefined, dockerOperationLimitsSchema)
 }
 
 export const saveDockerOperationLimits = async (input: unknown) => {
-  const admin = await requireAdmin('api')
+  const admin = await requireActingAdmin('api')
   const parsed = dockerOperationLimitsSchema.safeParse(input)
   if (!parsed.success)
     throw new PublicActionError('Enter valid Docker operation limits.', { code: 'validation', status: 400 })

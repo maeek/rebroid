@@ -187,6 +187,19 @@ export class AdbService implements AdbShell {
     }
   }
 
+  /** Installs or updates an app. Android's own answer says whether it did. */
+  async installApk(
+    udid: string,
+    source: string,
+    timeoutMs: number,
+    signal?: AbortSignal,
+  ) {
+    return this.adb(["-s", udid, "install", "-r", "-t", source], timeoutMs, {
+      rejectOnNonZero: false,
+      signal,
+    });
+  }
+
   async pullFileContent(udid: string, path: string) {
     const content = await this.adbBuffer(
       ["-s", udid, "shell", "-T", "cat", "--", quoteAdbShellArgument(path)],

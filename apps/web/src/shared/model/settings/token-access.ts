@@ -1,7 +1,7 @@
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
 
 /** How much an API token may do in one area, from the least to the most. */
-type TokenAccessLevel = 'view' | 'edit' | 'use' | 'run' | 'control' | 'shell' | 'full'
+type TokenAccessLevel = 'view' | 'edit' | 'use' | 'manage' | 'run' | 'control' | 'shell' | 'full'
 
 type LevelScopes = readonly [TokenAccessLevel, readonly ApiTokenScope[]]
 
@@ -35,14 +35,23 @@ export const tokenAccessGroups = [
         id: 'virtualMachines',
         levels: [
           ['view', ['virtual-machines:read']],
-          ['use', ['virtual-machines:use']]
+          ['use', ['virtual-machines:use']],
+          ['manage', ['virtual-machines:write']]
         ]
       },
       {
         id: 'workspaces',
         levels: [
           ['view', ['container-workspaces:read']],
-          ['use', ['container-workspaces:use']]
+          ['use', ['container-workspaces:use']],
+          ['manage', ['container-workspaces:write']]
+        ]
+      },
+      {
+        id: 'remoteDesktops',
+        levels: [
+          ['view', ['remote-desktops:read']],
+          ['edit', ['remote-desktops:write']]
         ]
       },
       { id: 'containers', levels: [['use', ['containers:use']]] }
@@ -84,6 +93,20 @@ export const tokenAccessGroups = [
   {
     id: 'administration',
     areas: [
+      {
+        id: 'docker',
+        levels: [
+          ['view', ['docker:read']],
+          ['edit', ['docker:write']]
+        ]
+      },
+      {
+        id: 'hosts',
+        levels: [
+          ['view', ['hosts:read']],
+          ['edit', ['hosts:write']]
+        ]
+      },
       {
         id: 'users',
         levels: [
@@ -153,8 +176,12 @@ export const accessOfScopes = (scopes: readonly ApiTokenScope[]) => {
 export const tokenPresets = {
   assistant: {
     assistant: 'control',
-    virtualMachines: 'use',
-    workspaces: 'use',
+    android: 'edit',
+    external: 'edit',
+    virtualMachines: 'manage',
+    workspaces: 'manage',
+    remoteDesktops: 'edit',
+    apks: 'edit',
     workflows: 'edit',
     runs: 'run'
   },

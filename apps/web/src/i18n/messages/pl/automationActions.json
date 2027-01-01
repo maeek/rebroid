@@ -391,5 +391,38 @@
     "notFound": "Tego pliku APK nie ma już w bibliotece. Wybierz inny.",
     "summary": "APK z biblioteki",
     "advanced": "Limit czasu"
+  },
+  "readLog": {
+    "packageId": "Identyfikator pakietu Androida",
+    "packageDescription": "Pozostaw puste, aby odczytać dziennik całego urządzenia.",
+    "level": "Najniższy poziom",
+    "verbose": "Verbose",
+    "debug": "Debug",
+    "info": "Info",
+    "warning": "Ostrzeżenie",
+    "error": "Błąd",
+    "fatal": "Krytyczny",
+    "lines": "Liczba najnowszych wierszy",
+    "sinceMinutes": "Ile minut wstecz (0: cały dziennik)",
+    "advanced": "Zakres czasu i limit czasu",
+    "summaryAll": "całe urządzenie, {lines, plural, one {najnowszy wiersz} few {najnowsze # wiersze} many {najnowszych # wierszy} other {najnowsze # wiersza}}",
+    "summaryApp": "{packageName}, {lines, plural, one {najnowszy wiersz} few {najnowsze # wiersze} many {najnowszych # wierszy} other {najnowsze # wiersza}}"
+  },
+  "openLink": {
+    "url": "Link",
+    "urlDescription": "Adres internetowy lub link do aplikacji (deep link).",
+    "packageId": "Otwórz w tej aplikacji",
+    "packageDescription": "Identyfikator pakietu Androida. Pozostaw puste, aby wybrał Android, który może wyświetlić pytanie na ekranie.",
+    "advanced": "Limit czasu",
+    "summaryEmpty": "Wpisz link"
+  },
+  "launchActivity": {
+    "activity": "Aktywność",
+    "activityDescription": "Nazwa klasy. Zacznij od kropki, jeśli klasa jest w pakiecie aplikacji.",
+    "extras": "Wartości dodatkowe (extras)",
+    "extrasDescription": "Wartości tekstowe dla aktywności, po jednej nazwa=wartość w wierszu.",
+    "extrasInvalid": "Każdy wiersz musi mieć nazwę, znak równości i wartość.",
+    "advanced": "Limit czasu uruchomienia",
+    "summaryEmpty": "Wpisz aktywność"
   }
 }

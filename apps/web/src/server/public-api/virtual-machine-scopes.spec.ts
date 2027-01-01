@@ -129,7 +129,8 @@ describe('the public API and virtual machines', () => {
     expect((await send(older, 'DELETE', `/shortcuts/${id}`, { revision })).status).toBe(200)
 
     const onContainer = { ...settings, target: { kind: 'container', name: 'web' } }
-    expect(await send(full, 'POST', '/shortcuts', onContainer)).toMatchObject({
+    const script = tokenFor(apiTokenScopes.filter(scope => scope !== 'machines:control'))
+    expect(await send(script, 'POST', '/shortcuts', onContainer)).toMatchObject({
       status: 403,
       body: { error: { message: 'The administrator does not let API tokens use Docker containers.' } }
     })

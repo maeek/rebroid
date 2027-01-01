@@ -37,7 +37,7 @@ const nextConfig = {
   typedRoutes: true,
   devIndicators: { position: 'bottom-right' },
   // Server Function traces include raw arguments such as login passwords.
-  logging: { serverFunctions: false, incomingRequests: { ignore: [/^\/hooks\//] } },
+  logging: { serverFunctions: false, incomingRequests: { ignore: [/^\/hooks\//, /^\/api\/mcp\/transfers\//] } },
   allowedDevOrigins,
   output: 'standalone',
   pageExtensions: [...(includeTestRoutes ? ['e2e.tsx'] : []), 'tsx', 'ts', 'jsx', 'js'],

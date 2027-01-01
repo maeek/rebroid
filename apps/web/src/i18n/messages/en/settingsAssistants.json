@@ -1,0 +1,261 @@
+{
+  "description": "What AI assistants can do over MCP and the API. The scopes of a token and the permissions of its owner still apply.",
+  "saveFailed": "Could not save the rules",
+  "server": {
+    "title": "MCP server",
+    "description": "Assistants such as Claude Code connect here with an API token. People set theirs up on the <link>MCP</link> page.",
+    "address": "Address",
+    "copyAddress": "Copy address",
+    "off": "Assistants cannot connect while the server is off.",
+    "notWorking": "The server is on, but assistants cannot connect. <link>Features</link> shows why.",
+    "unavailable": "The server cannot be turned on here now. <link>Features</link> shows why."
+  },
+  "preset": {
+    "title": "Starting point",
+    "description": "Sets every area below. Each one can be changed afterwards.",
+    "custom": "Custom",
+    "look": {
+      "name": "Look only",
+      "description": "See screens, lists and logs. Nothing changes."
+    },
+    "use": {
+      "name": "Use machines",
+      "description": "Start and use machines, without deleting them."
+    },
+    "manage": {
+      "name": "Manage machines",
+      "description": "Also change machines and delete them."
+    },
+    "everything": {
+      "name": "Everything",
+      "description": "Also Docker, hosts and Rebroid itself."
+    }
+  },
+  "search": "Search actions",
+  "noResults": "No action matches this search.",
+  "list": "Actions by area",
+  "check": {
+    "label": "Check a token",
+    "none": "No token",
+    "empty": "No token to check",
+    "option": "{token} · {owner}",
+    "expires": "Expires <time></time>",
+    "allowed": "{allowed, number} of {count, number} actions allowed",
+    "works": "{works, number} of {allowed, number} allowed actions work with this token.",
+    "token": "The token lacks the scope for {count, number}.",
+    "owner": "{owner} lacks the permission for {count, number}.",
+    "feature": "{count, plural, one {# belongs to a feature that is off.} other {# belong to features that are off.}}",
+    "account": "{owner} cannot use API tokens at the moment, so nothing works with this token.",
+    "areaAll": "Every allowed action works with this token",
+    "areaSome": "{works, number} of {allowed, number} allowed actions work with this token"
+  },
+  "why": {
+    "token": "The token lacks the scope {scope}.",
+    "owner": "{owner} lacks the permission {permissions}.",
+    "administrator": "{owner} is not an administrator.",
+    "feature": "The feature is off.",
+    "account": "{owner} cannot use API tokens at the moment."
+  },
+  "level": {
+    "label": "Access to {area}",
+    "off": "Off",
+    "view": "View",
+    "standard": "Standard",
+    "full": "Full",
+    "on": "On"
+  },
+  "customLevel": "Custom, {allowed, number} of {count, number} actions",
+  "losesData": "Can lose data",
+  "featureOff": "Feature is off",
+  "featureOffHint": "Takes effect once {feature} is on.",
+  "openFeatures": "Open Features",
+  "alsoOn": "Also turned on: {name}",
+  "allOff": "{area} is off. Nothing in it works without “{name}”.",
+  "never": "Never available to an assistant: this page, API tokens, passwords, multi-factor authentication, sessions and restoring a backup. Rebroid’s own containers are always refused.",
+  "area": {
+    "screen": {
+      "name": "Screens",
+      "description": "See, click and type on any machine."
+    },
+    "android": {
+      "name": "Android devices",
+      "description": "Devices that Rebroid runs."
+    },
+    "phones": {
+      "name": "External devices",
+      "description": "Connected phones, and Android machines on the network."
+    },
+    "vm": {
+      "name": "Virtual machines",
+      "description": "Virtual machines on every host."
+    },
+    "workspace": {
+      "name": "Apps and desktops",
+      "description": "Containers started from a template."
+    },
+    "remote": {
+      "name": "Remote desktops",
+      "description": "Saved RDP, VNC and SSH connections."
+    },
+    "apk": {
+      "name": "APK library",
+      "description": "Apps to install on Android."
+    },
+    "workflow": {
+      "name": "Workflows",
+      "description": "Workflows, their runs and triggers."
+    },
+    "ai": {
+      "name": "AI providers",
+      "description": "Steps that call a model, which can cost money."
+    },
+    "shell": {
+      "name": "Shell commands",
+      "description": "On Android devices and in containers."
+    },
+    "docker": {
+      "name": "Docker",
+      "description": "Every container, image, network and volume."
+    },
+    "host": {
+      "name": "Hosts and storage",
+      "description": "Agents, storage pools and virtual networks."
+    },
+    "admin": {
+      "name": "Rebroid administration",
+      "description": "Users, settings, backups and the audit log."
+    }
+  },
+  "rule": {
+    "screen": {
+      "see": "See the screen and its text",
+      "input": "Click, tap and type",
+      "clipboard": "Use the clipboard"
+    },
+    "android": {
+      "read": "See devices and their details",
+      "readLog": "Read the device log",
+      "power": "Start, stop and restart",
+      "apps": "Install and launch apps",
+      "files": "Copy files to and from devices",
+      "create": "Create devices",
+      "update": "Change settings and profiles",
+      "network": "Change network access",
+      "removeApps": "Uninstall apps and clear their data",
+      "deleteFiles": "Delete files",
+      "delete": "Recreate and delete devices"
+    },
+    "phones": {
+      "read": "See devices and their state",
+      "readLog": "Read the device log",
+      "connect": "Connect and disconnect",
+      "apps": "Install and launch apps",
+      "files": "Copy files to and from devices",
+      "enroll": "Add and forget devices",
+      "removeApps": "Uninstall apps and clear their data",
+      "deleteFiles": "Delete files"
+    },
+    "vm": {
+      "read": "See machines and their details",
+      "start": "Start and resume",
+      "stop": "Shut down, restart and pause",
+      "snapshot": "Take snapshots",
+      "create": "Create machines",
+      "setUp": "Change details, autostart and console",
+      "update": "Change hardware and disks",
+      "forceOff": "Force off and reset",
+      "revert": "Revert to and delete snapshots",
+      "delete": "Delete machines and their disks",
+      "templates": "Change and delete templates"
+    },
+    "workspace": {
+      "read": "See containers and templates",
+      "create": "Create from a template",
+      "start": "Start",
+      "stop": "Stop and restart",
+      "update": "Change the idle limit and color",
+      "delete": "Reset saved files and delete containers",
+      "templates": "Change templates and image registries"
+    },
+    "remote": {
+      "read": "See connections",
+      "write": "Add and change connections",
+      "delete": "Delete connections"
+    },
+    "apk": {
+      "read": "See the library",
+      "upload": "Upload APKs",
+      "review": "Block and unblock APKs",
+      "delete": "Delete APKs"
+    },
+    "workflow": {
+      "read": "See workflows and runs",
+      "run": "Run and cancel",
+      "write": "Create and edit workflows",
+      "triggers": "Change schedules, webhooks and shortcuts",
+      "delete": "Delete workflows"
+    },
+    "ai": {
+      "use": "Use AI steps"
+    },
+    "docker": {
+      "read": "See containers, images and logs",
+      "power": "Start, stop and restart",
+      "update": "Pull images and update containers",
+      "write": "Create and change containers",
+      "remove": "Remove containers and images",
+      "removeData": "Remove networks and volumes"
+    },
+    "host": {
+      "read": "See hosts and their usage",
+      "reconnect": "Reconnect hosts",
+      "write": "Add hosts, and change storage and networks",
+      "remove": "Remove hosts, storage, disks and networks"
+    },
+    "admin": {
+      "read": "See users, settings and the audit log",
+      "backup": "Make backups",
+      "maintenance": "Run and change maintenance tasks",
+      "users": "Create and change users and groups",
+      "settings": "Change settings, alerts and egress gateways",
+      "features": "Turn features on and off, and set what remote desktops can reach",
+      "delete": "Delete users, groups, backups, alert destinations and egress gateways"
+    }
+  },
+  "shell": {
+    "options": {
+      "off": "None",
+      "listed": "Listed",
+      "any": "All"
+    },
+    "hints": {
+      "off": "No assistant can run a shell command.",
+      "listed": "Only commands that begin with an entry on the lists.",
+      "any": "Any command the token’s owner can run, including one that deletes data."
+    },
+    "androidCommands": "On Android devices",
+    "androidCommandsHint": "Type a command to see whether it is allowed, or to add it.",
+    "containerCommands": "In containers",
+    "containerCommandsHint": "Type a program with its arguments to see whether it is allowed, or to add it.",
+    "invalid": "Use up to {max, number} characters, without pipes, quotes or other shell syntax.",
+    "command": "Command",
+    "add": "Add",
+    "edit": "Edit",
+    "editList": "Edit commands: {list}",
+    "remove": "Remove {command}",
+    "restoreDefaults": "Restore defaults",
+    "save": "Save commands",
+    "saving": "Saving…",
+    "saveFailed": "Could not save the commands",
+    "more": "+{count, number} more",
+    "empty": "Nothing is listed, so no command can run.",
+    "dialogDescription": "An assistant can run a command that begins with one of these, with anything after it.",
+    "androidCommandsTitle": "Commands on Android devices",
+    "containerCommandsTitle": "Commands in containers",
+    "androidCommandsExample": "pm list packages",
+    "containerCommandsExample": "cat /etc/os-release",
+    "alreadyAllowed": "Already allowed by “{command}”.",
+    "willAllow": "Not allowed yet. Adding it allows everything that begins with “{command}”.",
+    "full": "The list is full. It holds {max, number} commands."
+  }
+}

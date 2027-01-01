@@ -27,27 +27,98 @@ import {
   externalDeviceStates,
   externalDesktopModes,
   externalExtraDisplays,
+  externalApkUpload,
+  externalOperationLimitMs,
   type ExternalAutomationOperation,
 } from '@rebroid/core/android/android-device';
 import { sidecarSecretHeader } from '@rebroid/core/access/headers';
 import { displaySessionStatuses } from '@rebroid/core/android/display-session-status';
 import type { DisplaySidecarApiSchemas as BrokerContract } from '@rebroid/display-sidecar-contracts';
+import { openAsBlob } from 'node:fs';
 import { z } from 'zod';
 import { readBoundedJsonResponse } from '../../../common/bounded-json-response';
 import { getErrorMessage } from '../../../common/error-message';
+import { TargetOperationError } from '../../../workflow-targets/contracts/machine-ports';
 
 /** Broker replies are small records and lists. */
 const BROKER_MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 /** Screenshots (16 MiB of base64) and UI dumps carry larger bodies. */
 const BROKER_LARGE_MAX_RESPONSE_BYTES = 24 * 1024 * 1024;
 
+/** Connecting to the broker and sending its answer take time besides the operation. */
+const BROKER_ANSWER_MARGIN_MS = 500;
+
 interface BrokerRequestOptions {
   method?: string;
+  /** Sent as JSON, except for a file. */
   body?: unknown;
   prefix?: string;
   signal?: AbortSignal;
   maxBytes?: number;
+  timeoutMs?: number;
+  /** The request works on the device: says what the broker tells about a failure. */
+  operation?: 'read' | 'change';
 }
+
+/** Repeating these after a lost answer is harmless. */
+export const readOperations = new Set<ExternalAutomationOperation['operation']>(
+  [
+    'dumpUi',
+    'readClipboard',
+    'readLog',
+    'listPackages',
+    'pullFile',
+    'fileExists',
+    'listFiles',
+  ],
+);
+
+const brokerFailure = z.object({
+  code: z.string().optional(),
+  message: z.string(),
+});
+/** The broker cannot tell whether the device did what it was asked. */
+const lostAnswerCodes = new Set<string | undefined>([
+  'adb_timed_out',
+  'adb_interrupted',
+]);
+
+/** The container of the broker is from an earlier release and lacks an operation. */
+export const brokerOutdated = () => {
+  const message =
+    'The device broker is older than this console. Update the display sidecar image to the same version.';
+  return new ConflictException(
+    { code: 'external_adb_broker_outdated', message },
+    { cause: new TargetOperationError(message, 'failed') },
+  );
+};
+
+/** What the broker said about an operation, or nothing when it did not say. */
+const operationFailure = (
+  status: number,
+  failure: z.infer<typeof brokerFailure> | undefined,
+  operation: 'read' | 'change',
+) => {
+  // An earlier broker has no such route, or takes the operation for a mistake.
+  if (status === 404 && failure?.message.startsWith('Cannot '))
+    return brokerOutdated();
+  const code = failure?.code;
+  if (status === 400 && code !== 'external_operation_invalid')
+    return brokerOutdated();
+  const message =
+    status === 400
+      ? 'The device broker refused the values of this operation.'
+      : failure?.message;
+  // Other messages are about the broker itself, which the user cannot use.
+  if (!message || (status !== 400 && !message.startsWith('adb command ')))
+    return undefined;
+  const lost = operation === 'change' && lostAnswerCodes.has(code);
+  return new ConflictException(message, {
+    cause: new TargetOperationError(message, lost ? 'uncertain' : 'failed', {
+      timedOut: code === 'adb_timed_out',
+    }),
+  });
+};
 
 const connection = z.object({
   state: z.enum(externalDeviceStates),
@@ -314,6 +385,35 @@ export class ExternalAdbBrokerClient {
         body: input,
         signal,
         maxBytes: BROKER_LARGE_MAX_RESPONSE_BYTES,
+        timeoutMs: externalOperationLimitMs(input) + BROKER_ANSWER_MARGIN_MS,
+        operation: readOperations.has(input.operation) ? 'read' : 'change',
+      },
+    );
+  }
+
+  /** Sends an APK to the broker, which installs it on the device. */
+  async installApk(
+    id: string,
+    attachmentId: string,
+    filePath: string,
+    timeoutMs: number,
+    signal?: AbortSignal,
+  ) {
+    return this.request(
+      `/devices/${id}/attachments/${attachmentId}/automation/apk?timeoutMs=${timeoutMs}`,
+      z.object({
+        installed: z.boolean(),
+        reason: z.string().nullable(),
+      }) satisfies z.ZodType<BrokerContract['ExternalApkInstallDto']>,
+      {
+        method: 'POST',
+        body: await openAsBlob(filePath, {
+          type: externalApkUpload.contentType,
+        }),
+        signal,
+        timeoutMs:
+          externalOperationLimitMs({ timeoutMs }) + BROKER_ANSWER_MARGIN_MS,
+        operation: 'change',
       },
     );
   }
@@ -442,31 +542,47 @@ export class ExternalAdbBrokerClient {
       prefix = '/rebroid/external-adb',
       signal,
       maxBytes = BROKER_MAX_RESPONSE_BYTES,
+      timeoutMs = 8_000,
+      operation,
     }: BrokerRequestOptions = {},
   ): Promise<T> {
     const base = this.config.get<string>('app.externalAdb.brokerUrl');
     const secret = this.config.get<string>('app.externalAdb.brokerSecret');
     if (!base || !secret) throw this.unavailable();
     signal?.throwIfAborted();
-    const timeout = AbortSignal.timeout(8_000);
+    const timeout = AbortSignal.timeout(timeoutMs);
+    const isFile = body instanceof Blob;
     const request = {
       method,
-      ...(body !== undefined && { body: JSON.stringify(body) }),
+      ...(body !== undefined && {
+        body: isFile ? body : JSON.stringify(body),
+      }),
     };
     let response: Response;
+    let failure: z.infer<typeof brokerFailure> | undefined;
     try {
       response = await fetch(`${base.replace(/\/$/, '')}${prefix}${path}`, {
         ...request,
         headers: {
           [sidecarSecretHeader]: secret,
-          ...(body !== undefined && { 'content-type': 'application/json' }),
+          ...(body !== undefined && {
+            'content-type': isFile ? body.type : 'application/json',
+          }),
         },
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         redirect: 'error',
       });
       if (response.ok)
         return await readBoundedJsonResponse(response, { maxBytes, schema });
-      await response.body?.cancel();
+      if (operation)
+        failure = await readBoundedJsonResponse(response, {
+          maxBytes,
+          schema: brokerFailure,
+        }).catch(() => {
+          signal?.throwIfAborted();
+          return undefined;
+        });
+      else await response.body?.cancel();
     } catch {
       signal?.throwIfAborted();
       throw this.unavailable();
@@ -477,6 +593,9 @@ export class ExternalAdbBrokerClient {
         message:
           'Check the current device connection and verification details.',
       });
+    const told =
+      operation && operationFailure(response.status, failure, operation);
+    if (told) throw told;
     if (response.status === 404)
       throw new NotFoundException('External display session is unavailable.');
     throw this.unavailable();

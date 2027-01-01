@@ -21,6 +21,7 @@ import type {
   AndroidAutomationEgressRoute,
   AndroidAutomationEgressRouteChange,
   AndroidAutomationTarget,
+  AndroidConnectedAdapters,
   ManagedAutomationTarget,
 } from '../contracts/android-apps-automation.port';
 import { AndroidAppsRuntimeOperationGate } from '../common/services/android-apps-runtime-operation-gate.service';
@@ -120,10 +121,19 @@ export class AndroidAppsFacadeService implements AndroidAppsAutomationPort {
     };
   }
 
-  connectedDeviceAdapters() {
-    if (!this.externalAutomation)
+  connectedDeviceAdapters(): AndroidConnectedAdapters {
+    const external = this.externalAutomation;
+    if (!external)
       throw new ConflictException('External devices are unavailable.');
-    return this.externalAutomation.adapters();
+    return {
+      ...external.adapters(),
+      apks: {
+        install: (app, apkId, limits) =>
+          this.libraryApks.installWith(apkId, app.ownerUserId, (filePath) =>
+            external.installApk(app, filePath, limits),
+          ),
+      },
+    };
   }
 
   connectExternalUnattended(

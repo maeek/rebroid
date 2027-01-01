@@ -1,0 +1,160 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { authenticateApiToken } from '@/server/auth/api-tokens'
+import { withOperationActor } from '@/server/auth/operation-actor'
+import { listMachines } from '@/server/mcp/machines'
+import { applicationPreview } from '@/shared/testing/application-preview'
+import { previewFeature } from '@/shared/testing/preview-features'
+import { features, machine, runId, usePublicMachineApi, workflowId } from '@/test/public-machine-api'
+import type { ApiTokenScope } from '@/shared/contracts/api-token'
+
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), revalidateTag: vi.fn() }))
+vi.mock('next/server', async original => ({ ...(await original<object>()), connection: vi.fn() }))
+
+const id = '977a921e-afc2-42d2-b616-bdd688739212'
+const device = { ...applicationPreview, id, ownerUserId: 'admin' }
+const acknowledged = (status: string, lifecycleStage: string) => ({
+  id,
+  name: device.name,
+  status,
+  lifecycleStage,
+  message: null
+})
+
+describe('Android devices through the public API', () => {
+  const api = usePublicMachineApi()
+  const write: ApiTokenScope[] = ['apps:read', 'apps:write']
+
+  beforeEach(() => {
+    api.answers['GET /features'] = {
+      ...features,
+      features: [...features.features, previewFeature('feature.android', 'automations')]
+    }
+    api.answers[`GET /devices/${id}`] = device
+    api.answers[`GET /devices/${id}/viewer-runtime`] = {
+      deviceId: id,
+      kind: 'managed',
+      ownerUserId: 'admin',
+      runtimeId: null
+    }
+    api.answers[`POST /devices/${id}/lifecycle/stop`] = acknowledged('running', 'stopping')
+    api.answers[`POST /devices/${id}/lifecycle/start`] = acknowledged('provisioning', 'queued')
+  })
+
+  it('restarts with a stop that knows of the start, and starts only what stopped', async () => {
+    const restart = () => api.send(api.tokenFor(write), 'POST', `/apps/${id}/restart`)
+    expect(await restart()).toMatchObject({ status: 202, body: { status: 'provisioning' } })
+    expect(api.changes.map(({ path }) => path.split('/').at(-1))).toEqual(['stop', 'start'])
+    expect(api.changes[0].body).toEqual({ restart: true })
+
+    api.changes = []
+    api.answers[`GET /devices/${id}`] = {
+      ...device,
+      status: { ...device.status, currentStatus: 'error', lifecycleStage: 'error', message: 'It hangs.' }
+    }
+    expect(await restart()).toMatchObject({ status: 409, body: { error: { message: 'It hangs.' } } })
+    expect(api.changes).toHaveLength(1)
+  })
+
+  it('reads the log and a page of the files, and changes files only with the scope for it', async () => {
+    const reader = api.tokenFor(['apps:read'])
+    const user = api.tokenFor(['apps:read', 'apps:write'])
+    api.answers[`GET /devices/${id}/runtime/logs/adb`] = {
+      source: 'adb',
+      collectedAt: '2026-01-01T00:00:00.000Z',
+      output: 'boot completed'
+    }
+    // Tokens that could only read devices were given before there was a log or a file to read.
+    expect((await api.send(reader, 'GET', `/apps/${id}/log`)).status).toBe(403)
+    expect(await api.send(user, 'GET', `/apps/${id}/log`)).toMatchObject({
+      status: 200,
+      body: { output: 'boot completed' }
+    })
+    expect((await api.send(user, 'GET', `/apps/${id}/log?tail=5000`)).status).toBe(400)
+
+    api.answers[`GET /devices/${id}/runtime/data-files`] = ['a', 'b', 'c'].map(name => ({
+      name,
+      path: `/data/media/0/${name}`,
+      type: 'file',
+      sizeBytes: 1,
+      itemCount: null,
+      modifiedAt: null
+    }))
+    expect(await api.send(user, 'GET', `/apps/${id}/files?page=2&pageSize=2`)).toMatchObject({
+      status: 200,
+      body: { total: 3, items: [{ name: 'c' }] }
+    })
+    expect((await api.send(user, 'GET', `/apps/${id}/files?path=/data/../etc`)).status).toBe(400)
+    const body = { path: '/data/media/0/a' }
+    expect((await api.send(reader, 'DELETE', `/apps/${id}/files`, body)).status).toBe(403)
+    expect(api.changes).toEqual([])
+  })
+
+  it('enters the code of a phone as the proof of the console', async () => {
+    const attemptId = '0b8f7b1e-6d2c-4c1a-8f8e-2f1d3a4b5c6d'
+    api.answers[`POST /devices/external/${id}/verify`] = {
+      kind: 'external',
+      id,
+      name: 'Pixel',
+      ownerUserId: 'admin',
+      transport: 'tcp',
+      connection: { state: 'ready', failure: null, attemptId, attachmentId: attemptId, observedAt: null },
+      createdAt: '2026-01-01T00:00:00.000Z',
+      remembered: false,
+      rememberedUntil: null,
+      unattendedConnect: false
+    }
+    const sent = await api.send(api.tokenFor(['devices:write']), 'POST', `/devices/${id}/operations`, {
+      action: 'enter-code',
+      attemptId,
+      code: '012345'
+    })
+    expect(sent).toMatchObject({ status: 200, body: { connection: { state: 'ready' }, remembered: false } })
+    expect(api.changes[0].body).toEqual({ attemptId, proof: 'phone_code', code: '012345' })
+  })
+
+  it('tells an assistant what its machines are and what keeps them busy', async () => {
+    api.answers['GET /devices/gallery'] = [
+      {
+        id,
+        kind: 'managed',
+        operations: device.operations,
+        name: 'Worker',
+        ownerUserId: 'admin',
+        status: 'running',
+        lifecycleStage: 'running',
+        containerImage: 'redroid/redroid:15.0.0-latest',
+        displaySize: { width: 1080, height: 1920 },
+        apkPackageName: 'org.notes',
+        apkLabel: 'Notes',
+        updatedAt: '2026-01-01T00:00:00.000Z'
+      }
+    ]
+    api.answers['GET /automations/runs/busy-machines'] = [
+      {
+        targetKind: 'virtual-machine',
+        targetDeviceId: machine.uuid,
+        targetHostId: machine.hostId,
+        run: { id: runId, automationId: workflowId, workflowName: 'Nightly', driver: 'workflow' }
+      }
+    ]
+    const credential = api.tokenFor(['machines:control', 'virtual-machines:use'])
+    const request = new Request('https://rebroid.test/api/mcp', { headers: { authorization: `Bearer ${credential}` } })
+    const actor = authenticateApiToken(request, 'machines:control')
+    const { content } = await withOperationActor(actor, () =>
+      listMachines.run({}, { actor, credential, signal: request.signal })
+    )
+    const { machines } = JSON.parse(content[0].type === 'text' ? content[0].text : '') as { machines: object[] }
+    expect(machines).toEqual([
+      {
+        name: 'Worker',
+        state: 'running',
+        type: 'device',
+        target: { kind: 'device', id },
+        androidVersion: '15',
+        screen: '1080x1920',
+        app: 'Notes (org.notes)'
+      },
+      expect.objectContaining({ name: 'debian', busy: { by: 'workflow', workflow: 'Nightly' } })
+    ])
+  })
+})

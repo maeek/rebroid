@@ -16,10 +16,10 @@ import { DetachNetworkDialog } from '../network-detach/detach-network-dialog'
 import { NetworkTopology } from '../network-topology/network-topology'
 import { buildContainerTopology, networkMembers } from '../network-topology/network-topology-model'
 import { formatContainerPort } from './container-detail-utils'
-import type { ContainerInspect, ContainerInspectEndpoint } from '../inspect/docker-inspect'
 import type { NetworkDetachTarget } from '../network-detach/network-detach-plan'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { PlatformContainerDetails, PlatformNetwork, PlatformNetworkDetails } from '@/shared/contracts/platform'
+import type { ContainerInspect, ContainerInspectEndpoint } from '@/shared/model/platform/docker-inspect'
 
 const sharedContainerPrefix = 'container:'
 

@@ -10,6 +10,14 @@ import { keyboardControlSchema } from "../shared/display-control.types";
 // Only `revokeDisplaySessionsSchema` and `clipboardRequestSchema` refuse a body.
 // The others document one: the services check what they use of it.
 
+export const externalApkInstallSchema = named("ExternalApkInstallDto", {
+  installed: z.boolean(),
+  reason: z.string().nullable().meta({
+    description:
+      "Android's word for why it refused, such as INSTALL_FAILED_NO_MATCHING_ABIS.",
+  }),
+});
+
 export const createDisplaySessionSchema = named("CreateDisplaySessionDto", {
   appId: z.string().optional().meta({
     description: "Caller-owned application identifier for session reuse.",

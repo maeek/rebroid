@@ -38,7 +38,8 @@ export const bearerOf = (request: Request) => request.headers.get('authorization
 /**
  * Starts a saved workflow for an API token. A second request with the same key answers with the first run, and is
  * refused when it asks for something else. An `assistant` does not name the connection of a connected device, so the one
- * found for it is no part of the request: it is another one after the device reconnected.
+ * found for it is no part of the request: it is another one after the device reconnected. Without a profile an assistant
+ * keeps the one in use, since it cannot know that devices otherwise run with the one called `default`.
  */
 export const startSavedWorkflow = async (
   actor: ApiTokenActor,
@@ -52,7 +53,7 @@ export const startSavedWorkflow = async (
   const { target = { kind: 'device', id: input.targetDeviceId ?? '' }, ...options } = input
   assertNoDeviceOptions(target, options)
   // The orchestrator then decides whether the machine is there.
-  const { attachmentId } = await admitStart(actor, { workflowId, target, device: options, by })
+  const { attachmentId, connected } = await admitStart(actor, { workflowId, target, device: options, by })
   const sortedInputs = Object.entries(input.inputs ?? {}).sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
   const canonical = JSON.stringify([workflowId, { ...input, inputs: sortedInputs }])
   // The caller's high-entropy bearer keys this fingerprint so low-entropy secret inputs resist offline guessing.
@@ -63,12 +64,15 @@ export const startSavedWorkflow = async (
           deliveryKey: createHash('sha256').update(repeat.key).digest('hex'),
           requestDigest: createHmac('sha256', repeat.credential).update(canonical).digest('hex')
         }
+  const keepsProfile =
+    by === 'assistant' && target.kind === 'device' && !connected && !input.profileMode && !input.profileName
   return jsonRequest(
     `/automations/${workflowId}/api-runs`,
     'POST',
     {
       ...input,
       ...(attachmentId && { attachmentId }),
+      ...(keepsProfile && { useCurrentProfile: true }),
       ...replay,
       ownerUserId: actor.ownerUserId,
       apiTokenId: actor.tokenId

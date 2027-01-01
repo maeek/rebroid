@@ -391,5 +391,38 @@
     "notFound": "This APK is no longer in the library. Choose another one.",
     "summary": "An APK from the library",
     "advanced": "Time limit"
+  },
+  "readLog": {
+    "packageId": "Android package ID",
+    "packageDescription": "Leave blank to read the log of the whole device.",
+    "level": "Lowest level",
+    "verbose": "Verbose",
+    "debug": "Debug",
+    "info": "Info",
+    "warning": "Warning",
+    "error": "Error",
+    "fatal": "Fatal",
+    "lines": "Newest lines to read",
+    "sinceMinutes": "Minutes to look back (0 for the whole log)",
+    "advanced": "Time range and timeout",
+    "summaryAll": "whole device, {lines, plural, one {newest line} other {newest # lines}}",
+    "summaryApp": "{packageName}, {lines, plural, one {newest line} other {newest # lines}}"
+  },
+  "openLink": {
+    "url": "Link",
+    "urlDescription": "A web address or a deep link of an app.",
+    "packageId": "Open in this app",
+    "packageDescription": "Android package ID. Leave blank to let Android choose, which may show a question on the screen.",
+    "advanced": "Timeout",
+    "summaryEmpty": "Enter a link"
+  },
+  "launchActivity": {
+    "activity": "Activity",
+    "activityDescription": "The class name. Start with a dot if it is in the app’s own package.",
+    "extras": "Extras",
+    "extrasDescription": "Text values for the activity, one name=value per line.",
+    "extrasInvalid": "Each line needs a name, an equals sign and a value.",
+    "advanced": "Launch timeout",
+    "summaryEmpty": "Enter an activity"
   }
 }

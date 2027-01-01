@@ -7,6 +7,7 @@ import {
 } from '@rebroid/core/contracts/docker';
 import { JobStarter } from '../../../job-log/job-starter.decorator';
 import { DockerImageUpdateService } from '../services/docker-image-update.service';
+import { ByApiToken } from '../../../common/by-api-token.decorator';
 import { DockerHostIdPipe } from '../../hosts/docker-host-id';
 import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
@@ -57,10 +58,11 @@ export class DockerMaintenanceImagesController {
   removeImage(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
+    @ByApiToken() byApiToken: boolean,
     @Query('force') force?: string,
   ): Promise<DockerRemoval> {
     return this.hosts
-      .of(hostId)
+      .changes(hostId, byApiToken)
       .images.remove(decodeURIComponent(id), force === 'true');
   }
 }

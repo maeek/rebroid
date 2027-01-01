@@ -1,7 +1,7 @@
 import 'server-only'
 import type { ApiTokenActor } from '@/server/auth/api-tokens'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
-import type { AssistantAction } from '@/shared/model/settings/assistant-actions'
+import type { AssistantRuleId } from '@/shared/model/settings/assistant-rules'
 import type { z } from 'zod'
 
 type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
@@ -20,7 +20,7 @@ type ToolDefinition<Input extends z.ZodObject> = {
   /** The scope that the token needs besides `machines:control`. A token without it is not told of the tool. */
   scope?: ApiTokenScope
   /** What the administrator has to allow. What the tool calls checks it again: a client may still know the tool. */
-  action?: AssistantAction
+  rule?: AssistantRuleId
   input: Input
   /** Clients ask the person before a tool that is destructive. */
   hints: { readOnly: boolean; destructive?: boolean; idempotent?: boolean }
@@ -40,6 +40,6 @@ export const defineTool = <Input extends z.ZodObject>({ audit, run, ...tool }: T
   run: (input, call) => run(input as z.output<Input>, call)
 })
 
-const text = (value: string): ToolAnswer => ({ content: [{ type: 'text', text: value }] })
+export const text = (value: string): ToolAnswer => ({ content: [{ type: 'text', text: value }] })
 export const json = (value: unknown) => text(JSON.stringify(value))
 export const failure = (message: string): ToolAnswer => ({ ...text(message), isError: true })

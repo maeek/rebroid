@@ -1,0 +1,261 @@
+{
+  "description": "AI 助手可以通过 MCP 和 API 执行的操作。令牌的权限范围和其所有者的权限同样生效。",
+  "saveFailed": "无法保存规则",
+  "server": {
+    "title": "MCP 服务器",
+    "description": "Claude Code 等助手使用 API 令牌连接到此处。用户可在 <link>MCP</link> 页面设置自己的助手。",
+    "address": "地址",
+    "copyAddress": "复制地址",
+    "off": "服务器关闭时，助手无法连接。",
+    "notWorking": "服务器已开启，但助手无法连接。原因请查看<link>功能</link>页面。",
+    "unavailable": "目前无法在此处开启服务器。原因请查看<link>功能</link>页面。"
+  },
+  "preset": {
+    "title": "起点",
+    "description": "设置下方的所有领域，之后可以逐项更改。",
+    "custom": "自定义",
+    "look": {
+      "name": "仅查看",
+      "description": "查看屏幕、列表和日志，不做任何更改。"
+    },
+    "use": {
+      "name": "使用机器",
+      "description": "启动和使用机器，但不删除机器。"
+    },
+    "manage": {
+      "name": "管理机器",
+      "description": "还可以更改和删除机器。"
+    },
+    "everything": {
+      "name": "全部",
+      "description": "还包括 Docker、主机和 Rebroid 本身。"
+    }
+  },
+  "search": "搜索操作",
+  "noResults": "没有匹配的操作。",
+  "list": "按领域列出的操作",
+  "check": {
+    "label": "检查令牌",
+    "none": "不检查令牌",
+    "empty": "没有可检查的令牌",
+    "option": "{token} · {owner}",
+    "expires": "<time></time>过期",
+    "allowed": "已允许 {allowed, number} / {count, number} 项操作",
+    "works": "此令牌可以使用 {allowed, number} 项已允许操作中的 {works, number} 项。",
+    "token": "{count, number} 项缺少令牌权限范围。",
+    "owner": "{owner} 缺少其中 {count, number} 项的权限。",
+    "feature": "{count, number} 项所属的功能已关闭。",
+    "account": "{owner} 目前无法使用 API 令牌，因此此令牌无法执行任何操作。",
+    "areaAll": "此令牌可以使用所有已允许的操作",
+    "areaSome": "此令牌可以使用 {allowed, number} 项已允许操作中的 {works, number} 项"
+  },
+  "why": {
+    "token": "令牌缺少权限范围 {scope}。",
+    "owner": "{owner} 缺少权限：{permissions}。",
+    "administrator": "{owner} 不是管理员。",
+    "feature": "功能已关闭。",
+    "account": "{owner} 目前无法使用 API 令牌。"
+  },
+  "level": {
+    "label": "{area}的访问权限",
+    "off": "关闭",
+    "view": "查看",
+    "standard": "标准",
+    "full": "完全",
+    "on": "开启"
+  },
+  "customLevel": "自定义，{allowed, number} / {count, number} 项操作",
+  "losesData": "可能丢失数据",
+  "featureOff": "功能已关闭",
+  "featureOffHint": "开启{feature}后生效。",
+  "openFeatures": "打开功能",
+  "alsoOn": "同时开启：{name}",
+  "allOff": "{area}已关闭。没有“{name}”，该领域的其他操作都无法使用。",
+  "never": "助手始终无法使用：此页面、API 令牌、密码、多重身份验证、会话以及备份恢复。Rebroid 自身的容器始终会被拒绝。",
+  "area": {
+    "screen": {
+      "name": "屏幕",
+      "description": "在任何机器上查看、点击和输入。"
+    },
+    "android": {
+      "name": "Android 设备",
+      "description": "由 Rebroid 运行的设备。"
+    },
+    "phones": {
+      "name": "外部设备",
+      "description": "已连接的手机，以及网络上的 Android 机器。"
+    },
+    "vm": {
+      "name": "虚拟机",
+      "description": "所有主机上的虚拟机。"
+    },
+    "workspace": {
+      "name": "应用和桌面",
+      "description": "从模板启动的容器。"
+    },
+    "remote": {
+      "name": "远程桌面",
+      "description": "已保存的 RDP、VNC 和 SSH 连接。"
+    },
+    "apk": {
+      "name": "APK 库",
+      "description": "可安装到 Android 上的应用。"
+    },
+    "workflow": {
+      "name": "工作流",
+      "description": "工作流及其运行和触发器。"
+    },
+    "ai": {
+      "name": "AI 提供商",
+      "description": "调用模型的步骤，可能产生费用。"
+    },
+    "shell": {
+      "name": "Shell 命令",
+      "description": "在 Android 设备上和容器中。"
+    },
+    "docker": {
+      "name": "Docker",
+      "description": "所有容器、镜像、网络和卷。"
+    },
+    "host": {
+      "name": "主机和存储",
+      "description": "代理、存储池和虚拟网络。"
+    },
+    "admin": {
+      "name": "Rebroid 管理",
+      "description": "用户、设置、备份和审计日志。"
+    }
+  },
+  "rule": {
+    "screen": {
+      "see": "查看屏幕及其文本",
+      "input": "点击、触摸和输入",
+      "clipboard": "使用剪贴板"
+    },
+    "android": {
+      "read": "查看设备及其详情",
+      "readLog": "读取设备日志",
+      "power": "启动、停止和重启",
+      "apps": "安装和启动应用",
+      "files": "与设备互传文件",
+      "create": "创建设备",
+      "update": "更改设置和配置文件",
+      "network": "更改网络访问",
+      "removeApps": "卸载应用并清除其数据",
+      "deleteFiles": "删除文件",
+      "delete": "重新创建和删除设备"
+    },
+    "phones": {
+      "read": "查看设备及其状态",
+      "readLog": "读取设备日志",
+      "connect": "连接和断开",
+      "apps": "安装和启动应用",
+      "files": "与设备互传文件",
+      "enroll": "添加和忘记设备",
+      "removeApps": "卸载应用并清除其数据",
+      "deleteFiles": "删除文件"
+    },
+    "vm": {
+      "read": "查看虚拟机及其详情",
+      "start": "启动和继续运行",
+      "stop": "关机、重启和暂停",
+      "snapshot": "创建快照",
+      "create": "创建虚拟机",
+      "setUp": "更改详细信息、自动启动和控制台",
+      "update": "更改硬件和磁盘",
+      "forceOff": "强制关机和重置",
+      "revert": "恢复到快照和删除快照",
+      "delete": "删除虚拟机及其磁盘",
+      "templates": "更改和删除模板"
+    },
+    "workspace": {
+      "read": "查看容器和模板",
+      "create": "从模板创建",
+      "start": "启动",
+      "stop": "停止和重启",
+      "update": "更改空闲限制和颜色",
+      "delete": "重置已保存的文件和删除容器",
+      "templates": "更改模板和镜像仓库"
+    },
+    "remote": {
+      "read": "查看连接",
+      "write": "添加和更改连接",
+      "delete": "删除连接"
+    },
+    "apk": {
+      "read": "查看 APK 库",
+      "upload": "上传 APK",
+      "review": "阻止和取消阻止 APK",
+      "delete": "删除 APK"
+    },
+    "workflow": {
+      "read": "查看工作流和运行记录",
+      "run": "运行和取消",
+      "write": "创建和编辑工作流",
+      "triggers": "更改计划、Webhook 和快捷方式",
+      "delete": "删除工作流"
+    },
+    "ai": {
+      "use": "使用 AI 步骤"
+    },
+    "docker": {
+      "read": "查看容器、镜像和日志",
+      "power": "启动、停止和重启",
+      "update": "拉取镜像和更新容器",
+      "write": "创建和更改容器",
+      "remove": "移除容器和镜像",
+      "removeData": "移除网络和卷"
+    },
+    "host": {
+      "read": "查看主机及其资源使用情况",
+      "reconnect": "重新连接主机",
+      "write": "添加主机，更改存储和网络",
+      "remove": "移除主机、存储、磁盘和网络"
+    },
+    "admin": {
+      "read": "查看用户、设置和审计日志",
+      "backup": "创建备份",
+      "maintenance": "运行和更改维护任务",
+      "users": "创建和更改用户和组",
+      "settings": "更改设置、警报和出口网关",
+      "features": "开启或关闭功能，并设置远程桌面可访问的范围",
+      "delete": "删除用户、组、备份、警报通知目标和出口网关"
+    }
+  },
+  "shell": {
+    "options": {
+      "off": "无",
+      "listed": "列表中的",
+      "any": "全部"
+    },
+    "hints": {
+      "off": "任何助手都不能运行 Shell 命令。",
+      "listed": "仅允许以列表中任一项开头的命令。",
+      "any": "令牌所有者可以运行的任何命令，包括会删除数据的命令。"
+    },
+    "androidCommands": "在 Android 设备上",
+    "androidCommandsHint": "输入命令即可查看是否允许，或将其添加。",
+    "containerCommands": "在容器中",
+    "containerCommandsHint": "输入程序及其参数即可查看是否允许，或将其添加。",
+    "invalid": "最多 {max, number} 个字符，且不含管道、引号或其他 Shell 语法。",
+    "command": "命令",
+    "add": "添加",
+    "edit": "编辑",
+    "editList": "编辑命令：{list}",
+    "remove": "移除 {command}",
+    "restoreDefaults": "恢复默认",
+    "save": "保存命令",
+    "saving": "正在保存…",
+    "saveFailed": "无法保存命令",
+    "more": "还有 {count, number} 个",
+    "empty": "列表为空，因此不允许运行任何命令。",
+    "dialogDescription": "助手可以运行以其中任一项开头的命令，后面可以接任何内容。",
+    "androidCommandsTitle": "Android 设备上的命令",
+    "containerCommandsTitle": "容器中的命令",
+    "androidCommandsExample": "pm list packages",
+    "containerCommandsExample": "cat /etc/os-release",
+    "alreadyAllowed": "已由“{command}”允许。",
+    "willAllow": "尚未允许。添加后，将允许所有以“{command}”开头的命令。",
+    "full": "列表已满，最多 {max, number} 个命令。"
+  }
+}

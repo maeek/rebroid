@@ -5,7 +5,7 @@ import { volumeHref } from '@/features/platform/components/runtime-volumes-secti
 import { DetailFieldRow } from '@/shared/ui/detail-fields'
 import { PlatformDetailPanel, PlatformDetailPanelsLoading } from '@/shared/ui/platform/platform-detail-panel'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import type { ContainerInspect, ContainerInspectMount } from '../inspect/docker-inspect'
+import type { ContainerInspect, ContainerInspectMount } from '@/shared/model/platform/docker-inspect'
 
 const knownTypes = ['volume', 'bind', 'tmpfs'] as const
 

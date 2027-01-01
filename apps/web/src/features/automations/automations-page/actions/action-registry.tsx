@@ -12,8 +12,12 @@ import { getClipboardAction } from './android/get-clipboard.action'
 import { inputTextAction } from './android/input-text.action'
 import { installApkAction } from './android/install-apk.action'
 import { keyAction } from './android/key.action'
+import { launchActivityAction } from './android/launch-activity.action'
 import { launchPackageAction } from './android/launch-package.action'
 import { listPackagesAction } from './android/list-packages.action'
+import { openLinkAction } from './android/open-link.action'
+import { readAndroidLogAction } from './android/read-log.action'
+import { readScreenElementsAction } from './android/read-screen-elements.action'
 import { rotateDisplayAction } from './android/rotate-display.action'
 import { screenshotAction } from './android/screenshot.action'
 import { setClipboardAction } from './android/set-clipboard.action'
@@ -83,6 +87,9 @@ const actionDefinitions = [
   keyAction,
   listPackagesAction,
   launchPackageAction,
+  launchActivityAction,
+  openLinkAction,
+  readAndroidLogAction,
   installApkAction,
   stopPackageAction,
   clearPackageDataAction,
@@ -124,6 +131,7 @@ const actionDefinitions = [
   visionLocateAction,
   findScreenTextAction,
   readScreenTextAction,
+  readScreenElementsAction,
   waitForScreenTextAction,
   tapScreenTextAction,
   startMachineAction,

@@ -2,19 +2,19 @@ import { metricSettingsStateSchema, updateMetricSettingsSchema } from '@rebroid/
 import 'server-only'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { request } from '@/server/orchestrator/request'
 
 const path = '/platform/metric-settings'
 
 export const readMetricSettings = async () => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   return request(path, undefined, metricSettingsStateSchema)
 }
 
 export const saveMetricSettings = async (input: unknown) => {
-  const admin = await requireAdmin('api')
+  const admin = await requireActingAdmin('api')
   const parsed = updateMetricSettingsSchema.safeParse(input)
   if (!parsed.success)
     throw new PublicActionError('Check how often to measure and for how long to keep it.', {

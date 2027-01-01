@@ -7,7 +7,9 @@ import type { NextRequest } from 'next/server'
 const unsafeMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 const firstHeaderValue = (value: string | null) => value?.split(',')[0]?.trim() || null
 
-export const requestOrigin = (request: NextRequest) => {
+type AddressedRequest = { headers: Headers; nextUrl: Pick<NextRequest['nextUrl'], 'host' | 'protocol'> }
+
+export const requestOrigin = (request: AddressedRequest) => {
   const host =
     firstHeaderValue(request.headers.get('x-forwarded-host')) ??
     firstHeaderValue(request.headers.get('host')) ??

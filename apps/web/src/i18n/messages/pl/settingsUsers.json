@@ -347,7 +347,7 @@
     },
     "automations:run-adb-shell": {
       "name": "Uruchamianie kroków powłoki",
-      "description": "Uruchamianie poleceń w powłoce roota urządzenia. Gdy urządzenia mają dostęp do hosta, mogą to robić tylko administratorzy, ponieważ ta powłoka też ma do niego dostęp."
+      "description": "Uruchamianie poleceń w powłoce roota urządzenia wirtualnego lub w powłoce ADB podłączonego telefonu. Gdy urządzenia wirtualne mają dostęp do hosta, mogą to robić tylko administratorzy, ponieważ ta powłoka też ma do niego dostęp."
     },
     "automations:manage-network": {
       "name": "Zmiana dostępu do sieci w krokach",

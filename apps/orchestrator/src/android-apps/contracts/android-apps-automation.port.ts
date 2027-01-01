@@ -1,3 +1,16 @@
+import type {
+  DeviceActivityRequest,
+  DeviceActivityStart,
+} from '@rebroid/core/android/device-activity';
+import type {
+  DeviceLog,
+  DeviceLogRequest,
+} from '@rebroid/core/android/device-log';
+import type {
+  DevicePackageChange,
+  DevicePackageChangeKind,
+  DevicePackageList,
+} from '@rebroid/core/android/device-packages';
 import type { ScreenOrientation } from '@rebroid/core/android/screen-orientation';
 import type { ScreenUiTree } from '../../workflow-targets/contracts/screen-ports';
 import type { ApplicationViewerControlCommand } from './application-viewer-control';
@@ -204,15 +217,17 @@ interface AndroidAutomationNetworkPolicyPort {
   ): Promise<ManagedAutomationApplication>;
 }
 
+interface AndroidAutomationApkPort<App extends AndroidAutomationApplication> {
+  install(
+    app: App,
+    apkId: string,
+    limits: AndroidOperationLimits,
+  ): Promise<AndroidInstalledApk>;
+}
+
 export interface AndroidAutomationAdapters {
   adb: AndroidAutomationAdbPort;
-  apks: {
-    install(
-      app: ManagedAutomationApplication,
-      apkId: string,
-      limits: AndroidOperationLimits,
-    ): Promise<AndroidInstalledApk>;
-  };
+  apks: AndroidAutomationApkPort<ManagedAutomationApplication>;
   display: AndroidAutomationDisplayPort;
   networkPolicy: AndroidAutomationNetworkPolicyPort;
 }
@@ -229,13 +244,41 @@ export interface AndroidConnectedAdapters {
     | 'setClipboard'
     | 'screenshot'
     | 'dumpUi'
+    | 'shell'
+    | 'pushFile'
+    | 'pullFile'
+    | 'deleteFile'
+    | 'fileExists'
+    | 'listFiles'
   > & {
+    listPackages(
+      app: AndroidAutomationApplication,
+      options: { includeSystem: boolean },
+      limits: AndroidOperationLimits,
+    ): Promise<DevicePackageList>;
+    changePackage(
+      app: AndroidAutomationApplication,
+      change: DevicePackageChangeKind,
+      packageName: string,
+      limits: AndroidOperationLimits,
+    ): Promise<DevicePackageChange>;
     launchPackage(
       app: AndroidAutomationApplication,
       packageName: string,
       signal?: AbortSignal,
     ): Promise<{ installed: boolean; launched: boolean }>;
+    readLog(
+      app: AndroidAutomationApplication,
+      request: DeviceLogRequest,
+      signal?: AbortSignal,
+    ): Promise<DeviceLog>;
+    startActivity(
+      app: AndroidAutomationApplication,
+      request: DeviceActivityRequest,
+      signal?: AbortSignal,
+    ): Promise<DeviceActivityStart>;
   };
+  apks: AndroidAutomationApkPort<ExternalAutomationApplication>;
   display: AndroidAutomationDisplayPort;
 }
 
@@ -264,27 +307,27 @@ export interface AndroidControlPort {
     packageName: string,
     limits: AndroidOperationLimits,
   ): Promise<AndroidPackageLaunch>;
+  /** Opens a link or starts one activity of an app. */
+  startActivity(
+    request: DeviceActivityRequest,
+    limits: AndroidOperationLimits,
+  ): Promise<DeviceActivityStart>;
 }
 
-export interface AndroidPackageChange {
-  installed: boolean;
-  /** Android confirmed the change. */
-  done: boolean;
-  /** Why it was not done. */
-  reason: string | null;
+/** The log of Android, without the shell that reads it. */
+interface AndroidLogPort {
+  read(
+    request: DeviceLogRequest,
+    limits: AndroidOperationLimits,
+  ): Promise<DeviceLog>;
 }
 
-/** Null when Android could not list them, with what it said. */
-export type AndroidPackageList =
-  | { packages: string[] }
-  | { packages: null; exitCode: number; reason: string | null };
-
-/** The apps on a managed device. */
+/** The apps on a device. */
 export interface AndroidAppsPort {
   list(
     options: { includeSystem: boolean },
     limits: AndroidOperationLimits,
-  ): Promise<AndroidPackageList>;
+  ): Promise<DevicePackageList>;
   /** Installs or updates an app from the APK library of the device's owner. */
   install(
     apkId: string,
@@ -294,16 +337,16 @@ export interface AndroidAppsPort {
   stop(
     packageName: string,
     limits: AndroidOperationLimits,
-  ): Promise<AndroidPackageChange>;
+  ): Promise<DevicePackageChange>;
   /** Deletes what an app saved, as if it was just installed. */
   clearData(
     packageName: string,
     limits: AndroidOperationLimits,
-  ): Promise<AndroidPackageChange>;
+  ): Promise<DevicePackageChange>;
   uninstall(
     packageName: string,
     limits: AndroidOperationLimits,
-  ): Promise<AndroidPackageChange>;
+  ): Promise<DevicePackageChange>;
 }
 
 export interface AndroidInstalledApk {
@@ -366,6 +409,7 @@ declare module '../../workflow-targets/contracts/workflow-targets.port' {
     files?: AndroidFilesPort;
     network?: AndroidNetworkPort;
     androidUi?: AndroidUiPort;
+    deviceLog?: AndroidLogPort;
     androidSystem?: AndroidSystemPort;
   }
 }

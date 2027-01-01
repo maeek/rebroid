@@ -1,5 +1,5 @@
 import 'server-only'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { orchestratorPlatformClient } from './client'
 import {
@@ -20,19 +20,19 @@ import type {
 // memory, and the browser filters and sorts it (`platform-grid-utils`), so nothing here takes a query.
 
 export const readPlatformContainers = async (): Promise<DockerInventory<PlatformContainer>> => {
-  await requireAdmin()
+  await requireActingAdmin()
   return readDockerHosts(async (hostId, signal) =>
     resolveContainerApplicationNames(hostId, await orchestratorPlatformClient.listPlatformContainers(hostId, signal))
   )
 }
 
 export const readPlatformImages = async (): Promise<DockerInventory<PlatformInventoryImage>> => {
-  await requireAdmin()
+  await requireActingAdmin()
   return readDockerHosts(orchestratorPlatformClient.listPlatformImages)
 }
 
 export const readPlatformNetworks = async (): Promise<DockerInventory<PlatformNetwork>> => {
-  await requireAdmin()
+  await requireActingAdmin()
   return readDockerHosts(orchestratorPlatformClient.listPlatformNetworks)
 }
 
@@ -52,6 +52,6 @@ export const readPlatformVolumes = async ({
   response,
   signal
 }: { response?: 'api'; signal?: AbortSignal } = {}): Promise<DockerInventory<PlatformVolume>> => {
-  await requireAdmin(response)
+  await requireActingAdmin(response)
   return readDockerHosts(readHostVolumes, signal)
 }

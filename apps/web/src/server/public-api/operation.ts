@@ -4,8 +4,10 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import type { authenticateApiToken } from '@/server/auth/api-tokens'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
+import type { AssistantRuleId } from '@/shared/model/settings/assistant-rules'
+import type { PermissionId } from '@/shared/permissions/permissions'
 
-type OperationContext = {
+export type OperationContext = {
   actor: Awaited<ReturnType<typeof authenticateApiToken>>
   params: Record<string, string>
   requestId: string
@@ -13,8 +15,36 @@ type OperationContext = {
   url: URL
 }
 
+/** An id or a name. The digests of images and the names of containers and volumes have colons and dots. */
+const pathValue = /^[a-zA-Z0-9_-][a-zA-Z0-9_.:-]{0,254}$/
+
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
+
+/** What an AI assistant does with an operation. */
+export type AssistantAction = {
+  /** What the administrator has to allow. */
+  rule: AssistantRuleId
+  /** What it is called over MCP, such as `vm.create`. Left out where a tool of its own does the same. */
+  name?: string
+  /** What it changes can be gone for good, so that it runs only through the tool that says so. */
+  losesData?: true
+  /** The fields of the body that make it this action, for an operation that does several things. */
+  when?: Readonly<Record<string, unknown>>
+  /** Fields of the body that do more than the action itself when they are true, each with the rule for it. */
+  also?: Readonly<Record<string, AssistantRuleId>>
+  /** Only an administrator can do it, so that others are not offered it. */
+  administrator?: true
+  /** The permissions that do it, one of them being enough. Without them those of the rule count. */
+  permissions?: readonly PermissionId[]
+  /** The answer holds something that is as good as a password, so that it is never kept to be given again. */
+  secret?: true
+  /** What an assistant has to know besides the summary. */
+  description?: string
+}
+
 type Contract<B extends z.ZodType> = {
+  /** One action, or the several that the body tells apart. */
+  assistant: AssistantAction | readonly AssistantAction[]
   multipart?: boolean
   body?: B
   query?: z.ZodObject
@@ -23,7 +53,19 @@ type Contract<B extends z.ZodType> = {
   description?: string
   /** Another scope that the operation needs for some requests. */
   scopeNote?: string
+  /** Scopes of which the token needs one besides that of the operation. */
+  besides?: readonly ApiTokenScope[]
   status?: number
+}
+
+/**
+ * A scope to use machines allows nothing alone, as it did when only workflows had a use for it. To start or stop a
+ * machine, a token has to control machines too, or may change them anyway.
+ */
+const besidesUse: Partial<Record<ApiTokenScope, readonly ApiTokenScope[]>> = {
+  'virtual-machines:use': ['machines:control', 'virtual-machines:write'],
+  'container-workspaces:use': ['machines:control', 'container-workspaces:write'],
+  'containers:use': ['machines:control', 'docker:write']
 }
 
 export function scopedMethod(method: Method, scope: ApiTokenScope) {
@@ -41,12 +83,13 @@ export function scopedMethod(method: Method, scope: ApiTokenScope) {
       scope,
       summary,
       ...contract,
+      besides: contract.besides ?? besidesUse[scope],
       match(parts: string[]) {
         if (parts.length !== segments.length) return null
         const params: Record<string, string> = {}
         for (const [i, segment] of segments.entries()) {
           if (segment.startsWith('{')) {
-            if (!/^[a-zA-Z0-9_-]{1,120}$/.test(parts[i])) return null
+            if (!pathValue.test(parts[i])) return null
             params[segment.slice(1, -1)] = parts[i]
           } else if (segment !== parts[i]) return null
         }

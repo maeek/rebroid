@@ -624,12 +624,24 @@ Files exported by v0.7.0 or later still import and are converted to the current 
 - **Apps.** **Launch app**, **Stop app** and **Clear app data** fail when the app is not installed.
   **Install APK** takes an APK from your library or the shared one and leaves the app that the device was set up with.
   **Clear app data** and **Uninstall app** delete what the app saved, without asking.
+- **Links and activities.** **Open link** opens a web address or a deep link such as `myapp://page`, in the app that you name or the one that Android chooses.
+  Links to files, scripts and intents are refused.
+  **Launch activity** starts one activity of an app by its class name, with text extras if it needs them.
+- **Android log.** **Read Android log** reads the newest lines of the log, of one app or of the whole device, and saves them in the run.
+  For an app it includes crashes, also of a process that has ended.
+  It needs the permission **View logs**, and no access to the ADB shell.
+- **Elements of the screen.** **Read screen elements** lists buttons, fields and texts with their positions, without reading a picture.
+  The text of password fields is left out.
 - **Text on the screen.** **Wait for text** and **Tap text** (`android.waitForText` and `android.tapText`) match a label exactly unless you set `match: contains`.
   **Find on screen** (`vision.locate`) finds what is drawn on the screen; only tap its coordinates when the outcome is `found`.
   Waiting for or tapping a text that never appears ends as a timeout.
   When an app draws its text itself, so that these steps do not see it, use the [steps that read a picture](#text-in-a-picture).
 - **Files.** The file steps work only inside the device's shared storage, `/sdcard` (also `/storage/emulated/0`).
+- **External devices.** Most steps also work on a [phone that you connected](#external-android-devices), over the connection that was verified when the run started: after a reconnect the run fails.
+  Steps that change the network, rotate the display or look for a text by its label do not, and the editor says so.
+  An app installed there asks for its permissions itself, and some phones ask to confirm each installation.
 - **Shell.** Only administrators can use **Run ADB shell command**, **Read Android setting**, **Open Android Settings** and AI shell diagnostics, because a shell in the device can reach the host.
+  The same rule covers the shell of an external device, which has the rights of Android's `shell` user.
 
 ### On a virtual machine
 

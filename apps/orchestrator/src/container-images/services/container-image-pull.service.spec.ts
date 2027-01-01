@@ -17,6 +17,7 @@ import {
 } from '@rebroid/engine-adapter/contracts';
 import type { DockerHostsPort } from '../../docker/contracts/docker-hosts.port';
 import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
+import type { DockerOrdinaryResourcesPort } from '../../docker/contracts/docker-ordinary-resources.port';
 import type { ImageRegistryService } from '../../docker-maintenance/registry/image-registry.service';
 import {
   diskLowRefusal,
@@ -59,6 +60,7 @@ const setup = () => {
   const disk = new FakeHostDisk();
   const notePull = vi.fn(() => Promise.resolve());
   const { log, jobs } = jobLogRecorder();
+  const assertImageName = vi.fn();
   const service = new ContainerImagePullService(
     { pullImage } as unknown as DockerImageRuntimePort,
     {
@@ -72,8 +74,18 @@ const setup = () => {
     disk,
     { notePull } as unknown as ImageRegistryService,
     log,
+    { assertImageName } as unknown as DockerOrdinaryResourcesPort,
   );
-  return { service, jobs, admission, disk, pullImage, remote, notePull };
+  return {
+    assertImageName,
+    service,
+    jobs,
+    admission,
+    disk,
+    pullImage,
+    remote,
+    notePull,
+  };
 };
 
 describe('a pull on the host Rebroid runs on', () => {
@@ -102,6 +114,22 @@ describe('a pull on the host Rebroid runs on', () => {
       hostId: farHostId,
     });
   });
+});
+
+it('asks for an API token whether the full name is one of Rebroid itself', async () => {
+  const { service, assertImageName, pullImage } = setup();
+  pullImage.mockReturnValue(new Promise(() => undefined));
+  const own = pullImageSchema.parse({ image: 'rebroid/app:latest' });
+  await service.start(own);
+  expect(assertImageName).not.toHaveBeenCalled();
+  assertImageName.mockImplementation(() => {
+    throw new Error('refused');
+  });
+  await expect(service.start(own, { byApiToken: true })).rejects.toThrow(
+    'refused',
+  );
+  expect(assertImageName).toHaveBeenCalledWith('docker.io/rebroid/app:latest');
+  expect(pullImage).toHaveBeenCalledTimes(1);
 });
 
 describe('a pull on another host', () => {

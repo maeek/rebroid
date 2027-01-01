@@ -2,19 +2,19 @@ import { storageStateSchema, updateStorageSettingsSchema } from '@rebroid/core/c
 import 'server-only'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { request } from '@/server/orchestrator/request'
 
 const path = '/platform/storage'
 
 export const readStorage = async () => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   return request(path, undefined, storageStateSchema)
 }
 
 export const saveStorageSettings = async (input: unknown) => {
-  const admin = await requireAdmin('api')
+  const admin = await requireActingAdmin('api')
   const parsed = updateStorageSettingsSchema.safeParse(input)
   if (!parsed.success)
     throw new PublicActionError('Check how much space to keep free.', { code: 'validation', status: 400 })

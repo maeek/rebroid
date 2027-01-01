@@ -3,7 +3,7 @@
 import { runBulk } from '@/server/actions/run-bulk'
 import { serverAction } from '@/server/actions/server-action'
 import { parseActionInput } from '@/server/actions/validated-action'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import {
   platformContainerCopyInput,
   platformContainerEditInput,
@@ -20,7 +20,7 @@ import type { ContainerChanges } from '@rebroid/core/contracts/docker'
 
 export const getPlatformContainerAction = async (container: DockerResourceRef) => {
   const { hostId, id } = parseActionInput(platformResourceTarget, container)
-  await requireAdmin()
+  await requireActingAdmin()
   const details = await client.getPlatformContainer(hostId, id)
   const [named] = await resolveContainerApplicationNames(hostId, [details.container])
   return { ...details, container: named ?? details.container }
@@ -93,7 +93,7 @@ const startPlatformContainerUpdateAction = dockerHostAction({
 
 /** Reads what an edit or a copy of a container starts from. */
 export const readPlatformContainerSettingsAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: platformResourceTarget,
   failure: 'Could not read the container settings.',
   run: ({ hostId, id }) => askDockerHost(hostId, () => client.getContainerSettings(hostId, id))

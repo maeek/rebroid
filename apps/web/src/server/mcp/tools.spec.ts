@@ -8,7 +8,9 @@ import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { previewFeature } from '@/shared/testing/preview-features'
 import { androidWorkflowId, features, runId, target, usePublicMachineApi, workflowId } from '@/test/public-machine-api'
 import { admitAssistant } from './access'
+import { namedActions } from './actions'
 import { answerAssistant } from './handler'
+import { onceForKey } from './repeated-requests'
 import { callTool, tools, toolsFor } from './tools'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
 
@@ -62,6 +64,12 @@ describe('the tools of an assistant', () => {
     output,
     ...more
   })
+
+  const allowContainers = () =>
+    writeAccessRules({
+      ...defaultAccessRules,
+      assistantRules: { ...defaultAccessRules.assistantRules, 'docker.read': true, 'docker.power': true }
+    })
 
   const actorFor = (scopes: ApiTokenScope[]) => {
     const credential = api.tokenFor(scopes)
@@ -192,6 +200,15 @@ describe('the tools of an assistant', () => {
       expect((await call('act', { target, steps: [step] }, scopes)).isError).toBeUndefined()
     })
 
+    it('keeps the end of a long log and says what is missing', async () => {
+      const log = `${'old line\\n'.repeat(5_000)}the crash`
+      api.answers[`GET /automations/runs/${runId}`] = runOf([result('container.readLogs', { log })])
+      const { words } = await call('act', { target, steps: [click] })
+      expect(words).toContain('the crash')
+      expect(words).toMatch(/The first \d+ of \d+ characters are left out/)
+      expect(words.length).toBeLessThan(20_000)
+    })
+
     it('says that an uncertain step may have happened', async () => {
       api.answers[`GET /automations/runs/${runId}`] = runOf(
         [result('mouse.click', { commandOutcome: 'uncertain' }, { status: 'failed', error: 'No answer came.' })],
@@ -246,7 +263,7 @@ describe('the tools of an assistant', () => {
       expect(JSON.parse((await call('list_machines', {}, scopes)).words).machines).toEqual([])
       expect(started()).toBeUndefined()
 
-      writeAccessRules({ ...defaultAccessRules, dockerContainers: true })
+      allowContainers()
       expect(JSON.parse((await call('list_machines', {}, scopes)).words).machines).toEqual([
         { name: 'web', type: 'container', target: container }
       ])
@@ -255,7 +272,7 @@ describe('the tools of an assistant', () => {
     })
 
     it('offers and runs shell commands only within the rules', async () => {
-      writeAccessRules({ ...defaultAccessRules, dockerContainers: true })
+      allowContainers()
       const scopes: ApiTokenScope[] = ['machines:control', 'containers:use']
       const shell: ApiTokenScope[] = [...scopes, 'machines:shell']
       const listed = async (of: ApiTokenScope[]) => (await call('list_steps', { type: 'container' }, of)).words
@@ -277,21 +294,21 @@ describe('the tools of an assistant', () => {
       expect(names()).toEqual(expect.arrayContaining(['run_workflow', 'save_workflow']))
       writeAccessRules({
         ...defaultAccessRules,
-        assistantActions: {
-          ...defaultAccessRules.assistantActions,
-          stopMachines: false,
-          runWorkflows: false,
-          saveWorkflows: false
+        assistantRules: {
+          ...defaultAccessRules.assistantRules,
+          'vm.forceOff': false,
+          'workflow.run': false,
+          'workflow.write': false
         }
       })
       const steps = (await call('list_steps', { type: 'virtual-machine' })).words
       expect(steps).not.toContain('machine.forceOff')
       expect(steps).toContain('machine.start')
-      expect((await call('act_irreversibly', forceOff)).words).toContain('does not let AI assistants stop')
+      expect((await call('act_irreversibly', forceOff)).words).toContain('does not let AI assistants force off')
       expect(names()).not.toContain('run_workflow')
       expect(names()).not.toContain('save_workflow')
       // A client can still know the tool from before.
-      expect((await call('run_workflow', { workflowId, target, key: 'k' }, scopes)).words).toContain('run or schedule')
+      expect((await call('run_workflow', { workflowId, target, key: 'k' }, scopes)).words).toContain('run or cancel')
       expect(api.changes).toEqual([])
     })
 
@@ -340,6 +357,7 @@ describe('the tools of an assistant', () => {
         path: `POST /automations/${workflowId}/api-runs`,
         body: { target, deliveryKey: expect.any(String), requestDigest: expect.any(String) }
       })
+      expect(api.changes[0].body).not.toHaveProperty('useCurrentProfile')
       expect(recordAuditEvent).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'mcp.tool',
@@ -388,6 +406,99 @@ describe('the tools of an assistant', () => {
       const { words, isError } = await call('save_workflow', { yaml: 'kind: x' }, [...assistant, 'workflows:write'])
       expect(words).toContain('steps[0] is unknown.')
       expect(isError).toBe(true)
+      expect(api.changes).toEqual([])
+    })
+  })
+
+  describe('actions', () => {
+    const scopes: ApiTokenScope[] = [...assistant, 'workflows:read', 'workflows:write', 'apks:read']
+    const listed = async (input: object = {}, of = scopes) => JSON.parse((await call('list_actions', input, of)).words)
+    const names = async (of = scopes) => (await listed({}, of)).map(({ action }: { action: string }) => action)
+    const remove = { action: 'schedule.delete', params: { id: 'schedule' } }
+
+    it('has a name of its own for each, and one tool that runs it', () => {
+      expect(new Set(namedActions.map(({ name }) => name)).size).toBe(namedActions.length)
+      expect(namedActions.filter(({ op, losesData }) => op.method === 'GET' && losesData)).toEqual([])
+    })
+
+    it('lists what the token, its owner and the administrator allow', async () => {
+      expect(await names()).toEqual(expect.arrayContaining(['schedule.list', 'schedule.delete']))
+      expect(await names()).not.toContain('android.create')
+      expect(await names([...scopes, 'users:read'])).not.toContain('user.list')
+      writeAccessRules({
+        ...defaultAccessRules,
+        assistantRules: { ...defaultAccessRules.assistantRules, 'workflow.triggers': false }
+      })
+      expect(await names()).toContain('schedule.list')
+      expect(await names()).not.toContain('schedule.delete')
+      expect((await call('manage_irreversibly', { ...remove, key: 'a' }, scopes)).words).toContain('workflow.triggers')
+      expect(api.changes).toEqual([])
+    })
+
+    it('describes what an action takes, without what its name says', async () => {
+      const manifest = api.answers['GET /features'] as typeof features
+      const phones = previewFeature('feature.external-devices', 'automations')
+      api.answers['GET /features'] = { ...manifest, features: [...manifest.features, phones] }
+      const [verify] = await listed({ actions: ['phone.verify'] }, [...scopes, 'devices:write'])
+      expect(Object.keys(verify.body.properties)).toEqual(['attemptId', 'proof'])
+      expect(verify.body.required).toEqual(['attemptId', 'proof'])
+      const [schedule] = await listed({ actions: ['schedule.update'] })
+      expect(schedule).toMatchObject({ tool: 'manage', params: ['id'], body: { type: 'object' } })
+    })
+
+    it('reads with a filter', async () => {
+      api.answers['GET /automations/triggers/grid'] = { items: [], total: 0, page: 2, pageSize: 5 }
+      await call('read', { action: 'schedule.list', query: { page: 2, pageSize: 5 } }, scopes)
+      expect(api.reads.map(({ path }) => path).join()).toMatch(/trigger/)
+    })
+
+    it('runs what loses data only with the tool that says so', async () => {
+      const { words, isError } = await call('manage', { ...remove, key: 'a' }, scopes)
+      expect(words).toContain('manage_irreversibly')
+      expect(isError).toBe(true)
+      expect(api.changes).toEqual([])
+      expect((await call('manage_irreversibly', { ...remove, key: 'a' }, scopes)).isError).toBeUndefined()
+      expect(api.changes).toHaveLength(1)
+    })
+
+    it('changes something once for its key', async () => {
+      const { actor, ...rest } = actorFor(scopes)
+      const tool = tools.find(({ name }) => name === 'manage_irreversibly')!
+      const ask = (input: object) => callTool(tool, tool.input.parse(input), { ...rest, actor }, 'request')
+      const [first, second] = await Promise.all([ask({ ...remove, key: 'once' }), ask({ ...remove, key: 'once' })])
+      expect(second).toEqual(first)
+      expect(api.changes).toHaveLength(1)
+      const other = await ask({ ...remove, params: { id: 'another' }, key: 'once' })
+      expect(other.content[0]).toMatchObject({ text: expect.stringContaining('another request') })
+      expect(api.changes).toHaveLength(1)
+    })
+
+    it('asks for the rule of what a field does besides', async () => {
+      const all: ApiTokenScope[] = [...scopes, 'virtual-machines:write', 'apks:write']
+      writeAccessRules({
+        ...defaultAccessRules,
+        assistantRules: { ...defaultAccessRules.assistantRules, 'vm.start': false }
+      })
+      const body = { name: 'web', start: true }
+      const create = { action: 'vm.createFromTemplate', params: { id: 'template' }, body, key: 'c' }
+      expect((await call('manage', create, all)).words).toContain('(vm.start)')
+      expect(api.changes).toEqual([])
+    })
+
+    it('gives an answer with a secret only once', async () => {
+      const ask = () =>
+        onceForKey({ tokenId: 'token', key: 'e', request: 'address', secret: true }, () =>
+          Promise.resolve({ url: 'https://rebroid.test/ticket' })
+        )
+      expect(await ask()).toEqual({ url: 'https://rebroid.test/ticket' })
+      expect(JSON.stringify(await ask())).not.toContain('ticket')
+    })
+
+    it('says which scope is missing and what is wrong with the body', async () => {
+      const create = { action: 'schedule.create', body: { name: 'Nightly' }, key: 'b' }
+      expect((await call('manage', create, assistant)).words).toContain('needs the scope workflows:write')
+      expect((await call('manage', create, scopes)).words).toContain('automationId')
+      expect((await call('read', { action: 'schedule.get' }, scopes)).words).toContain('takes these params: id')
       expect(api.changes).toEqual([])
     })
   })

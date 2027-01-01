@@ -503,6 +503,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rebroid/external-adb/devices/{id}/attachments/{attachmentId}/automation/apk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Install an APK on an external attachment. */
+        post: operations["ExternalAutomationController_installApk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rebroid/adb/{udid}/clipboard": {
         parameters: {
             query?: never;
@@ -1082,6 +1099,11 @@ export interface components {
             attachmentDesktopMode: "samsung-dex" | null;
             /** @description Whether this attachment recorded second display support when it was verified. */
             attachmentVirtualDisplays: boolean;
+            reason: string | null;
+        };
+        ExternalApkInstallDto: {
+            installed: boolean;
+            /** @description Android's word for why it refused, such as INSTALL_FAILED_NO_MATCHING_ABIS. */
             reason: string | null;
         };
         AdbClipboardResultDto: {
@@ -2047,6 +2069,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ExternalAutomationController_installApk: {
+        parameters: {
+            query: {
+                timeoutMs: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/vnd.android.package-archive": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalApkInstallDto"];
+                };
             };
         };
     };

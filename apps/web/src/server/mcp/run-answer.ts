@@ -20,6 +20,35 @@ const outcomes: Record<AutomationRun['status'], string> = {
 
 export const hasEnded = ({ status }: Pick<AutomationRun, 'status'>) => status !== 'queued' && status !== 'running'
 
+/** An answer as long as clients take, which says that it was cut and what to do about it. */
+export const cutAnswer = (answer: string, advice: string, longest = longestAnswer) => {
+  if (answer.length <= longest) return answer
+  return `${cutText(answer, longest)}\n[Cut after ${longest} of ${answer.length} characters. ${advice}]`
+}
+
+/** Outputs that say the most at their end: what failed is in the last lines. */
+const endsMatter = new Set(['log', 'stdout', 'stderr'])
+
+const cutToEnd = (output: string) => {
+  const left = output.length - longestOutput
+  // Without half an emoji at the start.
+  return left > 0
+    ? `[The first ${left} of ${output.length} characters are left out.]\n${output.slice(left).replace(/^[\uDC00-\uDFFF]/, '')}`
+    : output
+}
+
+/** The values of a step as JSON, short enough that the other steps have room too. */
+const valuesOf = (values: Record<string, unknown>) => {
+  const ends = Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [
+      key,
+      endsMatter.has(key) && typeof value === 'string' ? cutToEnd(value) : value
+    ])
+  )
+  // Room for the three outputs of a command, which are short enough by now.
+  return cutAnswer(JSON.stringify(ends), 'Ask for less.', 'stdout' in ends || 'log' in ends ? 30_000 : longestOutput)
+}
+
 const stepLines = ({ uses, status, output, error }: StepResult, index: number) => {
   const { summary, commandOutcome, ...data } = output ?? {}
   // A picture reads as null here and is sent apart.
@@ -27,7 +56,7 @@ const stepLines = ({ uses, status, output, error }: StepResult, index: number) =
   return [
     `${index + 1}. ${uses}: ${typeof commandOutcome === 'string' ? commandOutcome : status}. ${error ?? (typeof summary === 'string' ? summary : '')}`.trim(),
     ...(commandOutcome === 'uncertain' ? ['   This may have happened. Look before you repeat it.'] : []),
-    ...(Object.keys(values).length > 0 ? [`   ${cutText(JSON.stringify(values), longestOutput)}`] : [])
+    ...(Object.keys(values).length > 0 ? [`   ${valuesOf(values)}`] : [])
   ].join('\n')
 }
 
@@ -46,7 +75,7 @@ export const runAnswer = (run: AutomationRun, picture: Picture = null): ToolAnsw
   ].join('\n')
   return {
     content: [
-      { type: 'text', text: cutText(words, longestAnswer) },
+      { type: 'text', text: cutAnswer(words, 'Run fewer steps at once.') },
       ...(picture ? [{ type: 'image' as const, data: picture.data, mimeType: picture.mimeType }] : [])
     ],
     ...(run.status === 'failed' && { isError: true })

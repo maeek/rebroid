@@ -22,8 +22,8 @@
     "models": "{count, plural, one {# model on} other {# models on}}",
     "billing": "Billing problem"
   },
-  "apiAccess": {
-    "on": "AI assistants on"
+  "assistants": {
+    "on": "MCP server on"
   },
   "users": {
     "count": "{count, plural, one {# account} other {# accounts}}"

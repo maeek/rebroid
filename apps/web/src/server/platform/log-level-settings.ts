@@ -2,7 +2,7 @@ import { logLevelSettingsSchema, updateLogLevelsSchema } from '@rebroid/core/con
 import 'server-only'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { setLogLevel } from '@/server/observability/logger'
 import { request } from '@/server/orchestrator/request'
@@ -11,12 +11,12 @@ import { webLogLevel } from '@/shared/contracts/log-level'
 const path = '/platform/logging'
 
 export const readLogLevelSettings = async () => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   return request(path, undefined, logLevelSettingsSchema)
 }
 
 export const saveLogLevels = async (input: unknown) => {
-  const admin = await requireAdmin('api')
+  const admin = await requireActingAdmin('api')
   const parsed = updateLogLevelsSchema.safeParse(input)
   if (!parsed.success)
     throw new PublicActionError('Choose a log level for each service.', { code: 'validation', status: 400 })

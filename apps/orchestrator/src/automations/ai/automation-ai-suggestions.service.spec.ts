@@ -142,7 +142,7 @@ describe('AutomationAiSuggestionsService', () => {
   });
 
   it.each([
-    ['device', ['android.pullFile', 'screen.tap']],
+    ['device', ['android.rotateDisplay', 'screen.tap']],
     ['external-device', ['screen.tap']],
   ] as const)(
     'tells the model only the tools of a %s',
@@ -159,7 +159,11 @@ describe('AutomationAiSuggestionsService', () => {
           ownerUserId: 'owner',
           targetDeviceId: 'app',
           appName: 'Phone',
-          allowedTools: ['android.pullFile', 'screen.tap', 'machine.start'],
+          allowedTools: [
+            'android.rotateDisplay',
+            'screen.tap',
+            'machine.start',
+          ],
         },
         offer,
       );

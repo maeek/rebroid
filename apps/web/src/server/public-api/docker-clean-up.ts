@@ -1,0 +1,109 @@
+import {
+  dockerCleanUpItemSchema,
+  dockerCleanUpPreviewSchema,
+  dockerCleanUpRunSchema,
+  dockerCleanUpSettingsSchema,
+  runDockerCleanUpSchema,
+  updateDockerCleanUpSettingsSchema
+} from '@rebroid/core/contracts/docker-clean-up'
+import { z } from 'zod'
+import { parseRouteQuery } from '@/server/http/route-input'
+import { assertAssistantMay } from '@/server/orchestrator/automations/assistant-rules'
+import {
+  previewCleanUp,
+  readCleanUpRun,
+  readCleanUpSettings,
+  saveCleanUpSettings,
+  startCleanUp
+} from '@/server/platform/docker-clean-up'
+import { docker } from './docker-shared'
+import { listPageOf, listPageQuery, pageOfList } from './list-page'
+
+const kinds = ['containers', 'networks', 'images', 'volumes'] as const
+
+const previewQuery = listPageQuery.extend({
+  kind: z.enum(kinds).default('containers').describe('What to list. `counts` has all kinds in any case.')
+})
+const run = z.object(dockerCleanUpRunSchema.shape)
+const settings = z.object(dockerCleanUpSettingsSchema.shape)
+const chosen = runDockerCleanUpSchema.shape
+
+/** What is unused on the host Rebroid runs on. The orchestrator keeps what Rebroid and its machines need, for everybody. */
+export const dockerCleanUpOperations = [
+  docker.get(
+    '/docker/clean-up/settings',
+    'Read what a Docker clean-up removes',
+    { assistant: { rule: 'docker.read', name: 'docker.getCleanUpSettings' }, response: settings },
+    readCleanUpSettings
+  ),
+  docker.patch(
+    '/docker/clean-up/settings',
+    'Set what a Docker clean-up removes',
+    {
+      assistant: { rule: 'docker.write', name: 'docker.updateCleanUpSettings' },
+      description: 'Send all of them. Scheduled clean-ups use them too.',
+      body: z.strictObject(updateDockerCleanUpSettingsSchema.shape),
+      response: settings
+    },
+    (_, body) => saveCleanUpSettings(body)
+  ),
+  docker.get(
+    '/docker/clean-up/preview',
+    'List what a Docker clean-up would remove now',
+    {
+      assistant: { rule: 'docker.read', name: 'docker.previewCleanUp' },
+      description: 'Only on the host Rebroid runs on. What Rebroid and its machines need is never in it.',
+      query: previewQuery,
+      response: z.object({
+        counts: z.object(
+          Object.fromEntries(kinds.map(kind => [kind, z.number()])) as Record<(typeof kinds)[number], z.ZodNumber>
+        ),
+        buildCache: dockerCleanUpPreviewSchema.shape.buildCache,
+        ...listPageOf(z.object(dockerCleanUpItemSchema.shape))
+      })
+    },
+    async ({ request, url }) => {
+      const { kind, ...page } = parseRouteQuery(url, previewQuery, 'Invalid clean-up query.')
+      const preview = await previewCleanUp(request.signal)
+      return {
+        counts: {
+          containers: preview.containers.length,
+          networks: preview.networks.length,
+          images: preview.images.length,
+          volumes: preview.volumes.length
+        },
+        buildCache: preview.buildCache,
+        ...pageOfList(preview[kind], page)
+      }
+    }
+  ),
+  docker.post(
+    '/docker/clean-up/run',
+    'Remove unused containers, networks, images, volumes and build cache',
+    {
+      assistant: { rule: 'docker.removeData', name: 'docker.runCleanUp', losesData: true },
+      description:
+        'Removes only what you name from the preview, and only what is still unused. The data in volumes and the files in containers are gone for good. Answers before it is done. Read the clean-up to follow it.',
+      body: z.strictObject({
+        containers: chosen.containers.default([]),
+        networks: chosen.networks.default([]),
+        images: chosen.images.default([]),
+        volumes: chosen.volumes.default([]),
+        buildCache: chosen.buildCache.default(false)
+      }),
+      response: run,
+      status: 202
+    },
+    async ({ actor }, body) => {
+      // The rule of the action is about networks and volumes. These have one of their own.
+      if (body.containers.length > 0 || body.images.length > 0) assertAssistantMay(actor.scopes, 'docker.remove')
+      return startCleanUp(body)
+    }
+  ),
+  docker.get(
+    '/docker/clean-up/run',
+    'Read how the last Docker clean-up goes',
+    { assistant: { rule: 'docker.read', name: 'docker.getCleanUp' }, response: run },
+    readCleanUpRun
+  )
+]

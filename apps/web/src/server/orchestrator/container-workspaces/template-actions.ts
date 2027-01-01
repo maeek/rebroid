@@ -11,6 +11,7 @@ import { recordTemplateEvent } from './audit'
 import { authorizeWorkspaceTemplates } from './caller'
 import { containerWorkspacesClient as client } from './client'
 import { templateSaveError } from './template-errors'
+import { savedTemplateRequest } from './template-requests'
 import type { AuditActor } from '@/server/audit/actor-label'
 import type { SaveWorkspaceTemplateInput, WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
 
@@ -41,28 +42,6 @@ const assertGroupsExist = async ({ audience, groupIds }: SaveWorkspaceTemplateIn
   })
 }
 
-/** Null for settings that this release cannot read, because a save replaces everything. */
-const offerRequest = (
-  { name, description, image, home, containersPerUser, management }: WorkspaceTemplate,
-  enabled: boolean,
-  groups: readonly { id: string }[]
-) => {
-  if (!management?.settings) return null
-  const { audience, groupIds, imageReference, settings } = management
-  return {
-    name,
-    description,
-    enabled,
-    image: image.id === null ? { source: 'own', reference: imageReference } : { source: 'catalogue', id: image.id },
-    home,
-    containersPerUser,
-    audience,
-    // Groups that were deleted since then give nobody access, and a save refuses them.
-    groupIds: groupIds.filter(id => groups.some(group => group.id === id)),
-    settings
-  }
-}
-
 /** Creates a template, or replaces the one with this id. A change applies when its containers start next. */
 export const saveWorkspaceTemplateAction = serverAction({
   access: authorizeWorkspaceTemplates,
@@ -86,20 +65,11 @@ export const offerWorkspaceTemplateAction = serverAction({
   input: z.strictObject({ id: templateId, enabled: z.boolean() }),
   failure: 'Could not save the workspace.',
   run: async ({ id, enabled }, { user, caller }) => {
-    const request = offerRequest(await client.getTemplate(caller, id), enabled, await userService.listGroups())
-    if (!request)
-      throw new PublicActionError(
-        'The saved settings of this workspace cannot be read. Open it and save it again first.',
-        {
-          code: 'conflict',
-          status: 409,
-          messageKey: 'errors.containerWorkspaces.settingsUnreadable'
-        }
-      )
-    const template = parseActionInput(saveWorkspaceTemplateSchema, request)
-    const saved = await client.updateTemplate(caller, id, template)
-    recordSaved(user, 'update', saved, template)
-    return saved
+    const saved = savedTemplateRequest(await client.getTemplate(caller, id), await userService.listGroups())
+    const template = parseActionInput(saveWorkspaceTemplateSchema, { ...saved, enabled })
+    const offered = await client.updateTemplate(caller, id, template)
+    recordSaved(user, 'update', offered, template)
+    return offered
   }
 })
 

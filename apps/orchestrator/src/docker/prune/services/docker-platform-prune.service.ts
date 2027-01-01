@@ -6,10 +6,7 @@ import type {
   DockerCleanUpSettings,
   RunDockerCleanUp,
 } from '@rebroid/core/contracts/docker-clean-up';
-import {
-  resourceLabels,
-  unfinishedReplacements,
-} from '@rebroid/engine-adapter/contracts';
+import { unfinishedReplacements } from '@rebroid/engine-adapter/contracts';
 import type Dockerode from 'dockerode';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { dockerStatusOf } from '../../containers/utils/workload-container-failure';
@@ -24,13 +21,12 @@ import type {
   DockerCleanUpWatcher,
   DockerPlatformPrunePort,
 } from '../../contracts/docker-platform-prune.port';
-import { normalizeImageReference } from '../../contracts/image-reference-match';
 import {
   MANAGED_RUNTIMES,
   type ManagedRuntimeOwner,
 } from '../../contracts/managed-runtimes.port';
-import { isRebroidServiceImage } from '../../egress/utils/egress-resources';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
+import { neededImages, taggedNames } from '../../utils/rebroid-images';
 import { listBuildCache, pruneBuildCache } from '../utils/build-cache';
 import {
   isRebroidContainer,
@@ -52,15 +48,6 @@ const unnamedVolume = /^[0-9a-f]{64}$/;
 const expectedRefusals = new Set([403, 404, 409]);
 /** An image that was just pulled or built may be about to start. */
 const freshImageMs = 60 * 60_000;
-/** The images of Rebroid's own services, also under a name that the deployment gave them. */
-const serviceImageSettings = [
-  'app.container.image',
-  'app.displaySidecar.image',
-  'app.egressAdapter.image',
-  'app.gappsPatcher.image',
-  'app.hostAgents.image',
-  'app.backups.helperImage',
-];
 
 type Listed = Dockerode.ContainerInfo;
 interface Unused extends DockerCleanUpItem {
@@ -90,8 +77,17 @@ const reasonOf = (message: string) => {
 const namesOf = ({ Names }: { Names?: string[] }) =>
   (Names ?? []).map((name) => name.replace(/^\//, ''));
 
-const taggedNames = ({ RepoTags }: { RepoTags?: string[] | null }) =>
-  (RepoTags ?? []).filter((tag) => !tag.startsWith('<none>'));
+const namesOfImage = ({
+  Id,
+  Labels,
+  RepoDigests,
+  RepoTags,
+}: Dockerode.ImageInfo) => ({
+  id: Id,
+  labels: Labels,
+  digests: RepoDigests,
+  tags: RepoTags,
+});
 
 /**
  * Removes what nothing uses and Rebroid does not own. No filter of an engine's
@@ -357,8 +353,12 @@ export class DockerPlatformPruneService implements DockerPlatformPrunePort {
         }),
       'List images for clean-up',
     );
-    const isNeeded = await this.neededImages(containers);
-    const candidates = images.filter((image) => !isNeeded(image));
+    const isNeeded = await neededImages(
+      this.config,
+      this.runtimes,
+      containers.map(({ ImageID }) => ImageID),
+    );
+    const candidates = images.filter((image) => !isNeeded(namesOfImage(image)));
     const found = await Promise.all(
       candidates.map(async ({ Id, RepoTags, RepoDigests, Size, Created }) => {
         const image = this.engine.docker.getImage(Id);
@@ -375,7 +375,7 @@ export class DockerPlatformPruneService implements DockerPlatformPrunePort {
           (since && Date.now() - since.getTime() < freshImageMs)
         )
           return null;
-        const tags = taggedNames({ RepoTags });
+        const tags = taggedNames(RepoTags);
         return {
           id: Id,
           name:
@@ -394,35 +394,6 @@ export class DockerPlatformPruneService implements DockerPlatformPrunePort {
       }),
     );
     return found.filter((image) => image !== null);
-  }
-
-  /** Fails when one owner cannot tell, so that nothing is removed by mistake. */
-  private async neededImages(containers: Listed[]) {
-    const ofMachines = await Promise.all(
-      this.runtimes.map(async (owner) => [
-        ...((await owner.imagesInUse?.()) ?? []),
-      ]),
-    );
-    const ofServices = serviceImageSettings
-      .map((key) => this.config.get<string>(key))
-      .filter((image): image is string => Boolean(image));
-    const exact = new Set([
-      ...containers.map(({ ImageID }) => ImageID),
-      ...ofMachines.flat(),
-    ]);
-    const names = new Set(
-      [...ofMachines.flat(), ...ofServices].map(normalizeImageReference),
-    );
-    return (image: Dockerode.ImageInfo) =>
-      image.Labels?.[resourceLabels.managed] === 'true' ||
-      exact.has(image.Id) ||
-      Boolean(
-        image.RepoDigests?.some((name) => exact.has(name.replace(/^.*@/, ''))),
-      ) ||
-      taggedNames(image).some(
-        (tag) =>
-          names.has(normalizeImageReference(tag)) || isRebroidServiceImage(tag),
-      );
   }
 
   /** `going` are containers that are not removed yet, whose volumes the engine still calls used. */

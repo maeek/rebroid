@@ -61,6 +61,7 @@ const losesNothing = [
   'android.getSetting',
   'android.installApk',
   'android.key',
+  'android.launchActivity',
   'android.launchPackage',
   'android.listFiles',
   'android.listPackages',
@@ -70,8 +71,10 @@ const losesNothing = [
   'android.network.resetPolicy',
   'android.network.setEgressGateway',
   'android.network.setRestrictions',
+  'android.openLink',
   'android.openSystemSettings',
   'android.pullFile',
+  'android.readLog',
   'android.rotateDisplay',
   'android.stopPackage',
   'android.swipe',
@@ -99,6 +102,7 @@ const losesNothing = [
   'screen.capture',
   'screen.findText',
   'screen.readText',
+  'screen.readUi',
   'screen.swipe',
   'screen.tap',
   'screen.tapText',
@@ -158,6 +162,7 @@ const onManagedDevice: Record<string, string[]> = {
   'android.getSetting': [shell],
   'android.installApk': ['applications:update-apk'],
   'android.key': [control],
+  'android.launchActivity': [control],
   'android.launchPackage': [control],
   'android.listFiles': [files],
   'android.listPackages': [control],
@@ -171,9 +176,11 @@ const onManagedDevice: Record<string, string[]> = {
     'automations:manage-network',
   ],
   'android.network.setRestrictions': network,
+  'android.openLink': [control],
   'android.openSystemSettings': [shell],
   'android.pullFile': [files],
   'android.pushFile': [files],
+  'android.readLog': ['applications:view-logs'],
   'android.rotateDisplay': [control],
   'android.stopPackage': [control],
   'android.swipe': [control],
@@ -192,6 +199,7 @@ const onManagedDevice: Record<string, string[]> = {
   'screen.capture': [screenshot],
   'screen.findText': [screenshot],
   'screen.readText': [screenshot],
+  'screen.readUi': [screenshot],
   'screen.swipe': [control],
   'screen.tap': [control],
   'screen.tapText': [screenshot, control],
@@ -263,36 +271,26 @@ describe('step names', () => {
     ).toEqual(['android.assertTextExists', 'android.assertTextMissing']);
   });
 
-  it('gives connected devices the steps that never needed a managed one', () => {
+  it('keeps these steps from connected devices, and no others', () => {
     expect(
-      registered.filter((uses) =>
-        offersAll('external-device', registry.needsOf(uses)),
-      ),
+      registered.filter((uses) => {
+        const needs = registry.needsOf(uses);
+        return (
+          offersAll('device', needs) && !offersAll('external-device', needs)
+        );
+      }),
     ).toEqual([
-      'ai.run',
-      'android.collapsePanels',
-      'android.expandQuickSettings',
-      'android.key',
-      'android.launchPackage',
-      'android.swipe',
-      'android.tap',
-      'android.viewerCommand',
-      'clipboard.read',
-      'clipboard.write',
-      'debug.log',
-      'flow.fail',
-      'flow.stop',
-      'flow.wait',
-      'screen.capture',
-      'screen.findText',
-      'screen.readText',
-      'screen.swipe',
-      'screen.tap',
-      'screen.tapText',
-      'screen.typeText',
-      'screen.waitForText',
-      'vision.locate',
-      'vision.observe',
+      'android.assertTextExists',
+      'android.assertTextMissing',
+      'android.network.allowCidr',
+      'android.network.clearAllowedCidrs',
+      'android.network.removeAllowedCidr',
+      'android.network.resetPolicy',
+      'android.network.setEgressGateway',
+      'android.network.setRestrictions',
+      'android.rotateDisplay',
+      'android.tapText',
+      'android.waitForText',
     ]);
   });
 

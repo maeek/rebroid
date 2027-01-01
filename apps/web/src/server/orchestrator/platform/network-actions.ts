@@ -2,7 +2,7 @@
 
 import { runBulk } from '@/server/actions/run-bulk'
 import { parseActionInput } from '@/server/actions/validated-action'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { platformNetworkConnectInput, platformNetworkDetachInput, platformResourceTarget } from './action-input'
 import { orchestratorPlatformClient as client } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
@@ -11,7 +11,7 @@ import type { DockerResourceRef } from '@/shared/contracts/platform'
 
 export const getPlatformNetworkAction = async (network: DockerResourceRef) => {
   const { hostId, id } = parseActionInput(platformResourceTarget, network)
-  await requireAdmin()
+  await requireActingAdmin()
   const details = await client.getPlatformNetwork(hostId, id)
   return { ...details, relatedContainers: await resolveContainerApplicationNames(hostId, details.relatedContainers) }
 }

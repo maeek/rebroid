@@ -1,6 +1,6 @@
 import 'server-only'
 import { parseActionInput } from '@/server/actions/validated-action'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { platformResourceTarget } from './action-input'
 import { orchestratorPlatformClient } from './client'
@@ -10,7 +10,7 @@ import type { DockerResourceRef, PlatformVolumeDetails } from '@/shared/contract
 /** One volume with its inspect output and the containers that mount it, named after their devices. */
 export const readPlatformVolumeDetails = async (target: DockerResourceRef): Promise<PlatformVolumeDetails> => {
   const { hostId, id } = parseActionInput(platformResourceTarget, target)
-  await requireAdmin()
+  await requireActingAdmin()
   if (!isLocalDockerHost(hostId)) return orchestratorPlatformClient.getPlatformVolume(hostId, id)
   const [details, names] = await Promise.all([
     orchestratorPlatformClient.getPlatformVolume(hostId, id),

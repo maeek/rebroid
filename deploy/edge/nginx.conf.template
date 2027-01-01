@@ -18,6 +18,7 @@ http {
   map $uri $log_path {
     default $uri;
     ~^/hooks/ /hooks/[redacted];
+    ~^/api/mcp/transfers/ /api/mcp/transfers/[redacted];
   }
   limit_req_zone $binary_remote_addr zone=webhook_ingress:1m rate=10r/s;
   limit_req_zone $binary_remote_addr zone=public_api_ingress:1m rate=20r/s;
@@ -213,6 +214,29 @@ http {
       proxy_read_timeout 90s;
       include /opt/rebroid-edge/web-proxy.conf;
       proxy_cache off;
+    }
+
+    # An address for one file that an AI assistant asked for. It is a secret, so
+    # web gets it in a header and no log has it. The size is that of an APK; web
+    # enforces the limit of each transfer.
+    location ~ "^/api/mcp/transfers/(?<transfer_ticket>[A-Za-z0-9_-]{43})$" {
+      # nginx upstream errors can contain the original URI.
+      error_log /dev/null crit;
+      limit_req zone=public_api_ingress burst=40 nodelay;
+      limit_req_status 429;
+      client_max_body_size 513m;
+      # Let the web service return its own upload timeout.
+      proxy_read_timeout 6m;
+      set $transfer_secret $transfer_ticket;
+      rewrite ^ /api/mcp/transfers/use? break;
+      include /opt/rebroid-edge/web-proxy.conf;
+      proxy_set_header X-Rebroid-Transfer-Ticket $transfer_secret;
+      proxy_cache off;
+    }
+
+    location /api/mcp/transfers/ {
+      error_log /dev/null crit;
+      return 404;
     }
 
     location ^~ /api/internal/ {

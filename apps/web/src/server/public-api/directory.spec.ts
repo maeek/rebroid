@@ -95,4 +95,50 @@ describe('business directory endpoints', () => {
       userService.completeRequiredPasswordChange(user.id, replacement.password, 'chosen-admin-password')
     ).resolves.toMatchObject({ id: user.id })
   })
+  it('keeps an assistant from giving itself or anyone else more than an administrator did', async () => {
+    const scopes: ApiTokenScope[] = ['users:write', 'users:manage-admins', 'groups:write']
+    const script = directoryToken(scopes).context
+    const assistant = directoryToken([...scopes, 'machines:control']).context
+    const operation = (method: string, path: string) =>
+      directoryOperations.find(op => op.method === method && op.path === path)!
+    const refused = { status: 403, message: expect.stringContaining('AI assistants cannot') }
+    const password = 'initial-operator-password'
+
+    // Whoever knows the password of an account can make a token there that no rule holds.
+    await expect(create.execute(assistant, { username: 'operator', password })).rejects.toMatchObject(refused)
+    const user = (await create.execute(assistant, { username: 'operator' })) as { id: string }
+    const params = { id: user.id }
+    await expect(create.execute(assistant, { username: 'second-admin', groupIds: ['admins'] })).rejects.toMatchObject(
+      refused
+    )
+    await expect(patch.execute({ ...assistant, params }, { password: 'replaced-password' })).rejects.toMatchObject(
+      refused
+    )
+    await expect(patch.execute({ ...assistant, params }, { groupIds: ['admins'] })).rejects.toMatchObject(refused)
+    await expect(patch.execute({ ...assistant, params }, { name: 'Operator' })).resolves.toMatchObject({
+      user: { name: 'Operator' }
+    })
+
+    // Its own account is an administrator, and in a group of its own.
+    const group = (await operation('POST', '/groups').execute(script, { name: 'Night shift' })) as { id: string }
+    await expect(patch.execute(assistant, { groupIds: ['admins', group.id] })).rejects.toMatchObject(refused)
+    await patch.execute(script, { groupIds: ['admins', group.id] })
+    const ownGroup = { ...assistant, params: { id: group.id } }
+    await expect(operation('PATCH', '/groups/{id}').execute(ownGroup, { name: 'Days' })).rejects.toMatchObject(refused)
+    await expect(operation('DELETE', '/groups/{id}').execute(ownGroup, undefined)).rejects.toMatchObject(refused)
+
+    await patch.execute({ ...script, params }, { groupIds: ['admins'] })
+    await expect(patch.execute({ ...assistant, params }, { disabled: true })).rejects.toMatchObject(refused)
+    await expect(remove.execute({ ...assistant, params }, undefined)).rejects.toMatchObject(refused)
+  })
+
+  it('filters the audit log and refuses a filter it cannot read', async () => {
+    const { context } = directoryToken(['users:write', 'audit:read'])
+    const list = directoryOperations.find(op => op.path === '/audit-events')!
+    const ask = (query: string) =>
+      list.execute({ ...context, url: new URL(`https://rebroid.example/audit-events?${query}`) }, undefined)
+    await create.execute(context, { username: 'operator', password: 'initial-operator-password' })
+    await expect(ask('action=user.create&from=2020-01-01&pageSize=5')).resolves.toMatchObject({ pageSize: 5 })
+    await expect(ask('from=yesterday')).rejects.toMatchObject({ status: 400 })
+  })
 })

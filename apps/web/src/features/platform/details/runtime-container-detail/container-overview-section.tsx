@@ -13,8 +13,8 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import { summarizePorts } from './container-detail-utils'
 import { ContainerHealthSection } from './container-health-section'
 import { useUptime } from './use-uptime'
-import type { ContainerInspect } from '../inspect/docker-inspect'
 import type { PlatformContainerDetails } from '@/shared/contracts/platform'
+import type { ContainerInspect } from '@/shared/model/platform/docker-inspect'
 import type { DetailField } from '@/shared/ui/detail-fields'
 
 type Container = PlatformContainerDetails['container']

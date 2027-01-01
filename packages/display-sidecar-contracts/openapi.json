@@ -1523,6 +1523,69 @@
         ]
       }
     },
+    "/rebroid/external-adb/devices/{id}/attachments/{attachmentId}/automation/apk": {
+      "post": {
+        "operationId": "ExternalAutomationController_installApk",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "timeoutMs",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.android.package-archive": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalApkInstallDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sidecar-secret": []
+          }
+        ],
+        "summary": "Install an APK on an external attachment.",
+        "tags": [
+          "external-adb"
+        ]
+      }
+    },
     "/rebroid/adb/{udid}/clipboard": {
       "get": {
         "operationId": "AdbController_getClipboard",
@@ -3609,6 +3672,23 @@
           "desktopMode",
           "attachmentDesktopMode",
           "attachmentVirtualDisplays",
+          "reason"
+        ]
+      },
+      "ExternalApkInstallDto": {
+        "type": "object",
+        "properties": {
+          "installed": {
+            "type": "boolean"
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Android's word for why it refused, such as INSTALL_FAILED_NO_MATCHING_ABIS.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "installed",
           "reason"
         ]
       },

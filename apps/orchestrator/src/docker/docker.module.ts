@@ -11,6 +11,7 @@ import { DockerImagesModule } from './images/docker-images.module';
 import { DockerInventoryModule } from './inventory/docker-inventory.module';
 import { DockerInventoryWatchService } from './inventory/docker-inventory-watch.service';
 import { DockerNetworksModule } from './networks/docker-networks.module';
+import { DockerOrdinaryResourcesModule } from './ordinary-resources/docker-ordinary-resources.module';
 import { DockerPruneModule } from './prune/docker-prune.module';
 import { DockerResourcesModule } from './resources/docker-resources.module';
 import { DockerStorageModule } from './storage/docker-storage.module';
@@ -33,6 +34,7 @@ import { RUNTIME_HOST_CAPABILITIES } from '../device-runtime/contracts/runtime-h
     DockerEgressModule,
     DockerHostsModule,
     DockerInventoryModule,
+    DockerOrdinaryResourcesModule,
     DockerStorageModule,
     FeatureFlagsModule,
   ],
@@ -54,6 +56,7 @@ import { RUNTIME_HOST_CAPABILITIES } from '../device-runtime/contracts/runtime-h
     DockerSidecarModule,
     DockerEgressModule,
     DockerHostsModule,
+    DockerOrdinaryResourcesModule,
     DockerStorageModule,
     DockerHealthService,
     DOCKER_HEALTH,

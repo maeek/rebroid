@@ -8,7 +8,7 @@ import {
 import 'server-only'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { requireFeature } from '@/server/orchestrator/features'
 import { startedBy } from '@/server/orchestrator/jobs/client'
@@ -20,7 +20,7 @@ const path = '/platform/docker/clean-up'
 const previewTimeoutMs = 45_000
 
 const requireDockerAdmin = async () => {
-  const admin = await requireAdmin('api')
+  const admin = await requireActingAdmin('api')
   await requireFeature('feature.docker', 'api')
   return admin
 }

@@ -140,10 +140,13 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
   async start(
     hostId: string,
     containerId: string,
-    startedByUserId?: string,
+    {
+      byApiToken,
+      startedByUserId,
+    }: { byApiToken: boolean; startedByUserId?: string },
   ): Promise<StartedContainerUpdate> {
     const started = await this.hosts
-      .of(hostId)
+      .changes(hostId, byApiToken)
       .containers.startUpdate(containerId);
     this.pulling.add(started.id);
     void this.follow(hostId, started.id, startedByUserId);

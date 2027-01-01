@@ -22,6 +22,7 @@ import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { readImageInspect } from '@/shared/model/platform/docker-inspect'
 import {
   platformResourceSections,
   platformResourceViewHref,
@@ -47,7 +48,6 @@ import {
   ImageConfigurationLoading,
   type ImageOnHost
 } from './image-configuration-section'
-import { readImageInspect } from './inspect/docker-inspect'
 import { DockerInspectView } from './inspect/docker-inspect-view'
 import { PlatformResourceViewNavigation } from './platform-resource-view-navigation'
 import type { OnDockerHost, PlatformInventoryImage } from '@/shared/contracts/platform'

@@ -325,7 +325,9 @@ describe('execution authorization', () => {
       { uses: 'screen.tap', requiredPermissions: run, needs: ['pointer'] },
       { uses: 'clipboard.read', requiredPermissions: run, needs: ['clipboard'] },
       { uses: 'android.key', requiredPermissions: run, needs: ['android'] },
-      { uses: 'android.pullFile', requiredPermissions: run, needs: ['files'] }
+      { uses: 'android.pullFile', requiredPermissions: run, needs: ['files'] },
+      { uses: 'android.adbShell', requiredPermissions: run, needs: ['shell'] },
+      { uses: 'android.rotateDisplay', requiredPermissions: run, needs: ['android-system'] }
     ]
     const signIn = (...permissions: string[]) => {
       vi.mocked(workflows.listCommands).mockResolvedValue(commands as never)
@@ -347,7 +349,9 @@ describe('execution authorization', () => {
       ['screen.capture', 'applications:capture-screenshot'],
       ['screen.tap', 'applications:control-viewer'],
       ['android.key', 'applications:control-viewer'],
-      ['clipboard.read', 'applications:sync-clipboard']
+      ['clipboard.read', 'applications:sync-clipboard'],
+      ['android.pullFile', 'applications:transfer-files'],
+      ['android.adbShell', 'automations:run-adb-shell']
     ])('needs the permission that %s uses there', async (uses, permission) => {
       signIn('devices:use-external', permission)
       await expect(authorize(uses, uses)).resolves.toMatchObject({ canUseInternet: false })
@@ -361,7 +365,7 @@ describe('execution authorization', () => {
       signIn(permission)
       await expect(authorize(uses)).rejects.toMatchObject({ code: 'forbidden' })
     })
-    it.each(['android.pullFile', 'android.retired'])('refuses %s, whatever the account may do', async uses => {
+    it.each(['android.rotateDisplay', 'android.retired'])('refuses %s, whatever the account may do', async uses => {
       signIn(...allPermissionIds)
       await expect(authorize(uses)).rejects.toMatchObject({
         code: 'validation',

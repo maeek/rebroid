@@ -1,6 +1,6 @@
 import { releaseCheckSchema } from '@rebroid/core/contracts/release-check'
 import 'server-only'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { request } from '@/server/orchestrator/request'
 import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
@@ -18,7 +18,7 @@ const readAutomaticCheck = async (): Promise<ReleaseStatus['automatic']> => {
 }
 
 const statusFrom = async (method: 'GET' | 'POST'): Promise<ReleaseStatus> => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   const [release, automatic] = await Promise.all([request(path, { method }, releaseCheckSchema), readAutomaticCheck()])
   return { ...release, automatic }
 }

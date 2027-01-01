@@ -9,8 +9,8 @@ import { ShowSecretsSwitch, variableField } from '@/shared/ui/masked-value/maske
 import { PlatformDetailPanel, PlatformDetailPanelsLoading } from '@/shared/ui/platform/platform-detail-panel'
 import { PlatformLabelsSection } from '../platform-labels-section'
 import { CappedCodeBlock } from './capped-code-block'
-import type { ContainerInspect } from '../inspect/docker-inspect'
 import type { PlatformContainerDetails } from '@/shared/contracts/platform'
+import type { ContainerInspect } from '@/shared/model/platform/docker-inspect'
 
 type Container = PlatformContainerDetails['container']
 

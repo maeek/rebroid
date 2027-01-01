@@ -13,7 +13,11 @@ export const containerWorkspaceHostId = "container-workspaces";
 /** Connected devices are of the `device` kind and offer less than managed ones. */
 export type WorkflowTargetOffer = WorkflowTargetKind | "external-device";
 
-/** `ai`: the device agent and the vision models know this kind of machine. */
+/**
+ * `ai`: the device agent and the vision models know this kind of machine.
+ * `ui-elements`: it says what is on its screen without a picture.
+ * `device-log`: the log of Android, which takes no right to its shell.
+ */
 export const targetCapabilities = [
   "state",
   "start",
@@ -39,6 +43,8 @@ export const targetCapabilities = [
   "android-apps",
   "android-install",
   "android-ui",
+  "ui-elements",
+  "device-log",
   "android-system",
 ] as const;
 
@@ -102,6 +108,8 @@ const offeredCapabilities: Readonly<
     "android-install": ["applications:update-apk"],
     // It says what the screen shows.
     "android-ui": ["applications:capture-screenshot"],
+    "ui-elements": ["applications:capture-screenshot"],
+    "device-log": ["applications:view-logs"],
     "android-system": ["applications:control-viewer"],
   },
   "external-device": {
@@ -110,7 +118,17 @@ const offeredCapabilities: Readonly<
     text: ["applications:control-viewer"],
     clipboard: ["applications:sync-clipboard"],
     ai: [],
+    shell: ["automations:run-adb-shell"],
+    files: ["applications:transfer-files"],
+    "manage-files": [
+      "applications:transfer-files",
+      "applications:manage-files",
+    ],
     android: ["applications:control-viewer"],
+    "android-apps": ["applications:control-viewer"],
+    "android-install": ["applications:update-apk"],
+    "ui-elements": ["applications:capture-screenshot"],
+    "device-log": ["applications:view-logs"],
   },
   "virtual-machine": {
     state: ["virtual-machines:view"],
@@ -256,7 +274,7 @@ const externalStepIssue = (
     return "requests display rotation, which external devices do not support.";
   if (uses !== "ai.run") return undefined;
   if (input.rawShellPolicy === "allowlisted")
-    return "requests ADB shell access, which external devices do not support.";
+    return "lets the AI agent run ADB shell commands, which it cannot do on an external device.";
   if (
     Array.isArray(input.capabilities) &&
     !input.capabilities.every(isSupported)

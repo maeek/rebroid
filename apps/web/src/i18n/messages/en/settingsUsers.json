@@ -347,7 +347,7 @@
     },
     "automations:run-adb-shell": {
       "name": "Run shell steps",
-      "description": "Run commands in the root shell of a device. If devices can reach the host, only administrators can, because this shell can reach the host too."
+      "description": "Run commands in the root shell of a virtual device or the ADB shell of a connected phone. If virtual devices can reach the host, only administrators can, because this shell can reach the host too."
     },
     "automations:manage-network": {
       "name": "Change network access in steps",

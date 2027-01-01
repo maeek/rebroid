@@ -1,7 +1,7 @@
 import 'server-only'
 import { z } from 'zod'
 import { parseActionInput } from '@/server/actions/validated-action'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { exclusiveNetworkMode } from '@/shared/model/platform/container-network-mode'
 import { dockerHostId } from './action-input'
 import { orchestratorPlatformClient } from './client'
@@ -18,7 +18,7 @@ export const readHostNetworks = async (
   { response, signal }: ReadOptions = {}
 ): Promise<PlatformNetwork[]> => {
   const hostId = parseActionInput(dockerHostId, host)
-  await requireAdmin(response)
+  await requireActingAdmin(response)
   return askDockerHost(hostId, () => orchestratorPlatformClient.listPlatformNetworks(hostId, signal))
 }
 
@@ -42,7 +42,7 @@ export const readNetworkCandidateContainers = async (
   { response, signal }: ReadOptions = {}
 ): Promise<NetworkCandidateContainer[]> => {
   const hostId = parseActionInput(dockerHostId, host)
-  await requireAdmin(response)
+  await requireActingAdmin(response)
   const containers = await askDockerHost(hostId, () =>
     orchestratorPlatformClient.listPlatformContainers(hostId, signal)
   )

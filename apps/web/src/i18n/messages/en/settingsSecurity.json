@@ -72,7 +72,7 @@
         },
         "assistant": {
           "name": "AI assistant",
-          "description": "Use your machines, make and run workflows. No shell commands."
+          "description": "Use, create and change machines and workflows. No shell commands."
         },
         "automation": {
           "name": "CI pipeline",
@@ -93,6 +93,7 @@
         "view": "View",
         "edit": "View and change",
         "use": "Use",
+        "manage": "Use and change",
         "run": "View and run",
         "control": "Control",
         "shell": "Control and shell",
@@ -101,7 +102,7 @@
       "areas": {
         "assistant": {
           "name": "AI assistant",
-          "description": "Step by step, over MCP."
+          "description": "Over MCP, within the rules for assistants."
         },
         "android": {
           "name": "Android devices",
@@ -113,15 +114,19 @@
         },
         "virtualMachines": {
           "name": "Virtual machines",
-          "description": "“Use” runs workflows on them."
+          "description": "“Use” starts, stops and runs workflows on them."
         },
         "workspaces": {
           "name": "Apps and desktops",
-          "description": "“Use” runs workflows on them."
+          "description": "“Use” starts, stops and runs workflows on them."
+        },
+        "remoteDesktops": {
+          "name": "Remote desktops",
+          "description": "Saved connections."
         },
         "containers": {
           "name": "Docker containers",
-          "description": "Only if API access allows it."
+          "description": "Steps and workflows, if the rules allow it."
         },
         "workflows": {
           "name": "Workflows",
@@ -138,6 +143,14 @@
         "apks": {
           "name": "APKs",
           "description": "Files to install on devices."
+        },
+        "docker": {
+          "name": "Docker management",
+          "description": "Containers, images, networks, volumes."
+        },
+        "hosts": {
+          "name": "Hosts",
+          "description": "Storage and virtual networks."
         },
         "users": {
           "name": "Users",
@@ -196,108 +209,14 @@
     "someFailed": "Some sessions could not be signed out"
   },
   "apiAccess": {
-    "description": "Limits for API tokens and AI assistants, on top of the permissions of their owner.",
+    "description": "Limits for API tokens, on top of the permissions of their owner.",
     "saveFailed": "Could not save the access rules",
-    "assistants": {
-      "title": "AI assistants",
-      "description": "An assistant such as Claude Code connects over MCP, with an API token of the person it works for.",
-      "server": "MCP server",
-      "on": "On. People connect their assistants on the <link>MCP</link> page.",
-      "off": "Off. Turn on “AI assistants (MCP)” under <link>Features</link>."
-    },
-    "actions": {
-      "title": "Allowed actions",
-      "description": "The most any assistant can do, whatever its token allows. Viewing, clicking, typing and waiting are always part of using a machine. No assistant can create or delete a machine, or change Rebroid’s settings.",
-      "groups": {
-        "machines": "Machines",
-        "android": "Android devices",
-        "automation": "Workflows and AI"
-      },
-      "startMachines": {
-        "name": "Start",
-        "description": "Also resume a paused machine."
-      },
-      "stopMachines": {
-        "name": "Stop and restart",
-        "description": "Also force off, reset and pause."
-      },
-      "takeSnapshots": {
-        "name": "Take snapshots",
-        "description": "Snapshots of virtual machines."
-      },
-      "restoreSnapshots": {
-        "name": "Restore and delete snapshots",
-        "description": "Reverting loses all changes made since the snapshot."
-      },
-      "changeApps": {
-        "name": "Install and remove apps",
-        "description": "Also clear an app's data."
-      },
-      "useFiles": {
-        "name": "Read and change files",
-        "description": "Also delete them."
-      },
-      "changeNetwork": {
-        "name": "Change network access",
-        "description": "Restrictions, allowed addresses and gateways."
-      },
-      "runWorkflows": {
-        "name": "Run saved workflows",
-        "description": "Also schedule them."
-      },
-      "saveWorkflows": {
-        "name": "Save and delete workflows",
-        "description": "Only workflows that belong to the token’s owner."
-      },
-      "useAiProviders": {
-        "name": "Use AI providers",
-        "description": "Steps that call a model, which can cost money."
-      }
-    },
-    "shell": {
-      "title": "Shell commands of AI assistants",
-      "description": "Applies to every token with access to AI assistants, including in the workflows it runs. The token itself needs “Control and shell”.",
-      "allowed": "Allowed commands",
-      "options": {
-        "off": "None",
-        "listed": "Listed",
-        "any": "All"
-      },
-      "hints": {
-        "off": "No assistant can run a shell command.",
-        "listed": "Only commands that begin with one of those listed below.",
-        "any": "Any command the token’s owner can run, including one that deletes data."
-      },
-      "androidCommands": "On Android devices",
-      "androidCommandsHint": "Type a command to see whether it is allowed, or to add it.",
-      "containerCommands": "In containers",
-      "containerCommandsHint": "Type a program with its arguments to see whether it is allowed, or to add it.",
-      "invalid": "Use up to {max, number} characters, without pipes, quotes or other shell syntax.",
-      "command": "Command",
-      "add": "Add",
-      "edit": "Edit",
-      "editList": "Edit commands: {list}",
-      "remove": "Remove {command}",
-      "restoreDefaults": "Restore defaults",
-      "save": "Save commands",
-      "saving": "Saving…",
-      "saveFailed": "Could not save the commands",
-      "more": "+{count, number} more",
-      "empty": "Nothing is listed, so no command can run.",
-      "dialogDescription": "An assistant can run a command that begins with one of these, with anything after it.",
-      "androidCommandsTitle": "Commands on Android devices",
-      "containerCommandsTitle": "Commands in containers",
-      "androidCommandsExample": "pm list packages",
-      "containerCommandsExample": "cat /etc/os-release",
-      "alreadyAllowed": "Already allowed by “{command}”.",
-      "willAllow": "Not allowed yet. Adding it allows everything that begins with “{command}”.",
-      "full": "The list is full. It holds {max, number} commands."
-    },
-    "machines": {
-      "title": "Machines",
-      "description": "Tokens can access their owner’s devices, virtual machines, apps and desktops.",
+    "tokens": {
+      "title": "API tokens",
+      "assistants": "AI assistants",
+      "assistantsHint": "Tokens with access to AI assistants have rules of their own on the <link>AI assistants</link> page.",
       "dockerContainers": "Other Docker containers",
-      "dockerContainersHint": "Lets administrators’ tokens use containers that Rebroid did not create. Such a token also needs access to Docker containers. Rebroid’s own containers are always refused."
+      "dockerContainersHint": "Lets the other tokens of administrators run workflows on containers that Rebroid did not create. Such a token also needs access to Docker containers. Rebroid’s own containers are always refused."
     }
   },
   "mcp": {
@@ -309,7 +228,9 @@
       "token": "API token",
       "tokenHint": "The assistant authenticates with this token. Your tokens are listed under <link>Security</link>.",
       "tokenReady": "The token is included in the setup below until you leave this page. It cannot be shown again later.",
-      "copyToken": "Copy token"
+      "copyToken": "Copy token",
+      "server": "MCP server",
+      "off": "Off. Turn it on under <link>AI assistants</link>."
     },
     "setup": {
       "title": "Set up the assistant",

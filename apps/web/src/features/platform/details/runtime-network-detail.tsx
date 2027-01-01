@@ -20,6 +20,7 @@ import { removePlatformNetworkAction } from '@/server/orchestrator/platform/netw
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { networkHref } from '@/shared/model/container-resource-href'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
+import { readNetworkInspect, type NetworkInspect } from '@/shared/model/platform/docker-inspect'
 import {
   platformResourceSections,
   platformResourceViewHref,
@@ -38,7 +39,6 @@ import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { PlatformDetailPanel, PlatformDetailPanelsLoading } from '@/shared/ui/platform/platform-detail-panel'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
-import { readNetworkInspect, type NetworkInspect } from './inspect/docker-inspect'
 import { DockerInspectView } from './inspect/docker-inspect-view'
 import { InspectTabLink } from './inspect-tab-link'
 import { ConnectNetworkButton } from './network-connect/connect-network-button'

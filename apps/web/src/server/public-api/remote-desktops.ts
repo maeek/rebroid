@@ -1,0 +1,208 @@
+import { remoteDesktopPorts } from '@rebroid/core/contracts/remote-desktop-values'
+import {
+  createRemoteDesktopSchema,
+  remoteDesktopAttemptsSchema,
+  remoteDesktopCheckSchema,
+  remoteDesktopFields,
+  remoteDesktopSchema,
+  updateRemoteDesktopSchema
+} from '@rebroid/core/contracts/remote-desktops'
+import { z } from 'zod'
+import { parseRouteQuery } from '@/server/http/route-input'
+import { requireFeature } from '@/server/orchestrator/features'
+import {
+  createRemoteDesktopAction,
+  deleteRemoteDesktopAction,
+  updateRemoteDesktopAction
+} from '@/server/orchestrator/remote-desktops/actions'
+import { checkRemoteDesktop, readRemoteDesktopAttempts } from '@/server/orchestrator/remote-desktops/diagnostics'
+import { readRemoteDesktop, readRemoteDesktops } from '@/server/orchestrator/remote-desktops/reads'
+import { listPageOf, listPageQuery, pageOfList } from './list-page'
+import { actionData, resource } from './operation'
+import type { RemoteDesktop } from '@/shared/contracts/remote-desktops'
+
+// The core schemas carry names of components that this API's document does not have, so take their fields only.
+const { options, identity, ...fields } = remoteDesktopSchema.omit({ signInId: true }).shape
+
+const listed = z.object({
+  id: fields.id,
+  name: fields.name,
+  protocol: fields.protocol,
+  host: fields.host,
+  port: fields.port,
+  username: fields.username,
+  ownerUserId: fields.ownerUserId,
+  lastOpenedAt: fields.lastOpenedAt
+})
+const details = z.object({
+  ...fields,
+  options: z.object(options.shape),
+  usesSavedSignIn: z
+    .boolean()
+    .meta({ description: 'Whether Rebroid signs in with a sign-in that you saved. It is chosen in the console only.' }),
+  identity: z.object(identity.shape)
+})
+const detailsOf = ({ signInId, ...desktop }: RemoteDesktop) => ({ ...desktop, usesSavedSignIn: signInId !== null })
+
+/** A field that stays as it is when it is left out, where the console's request has a default for it. */
+const kept = <Field extends z.ZodType>(field: z.ZodDefault<Field>) =>
+  field
+    .unwrap()
+    .optional()
+    .meta({ ...field.meta() })
+
+const optionFields = remoteDesktopFields.options.unwrap().shape
+const changes = {
+  username: kept(remoteDesktopFields.username),
+  options: z
+    .strictObject({
+      command: kept(optionFields.command),
+      viewOnly: kept(optionFields.viewOnly),
+      exclusive: kept(optionFields.exclusive),
+      keyboardLayout: kept(optionFields.keyboardLayout),
+      effects: kept(optionFields.effects)
+    })
+    .optional(),
+  port: remoteDesktopFields.port
+    .optional()
+    .describe('Left out for a new one or with another protocol, it is the usual port of the protocol.')
+}
+
+/**
+ * The saved sign-in of the caller stays only where it was chosen for: at the same address and with the same SSH
+ * command. A new one would otherwise get a password that a person never meant for it.
+ */
+const signInFor = (before: RemoteDesktop, after: Pick<RemoteDesktop, 'protocol' | 'host' | 'port' | 'options'>) =>
+  before.protocol === after.protocol &&
+  before.host === after.host &&
+  before.port === after.port &&
+  before.options.command === after.options.command
+    ? before.signInId
+    : null
+
+const desktops = resource('remote-desktops:read', 'remote-desktops:write')
+
+export const remoteDesktopOperations = [
+  desktops.get(
+    '/remote-desktops',
+    'List saved remote desktops',
+    {
+      assistant: { rule: 'remote.read', name: 'remote.list' },
+      description: 'Administrators get those of every account.',
+      query: listPageQuery,
+      response: z.object({
+        ...listPageOf(listed),
+        available: z.boolean().meta({ description: 'False while this deployment cannot connect to any of them.' })
+      })
+    },
+    async ({ url }) => {
+      const page = parseRouteQuery(url, listPageQuery, 'Invalid remote desktop pagination.')
+      await requireFeature('feature.remote-desktops', 'api')
+      const { remoteDesktops, available } = await readRemoteDesktops()
+      const sorted = remoteDesktops.toSorted(
+        (left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id)
+      )
+      return { ...pageOfList(sorted, page), available }
+    }
+  ),
+  desktops.get(
+    '/remote-desktops/{id}',
+    'Read a saved remote desktop',
+    { assistant: { rule: 'remote.read', name: 'remote.get' }, response: details },
+    async ({ params }) => detailsOf(await readRemoteDesktop(params.id))
+  ),
+  desktops.post(
+    '/remote-desktops',
+    'Save a remote desktop',
+    {
+      assistant: { rule: 'remote.write', name: 'remote.create' },
+      description: 'Nothing connects to it yet. A password or key for it is saved in the console only.',
+      body: z.strictObject({
+        ...changes,
+        name: createRemoteDesktopSchema.shape.name,
+        protocol: createRemoteDesktopSchema.shape.protocol,
+        host: createRemoteDesktopSchema.shape.host,
+        color: createRemoteDesktopSchema.shape.color
+      }),
+      response: details,
+      status: 201
+    },
+    async (_ctx, { port, ...body }) =>
+      detailsOf(
+        await actionData(createRemoteDesktopAction({ ...body, port: port ?? remoteDesktopPorts[body.protocol] }))
+      )
+  ),
+  desktops.patch(
+    '/remote-desktops/{id}',
+    'Change a saved remote desktop',
+    {
+      assistant: { rule: 'remote.write', name: 'remote.update' },
+      description:
+        'What is left out stays. Another protocol, host or port ends its open sessions and forgets the trusted certificate or host key. With one of these or another SSH command, the saved sign-in is no longer used here.',
+      body: z.strictObject({
+        ...changes,
+        name: updateRemoteDesktopSchema.shape.name.optional(),
+        protocol: updateRemoteDesktopSchema.shape.protocol.optional(),
+        host: updateRemoteDesktopSchema.shape.host.optional(),
+        color: updateRemoteDesktopSchema.shape.color
+      }),
+      response: details
+    },
+    async ({ params }, body) => {
+      const before = await readRemoteDesktop(params.id)
+      const protocol = body.protocol ?? before.protocol
+      const after = {
+        name: body.name ?? before.name,
+        protocol,
+        host: body.host ?? before.host,
+        port: body.port ?? (protocol === before.protocol ? before.port : remoteDesktopPorts[protocol]),
+        username: body.username ?? before.username,
+        options: { ...before.options, ...body.options },
+        ...(body.color !== undefined && { color: body.color })
+      }
+      return detailsOf(
+        await actionData(
+          updateRemoteDesktopAction({ id: before.id, desktop: { ...after, signInId: signInFor(before, after) } })
+        )
+      )
+    }
+  ),
+  desktops.delete(
+    '/remote-desktops/{id}',
+    'Delete a saved remote desktop',
+    {
+      assistant: { rule: 'remote.delete', name: 'remote.delete', losesData: true },
+      description: 'Ends its open sessions. The computer itself is not touched.',
+      response: z.object({ id: z.string() })
+    },
+    async ({ params }) => {
+      await actionData(deleteRemoteDesktopAction(params.id))
+      return { id: params.id }
+    }
+  ),
+  desktops.post(
+    '/remote-desktops/{id}/check',
+    'Check the connection to a remote desktop',
+    {
+      assistant: { rule: 'remote.write', name: 'remote.check' },
+      description:
+        'Connects to the computer up to where a sign-in would start, which can take 25 seconds. Needs the permission to open remote desktops.',
+      response: z.object({
+        ...remoteDesktopCheckSchema.shape,
+        steps: z.array(z.object(remoteDesktopCheckSchema.shape.steps.element.shape)),
+        algorithms: z.object(remoteDesktopCheckSchema.shape.algorithms.unwrap().shape).nullable()
+      })
+    },
+    async ({ params }) => checkRemoteDesktop(params.id)
+  ),
+  desktops.get(
+    '/remote-desktops/{id}/attempts',
+    'List your last attempts to connect to a remote desktop',
+    {
+      assistant: { rule: 'remote.read', name: 'remote.listAttempts' },
+      description: 'The newest first. Needs the permission to open remote desktops.',
+      response: z.array(z.object(remoteDesktopAttemptsSchema.shape.attempts.element.shape))
+    },
+    async ({ params }) => (await readRemoteDesktopAttempts(params.id)).attempts
+  )
+]

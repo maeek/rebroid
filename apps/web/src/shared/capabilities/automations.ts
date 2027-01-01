@@ -39,7 +39,7 @@ export const automations: CapabilityPresentation<typeof capability.automations> 
       order: 55,
       group: 'automation',
       docs: 'user-guide#ai-assistants',
-      destination: { label: 'mcp', href: pagePath('/admin/integrations/api-access') }
+      destination: { label: 'mcp', href: pagePath('/admin/integrations/assistants') }
     }
   }
 }

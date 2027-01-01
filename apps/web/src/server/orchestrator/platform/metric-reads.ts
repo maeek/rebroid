@@ -2,7 +2,7 @@ import { metricRangeQuerySchema } from '@rebroid/core/contracts/metrics'
 import 'server-only'
 import { z } from 'zod'
 import { parseActionInput } from '@/server/actions/validated-action'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { dockerHostId, platformResourceTarget } from './action-input'
 import { orchestratorPlatformClient } from './client'
 import { askDockerHost } from './docker-hosts'
@@ -20,7 +20,7 @@ export const readHostMetrics = async (
   { response, signal }: ReadOptions = {}
 ) => {
   const { hostId, range } = parseActionInput(hostMetricsInput, input)
-  await requireAdmin(response)
+  await requireActingAdmin(response)
   return orchestratorPlatformClient.getHostMetrics(hostId, range, signal)
 }
 
@@ -30,6 +30,6 @@ export const readContainerMetrics = async (
   { response, signal }: ReadOptions = {}
 ) => {
   const { hostId, id, range } = parseActionInput(containerMetricsInput, input)
-  await requireAdmin(response)
+  await requireActingAdmin(response)
   return askDockerHost(hostId, () => orchestratorPlatformClient.getContainerMetrics(hostId, id, range, signal))
 }

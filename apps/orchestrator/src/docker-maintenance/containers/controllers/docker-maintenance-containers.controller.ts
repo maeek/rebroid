@@ -26,6 +26,7 @@ import {
 } from '../utils/platform-log-query';
 import { ContainerMetricsService } from '../../metrics/container-metrics.service';
 import { DockerContainerUpdateService } from '../services/docker-container-update.service';
+import { ByApiToken } from '../../../common/by-api-token.decorator';
 import { DockerHostIdPipe } from '../../hosts/docker-host-id';
 import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
@@ -100,48 +101,54 @@ export class DockerMaintenanceContainersController {
   startContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<DockerContainerStart> {
-    return this.containersOf(hostId).start(id);
+    return this.changesOf(hostId, byApiToken).start(id);
   }
 
   @Post(':id/stop')
   stopContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<DockerContainerStop> {
-    return this.containersOf(hostId).stop(id);
+    return this.changesOf(hostId, byApiToken).stop(id);
   }
 
   @Post(':id/restart')
   restartContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<DockerContainerChange> {
-    return this.containersOf(hostId).change(id, 'restart');
+    return this.changesOf(hostId, byApiToken).change(id, 'restart');
   }
 
   @Post(':id/kill')
   killContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<DockerContainerChange> {
-    return this.containersOf(hostId).change(id, 'kill');
+    return this.changesOf(hostId, byApiToken).change(id, 'kill');
   }
 
   @Post(':id/pause')
   pauseContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<DockerContainerChange> {
-    return this.containersOf(hostId).change(id, 'pause');
+    return this.changesOf(hostId, byApiToken).change(id, 'pause');
   }
 
   @Post(':id/unpause')
   unpauseContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<DockerContainerChange> {
-    return this.containersOf(hostId).change(id, 'unpause');
+    return this.changesOf(hostId, byApiToken).change(id, 'unpause');
   }
 
   @Post(':id/rename')
@@ -150,20 +157,26 @@ export class DockerMaintenanceContainersController {
     @Param('id') id: string,
     @Body({ schema: renameDockerContainerSchema })
     { name }: RenameDockerContainer,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<DockerContainerChange> {
-    return this.containersOf(hostId).rename(id, name);
+    return this.changesOf(hostId, byApiToken).rename(id, name);
   }
 
   @Delete(':id')
   removeContainer(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
+    @ByApiToken() byApiToken: boolean,
     @Query('force') force?: string,
   ): Promise<DockerRemoval> {
-    return this.containersOf(hostId).remove(id, force === 'true');
+    return this.changesOf(hostId, byApiToken).remove(id, force === 'true');
   }
 
   private containersOf(hostId: string) {
     return this.hosts.of(hostId).containers;
+  }
+
+  private changesOf(hostId: string, byApiToken: boolean) {
+    return this.hosts.changes(hostId, byApiToken).containers;
   }
 }

@@ -207,7 +207,54 @@ export type ExternalAutomationOperation =
   | { operation: "key"; key: string }
   | { operation: "launch"; packageName: string }
   | { operation: "viewer"; command: import("./viewer-control").ViewerCommand }
+  | ({
+      operation: "readLog";
+    } & import("./device-log").DeviceLogRequest)
+  | {
+      operation: "startActivity";
+      request: import("./device-activity").DeviceActivityRequest;
+    }
+  | { operation: "listPackages"; includeSystem: boolean; timeoutMs: number }
+  | {
+      operation: "changePackage";
+      change: import("./device-packages").DevicePackageChangeKind;
+      packageName: string;
+      timeoutMs: number;
+    }
+  | { operation: "shell"; command: string; timeoutMs: number }
+  | { operation: "pushFile"; path: string; contentBase64: string }
+  | {
+      operation: "pullFile" | "deleteFile" | "fileExists" | "listFiles";
+      path: string;
+    }
   | { operation: "readClipboard" | "dumpUi" };
+
+/** Longer than the command itself, so that what Android said about it arrives. */
+const answerMarginMs = 1_500;
+const fileOperationLimits: Partial<
+  Record<ExternalAutomationOperation["operation"], number>
+> = {
+  pushFile: 32_000,
+  pullFile: 17_000,
+  deleteFile: 12_000,
+  listFiles: 12_000,
+};
+
+/** When the broker gives an operation up. Who asked waits a little longer for its answer. */
+export const externalOperationLimitMs = (
+  operation: ExternalAutomationOperation | { timeoutMs: number },
+) => {
+  if ("timeoutMs" in operation) return operation.timeoutMs + answerMarginMs;
+  return fileOperationLimits[operation.operation] ?? 7_500;
+};
+
+/** An APK that the orchestrator sends to the broker for a connected device. */
+export const externalApkUpload = {
+  contentType: "application/vnd.android.package-archive",
+  /** The highest limit that an administrator can set for the library. */
+  maxBytes: 512 * 1024 * 1024,
+  maxMs: 600_000,
+} as const;
 
 export function isExternalAdbTcpEndpoint(endpoint: string) {
   const match =

@@ -8,7 +8,8 @@ import { serverAction } from '@/server/actions/server-action'
 import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
-import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
+import { getCurrentUser } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import {
   isWorkflowHistoryRetentionTask,
@@ -19,7 +20,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { orchestratorScheduledTasksClient as client } from './client'
 import { getWorkflowHistoryRetentionTask, toWorkflowHistoryRetention } from './workflow-history-retention'
 
-type Admin = Awaited<ReturnType<typeof requireAdmin>>
+type Admin = Awaited<ReturnType<typeof requireActingAdmin>>
 
 const retentionMessage = 'Enter a whole number between 1 and 3,650 days.'
 const { retentionDays } = scheduledTaskPayloadSchema.required().shape
@@ -63,7 +64,7 @@ function auditTask(
 }
 
 export const createScheduledTaskAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: createTaskInput,
   failure: 'Could not create the maintenance task.',
   run: async (input, admin) => {
@@ -88,7 +89,7 @@ async function updateTask(admin: Admin, id: string, input: Partial<SaveScheduled
 }
 
 export const updateScheduledTaskAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: updateTaskInput,
   failure: 'Could not update the maintenance task.',
   run: async ({ id, input }, admin) => {
@@ -123,14 +124,14 @@ export const saveWorkflowHistoryRetentionAction = serverAction({
 })
 
 export const runScheduledTaskNowAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: actionId,
   failure: 'Could not run the maintenance task.',
   run: async (id, admin) => auditTask(admin, 'run', await client.runNow(id, admin.id))
 })
 
 export const deleteScheduledTaskAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: actionId,
   failure: 'Could not delete the maintenance task.',
   run: async (id, admin) => auditTask(admin, 'delete', await client.remove(id))

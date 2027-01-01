@@ -72,7 +72,7 @@
         },
         "assistant": {
           "name": "AI 助手",
-          "description": "使用你的机器，创建并运行工作流。不含 Shell 命令。"
+          "description": "使用、创建和更改机器与工作流。不含 Shell 命令。"
         },
         "automation": {
           "name": "CI 流水线",
@@ -93,6 +93,7 @@
         "view": "查看",
         "edit": "查看和更改",
         "use": "使用",
+        "manage": "使用和更改",
         "run": "查看和运行",
         "control": "控制",
         "shell": "控制和 Shell",
@@ -101,7 +102,7 @@
       "areas": {
         "assistant": {
           "name": "AI 助手",
-          "description": "通过 MCP 逐步操作。"
+          "description": "通过 MCP，受助手规则限制。"
         },
         "android": {
           "name": "Android 设备",
@@ -113,15 +114,19 @@
         },
         "virtualMachines": {
           "name": "虚拟机",
-          "description": "“使用”可在其上运行工作流。"
+          "description": "“使用”可启动、停止并在其上运行工作流。"
         },
         "workspaces": {
           "name": "应用和桌面",
-          "description": "“使用”可在其上运行工作流。"
+          "description": "“使用”可启动、停止并在其上运行工作流。"
+        },
+        "remoteDesktops": {
+          "name": "远程桌面",
+          "description": "已保存的连接。"
         },
         "containers": {
           "name": "Docker 容器",
-          "description": "仅在 API 访问页面允许时有效。"
+          "description": "步骤和工作流，仅在规则允许时有效。"
         },
         "workflows": {
           "name": "工作流",
@@ -138,6 +143,14 @@
         "apks": {
           "name": "APK",
           "description": "要安装到设备上的文件。"
+        },
+        "docker": {
+          "name": "Docker 管理",
+          "description": "容器、镜像、网络和存储卷。"
+        },
+        "hosts": {
+          "name": "主机",
+          "description": "存储和虚拟网络。"
         },
         "users": {
           "name": "用户",
@@ -196,108 +209,14 @@
     "someFailed": "部分会话无法退出"
   },
   "apiAccess": {
-    "description": "对 API 令牌和 AI 助手的限制，与其所有者的权限同时生效。",
+    "description": "对 API 令牌的限制，与其所有者的权限同时生效。",
     "saveFailed": "无法保存访问规则",
-    "assistants": {
-      "title": "AI 助手",
-      "description": "Claude Code 等助手通过 MCP 连接，并使用其服务对象的 API 令牌。",
-      "server": "MCP 服务器",
-      "on": "已开启。用户可在 <link>MCP</link> 页面连接助手。",
-      "off": "已关闭。请在<link>功能</link>页面中开启“AI 助手 (MCP)”。"
-    },
-    "actions": {
-      "title": "允许的操作",
-      "description": "这是任何助手的权限上限，无论其令牌允许什么。查看屏幕、点击、输入和等待始终是使用机器的一部分。任何助手都不能创建或删除机器，也不能更改 Rebroid 的设置。",
-      "groups": {
-        "machines": "机器",
-        "android": "Android 设备",
-        "automation": "工作流和 AI"
-      },
-      "startMachines": {
-        "name": "启动",
-        "description": "也包括恢复已暂停的机器。"
-      },
-      "stopMachines": {
-        "name": "停止和重启",
-        "description": "也包括强制关机、重置和暂停。"
-      },
-      "takeSnapshots": {
-        "name": "创建快照",
-        "description": "适用于虚拟机。"
-      },
-      "restoreSnapshots": {
-        "name": "恢复和删除快照",
-        "description": "恢复后会丢失之后的更改。"
-      },
-      "changeApps": {
-        "name": "安装和移除应用",
-        "description": "也包括清除应用数据。"
-      },
-      "useFiles": {
-        "name": "读取和更改文件",
-        "description": "也包括删除文件。"
-      },
-      "changeNetwork": {
-        "name": "更改网络访问",
-        "description": "限制、允许的地址和网关。"
-      },
-      "runWorkflows": {
-        "name": "运行已保存的工作流",
-        "description": "也包括设置计划。"
-      },
-      "saveWorkflows": {
-        "name": "保存和删除工作流",
-        "description": "令牌所有者的工作流。"
-      },
-      "useAiProviders": {
-        "name": "使用 AI 提供商",
-        "description": "调用模型的步骤，可能产生费用。"
-      }
-    },
-    "shell": {
-      "title": "AI 助手的 Shell 命令",
-      "description": "适用于所有具有 AI 助手权限的令牌，也包括其运行的工作流。令牌本身需要“控制和 Shell”权限。",
-      "allowed": "允许的命令",
-      "options": {
-        "off": "无",
-        "listed": "列表中的",
-        "any": "全部"
-      },
-      "hints": {
-        "off": "任何助手都不能运行 Shell 命令。",
-        "listed": "仅允许以下方任一项开头的命令。",
-        "any": "令牌所有者可以运行的任何命令，包括会删除数据的命令。"
-      },
-      "androidCommands": "在 Android 设备上",
-      "androidCommandsHint": "输入命令即可查看是否允许，或将其添加。",
-      "containerCommands": "在容器中",
-      "containerCommandsHint": "输入程序及其参数即可查看是否允许，或将其添加。",
-      "invalid": "最多 {max, number} 个字符，且不含管道、引号或其他 Shell 语法。",
-      "command": "命令",
-      "add": "添加",
-      "edit": "编辑",
-      "editList": "编辑命令：{list}",
-      "remove": "移除 {command}",
-      "restoreDefaults": "恢复默认",
-      "save": "保存命令",
-      "saving": "正在保存…",
-      "saveFailed": "无法保存命令",
-      "more": "还有 {count, number} 个",
-      "empty": "列表为空，因此不允许运行任何命令。",
-      "dialogDescription": "助手可以运行以其中任一项开头的命令，后面可以接任何内容。",
-      "androidCommandsTitle": "Android 设备上的命令",
-      "containerCommandsTitle": "容器中的命令",
-      "androidCommandsExample": "pm list packages",
-      "containerCommandsExample": "cat /etc/os-release",
-      "alreadyAllowed": "已由“{command}”允许。",
-      "willAllow": "尚未允许。添加后，将允许所有以“{command}”开头的命令。",
-      "full": "列表已满，最多 {max, number} 个命令。"
-    },
-    "machines": {
-      "title": "机器",
-      "description": "令牌可以访问其所有者的设备、虚拟机以及应用和桌面。",
+    "tokens": {
+      "title": "API 令牌",
+      "assistants": "AI 助手",
+      "assistantsHint": "具有 AI 助手权限的令牌有单独的规则，请在 <link>AI 助手</link>页面中设置。",
       "dockerContainers": "其他 Docker 容器",
-      "dockerContainersHint": "允许管理员的令牌使用并非由 Rebroid 创建的容器。该令牌还需要 Docker 容器的访问权限。Rebroid 自身的容器始终会被拒绝。"
+      "dockerContainersHint": "允许管理员的其他令牌在并非由 Rebroid 创建的容器上运行工作流。该令牌还需要 Docker 容器的访问权限。Rebroid 自身的容器始终会被拒绝。"
     }
   },
   "mcp": {
@@ -309,7 +228,9 @@
       "token": "API 令牌",
       "tokenHint": "助手使用它登录。你的令牌列在<link>安全</link>页面中。",
       "tokenReady": "在你离开此页面之前，下方的配置会包含此令牌。之后将无法再次显示。",
-      "copyToken": "复制令牌"
+      "copyToken": "复制令牌",
+      "server": "MCP 服务器",
+      "off": "已关闭。请在 <link>AI 助手</link>页面中开启。"
     },
     "setup": {
       "title": "配置助手",

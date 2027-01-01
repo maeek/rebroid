@@ -1,5 +1,5 @@
 import 'server-only'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { logger } from '@/server/observability/logger'
 import { orchestratorAlertsClient } from '@/server/orchestrator/alerts/client'
 import { orchestratorBackupsClient } from '@/server/orchestrator/backups/client'
@@ -43,7 +43,7 @@ const isEngineMissing = async () => {
 
 /** Reads every alert source at once, each with its own deadline, for an administrator's Overview. */
 export const loadOverviewAlertInputs = async (): Promise<OverviewAlertInputs> => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   const [openAlerts, resources, health, engineMissing, backupJobs, aiBillingIssues, egressGateways] = await Promise.all(
     [
       settle('alerts', async signal => (await orchestratorAlertsClient.open(signal)).open),

@@ -1,0 +1,261 @@
+{
+  "description": "Co mogą robić asystenci AI przez MCP i API. Nadal obowiązują zakresy tokenu i uprawnienia jego właściciela.",
+  "saveFailed": "Nie udało się zapisać zasad",
+  "server": {
+    "title": "Serwer MCP",
+    "description": "Asystenci, na przykład Claude Code, łączą się tu z tokenem API. Swojego asystenta konfiguruje się na stronie <link>MCP</link>.",
+    "address": "Adres",
+    "copyAddress": "Kopiuj adres",
+    "off": "Gdy serwer jest wyłączony, asystenci nie mogą się połączyć.",
+    "notWorking": "Serwer jest włączony, ale asystenci nie mogą się połączyć. Przyczynę pokazuje strona <link>Funkcje</link>.",
+    "unavailable": "Nie można teraz włączyć serwera w tym miejscu. Przyczynę pokazuje strona <link>Funkcje</link>."
+  },
+  "preset": {
+    "title": "Punkt wyjścia",
+    "description": "Ustawia wszystkie obszary poniżej. Każdy można potem zmienić.",
+    "custom": "Własne",
+    "look": {
+      "name": "Tylko podgląd",
+      "description": "Ekrany, listy i logi. Bez żadnych zmian."
+    },
+    "use": {
+      "name": "Używanie maszyn",
+      "description": "Uruchamianie i obsługa maszyn, bez usuwania."
+    },
+    "manage": {
+      "name": "Zarządzanie maszynami",
+      "description": "Także zmienianie i usuwanie maszyn."
+    },
+    "everything": {
+      "name": "Wszystko",
+      "description": "Także Docker, hosty i sam Rebroid."
+    }
+  },
+  "search": "Szukaj działań",
+  "noResults": "Żadne działanie nie pasuje do wyszukiwania.",
+  "list": "Działania według obszaru",
+  "check": {
+    "label": "Sprawdź token",
+    "none": "Bez tokenu",
+    "empty": "Brak tokenów do sprawdzenia",
+    "option": "{token} · {owner}",
+    "expires": "Wygasa <time></time>",
+    "allowed": "Dozwolone działania: {allowed, number} z {count, number}",
+    "works": "Z tym tokenem działa {works, number} z {allowed, number} dozwolonych działań.",
+    "token": "Brak zakresu tokenu: {count, number}.",
+    "owner": "Brak uprawnień użytkownika {owner}: {count, number}.",
+    "feature": "Wyłączona funkcja: {count, number}.",
+    "account": "Użytkownik {owner} nie może teraz używać tokenów API, więc z tym tokenem nic nie działa.",
+    "areaAll": "Z tym tokenem działa wszystko, co jest dozwolone",
+    "areaSome": "Z tym tokenem działa {works, number} z {allowed, number} dozwolonych działań"
+  },
+  "why": {
+    "token": "Token nie ma zakresu {scope}.",
+    "owner": "Użytkownikowi {owner} brakuje uprawnienia {permissions}.",
+    "administrator": "Użytkownik {owner} nie jest administratorem.",
+    "feature": "Funkcja jest wyłączona.",
+    "account": "Użytkownik {owner} nie może teraz używać tokenów API."
+  },
+  "level": {
+    "label": "Dostęp: {area}",
+    "off": "Brak",
+    "view": "Podgląd",
+    "standard": "Standardowy",
+    "full": "Pełny",
+    "on": "Włączone"
+  },
+  "customLevel": "Własny, {allowed, number} z {count, number} działań",
+  "losesData": "Możliwa utrata danych",
+  "featureOff": "Funkcja wyłączona",
+  "featureOffHint": "Zacznie działać po włączeniu funkcji {feature}.",
+  "openFeatures": "Otwórz funkcje",
+  "alsoOn": "Włączono też: {name}",
+  "allOff": "{area}: brak dostępu. Bez „{name}” nie działa nic innego w tym obszarze.",
+  "never": "Asystent nigdy nie ma dostępu do tej strony, tokenów API, haseł, uwierzytelniania wieloskładnikowego, sesji ani przywracania kopii zapasowej. Własne kontenery Rebroid są zawsze niedostępne.",
+  "area": {
+    "screen": {
+      "name": "Ekrany",
+      "description": "Podgląd, klikanie i pisanie na każdej maszynie."
+    },
+    "android": {
+      "name": "Urządzenia z Androidem",
+      "description": "Urządzenia uruchamiane przez Rebroid."
+    },
+    "phones": {
+      "name": "Urządzenia zewnętrzne",
+      "description": "Podłączone telefony i maszyny z Androidem w sieci."
+    },
+    "vm": {
+      "name": "Maszyny wirtualne",
+      "description": "Maszyny wirtualne na wszystkich hostach."
+    },
+    "workspace": {
+      "name": "Aplikacje i pulpity",
+      "description": "Kontenery uruchamiane z szablonu."
+    },
+    "remote": {
+      "name": "Pulpity zdalne",
+      "description": "Zapisane połączenia RDP, VNC i SSH."
+    },
+    "apk": {
+      "name": "Biblioteka APK",
+      "description": "Aplikacje do zainstalowania na Androidzie."
+    },
+    "workflow": {
+      "name": "Przepływy pracy",
+      "description": "Przepływy pracy, ich przebiegi i wyzwalacze."
+    },
+    "ai": {
+      "name": "Dostawcy AI",
+      "description": "Kroki, które wywołują model, co może kosztować."
+    },
+    "shell": {
+      "name": "Polecenia powłoki",
+      "description": "Na urządzeniach z Androidem i w kontenerach."
+    },
+    "docker": {
+      "name": "Docker",
+      "description": "Wszystkie kontenery, obrazy, sieci i wolumeny."
+    },
+    "host": {
+      "name": "Hosty i magazyny",
+      "description": "Agenci, magazyny i sieci wirtualne."
+    },
+    "admin": {
+      "name": "Administracja Rebroid",
+      "description": "Użytkownicy, ustawienia, kopie zapasowe i dziennik audytu."
+    }
+  },
+  "rule": {
+    "screen": {
+      "see": "Podgląd ekranu i jego tekstu",
+      "input": "Klikanie, dotykanie i pisanie",
+      "clipboard": "Używanie schowka"
+    },
+    "android": {
+      "read": "Podgląd urządzeń i ich szczegółów",
+      "readLog": "Odczyt logu urządzenia",
+      "power": "Uruchamianie, zatrzymywanie i restart",
+      "apps": "Instalowanie i uruchamianie aplikacji",
+      "files": "Kopiowanie plików z urządzeń i na urządzenia",
+      "create": "Tworzenie urządzeń",
+      "update": "Zmiana ustawień i profili",
+      "network": "Zmiana dostępu do sieci",
+      "removeApps": "Odinstalowywanie aplikacji i czyszczenie ich danych",
+      "deleteFiles": "Usuwanie plików",
+      "delete": "Odtwarzanie i usuwanie urządzeń"
+    },
+    "phones": {
+      "read": "Podgląd urządzeń i ich stanu",
+      "readLog": "Odczyt logu urządzenia",
+      "connect": "Łączenie i rozłączanie",
+      "apps": "Instalowanie i uruchamianie aplikacji",
+      "files": "Kopiowanie plików z urządzeń i na urządzenia",
+      "enroll": "Dodawanie i zapominanie urządzeń",
+      "removeApps": "Odinstalowywanie aplikacji i czyszczenie ich danych",
+      "deleteFiles": "Usuwanie plików"
+    },
+    "vm": {
+      "read": "Podgląd maszyn i ich szczegółów",
+      "start": "Uruchamianie i wznawianie",
+      "stop": "Zamykanie systemu, restart i wstrzymywanie",
+      "snapshot": "Tworzenie migawek",
+      "create": "Tworzenie maszyn",
+      "setUp": "Zmiana szczegółów, autostartu i konsoli",
+      "update": "Zmiana sprzętu i dysków",
+      "forceOff": "Wymuszanie wyłączenia i resetu",
+      "revert": "Przywracanie i usuwanie migawek",
+      "delete": "Usuwanie maszyn i ich dysków",
+      "templates": "Zmiana i usuwanie szablonów"
+    },
+    "workspace": {
+      "read": "Podgląd kontenerów i szablonów",
+      "create": "Tworzenie z szablonu",
+      "start": "Uruchamianie",
+      "stop": "Zatrzymywanie i restart",
+      "update": "Zmiana limitu bezczynności i koloru",
+      "delete": "Resetowanie zapisanych plików i usuwanie kontenerów",
+      "templates": "Zmiana szablonów i rejestrów obrazów"
+    },
+    "remote": {
+      "read": "Podgląd połączeń",
+      "write": "Dodawanie i zmiana połączeń",
+      "delete": "Usuwanie połączeń"
+    },
+    "apk": {
+      "read": "Podgląd biblioteki",
+      "upload": "Przesyłanie plików APK",
+      "review": "Blokowanie i odblokowywanie plików APK",
+      "delete": "Usuwanie plików APK"
+    },
+    "workflow": {
+      "read": "Podgląd przepływów pracy i przebiegów",
+      "run": "Uruchamianie i anulowanie",
+      "write": "Tworzenie i edycja przepływów pracy",
+      "triggers": "Zmiana harmonogramów, webhooków i skrótów",
+      "delete": "Usuwanie przepływów pracy"
+    },
+    "ai": {
+      "use": "Używanie kroków AI"
+    },
+    "docker": {
+      "read": "Podgląd kontenerów, obrazów i logów",
+      "power": "Uruchamianie, zatrzymywanie i restart",
+      "update": "Pobieranie obrazów i aktualizacja kontenerów",
+      "write": "Tworzenie i zmiana kontenerów",
+      "remove": "Usuwanie kontenerów i obrazów",
+      "removeData": "Usuwanie sieci i wolumenów"
+    },
+    "host": {
+      "read": "Podgląd hostów i ich użycia",
+      "reconnect": "Ponowne łączenie z hostami",
+      "write": "Dodawanie hostów oraz zmiana magazynów i sieci",
+      "remove": "Usuwanie hostów, magazynów, dysków i sieci"
+    },
+    "admin": {
+      "read": "Podgląd użytkowników, ustawień i dziennika audytu",
+      "backup": "Tworzenie kopii zapasowych",
+      "maintenance": "Uruchamianie i zmiana zadań konserwacyjnych",
+      "users": "Tworzenie i zmiana użytkowników i grup",
+      "settings": "Zmiana ustawień, alertów i bram wyjściowych",
+      "features": "Włączanie i wyłączanie funkcji oraz ustalanie, z czym mogą się łączyć pulpity zdalne",
+      "delete": "Usuwanie użytkowników, grup, kopii zapasowych, miejsc docelowych alertów i bram wyjściowych"
+    }
+  },
+  "shell": {
+    "options": {
+      "off": "Żadne",
+      "listed": "Z listy",
+      "any": "Wszystkie"
+    },
+    "hints": {
+      "off": "Żaden asystent nie może uruchomić polecenia powłoki.",
+      "listed": "Tylko polecenia, które zaczynają się od pozycji z list.",
+      "any": "Każde polecenie, które może uruchomić właściciel tokenu, także usuwające dane."
+    },
+    "androidCommands": "Na urządzeniach z Androidem",
+    "androidCommandsHint": "Wpisz polecenie, aby sprawdzić, czy jest dozwolone, albo je dodać.",
+    "containerCommands": "W kontenerach",
+    "containerCommandsHint": "Wpisz program z argumentami, aby sprawdzić, czy jest dozwolony, albo go dodać.",
+    "invalid": "Użyj najwyżej {max, number} znaków, bez potoków, cudzysłowów i innej składni powłoki.",
+    "command": "Polecenie",
+    "add": "Dodaj",
+    "edit": "Edytuj",
+    "editList": "Edytuj polecenia: {list}",
+    "remove": "Usuń {command}",
+    "restoreDefaults": "Przywróć domyślne",
+    "save": "Zapisz polecenia",
+    "saving": "Zapisywanie…",
+    "saveFailed": "Nie udało się zapisać poleceń",
+    "more": "i jeszcze {count, number}",
+    "empty": "Lista jest pusta, więc żadne polecenie nie jest dozwolone.",
+    "dialogDescription": "Asystent może uruchomić polecenie, które zaczyna się od jednego z tych, z dowolnym dalszym ciągiem.",
+    "androidCommandsTitle": "Polecenia na urządzeniach z Androidem",
+    "containerCommandsTitle": "Polecenia w kontenerach",
+    "androidCommandsExample": "pm list packages",
+    "containerCommandsExample": "cat /etc/os-release",
+    "alreadyAllowed": "Już dozwolone przez „{command}”.",
+    "willAllow": "Jeszcze niedozwolone. Dodanie pozwoli na wszystko, co zaczyna się od „{command}”.",
+    "full": "Lista jest pełna. Mieści {max, number} poleceń."
+  }
+}

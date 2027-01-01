@@ -89,9 +89,16 @@ export function* visibleUiNodes(xml: string) {
     ) {
       continue;
     }
+    const is = (name: string) => attributes.get(name) === "true";
     yield {
       bounds: { left, top, right, bottom },
       enabled: attributes.get("enabled") !== "false",
+      clickable: is("clickable"),
+      checkable: is("checkable"),
+      checked: is("checked"),
+      focused: is("focused"),
+      scrollable: is("scrollable"),
+      password: is("password"),
       text: decodeLabel(attributes.get("text")),
       description: decodeLabel(attributes.get("content-desc")),
       resourceId: decodeLabel(attributes.get("resource-id")),

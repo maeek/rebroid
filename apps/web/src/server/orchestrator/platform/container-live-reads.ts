@@ -1,6 +1,6 @@
 import 'server-only'
 import { parseActionInput } from '@/server/actions/validated-action'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { readContainerLogTail, readContainerLogWindow } from '@/shared/model/platform/container-log-tail'
 import { containerLogsInput, platformResourceTarget } from './action-input'
 import { orchestratorPlatformClient } from './client'
@@ -15,7 +15,7 @@ export const readPlatformContainerStats = async (
   { response, signal }: LiveReadOptions = {}
 ) => {
   const { hostId, id } = parseActionInput(platformResourceTarget, container)
-  await requireAdmin(response)
+  await requireActingAdmin(response)
   return askDockerHost(hostId, () => orchestratorPlatformClient.getPlatformContainerStats(hostId, id, signal))
 }
 
@@ -25,7 +25,7 @@ export const readPlatformContainerProcesses = async (
   { response, signal }: LiveReadOptions = {}
 ) => {
   const { hostId, id } = parseActionInput(platformResourceTarget, container)
-  await requireAdmin(response)
+  await requireActingAdmin(response)
   return askDockerHost(hostId, () => orchestratorPlatformClient.getPlatformContainerProcesses(hostId, id, signal))
 }
 
@@ -35,7 +35,7 @@ export const readPlatformContainerLogs = async (
   { response, signal }: LiveReadOptions = {}
 ) => {
   const { hostId, id, tail, sinceSeconds } = parseActionInput(containerLogsInput, input)
-  await requireAdmin(response)
+  await requireActingAdmin(response)
   return askDockerHost(hostId, () =>
     orchestratorPlatformClient.getPlatformContainerLogs(
       hostId,

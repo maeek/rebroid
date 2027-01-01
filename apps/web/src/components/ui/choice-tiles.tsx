@@ -173,10 +173,12 @@ export const ChoiceTiles = <Value extends string>({
 /** Loading stand-in: each block takes the exact size its tile will have, including when the text wraps. */
 export const ChoiceTilesPlaceholder = ({
   options,
-  className
+  className,
+  previewClassName
 }: {
   options: readonly ChoiceTile<string>[]
   className?: string
+  previewClassName?: string
 }) => (
   <div
     aria-hidden='true'
@@ -191,6 +193,7 @@ export const ChoiceTilesPlaceholder = ({
         <Tile
           tile={option}
           className='invisible'
+          previewClassName={previewClassName}
         />
         <Skeleton className='absolute inset-0' />
       </div>

@@ -1,13 +1,13 @@
 import 'server-only'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { authorizeVirtualMachines } from './caller'
 
 /** Authorizes a change only administrators may make. `admin` is the account its audit record names. */
 export const authorizeAdminChange = async () => {
   const { caller } = await authorizeVirtualMachines('admin')
-  return { caller, admin: await requireAdmin('api') }
+  return { caller, admin: await requireActingAdmin('api') }
 }
 
 const resourceTypes = {

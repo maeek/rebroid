@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { assistantActions, type AssistantAction } from './assistant-actions'
+import { assistantRuleIds, defaultAssistantRules, normalizeAssistantRules } from './assistant-rules'
 
 /** Which shell commands an AI assistant may run: none, those that are listed, or every one. */
 export const shellRules = ['off', 'listed', 'any'] as const
@@ -22,10 +22,13 @@ const commandList = z.array(listedCommand).max(commandListLimits.entries)
 
 /** What an administrator decides about API tokens and the AI assistants that use them. */
 export const accessRulesSchema = z.strictObject({
-  /** Whether a token of an administrator may use Docker containers that Rebroid did not create. */
+  /**
+   * Whether a token of an administrator may use Docker containers that Rebroid did not create. An assistant has its own
+   * rules for them.
+   */
   dockerContainers: z.boolean(),
   /** What an assistant may do at most, whatever its token allows. */
-  assistantActions: z.record(z.enum(assistantActions), z.boolean()),
+  assistantRules: z.record(z.enum(assistantRuleIds), z.boolean()),
   shell: z.enum(shellRules),
   /** Beginnings of the commands that may run on Android devices, and in containers. */
   androidCommands: commandList,
@@ -39,10 +42,7 @@ export type AccessRules = z.infer<typeof accessRulesSchema>
  */
 export const defaultAccessRules: AccessRules = {
   dockerContainers: false,
-  assistantActions: Object.fromEntries(assistantActions.map(action => [action, true])) as Record<
-    AssistantAction,
-    boolean
-  >,
+  assistantRules: defaultAssistantRules,
   shell: 'listed',
   androidCommands: [
     'df',
@@ -63,22 +63,17 @@ export const defaultAccessRules: AccessRules = {
   containerCommands: ['df', 'du', 'free', 'id', 'ls', 'ps', 'uname', 'uptime']
 }
 
-/** An action that is not in the stored rules yet has its default, and never counts as something that was decided. */
-const normalizeActions = (value: unknown) => {
-  const stored = value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
-  const decided = assistantActions.flatMap(action =>
-    typeof stored[action] === 'boolean' ? [[action, stored[action]] as const] : []
-  )
-  return { ...defaultAccessRules.assistantActions, ...Object.fromEntries(decided) }
-}
-
 /** Reads a stored document field by field, so one invalid value falls back alone. */
 export const normalizeAccessRules = (value: unknown): AccessRules => {
   const stored = value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
   const { shape } = accessRulesSchema
+  const dockerContainers = shape.dockerContainers.safeParse(stored.dockerContainers).data ?? false
   return {
-    dockerContainers: shape.dockerContainers.safeParse(stored.dockerContainers).data ?? false,
-    assistantActions: normalizeActions(stored.assistantActions),
+    dockerContainers,
+    assistantRules: normalizeAssistantRules(stored.assistantRules, {
+      actions: stored.assistantActions,
+      dockerContainers
+    }),
     shell: shape.shell.safeParse(stored.shell).data ?? defaultAccessRules.shell,
     androidCommands: shape.androidCommands.safeParse(stored.androidCommands).data ?? defaultAccessRules.androidCommands,
     containerCommands:

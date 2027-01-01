@@ -13,7 +13,7 @@ import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { requireFeature } from '../features'
 import { OrchestratorRequestError } from '../request'
@@ -82,8 +82,8 @@ const runAuditedGatewayAction = async <T>(
   },
   operation: () => Promise<T>
 ) => {
-  const admin = await requireAdmin()
-  if (feature) await requireFeature(egressGatewaysFeature)
+  const admin = await requireActingAdmin()
+  if (feature) await requireFeature(egressGatewaysFeature, 'api')
   const record = (resourceId: string, label: string | undefined, details: Record<string, unknown> | undefined) =>
     recordAuditEvent({
       actorUserId: admin.id,
@@ -111,7 +111,7 @@ const runAuditedGatewayAction = async <T>(
 export const listEgressGatewaysAction = async () =>
   runSafeAction(
     async () => {
-      await requireAdmin()
+      await requireActingAdmin()
       return orchestratorEgressGatewaysClient.list()
     },
     { fallbackMessage: 'Could not load egress gateways.', logLabel: 'listEgressGatewaysAction failed' }
@@ -120,8 +120,8 @@ export const listEgressGatewaysAction = async () =>
 export const listEgressGatewayCandidatesAction = async () =>
   runSafeAction(
     async () => {
-      await requireAdmin()
-      await requireFeature(egressGatewaysFeature)
+      await requireActingAdmin()
+      await requireFeature(egressGatewaysFeature, 'api')
       return orchestratorEgressGatewaysClient.candidates().catch((error: unknown) => {
         throw explainedGatewayFailure(error)
       })
@@ -216,8 +216,8 @@ export const getEgressGatewayAttachPlanAction = async (requestedId: string) =>
   runSafeAction(
     async () => {
       const { id } = parseActionInput(gatewayTarget, { id: requestedId })
-      await requireAdmin()
-      await requireFeature(egressGatewaysFeature)
+      await requireActingAdmin()
+      await requireFeature(egressGatewaysFeature, 'api')
       const plan = await orchestratorEgressGatewaysClient.attachPlan(id).catch((error: unknown) => {
         throw explainedGatewayFailure(error)
       })

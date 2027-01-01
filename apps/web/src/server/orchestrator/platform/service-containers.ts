@@ -1,6 +1,6 @@
 import { hostname } from 'node:os'
 import 'server-only'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { getOrchestratorBaseUrl } from '@/server/orchestrator/config'
 import { readWhileOn } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
@@ -101,7 +101,7 @@ export const resolveServiceContainers = (
 
 const loadConnectionContainers = async (health: OrchestratorHealth | null) => {
   if (!health?.services.docker?.ok) return []
-  await requireAdmin()
+  await requireActingAdmin()
 
   // These links are optional, so Docker inventory should not delay service diagnostics for long.
   const result = await readOrchestratorPage(

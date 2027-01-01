@@ -2,13 +2,14 @@ import 'server-only'
 import { toActionError } from '@/server/actions/safe-action'
 import { recordAuditEvent } from '@/server/audit/events'
 import { authenticateApiToken } from '@/server/auth/api-tokens'
+import { withOperationActor } from '@/server/auth/operation-actor'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { readOptionalRouteJson } from '@/server/http/route-input'
 import { getRequestId } from '@/server/observability/request-id'
 import { auditedTarget } from '@/server/orchestrator/automations/target-audit'
 import { tokenMayUseKind } from '@/server/orchestrator/automations/target-permissions'
-import { withOperationActor } from '@/server/orchestrator/current-user'
 import { consumeRateLimit } from '@/server/rate-limit/in-memory'
+import { assertAssistantOperation, assertScopesBesides } from './assistant-rule'
 import { errorResponse } from './error-response'
 import { publicOperations } from './registry'
 import { requestedMachine } from './target-input'
@@ -28,6 +29,9 @@ const auditRequest = (actor: Actor, op: Operation, details: Record<string, unkno
     details: { operation: op.method + ' ' + op.path, ...details }
   })
 
+/** What the request names in its path. `targetId` is what the log calls a single id. */
+const about = ({ id: targetId, ...others }: Record<string, string>) => ({ targetId, ...others })
+
 export async function dispatchPublicRequest(request: Request, parts: string[]) {
   const requestId = await getRequestId(request.headers.get('x-request-id'))
   const headers = new Headers({ 'x-request-id': requestId, 'cache-control': 'no-store' })
@@ -45,6 +49,7 @@ export async function dispatchPublicRequest(request: Request, parts: string[]) {
     }
     const { op, params } = selected
     let actor = authenticateApiToken(request, op.scope)
+    assertScopesBesides(actor.scopes, op)
     if (request.headers.has('cookie'))
       throw new PublicActionError('Send the bearer token without browser cookies.', { code: 'forbidden', status: 403 })
     if (!consumeRateLimit('api:' + actor.tokenId, 600, 60_000))
@@ -55,11 +60,12 @@ export async function dispatchPublicRequest(request: Request, parts: string[]) {
     // A token without the scope is refused for every machine, which says nothing about the one it named.
     if (machine && tokenMayUseKind(actor, machine.kind)) {
       named = auditedTarget(machine)
-      auditRefusal = reason => auditRequest(actor, op, { requestId, targetId: params.id, reason, ...named }, 'failure')
+      auditRefusal = reason => auditRequest(actor, op, { requestId, ...about(params), reason, ...named }, 'failure')
     }
+    assertAssistantOperation(actor, op, input)
     const ctx = { actor, params, request, requestId, url: new URL(request.url) }
     const result = await withOperationActor(actor, () => op.execute(ctx, input))
-    if (op.method !== 'GET') auditRequest(actor, op, { requestId, targetId: params.id, ...named })
+    if (op.method !== 'GET') auditRequest(actor, op, { requestId, ...about(params), ...named })
     if (
       op.path === '/workflows/{id}/runs' &&
       result &&

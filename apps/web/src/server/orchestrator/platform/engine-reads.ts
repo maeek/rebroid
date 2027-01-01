@@ -1,6 +1,6 @@
 import 'server-only'
 import { parseActionInput } from '@/server/actions/validated-action'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { dockerHostId } from './action-input'
 import { orchestratorPlatformClient } from './client'
 import { askDockerHost } from './docker-hosts'
@@ -12,6 +12,6 @@ export const readDockerEngine = async (
   { response, signal }: { response?: 'api'; signal?: AbortSignal } = {}
 ): Promise<DockerEngine> => {
   const hostId = parseActionInput(dockerHostId, host)
-  await requireAdmin(response)
+  await requireActingAdmin(response)
   return askDockerHost(hostId, () => orchestratorPlatformClient.getDockerEngine(hostId, signal))
 }

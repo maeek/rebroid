@@ -15,6 +15,10 @@ import {
   DOCKER_IMAGE_RUNTIME,
   type DockerImageRuntimePort,
 } from '../../docker/contracts/docker-image-runtime.port';
+import {
+  DOCKER_ORDINARY_RESOURCES,
+  type DockerOrdinaryResourcesPort,
+} from '../../docker/contracts/docker-ordinary-resources.port';
 import { gappsBuilderFor } from '../gapps/registry';
 import { GappsBuildOperations } from '../gapps/operations';
 import { gappsDockerfile, gappsRuntimeMetadata } from '../gapps/image';
@@ -70,6 +74,8 @@ export class ContainerImageGappsBuilderService
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
     @Inject(HOST_DISK) private readonly disk: HostDiskPort,
+    @Inject(DOCKER_ORDINARY_RESOURCES)
+    private readonly ordinary: DockerOrdinaryResourcesPort,
   ) {}
 
   async onModuleInit() {
@@ -84,7 +90,12 @@ export class ContainerImageGappsBuilderService
     clearTimeout(this.retryTimer);
   }
 
-  startBuild(dto: StartGappsBuild) {
+  startBuild(
+    dto: StartGappsBuild,
+    { byApiToken = false }: { byApiToken?: boolean } = {},
+  ) {
+    if (byApiToken && dto.targetImage)
+      this.ordinary.assertImageName(dto.targetImage);
     return this.admission.admit('upload', () => this.queueBuild(dto));
   }
 

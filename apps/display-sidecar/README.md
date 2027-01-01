@@ -46,6 +46,16 @@ To run the device regression, focus a text field containing only `rebroid-input-
 Workflow steps read and write the clipboard over a scrcpy server of their own that streams nothing and ends with the step ([device-clipboard.ts](src/modules/adb/device-clipboard.ts)), so they work with and without a viewer.
 A viewer that sends text uses the control socket of its stream, and this one only when that is not available.
 
+### Operations on connected devices
+
+Workflow steps reach a connected device through the named operations of [external-automation.controller.ts](src/modules/display/external-automation.controller.ts), each with its own values and time limit, and never through ADB itself.
+The address of a request names the attachment that the run started with, and the broker checks it again for every ADB command.
+A request ends with the connection of the one who asked and with the attachment.
+
+The broker trusts no caller with what ends up in a command, so it checks again what the orchestrator checked.
+An operation that it does not know is a 400 without the code `external_operation_invalid`, or a 404: the orchestrator then says that the broker has to be updated.
+An APK arrives as a stream, is staged on disk and installed with `adb install` without `-g`: on a phone the person grants the permissions.
+
 ## Failure isolation
 
 One device or viewer failing must not take the sidecar down for everyone else.

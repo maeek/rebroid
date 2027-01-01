@@ -20,6 +20,7 @@ import {
   DOCKER_VOLUME_SIZES,
   type DockerVolumeSizesPort,
 } from '../../../docker/contracts/docker-volume-sizes.port';
+import { ByApiToken } from '../../../common/by-api-token.decorator';
 import { DockerHostIdPipe, requireLocalHost } from '../../hosts/docker-host-id';
 import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
@@ -90,7 +91,8 @@ export class DockerMaintenanceVolumesController {
   removeVolume(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('name') name: string,
+    @ByApiToken() byApiToken: boolean,
   ): Promise<DockerRemoval> {
-    return this.hosts.of(hostId).volumes.remove(name);
+    return this.hosts.changes(hostId, byApiToken).volumes.remove(name);
   }
 }

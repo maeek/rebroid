@@ -7,6 +7,7 @@ export async function runAttachmentRequest<T>(
   response: ServerResponse,
   lease: AbortSignal,
   operation: (signal: AbortSignal) => Promise<T>,
+  limitMs = 7_500,
 ) {
   const abandoned = new AbortController();
   const close = () => abandoned.abort();
@@ -15,7 +16,7 @@ export async function runAttachmentRequest<T>(
   const signal = AbortSignal.any([
     lease,
     abandoned.signal,
-    AbortSignal.timeout(7_500),
+    AbortSignal.timeout(limitMs),
   ]);
   try {
     signal.throwIfAborted();

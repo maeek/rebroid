@@ -1,7 +1,7 @@
 import { serverAction } from '@/server/actions/server-action'
 import { auditActorLabel, type AuditActor } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { requireFeature } from '../features'
 import { revalidateOrchestratorPages } from '../shared'
 import { askDockerHost } from './docker-hosts'
@@ -30,7 +30,7 @@ export const runAuditedPlatformAction = async <T>({
   response,
   ...change
 }: PlatformChange<T> & { feature?: FeatureFlagKey; response?: 'api' }) => {
-  const admin = await requireAdmin(response)
+  const admin = await requireActingAdmin(response)
   if (feature) await requireFeature(feature, response)
   return auditedPlatformChange(admin, change)
 }
@@ -51,7 +51,7 @@ export const auditedDockerHostChange = <T>(
 
 /** Changes a resource of one Docker host and audits it with the host. */
 export const runAuditedDockerHostAction = async <T>(change: DockerHostChange<T>) =>
-  auditedDockerHostChange(await requireAdmin(), change)
+  auditedDockerHostChange(await requireActingAdmin(), change)
 
 /** A Server Action with which an administrator changes a resource of one Docker host. The audit log names the host. */
 export const dockerHostAction = <Input extends z.ZodType<DockerResourceRef>, Result>({
@@ -71,7 +71,7 @@ export const dockerHostAction = <Input extends z.ZodType<DockerResourceRef>, Res
   operation: (input: z.output<Input>, adminId: string) => Promise<Result>
 }) =>
   serverAction({
-    access: () => requireAdmin(),
+    access: () => requireActingAdmin(),
     input,
     failure,
     run: (target, admin) =>

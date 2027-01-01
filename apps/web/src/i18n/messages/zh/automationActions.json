@@ -391,5 +391,38 @@
     "notFound": "此 APK 已不在库中。请选择其他 APK。",
     "summary": "库中的 APK",
     "advanced": "时间限制"
+  },
+  "readLog": {
+    "packageId": "Android 包 ID",
+    "packageDescription": "留空则读取整个设备的日志。",
+    "level": "最低级别",
+    "verbose": "详细",
+    "debug": "调试",
+    "info": "信息",
+    "warning": "警告",
+    "error": "错误",
+    "fatal": "致命",
+    "lines": "要读取的最新行数",
+    "sinceMinutes": "回溯的分钟数（0 表示全部日志）",
+    "advanced": "时间范围和超时",
+    "summaryAll": "整个设备，{lines, plural, other {最新 # 行}}",
+    "summaryApp": "{packageName}，{lines, plural, other {最新 # 行}}"
+  },
+  "openLink": {
+    "url": "链接",
+    "urlDescription": "网址或应用的深层链接。",
+    "packageId": "在此应用中打开",
+    "packageDescription": "Android 包 ID。留空则由 Android 选择，屏幕上可能会出现询问。",
+    "advanced": "超时",
+    "summaryEmpty": "输入链接"
+  },
+  "launchActivity": {
+    "activity": "Activity",
+    "activityDescription": "类名。如果类位于应用自己的包中，请以点开头。",
+    "extras": "附加数据（extras）",
+    "extrasDescription": "传给 Activity 的文本值，每行一个 名称=值。",
+    "extrasInvalid": "每行都需要名称、等号和值。",
+    "advanced": "启动超时",
+    "summaryEmpty": "输入 Activity"
   }
 }

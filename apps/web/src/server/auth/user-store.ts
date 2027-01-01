@@ -1,9 +1,11 @@
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { isAssistant } from '@/server/orchestrator/automations/assistant-rules'
 import {
   readUsersFileFromDatabase,
   UsersDirectoryConflictError,
   writeUsersFileToDatabase
 } from '@/server/persistence/users-repository'
+import { assertAssistantDirectoryChange } from '@/server/users/assistant-directory-guard'
 import { createViewerRevocationJob, finishViewerRevocation } from '@/server/users/viewer-revocation-job'
 import { getWebSettings } from '@/server/web-settings/store'
 import { defaultAccentColor } from '@/shared/model/theme/accent-color'
@@ -118,10 +120,9 @@ export const mutateAdministratorUsersFile = async <Value>(
 ) => {
   const committed = await enqueueUsersMutation(async (file, base) => {
     const recheckApiActor = () => {
-      if ('apiToken' in actor) {
-        const { ownerUserId, tokenId, scope } = actor.apiToken
-        reauthorizeApiToken(ownerUserId, tokenId, scope)
-      }
+      if (!('apiToken' in actor)) return undefined
+      const { ownerUserId, tokenId, scope } = actor.apiToken
+      return reauthorizeApiToken(ownerUserId, tokenId, scope)
     }
     if ('identity' in actor) assertAdministratorForMutation(file, actor.identity)
     else recheckApiActor()
@@ -137,7 +138,8 @@ export const mutateAdministratorUsersFile = async <Value>(
       ? createViewerRevocationJob([...new Set(affectedOwners)], actor.requestId, [...new Set(deletedOwners)])
       : undefined
     // Hashing passwords can yield while a token is revoked.
-    recheckApiActor()
+    const token = recheckApiActor()
+    if (token && isAssistant(token.scopes)) assertAssistantDirectoryChange(token.ownerUserId, base, file)
     writeUsersFileToDatabase(file, revocation, base)
     return { value, revocation }
   })

@@ -69,6 +69,17 @@ export const remoteDesktopCallerHeaders = {
   scope: "x-rebroid-remote-desktop-scope",
 } as const;
 
+/**
+ * Whether the web sends a request to the orchestrator for the console or for an
+ * API token. A request that does not say `console` counts as one of a token,
+ * which may change less: nothing of what Rebroid runs itself.
+ */
+export const requestSourceHeader = "x-rebroid-request-source";
+export const requestSources = {
+  console: "console",
+  token: "api-token",
+} as const;
+
 /** Headers that carry secrets and must be redacted from logs. */
 export const secretHeaders = [
   orchestratorSecretHeader,

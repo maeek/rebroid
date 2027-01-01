@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import 'server-only'
 import { z } from 'zod'
 import { recordAuditEvent } from '@/server/audit/events'
@@ -8,8 +9,11 @@ import { userService } from '@/server/auth/user'
 import { groupPermissionsSchema, groupQuotaSchema } from '@/server/auth/user-model'
 import { readUsersFile, type DirectoryMutation } from '@/server/auth/user-store'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { parseRouteQuery } from '@/server/http/route-input'
+import { isAssistant } from '@/server/orchestrator/automations/assistant-rules'
 import { listAuditEvents } from '@/server/persistence/audit-repository'
 import { readGroupById } from '@/server/persistence/users-repository'
+import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
 import { accentColorPresets } from '@/shared/model/theme/accent-color'
 import { scopedMethod, resource } from './operation'
 import type { authenticateApiToken } from '@/server/auth/api-tokens'
@@ -86,6 +90,10 @@ const mutationActor = (ctx: DirectoryContext, scope: 'groups:write' | 'users:wri
     requestId: ctx.requestId
   }
 }
+/** As long as a policy can ask for, and told to nobody. */
+const unknownPassword = () =>
+  randomBytes(passwordMinimumLengthLimits.max).toString('base64url').slice(0, passwordMinimumLengthLimits.max)
+
 const missing = (name: string) => new PublicActionError(`${name} not found.`, { code: 'not_found', status: 404 })
 
 const auditChange = (
@@ -109,6 +117,29 @@ const auditChange = (
 const revocationState = z.enum(['complete', 'pending'])
 const userChange = z.object({ user: userView, viewerRevocation: revocationState })
 const groupChange = z.object({ group: groupView, viewerRevocation: revocationState })
+
+const auditDate = z
+  .string()
+  .max(40)
+  .refine(text => !Number.isNaN(Date.parse(text)))
+  .optional()
+const auditText = z.string().max(200).optional()
+const auditQuery = z.object({
+  search: auditText.describe('Text in the action, the account or the resource.'),
+  actor: auditText.describe('The id of the account that acted.'),
+  category: auditText.describe('Such as user, settings, docker or virtual_machine.'),
+  action: auditText.describe('Such as user.create.'),
+  resourceType: auditText,
+  resourceId: auditText,
+  outcome: z.enum(['success', 'failure']).optional(),
+  from: auditDate.describe('The first day or moment, such as 2026-12-24 or 2026-12-24T08:00:00Z.'),
+  to: auditDate.describe('The last day or moment. A day counts in full.'),
+  sort: auditText.describe(
+    'Up to three of createdAt, actorLabel, action, category, outcome and resourceLabel, each with :asc or :desc and separated by commas. The newest come first without it.'
+  ),
+  page: z.coerce.number().int().positive().default(1),
+  pageSize: z.coerce.number().int().positive().default(50).describe('At most 100.')
+})
 const auditPage = z.object({ events: z.array(auditView), total: z.number(), page: z.number(), pageSize: z.number() })
 
 const users = resource('users:read', 'users:write')
@@ -116,26 +147,70 @@ const groups = resource('groups:read', 'groups:write')
 const auditRead = scopedMethod('GET', 'audit:read')
 
 export const directoryOperations = [
-  users.get('/users', 'List users', { response: z.array(userView) }, async ctx => {
-    requireDirectoryAdmin(ctx)
-    const file = await readUsersFile()
-    return file.users.map(user => ({ ...user, mfaEnabled: Boolean(user.mfaSecretEncrypted) }))
-  }),
-  users.get('/users/{id}', 'Read a user', { response: userView }, async ctx => {
-    requireDirectoryAdmin(ctx)
-    const user = await userService.getUserById(ctx.params.id)
-    if (!user) throw missing('User')
-    return user
-  }),
-  users.post('/users', 'Create a user', { body: userFields, response: userView, status: 201 }, async (ctx, input) => {
-    const user = await userService.createUser(input, mutationActor(ctx, 'users:write'))
-    auditChange(ctx, 'user', 'create', user.id)
-    return user
-  }),
+  users.get(
+    '/users',
+    'List users',
+    { assistant: { rule: 'admin.read', name: 'user.list' }, response: z.array(userView) },
+    async ctx => {
+      requireDirectoryAdmin(ctx)
+      const file = await readUsersFile()
+      return file.users.map(user => ({ ...user, mfaEnabled: Boolean(user.mfaSecretEncrypted) }))
+    }
+  ),
+  users.get(
+    '/users/{id}',
+    'Read a user',
+    { assistant: { rule: 'admin.read', name: 'user.get' }, response: userView },
+    async ctx => {
+      requireDirectoryAdmin(ctx)
+      const user = await userService.getUserById(ctx.params.id)
+      if (!user) throw missing('User')
+      return user
+    }
+  ),
+  users.post(
+    '/users',
+    'Create a user',
+    {
+      assistant: {
+        rule: 'admin.users',
+        name: 'user.create',
+        description:
+          'Assistants cannot create administrators. Leave the password out: an administrator sets one in the console before anybody can sign in'
+      },
+      description: 'Without a password nobody can sign in until an administrator sets one.',
+      body: userFields.partial({ password: true }),
+      response: userView,
+      status: 201
+    },
+    async (ctx, input) => {
+      // Whoever knows the password has the account, and with it tokens that the rules for assistants do not hold.
+      if (isAssistant(ctx.actor.scopes) && input.password !== undefined)
+        throw new PublicActionError('AI assistants cannot choose passwords. Leave the password out.', {
+          code: 'forbidden',
+          status: 403
+        })
+      const user = await userService.createUser(
+        { ...input, password: input.password ?? unknownPassword() },
+        mutationActor(ctx, 'users:write')
+      )
+      auditChange(ctx, 'user', 'create', user.id)
+      return user
+    }
+  ),
   users.patch(
     '/users/{id}',
     'Update a user',
-    { body: userFields.partial(), response: userChange },
+    {
+      assistant: {
+        rule: 'admin.users',
+        name: 'user.update',
+        description:
+          'Assistants cannot set a password here, make an account an administrator or change an administrator'
+      },
+      body: userFields.partial(),
+      response: userChange
+    },
     async (ctx, input) => {
       const { value, viewerRevocation } = await userService.updateUser(
         ctx.params.id,
@@ -149,27 +224,45 @@ export const directoryOperations = [
   users.delete(
     '/users/{id}',
     'Delete a user (administrators also require users:manage-admins)',
-    { response: userChange },
+    {
+      assistant: {
+        rule: 'admin.delete',
+        name: 'user.delete',
+        losesData: true,
+        description: 'Assistants cannot delete an administrator'
+      },
+      response: userChange
+    },
     async ctx => {
       const { value, viewerRevocation } = await userService.deleteUser(ctx.params.id, mutationActor(ctx, 'users:write'))
       auditChange(ctx, 'user', 'delete', value.id, viewerRevocation)
       return { user: value, viewerRevocation }
     }
   ),
-  groups.get('/groups', 'List groups', { response: z.array(groupView) }, async ctx => {
-    requireDirectoryAdmin(ctx)
-    return userService.listGroups()
-  }),
-  groups.get('/groups/{id}', 'Read a group', { response: groupView }, ctx => {
-    requireDirectoryAdmin(ctx)
-    const group = readGroupById(ctx.params.id)
-    if (!group) throw missing('Group')
-    return group
-  }),
+  groups.get(
+    '/groups',
+    'List groups',
+    { assistant: { rule: 'admin.read', name: 'group.list' }, response: z.array(groupView) },
+    async ctx => {
+      requireDirectoryAdmin(ctx)
+      return userService.listGroups()
+    }
+  ),
+  groups.get(
+    '/groups/{id}',
+    'Read a group',
+    { assistant: { rule: 'admin.read', name: 'group.get' }, response: groupView },
+    ctx => {
+      requireDirectoryAdmin(ctx)
+      const group = readGroupById(ctx.params.id)
+      if (!group) throw missing('Group')
+      return group
+    }
+  ),
   groups.post(
     '/groups',
     'Create a group',
-    { body: groupFields, response: groupView, status: 201 },
+    { assistant: { rule: 'admin.users', name: 'group.create' }, body: groupFields, response: groupView, status: 201 },
     async (ctx, input) => {
       const group = await userService.createGroup(input, mutationActor(ctx, 'groups:write'))
       auditChange(ctx, 'group', 'create', group.id, undefined, permissionChanges({}, group.permissions))
@@ -179,7 +272,15 @@ export const directoryOperations = [
   groups.patch(
     '/groups/{id}',
     'Update a group',
-    { body: groupFields.partial(), response: groupChange },
+    {
+      assistant: {
+        rule: 'admin.users',
+        name: 'group.update',
+        description: 'Assistants cannot change a group that the owner of their token is in'
+      },
+      body: groupFields.partial(),
+      response: groupChange
+    },
     async (ctx, input) => {
       const { value, previousPermissions, viewerRevocation } = await userService.updateGroup(
         ctx.params.id,
@@ -197,18 +298,39 @@ export const directoryOperations = [
       return { group: value, viewerRevocation }
     }
   ),
-  groups.delete('/groups/{id}', 'Delete a group', { response: groupChange }, async ctx => {
-    const { value, viewerRevocation } = await userService.deleteGroup(ctx.params.id, mutationActor(ctx, 'groups:write'))
-    auditChange(ctx, 'group', 'delete', value.id, viewerRevocation)
-    return { group: value, viewerRevocation }
-  }),
-  auditRead('/audit-events', 'List audit events', { response: auditPage }, ctx => {
-    requireDirectoryAdmin(ctx)
-    const query = Object.fromEntries(ctx.url.searchParams)
-    return listAuditEvents(auditFiltersFromSearchParams(query), {
-      page: Number(query.page) || 1,
-      pageSize: Number(query.pageSize) || 50,
-      sorting: auditSortFromSearchParams(query)
-    })
-  })
+  groups.delete(
+    '/groups/{id}',
+    'Delete a group',
+    {
+      assistant: {
+        rule: 'admin.delete',
+        name: 'group.delete',
+        losesData: true,
+        description: 'Assistants cannot delete a group that an administrator is in'
+      },
+      response: groupChange
+    },
+    async ctx => {
+      const { value, viewerRevocation } = await userService.deleteGroup(
+        ctx.params.id,
+        mutationActor(ctx, 'groups:write')
+      )
+      auditChange(ctx, 'group', 'delete', value.id, viewerRevocation)
+      return { group: value, viewerRevocation }
+    }
+  ),
+  auditRead(
+    '/audit-events',
+    'List audit events',
+    { assistant: { rule: 'admin.read', name: 'audit.list' }, query: auditQuery, response: auditPage },
+    ctx => {
+      requireDirectoryAdmin(ctx)
+      const { page, pageSize, ...filters } = parseRouteQuery(ctx.url, auditQuery, 'Invalid audit log filter.')
+      return listAuditEvents(auditFiltersFromSearchParams(filters), {
+        page,
+        pageSize,
+        sorting: auditSortFromSearchParams(filters)
+      })
+    }
+  )
 ]

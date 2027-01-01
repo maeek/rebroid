@@ -22,8 +22,8 @@
     "models": "{count, plural, one {# włączony model} few {# włączone modele} many {# włączonych modeli} other {# włączonego modelu}}",
     "billing": "Problem z rozliczeniami"
   },
-  "apiAccess": {
-    "on": "Asystenci AI włączeni"
+  "assistants": {
+    "on": "Serwer MCP włączony"
   },
   "users": {
     "count": "{count, plural, one {# konto} few {# konta} many {# kont} other {# konta}}"

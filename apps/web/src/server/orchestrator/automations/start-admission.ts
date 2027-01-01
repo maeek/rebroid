@@ -124,7 +124,7 @@ const admitDevice = async (
   const startsDevice = choice.startPolicy === 'start-if-needed'
   if (startsDevice) {
     assertAutomationPermission(user, 'applications:start')
-    assertAssistantMay(user.scopes, 'startMachines')
+    assertAssistantMay(user.scopes, 'android.power')
   }
   assertRunProfilePermission(user, choice)
   const connected = await findConnectedDevice(user, id).catch((error: unknown) => {
@@ -159,7 +159,7 @@ const admitMachine = async (
  * Answers with the workflow and with the connection to bind the run to.
  */
 export const admitStart = async (user: Account, request: StartRequest) => {
-  assertAssistantMay(user.scopes, 'runWorkflows')
+  assertAssistantMay(user.scopes, 'workflow.run')
   const machine = await admitMachine(user, request)
   const workflow = await orchestratorAutomationsClient.get(user.ownerUserId, request.workflowId)
   // A plan cannot run once its workflow is for another type, but it can still be renamed or turned off.

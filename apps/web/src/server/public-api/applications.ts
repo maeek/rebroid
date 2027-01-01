@@ -1,12 +1,19 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import { switchAndroidDeviceProfileSchema } from '@rebroid/core/contracts/android-devices'
-import { networkPolicyFields } from '@rebroid/core/contracts/fields'
+import { runtimeFileNameField, runtimeFilePathField, runtimeLogSchema } from '@rebroid/core/contracts/android-runtime'
+import { egressGatewayIdField, networkPolicyFields } from '@rebroid/core/contracts/fields'
 import { z } from 'zod'
+import { assertPermission } from '@/server/auth/permission-errors'
+import { PublicActionError } from '@/server/errors/public-action-error'
+import { parseRouteQuery } from '@/server/http/route-input'
+import { createTransfer, transferAddress } from '@/server/mcp/transfers'
 import { getSanitizedAccessibleApplication } from '@/server/orchestrator/applications/actions/common/action-helpers'
 import {
   submitCreateApplicationAction,
   updateApplicationAction,
   updateApkAction
 } from '@/server/orchestrator/applications/actions/configuration/create-update-actions'
+import { setEgressRouteAction } from '@/server/orchestrator/applications/actions/configuration/egress-route-actions'
 import {
   updateNetworkPolicyAction,
   applyNetworkPolicyAction
@@ -19,7 +26,19 @@ import {
   requestApplicationDeletionAction,
   recreateApplicationAction
 } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
+import {
+  createApplicationRuntimeDirectoryAction,
+  deleteApplicationRuntimeFileAction,
+  renameApplicationRuntimeFileAction
+} from '@/server/orchestrator/applications/actions/runtime/file-actions'
 import { listApplicationGallery } from '@/server/orchestrator/applications/application-gallery-query'
+import { readApplicationLogs } from '@/server/orchestrator/applications/application-log-reads'
+import { orchestratorAppRuntimeClient } from '@/server/orchestrator/applications/runtime-client'
+import { assertCanTransferApplicationFiles } from '@/server/orchestrator/applications/runtime-file-access'
+import { runtimeFilePath } from '@/server/orchestrator/applications/runtime-file-path'
+import { readRuntimeImageChoices } from '@/server/orchestrator/applications/runtime-image-choices'
+import { listEgressGatewayOptionsAction } from '@/server/orchestrator/egress-gateways/options-actions'
+import { listPageOf, listPageQuery, pageOfList } from './list-page'
 import { actionData, resource } from './operation'
 
 const configuration = {
@@ -36,7 +55,11 @@ const create = z
   .extend({
     name: configuration.name,
     uploadedApkId: z.uuid().optional(),
-    containerImage: z.string().max(512).optional(),
+    containerImage: z
+      .string()
+      .max(512)
+      .optional()
+      .describe('Left out for the default image. The others are in `/app-images`, which is `android.listImages`.'),
     ...networkPolicyFields
   })
 const update = z
@@ -55,10 +78,16 @@ const galleryRow = z.object({
   status: z.string(),
   lifecycleStage: z.string(),
   containerImage: z.string(),
+  displaySize: z.object({ width: z.number(), height: z.number() }).nullable().optional(),
   apkPackageName: z.string().nullable(),
   updatedAt: z.string(),
   ownerDisplayName: z.string().nullable()
 })
+const egressRoute = z
+  .object({ gatewayId: z.string(), gatewayName: z.string(), state: z.string() })
+  .nullable()
+  .optional()
+  .describe('The egress gateway that the device reaches the internet through, or null for none.')
 const namedProfile = z.object({ mode: z.enum(['persistent', 'temporary']), name: z.string().nullable() })
 const appView = z.object({
   id: z.string(),
@@ -80,44 +109,188 @@ const appView = z.object({
   network: z.object({
     policy: z.object({ enabled: z.boolean(), allowCidrs: z.array(z.string()), appliedAt: z.string().nullable() })
   }),
+  egressRoute,
   apk: z.object({ packageName: z.string().nullable(), uploadedApkId: z.string().nullable() })
 })
 const power = z.object({ status: z.string(), lifecycleStage: z.string(), profile: namedProfile.optional() })
+const logQuery = z.object({
+  source: runtimeLogSchema.shape.source
+    .default('adb')
+    .describe(
+      '`adb` is the log of Android and its apps, `container` the output of the container, and `orchestrator` what Rebroid did with the device.'
+    ),
+  tail: z.coerce.number().int().min(1).max(1000).default(300).describe('How many of the last lines.')
+})
+const sharedStorage = '/data/media/0'
+const folder = runtimeFilePathField.describe('A folder in /data. Shared storage is ' + sharedStorage + '.')
+const filesQuery = listPageQuery.extend({ path: folder.default(sharedStorage) })
+const file = z.object({
+  name: z.string(),
+  path: z.string(),
+  type: z.string(),
+  sizeBytes: z.number().nullable(),
+  itemCount: z.number().nullable(),
+  modifiedAt: z.string().nullable()
+})
+const filePath = runtimeFilePathField.describe('The path of a file or folder, from the list.')
+
 const apps = resource('apps:read', 'apps:write')
 
+const stopPollMs = 1_000
+/** Shorter than the time after which proxies give up on an answer. */
+const longestStopMs = 40_000
+
+/** The engine stops a device after the answer to the request. Waits for it, and fails when it did not stop. */
+const waitForStop = async (id: string) => {
+  const until = Date.now() + longestStopMs
+  while (Date.now() < until) {
+    await delay(stopPollMs)
+    const { status } = await getSanitizedAccessibleApplication(id, 'api')
+    if (status.lifecycleStage === 'stopping') continue
+    if (status.currentStatus !== 'error') return
+    throw new PublicActionError(status.message ?? 'The device did not stop.', { code: 'conflict', status: 409 })
+  }
+  throw new PublicActionError('The device is still stopping. Start it when its status is stopped.', {
+    code: 'conflict',
+    status: 409
+  })
+}
+
+/** In this API an app is a whole device, which the names alone do not tell. */
+const appIsDevice = 'An app is an Android device that Rebroid runs, together with the APK it was made for, if any.'
+
+/** Logs and files say more about a device than its details, which is all that `apps:read` gave before. */
+const contentOfDevice = ['machines:control', 'apps:write'] as const
+
 export const applicationOperations = [
-  apps.get('/apps', 'List visible apps', { response: z.array(galleryRow) }, async ({ actor }) =>
-    listApplicationGallery(actor)
+  apps.get(
+    '/apps',
+    'List visible apps',
+    {
+      assistant: { rule: 'android.read', name: 'android.list' },
+      description: appIsDevice + ' Connected phones are in `/devices`, which is `phone.list`.',
+      response: z.array(galleryRow)
+    },
+    async ({ actor }) => listApplicationGallery(actor)
   ),
-  apps.get('/apps/{id}', 'Read app details', { response: appView }, async ({ params }) =>
-    getSanitizedAccessibleApplication(params.id, 'api')
+  apps.get(
+    '/app-images',
+    'List images for a new app',
+    {
+      assistant: { rule: 'android.create', name: 'android.listImages' },
+      description:
+        'The Android images on the server of Rebroid. Only administrators get more than the default one. With `canChooseImage` the account can name another image that it knows.',
+      response: z.object({
+        defaultImage: z.object({ image: z.string(), includesGooglePlay: z.boolean().nullable() }),
+        canChooseImage: z.boolean(),
+        images: z.array(
+          z.object({
+            image: z.string().describe('The `containerImage` of a new app.'),
+            androidVersion: z.string().nullable(),
+            architecture: z.string().nullable(),
+            includesGooglePlay: z.boolean().nullable().describe('Null when the image does not say.')
+          })
+        )
+      })
+    },
+    () => readRuntimeImageChoices()
   ),
-  apps.post('/apps', 'Create an app', { response: idResponse, body: create, status: 201 }, async (_, body) =>
-    actionData(submitCreateApplicationAction(body))
+  apps.get(
+    '/app-egress-gateways',
+    'List egress gateways for apps',
+    {
+      assistant: { rule: 'android.network', name: 'android.listEgressGateways' },
+      description: 'Empty while the feature Egress gateways is off.',
+      response: z.array(z.object({ id: z.string(), name: z.string(), state: z.string() }))
+    },
+    () => actionData(listEgressGatewayOptionsAction())
   ),
-  apps.patch('/apps/{id}', 'Update app settings', { response: appView, body: update }, async ({ params }, body) =>
-    actionData(updateApplicationAction(params.id, body))
+  apps.get(
+    '/apps/{id}',
+    'Read app details',
+    { assistant: { rule: 'android.read', name: 'android.get' }, response: appView },
+    async ({ params }) => getSanitizedAccessibleApplication(params.id, 'api')
+  ),
+  apps.post(
+    '/apps',
+    'Create an app',
+    {
+      assistant: { rule: 'android.create', name: 'android.create' },
+      description: 'Creates an Android device. With `uploadedApkId` it installs that APK.',
+      response: idResponse,
+      body: create,
+      status: 201
+    },
+    async (_, body) => actionData(submitCreateApplicationAction(body))
+  ),
+  apps.patch(
+    '/apps/{id}',
+    'Update app settings',
+    { assistant: { rule: 'android.update', name: 'android.update' }, response: appView, body: update },
+    async ({ params }, body) => actionData(updateApplicationAction(params.id, body))
   ),
   apps.post(
     '/apps/{id}/start',
     'Start an app',
-    { response: power, body: profile, status: 202 },
+    {
+      assistant: { rule: 'android.power', name: 'android.start', permissions: ['applications:start'] },
+      response: power,
+      body: profile,
+      status: 202
+    },
     async ({ params }, body) => actionData(requestApplicationStartAction(params.id, body))
   ),
-  apps.post('/apps/{id}/stop', 'Stop an app', { response: power, status: 202 }, async ({ params }) =>
-    actionData(requestApplicationStopAction(params.id))
+  apps.post(
+    '/apps/{id}/stop',
+    'Stop an app',
+    {
+      assistant: { rule: 'android.power', name: 'android.stop', permissions: ['applications:stop'] },
+      response: power,
+      status: 202
+    },
+    async ({ params }) => actionData(requestApplicationStopAction(params.id))
   ),
-  apps.post('/apps/{id}/recreate', 'Recreate an app', { response: idResponse, status: 202 }, async ({ params }) => {
-    await actionData(recreateApplicationAction(params.id))
-    return { id: params.id }
-  }),
-  apps.post('/apps/{id}/clone', 'Clone an app', { response: idResponse, status: 202 }, async ({ params }) =>
-    actionData(requestApplicationCloneAction(params.id))
+  apps.post(
+    '/apps/{id}/restart',
+    'Restart an app',
+    {
+      assistant: { rule: 'android.power', name: 'android.restart' },
+      description: 'Waits up to 40 seconds for the device to stop, then starts it with the same profile.',
+      response: power,
+      status: 202
+    },
+    async ({ params, actor }) => {
+      // Asked before the stop, which would otherwise leave a device that the account cannot start again.
+      assertPermission(actor.permissions, 'applications:start', 'You do not have permission to start applications.')
+      const { lifecycleStage } = await actionData(requestApplicationStopAction(params.id, { restart: true }))
+      if (lifecycleStage === 'stopping') await waitForStop(params.id)
+      return actionData(requestApplicationStartAction(params.id))
+    }
+  ),
+  apps.post(
+    '/apps/{id}/recreate',
+    'Recreate an app',
+    {
+      assistant: { rule: 'android.delete', name: 'android.recreate', losesData: true },
+      response: idResponse,
+      status: 202
+    },
+    async ({ params }) => {
+      await actionData(recreateApplicationAction(params.id))
+      return { id: params.id }
+    }
+  ),
+  apps.post(
+    '/apps/{id}/clone',
+    'Clone an app',
+    { assistant: { rule: 'android.create', name: 'android.clone' }, response: idResponse, status: 202 },
+    async ({ params }) => actionData(requestApplicationCloneAction(params.id))
   ),
   apps.delete(
     '/apps/{id}',
     'Remove an app',
     {
+      assistant: { rule: 'android.delete', name: 'android.delete', losesData: true },
       response: z.object({
         id: z.string(),
         deleted: z.boolean(),
@@ -131,7 +304,11 @@ export const applicationOperations = [
   apps.delete(
     '/apps/{id}/profiles',
     'Delete a saved application profile',
-    { response: idResponse, body: switchAndroidDeviceProfileSchema.pick({ profileName: true }).required() },
+    {
+      assistant: { rule: 'android.delete', name: 'android.deleteProfile', losesData: true },
+      response: idResponse,
+      body: switchAndroidDeviceProfileSchema.pick({ profileName: true }).required()
+    },
     async ({ params }, body) => {
       await actionData(deleteApplicationProfileAction(params.id, body.profileName))
       return { id: params.id }
@@ -140,16 +317,155 @@ export const applicationOperations = [
   apps.patch(
     '/apps/{id}/network-policy',
     'Update app network policy',
-    { response: appView, body: network },
+    { assistant: { rule: 'android.network', name: 'android.setNetworkPolicy' }, response: appView, body: network },
     async ({ params }, body) => actionData(updateNetworkPolicyAction(params.id, body))
   ),
-  apps.post('/apps/{id}/network-policy/apply', 'Apply app network policy', { response: appView }, async ({ params }) =>
-    actionData(applyNetworkPolicyAction(params.id))
+  apps.post(
+    '/apps/{id}/network-policy/apply',
+    'Apply app network policy',
+    { assistant: { rule: 'android.network', name: 'android.applyNetworkPolicy' }, response: appView },
+    async ({ params }) => actionData(applyNetworkPolicyAction(params.id))
+  ),
+  apps.patch(
+    '/apps/{id}/egress-gateway',
+    'Route an app through an egress gateway',
+    {
+      assistant: { rule: 'android.network', name: 'android.setEgressGateway' },
+      description: 'A running device switches at once, which ends its open connections.',
+      response: appView,
+      body: z.strictObject({ gatewayId: egressGatewayIdField.nullable().describe('Null to go out directly.') })
+    },
+    async ({ params }, body) => actionData(setEgressRouteAction(params.id, body.gatewayId))
   ),
   apps.post(
     '/apps/{id}/apk',
     'Install a saved APK',
-    { response: appView, body: z.strictObject({ uploadedApkId: z.uuid() }) },
+    {
+      assistant: { rule: 'android.apps', name: 'android.installApk' },
+      response: appView,
+      body: z.strictObject({ uploadedApkId: z.uuid() })
+    },
     async ({ params }, body) => actionData(updateApkAction(params.id, body.uploadedApkId))
+  ),
+  apps.get(
+    '/apps/{id}/log',
+    'Read the log of an app',
+    {
+      assistant: { rule: 'android.readLog', name: 'android.getLog' },
+      query: logQuery,
+      besides: contentOfDevice,
+      response: z.object(runtimeLogSchema.shape)
+    },
+    async ({ params, url, request }) => {
+      const { source, tail } = parseRouteQuery(url, logQuery, 'Invalid log query.')
+      return readApplicationLogs({ id: params.id, source, tail }, { response: 'api', signal: request.signal })
+    }
+  ),
+  apps.get(
+    '/apps/{id}/files',
+    'List the files of an app',
+    {
+      assistant: { rule: 'android.files', name: 'android.listFiles', permissions: ['applications:transfer-files'] },
+      description: 'The content of one folder of a running device.',
+      query: filesQuery,
+      besides: contentOfDevice,
+      response: z.object(listPageOf(file))
+    },
+    async ({ params, url, request }) => {
+      const query = parseRouteQuery(url, filesQuery, 'Invalid file query.')
+      const path = runtimeFilePath(query.path, 'directory')
+      await assertCanTransferApplicationFiles(params.id)
+      return pageOfList(await orchestratorAppRuntimeClient.listFiles(params.id, path, request.signal), query)
+    }
+  ),
+  apps.post(
+    '/apps/{id}/folders',
+    'Make a folder in an app',
+    {
+      assistant: { rule: 'android.files', name: 'android.createFolder', permissions: ['applications:manage-files'] },
+      response: file,
+      body: z.strictObject({ parentPath: folder, name: runtimeFileNameField }),
+      status: 201
+    },
+    async ({ params }, { parentPath, name }) =>
+      actionData(createApplicationRuntimeDirectoryAction(params.id, parentPath, name))
+  ),
+  apps.patch(
+    '/apps/{id}/files',
+    'Rename a file or folder of an app',
+    {
+      assistant: { rule: 'android.files', name: 'android.renameFile', permissions: ['applications:manage-files'] },
+      response: file,
+      body: z.strictObject({ path: filePath, name: runtimeFileNameField.describe('The new name, without a path.') })
+    },
+    async ({ params }, { path, name }) => actionData(renameApplicationRuntimeFileAction(params.id, path, name))
+  ),
+  apps.delete(
+    '/apps/{id}/files',
+    'Delete a file or folder of an app',
+    {
+      assistant: { rule: 'android.deleteFiles', name: 'android.deleteFile', losesData: true },
+      description: 'A folder goes with everything in it.',
+      response: z.object({ deleted: z.boolean(), path: z.string(), type: z.string() }),
+      body: z.strictObject({ path: filePath })
+    },
+    async ({ params }, { path }) => actionData(deleteApplicationRuntimeFileAction(params.id, path))
+  ),
+  apps.post(
+    '/apps/{id}/file-upload-addresses',
+    'Get an address to upload a file to an app',
+    {
+      assistant: [
+        {
+          rule: 'android.files',
+          name: 'android.createFileUpload',
+          secret: true,
+          permissions: ['applications:transfer-files'],
+          when: { overwrite: false }
+        },
+        {
+          rule: 'android.deleteFiles',
+          name: 'android.createFileReplacement',
+          secret: true,
+          when: { overwrite: true },
+          losesData: true,
+          description: 'Replaces a file that has the same name.'
+        }
+      ],
+      description:
+        'The address takes one file, as the field `file` of a multipart form, and works once within 10 minutes. The file keeps its own name. Anybody who has the address can use it, so send the file yourself.',
+      response: transferAddress,
+      body: z.strictObject({
+        path: folder,
+        overwrite: z.boolean().describe('Replaces a file that has the same name. Otherwise the upload is refused.')
+      }),
+      status: 201
+    },
+    ({ params, actor }, { path, overwrite }) =>
+      createTransfer(actor, {
+        kind: 'fileUpload',
+        id: params.id,
+        path: runtimeFilePath(path, 'directory'),
+        overwrite
+      })
+  ),
+  apps.post(
+    '/apps/{id}/file-download-addresses',
+    'Get an address to download a file of an app from',
+    {
+      assistant: {
+        rule: 'android.files',
+        name: 'android.createFileDownload',
+        secret: true,
+        permissions: ['applications:transfer-files']
+      },
+      description:
+        'The address gives out one file of up to 25 MiB and works once within 10 minutes. Anybody who has it can use it, so download the file yourself.',
+      response: transferAddress,
+      body: z.strictObject({ path: filePath }),
+      status: 201
+    },
+    ({ params, actor }, { path }) =>
+      createTransfer(actor, { kind: 'fileDownload', id: params.id, path: runtimeFilePath(path, 'file') })
   )
 ]

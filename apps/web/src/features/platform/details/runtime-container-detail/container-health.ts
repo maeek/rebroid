@@ -1,4 +1,4 @@
-import type { ContainerInspectHealth } from '../inspect/docker-inspect'
+import type { ContainerInspectHealth } from '@/shared/model/platform/docker-inspect'
 import type { FindingTone } from '@/shared/ui/findings'
 
 type HealthVerdict = 'idle' | 'unchecked' | 'starting' | 'healthy' | 'failing' | 'unhealthy'

@@ -9,7 +9,7 @@ import { OverviewFacts } from '@/shared/ui/overview-facts'
 import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
 import { CappedCodeBlock } from './capped-code-block'
 import { readHealthVerdict } from './container-health'
-import type { ContainerHealthCheckRun, ContainerInspectHealth } from '../inspect/docker-inspect'
+import type { ContainerHealthCheckRun, ContainerInspectHealth } from '@/shared/model/platform/docker-inspect'
 
 const CheckOutput = ({ output }: { output: string | null }) => {
   const t = useTranslations('platformDetails.container.health')

@@ -1,7 +1,7 @@
 import 'server-only'
 import { z } from 'zod'
 import { actionId } from '@/server/actions/validated-action'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { parseRouteInput } from '@/server/http/route-input'
 import { findPlatformImageByReference } from '@/shared/model/runtime-image/runtime-image-metadata'
 import { OrchestratorRequestError } from '../request'
@@ -45,7 +45,7 @@ export const readImagePull = async (requested: {
   jobId: string
   replacesId: string | null
 }): Promise<ImagePullProgress> => {
-  await requireAdmin('api')
+  await requireActingAdmin('api')
   const { jobId, replacesId } = parseRouteInput(pullInput, requested)
   const pull = await orchestratorPlatformClient.getPlatformImagePull(jobId)
   return { ...pull, replaced: pull.phase === 'pulled' && replacesId ? await replacedImage(pull, replacesId) : null }

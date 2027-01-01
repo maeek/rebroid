@@ -1,7 +1,7 @@
 'use client'
 
+import { readContainerInspect } from '@/shared/model/platform/docker-inspect'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import { readContainerInspect } from '../inspect/docker-inspect'
 import { ContainerNetworksSection } from '../runtime-container-detail/container-networks-section'
 import { RuntimeNetworkDetail } from '../runtime-network-detail'
 import type { PlatformContainer, PlatformNetwork } from '@/shared/contracts/platform'

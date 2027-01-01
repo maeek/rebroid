@@ -1,6 +1,7 @@
-import { orchestratorSecretHeader } from '@rebroid/core/access/headers'
+import { orchestratorSecretHeader, requestSourceHeader, requestSources } from '@rebroid/core/access/headers'
 import 'server-only'
 import { z, ZodError } from 'zod'
+import { currentOperationActor } from '@/server/auth/operation-actor'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { logger } from '@/server/observability/logger'
 import { getRequestId } from '@/server/observability/request-id'
@@ -134,6 +135,7 @@ const defaultHeadersFor = (init: RequestInit | undefined, requestId: string) => 
     ...(shouldSendJsonContentType ? { 'content-type': 'application/json' } : {}),
     ...Object.fromEntries(new Headers(init?.headers)),
     'x-request-id': requestId,
+    [requestSourceHeader]: currentOperationActor() ? requestSources.token : requestSources.console,
     ...(orchestratorSharedSecret ? { [orchestratorSecretHeader]: orchestratorSharedSecret } : {})
   }
 }

@@ -3,7 +3,15 @@ import {
   DOCKER_HOSTS,
   type DockerHostsPort,
 } from '../../docker/contracts/docker-hosts.port';
+import {
+  DOCKER_ORDINARY_RESOURCES,
+  type DockerOrdinaryResourcesPort,
+} from '../../docker/contracts/docker-ordinary-resources.port';
 import { agentDockerHost } from './agent-docker-host';
+import {
+  changesByApiToken,
+  type DockerHostChanges,
+} from './docker-host-changes';
 import { isLocalHost } from './docker-host-id';
 import type { DockerHostResources } from './docker-host-resources';
 import { OwnDockerHostService } from './own-docker-host.service';
@@ -14,10 +22,18 @@ export class DockerHostResourcesService {
   constructor(
     private readonly own: OwnDockerHostService,
     @Inject(DOCKER_HOSTS) private readonly hosts: DockerHostsPort,
+    @Inject(DOCKER_ORDINARY_RESOURCES)
+    private readonly ordinary: DockerOrdinaryResourcesPort,
   ) {}
 
   /** Its calls fail for a host that is unknown or not connected. */
   of(hostId: string): DockerHostResources {
     return isLocalHost(hostId) ? this.own : agentDockerHost(this.hosts, hostId);
+  }
+
+  /** What a request can change on a host. An API token never changes what is Rebroid's. */
+  changes(hostId: string, byApiToken: boolean): DockerHostChanges {
+    const host = this.of(hostId);
+    return byApiToken ? changesByApiToken(host, this.ordinary, hostId) : host;
   }
 }

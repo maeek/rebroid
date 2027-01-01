@@ -11,12 +11,14 @@ import {
   buildCommandEditorMetadata,
   normalizeCommandOutputs,
 } from '@rebroid/core/automation/command-registry';
+import { createAndroidActivityAutomationCommands } from './android-activity-automation-commands';
 import { createAndroidAppAutomationCommands } from './android-app-automation-commands';
 import { createAndroidDeviceControlAutomationCommands } from './android-device-control-automation-commands';
 import { createAndroidDevicePackageTextAutomationCommands } from './android-device-package-text-automation-commands';
 import { createAndroidDeviceShellAutomationCommands } from './android-device-shell-automation-commands';
 import { createAndroidFileAutomationCommands } from './android-file-automation-commands';
 import { createAndroidInputAutomationCommands } from './android-input-automation-commands';
+import { createAndroidInspectionAutomationCommands } from './android-inspection-automation-commands';
 import { AiAutomationCommandsService } from './ai-automation-commands.service';
 import { createContainerAutomationCommands } from './container-automation-commands';
 import { ContainerNetworkAutomationCommandsService } from './container-network-automation-commands.service';
@@ -50,6 +52,8 @@ export class AutomationCommandRegistryService implements OnModuleInit {
       ...createAndroidDevicePackageTextAutomationCommands(),
       ...createAndroidDeviceShellAutomationCommands(),
       ...createAndroidAppAutomationCommands(),
+      ...createAndroidActivityAutomationCommands(),
+      ...createAndroidInspectionAutomationCommands(),
       ...createAndroidInputAutomationCommands(),
       ...createAndroidFileAutomationCommands(),
       ...createDesktopInputAutomationCommands(),

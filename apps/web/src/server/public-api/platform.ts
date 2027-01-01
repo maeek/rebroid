@@ -1,17 +1,24 @@
 import { runtimeSettingsSchema } from '@rebroid/core/contracts/settings-forms'
 import { z } from 'zod'
 import { reauthorizeApiToken } from '@/server/auth/api-tokens'
-import { assertPlatformAdmin as assertAdmin } from '@/server/auth/permission-errors'
+import { assertPlatformAdmin as assertAdmin, forbiddenError } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { trimmedCronExpressionSchema } from '@/server/input-schemas'
+import { isAssistant } from '@/server/orchestrator/automations/assistant-rules'
 import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import { getWebSettings, saveWebSettings } from '@/server/web-settings/store'
 import { webSettingsSchema } from '@/shared/contracts/ui-settings'
 import { displayNameLength } from '@/shared/model/input-limits'
-import { resource } from './operation'
+import { administrationOperations } from './administration'
+import { alertOperations } from './alerts'
+import { backupOperations } from './backups'
+import { egressGatewayOperations } from './egress-gateways'
+import { imageBuildOperations } from './image-builds'
+import { resource, type OperationContext } from './operation'
 import type { FeatureFlagKey, FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
+import type { WebSettingsResponse } from '@/shared/contracts/ui-settings'
 
 const flagChange = z.strictObject({
   revision: z.int().nonnegative(),
@@ -112,17 +119,47 @@ const businessTask = (task: ScheduledTask) => {
 const requireWrite = (actor: { ownerUserId: string; tokenId: string }) =>
   assertAdmin(reauthorizeApiToken(actor.ownerUserId, actor.tokenId, 'platform:write'))
 
+type Actor = Pick<OperationContext['actor'], 'scopes'>
+
+/** An assistant that an administrator turned off must not turn itself on again through the public API. */
+const assertAssistantMayChangeFeatures = (
+  { scopes }: Actor,
+  { features }: FeatureFlagManifest,
+  changes: readonly { key: FeatureFlagKey; enabled: boolean }[]
+) => {
+  const assistants = features.find(({ key }) => key === 'feature.mcp')
+  if (!isAssistant(scopes) || !assistants || assistants.effective) return
+  const needed = [assistants.key, ...assistants.dependencies]
+  if (changes.some(({ key, enabled }) => enabled && needed.includes(key)))
+    throw forbiddenError('AI assistants are off. An administrator turns them on in the console.')
+}
+
+/** Keeping the audit log for a shorter time deletes what it says about the assistant, and passwords are not its matter. */
+const assertAssistantMayChangeSettings = async ({ scopes }: Actor, body: Partial<WebSettingsResponse>) => {
+  if (!isAssistant(scopes)) return
+  const now = await getWebSettings()
+  if ((body.auditRetentionDays ?? now.auditRetentionDays) < now.auditRetentionDays)
+    throw forbiddenError('AI assistants cannot shorten how long the audit log is kept.')
+  if ((body.passwordMinimumLength ?? now.passwordMinimumLength) < now.passwordMinimumLength)
+    throw forbiddenError('AI assistants cannot allow shorter passwords.')
+}
+
 const platform = resource('platform:read', 'platform:write')
 
 export const platformOperations = [
-  platform.get('/platform/features', 'Read platform features', { response: featureView }, async ({ actor }) => {
-    assertAdmin(actor)
-    return publicFeatures(await orchestratorSettingsClient.getFeatures())
-  }),
+  platform.get(
+    '/platform/features',
+    'Read platform features',
+    { assistant: { rule: 'admin.read', name: 'platform.getFeatures' }, response: featureView },
+    async ({ actor }) => {
+      assertAdmin(actor)
+      return publicFeatures(await orchestratorSettingsClient.getFeatures())
+    }
+  ),
   platform.patch(
     '/platform/features',
     'Change enabled platform features',
-    { response: featureView, body: flagChange },
+    { assistant: { rule: 'admin.features', name: 'platform.setFeatures' }, response: featureView, body: flagChange },
     async ({ actor }, body) => {
       assertAdmin(actor)
       const manifest = await orchestratorSettingsClient.getFeatures()
@@ -132,6 +169,7 @@ export const platformOperations = [
         if (!key) throw new PublicActionError('Unknown platform feature.', { code: 'validation', status: 400 })
         return { key, enabled: change.enabled }
       })
+      assertAssistantMayChangeFeatures(actor, manifest, changes)
       requireWrite(actor)
       return publicFeatures(await orchestratorSettingsClient.updateFeatures({ revision: body.revision, changes }))
     }
@@ -139,7 +177,7 @@ export const platformOperations = [
   platform.get(
     '/platform/settings',
     'Read console, viewer and account defaults',
-    { response: webSettingsSchema },
+    { assistant: { rule: 'admin.read', name: 'platform.getSettings' }, response: webSettingsSchema },
     async ({ actor }) => {
       assertAdmin(actor)
       return getWebSettings()
@@ -148,16 +186,21 @@ export const platformOperations = [
   platform.patch(
     '/platform/settings',
     'Update console, viewer and account defaults',
-    { body: webSettingsSchema.strict().partial(), response: webSettingsSchema },
+    {
+      assistant: { rule: 'admin.settings', name: 'platform.updateSettings' },
+      body: webSettingsSchema.strict().partial(),
+      response: webSettingsSchema
+    },
     async ({ actor }, body) => {
       requireWrite(actor)
+      await assertAssistantMayChangeSettings(actor, body)
       return saveWebSettings(body)
     }
   ),
   platform.get(
     '/platform/settings/applications',
     'Read application runtime defaults',
-    { response: runtimeSettingsSchema },
+    { assistant: { rule: 'admin.read', name: 'platform.getAndroidSettings' }, response: runtimeSettingsSchema },
     async ({ actor }) => {
       assertAdmin(actor)
       return orchestratorSettingsClient.getSettings()
@@ -166,7 +209,11 @@ export const platformOperations = [
   platform.patch(
     '/platform/settings/applications',
     'Update application runtime defaults',
-    { body: runtimeSettingsSchema.strict().partial(), response: runtimeSettingsSchema },
+    {
+      assistant: { rule: 'admin.settings', name: 'platform.updateAndroidSettings' },
+      body: runtimeSettingsSchema.strict().partial(),
+      response: runtimeSettingsSchema
+    },
     async ({ actor }, body) => {
       requireWrite(actor)
       return orchestratorSettingsClient.updateSettings(body)
@@ -175,7 +222,7 @@ export const platformOperations = [
   platform.get(
     '/platform/ai-providers',
     'List configured AI providers and model roles',
-    { response: z.array(providerView) },
+    { assistant: { rule: 'admin.read', name: 'platform.listAiProviders' }, response: z.array(providerView) },
     async ({ actor }) => {
       assertAdmin(actor)
       return orchestratorSettingsClient.listAiProviders()
@@ -184,7 +231,11 @@ export const platformOperations = [
   platform.patch(
     '/platform/ai-providers/{id}',
     'Rename, enable or disable a configured AI provider',
-    { body: providerPatch, response: providerView },
+    {
+      assistant: { rule: 'admin.settings', name: 'platform.updateAiProvider' },
+      body: providerPatch,
+      response: providerView
+    },
     async ({ actor, params }, body) => {
       requireWrite(actor)
       return orchestratorSettingsClient.updateAiProvider(params.id, body)
@@ -193,7 +244,7 @@ export const platformOperations = [
   platform.get(
     '/platform/maintenance',
     'List business maintenance schedules',
-    { response: z.array(maintenanceView) },
+    { assistant: { rule: 'admin.read', name: 'maintenance.list' }, response: z.array(maintenanceView) },
     async ({ actor }) => {
       assertAdmin(actor)
       return (await orchestratorScheduledTasksClient.list()).filter(
@@ -204,7 +255,7 @@ export const platformOperations = [
   platform.get(
     '/platform/maintenance/{id}',
     'Read a business maintenance schedule',
-    { response: maintenanceView },
+    { assistant: { rule: 'admin.read', name: 'maintenance.get' }, response: maintenanceView },
     async ({ actor, params }) => {
       assertAdmin(actor)
       return businessTask(await orchestratorScheduledTasksClient.get(params.id))
@@ -213,7 +264,12 @@ export const platformOperations = [
   platform.post(
     '/platform/maintenance',
     'Create a business maintenance schedule',
-    { body: maintenanceInput, response: maintenanceView, status: 201 },
+    {
+      assistant: { rule: 'admin.maintenance', name: 'maintenance.create', losesData: true },
+      body: maintenanceInput,
+      response: maintenanceView,
+      status: 201
+    },
     async ({ actor }, body) => {
       requireWrite(actor)
       return businessTask(await orchestratorScheduledTasksClient.create(body))
@@ -222,7 +278,11 @@ export const platformOperations = [
   platform.patch(
     '/platform/maintenance/{id}',
     'Update a business maintenance schedule',
-    { body: maintenanceInput.partial(), response: maintenanceView },
+    {
+      assistant: { rule: 'admin.maintenance', name: 'maintenance.update', losesData: true },
+      body: maintenanceInput.partial(),
+      response: maintenanceView
+    },
     async ({ actor, params }, body) => {
       assertAdmin(actor)
       const task = businessTask(await orchestratorScheduledTasksClient.get(params.id))
@@ -233,7 +293,7 @@ export const platformOperations = [
   platform.post(
     '/platform/maintenance/{id}/run',
     'Run a business maintenance schedule now',
-    { response: maintenanceView },
+    { assistant: { rule: 'admin.maintenance', name: 'maintenance.run', losesData: true }, response: maintenanceView },
     async ({ actor, params }) => {
       assertAdmin(actor)
       const task = businessTask(await orchestratorScheduledTasksClient.get(params.id))
@@ -244,12 +304,17 @@ export const platformOperations = [
   platform.delete(
     '/platform/maintenance/{id}',
     'Delete a custom business maintenance schedule',
-    { response: maintenanceView },
+    { assistant: { rule: 'admin.maintenance', name: 'maintenance.delete' }, response: maintenanceView },
     async ({ actor, params }) => {
       assertAdmin(actor)
       const task = businessTask(await orchestratorScheduledTasksClient.get(params.id))
       requireWrite(actor)
       return businessTask(await orchestratorScheduledTasksClient.remove(params.id, task.actionType))
     }
-  )
+  ),
+  ...administrationOperations,
+  ...backupOperations,
+  ...alertOperations,
+  ...egressGatewayOperations,
+  ...imageBuildOperations
 ]

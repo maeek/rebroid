@@ -3,11 +3,24 @@ import 'server-only'
 import { z } from 'zod'
 import { publicOperations } from './registry'
 
+/**
+ * What the schemas of core say, without the names of their components. Each would become a reference that is relative to
+ * its own schema, and nothing in this document answers to it.
+ */
+const withoutNames = z.registry<z.core.GlobalMeta>()
+withoutNames.get = schema => {
+  const meta = z.globalRegistry.get(schema)
+  return meta && { ...meta, id: undefined }
+}
+
 function schemaFor(schema: z.ZodType, io: 'input' | 'output' = 'input') {
-  const result = z.toJSONSchema(schema, { target: 'draft-2020-12', io })
+  const result = z.toJSONSchema(schema, { target: 'draft-2020-12', io, metadata: withoutNames })
   delete result.$schema
   return result
 }
+const besidesNote = ({ besides }: { besides?: readonly string[] }) =>
+  besides && `The token also needs ${besides.map(scope => '`' + scope + '`').join(' or ')}.`
+
 export function publicApiDocument() {
   const paths: Record<string, Record<string, unknown>> = {}
   for (const op of publicOperations) {
@@ -22,7 +35,7 @@ export function publicApiDocument() {
     const operations = (paths[path] ??= {})
     operations[op.method.toLowerCase()] = {
       summary: op.summary,
-      description: ['Required token scope: `' + op.scope + '`.', op.scopeNote, op.description]
+      description: ['Required token scope: `' + op.scope + '`.', besidesNote(op), op.scopeNote, op.description]
         .filter(Boolean)
         .join(' '),
       tags: [op.scope.split(':')[0]],

@@ -23,6 +23,7 @@ export const listWorkflows = defineTool({
   description:
     'Lists the saved workflows with the type of machine and the inputs they take. Name one in `workflowId` to read its YAML, also as an example for save_workflow.',
   scope: 'workflows:read',
+  rule: 'workflow.read',
   input: z.strictObject({ workflowId: z.uuid().optional() }),
   hints: { readOnly: true },
   audit: ({ workflowId }) => ({ workflowId }),
@@ -41,10 +42,17 @@ export const runWorkflow = defineTool({
   description:
     'Runs a saved workflow on a machine and waits up to 25 seconds for its end. A workflow can have steps that lose data. Send the same `key` again when you got no answer: the workflow then runs only once.',
   scope: 'runs:start',
-  action: 'runWorkflows',
+  rule: 'workflow.run',
   input: z.strictObject({
     workflowId: z.uuid(),
     target: machineField,
+    startIfNeeded: z.boolean().optional().describe('Starts an Android device of Rebroid that is off.'),
+    profileName: z
+      .string()
+      .min(1)
+      .max(64)
+      .optional()
+      .describe('A saved profile of an Android device. Without it, the one in use.'),
     inputs: workflowInputs.describe('Values for the inputs of the workflow.'),
     inputRevision: z.int().nonnegative().optional().describe('From list_workflows, needed with `inputs`.'),
     key: z
@@ -54,11 +62,17 @@ export const runWorkflow = defineTool({
   }),
   hints: { readOnly: false, destructive: true, idempotent: true },
   audit: ({ workflowId, target }) => ({ workflowId, ...auditedTarget(target) }),
-  run: async ({ workflowId, target, inputs, inputRevision, key }, call) => {
+  run: async ({ workflowId, target, startIfNeeded, profileName, inputs, inputRevision, key }, call) => {
     const { id } = await startSavedWorkflow(
       call.actor,
       workflowId,
-      { target, inputs, inputRevision },
+      {
+        target,
+        inputs,
+        inputRevision,
+        ...(startIfNeeded && { startPolicy: 'start-if-needed' as const }),
+        ...(profileName && { profileMode: 'persistent' as const, profileName })
+      },
       { key, credential: call.credential },
       'assistant'
     )
@@ -72,7 +86,7 @@ export const saveWorkflow = defineTool({
   description:
     'Checks workflow YAML and saves it, so that it can run again without you. Read a saved workflow with list_workflows for the format. With `workflowId` it replaces that workflow.',
   scope: 'workflows:write',
-  action: 'saveWorkflows',
+  rule: 'workflow.write',
   input: z.strictObject({
     yaml: z.string().min(1).max(250_000),
     workflowId: z.uuid().optional().describe('The workflow to replace. Leave it out for a new one.')

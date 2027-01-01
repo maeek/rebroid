@@ -26,6 +26,10 @@ import {
   DOCKER_IMAGE_RUNTIME,
   type DockerImageRuntimePort,
 } from '../../docker/contracts/docker-image-runtime.port';
+import {
+  DOCKER_ORDINARY_RESOURCES,
+  type DockerOrdinaryResourcesPort,
+} from '../../docker/contracts/docker-ordinary-resources.port';
 import { ImageRegistryService } from '../../docker-maintenance/registry/image-registry.service';
 import {
   HOST_DISK,
@@ -75,6 +79,8 @@ export class ContainerImagePullService implements OnModuleDestroy {
     @Inject(HOST_DISK) private readonly disk: HostDiskPort,
     private readonly registry: ImageRegistryService,
     @Inject(JOB_LOG) private readonly jobs: JobLogPort,
+    @Inject(DOCKER_ORDINARY_RESOURCES)
+    private readonly ordinary: DockerOrdinaryResourcesPort,
   ) {}
 
   onModuleDestroy() {
@@ -83,10 +89,15 @@ export class ContainerImagePullService implements OnModuleDestroy {
     );
   }
 
-  start(
-    { image, hostId }: PullImage,
-    startedByUserId?: string,
+  async start(
+    { image: reference, hostId }: PullImage,
+    {
+      startedByUserId,
+      byApiToken = false,
+    }: { startedByUserId?: string; byApiToken?: boolean } = {},
   ): Promise<ImagePull> {
+    const image = await this.resolveImage(reference);
+    if (byApiToken) this.ordinary.assertImageName(image);
     return hostId === LOCAL_ENGINE_HOST
       ? this.admission.admit('upload', () =>
           this.startLocal(image, startedByUserId),
@@ -95,10 +106,9 @@ export class ContainerImagePullService implements OnModuleDestroy {
   }
 
   private async startLocal(
-    reference: string,
+    image: string,
     startedByUserId: string | undefined,
   ): Promise<ImagePull> {
-    const image = await this.resolveImage(reference);
     // Asked before the lookup, so that two requests at once still share one pull.
     if (!this.findActive(LOCAL_ENGINE_HOST, image))
       await this.disk.assertRoom();
@@ -123,10 +133,9 @@ export class ContainerImagePullService implements OnModuleDestroy {
   /** Writes nothing of this installation, so a restore neither stops it nor waits for it. */
   private async startRemote(
     hostId: string,
-    reference: string,
+    image: string,
     startedByUserId: string | undefined,
   ): Promise<ImagePull> {
-    const image = await this.resolveImage(reference);
     const name = await this.nameOf(hostId);
     const existing = this.findActive(hostId, image);
     if (existing) return { ...existing };

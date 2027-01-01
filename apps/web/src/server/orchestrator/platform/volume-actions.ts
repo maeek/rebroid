@@ -4,7 +4,7 @@ import { measureVolumeSizesSchema } from '@rebroid/core/contracts/docker'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { serverAction } from '@/server/actions/server-action'
-import { requireAdmin } from '@/server/auth/authorization'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { platformResourceTarget } from './action-input'
 import { orchestratorPlatformClient as client } from './client'
 import { dockerHostAction } from './platform-audit'
@@ -12,7 +12,7 @@ import type { DockerResourceRef } from '@/shared/contracts/platform'
 
 /** Starts measuring the named volumes of Rebroid's own host, or all of them, and returns before it is done. */
 export const measurePlatformVolumeSizesAction = serverAction({
-  access: () => requireAdmin(),
+  access: () => requireActingAdmin(),
   input: measureVolumeSizesSchema.shape.volumeNames,
   failure: 'Could not start measuring volume sizes.',
   run: volumeNames => client.measurePlatformVolumeSizes(volumeNames)
@@ -34,7 +34,7 @@ export const removePlatformVolumesAction = async (volumes: DockerResourceRef[]) 
 export const cancelPlatformVolumeSizeMeasurementAction = async () =>
   runSafeAction(
     async () => {
-      await requireAdmin()
+      await requireActingAdmin()
       return client.cancelPlatformVolumeSizeMeasurement()
     },
     { fallbackMessage: 'Could not stop measuring volume sizes.' }

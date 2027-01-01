@@ -11,6 +11,7 @@ import helmet from "@fastify/helmet";
 import { LogController } from "fastify";
 import { AppModule } from "./modules/app.module";
 import { buildOpenApiDocument } from "./openapi-document";
+import { acceptFiles } from "./request-bodies";
 import { SidecarConfigService } from "./modules/shared/sidecar-config.service";
 import { startupLogLevel } from "./modules/shared/sidecar-log-level.service";
 import { PinoNestLogger } from "./modules/shared/pino-nest-logger";
@@ -46,6 +47,7 @@ async function bootstrap() {
     );
     done();
   });
+  acceptFiles(adapter.getInstance());
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     adapter,

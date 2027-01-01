@@ -22,8 +22,8 @@
     "models": "{count, plural, other {已启用 # 个模型}}",
     "billing": "账单问题"
   },
-  "apiAccess": {
-    "on": "AI 助手已启用"
+  "assistants": {
+    "on": "MCP 服务器已开启"
   },
   "users": {
     "count": "{count, plural, other {# 个账户}}"

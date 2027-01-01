@@ -33,7 +33,10 @@
       "installApk": "Install APK",
       "stopPackage": "Stop app",
       "clearPackageData": "Clear app data",
-      "uninstallPackage": "Uninstall app"
+      "uninstallPackage": "Uninstall app",
+      "readLog": "Read Android log",
+      "openLink": "Open link",
+      "launchActivity": "Launch activity"
     },
     "flow": {
       "stop": "End workflow successfully",
@@ -79,7 +82,8 @@
       "findText": "Find text in picture",
       "readText": "Read all text in picture",
       "waitForText": "Wait for text in picture",
-      "tapText": "Click text in picture"
+      "tapText": "Click text in picture",
+      "readUi": "Read screen elements"
     },
     "mouse": {
       "click": "Click",
@@ -128,10 +132,13 @@
       },
       "assertTextExists": "Fails unless a visible label matches in the current Android UI hierarchy.",
       "assertTextMissing": "Fails when a visible label matches in the current Android UI hierarchy.",
-      "installApk": "Installs an app from the APK library of the device's owner, or updates it. The app that the device was set up with stays.",
+      "installApk": "Installs an app from the APK library of the device's owner, or updates it. The app that the device was set up with stays. On a connected phone the app asks for its permissions itself, and the phone can ask to confirm the installation.",
       "stopPackage": "Ends an app and its background work. The step fails if the app is not installed.",
       "clearPackageData": "Deletes everything an app saved on the device, such as its sign-in and settings, and ends it. The step fails if the app is not installed.",
-      "uninstallPackage": "Removes an app and its data from the device. The step does not fail if the app is not installed: its outcome is then not_found."
+      "uninstallPackage": "Removes an app and its data from the device. The step does not fail if the app is not installed: its outcome is then not_found.",
+      "readLog": "Reads the newest lines of the Android log (logcat), of one app or of the whole device. The log of an app includes its crashes and the lines of processes that have ended. The lines are saved in the run.",
+      "openLink": "Opens a web address or a deep link in the app that Android chooses, or in a given one. The step fails if no app can open it. Links to files, scripts and intents are refused.",
+      "launchActivity": "Starts one activity of an installed app by its class name. The step fails if Android refuses it. Connected phones start only activities that the app exports."
     },
     "flow": {
       "stop": "Stops the automation successfully at this step.",
@@ -173,7 +180,8 @@
       "findText": "Finds text on the screen with OCR, without an AI model, and returns its position. The step does not fail when the text is not there: its outcome is then not_found.",
       "readText": "Reads all text on the screen with OCR, without an AI model, line by line from top to bottom, with the position of each line.",
       "waitForText": "Reads the screen with OCR, without an AI model, until the text appears.",
-      "tapText": "Reads the screen with OCR, without an AI model, until the text appears, then taps or clicks it."
+      "tapText": "Reads the screen with OCR, without an AI model, until the text appears, then taps or clicks it.",
+      "readUi": "Lists the elements of the Android screen with their text and position, without OCR or an AI model. Apps that draw their own content, such as games, show few or none. The text of password fields is left out."
     },
     "mouse": {
       "click": "Clicks a mouse button at a point of the screen, given from 0 to 1.",
