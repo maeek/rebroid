@@ -1051,11 +1051,48 @@ const workspaceImages = readFileSync(
   ),
   "utf8",
 );
-const [, selkiesVersion] =
-  /^ADD --checksum=sha256:[0-9a-f]{64} https:\/\/github\.com\/selkies-project\/selkies\/releases\/download\/([\d.]+)\/selkies-\1\.tar\.gz \/selkies\.tar\.gz$/m.exec(
-    appDockerfile,
-  ) ?? [];
-assert(selkiesVersion, "The app image needs the pinned Selkies client");
+// Every file that an image downloads has a version and a checksum with defaults
+// in the Dockerfile. Returns the versions by the name of their arguments.
+function pinnedDownloads(path) {
+  const dockerfile = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const versions = {};
+  for (const [line] of dockerfile.matchAll(
+    /^ADD (?:[^\n]*\\\n)*[^\n]*https?:\/\/[^\n]*$/gm,
+  )) {
+    const [, name] =
+      /^ADD --checksum=sha256:\$\{([A-Z_]+)_SHA256\} (?:\\\n\s*)?https:/.exec(line) ?? [];
+    assert(name, `${path} downloads without a checksum argument: ${line}`);
+    assert(
+      line.includes(`\${${name}_VERSION}`),
+      `${path} downloads another version than ${name}_VERSION`,
+    );
+    const defaults = (suffix) =>
+      [...dockerfile.matchAll(new RegExp(`^ARG ${name}_${suffix}=(.*)$`, "gm"))].map(
+        ([, value]) => value,
+      );
+    const [version, ...otherVersions] = defaults("VERSION");
+    const [sha256, ...otherSums] = defaults("SHA256");
+    assert(version, `${path} needs a default for ${name}_VERSION`);
+    assert.match(sha256 ?? "", /^[0-9a-f]{64}$/, `${path}: ${name}_SHA256`);
+    assert.deepEqual([...otherVersions, ...otherSums], [], `${path} sets ${name} once`);
+    versions[name] = `${version} ${sha256}`;
+  }
+  return versions;
+}
+const appDownloads = pinnedDownloads("deploy/app/Dockerfile");
+assert.deepEqual(Object.keys(appDownloads).sort(), ["FFMPEG", "SELKIES"]);
+assert.deepEqual(
+  Object.keys(pinnedDownloads("apps/display-sidecar/Dockerfile")).sort(),
+  ["ANDROID_BUILD_TOOLS", "ANDROID_PLATFORM", "SCRCPY"],
+);
+// The screen encoder is the same wherever it is built.
+for (const path of [
+  "apps/host-agent/Dockerfile",
+  "packages/libvirt-adapter/integration/console/runner.Dockerfile",
+]) {
+  assert.deepEqual(pinnedDownloads(path), { FFMPEG: appDownloads.FFMPEG });
+}
+const [selkiesVersion] = appDownloads.SELKIES.split(" ");
 const imageVersions = [
   ...workspaceImages.matchAll(/selkiesVersion: '([^']+)'/g),
 ].map(([, version]) => version);
