@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { IconArrowBarToDown } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
@@ -21,6 +22,7 @@ import {
   type ContainerLogWindow
 } from '@/shared/model/platform/container-log-tail'
 import { LogsConsole, LogsToggleButton } from '@/shared/ui/logs/logs-console'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import type { RefreshResult } from '@/hooks/use-refresh-confirmation'
 import type { DockerResourceRef, PlatformContainerLog } from '@/shared/contracts/platform'
 
@@ -105,18 +107,28 @@ export const ContainerLogsSection = ({
       downloadName={`${containerName ?? container.id}-logs.txt`}
       following={live}
       controls={
-        <LogsToggleButton
-          pressed={live}
+        <PageBarAction
+          place='section'
+          icon={IconArrowBarToDown}
+          label={live ? t('following') : t('follow')}
+          accent={live}
+          aria-pressed={live}
           disabled={!running}
           onClick={() => setFollowing(!live)}
         >
-          <StatusDot
-            tone={live ? 'primary' : 'neutral'}
-            size='sm'
-            pulse={live}
-          />
-          {live ? t('following') : t('follow')}
-        </LogsToggleButton>
+          <LogsToggleButton
+            pressed={live}
+            disabled={!running}
+            onClick={() => setFollowing(!live)}
+          >
+            <StatusDot
+              tone={live ? 'primary' : 'neutral'}
+              size='sm'
+              pulse={live}
+            />
+            {live ? t('following') : t('follow')}
+          </LogsToggleButton>
+        </PageBarAction>
       }
       filters={
         <ContainerLogsFilters

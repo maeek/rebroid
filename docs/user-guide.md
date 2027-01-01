@@ -20,7 +20,7 @@ With only one kind available, you go straight to it.
 **Search.** Press **⌘K** (**Ctrl+K** on Windows and Linux) on any page to search pages, machines, workflows and APKs.
 On lists, it also finds the items of the list.
 On a phone, use **Shortcuts** in the bottom navigation.
-On the page of a machine or a workflow it is under **More**.
+On the page of a machine, a Docker container or a workflow it is under **More**.
 
 ## Virtual devices
 

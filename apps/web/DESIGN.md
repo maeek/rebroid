@@ -524,7 +524,7 @@ An action that cannot run now is disabled with its reason (`disabledReason`), or
   A page opts in with `useMarkIdentity`.
   With reduced motion it changes at once.
 - **Mobile:** a 3.5rem bottom bar above the safe area; hidden while a device fills the screen.
-- **The tools of a page on a phone** (`shared/ui/page/page-action-bar`) take the place of the tabs for as long as the page is open, where people stay on a page to work on one thing: a machine or a workflow.
+- **The tools of a page on a phone** (`shared/ui/page/page-action-bar`) take the place of the tabs for as long as the page is open, where people stay on a page to work on one thing: a machine, a Docker container or a workflow.
   A list, a page of settings and a page to read keep the tabs.
   - The first place is the way back to the list the page belongs to, with the name of that list.
     The last is the navigation's own **More**, which then has **Shortcuts** too.
@@ -532,6 +532,8 @@ An action that cannot run now is disabled with its reason (`disabledReason`), or
     What does not fit there stays in the page or its "…" menu, and so does everything that destroys something.
   - In the workflow editor the tools are **Add step**, **Fit**, the test run and **Save**, and with YAML open only the last two.
     Undo and redo are in its toolbar.
+  - On the page of a Docker container they are **Restart**, **Start** or **Stop**, and one of the open section: **Follow** for logs, **Connect** for networks, and **Connect**, **Disconnect** or **Reconnect** for the terminal.
+    Pausing the list of processes stays in the page, because **Pause** beside **Stop** would read as pausing the container.
   - `PageBarAction` puts the main action of a heading or section in the bar instead of in the page, never in both.
   - Bars that come and go (unsaved changes, a selection, the summary of a new machine) cover it while they are there.
 

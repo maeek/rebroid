@@ -156,6 +156,14 @@ describe('container resource details', () => {
     expect(screen.getByRole('button', { name: 'Stop' })).toBeEnabled()
   })
 
+  it('has the way back and its power actions in the bar of a phone', () => {
+    details.container.state = 'running'
+    page()
+    const bar = within(screen.getByRole('toolbar', { name: 'Page actions' }))
+    expect(bar.getByRole('link', { name: 'Back to Containers' })).toHaveAttribute('href', '/admin/docker/containers')
+    expect(bar.getByRole('button', { name: 'Stop' })).toBeEnabled()
+  })
+
   it('lists the processes, the busiest first, and names the columns it knows', async () => {
     details.container.state = 'running'
     vi.mocked(getBff).mockResolvedValue({

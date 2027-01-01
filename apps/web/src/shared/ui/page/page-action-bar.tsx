@@ -27,7 +27,7 @@ type PageBarButtonProps = {
   accent?: boolean
   pending?: boolean
   ref?: Ref<HTMLButtonElement>
-} & Pick<ComponentProps<'button'>, 'aria-controls' | 'disabled' | 'onClick' | 'title'>
+} & Pick<ComponentProps<'button'>, 'aria-controls' | 'aria-pressed' | 'disabled' | 'onClick' | 'title'>
 
 export const PageBarButton = ({
   icon,
@@ -117,16 +117,43 @@ export const PageBarSlot = ({ ref }: { ref: Ref<HTMLDivElement> }) => (
   />
 )
 
-/**
- * A main action of the page: in the bar on a phone, and everywhere else as its children. Without children the page has
- * another way to it there.
- */
+/** Whether the page has this place in a bar, and so leaves out what stands there. */
+export const useInPageBar = (place: PageBarPlace) => useContext(PageBarPlacesContext)?.[place] !== undefined
+
+/** Main actions of the page that belong together: in the bar on a phone, and everywhere else as the children. */
+export const PageBarActions = ({
+  place,
+  tools,
+  children
+}: {
+  place: PageBarPlace
+  tools: readonly ({ id: string } & PageBarButtonProps)[]
+  children?: ReactNode
+}) => {
+  const target = useContext(PageBarPlacesContext)?.[place]
+  if (target === undefined) return children
+  if (!target) return null
+  return createPortal(
+    tools.map(({ id, ...tool }) => (
+      <PageBarButton
+        key={id}
+        {...tool}
+      />
+    )),
+    target
+  )
+}
+
+/** One of them. Without children the page has another way to it where there is no bar. */
 export const PageBarAction = ({
   place,
   children,
   ...button
-}: { place: PageBarPlace; children?: ReactNode } & PageBarButtonProps) => {
-  const target = useContext(PageBarPlacesContext)?.[place]
-  if (target === undefined) return children
-  return target ? createPortal(<PageBarButton {...button} />, target) : null
-}
+}: { place: PageBarPlace; children?: ReactNode } & PageBarButtonProps) => (
+  <PageBarActions
+    place={place}
+    tools={[{ id: place, ...button }]}
+  >
+    {children}
+  </PageBarActions>
+)

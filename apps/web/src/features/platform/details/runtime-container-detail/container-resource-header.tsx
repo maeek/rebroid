@@ -19,6 +19,7 @@ import { containerRef } from '@/shared/model/workflows/machine-refs'
 import { HostName } from '@/shared/ui/host-name'
 import { MachineActionsMenu } from '@/shared/ui/machine-actions/machine-action-menus'
 import { MachineRunMark } from '@/shared/ui/machine-state/machine-run-mark'
+import { PageBarActions } from '@/shared/ui/page/page-action-bar'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
@@ -26,8 +27,36 @@ import { useContainerDetailContext, useContainerDetailControllerContext } from '
 import { containerChanges } from './container-detail-utils'
 import { useUptime } from './use-uptime'
 import type { PlatformContainerDetails } from '@/shared/contracts/platform'
+import type { MachineAction } from '@/shared/ui/machine-actions/machine-action'
 
 type Container = PlatformContainerDetails['container']
+
+type HeadingTool = Pick<MachineAction, 'id' | 'icon' | 'label' | 'disabled' | 'onSelect'>
+
+/** Restart, and what starts or stops the container: in the heading, or in the bar of the page on a phone. */
+const HeadingTools = ({ tools }: { tools: readonly HeadingTool[] }) => (
+  <PageBarActions
+    place='heading'
+    tools={tools.map(({ onSelect, ...tool }) => ({
+      ...tool,
+      accent: tool.id === 'start' || tool.id === 'unpause',
+      onClick: onSelect
+    }))}
+  >
+    {tools.map(({ id, icon: Icon, label, disabled, onSelect }) => (
+      <Button
+        key={id}
+        type='button'
+        variant='secondary'
+        disabled={disabled}
+        onClick={onSelect}
+      >
+        <Icon className='size-4' />
+        {label}
+      </Button>
+    ))}
+  </PageBarActions>
+)
 
 const ContainerActions = ({
   container,
@@ -41,14 +70,18 @@ const ContainerActions = ({
   handlers: ContainerActionHandlers
 }) => {
   const t = useTranslations('platformDetails.container.header')
+  const tCommon = useTranslations('common.actions')
   const groupsFor = useContainerActionGroups()
   const row = { ...container, ownService }
   const { buttons, menu } = splitHeadingActions(groupsFor(row, { busy, page: true, ...handlers }))
-  const power = buttons.some(({ id }) => id !== 'restart')
+  const tools: HeadingTool[] = buttons.filter(({ href }) => !href)
+  // One that Docker can neither start nor stop now, such as while it is removed.
+  if (!ownService && !buttons.some(({ id }) => id !== 'restart'))
+    tools.push({ id: 'stop', icon: IconPlayerStopFilled, label: tCommon('stop'), disabled: true })
 
   return (
     <div className='flex flex-wrap items-center gap-2'>
-      {buttons.map(({ id, icon: Icon, label, href, disabled, onSelect }) =>
+      {buttons.map(({ id, icon: Icon, label, href }) =>
         href ? (
           <Button
             key={id}
@@ -60,41 +93,15 @@ const ContainerActions = ({
               {label}
             </Link>
           </Button>
-        ) : (
-          <Button
-            key={id}
-            type='button'
-            variant='secondary'
-            disabled={disabled}
-            onClick={onSelect}
-          >
-            <Icon className='size-4' />
-            {label}
-          </Button>
-        )
+        ) : null
       )}
-      {/* One that Docker can neither start nor stop now, such as while it is removed. */}
-      {power || ownService ? null : <DisabledStop />}
+      <HeadingTools tools={tools} />
       <MachineActionsMenu
         name={container.names[0] ?? container.shortId}
         groups={menu}
         trigger={<MoreButton label={t('moreActions')} />}
       />
     </div>
-  )
-}
-
-const DisabledStop = () => {
-  const t = useTranslations('common.actions')
-  return (
-    <Button
-      type='button'
-      variant='secondary'
-      disabled
-    >
-      <IconPlayerStopFilled className='size-4' />
-      {t('stop')}
-    </Button>
   )
 }
 
@@ -119,30 +126,15 @@ const WaitingActions = ({ container }: { container?: Container }) => {
   const t = useTranslations('platformDetails.container.header')
   const tCommon = useTranslations('common.actions')
   const changes = container ? containerChanges(container) : null
+  const tools: HeadingTool[] = []
+  if (changes?.restart) tools.push({ id: 'restart', icon: IconRefresh, label: tCommon('restart'), disabled: true })
+  if (changes?.unpause) tools.push({ id: 'unpause', icon: IconPlayerPlayFilled, label: t('resume'), disabled: true })
+  else if (changes?.start)
+    tools.push({ id: 'start', icon: IconPlayerPlayFilled, label: tCommon('start'), disabled: true })
+  else tools.push({ id: 'stop', icon: IconPlayerStopFilled, label: tCommon('stop'), disabled: true })
   return (
     <div className='flex flex-wrap items-center gap-2'>
-      {changes?.restart ? (
-        <Button
-          type='button'
-          variant='secondary'
-          disabled
-        >
-          <IconRefresh className='size-4' />
-          {tCommon('restart')}
-        </Button>
-      ) : null}
-      {changes?.start || changes?.unpause ? (
-        <Button
-          type='button'
-          variant='secondary'
-          disabled
-        >
-          <IconPlayerPlayFilled className='size-4' />
-          {changes.unpause ? t('resume') : tCommon('start')}
-        </Button>
-      ) : (
-        <DisabledStop />
-      )}
+      <HeadingTools tools={tools} />
       <MoreButton
         label={t('moreActions')}
         disabled

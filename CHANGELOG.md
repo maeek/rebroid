@@ -109,7 +109,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - Rebroid looks for new releases and newer images only after the first setup is finished, where you can turn both off.
 - A remote desktop that does not connect says why, such as an unknown host name, a closed port, no route or an address that Rebroid does not connect to. Before, it said only that Rebroid could not connect or that the computer did not answer.
 - **New remote desktop** and the connections of a virtual machine have the same form. **Link to machine** beside the address adds the connection to a virtual machine you own, instead of the list of machines under the form.
-- On a phone, the bottom bar shows what you can do on the page of a machine: back to **Machines**, its screen, **Start** or **Stop**, and the main action of the open section, such as **Upload files** or a snapshot. The workflow editor has **Add step**, **Fit**, **Test** or **Run**, **Save** and a way back to **Workflows** there, and **Undo** and **Redo** at its top. The other pages and **Shortcuts** are under **More**.
+- On a phone, the bottom bar shows what you can do on the page of a machine: back to **Machines**, its screen, **Start** or **Stop**, and the main action of the open section, such as **Upload files** or a snapshot. The page of a Docker container has **Restart**, **Start** or **Stop**, and **Follow** or **Connect** for its logs, networks and terminal there. The workflow editor has **Add step**, **Fit**, **Test** or **Run**, **Save** and a way back to **Workflows** there, and **Undo** and **Redo** at its top. The other pages and **Shortcuts** are under **More**.
 
 ### Fixed
 

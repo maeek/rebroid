@@ -7,6 +7,7 @@ import {
   IconMaximize,
   IconMinimize,
   IconPlugConnected,
+  IconPlugConnectedX,
   IconRefresh
 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
@@ -32,6 +33,7 @@ import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { isWorkspaceResource, resourceMachineHref } from '@/shared/model/platform/resource-machine'
+import { PageBarAction, useInPageBar } from '@/shared/ui/page/page-action-bar'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { StateView } from '@/shared/ui/state-view'
 import { terminalFontSizes } from '@/shared/ui/terminal/terminal-font-size'
@@ -254,6 +256,8 @@ export const ContainerTerminalContent = ({
     selection
   } = useContainerTerminal(containerId, startedAt)
   const { target: fullscreenTarget, fullscreen, toggle: toggleFullscreen } = useFullscreen()
+  // In full screen only the terminal itself is on the screen.
+  const inBar = useInPageBar('section') && !fullscreen
   const copy = useCopyAction({ success: t('copied'), failure: t('copyFailed') })
   const sentUser = user === imageUser ? '' : user
   const pending = status === 'connecting'
@@ -292,6 +296,9 @@ export const ContainerTerminalContent = ({
     void connect(sentUser)
   }
 
+  let connectLabel = ended ? t('reconnect') : t('connect')
+  if (pending) connectLabel = t('status.connecting')
+
   return (
     <Section
       aria-label={t('label')}
@@ -299,6 +306,25 @@ export const ContainerTerminalContent = ({
       className='lg:flex-1'
       contentClassName='gap-3 lg:min-h-0 lg:flex-1'
     >
+      {inBar && connected ? (
+        <PageBarAction
+          place='section'
+          icon={IconPlugConnectedX}
+          label={t('disconnect')}
+          onClick={disconnect}
+        />
+      ) : null}
+      {inBar && !connected ? (
+        <PageBarAction
+          place='section'
+          icon={ended ? IconRefresh : IconPlugConnected}
+          label={connectLabel}
+          accent
+          pending={pending}
+          disabled={loading}
+          onClick={open}
+        />
+      ) : null}
       <div
         ref={fullscreenTarget}
         className='flex min-h-0 flex-col overflow-hidden rounded-panel bg-terminal text-terminal-foreground max-lg:h-[60dvh] max-lg:min-h-96 lg:flex-1'
@@ -428,7 +454,7 @@ export const ContainerTerminalContent = ({
               />
             )}
           </BarButton>
-          {connected || ended ? (
+          {connected || (ended && !inBar) ? (
             <Button
               type='button'
               size='sm'
@@ -444,7 +470,7 @@ export const ContainerTerminalContent = ({
               {t('reconnect')}
             </Button>
           ) : null}
-          {connected || pending ? (
+          {pending || (connected && !inBar) ? (
             <Button
               type='button'
               size='sm'
@@ -484,16 +510,18 @@ export const ContainerTerminalContent = ({
                   user: () => <span className='font-mono text-terminal-foreground'>{userLabel}</span>
                 })}
               </p>
-              <Button
-                type='button'
-                onClick={open}
-              >
-                <IconPlugConnected
-                  aria-hidden
-                  className='size-4'
-                />
-                {t('connect')}
-              </Button>
+              {inBar ? null : (
+                <Button
+                  type='button'
+                  onClick={open}
+                >
+                  <IconPlugConnected
+                    aria-hidden
+                    className='size-4'
+                  />
+                  {t('connect')}
+                </Button>
+              )}
             </div>
           ) : null}
         </div>

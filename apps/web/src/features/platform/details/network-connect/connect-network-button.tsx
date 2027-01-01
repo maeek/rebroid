@@ -14,6 +14,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { connectPlatformNetworkContainerAction } from '@/server/orchestrator/platform/network-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { PageBarAction } from '@/shared/ui/page/page-action-bar'
 import { ConnectionFields } from './connection-fields'
 import {
   candidateName,
@@ -165,14 +166,22 @@ export const ConnectNetworkButton = ({ target }: { target: ConnectTarget }) => {
   const wants = wantedBy(target)
   return (
     <>
-      <Button
-        type='button'
-        variant='secondary'
+      <PageBarAction
+        place='section'
+        icon={IconPlugConnected}
+        label={t('submit')}
+        name={t(`${wants}.title`)}
         onClick={() => setOpen(true)}
       >
-        <IconPlugConnected className='size-4' />
-        {t(`${wants}.title`)}
-      </Button>
+        <Button
+          type='button'
+          variant='secondary'
+          onClick={() => setOpen(true)}
+        >
+          <IconPlugConnected className='size-4' />
+          {t(`${wants}.title`)}
+        </Button>
+      </PageBarAction>
       <FormDialog
         open={open}
         size='md'
