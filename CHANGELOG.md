@@ -146,6 +146,8 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - On a phone, **Machines** no longer comes back empty after a reload, and its machines and buttons no longer jump while it loads. The number of machines stands beside the name of the page.
 - On a phone, lists no longer show checkboxes for a moment while they load.
 - On a phone, opening a virtual machine no longer leaves its small screen over the page for a moment.
+- **Live** graphs of a virtual machine, a container and a host start with the last 10 minutes that Rebroid measured, instead of empty, and fill the time in which the page was closed or the phone asleep. The graphs on the page of an Android device still start when you open it.
+- The CPU, disk and network use of a virtual machine no longer shows 0 for the first seconds after you open its page.
 
 ## v1.0.0 - 2026-12-28
 

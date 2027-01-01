@@ -133,7 +133,7 @@
     "title": "Live resources",
     "statsFailed": "Could not collect live container stats.",
     "paused": "Paused",
-    "live": "Live · every {seconds, number} s",
+    "live": "Last {minutes, number} min · updated every {seconds, number} s",
     "resume": "Resume",
     "pause": "Pause",
     "clear": "Clear",

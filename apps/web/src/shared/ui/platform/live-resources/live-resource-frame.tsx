@@ -8,9 +8,11 @@ import { Notice } from '@/components/ui/notice'
 import { StatusDot } from '@/components/ui/status-dot'
 import { Visible } from '@/components/ui/visible'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
+import { liveWindowMs } from './live-history'
 import { liveStatsSampleIntervalMs } from './live-stats-history'
 
 const sampleSeconds = liveStatsSampleIntervalMs / 1000
+const windowMinutes = liveWindowMs / 60_000
 
 /** The section around live graphs: whether they are live or paused, the buttons for that, and why a reading failed. */
 export const LiveResourceFrame = ({
@@ -51,7 +53,7 @@ export const LiveResourceFrame = ({
               tone={paused ? 'neutral' : 'success'}
               pulse={!paused}
             />
-            {paused ? t('paused') : t('live', { seconds: sampleSeconds })}
+            {paused ? t('paused') : t('live', { minutes: windowMinutes, seconds: sampleSeconds })}
           </span>
         )
       }

@@ -133,7 +133,7 @@
     "title": "Zasoby na żywo",
     "statsFailed": "Nie udało się pobrać bieżących statystyk kontenera.",
     "paused": "Wstrzymano",
-    "live": "Na żywo · co {seconds, number} s",
+    "live": "Ostatnie {minutes, number} min · aktualizacja co {seconds, number} s",
     "resume": "Wznów",
     "pause": "Wstrzymaj",
     "clear": "Wyczyść",

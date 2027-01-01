@@ -22,6 +22,7 @@ export const HostUsageSection = ({
   const live = virtualMachinesEnabled && host.state.state === 'connected'
   const [chosen, setChosen] = useState<UsageView>()
   if (host.kind === 'ssh') return live ? <HostResourcesSection host={host} /> : null
+  const metricsHostId = isLocalHost(host) ? localDockerHostId : host.id
   const view = !chosen || (chosen === 'live' && !live) ? '1h' : chosen
   const switcher = (value: UsageView) => (
     <UsageRangeSwitch
@@ -33,13 +34,14 @@ export const HostUsageSection = ({
   const liveGraph = (
     <HostResourcesSection
       host={host}
+      metricsHostId={metricsHostId}
       switcher={switcher('live')}
     />
   )
   if (view === 'live') return liveGraph
   return (
     <HostUsageHistory
-      hostId={isLocalHost(host) ? localDockerHostId : host.id}
+      hostId={metricsHostId}
       range={view}
       switcher={switcher(view)}
       whenUnsupported={live && !chosen ? liveGraph : undefined}

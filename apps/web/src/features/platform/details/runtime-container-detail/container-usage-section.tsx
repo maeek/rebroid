@@ -18,8 +18,14 @@ import type { DockerResourceRef, PlatformContainerStats } from '@/shared/contrac
 
 const nothing: number[] = []
 
+/** Where the measurements of a container are. */
+const storedUsageOf = ({ hostId, id }: DockerResourceRef) => ({
+  path: `/api/bff/platform/containers/${encodeURIComponent(id)}/metrics`,
+  query: { host: hostId }
+})
+
 const ContainerUsageHistory = ({
-  container: { hostId, id },
+  container,
   range,
   switcher
 }: {
@@ -29,11 +35,8 @@ const ContainerUsageHistory = ({
 }) => {
   const t = useTranslations('sharedUi.usageHistory')
   const format = useUsageFormats()
-  const { data, error } = useUsageHistory<ContainerMetrics>(
-    `/api/bff/platform/containers/${encodeURIComponent(id)}/metrics`,
-    range,
-    { query: { host: hostId } }
-  )
+  const { path, query } = storedUsageOf(container)
+  const { data, error } = useUsageHistory<ContainerMetrics>(path, range, { query })
   const window = historyWindowOf(data)
   const valuesOf = (name: keyof ContainerMetrics['history']) => data?.history[name] ?? nothing
   const memoryLimit = valuesOf('memoryLimitBytes').findLast(value => value !== null)
@@ -120,6 +123,7 @@ export const ContainerUsageSection = ({ container, running }: { container: Docke
           signal
         )
       }
+      stored={storedUsageOf(container)}
       switcher={switcher}
     />
   )

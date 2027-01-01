@@ -8,6 +8,7 @@ import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { isVirtualMachineRunning } from '@/shared/model/machines/virtual-machine-power-actions'
+import { latestOf, peakOf, useLiveHistory } from '@/shared/ui/platform/live-resources/live-history'
 import { LiveResourceCard } from '@/shared/ui/platform/live-resources/live-resource-card'
 import { LiveResourceChart } from '@/shared/ui/platform/live-resources/live-resource-chart'
 import { LiveResourceFrame } from '@/shared/ui/platform/live-resources/live-resource-frame'
@@ -20,10 +21,11 @@ import { UsageRangeSwitch, type UsageView } from '@/shared/ui/platform/usage-his
 import {
   appendMachinePerformanceSample,
   emptyMachinePerformanceHistory,
-  summarizeMachinePerformance,
-  type MachinePerformanceHistory
+  type MachinePerformanceHistory,
+  type MachinePerformancePoint
 } from './machine-performance-history'
-import { MachineUsageHistory } from './machine-usage-history'
+import { MachineUsageHistory, machineMetricsPath } from './machine-usage-history'
+import type { MachineMetrics } from '@/shared/contracts/metrics'
 import type {
   HostReadStatus,
   VirtualMachineStatsRead,
@@ -57,14 +59,31 @@ const RatePair = ({ incoming, outgoing }: { incoming: Rate; outgoing: Rate }) =>
   </span>
 )
 
-/** Live CPU, memory, disk and network of a running machine, from libvirt's domain statistics. */
+const storedPoint = ({ history }: MachineMetrics, index: number, time: number): MachinePerformancePoint => ({
+  time,
+  cpuPercent: history.cpuPercent[index],
+  memoryBytes: history.memoryBytes[index],
+  memoryTotalBytes: history.memoryTotalBytes[index],
+  diskReadBytesPerSecond: history.readBytesPerSecond[index],
+  diskWriteBytesPerSecond: history.writtenBytesPerSecond[index],
+  networkReceivedBytesPerSecond: history.receivedBytesPerSecond[index],
+  networkSentBytesPerSecond: history.sentBytesPerSecond[index]
+})
+
+/**
+ * CPU, memory, disk and network of a running machine in the last minutes: live from libvirt's domain statistics, and
+ * before the page was open as its host stored them.
+ */
 const MachineLivePerformance = ({
   hostId,
   uuid,
+  stored,
   switcher
 }: {
   hostId: string
   uuid: string
+  /** Whether its host stores measurements. */
+  stored: boolean
   /** The choice between this and the stored history, where there is one. */
   switcher?: ReactNode
 }) => {
@@ -87,23 +106,32 @@ const MachineLivePerformance = ({
   )
   const stats = data?.stats ?? null
 
-  // Record each new sample once. The history is page state only and resets when the page closes.
+  // Record each new sample once.
   if (stats && stats !== recorded) {
     setRecorded(stats)
     setHistory(current => appendMachinePerformanceSample(current, stats, liveStatsHistoryLimit))
   }
 
-  const percent = (value: number) =>
-    intl.number(value / 100, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
-  const rateText = (value: number) => `${format.bytes(Math.round(value))}/s`
-  const { points } = history
-  const latest = points.at(-1)
-  const summary = summarizeMachinePerformance(points)
+  const { points, window, clear } = useLiveHistory<MachineMetrics, MachinePerformancePoint>(
+    history.points,
+    stored ? { path: machineMetricsPath(hostId, uuid), pointOf: storedPoint } : null,
+    paused
+  )
+  const percent = (value: number | null) =>
+    value === null
+      ? '—'
+      : intl.number(value / 100, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  const bytes = (value: number | null) => (value === null ? '—' : format.bytes(value))
+  const rateText = (value: number | null) => (value === null ? '—' : `${format.bytes(Math.round(value))}/s`)
+  type Value = Exclude<keyof MachinePerformancePoint, 'time'>
+  const valuesOf = (name: Value) => points.map(point => point[name])
+  const latest = (name: Value) => latestOf(points, point => point[name])
+  const peak = (name: Value) => peakOf(points, point => point[name])
   const vcpus = history.last?.vcpus ?? null
-  const memoryTotal = latest?.memoryTotalBytes ?? null
+  const memoryTotal = latest('memoryTotalBytes')
   const hostUnavailable = data !== undefined && data.host.state !== 'connected'
   const emptyKey = emptyReason({ hostUnavailable, noStats: data !== undefined && !stats })
-  const loading = !latest && !error && !emptyKey
+  const loading = !points.length && !error && !emptyKey
   const failure = error ? failureText.message(error, t('failed')) : null
 
   return (
@@ -113,7 +141,7 @@ const MachineLivePerformance = ({
       paused={paused}
       onPausedChange={setPaused}
       canClear={points.length > 0}
-      onClear={() => setHistory(current => ({ points: [], last: current.last }))}
+      onClear={clear}
       unavailable={emptyKey ? t(`empty.${emptyKey}`) : null}
       failure={failure}
     >
@@ -122,30 +150,30 @@ const MachineLivePerformance = ({
           <LiveResourceCard
             label={t('cpu')}
             loading={loading}
-            value={latest ? percent(latest.cpuPercent) : '—'}
-            detail={t('cpuDetail', { cpus: vcpus ?? 0, peak: percent(summary.cpuPeak) })}
+            value={percent(latest('cpuPercent'))}
+            detail={vcpus === null ? null : t('cpuDetail', { cpus: vcpus, peak: percent(peak('cpuPercent')) })}
             chart={
               <LiveResourceChart
-                slots={liveStatsHistoryLimit}
+                window={window}
                 max={100}
-                series={[{ values: points.map(point => point.cpuPercent), metric: 'cpu' }]}
+                series={[{ values: valuesOf('cpuPercent'), metric: 'cpu' }]}
               />
             }
           />
           <LiveResourceCard
             label={t('memory')}
             loading={loading}
-            value={latest ? format.bytes(latest.memoryBytes) : '—'}
+            value={bytes(latest('memoryBytes'))}
             detail={
               memoryTotal
-                ? t('memoryDetail', { peak: format.bytes(summary.memoryPeak), total: format.bytes(memoryTotal) })
-                : t('memoryDetailNoTotal', { peak: format.bytes(summary.memoryPeak) })
+                ? t('memoryDetail', { peak: bytes(peak('memoryBytes')), total: format.bytes(memoryTotal) })
+                : t('memoryDetailNoTotal', { peak: bytes(peak('memoryBytes')) })
             }
             chart={
               <LiveResourceChart
-                slots={liveStatsHistoryLimit}
+                window={window}
                 max={memoryTotal ?? undefined}
-                series={[{ values: points.map(point => point.memoryBytes), metric: 'memory' }]}
+                series={[{ values: valuesOf('memoryBytes'), metric: 'memory' }]}
               />
             }
           />
@@ -153,25 +181,29 @@ const MachineLivePerformance = ({
             label={t('disk')}
             loading={loading}
             value={
-              latest ? (
+              points.length ? (
                 <RatePair
-                  incoming={{ label: t('read'), metric: 'disk', value: rateText(latest.diskReadBytesPerSecond) }}
-                  outgoing={{ label: t('write'), metric: 'diskWrite', value: rateText(latest.diskWriteBytesPerSecond) }}
+                  incoming={{ label: t('read'), metric: 'disk', value: rateText(latest('diskReadBytesPerSecond')) }}
+                  outgoing={{
+                    label: t('write'),
+                    metric: 'diskWrite',
+                    value: rateText(latest('diskWriteBytesPerSecond'))
+                  }}
                 />
               ) : (
                 '—'
               )
             }
             detail={t('diskDetail', {
-              read: rateText(summary.diskReadPeak),
-              write: rateText(summary.diskWritePeak)
+              read: rateText(peak('diskReadBytesPerSecond')),
+              write: rateText(peak('diskWriteBytesPerSecond'))
             })}
             chart={
               <LiveResourceChart
-                slots={liveStatsHistoryLimit}
+                window={window}
                 series={[
-                  { values: points.map(point => point.diskReadBytesPerSecond), metric: 'disk' },
-                  { values: points.map(point => point.diskWriteBytesPerSecond), metric: 'diskWrite' }
+                  { values: valuesOf('diskReadBytesPerSecond'), metric: 'disk' },
+                  { values: valuesOf('diskWriteBytesPerSecond'), metric: 'diskWrite' }
                 ]}
               />
             }
@@ -180,17 +212,17 @@ const MachineLivePerformance = ({
             label={t('network')}
             loading={loading}
             value={
-              latest ? (
+              points.length ? (
                 <RatePair
                   incoming={{
                     label: t('receive'),
                     metric: 'networkIn',
-                    value: rateText(latest.networkReceivedBytesPerSecond)
+                    value: rateText(latest('networkReceivedBytesPerSecond'))
                   }}
                   outgoing={{
                     label: t('send'),
                     metric: 'networkOut',
-                    value: rateText(latest.networkSentBytesPerSecond)
+                    value: rateText(latest('networkSentBytesPerSecond'))
                   }}
                 />
               ) : (
@@ -198,15 +230,15 @@ const MachineLivePerformance = ({
               )
             }
             detail={t('networkDetail', {
-              received: rateText(summary.networkReceivedPeak),
-              sent: rateText(summary.networkSentPeak)
+              received: rateText(peak('networkReceivedBytesPerSecond')),
+              sent: rateText(peak('networkSentBytesPerSecond'))
             })}
             chart={
               <LiveResourceChart
-                slots={liveStatsHistoryLimit}
+                window={window}
                 series={[
-                  { values: points.map(point => point.networkReceivedBytesPerSecond), metric: 'networkIn' },
-                  { values: points.map(point => point.networkSentBytesPerSecond), metric: 'networkOut' }
+                  { values: valuesOf('networkReceivedBytesPerSecond'), metric: 'networkIn' },
+                  { values: valuesOf('networkSentBytesPerSecond'), metric: 'networkOut' }
                 ]}
               />
             }
@@ -243,6 +275,7 @@ export const MachinePerformanceSection = ({
       <MachineLivePerformance
         hostId={hostId}
         uuid={uuid}
+        stored={false}
       />
     ) : null
   const view = chosen === 'live' && !running ? '1h' : chosen
@@ -257,6 +290,7 @@ export const MachinePerformanceSection = ({
     <MachineLivePerformance
       hostId={hostId}
       uuid={uuid}
+      stored
       switcher={switcher}
     />
   ) : (

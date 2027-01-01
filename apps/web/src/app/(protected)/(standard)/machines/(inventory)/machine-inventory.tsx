@@ -110,7 +110,9 @@ export function MachineInventory({
   const userId = account?.userId ?? ''
   const showOwner = account?.canFilterByOwner ?? false
   const externalOff = external.data !== undefined && !external.data.external?.availability.enabled
-  const offered = (givenAccount?.addable ?? addable ?? account?.addable)?.filter(kind => kind !== 'external' || !externalOff)
+  const offered = (givenAccount?.addable ?? addable ?? account?.addable)?.filter(
+    kind => kind !== 'external' || !externalOff
+  )
   const mayAddAndroid = offered?.includes('android') ?? false
   const isAdmin = useShellUser()?.isPlatformAdmin
   // A domain XML can reach into its host, so importing one is for administrators.

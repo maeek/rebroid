@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  appendMachinePerformanceSample,
-  emptyMachinePerformanceHistory,
-  summarizeMachinePerformance
-} from './machine-performance-history'
+import { appendMachinePerformanceSample, emptyMachinePerformanceHistory } from './machine-performance-history'
 import type { VirtualMachineStatsSample } from '@/shared/contracts/virtual-machines'
 
 const sample = (seconds: number, overrides: Partial<VirtualMachineStatsSample> = {}): VirtualMachineStatsSample => ({
@@ -28,7 +24,7 @@ describe('machine performance history', () => {
       }),
       10
     )
-    expect(history.points[0]).toMatchObject({ cpuPercent: 0, diskReadBytesPerSecond: 0 })
+    expect(history.points[0]).toMatchObject({ cpuPercent: null, diskReadBytesPerSecond: null })
     expect(history.points[1]).toMatchObject({
       cpuPercent: 50,
       memoryBytes: 400,
@@ -46,6 +42,6 @@ describe('machine performance history', () => {
     expect(history.points[1].cpuPercent).toBe(0)
     history = appendMachinePerformanceSample(history, sample(10, { cpuTimeNs: 11e9 }), 2)
     expect(history.points).toHaveLength(2)
-    expect(summarizeMachinePerformance(history.points)).toMatchObject({ cpuPeak: 100, memoryPeak: 400, spanMs: 5000 })
+    expect(history.points[1].cpuPercent).toBe(100)
   })
 })

@@ -1,11 +1,11 @@
 import type { VirtualMachineHostResources } from '@/shared/contracts/virtual-machines'
 
-type HostResourcePoint = {
+export type HostResourcePoint = {
   time: number
   /** Share of CPU time spent busy since the previous sample, 0 to 100. */
-  cpuPercent: number
-  memoryBytes: number
-  memoryTotalBytes: number
+  cpuPercent: number | null
+  memoryBytes: number | null
+  memoryTotalBytes: number | null
 }
 
 export type HostResourceHistory = {

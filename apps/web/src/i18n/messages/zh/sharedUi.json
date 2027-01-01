@@ -133,7 +133,7 @@
     "title": "实时资源",
     "statsFailed": "无法收集实时容器统计信息。",
     "paused": "已暂停",
-    "live": "实时 · 每 {seconds, number} 秒",
+    "live": "最近 {minutes, number} 分钟 · 每 {seconds, number} 秒更新",
     "resume": "继续",
     "pause": "暂停",
     "clear": "清除",

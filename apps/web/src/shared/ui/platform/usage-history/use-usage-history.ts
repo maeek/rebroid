@@ -16,12 +16,16 @@ const refreshMs: Record<MetricRange, number> = {
 export const useUsageHistory = <Metrics>(
   path: string,
   range: MetricRange,
-  { query = {}, initialData }: { query?: Record<string, string>; initialData?: Metrics } = {}
+  {
+    query = {},
+    initialData,
+    enabled = true
+  }: { query?: Record<string, string>; initialData?: Metrics; enabled?: boolean } = {}
 ) => {
   const search = new URLSearchParams({ ...query, range })
   return usePollingQuery<Metrics>(
     ['usage-history', path, search.toString()],
     ({ signal }) => getBff<Metrics>(`${path}?${search}`, signal),
-    { intervalMs: refreshMs[range], keepPrevious: true, initialData }
+    { intervalMs: refreshMs[range], keepPrevious: true, initialData, enabled }
   )
 }

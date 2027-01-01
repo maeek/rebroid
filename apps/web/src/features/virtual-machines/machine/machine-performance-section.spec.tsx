@@ -4,6 +4,7 @@ import { getBff } from '@/lib/http/bff'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { MachinePerformanceSection } from './machine-performance-section'
 import type { MachineMetrics } from '@/shared/contracts/metrics'
+import type { VirtualMachineStatsSample } from '@/shared/contracts/virtual-machines'
 
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 
@@ -53,6 +54,41 @@ describe('MachinePerformanceSection', () => {
     vi.mocked(getBff).mockResolvedValue({ host: { state: 'connected' }, stats: null })
     show('ssh', 'running')
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
-    expect(vi.mocked(getBff).mock.calls[0][0]).toMatch(/\/stats$/)
+    expect(vi.mocked(getBff).mock.calls.every(([path]) => path.endsWith('/stats'))).toBe(true)
+  })
+
+  it('starts the live graph with what was measured before, and not at 0%', async () => {
+    const sampledAtMs = Date.parse('2026-12-28T13:00:20.000Z')
+    const stats: VirtualMachineStatsSample = {
+      sampledAtMs,
+      cpuTimeNs: 9e9,
+      vcpus: 2,
+      memory: { currentBytes: 1024, maximumBytes: 1024, availableBytes: 1024, usedBytes: 512, residentBytes: 512 },
+      disks: [],
+      interfaces: []
+    }
+    const at = [sampledAtMs / 1000 - 60, sampledAtMs / 1000 - 30]
+    const idle = [0, 0]
+    const past: MachineMetrics = {
+      ...metrics,
+      state: 'measured',
+      at,
+      history: {
+        cpuPercent: [20, 42],
+        memoryBytes: [512, 512],
+        memoryTotalBytes: [1024, 1024],
+        receivedBytesPerSecond: idle,
+        sentBytesPerSecond: idle,
+        readBytesPerSecond: idle,
+        writtenBytesPerSecond: idle
+      }
+    }
+    vi.mocked(getBff).mockImplementation(async path =>
+      path.endsWith('/stats') ? { host: { state: 'connected' }, stats } : past
+    )
+    show('agent', 'running')
+    expect(await screen.findByText('42.0%')).toBeInTheDocument()
+    expect(await screen.findByText('2 virtual CPUs · peak 42.0%')).toBeInTheDocument()
+    expect(screen.queryByText('0.0%')).not.toBeInTheDocument()
   })
 })

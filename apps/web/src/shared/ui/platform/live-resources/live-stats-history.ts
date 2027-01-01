@@ -2,14 +2,14 @@ import type { PlatformContainerStats } from '@/shared/contracts/platform'
 
 /** The orchestrator caches Docker stats for five seconds, so sampling faster only repeats a value. */
 export const liveStatsSampleIntervalMs = 5_000
-/** Ten minutes of samples. The history lives only in this page and is never stored. */
+/** Ten minutes of samples. They live only in this page; what was before comes from the stored measurements. */
 export const liveStatsHistoryLimit = 120
 
 export type LiveStatsPoint = {
   time: number
   /** Null for a first sample without a CPU value: Docker needs two readings to work one out. */
   cpuPercent: number | null
-  memoryBytes: number
+  memoryBytes: number | null
   memoryLimitBytes: number | null
   /** Null for the first sample, which has nothing to compare its counters with. */
   rxBytesPerSecond: number | null
@@ -20,11 +20,9 @@ export type LiveStatsHistory = {
   points: LiveStatsPoint[]
   /** The last raw sample, kept to turn Docker's cumulative network counters into rates. */
   last: PlatformContainerStats | null
-  rxBytes: number
-  txBytes: number
 }
 
-export const emptyLiveStatsHistory: LiveStatsHistory = { points: [], last: null, rxBytes: 0, txBytes: 0 }
+export const emptyLiveStatsHistory: LiveStatsHistory = { points: [], last: null }
 
 const counterDelta = (current: number, previous: number) => Math.max(0, current - previous)
 
@@ -55,19 +53,17 @@ export const appendLiveStatsSample = (
 
   return {
     points: [...history.points, point].slice(-limit),
-    last: stats,
-    rxBytes: history.rxBytes + rx,
-    txBytes: history.txBytes + tx
+    last: stats
   }
 }
 
 /** Average and peak of what was measured. */
-export const summarizeLiveStats = (points: LiveStatsPoint[]) => {
+export const summarizeLiveStats = (points: readonly LiveStatsPoint[]) => {
   const cpu = points.flatMap(point => point.cpuPercent ?? [])
   return {
     cpuAverage: cpu.length ? cpu.reduce((sum, value) => sum + value, 0) / cpu.length : null,
     cpuPeak: cpu.length ? Math.max(...cpu) : null,
-    memoryPeak: Math.max(0, ...points.map(point => point.memoryBytes)),
+    memoryPeak: Math.max(0, ...points.map(point => point.memoryBytes ?? 0)),
     spanMs: points.length > 1 ? points[points.length - 1].time - points[0].time : 0
   }
 }

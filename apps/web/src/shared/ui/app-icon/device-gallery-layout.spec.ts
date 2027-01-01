@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { deviceGalleryMetrics, deviceTileWidth, layoutDeviceGallery, narrowGalleryPlaces } from './device-gallery-layout'
+import {
+  deviceGalleryMetrics,
+  deviceTileWidth,
+  layoutDeviceGallery,
+  narrowGalleryPlaces
+} from './device-gallery-layout'
 
 describe('layoutDeviceGallery', () => {
   it('shrinks a wide screen that nearly fits into the rest of a wide row', () => {

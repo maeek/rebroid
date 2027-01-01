@@ -19,6 +19,10 @@ const useNotice = (metrics: MachineMetrics | undefined) => {
   return metrics.at.length ? null : t('noneInRange')
 }
 
+/** Where the stored measurements of a machine are. */
+export const machineMetricsPath = (hostId: string, uuid: string) =>
+  `/api/bff/virtual-machines/machines/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}/metrics`
+
 /** What a machine used: CPU, memory, disks and network, as its host measured them. */
 export const MachineUsageHistory = ({
   hostId,
@@ -34,10 +38,7 @@ export const MachineUsageHistory = ({
   const tMachine = useTranslations('virtualMachines.machine.performance')
   const t = useTranslations('sharedUi.usageHistory')
   const format = useUsageFormats()
-  const { data, error } = useUsageHistory<MachineMetrics>(
-    `/api/bff/virtual-machines/machines/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}/metrics`,
-    range
-  )
+  const { data, error } = useUsageHistory<MachineMetrics>(machineMetricsPath(hostId, uuid), range)
   const notice = useNotice(data)
   const window = historyWindowOf(data)
   const valuesOf = (name: keyof MachineMetrics['history']) => data?.history[name] ?? nothing

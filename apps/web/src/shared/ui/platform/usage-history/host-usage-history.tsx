@@ -20,6 +20,9 @@ const useNotice = (metrics: HostMetrics | undefined) => {
   return metrics.at.length ? null : t('waiting')
 }
 
+/** Where the stored measurements of a host are. */
+export const hostMetricsPath = (hostId: string) => `/api/bff/platform/hosts/${encodeURIComponent(hostId)}/metrics`
+
 /** What a host used: CPU, memory, disks, load, network and temperatures, as far as it reports them. */
 export const HostUsageHistory = ({
   hostId,
@@ -36,10 +39,7 @@ export const HostUsageHistory = ({
 }) => {
   const t = useTranslations('sharedUi.usageHistory')
   const format = useUsageFormats()
-  const { data, error } = useUsageHistory<HostMetrics>(
-    `/api/bff/platform/hosts/${encodeURIComponent(hostId)}/metrics`,
-    range
-  )
+  const { data, error } = useUsageHistory<HostMetrics>(hostMetricsPath(hostId), range)
   const notice = useNotice(data)
   if (data?.state === 'unsupported' && whenUnsupported) return whenUnsupported
   const now = data?.now
