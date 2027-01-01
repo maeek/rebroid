@@ -44,7 +44,9 @@ it('forwards schedule pagination for the authenticated owner and bounds the requ
   expect(publicApiDocument().paths['/api/public/v1/schedules'].get).toMatchObject({
     parameters: [
       { name: 'page', in: 'query', required: false, schema: { type: 'integer' } },
-      { name: 'pageSize', in: 'query', required: false, schema: { type: 'integer', maximum: 100 } }
+      { name: 'pageSize', in: 'query', required: false, schema: { type: 'integer', maximum: 100 } },
+      { name: 'search', in: 'query', required: false },
+      { name: 'enabled', in: 'query', required: false }
     ]
   })
   const page = {
@@ -63,6 +65,31 @@ it('forwards schedule pagination for the authenticated owner and bounds the requ
   url.searchParams.set('pageSize', '101')
   await expect(operation.execute(context, undefined)).rejects.toThrow('Invalid schedule pagination.')
   expect(list).toHaveBeenCalledTimes(1)
+})
+
+it('finds the failed runs of every workflow, for a token that may know the workflows', async () => {
+  const run = {
+    id: 'run',
+    workflowId: 'workflow',
+    status: 'failed',
+    createdAt: '2026-01-01T02:00:00.000Z',
+    startedAt: null,
+    completedAt: null
+  }
+  const { workflowId: automationId, ...row } = run
+  const search = vi.spyOn(orchestratorAutomationsClient, 'searchRunHistory').mockResolvedValue({
+    items: [{ ...row, automationId, targetName: 'phone' }],
+    total: 21,
+    page: 2,
+    pageSize: 20
+  } as never)
+  const operation = workflowOperations.find(op => op.method === 'GET' && op.path === '/runs')!
+  expect(operation.besides).toContain('workflows:read')
+  const context = contextFor(new URL('https://rebroid.example/api/public/v1/runs?status=failed&page=2'))
+  expect(await operation.execute(context, undefined)).toEqual({ items: [run], total: 21, page: 2, pageSize: 20 })
+  expect(search).toHaveBeenCalledWith('owner', undefined, expect.objectContaining({ status: 'failed', page: 2 }), {
+    matchingTargetIds: []
+  })
 })
 
 it('names the machine of a schedule with its kind, and the host of a virtual machine', async () => {

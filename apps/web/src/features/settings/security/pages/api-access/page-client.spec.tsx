@@ -17,7 +17,7 @@ it('saves the rule of this page alone and leads to those of assistants', async (
     Promise.resolve(actionOk({ ...defaultAccessRules, dockerContainers }))
   )
   render(<ApiAccessPageClient initialRules={{ dockerContainers: false }} />)
-  expect(screen.getByRole('link', { name: 'AI assistants' })).toHaveAttribute('href', '/admin/integrations/assistants')
+  expect(screen.getByRole('link', { name: 'Tool access' })).toHaveAttribute('href', '/automations/mcp/access')
   fireEvent.click(screen.getByRole('switch', { name: 'Other Docker containers' }))
   fireEvent.click(screen.getByRole('button', { name: /^Save/ }))
   await waitFor(() => expect(saveAccessRulesAction).toHaveBeenCalledWith({ dockerContainers: true }))

@@ -41,7 +41,24 @@ export const alertOperations = [
     '/platform/alerts',
     'List alerts',
     {
-      assistant: { rule: 'admin.read', name: 'alert.list' },
+      assistant: {
+        rule: 'admin.read',
+        name: 'alert.list',
+        short: [
+          'open.kind',
+          'open.hostName',
+          'open.target',
+          'open.reason',
+          'open.value',
+          'open.limit',
+          'open.startedAt',
+          'ended.kind',
+          'ended.hostName',
+          'ended.target',
+          'ended.startedAt',
+          'ended.endedAt'
+        ]
+      },
       description: 'Alerts about hosts and containers. An alert ends by itself when its cause is gone.',
       query: alertQuery,
       response: z.object({ open: z.array(alertView), ended: z.array(alertView) })
@@ -55,7 +72,10 @@ export const alertOperations = [
   platform.get(
     '/platform/alerts/rules',
     'Read the alert rules',
-    { assistant: { rule: 'admin.read', name: 'alert.getRules' }, response: z.array(ruleView) },
+    {
+      assistant: { rule: 'admin.read', name: 'alert.getRules', short: ['kind', 'enabled', 'limit', 'minutes'] },
+      response: z.array(ruleView)
+    },
     () => readAlertRules()
   ),
   platform.patch(
@@ -71,7 +91,14 @@ export const alertOperations = [
   platform.get(
     '/platform/alerts/destinations',
     'List where alerts are sent',
-    { assistant: { rule: 'admin.read', name: 'alertDestination.list' }, response: z.array(destinationView) },
+    {
+      assistant: {
+        rule: 'admin.read',
+        name: 'alertDestination.list',
+        short: ['id', 'name', 'type', 'enabled', 'server', 'problem']
+      },
+      response: z.array(destinationView)
+    },
     () => readAlertDestinations()
   ),
   platform.post(

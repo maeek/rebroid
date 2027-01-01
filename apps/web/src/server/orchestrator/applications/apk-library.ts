@@ -57,6 +57,7 @@ const readApkChooser = async () => {
   return user
 }
 
+export function readSelectableApks(selectedId: null): Promise<ApkChoice[]>
 export function readSelectableApks(selectedId: string): Promise<UploadedApk>
 export function readSelectableApks(selectedId: string | null): Promise<UploadedApk | ApkChoice[]>
 export async function readSelectableApks(selectedId: string | null) {

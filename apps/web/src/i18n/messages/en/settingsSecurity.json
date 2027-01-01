@@ -216,44 +216,9 @@
     "tokens": {
       "title": "API tokens",
       "assistants": "AI assistants",
-      "assistantsHint": "Tokens with access to AI assistants have rules of their own on the <link>AI assistants</link> page.",
+      "assistantsHint": "Tokens with access to AI assistants have rules of their own under <link>Tool access</link>.",
       "dockerContainers": "Other Docker containers",
       "dockerContainersHint": "Lets the other tokens of administrators run workflows on containers that Rebroid did not create. Such a token also needs access to Docker containers. Rebroid’s own containers are always refused."
-    }
-  },
-  "mcp": {
-    "description": "Let an AI assistant such as Claude Code see and use your machines and workflows.",
-    "connection": {
-      "title": "Connection",
-      "address": "Address",
-      "copyAddress": "Copy address",
-      "token": "API token",
-      "tokenHint": "The assistant authenticates with this token. Your tokens are listed under <link>Security</link>.",
-      "tokenReady": "The token is included in the setup below until you leave this page. It cannot be shown again later.",
-      "copyToken": "Copy token",
-      "server": "MCP server",
-      "off": "Off. Turn it on under <link>AI assistants</link>."
-    },
-    "setup": {
-      "title": "Set up the assistant",
-      "placeholder": "Generate a token first, or replace {placeholder} with one you have.",
-      "tool": "AI tool",
-      "tools": {
-        "claudeCode": "Claude Code",
-        "codex": "Codex",
-        "other": "Other"
-      },
-      "details": {
-        "claudeCode": "One command in the terminal.",
-        "codex": "A few lines in its settings file.",
-        "other": "Any other tool that supports MCP. Some tools name the keys differently."
-      },
-      "places": {
-        "claudeCode": "Terminal",
-        "codex": "~/.codex/config.toml",
-        "other": "MCP settings of the tool"
-      },
-      "copy": "Copy setup"
     }
   }
 }

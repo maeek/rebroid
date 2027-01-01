@@ -4,6 +4,7 @@ import {
   isExternalAdbTcpEndpoint
 } from '@rebroid/core/android/android-device'
 import { z } from 'zod'
+import { parseRouteQuery } from '@/server/http/route-input'
 import { createTransfer, transferAddress } from '@/server/mcp/transfers'
 import { loadApkLibrary, mutateApkLibrary, readSelectableApks } from '@/server/orchestrator/applications/apk-library'
 import { uploadApkWithToken } from '@/server/orchestrator/applications/apk-upload'
@@ -17,6 +18,7 @@ import {
 } from '@/server/orchestrator/external-devices/operations'
 import { requireFeature } from '@/server/orchestrator/features'
 import { assertScopesBesides } from './assistant-rule'
+import { hasText, searchFilter } from './list-page'
 import { resource } from './operation'
 
 const name = z.string().trim().min(2).max(100)
@@ -41,7 +43,7 @@ const command = z.discriminatedUnion('action', [
     proof: z
       .enum(externalDeviceVerificationProofs)
       .describe(
-        '`phone_code` shows a code in a notification on a phone on the network. `physical` is for USB. `android_prompt` is for a phone that asked whether to allow debugging during this connection. `challenge` is for the file that the instructions name.'
+        '`phone_code` shows a code in a notification, for a phone on the network. `physical` is for USB, `android_prompt` for a phone that asked during this connection whether to allow debugging, and `challenge` for the file that the instructions name.'
       )
   }),
   z.strictObject({
@@ -96,7 +98,7 @@ const verification = z.object({
   fingerprint: z.string().nullable()
 })
 const connectAdvice =
-  'A remembered phone is `ready` in the answer without anybody at it, if your account can add phones. Any other waits for a person: at `awaiting_android_approval` they allow debugging on the phone, and at `awaiting_verification` you verify with `phone_code` and enter the code that they read on it. Refresh to see how far it is.'
+  'A remembered phone is `ready` at once, if your account can add phones. Any other needs a person: at `awaiting_android_approval` they allow debugging on the phone, and at `awaiting_verification` you verify with `phone_code` and enter the code that they read on it. Refresh to see how far it is.'
 const apkChoice = z.object({
   id: z.string(),
   originalName: z.string(),
@@ -105,6 +107,12 @@ const apkChoice = z.object({
   sizeBytes: z.number(),
   isShared: z.boolean()
 })
+const apkQuery = z.object({ search: searchFilter('Part of the file name, the name or the package name.') })
+const isWanted = (url: URL) => {
+  const { search } = parseRouteQuery(url, apkQuery, 'Invalid APK filter.')
+  return (apk: Pick<z.output<typeof apkChoice>, 'originalName' | 'displayName' | 'packageName'>) =>
+    hasText(search, apk.originalName, apk.displayName, apk.packageName)
+}
 const devices = resource('devices:read', 'devices:write')
 const apks = resource('apks:read', 'apks:write')
 
@@ -112,14 +120,30 @@ export const deviceOperations = [
   devices.get(
     '/devices',
     'List external Android devices',
-    { assistant: { rule: 'phones.read', name: 'phone.list' }, response: z.array(device) },
+    {
+      assistant: {
+        rule: 'phones.read',
+        name: 'phone.list',
+        short: [
+          'id',
+          'name',
+          'connection.state',
+          'connection.failure',
+          'connection.profile.model',
+          'connection.attemptId',
+          'connection.attachmentId',
+          'remembered'
+        ]
+      },
+      response: z.array(device)
+    },
     async () => (await loadExternalDeviceInventory('api')).devices
   ),
   devices.get(
     '/devices/candidates',
     'Discover USB enrollment candidates',
     {
-      assistant: { rule: 'phones.enroll', name: 'phone.listCandidates' },
+      assistant: { rule: 'phones.enroll', name: 'phone.listCandidates', short: ['candidateId', 'label', 'state'] },
       response: z.array(z.object({ candidateId: z.string(), label: z.string(), state: z.string() }))
     },
     async () => {
@@ -146,7 +170,7 @@ export const deviceOperations = [
     {
       assistant: { rule: 'phones.enroll', name: 'phone.pair' },
       description:
-        'The person opens Developer options → Wireless debugging → Pair device with pairing code on the phone and reads out the address and the code, which last while that screen is open. Then add the phone with `connectionEndpoint`, or with the address on the screen Wireless debugging if there is none. The port differs from the one for pairing. An administrator has to allow the address in External ADB.',
+        'On the phone, a person opens Developer options → Wireless debugging → Pair device with pairing code and reads out the address and the code. Both last while that screen is open. Then add the phone with `connectionEndpoint`, or with the address on the screen Wireless debugging if there is none: its port is another one. An administrator has to allow the address in External ADB.',
       response: z.object({
         status: z.string(),
         pairingEndpoint: z.string().optional(),
@@ -193,7 +217,7 @@ export const deviceOperations = [
           name: 'phone.remember',
           when: { action: 'remember' },
           description:
-            'Later connections skip the verification. Possible while the phone is verified and ready, if the administrator allows remembered devices.'
+            'Later connections skip the verification. The phone has to be ready, and the administrator has to allow remembered devices.'
         },
         { rule: 'phones.enroll', name: 'phone.stopRemembering', when: { action: 'forget-trust' } },
         {
@@ -236,7 +260,7 @@ export const deviceOperations = [
     {
       assistant: { rule: 'apk.upload', name: 'apk.createUpload', secret: true },
       description:
-        'The address takes one file, as the field `apk` of a multipart form, and works once within 10 minutes. It answers with the id of the APK, which installs it on a device or creates one with it. Anybody who has the address can use it, so send the file yourself.',
+        'Takes one file, as the field `apk` of a multipart form, and works once within 10 minutes. The upload answers with the id of the APK, to install it on a device or to create one with it. Anybody who has the address can use it, so send the file yourself.',
       response: transferAddress,
       status: 201
     },
@@ -245,14 +269,24 @@ export const deviceOperations = [
   apks.get(
     '/apks',
     'List personal and shared APKs for installation',
-    { assistant: { rule: 'apk.read', name: 'apk.list' }, response: z.array(apkChoice) },
-    async () => readSelectableApks(null)
+    {
+      assistant: { rule: 'apk.read', name: 'apk.list', short: ['id', 'originalName', 'displayName', 'packageName'] },
+      query: apkQuery,
+      response: z.array(apkChoice)
+    },
+    async ({ url }) => (await readSelectableApks(null)).filter(isWanted(url))
   ),
   apks.get(
     '/apk-library',
     'Review the APK library',
     {
-      assistant: { rule: 'apk.review', name: 'apk.review', permissions: ['apks:review'] },
+      assistant: {
+        rule: 'apk.review',
+        name: 'apk.review',
+        short: ['id', 'originalName', 'displayName', 'packageName', 'uploads', 'rules.scope', 'rules.reason'],
+        permissions: ['apks:review']
+      },
+      query: apkQuery,
       response: z.array(
         apkChoice.extend({
           sha256: z.string().nullable(),
@@ -263,7 +297,7 @@ export const deviceOperations = [
         })
       )
     },
-    async () => (await loadApkLibrary()).entries
+    async ({ url }) => (await loadApkLibrary()).entries.filter(isWanted(url))
   ),
   apks.post(
     '/apk-library/operations',

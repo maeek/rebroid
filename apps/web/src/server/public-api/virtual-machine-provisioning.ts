@@ -42,6 +42,7 @@ import {
 } from '@/server/orchestrator/virtual-machines/provisioning-reads'
 import { readMachineAccounts } from '@/server/orchestrator/virtual-machines/reads'
 import { recipeInput } from '@/server/orchestrator/virtual-machines/recipe-input'
+import { hasText, searchFilter } from './list-page'
 import {
   done,
   doneAfter,
@@ -56,13 +57,13 @@ import {
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { CreateMachineResponse } from '@rebroid/core/virtual-machines/provisioning'
 
-/** The most volumes in one answer. A pool of a host can have thousands. */
-const shownVolumes = 200
-
 const optionsQuery = z.object({
   poolUuid: z.guid().optional().describe('Only the volumes of this pool.'),
-  search: z.string().trim().max(200).optional().describe('Part of the name of a volume.')
+  search: searchFilter('Part of the name of a volume.'),
+  // A pool of a host can have thousands.
+  volumes: z.coerce.number().int().min(0).max(200).default(50).describe('How many volumes to list at most.')
 })
+const ownersQuery = z.object({ search: searchFilter('Part of the name or the user name.') })
 const options = creationOptionsSchema.shape
 const pool = options.pools.element.shape
 const network = options.networks.element.shape
@@ -87,8 +88,29 @@ export const machineProvisioningOperations = [
     '/hosts/{hostId}/virtual-machine-options',
     'Read what a new virtual machine on a host can use',
     {
-      assistant: { rule: 'vm.read', name: 'vm.getCreateOptions', administrator: true },
-      description: `For administrators. What the host supports, good values for each operating system, and its running storage pools, volumes and networks. At most ${shownVolumes} volumes: narrow them with a pool or a search.`,
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.getCreateOptions',
+        short: [
+          'capabilities.maxVcpus',
+          'capabilities.memoryMib',
+          'capabilities.firmware',
+          'capabilities.tpm',
+          'presets.id',
+          'pools.uuid',
+          'pools.name',
+          'pools.availableBytes',
+          'volumes.poolUuid',
+          'volumes.name',
+          'matchingVolumes',
+          'networks.name',
+          'networks.state',
+          'networks.bridge'
+        ],
+        administrator: true
+      },
+      description:
+        'For administrators. What the host supports, good values for each operating system, and its running storage pools, volumes and networks. `matchingVolumes` also counts volumes that are not listed.',
       query: optionsQuery,
       response: z.object({
         capabilities: options.capabilities,
@@ -116,14 +138,12 @@ export const machineProvisioningOperations = [
       })
     },
     async ({ params, url, request }) => {
-      const { poolUuid, search } = parseRouteQuery(url, optionsQuery, 'Invalid volume filter.')
+      const { poolUuid, search, volumes: shown } = parseRouteQuery(url, optionsQuery, 'Invalid volume filter.')
       const answer = await readCreationOptions(params.hostId, request.signal)
-      const wanted = search?.toLowerCase()
       const volumes = answer.volumes.filter(
-        ({ name, poolUuid: of }) =>
-          (!poolUuid || of.toLowerCase() === poolUuid.toLowerCase()) && (!wanted || name.toLowerCase().includes(wanted))
+        ({ name, poolUuid: of }) => (!poolUuid || of.toLowerCase() === poolUuid.toLowerCase()) && hasText(search, name)
       )
-      return { ...answer, volumes: volumes.slice(0, shownVolumes), matchingVolumes: volumes.length }
+      return { ...answer, volumes: volumes.slice(0, shown), matchingVolumes: volumes.length }
     }
   ),
   machines.post(
@@ -184,7 +204,21 @@ export const machineProvisioningOperations = [
     '/virtual-machine-templates',
     'List the templates for new virtual machines',
     {
-      assistant: { rule: 'vm.read', name: 'vm.listTemplates' },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.listTemplates',
+        short: [
+          'id',
+          'name',
+          'enabled',
+          'hostId',
+          'summary.osPreset',
+          'summary.vcpus',
+          'summary.memoryMib',
+          'maxPerUser',
+          'ownedByCaller'
+        ]
+      },
       description: 'Those that the account can create machines from, or all of them for an administrator.',
       response: z.array(template.omit({ recipe: true }))
     },
@@ -193,7 +227,14 @@ export const machineProvisioningOperations = [
   readDetails(
     '/virtual-machine-templates/{id}',
     'Read a template for virtual machines',
-    { assistant: { rule: 'vm.read', name: 'vm.getTemplate' }, response: template },
+    {
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.getTemplate',
+        short: ['name', 'description', 'enabled', 'hostId', 'maxPerUser', 'recipe']
+      },
+      response: template
+    },
     async ({ params }) => readMachineTemplate(params.id)
   ),
   machines.post(
@@ -246,7 +287,19 @@ export const machineProvisioningOperations = [
     `${machinePath}/removal`,
     'List the disks that can be deleted with a virtual machine',
     {
-      assistant: { rule: 'vm.read', name: 'vm.getRemovalPlan' },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.getRemovalPlan',
+        short: [
+          'disks.target',
+          'disks.volume.poolUuid',
+          'disks.volume.name',
+          'disks.source',
+          'disks.sharedWith',
+          'disks.deletable',
+          'disks.suggested'
+        ]
+      },
       response: z.object({
         disks: z.array(
           z.object({
@@ -267,7 +320,7 @@ export const machineProvisioningOperations = [
     {
       assistant: { rule: 'vm.delete', name: 'vm.delete', losesData: true },
       description:
-        'The machine and its snapshots are gone for good, and so are the volumes that you name. Read its removal plan first. Volumes that could not be deleted come back in `failed`.',
+        'The machine, its snapshots and the volumes that you name are gone for good. Read its removal plan first. `failed` has the volumes that could not be deleted.',
       body: z.strictObject({
         volumes: deleteMachineSchema.shape.volumes.describe(
           'The volumes to delete with it, from the removal plan. An empty list keeps every disk.'
@@ -282,11 +335,20 @@ export const machineProvisioningOperations = [
     '/virtual-machine-owners',
     'List the accounts that can own virtual machines',
     {
-      assistant: { rule: 'vm.read', name: 'vm.listOwners', administrator: true },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.listOwners',
+        short: ['id', 'name', 'username', 'canOwn'],
+        administrator: true
+      },
       description: 'For administrators.',
+      query: ownersQuery,
       response: z.array(z.object({ id: z.string(), name: z.string(), username: z.string(), canOwn: z.boolean() }))
     },
-    async () => readMachineAccounts()
+    async ({ url }) => {
+      const { search } = parseRouteQuery(url, ownersQuery, 'Invalid account filter.')
+      return (await readMachineAccounts()).filter(({ name, username }) => hasText(search, name, username))
+    }
   ),
   machines.post(
     `${machinePath}/owner`,

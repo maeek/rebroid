@@ -1,6 +1,6 @@
 import { isDefaultAiCapability, isSelectableAiCapability } from '@rebroid/core/automation/ai-run'
 import { stepUsesAi, visitAutomationSteps, type AutomationDefinition } from '@rebroid/core/automation/definition'
-import { notYetRunnable } from '@rebroid/core/automation/not-yet-runnable'
+import { notYetSavable } from '@rebroid/core/automation/not-yet-runnable'
 import {
   externalDefinitionIssue,
   offersAll,
@@ -34,7 +34,7 @@ import type { RefusedStep } from '@/shared/model/workflows/refused-step'
 
 type CurrentAutomationUser = Pick<
   Awaited<ReturnType<typeof getCurrentUserContext>>,
-  'permissions' | 'isPlatformAdmin' | 'tokenId' | 'scopes'
+  'ownerUserId' | 'permissions' | 'isPlatformAdmin' | 'tokenId' | 'scopes'
 >
 
 export const assertAutomationPermission = (user: CurrentAutomationUser, permission: PermissionId) =>
@@ -125,7 +125,7 @@ export const assertDefinitionPermissions = async (
   definition: AutomationDefinition,
   target?: WorkflowTargetOffer
 ) => {
-  const notBuilt = notYetRunnable(definition)
+  const notBuilt = notYetSavable(definition)
   if (notBuilt) throw new PublicActionError(notBuilt, { code: 'validation' })
   if (target) {
     assertMayUseKind(user, kindOf(target))
@@ -133,7 +133,7 @@ export const assertDefinitionPermissions = async (
   }
   const on = target ?? targetKindOf(definition)
   assertMayUseKind(user, kindOf(on))
-  assertAssistantTarget(user.scopes, on)
+  assertAssistantTarget(user, on)
   if (on === 'external-device') assertAutomationPermission(user, 'devices:use-external')
   const commands = await orchestratorAutomationsClient.listCommands()
   const commandByUses = new Map(commands.map(command => [command.uses, command]))
@@ -151,8 +151,8 @@ export const assertDefinitionPermissions = async (
   visitAutomationSteps(definition.spec.steps, step => {
     if (!('uses' in step)) return
     assertCommandPermissions(step.uses)
-    assertAssistantStep(user.scopes, step, on)
-    assertShellRules(user.scopes, step)
+    assertAssistantStep(user, step, on)
+    assertShellRules(user, step)
     // A command's own permissions do not tell that one of its steps names an AI model.
     if (stepUsesAi(step) && !hasPermission(user.permissions, 'automations:run-ai'))
       throw new StepPermissionError({ uses: step.uses, permission: 'automations:run-ai' }, on)
@@ -165,7 +165,7 @@ export const assertDefinitionPermissions = async (
             command =>
               canUseAutomationCommand(user, command) &&
               mayRunOn(user, on, command) &&
-              assistantMayUseStep(user.scopes, command.uses, on)
+              assistantMayUseStep(user, command.uses, on)
           )
         )
         return
@@ -179,7 +179,7 @@ export const assertDefinitionPermissions = async (
           throw new PublicActionError(`Command "${uses}" is unavailable to the device agent.`, { code: 'validation' })
         }
         assertCommandPermissions(uses)
-        assertAssistantStep(user.scopes, { uses, with: {} }, on)
+        assertAssistantStep(user, { uses, with: {} }, on)
       }
     }
   })

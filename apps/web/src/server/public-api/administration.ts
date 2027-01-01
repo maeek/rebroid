@@ -1,4 +1,5 @@
 import { serviceHealthSchema } from '@rebroid/core/contracts/diagnostics'
+import { jobLimits } from '@rebroid/core/contracts/job-values'
 import { jobDetailsSchema, jobSchema } from '@rebroid/core/contracts/jobs'
 import {
   logLevelSettingsSchema,
@@ -11,6 +12,7 @@ import { releaseCheckSchema } from '@rebroid/core/contracts/release-check'
 import { remoteDesktopSettingsSchema, updateRemoteDesktopSettingsSchema } from '@rebroid/core/contracts/remote-desktops'
 import { storageStateSchema, updateStorageSettingsSchema } from '@rebroid/core/contracts/storage'
 import { systemResourcesSchema } from '@rebroid/core/contracts/system-resources'
+import { maxServiceLogTail } from '@rebroid/core/logging/service-log-tail'
 import { z } from 'zod'
 import { parseRouteQuery } from '@/server/http/route-input'
 import {
@@ -25,6 +27,7 @@ import { checkRelease, readReleaseStatus } from '@/server/platform/release-statu
 import { readRemoteDesktopSettings, saveRemoteDesktopSettings } from '@/server/platform/remote-desktop-settings'
 import { readServiceLogs } from '@/server/platform/service-logs'
 import { readStorage, saveStorageSettings } from '@/server/platform/storage'
+import { linesToRead, logLinesQuery, newestLines } from './log-lines'
 import { besidesPlatform, resource } from './operation'
 import { resultOf } from './virtual-machine-view'
 
@@ -45,14 +48,24 @@ const startedBy = z
   .nullable()
   .describe('The account that started it. Null when Rebroid did, as on a schedule.')
 const jobView = z.object({ ...jobSchema.omit({ startedByUserId: true }).shape, startedBy })
-const jobDetails = z.object({ ...jobDetailsSchema.omit({ startedByUserId: true }).shape, startedBy })
+const jobDetails = z.object({
+  ...jobDetailsSchema.omit({ startedByUserId: true }).shape,
+  linesLeftOut: z.number().describe('How many lines are not in the answer.'),
+  startedBy
+})
 const jobsQuery = z.object({
-  before: z.uuid().optional().describe('The last job of the page before, to go on after it.')
+  before: z.uuid().optional().describe('The last job of the page before, to go on after it.'),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(jobLimits.page)
+    .default(20)
+    .describe('How many jobs that ended to list at most.')
 })
-const jobQuery = z.object({
-  lines: z.coerce.number().int().min(1).max(500).default(100).describe('How many of its last lines to read.')
-})
+const jobQuery = z.object(logLinesQuery)
 
+const { component } = serviceLogsSchema.shape.sources.element.shape
 const logView = z.object({
   sources: z.array(
     z.object(
@@ -69,10 +82,8 @@ const logView = z.object({
     .describe('The newest lines of all services together, the oldest of them first.')
 })
 const logQuery = z.object({
-  tail: serviceLogsQuerySchema.shape.tail
-    .unwrap()
-    .default(100)
-    .describe('How many lines to read. Ask for fewer, or for a shorter time, when the answer is cut.'),
+  ...logLinesQuery,
+  component: component.optional().describe('Only the log of this service.'),
   sinceSeconds: serviceLogsQuerySchema.shape.sinceSeconds
 })
 
@@ -89,14 +100,27 @@ export const administrationOperations = [
   platform.get(
     '/platform/health',
     'Read the health of the services of Rebroid',
-    { assistant: { rule: 'admin.read', name: 'platform.getHealth' }, response: healthView },
+    { assistant: { rule: 'admin.read', name: 'platform.getHealth', short: ['ok', 'services'] }, response: healthView },
     () => getOrchestratorHealthSummaryAction()
   ),
   platform.get(
     '/platform/resources',
     'Read what the server has and what the containers of Rebroid use',
     {
-      assistant: { rule: 'admin.read', name: 'platform.getResources' },
+      assistant: {
+        rule: 'admin.read',
+        name: 'platform.getResources',
+        short: [
+          'unavailable',
+          'hostCpuCores',
+          'hostMemoryBytes',
+          'dockerRootAvailableBytes',
+          'containersRunning',
+          'containersTotal',
+          'managedContainersCpuUsagePercent',
+          'managedContainersMemoryUsageBytes'
+        ]
+      },
       response: z.object(systemResourcesSchema.omit({ containers: true }).shape)
     },
     ({ request }) => getSystemResources(request.signal)
@@ -104,18 +128,33 @@ export const administrationOperations = [
   platform.get(
     '/platform/logs',
     'Read the logs of the services of Rebroid',
-    { assistant: { rule: 'admin.read', name: 'platform.readLogs' }, query: logQuery, response: logView },
+    {
+      assistant: { rule: 'admin.read', name: 'platform.readLogs', short: ['entries.component', 'entries.text'] },
+      query: logQuery,
+      response: logView
+    },
     async ({ url, request }) => {
-      const { tail, sinceSeconds = null } = parseRouteQuery(url, logQuery, 'Invalid line count or time window.')
+      const {
+        component: only,
+        sinceSeconds = null,
+        ...wanted
+      } = parseRouteQuery(url, logQuery, 'Invalid line count, service or time window.')
+      // The services share the lines that are read, and one of them can write most of them.
+      const tail = only ? maxServiceLogTail : linesToRead(wanted, Boolean(wanted.search))
       const { sources, entries } = await readServiceLogs({ tail, sinceSeconds }, request.signal)
-      const components = new Map(sources.map(({ containerId, component }) => [containerId, component]))
+      const components = new Map(sources.map(source => [source.containerId, source.component]))
+      const named = entries.map(({ containerId, timestamp, text }) => ({
+        component: components.get(containerId) ?? containerId,
+        timestamp,
+        text
+      }))
       return {
-        sources,
-        entries: entries.map(({ containerId, timestamp, text }) => ({
-          component: components.get(containerId) ?? containerId,
-          timestamp,
-          text
-        }))
+        sources: sources.filter(source => !only || source.component === only),
+        entries: newestLines(
+          named.filter(entry => !only || entry.component === only),
+          wanted,
+          ({ text }) => text
+        )
       }
     }
   ),
@@ -133,21 +172,50 @@ export const administrationOperations = [
     '/platform/jobs',
     'List background jobs',
     {
-      assistant: { rule: 'admin.read', name: 'job.list' },
+      assistant: {
+        rule: 'admin.read',
+        name: 'job.list',
+        short: [
+          'running.id',
+          'running.kind',
+          'running.subject',
+          'running.state',
+          'running.latest',
+          'ended.id',
+          'ended.kind',
+          'ended.subject',
+          'ended.state',
+          'ended.error',
+          'ended.endedAt',
+          'hasMore'
+        ]
+      },
       description: 'What Rebroid does in the background, such as pulls, updates, downloads and backups.',
       query: jobsQuery,
       response: z.object({ running: z.array(jobView), ended: z.array(jobView), hasMore: z.boolean() })
     },
-    ({ url }) => readJobs(parseRouteQuery(url, jobsQuery, 'Invalid job.'))
+    async ({ url }) => {
+      const { limit, ...query } = parseRouteQuery(url, jobsQuery, 'Invalid job or limit.')
+      const { running, ended, hasMore } = await readJobs(query)
+      return { running, ended: ended.slice(0, limit), hasMore: hasMore || ended.length > limit }
+    }
   ),
   platform.get(
     '/platform/jobs/{id}',
     'Read a background job and its last lines',
-    { assistant: { rule: 'admin.read', name: 'job.get' }, query: jobQuery, response: jobDetails },
+    {
+      assistant: {
+        rule: 'admin.read',
+        name: 'job.get',
+        short: ['kind', 'subject', 'state', 'done', 'total', 'error', 'linesLeftOut', 'lines.text']
+      },
+      query: jobQuery,
+      response: jobDetails
+    },
     async ({ params, url }) => {
-      const query = parseRouteQuery(url, jobQuery, 'Read between 1 and 500 lines.')
+      const query = parseRouteQuery(url, jobQuery, 'Invalid number of lines or search.')
       const job = await readJob({ id: params.id })
-      const lines = job.lines.slice(-query.lines)
+      const lines = newestLines(job.lines, query, ({ text }) => text)
       return { ...job, lines, linesLeftOut: job.linesLeftOut + job.lines.length - lines.length }
     }
   ),
@@ -155,7 +223,11 @@ export const administrationOperations = [
     '/platform/release',
     'Read whether there is a newer release of Rebroid',
     {
-      assistant: { rule: 'admin.read', name: 'release.get' },
+      assistant: {
+        rule: 'admin.read',
+        name: 'release.get',
+        short: ['currentVersion', 'latest.version', 'latest.url', 'updateAvailable', 'checkedAt', 'failed']
+      },
       description: 'Rebroid never updates itself. Somebody does it on the server.',
       response: releaseView
     },
@@ -175,7 +247,21 @@ export const administrationOperations = [
     '/platform/storage',
     'Read where Rebroid keeps its data and how much space it takes',
     {
-      assistant: { rule: 'admin.read', name: 'platform.getStorage' },
+      assistant: {
+        rule: 'admin.read',
+        name: 'platform.getStorage',
+        short: [
+          'settings.minimumFreeGb',
+          'disks.id',
+          'disks.freeBytes',
+          'disks.totalBytes',
+          'disks.minimumBytes',
+          'places.id',
+          'places.size',
+          'places.diskId',
+          'engineUnavailable'
+        ]
+      },
       response: z.object(storageStateSchema.shape)
     },
     () => readStorage()
@@ -194,7 +280,7 @@ export const administrationOperations = [
     '/platform/log-levels',
     'Read the log levels of the services',
     {
-      assistant: { rule: 'admin.read', name: 'platform.getLogLevels' },
+      assistant: { rule: 'admin.read', name: 'platform.getLogLevels', short: ['startupLevel', 'services'] },
       response: z.object(logLevelSettingsSchema.shape)
     },
     () => readLogLevelSettings()
@@ -213,7 +299,11 @@ export const administrationOperations = [
     '/platform/metrics',
     'Read how hosts are measured',
     {
-      assistant: { rule: 'admin.read', name: 'platform.getMetricSettings' },
+      assistant: {
+        rule: 'admin.read',
+        name: 'platform.getMetricSettings',
+        short: ['keepHistory', 'sampleSeconds', 'retentionDays', 'hostsBehind']
+      },
       response: z.object(metricSettingsStateSchema.shape)
     },
     () => readMetricSettings()
@@ -233,7 +323,7 @@ export const administrationOperations = [
     '/platform/remote-desktops',
     'Read the settings of remote desktops',
     {
-      assistant: { rule: 'admin.read', name: 'platform.getRemoteDesktopSettings' },
+      assistant: { rule: 'admin.read', name: 'platform.getRemoteDesktopSettings', short: ['serverSshPort'] },
       response: z.object(remoteDesktopSettingsSchema.shape)
     },
     () => readRemoteDesktopSettings()

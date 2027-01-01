@@ -5,10 +5,21 @@ import { getRequestId } from '@/server/observability/request-id'
 import { errorResponse } from '@/server/public-api/error-response'
 import { admitAssistant } from './access'
 import { callTool, instructions, toolsFor } from './tools'
-import type { ToolCall } from './tool'
+import type { Tool, ToolCall } from './tool'
 
 /** As much as the edge lets through. */
 const longestRequest = 256 * 1024
+
+/** The schema of an input without the name of its dialect, which is the one that the protocol assumes. */
+const toldSchema = ({ input }: Tool) => {
+  const { jsonSchema, ...standard } = input['~standard']
+  const told = (options: Parameters<typeof jsonSchema.input>[0]) => {
+    const schema = jsonSchema.input(options)
+    delete schema.$schema
+    return schema
+  }
+  return { '~standard': { ...standard, jsonSchema: { ...jsonSchema, input: told } } }
+}
 
 /** A server for one request, with the tools of its token. */
 const serverFor = (call: ToolCall, requestId: string) => {
@@ -23,7 +34,7 @@ const serverFor = (call: ToolCall, requestId: string) => {
       {
         title: tool.title,
         description: tool.description,
-        inputSchema: tool.input,
+        inputSchema: toldSchema(tool),
         annotations: {
           readOnlyHint: readOnly,
           destructiveHint: destructive,

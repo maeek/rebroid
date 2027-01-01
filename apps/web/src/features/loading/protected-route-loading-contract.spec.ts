@@ -45,6 +45,7 @@ const coveredRoutes = [
   '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]/(network)/machines',
   '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]/(network)/xml',
   '(standard)/admin/(area)/virtual-machines/storage-pools/[hostId]/[poolUuid]/(pool)/volumes',
+  '(standard)/automations/mcp/(mcp)/access',
   '(standard)/registry/apks/[id]',
   '(standard)/machines/android/[slug]/(device)/activity',
   '(standard)/machines/android/[slug]/(device)/ai-agent',

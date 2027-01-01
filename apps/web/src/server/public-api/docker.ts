@@ -19,7 +19,7 @@ export const dockerOperations = [
     '/docker/hosts',
     'List the Docker hosts',
     {
-      assistant: { rule: 'docker.read', name: 'docker.listHosts' },
+      assistant: { rule: 'docker.read', name: 'docker.listHosts', short: ['id', 'name', 'state', 'reason'] },
       response: z.array(z.object(dockerHostSchema.shape))
     },
     () => readDockerHostList('api')
@@ -28,7 +28,21 @@ export const dockerOperations = [
     '/docker/hosts/{hostId}/engine',
     'Read how the container engine of a host is set up',
     {
-      assistant: { rule: 'docker.read', name: 'docker.getEngine' },
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.getEngine',
+        short: [
+          'serverVersion',
+          'operatingSystem',
+          'architecture',
+          'cpus',
+          'memoryBytes',
+          'storageDriver',
+          'details.containers',
+          'details.images',
+          'details.warnings'
+        ]
+      },
       response: z.object(dockerEngineSchema.shape)
     },
     async ({ params, request }) => {

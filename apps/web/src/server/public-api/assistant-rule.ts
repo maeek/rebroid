@@ -30,14 +30,14 @@ export const assertScopesBesides = (scopes: Scopes, op: { besides?: Scopes }) =>
 }
 
 /**
- * Holds the token of an assistant to what the administrator allows, also when it asks over the public API. A body that
- * is none of the actions needs all of their rules; the operation then refuses it for its form.
+ * Holds the token of an assistant to what the administrator and its owner allow, also when it asks over the public
+ * API. A body that is none of the actions needs all of their rules; the operation then refuses it for its form.
  */
-export const assertAssistantOperation = ({ scopes }: ApiTokenActor, op: WithActions, input: unknown) => {
+export const assertAssistantOperation = (actor: ApiTokenActor, op: WithActions, input: unknown) => {
   const actions = assistantActionsOf(op)
   const meant = actions.filter(({ when = {} }) => Object.entries(when).every(field => has(input, field)))
   for (const { rule, also = {} } of meant.length > 0 ? meant : actions) {
-    assertAssistantMay(scopes, rule)
-    for (const [field, other] of Object.entries(also)) if (has(input, [field, true])) assertAssistantMay(scopes, other)
+    assertAssistantMay(actor, rule)
+    for (const [field, other] of Object.entries(also)) if (has(input, [field, true])) assertAssistantMay(actor, other)
   }
 }

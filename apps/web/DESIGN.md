@@ -363,8 +363,9 @@ Soft pills that only shout when they are the primary action.
   The description is on the card, never in a strip under the group.
 - **Icon:** a bare glyph before the text, in the accent color once chosen.
   Only a picture of the choice itself, such as a system's logo, gets a tile.
+  The logo of a product stands there bare and larger, in its own color, chosen or not, such as those of the AI tools on the MCP page.
 - **Picture:** `preview` draws what the choice does, above the text.
-  It shows the choice too: on the MCP page, the cable of the chosen tool is plugged in.
+- **On the page:** where the cards are the first thing that a page asks, they stand on the page itself, without a panel or a heading around them.
 
 ### Settings sections
 

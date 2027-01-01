@@ -298,6 +298,13 @@
       },
       "storage": {
         "update": "Aktualizacja ustawień miejsca na dysku"
+      },
+      "access_rules": {
+        "update": "Zmiana zasad dla tokenów API i asystentów AI"
+      },
+      "own_assistant_limits": {
+        "update": "Zmiana limitów własnych asystentów AI",
+        "remove": "Usunięcie limitów własnych asystentów AI"
       }
     },
     "user": {
@@ -453,6 +460,8 @@
     "ui_settings": "Ustawienia interfejsu",
     "web_settings": "Ustawienia interfejsu webowego",
     "docker_engine": "Silnik Dockera",
-    "docker_clean_up_settings": "Ustawienia czyszczenia Dockera"
+    "docker_clean_up_settings": "Ustawienia czyszczenia Dockera",
+    "access_rules": "Zasady dla tokenów API i asystentów AI",
+    "own_assistant_limits": "Limity własnych asystentów AI"
   }
 }

@@ -152,7 +152,7 @@ export const draftWorkflowFromAdHocRunAction = async (request: {
 
 const requireWorkflowEditor = async () => {
   const user = await requireAutomationUser('automations:manage')
-  assertAssistantMay(user.scopes, 'workflow.write')
+  assertAssistantMay(user, 'workflow.write')
   return user
 }
 
@@ -193,7 +193,7 @@ export const saveAutomationAction = serverAction({
 export const deleteAutomationAction = serverAction({
   access: async () => {
     const user = await requireAutomationUser('automations:manage')
-    assertAssistantMay(user.scopes, 'workflow.delete')
+    assertAssistantMay(user, 'workflow.delete')
     return user
   },
   input: automationId,

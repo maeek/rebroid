@@ -216,44 +216,9 @@
     "tokens": {
       "title": "Tokeny API",
       "assistants": "Asystenci AI",
-      "assistantsHint": "Tokeny z dostępem dla asystentów AI mają własne zasady na stronie <link>Asystenci AI</link>.",
+      "assistantsHint": "Tokeny z dostępem dla asystentów AI mają własne zasady na stronie <link>Dostęp do narzędzi</link>.",
       "dockerContainers": "Inne kontenery Dockera",
       "dockerContainersHint": "Pozwala pozostałym tokenom administratorów uruchamiać przepływy pracy na kontenerach, których nie utworzył Rebroid. Taki token musi też mieć dostęp do kontenerów Dockera. Własne kontenery Rebroid są zawsze niedostępne."
-    }
-  },
-  "mcp": {
-    "description": "Pozwól asystentowi AI, na przykład Claude Code, widzieć Twoje maszyny i przepływy pracy oraz ich używać.",
-    "connection": {
-      "title": "Połączenie",
-      "address": "Adres",
-      "copyAddress": "Kopiuj adres",
-      "token": "Token API",
-      "tokenHint": "Asystent loguje się tym tokenem. Listę swoich tokenów znajdziesz na stronie <link>Bezpieczeństwo</link>.",
-      "tokenReady": "Poniższa konfiguracja zawiera go, dopóki nie opuścisz tej strony. Później nie da się go już wyświetlić.",
-      "copyToken": "Kopiuj token",
-      "server": "Serwer MCP",
-      "off": "Wyłączony. Włącz go na stronie <link>Asystenci AI</link>."
-    },
-    "setup": {
-      "title": "Konfiguracja asystenta",
-      "placeholder": "Najpierw wygeneruj token albo zastąp {placeholder} tokenem, który już masz.",
-      "tool": "Narzędzie AI",
-      "tools": {
-        "claudeCode": "Claude Code",
-        "codex": "Codex",
-        "other": "Inne"
-      },
-      "details": {
-        "claudeCode": "Jedno polecenie w terminalu.",
-        "codex": "Kilka linii w pliku ustawień.",
-        "other": "Każde inne narzędzie z MCP. Niektóre inaczej nazywają klucze."
-      },
-      "places": {
-        "claudeCode": "Terminal",
-        "codex": "~/.codex/config.toml",
-        "other": "Ustawienia MCP narzędzia"
-      },
-      "copy": "Kopiuj konfigurację"
     }
   }
 }

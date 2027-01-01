@@ -19,7 +19,7 @@ The steps of workflows are the vocabulary, and the assistant looks up those it n
 A new step needs no new tool.
 
 **`act` is a run.** It takes up to 20 steps for one machine, so the machine is reserved once and its console is held once.
-It stops at the first failure and answers with the result of each step and a picture of the end.
+It stops at the first failure and answers with the result of each step, and with a picture when the steps used the screen or one failed.
 After 25 seconds it answers with the id of the run, and `get_run` goes on.
 
 **Steps that can lose data are apart.** The command of the step says so (`losesData`), and a test asks it of every new step.
@@ -52,7 +52,7 @@ These rules and those for shell commands follow the token into the workflows it 
 They hold for the steps and workflows of a token with `machines:control`, also over the public API.
 Its other scopes, such as the one for changing Android devices, are not part of them.
 
-**An administrator turns it on.** The feature `feature.mcp` is off at first.
+**An administrator turns it on.** The feature `feature.mcp` is off at first, and its switch is on the page **Automations → MCP** too.
 Requests with an `Origin` or a cookie are refused, because no web page has business there.
 
 **Every call is in the audit log** with the token, the machine and the names of the steps, never with what was typed.
@@ -75,4 +75,4 @@ Requests with an `Origin` or a cookie are refused, because no web page has busin
   Rebroid does, and its answer says what is wrong.
 - An assistant that runs on the servers of its vendor reaches only a Rebroid that is open to the internet.
 - A person who watches a machine cannot click in it during a run, except on an Android device, whose screen only says that a run uses it, and the assistant cannot use a machine that is busy with another run.
-- Pictures are made smaller, to 1,280 pixels on the longer side.
+- Pictures are made smaller, to 1,280 pixels on the longer side, unless the assistant asks for the whole one.

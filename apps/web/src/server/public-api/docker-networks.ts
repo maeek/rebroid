@@ -34,7 +34,7 @@ import type { PlatformNetwork } from '@/shared/contracts/platform'
 const fields = dockerNetworkSchema.shape
 const networkFields = {
   id: fields.id,
-  name: fields.name,
+  name: fields.name.describe('The other operations take it in place of the id.'),
   driver: fields.driver,
   scope: fields.scope,
   internal: fields.internal.describe('It has no way out.'),
@@ -73,7 +73,11 @@ export const dockerNetworkOperations = [
     '/docker/networks',
     'List the networks of all Docker hosts',
     {
-      assistant: { rule: 'docker.read', name: 'docker.listNetworks' },
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.listNetworks',
+        short: ['hostId', 'name', 'driver', 'subnets', 'internal', 'containerCount', 'project', 'belongsToRebroid']
+      },
       query: inventoryQuery,
       response: inventoryOf(listed)
     },
@@ -86,7 +90,23 @@ export const dockerNetworkOperations = [
   docker.get(
     path,
     'Read a network with the containers on it',
-    { assistant: { rule: 'docker.read', name: 'docker.getNetwork' }, response: details },
+    {
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.getNetwork',
+        short: [
+          'name',
+          'driver',
+          'subnets',
+          'internal',
+          'project',
+          'belongsToRebroid',
+          'containers.name',
+          'containers.ipv4Address'
+        ]
+      },
+      response: details
+    },
     async ({ params }) => {
       const { network, inspect } = await getPlatformNetworkAction(refOf(params))
       const { endpoints, options, ...facts } = readNetworkInspect(inspect)

@@ -131,6 +131,23 @@ describe('Docker through the public API', () => {
     }
   })
 
+  it('searches a log only for what it shows of it', async () => {
+    const entry = (stream: string, text: string) => ({ stream, timestamp: null, text })
+    api.answers[`GET ${upstream}/containers/web/logs`] = {
+      source: 'container',
+      collectedAt: '2026-01-01T00:00:00.000Z',
+      entries: [
+        entry('stderr', 'connect postgres://app:hunter2@db failed'),
+        entry('stdout', 'connect again'),
+        entry('stderr', 'connect failed')
+      ]
+    }
+    const log = async (query: string) =>
+      (await send(tokenFor(['docker:read']), 'GET', `/docker/hosts/local/containers/web/logs?${query}`)).body
+    expect(await log('search=hunter2')).toMatchObject({ entries: [] })
+    expect(await log('search=CONNECT&stream=stderr&lines=1')).toMatchObject({ entries: [{ text: 'connect failed' }] })
+  })
+
   it('tells the orchestrator that a token asks, and passes its refusal on', async () => {
     const message = 'This container belongs to Rebroid.'
     api.answers[`POST ${upstream}/containers/web/restart`] = { id: 'web', changed: true }

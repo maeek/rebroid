@@ -1,9 +1,7 @@
 import { resolveRuntimeImageMetadata } from '@rebroid/core/android/redroid-runtime'
-import { workflowTargetSchema, type WorkflowTargetRef } from '@rebroid/core/automation/targets'
 import { unstable_rethrow } from 'next/navigation'
 import 'server-only'
 import { z } from 'zod'
-import { listApplicationGallery } from '@/server/orchestrator/applications/application-gallery-query'
 import { assistantMay, assistantMayUseTarget } from '@/server/orchestrator/automations/assistant-rules'
 import { readBusyMachines } from '@/server/orchestrator/automations/busy-machines-query'
 import { tokenMayUseKind } from '@/server/orchestrator/automations/target-permissions'
@@ -18,11 +16,16 @@ import { orchestratorPlatformClient } from '@/server/orchestrator/platform/clien
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { machineTarget, runMachine, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
 import { mayUseTargetKind } from '@/shared/permissions/workflows'
-import { defineTool, json } from './tool'
+import { machineIdOf, machineOfId } from './machine-id'
+import { machineNamed, readDeviceRows, unlessUnread, unreadHosts } from './machine-names'
+import { readAnswer } from './read-answer'
+import { asRead } from './render'
+import { countField, defineTool, detailField, text, textField } from './tool'
 import type { ApiTokenActor } from '@/server/auth/api-tokens'
 import type { WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
-export const machineField = workflowTargetSchema.describe('The machine: its `target` from list_machines.')
+export const machineField = textField().describe('Name or id from list_machines.')
 
 type Machine = {
   name: string
@@ -44,7 +47,7 @@ const sizeOf = (size: { width: number; height: number } | null | undefined) =>
   size ? `${size.width}x${size.height}` : undefined
 
 const readDevices = async (actor: ApiTokenActor): Promise<Machine[]> =>
-  (await listApplicationGallery(actor))
+  (await readDeviceRows(actor))
     .filter(({ ownerUserId, status }) => ownerUserId === actor.ownerUserId && !status.startsWith('remov'))
     .map(({ id, name, status, containerImage, displaySize, apkLabel, apkPackageName }) => ({
       name,
@@ -67,15 +70,10 @@ const readExternalDevices = async (actor: ApiTokenActor): Promise<Machine[]> =>
     model: connection.profile && `${connection.profile.manufacturer} ${connection.profile.model}`
   }))
 
-/** The list, or an error where the read hides that it failed. */
-const unlessUnread = <List>(list: List | null) => {
-  if (list === null) throw new Error('The list could not be read.')
-  return list
-}
-
 /** Only the machines of the account, also for an administrator, since steps run on no others. */
-const readVirtualMachines = async (actor: ApiTokenActor): Promise<Machine[]> => {
+const readVirtualMachines = async (actor: ApiTokenActor, unread: string[]): Promise<Machine[]> => {
   const { hosts, machines } = unlessUnread(await readVisibleVirtualMachines(actor))
+  unread.push(...unreadHosts(hosts))
   const hostById = new Map(hosts.map(host => [host.hostId, host]))
   return machines
     .filter(({ ownerUserId }) => ownerUserId === actor.ownerUserId)
@@ -109,21 +107,21 @@ const readContainers = async (): Promise<Machine[]> =>
     ({ name }) => ({ name, type: 'container', target: { kind: 'container', name } })
   )
 
-/** The machines that the token may use, and the types of machine that could not be read. */
+/** The machines that the token may use, and those that could not be read. */
 const readMachines = async (actor: ApiTokenActor) => {
+  const unread: string[] = []
   const reads: [WorkflowTargetOffer, () => Promise<Machine[]>][] = [
     ['device', () => readDevices(actor)],
     ['external-device', () => readExternalDevices(actor)],
-    ['virtual-machine', () => readVirtualMachines(actor)],
+    ['virtual-machine', () => readVirtualMachines(actor, unread)],
     ['container-workspace', () => readContainerWorkspaces(actor)],
     ['container', readContainers]
   ]
-  const unread: WorkflowTargetOffer[] = []
   const machines = await Promise.all(
     reads.map(async ([type, read]) => {
       const kind = type === 'external-device' ? 'device' : type
       if (!mayUseTargetKind(actor, kind) || !tokenMayUseKind(actor, kind)) return []
-      if (!assistantMayUseTarget(actor.scopes, type)) return []
+      if (!assistantMayUseTarget(actor, type)) return []
       try {
         return await read()
       } catch (error) {
@@ -137,17 +135,16 @@ const readMachines = async (actor: ApiTokenActor) => {
 }
 
 /** What holds each machine that is in a run, by its target. Null when that could not be read. */
-const readRuns = async ({ scopes }: ApiTokenActor) => {
+const readRuns = async (actor: ApiTokenActor) => {
   try {
     const busy = await readBusyMachines('api')
-    const namesWorkflows = assistantMay(scopes, 'workflow.read')
+    const namesWorkflows = assistantMay(actor, 'workflow.read')
     return new Map(
       busy.map(({ run, ...machine }) => [
         workflowTargetKey(machineTarget(runMachine(machine))),
-        {
-          by: run?.driver ?? 'another account',
-          ...(namesWorkflows && run?.workflowName && { workflow: run.workflowName })
-        }
+        [run?.driver ?? 'another account', ...(namesWorkflows && run?.workflowName ? [run.workflowName] : [])].join(
+          ': '
+        )
       ])
     )
   } catch (error) {
@@ -168,19 +165,45 @@ export const connectedMachine = async (actor: ApiTokenActor, target: WorkflowTar
   return { targetDeviceId: target.id, attachmentId: connection.attachmentId ?? undefined }
 }
 
+/** The machine that a tool is told by its name or id, among those that the token may use. */
+export const usableMachine = async (actor: ApiTokenActor, wanted: string) => {
+  // The checks of the run refuse one that the token may not use.
+  const known = machineOfId(wanted)
+  if (known) return known
+  const { machines, unread } = await readMachines(actor)
+  return machineNamed(machines, wanted, unread).target
+}
+
+/** What a model needs to choose a machine. It uses the name after that, so an id is there only to tell two apart. */
+const shortFields = ['name', 'type', 'state', 'stale', 'busy', 'os', 'androidVersion', 'app']
+
 export const listMachines = defineTool({
   name: 'list_machines',
   title: 'List machines',
   description:
-    'Lists the Android devices, virtual machines and containers that you may use, with their state. `busy` says what runs on a machine now, so that nothing else can use it. Pass `target` to the other tools and `type` to list_steps.',
-  input: z.strictObject({}),
+    'The Android devices, virtual machines and containers that you can use. `busy` is what runs on one now, so that nothing else can use it. Tools take the `name`, list_steps the `type`.',
+  input: z.strictObject({
+    search: textField().optional(),
+    after: countField.optional(),
+    detail: detailField
+  }),
   hints: { readOnly: true },
-  run: async (_, { actor }) => {
+  run: async ({ search, after, detail }, { actor }) => {
     const [{ machines, unread }, runs] = await Promise.all([readMachines(actor), readRuns(actor)])
-    return json({
-      machines: machines.map(machine => ({ ...machine, busy: runs?.get(workflowTargetKey(machine.target)) })),
+    const names = new Set(machines.map(({ name }) => asRead(name)))
+    const items = machines.map(({ target, ...machine }) => ({
+      ...machine,
+      busy: runs?.get(workflowTargetKey(target)),
+      id: machineIdOf(target)
+    }))
+    const answer = {
+      items,
+      total: items.length,
       ...(unread.length > 0 && { couldNotRead: unread }),
-      ...(!runs && { couldNotReadRuns: true })
-    })
+      ...(!runs && { couldNotReadWhatIsBusy: true })
+    }
+    const namesSayEnough = names.size === machines.length && unread.length === 0
+    const short = namesSayEnough ? shortFields : [...shortFields, 'id']
+    return text(readAnswer(answer, { detail, short, search, after, limit: 50, moreWith: 'detail "full"' }))
   }
 })

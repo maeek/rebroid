@@ -1,9 +1,8 @@
 import { containerCommandUses } from '@rebroid/core/automation/command-registry'
 import 'server-only'
-import { PublicActionError } from '@/server/errors/public-action-error'
-import { readAccessRules } from '@/server/persistence/access-rules-repository'
+import { forbiddenError } from '@/server/auth/permission-errors'
 import { listsProgram, listsShellCommand, type AccessRules } from '@/shared/model/settings/access-rules'
-import type { ApiTokenScope } from '@/shared/contracts/api-token'
+import { isAssistant, limitsPlace, rulesForAssistantsOf, type AssistantSubject } from './assistant-rules'
 
 type ShellStep = { uses: string; with: Record<string, unknown> }
 
@@ -26,24 +25,32 @@ const isListed = ({ uses, with: input }: ShellStep, { androidCommands, container
 }
 
 /** Whether the rules leave the token any command for this step, for a list of the steps it may use. */
-export const mayUseShellStep = (scopes: readonly ApiTokenScope[], uses: string) =>
-  !usesShell({ uses, with: {} }) || (scopes.includes('machines:shell') && readAccessRules().shell !== 'off')
-
-const refuse = (message: string) => new PublicActionError(message, { code: 'forbidden', status: 403 })
+export const mayUseShellStep = (subject: AssistantSubject, uses: string) =>
+  !usesShell({ uses, with: {} }) ||
+  (Boolean(subject.scopes?.includes('machines:shell')) && rulesForAssistantsOf(subject).effective.shell !== 'off')
 
 /**
- * Holds a token that controls machines, as an AI assistant does, to the administrator's rules for shell commands. It
- * covers every way such a token has to run a step, a saved workflow included. A command takes no value from outside
- * the workflow, so the definition has all of it.
+ * Holds a token that controls machines, as an AI assistant does, to the rules for shell commands of the administrator
+ * and of its owner. It covers every way such a token has to run a step, a saved workflow included. A command takes no
+ * value from outside the workflow, so the definition has all of it.
  */
-export const assertShellRules = (scopes: readonly ApiTokenScope[] | undefined, step: ShellStep) => {
-  if (!scopes?.includes('machines:control') || !usesShell(step)) return
-  if (!scopes.includes('machines:shell')) throw refuse('This token needs the scope machines:shell.')
-  const rules = readAccessRules()
-  if (rules.shell === 'any') return
-  if (rules.shell === 'off') throw refuse('The administrator turned shell commands off for AI assistants.')
-  if (!isListed(step, rules))
-    throw refuse(
-      'This command is not on the administrator’s list for AI assistants. Commands with pipes, quotes or other shell syntax never are.'
+export const assertShellRules = (subject: AssistantSubject, step: ShellStep) => {
+  if (!isAssistant(subject.scopes) || !usesShell(step)) return
+  if (!subject.scopes?.includes('machines:shell')) throw forbiddenError('This token needs the scope machines:shell.')
+  const { administrator, effective } = rulesForAssistantsOf(subject)
+  if (effective.shell === 'any' || (effective.shell === 'listed' && isListed(step, effective))) return
+  const byAdministrator = administrator.shell === effective.shell
+  if (effective.shell === 'off')
+    throw forbiddenError(
+      byAdministrator
+        ? `The administrator turned shell commands off for AI assistants. Administrators change this under ${limitsPlace}.`
+        : `Your own limits turn shell commands off for your AI assistants. You change them in the console under ${limitsPlace}.`
     )
+  const unlisted =
+    'This command is not on the administrator’s list for AI assistants. Commands with pipes, quotes or other shell syntax never are.'
+  throw forbiddenError(
+    byAdministrator
+      ? `${unlisted} Administrators change the list under ${limitsPlace}.`
+      : `${unlisted} Your own limits allow only listed commands. You change them in the console under ${limitsPlace}.`
+  )
 }

@@ -40,6 +40,12 @@ export type AssistantAction = {
   secret?: true
   /** What an assistant has to know besides the summary. */
   description?: string
+  /**
+   * For a GET: the fields that answer what is usually asked, in the order to print them. The rest is named and given
+   * on request. They are those of the object, or of one item when the answer is a list or a page of `items`. A dotted
+   * path reaches into an object (`engine.version`), and into each item of a list (`networks.name`).
+   */
+  short?: readonly string[]
 }
 
 type Contract<B extends z.ZodType> = {

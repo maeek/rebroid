@@ -25,7 +25,7 @@ import { listContainerWorkspaceFiles } from '@/server/orchestrator/container-wor
 import { readContainerWorkspace, readContainerWorkspaces } from '@/server/orchestrator/container-workspaces/reads'
 import { requireFeature } from '@/server/orchestrator/features'
 import { containerWorkspaceKeepsFiles } from '@/shared/model/machines/container-workspace'
-import { listPageOf, listPageQuery, pageOfList } from './list-page'
+import { hasText, listPageOf, listPageQuery, pageOfList, searchFilter } from './list-page'
 import { actionData, resource, scopedMethod } from './operation'
 import { workspaceTemplateOperations } from './workspace-templates'
 import type { ContainerWorkspace } from '@/shared/contracts/container-workspaces'
@@ -34,7 +34,9 @@ const listQuery = listPageQuery.extend({
   owner: z
     .enum(['me', 'all'])
     .default('me')
-    .describe('`all` adds those of other accounts for administrators, and changes nothing for others.')
+    .describe('`all` adds those of other accounts for administrators, and changes nothing for others.'),
+  search: searchFilter('Part of its name or of the name of its workspace.'),
+  state: z.string().max(40).optional().describe('Such as `running` or `stopped`.')
 })
 
 // The core schemas carry names of components that this API's document does not have, so take their fields only.
@@ -96,6 +98,7 @@ const assertStopKeepsFiles = async (id: string) => {
 
 const filesQuery = listPageQuery.extend({
   path: machineFolderQuerySchema.shape.path,
+  search: searchFilter('Part of the name.'),
   pageSize: z.coerce.number().int().min(1).max(500).default(200)
 })
 
@@ -112,22 +115,49 @@ export const containerWorkspaceOperations = [
     '/container-workspaces',
     'List your containers with an app or desktop',
     {
-      assistant: { rule: 'workspace.read', name: 'workspace.list' },
+      assistant: {
+        rule: 'workspace.read',
+        name: 'workspace.list',
+        short: ['target.id', 'name', 'state', 'template', 'keepsHome', 'cleanRun']
+      },
       query: listQuery,
       response: z.object(listPageOf(listed))
     },
     async ({ actor, url }) => {
-      const { owner, ...page } = parseRouteQuery(url, listQuery, 'Invalid container list query.')
+      const { owner, search, state, ...page } = parseRouteQuery(url, listQuery, 'Invalid container list query.')
       await requireFeature('feature.container-workspaces', 'api')
       const all = (await readContainerWorkspaces()).workspaces
-      const wanted = owner === 'all' ? all : all.filter(({ ownerUserId }) => ownerUserId === actor.ownerUserId)
+      const wanted = all.filter(
+        workspace =>
+          (owner === 'all' || workspace.ownerUserId === actor.ownerUserId) &&
+          (!state || workspace.state === state) &&
+          hasText(search, workspace.name, workspace.template?.name)
+      )
       return pageOfList(wanted.toSorted(byNameThenId).map(detailsOf), page)
     }
   ),
   workspaces.get(
     '/container-workspaces/{id}',
     'Read a container with an app or desktop',
-    { assistant: { rule: 'workspace.read', name: 'workspace.get' }, response: details },
+    {
+      assistant: {
+        rule: 'workspace.read',
+        name: 'workspace.get',
+        short: [
+          'name',
+          'state',
+          'template',
+          'problem',
+          'pull',
+          'image.updateAvailable',
+          'keepsHome',
+          'cleanRun',
+          'stopsAt',
+          'usedByWorkflow'
+        ]
+      },
+      response: details
+    },
     async ({ params }) => detailsOf(await readContainerWorkspace(params.id))
   ),
   workspaces.post(
@@ -136,13 +166,13 @@ export const containerWorkspaceOperations = [
     {
       assistant: { rule: 'workspace.create', name: 'workspace.create' },
       description:
-        'An assistant also needs the rule for starting containers. Answers before the start is done. The first start of an image downloads it. Read the container to follow it.',
+        'Assistants also need the rule for starting containers. Answers before the start is done, which downloads an image that is new. Read the container to follow it.',
       body: z.strictObject(createContainerWorkspaceSchema.shape),
       response: details,
       status: 201
     },
     async ({ actor }, body) => {
-      assertAssistantMay(actor.scopes, 'workspace.start')
+      assertAssistantMay(actor, 'workspace.start')
       return detailsOf(await actionData(createContainerWorkspaceAction(body)))
     }
   ),
@@ -179,7 +209,7 @@ export const containerWorkspaceOperations = [
         }
       ],
       description:
-        'A container with `keepsHome` keeps its home folder unless this is a `cleanRun`. The files of any other are deleted and cannot be recovered.',
+        'With `keepsHome` the home folder stays, unless this is a `cleanRun`. All other files are deleted for good.',
       body: z
         .strictObject({
           deleteFiles: z
@@ -242,7 +272,7 @@ export const containerWorkspaceOperations = [
     {
       assistant: { rule: 'workspace.delete', name: 'workspace.delete', losesData: true },
       description:
-        'Stops it first. Files that are not in a saved home folder are gone for good. Without `deleteHome` the volume with a saved home folder stays on the server, and no container uses it any more.',
+        'Stops it first. Files outside a saved home folder are gone for good. Without `deleteHome` the volume with that folder stays on the server, but no container uses it any more.',
       body: z.strictObject({ deleteHome: deleteContainerWorkspaceSchema.shape.deleteHome.default(false) }).optional(),
       response: z.object({ id: z.string() }),
       status: 202
@@ -254,7 +284,7 @@ export const containerWorkspaceOperations = [
     '/container-workspaces/{id}/files',
     'List the files in the home folder of a container',
     {
-      assistant: { rule: 'workspace.read', name: 'workspace.listFiles' },
+      assistant: { rule: 'workspace.read', name: 'workspace.listFiles', short: ['name', 'kind', 'bytes'] },
       description: 'Needs the permission to control its screen.',
       query: filesQuery,
       response: z.object({
@@ -264,9 +294,16 @@ export const containerWorkspaceOperations = [
       })
     },
     async ({ params, request, url }) => {
-      const page = parseRouteQuery(url, filesQuery, 'Invalid folder or page.')
+      const { search, page, pageSize } = parseRouteQuery(url, filesQuery, 'Invalid folder or page.')
       const { entries, truncated, root } = await listContainerWorkspaceFiles(params.id, request)
-      return { ...pageOfList(entries, page), truncated, root }
+      return {
+        ...pageOfList(
+          entries.filter(({ name }) => hasText(search, name)),
+          { page, pageSize }
+        ),
+        truncated,
+        root
+      }
     }
   )
 ]

@@ -127,6 +127,13 @@ const deadlineSignal = (signal: AbortSignal | null | undefined, timeoutMs: numbe
   return signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
 }
 
+/** What an assistant saves or starts is marked with it, so that its later runs keep to the rules for assistants. */
+const requestSource = () => {
+  const actor = currentOperationActor()
+  if (!actor) return requestSources.console
+  return actor.scopes?.includes('machines:control') ? requestSources.assistant : requestSources.token
+}
+
 const defaultHeadersFor = (init: RequestInit | undefined, requestId: string) => {
   const shouldSendJsonContentType = typeof init?.body === 'string'
 
@@ -135,7 +142,7 @@ const defaultHeadersFor = (init: RequestInit | undefined, requestId: string) => 
     ...(shouldSendJsonContentType ? { 'content-type': 'application/json' } : {}),
     ...Object.fromEntries(new Headers(init?.headers)),
     'x-request-id': requestId,
-    [requestSourceHeader]: currentOperationActor() ? requestSources.token : requestSources.console,
+    [requestSourceHeader]: requestSource(),
     ...(orchestratorSharedSecret ? { [orchestratorSecretHeader]: orchestratorSharedSecret } : {})
   }
 }

@@ -49,6 +49,20 @@ describe('orchestrator request helpers', () => {
     }
   })
 
+  it('says whether the console, a token or an AI assistant asks', async () => {
+    const { emptyRequest } = await import('./request')
+    const { withOperationActor } = await import('@/server/auth/operation-actor')
+    const ask = () => emptyRequest('/features', z.object({ ok: z.boolean() }))
+    const owner = { ownerUserId: 'user-1', isPlatformAdmin: false, permissions: {}, quotas: {} as never }
+    await ask()
+    await withOperationActor({ ...owner, tokenId: 'script', scopes: ['runs:start'] }, ask)
+    await withOperationActor({ ...owner, tokenId: 'claude', scopes: ['machines:control'] }, ask)
+    const sources = vi
+      .mocked(global.fetch)
+      .mock.calls.map(([, init]) => new Headers(init?.headers).get('x-rebroid-request-source'))
+    expect(sources).toEqual(['console', 'api-token', 'assistant'])
+  })
+
   it('rejects orchestrator API paths outside the API root', async () => {
     const { getOrchestratorApiUrl } = await import('./config')
 

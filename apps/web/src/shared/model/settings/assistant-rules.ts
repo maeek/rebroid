@@ -377,10 +377,6 @@ const reaches = (level: AssistantLevel, rule: AssistantRule) =>
 export const assistantLevelsOf = (area: AssistantArea): readonly AssistantLevel[] =>
   assistantLevels.filter(level => level === 'off' || area.rules.some(rule => rule.level === level))
 
-/** The level that allows exactly these rules of the area, or `custom`. */
-export const assistantLevelIn = (area: AssistantArea, rules: AssistantRules): AssistantLevel | 'custom' =>
-  assistantLevelsOf(area).find(level => area.rules.every(rule => rules[rule.id] === reaches(level, rule))) ?? 'custom'
-
 export const withAssistantLevel = (
   area: AssistantArea,
   rules: AssistantRules,

@@ -69,7 +69,11 @@ export const dockerVolumeOperations = [
     '/docker/volumes',
     'List the volumes of all Docker hosts',
     {
-      assistant: { rule: 'docker.read', name: 'docker.listVolumes' },
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.listVolumes',
+        short: ['hostId', 'name', 'size.bytes', 'containerCount', 'project', 'machineName', 'belongsToRebroid']
+      },
       query: listQuery,
       response: inventoryOf(listed)
     },
@@ -85,7 +89,23 @@ export const dockerVolumeOperations = [
   docker.get(
     path,
     'Read a volume with the containers that mount it',
-    { assistant: { rule: 'docker.read', name: 'docker.getVolume' }, response: details },
+    {
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.getVolume',
+        short: [
+          'name',
+          'driver',
+          'size.bytes',
+          'project',
+          'machineName',
+          'belongsToRebroid',
+          'usedBy.name',
+          'usedBy.state'
+        ]
+      },
+      response: details
+    },
     async ({ params }) => {
       const { volume, relatedContainers } = await readPlatformVolumeDetails(refOf(params))
       return {

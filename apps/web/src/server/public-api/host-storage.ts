@@ -26,7 +26,7 @@ import {
   setStoragePoolsAutostartAction
 } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
 import { readStoragePools, readVolumes, readVolumeUsers } from '@/server/orchestrator/virtual-machines/reads'
-import { listPageOf, listPageQuery, pageOfList } from './list-page'
+import { hasText, listPageOf, listPageQuery, pageOfList, searchFilter } from './list-page'
 import { oneResult } from './one-result'
 import { resource, type OperationContext } from './operation'
 import { done, doneAfter, resultOf } from './virtual-machine-view'
@@ -41,7 +41,7 @@ const volumeView = z.object({
   usedBy: z.array(z.string()).describe('The libvirt names of the virtual machines that have it as a disk.')
 })
 const volumeQuery = listPageQuery.extend({
-  search: z.string().max(200).default('').describe('Text in the name.')
+  search: searchFilter('Part of the name.')
 })
 // A volume made elsewhere can have a name that a path cannot hold.
 const volumeName = z.string().min(1).max(255).describe('The name of the volume, as the list of volumes has it.')
@@ -58,7 +58,23 @@ export const hostStorageOperations = [
   hosts.get(
     '/hosts/{hostId}/storage-pools',
     'List the storage pools of a host',
-    { assistant: { rule: 'host.read', name: 'storagePool.list' }, response: z.object(storagePoolListSchema.shape) },
+    {
+      assistant: {
+        rule: 'host.read',
+        name: 'storagePool.list',
+        short: [
+          'pools.uuid',
+          'pools.name',
+          'pools.state',
+          'pools.type',
+          'pools.availableBytes',
+          'pools.capacityBytes',
+          'pools.warning.message',
+          'host.stale'
+        ]
+      },
+      response: z.object(storagePoolListSchema.shape)
+    },
     ({ params }) => readStoragePools(params.hostId)
   ),
   hosts.post(
@@ -112,7 +128,11 @@ export const hostStorageOperations = [
     `${poolPath}/volumes`,
     'List the volumes of a storage pool',
     {
-      assistant: { rule: 'host.read', name: 'storageVolume.list' },
+      assistant: {
+        rule: 'host.read',
+        name: 'storageVolume.list',
+        short: ['name', 'format', 'capacityBytes', 'allocationBytes', 'guestTools', 'usedBy']
+      },
       query: volumeQuery,
       response: z.object({
         ...listPageOf(volumeView),
@@ -127,7 +147,7 @@ export const hostStorageOperations = [
         readVolumeUsers(hostId, pool)
       ])
       const found = volumes
-        .filter(({ name }) => name.toLowerCase().includes(search.toLowerCase()))
+        .filter(({ name }) => hasText(search, name))
         .toSorted((left, right) => left.name.localeCompare(right.name))
         .map(volume => ({
           ...volume,

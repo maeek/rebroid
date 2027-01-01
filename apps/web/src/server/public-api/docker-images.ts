@@ -31,7 +31,8 @@ import type { PlatformInventoryImage } from '@/shared/contracts/platform'
 
 const fields = dockerInventoryImageSchema.shape
 const imageFields = {
-  id: fields.id.describe('Names the image in the other operations.'),
+  id: fields.id,
+  shortId: fields.shortId.describe('The start of the id. The other operations take it in place of the id.'),
   names: z.array(z.string()),
   sizeBytes: fields.sizeBytes,
   createdAt: fields.createdAt,
@@ -86,7 +87,11 @@ export const dockerImageOperations = [
     '/docker/images',
     'List the images of all Docker hosts',
     {
-      assistant: { rule: 'docker.read', name: 'docker.listImages' },
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.listImages',
+        short: ['hostId', 'shortId', 'names', 'sizeBytes', 'containers', 'update']
+      },
       query: listQuery,
       response: inventoryOf(listed)
     },
@@ -104,7 +109,25 @@ export const dockerImageOperations = [
   docker.get(
     '/docker/hosts/{hostId}/images/{id}',
     'Read an image',
-    { assistant: { rule: 'docker.read', name: 'docker.getImage' }, description: masked, response: details },
+    {
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.getImage',
+        short: [
+          'names',
+          'sizeBytes',
+          'createdAt',
+          'architecture',
+          'update',
+          'exposedPorts',
+          'volumes',
+          'usedBy.name',
+          'usedBy.state'
+        ]
+      },
+      description: masked,
+      response: details
+    },
     async ({ params }) => {
       const { image, inspect, relatedContainers } = await getPlatformImageAction(refOf(params))
       const { entrypoint, command, env, labels, ...facts } = readImageInspect(inspect)
@@ -160,7 +183,7 @@ export const dockerImageOperations = [
     '/docker/image-pulls/{jobId}',
     'Read how the pull of an image goes',
     {
-      assistant: { rule: 'docker.read', name: 'docker.getImagePull' },
+      assistant: { rule: 'docker.read', name: 'docker.getImagePull', short: ['image', 'phase', 'replaced'] },
       query: pullQuery,
       response: z.object({
         ...imagePullSchema.shape,

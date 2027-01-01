@@ -2,12 +2,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { recordAuditEvent } from '@/server/audit/events'
 import { authenticateApiToken } from '@/server/auth/api-tokens'
+import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
+import { containerWorkspacesClient } from '@/server/orchestrator/container-workspaces/client'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { clearFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { writeAccessRules } from '@/server/persistence/access-rules-repository'
+import { changeOwnAssistantLimits } from '@/server/persistence/own-assistant-limits-repository'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { previewFeature } from '@/shared/testing/preview-features'
-import { androidWorkflowId, features, runId, target, usePublicMachineApi, workflowId } from '@/test/public-machine-api'
+import {
+  androidWorkflowId,
+  features,
+  runId,
+  schedule,
+  target,
+  usePublicMachineApi,
+  workflowId
+} from '@/test/public-machine-api'
 import { admitAssistant } from './access'
 import { namedActions } from './actions'
 import { answerAssistant } from './handler'
@@ -21,7 +32,8 @@ vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 
 describe('the tools of an assistant', () => {
   const api = usePublicMachineApi()
-  const container = { kind: 'container', name: 'web' } as const
+  const machine = 'debian'
+  const targetId = `${target.hostId}/${target.uuid}`
   const assistant: ApiTokenScope[] = ['machines:control', 'virtual-machines:use']
 
   const command = (uses: string, needs: string[], more: object = {}) => ({
@@ -114,6 +126,7 @@ describe('the tools of an assistant', () => {
     api.answers[`GET /automations/runs/${runId}/picture`] = {
       picture: { stepId: 'step-2', mimeType: 'image/jpeg', data: 'cGljdHVyZQ==' }
     }
+    api.answers['GET /automations/runs/busy-machines'] = []
     api.answers['GET /platform/docker/workflow-containers'] = [
       { id: 'a'.repeat(64), name: 'web', image: 'nginx', composeProject: null }
     ]
@@ -125,7 +138,7 @@ describe('the tools of an assistant', () => {
       features: [...features.features, previewFeature('feature.mcp', 'automations')]
     }
     expect((await call('list_steps', { type: 'virtual-machine' })).words).not.toContain('screen.readText')
-    await call('look', { target })
+    await call('look', { machine })
     expect(started()).toMatchObject({ steps: [{ uses: 'screen.capture' }] })
     expect((started() as { steps: object[] }).steps).toHaveLength(1)
   })
@@ -143,7 +156,7 @@ describe('the tools of an assistant', () => {
   })
 
   it('still shows the screen when its text cannot be read', async () => {
-    await call('look', { target })
+    await call('look', { machine, show: 'both' })
     expect(started()).toMatchObject({
       steps: [{ uses: 'screen.capture' }, { uses: 'screen.readText', onFailure: 'continue' }]
     })
@@ -153,7 +166,7 @@ describe('the tools of an assistant', () => {
     const click = { uses: 'mouse.click', with: { x: 0.5, y: 0.5 } }
 
     it('runs the steps for the token and shows the end', async () => {
-      const { words, picture, isError } = await call('act', { target, steps: [click] })
+      const { words, picture, isError } = await call('act', { machine, steps: [click] })
       expect(started()).toMatchObject({
         ownerUserId: expect.any(String),
         apiTokenId: expect.any(String),
@@ -162,52 +175,60 @@ describe('the tools of an assistant', () => {
         endWithPicture: true
       })
       expect(words).toContain(`Run ${runId} succeeded.`)
-      expect(words).toContain('1. mouse.click: success. Clicked.')
+      expect(words).toContain('1. mouse.click: Clicked.')
       expect(picture).toEqual({ type: 'image', data: 'cGljdHVyZQ==', mimeType: 'image/jpeg' })
       expect(isError).toBeUndefined()
     })
 
     it('refuses a step that loses data and names the other tool', async () => {
       const step = { uses: 'machine.forceOff', with: {} }
-      const refused = await call('act', { target, steps: [click, step] })
+      const refused = await call('act', { machine, steps: [click, step] })
       expect(refused).toMatchObject({
         isError: true,
         words: expect.stringMatching(/act_irreversibly\.\n- machine\.forceOff: What machine\.forceOff does\.$/)
       })
       expect(started()).toBeUndefined()
 
-      await call('act_irreversibly', { target, step })
+      await call('act_irreversibly', { machine, step })
       expect(started()).toMatchObject({ steps: [step] })
     })
 
     it('knows on which kinds of machine a step loses data', async () => {
       const step = { uses: 'machine.shutdown', with: {} }
-      const workspace = { kind: 'container-workspace', id: workflowId } as const
+      const manifest = api.answers['GET /features'] as typeof features
+      api.answers['GET /features'] = {
+        ...manifest,
+        features: [...manifest.features, previewFeature('feature.container-workspaces', 'automations')]
+      }
+      const workspace = { id: workflowId, name: 'desk', state: 'running', ownerUserId: api.identity.userId, image: {} }
+      vi.spyOn(containerWorkspacesClient, 'list').mockResolvedValue({ workspaces: [workspace] } as never)
       const scopes: ApiTokenScope[] = [...assistant, 'container-workspaces:use']
-      expect((await call('act', { target: workspace, steps: [step] }, scopes)).words).toContain(
+      expect((await call('act', { machine: 'desk', steps: [step] }, scopes)).words).toContain(
         '- machine.shutdown: Deletes files.'
       )
       expect(started()).toBeUndefined()
 
-      const listed = async (type: string) =>
-        JSON.parse((await call('list_steps', { type }, scopes)).words).find(
-          ({ uses }: { uses: string }) => uses === step.uses
-        )
-      expect(await listed('container-workspace')).toMatchObject({ losesData: true, description: 'Deletes files.' })
-      expect(await listed('virtual-machine')).toEqual({
-        uses: step.uses,
-        description: 'What machine.shutdown does.'
-      })
-      expect((await call('act', { target, steps: [step] }, scopes)).isError).toBeUndefined()
+      const listed = async (type: string) => (await call('list_steps', { type }, scopes)).words
+      expect(await listed('container-workspace')).toMatch(
+        /\nOnly with act_irreversibly:\n[^]*machine\.shutdown: Deletes files\./
+      )
+      expect(await listed('virtual-machine')).toMatch(
+        /machine\.shutdown: What machine\.shutdown does\.\n[^]*Only with act_irreversibly:/
+      )
+      expect((await call('act', { machine, steps: [step] }, scopes)).isError).toBeUndefined()
     })
 
-    it('keeps the end of a long log and says what is missing', async () => {
-      const log = `${'old line\\n'.repeat(5_000)}the crash`
+    it('keeps the end of a long log and says how to read the rest', async () => {
+      const log = `${'old line\n'.repeat(5_000)}the crash`
       api.answers[`GET /automations/runs/${runId}`] = runOf([result('container.readLogs', { log })])
-      const { words } = await call('act', { target, steps: [click] })
+      const { words } = await call('act', { machine, steps: [click] })
       expect(words).toContain('the crash')
-      expect(words).toMatch(/The first \d+ of \d+ characters are left out/)
-      expect(words.length).toBeLessThan(20_000)
+      expect(words).toMatch(/log \(\d+ earlier lines are left out\):/)
+      expect(words).toContain('get_run with this id, step 1 and detail "full" has more')
+      expect(words.length).toBeLessThan(7_300)
+      const whole = (await call('get_run', { runId, step: 1, detail: 'full' }, [...assistant, 'runs:read'])).words
+      expect(whole.length).toBeGreaterThan(30_000)
+      expect(api.changes).toHaveLength(1)
     })
 
     it('says that an uncertain step may have happened', async () => {
@@ -215,17 +236,64 @@ describe('the tools of an assistant', () => {
         [result('mouse.click', { commandOutcome: 'uncertain' }, { status: 'failed', error: 'No answer came.' })],
         { status: 'failed', error: 'No answer came.' }
       )
-      const { words, isError } = await call('act', { target, steps: [click] })
+      const { words, isError } = await call('act', { machine, steps: [click] })
       expect(words).toContain('1. mouse.click: uncertain. No answer came.')
       expect(words).toContain('This may have happened. Look before you repeat it.')
       expect(isError).toBe(true)
+    })
+
+    it('takes a picture when it helps, or as it was told', async () => {
+      const ends = async (uses: string, picture?: string) => {
+        api.changes = []
+        await call('act', { machine, steps: [{ uses }], ...(picture && { picture }) })
+        return (started() as { endWithPicture?: boolean }).endWithPicture ?? false
+      }
+      expect(await ends('mouse.click')).toBe(true)
+      expect(await ends('machine.start')).toBe(false)
+      expect(await ends('machine.start', 'always')).toBe(true)
+      expect(await ends('mouse.click', 'never')).toBe(false)
+      const { picture } = await call('act', { machine, steps: [click], picture: 'never' })
+      expect(picture).toBeUndefined()
+    })
+
+    it('shows the screen after a failure with one more run, which repeats no step', async () => {
+      const failed = runOf([result('machine.start', {}, { status: 'failed', error: 'No.' })], { status: 'failed' })
+      const pictureRun = 'b96f2516-d545-4083-aeb6-75ddbb9520a4'
+      api.answers[`GET /automations/runs/${runId}`] = failed
+      api.answers[`GET /automations/runs/${pictureRun}`] = { ...runOf([result('screen.capture', {})]), id: pictureRun }
+      api.answers[`GET /automations/runs/${runId}/picture`] = { picture: null }
+      api.answers[`GET /automations/runs/${pictureRun}/picture`] = {
+        picture: { stepId: 'step-1', mimeType: 'image/jpeg', data: 'cGljdHVyZQ==' }
+      }
+      const starts = [runId, pictureRun]
+      vi.spyOn(orchestratorAutomationsClient, 'runSteps').mockImplementation((_, input) => {
+        api.changes.push({ path: 'POST /automations/steps/runs', body: input })
+        return Promise.resolve({ ...runOf([], { status: 'queued' }), id: starts.shift() } as never)
+      })
+      const { picture, isError } = await call('act', { machine, steps: [{ uses: 'machine.start' }] })
+      expect(isError).toBe(true)
+      expect(picture).toMatchObject({ mimeType: 'image/jpeg' })
+      expect(
+        api.changes.map(({ body }) => (body as { steps: { uses: string }[] }).steps.map(({ uses }) => uses))
+      ).toEqual([['machine.start'], ['screen.capture']])
+    })
+
+    it('tells what a step takes when its input was wrong', async () => {
+      api.answers['POST /automations/steps/runs'] = Response.json(
+        { message: 'Invalid input for mouse.click: x is too large.' },
+        { status: 400 }
+      )
+      const schema = { type: 'object', properties: { x: { type: 'number', minimum: 0, maximum: 1 } }, required: ['x'] }
+      api.answers['GET /automations/commands'] = [command('mouse.click', ['pointer'], { inputSchema: schema })]
+      const { words } = await call('act', { machine, steps: [click] })
+      expect(words).toContain('x is too large.\nmouse.click takes { x: number(0..1) }')
     })
 
     it('answers with the id when the run takes long', async () => {
       api.answers[`GET /automations/runs/${runId}`] = runOf([], { status: 'running' })
       vi.useFakeTimers({ toFake: ['Date'] })
       try {
-        const answer = call('act', { target, steps: [click] })
+        const answer = call('act', { machine, steps: [click] })
         await vi.waitFor(() => expect(api.reads.some(({ path }) => path.endsWith(runId))).toBe(true))
         vi.setSystemTime(Date.now() + 30_000)
         const { words, isError } = await answer
@@ -237,7 +305,7 @@ describe('the tools of an assistant', () => {
     })
 
     it('records the machine and the steps, and never what was typed', async () => {
-      await call('act', { target, steps: [{ uses: 'text.type', with: { text: 'hunter2' } }] })
+      await call('act', { machine, steps: [{ uses: 'text.type', with: { text: 'hunter2' } }] })
       expect(recordAuditEvent).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'mcp.tool',
@@ -251,24 +319,24 @@ describe('the tools of an assistant', () => {
 
   describe('what the token may reach', () => {
     it('needs the scope of the kind of machine', async () => {
-      const { words, isError } = await call('look', { target }, ['machines:control'])
+      const { words, isError } = await call('look', { machine: targetId }, ['machines:control'])
       expect(words).toContain('virtual-machines:use')
       expect(isError).toBe(true)
-      expect(JSON.parse((await call('list_machines', {}, ['machines:control'])).words).machines).toEqual([])
+      expect((await call('list_machines', {}, ['machines:control'])).words).toBe('[Nothing.]')
       expect(started()).toBeUndefined()
     })
 
     it('reaches Docker containers only while an administrator allows it', async () => {
       const scopes: ApiTokenScope[] = ['machines:control', 'containers:use']
-      expect((await call('look', { target: container }, scopes)).words).toMatch(/administrator does not let/)
-      expect(JSON.parse((await call('list_machines', {}, scopes)).words).machines).toEqual([])
+      expect((await call('look', { machine: 'container/web' }, scopes)).words).toMatch(/administrator does not let/)
+      expect((await call('list_machines', {}, scopes)).words).toBe('[Nothing.]')
       expect(started()).toBeUndefined()
 
       allowContainers()
-      expect(JSON.parse((await call('list_machines', {}, scopes)).words).machines).toEqual([
-        { name: 'web', type: 'container', target: container }
-      ])
-      await call('look', { target: container }, scopes)
+      expect((await call('list_machines', {}, scopes)).words).toBe(
+        'name | type\nweb | container\n[Not shown: id. Read them with detail "full".]'
+      )
+      await call('look', { machine: 'web' }, scopes)
       expect(started()).toMatchObject({ steps: [{ uses: 'machine.readState' }, { uses: 'container.readLogs' }] })
     })
 
@@ -281,7 +349,7 @@ describe('the tools of an assistant', () => {
       expect(await listed(shell)).toContain('container.exec')
 
       const exec = (line: string[], of: ApiTokenScope[]) =>
-        call('act_irreversibly', { target: container, step: { uses: 'container.exec', with: { command: line } } }, of)
+        call('act_irreversibly', { machine: 'web', step: { uses: 'container.exec', with: { command: line } } }, of)
       expect((await exec(['ls'], scopes)).words).toContain('machines:shell')
       expect((await exec(['rm', '-rf', '/data'], shell)).words).toContain('not on the administrator')
       expect(started()).toBeUndefined()
@@ -291,7 +359,7 @@ describe('the tools of an assistant', () => {
     it('keeps what the administrator blocks out of steps, tools and workflows', async () => {
       const scopes: ApiTokenScope[] = [...assistant, 'runs:start', 'workflows:write']
       const names = () => toolsFor(actorFor(scopes).actor).map(({ name }) => name)
-      const forceOff = { target, step: { uses: 'machine.forceOff', with: {} } }
+      const forceOff = { machine, step: { uses: 'machine.forceOff', with: {} } }
       expect(names()).toEqual(expect.arrayContaining(['run_workflow', 'save_workflow']))
       writeAccessRules({
         ...defaultAccessRules,
@@ -309,7 +377,29 @@ describe('the tools of an assistant', () => {
       expect(names()).not.toContain('run_workflow')
       expect(names()).not.toContain('save_workflow')
       // A client can still know the tool from before.
-      expect((await call('run_workflow', { workflowId, target, key: 'k' }, scopes)).words).toContain('run or cancel')
+      expect((await call('run_workflow', { workflowId, machine, key: 'k' }, scopes)).words).toContain('run or cancel')
+      expect(api.changes).toEqual([])
+    })
+
+    it('holds an assistant to the limits of its owner as well, at once and over each way in', async () => {
+      const scopes: ApiTokenScope[] = [...assistant, 'runs:start', 'workflows:read', 'workflows:write']
+      const { actor, credential } = actorFor(scopes)
+      const actions = async () => (await call('list_actions', { area: 'schedule' }, scopes)).words
+      expect(await actions()).toContain('schedule.delete')
+      changeOwnAssistantLimits(actor.ownerUserId, {
+        assistantRules: { 'vm.start': false, 'workflow.triggers': false, 'workflow.write': false }
+      })
+      expect(await actions()).not.toContain('schedule.delete')
+      expect(toolsFor(actor).map(({ name }) => name)).not.toContain('save_workflow')
+      const start = { machine, steps: [{ uses: 'machine.start', with: {} }] }
+      expect((await call('list_steps', { type: 'virtual-machine' })).words).not.toContain('machine.start')
+      expect((await call('act', start)).words).toContain('Your own limits')
+      // The saved workflow starts the machine.
+      expect((await call('run_workflow', { workflowId, machine, key: 'k' }, scopes)).words).toContain('(vm.start)')
+      expect(await api.send(credential, 'DELETE', '/schedules/schedule')).toMatchObject({
+        status: 403,
+        body: { error: { message: expect.stringContaining('Your own limits') } }
+      })
       expect(api.changes).toEqual([])
     })
 
@@ -353,7 +443,7 @@ describe('the tools of an assistant', () => {
   describe('workflows', () => {
     it('starts one once for its key', async () => {
       const scopes: ApiTokenScope[] = [...assistant, 'runs:start']
-      await call('run_workflow', { workflowId, target, key: 'first' }, scopes)
+      await call('run_workflow', { workflowId, machine, key: 'first' }, scopes)
       expect(api.changes[0]).toMatchObject({
         path: `POST /automations/${workflowId}/api-runs`,
         body: { target, deliveryKey: expect.any(String), requestDigest: expect.any(String) }
@@ -380,6 +470,16 @@ describe('the tools of an assistant', () => {
       const attachments = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', null]
       api.answers[`POST /automations/${androidWorkflowId}/api-runs`] = { id: runId }
       api.answers['GET /automations/commands'] = [command('android.key', ['pointer'])]
+      api.answers['GET /features'] = {
+        ...features,
+        features: [...features.features, previewFeature('feature.android', 'automations')]
+      }
+      api.answers['GET /devices/gallery'] = []
+      vi.stubEnv('EXTERNAL_ADB_BROKER_SECRET', 'secret')
+      vi.spyOn(externalDeviceClient, 'availability').mockResolvedValue({ enabled: true } as never)
+      vi.spyOn(externalDeviceClient, 'list').mockResolvedValue([
+        { id: phone, name: 'Pixel', ownerUserId: actor.ownerUserId, connection: { state: 'ready' } }
+      ] as never)
       api.answers[`GET /devices/${phone}/viewer-runtime`] = Response.json({ message: 'Unknown.' }, { status: 404 })
       const bodies = []
       for (const attachmentId of attachments) {
@@ -388,7 +488,7 @@ describe('the tools of an assistant', () => {
           transport: 'usb',
           connection: { state: attachmentId ? 'ready' : 'offline', attachmentId }
         } as never)
-        const input = { workflowId: androidWorkflowId, target: { kind: 'device', id: phone }, key: 'first' }
+        const input = { workflowId: androidWorkflowId, machine: phone, key: 'first' }
         const answer = await callTool(tool, tool.input.parse(input), { ...rest, actor }, 'request')
         expect(answer.content[0]).toMatchObject({ text: expect.stringContaining('succeeded') })
         bodies.push(api.changes.at(-1)?.body as { attachmentId?: string; requestDigest: string })
@@ -413,8 +513,8 @@ describe('the tools of an assistant', () => {
 
   describe('actions', () => {
     const scopes: ApiTokenScope[] = [...assistant, 'workflows:read', 'workflows:write', 'apks:read']
-    const listed = async (input: object = {}, of = scopes) => JSON.parse((await call('list_actions', input, of)).words)
-    const names = async (of = scopes) => (await listed({}, of)).map(({ action }: { action: string }) => action)
+    const listed = async (input: object, of = scopes) => (await call('list_actions', input, of)).words
+    const schedules = async (of = scopes) => listed({ area: 'schedule' }, of)
     const remove = { action: 'schedule.delete', params: { id: 'schedule' } }
 
     it('has a name of its own for each, and one tool that runs it', () => {
@@ -423,53 +523,161 @@ describe('the tools of an assistant', () => {
     })
 
     it('lists what the token, its owner and the administrator allow', async () => {
-      expect(await names()).toEqual(expect.arrayContaining(['schedule.list', 'schedule.delete']))
-      expect(await names()).not.toContain('android.create')
-      expect(await names([...scopes, 'users:read'])).not.toContain('user.list')
+      expect(await listed({})).toMatch(/^schedule \(\d+\): /m)
+      expect(await listed({})).not.toMatch(/^android /m)
+      expect(await listed({}, [...scopes, 'users:read'])).not.toMatch(/^user /m)
+      expect(await schedules()).toMatch(
+        /^With read:\n[^]*schedule\.list: [^]*With manage_irreversibly:\nschedule\.delete: /
+      )
       writeAccessRules({
         ...defaultAccessRules,
         assistantRules: { ...defaultAccessRules.assistantRules, 'workflow.triggers': false }
       })
-      expect(await names()).toContain('schedule.list')
-      expect(await names()).not.toContain('schedule.delete')
+      expect(await schedules()).toContain('schedule.list')
+      expect(await schedules()).not.toContain('schedule.delete')
       expect((await call('manage_irreversibly', { ...remove, key: 'a' }, scopes)).words).toContain('workflow.triggers')
       expect(api.changes).toEqual([])
+    })
+
+    it('finds actions by their words, and names the closest of one that does not exist', async () => {
+      expect(await listed({ search: 'DELETE schedule' })).toMatch(
+        /^With manage_irreversibly:\nschedule\.delete: [^\n]+$/
+      )
+      expect(await listed({ actions: ['schedule.remove'] })).toContain('schedule.')
+      expect(await listed({ area: 'schedules' })).toContain('The closest areas: schedule')
     })
 
     it('describes what an action takes, without what its name says', async () => {
       const manifest = api.answers['GET /features'] as typeof features
       const phones = previewFeature('feature.external-devices', 'automations')
       api.answers['GET /features'] = { ...manifest, features: [...manifest.features, phones] }
-      const [verify] = await listed({ actions: ['phone.verify'] }, [...scopes, 'devices:write'])
-      expect(Object.keys(verify.body.properties)).toEqual(['attemptId', 'proof'])
-      expect(verify.body.required).toEqual(['attemptId', 'proof'])
-      const [schedule] = await listed({ actions: ['schedule.update'] })
-      expect(schedule).toMatchObject({ tool: 'manage', params: ['id'], body: { type: 'object' } })
+      const verify = await listed({ actions: ['phone.verify'] }, [...scopes, 'devices:write'])
+      expect(verify).toMatch(/body: \{\s+attemptId: [^]*proof: /)
+      expect(verify).not.toContain('action:')
+      const update = await listed({ actions: ['schedule.update'] })
+      expect(update).toMatch(/schedule\.update \(manage\): [^]*\nparams: \{ id \}\nbody: \{/)
+      expect(update).toContain('`Machine` is the name or id of a machine.')
     })
 
-    it('reads with a filter', async () => {
-      api.answers['GET /automations/triggers/grid'] = { items: [], total: 0, page: 2, pageSize: 5 }
-      await call('read', { action: 'schedule.list', query: { page: 2, pageSize: 5 } }, scopes)
-      expect(api.reads.map(({ path }) => path).join()).toMatch(/trigger/)
+    it('reads the part of a list that was asked for', async () => {
+      const all = Array.from({ length: 25 }, (_, number) => ({ ...schedule, name: `Nightly ${number + 1}` }))
+      const pages = vi
+        .spyOn(orchestratorAutomationsClient, 'listTriggersGrid')
+        .mockImplementation((_, { page = 1, pageSize = 20 } = {}) =>
+          Promise.resolve({
+            items: all.slice((page - 1) * pageSize, page * pageSize),
+            total: all.length,
+            page,
+            pageSize
+          } as never)
+        )
+      const { words } = await call('read', { action: 'schedule.list', after: 3, limit: 10 }, scopes)
+      expect(words).toContain('Nightly 4')
+      expect(words).not.toMatch(/Nightly (?:3|14)\b/)
+      expect(pages).toHaveBeenCalledTimes(2)
+      expect(words).toContain('[4-13 of 25. More with after: 13.]')
+      expect(words).not.toContain('createdAt |')
+      expect(words).toMatch(/\[Not shown: targetDeviceId\./)
+      const wrong = await call('read', { action: 'schedule.list', query: { page: 2 } }, scopes)
+      expect(wrong.words).toContain('Use search, limit and after beside query.')
+      const field = await call('read', { action: 'schedule.list', fields: ['nam'] }, scopes)
+      expect(field.words).toMatch(/There is no field nam\. The closest: name/)
+      // Named, and not told to be empty.
+      const inside = await call('read', { action: 'schedule.list', fields: ['triggerConfig.cron'] }, scopes)
+      expect(inside.words).toContain('There is no field triggerConfig.cron.')
+      // The orchestrator answers with its last page in place of one behind it.
+      const behind = await call('read', { action: 'schedule.list', after: 500 }, scopes)
+      expect(behind.words).toBe('[There are only 25.]')
     })
 
     it('keeps the newest lines of a long log', async () => {
       allowContainers()
-      const line = (number: number) => ({
-        stream: 'stdout',
-        timestamp: null,
-        text: `"line ${number}" ${'x'.repeat(90)}`
-      })
       api.answers['GET /platform/docker/hosts/local/containers/web/logs'] = {
         source: 'container',
         collectedAt: '2026-01-01T00:00:00.000Z',
-        entries: Array.from({ length: 1000 }, (_, number) => line(number))
+        entries: Array.from({ length: 1000 }, (_, number) => ({
+          stream: 'stdout',
+          timestamp: null,
+          text: `"line ${number}" ${String.fromCharCode(97 + (number % 26)).repeat(30)}`
+        }))
       }
-      const read = { action: 'docker.getContainerLogs', params: { hostId: 'local', id: 'web' }, query: { tail: 1000 } }
+      const read = { action: 'docker.getContainerLogs', params: { hostId: 'local', id: 'web' } }
       const { words } = await call('read', read, [...scopes, 'docker:read'])
-      const { note, entries } = JSON.parse(words)
-      expect(entries.at(-1)).toEqual(line(999))
-      expect(note).toBe(`The oldest ${1000 - entries.length} of 1000 lines are left out.`)
+      expect(words).toContain('"line 999"')
+      expect(words).not.toContain('"line 949"')
+      expect(words).toContain('[50 lines, the newest last. Older with after: 50, or use search.')
+    })
+
+    it('takes the machine of an action by its name, and never one of two with it', async () => {
+      const all: ApiTokenScope[] = [...scopes, 'virtual-machines:read', 'virtual-machines:write']
+      const { machines } = api.answers['GET /virtual-machines/machines'] as { machines: object[] }
+      const host = { hostId: target.hostId, name: 'lab', kind: 'agent', state: 'connected', refreshedAt: null }
+      api.answers[`POST /virtual-machines/hosts/${target.hostId}/machines/${target.uuid}/actions/start`] = {
+        host: { ...host, available: true, stale: false },
+        machine: machines[0]
+      }
+      const other = { ...machines[0], uuid: 'b0000000-0000-4000-8000-000000000002' }
+      const start = { action: 'vm.start', machine, key: 'start' }
+      expect((await call('manage', start, all)).words).toContain('name: debian')
+      expect(api.changes.map(change => change.path)).toEqual([expect.stringContaining(target.uuid)])
+      expect(recordAuditEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          details: expect.objectContaining({ action: 'vm.start', hostId: target.hostId, uuid: target.uuid })
+        })
+      )
+      api.changes = []
+      api.answers['GET /virtual-machines/machines'] = { hosts: [], machines: [...machines, other] }
+      const refused = await call('manage', { ...start, key: 'again' }, all)
+      expect(refused.words).toContain(`2 machines have this name. Send the id of the one you mean: ${targetId}, `)
+      expect((await call('look', { machine }, all)).words).toContain('2 machines have this name')
+      expect((await call('list_machines', {}, all)).words).toContain(`| ${targetId}`)
+      expect(api.changes).toEqual([])
+      await call('manage', { ...start, machine: targetId, key: 'id' }, all)
+      expect(api.changes).toHaveLength(1)
+    })
+
+    it('loses data of a machine of another account only by its id', async () => {
+      const all: ApiTokenScope[] = [...scopes, 'virtual-machines:read', 'virtual-machines:use']
+      const { machines } = api.answers['GET /virtual-machines/machines'] as { machines: object[] }
+      api.answers['GET /virtual-machines/machines'] = {
+        hosts: [],
+        machines: [{ ...machines[0], ownerUserId: 'somebody' }]
+      }
+      const deletion = { action: 'vm.deleteSnapshot', machine, params: { name: 'old' }, key: 'r' }
+      const { words } = await call('manage_irreversibly', deletion, all)
+      expect(words).toContain(`does not belong to your account. Send its id if you mean it: ${targetId}.`)
+      expect(api.changes).toEqual([])
+      const snapshot = `DELETE /virtual-machines/hosts/${target.hostId}/machines/${target.uuid}/snapshots/old`
+      api.answers[snapshot] = new Response(null, { status: 204 })
+      await call('manage_irreversibly', { ...deletion, machine: targetId }, all)
+      expect(api.changes.map(({ path }) => path)).toEqual([snapshot])
+    })
+
+    it('sends to the new machine for the rest of it, and not to its template', async () => {
+      const all: ApiTokenScope[] = [...scopes, 'virtual-machines:read', 'virtual-machines:write']
+      const templateId = 'b0000000-0000-4000-8000-000000000002'
+      const { machines } = api.answers['GET /virtual-machines/machines'] as { machines: object[] }
+      const host = { hostId: target.hostId, name: 'lab', kind: 'agent', state: 'connected', refreshedAt: null }
+      api.answers[`POST /virtual-machines/templates/${templateId}/machines`] = {
+        host: { ...host, available: true, stale: false },
+        machine: { ...machines[0], note: 'x'.repeat(1_500) },
+        incomplete: []
+      }
+      const create = { action: 'vm.createFromTemplate', params: { id: templateId }, body: { start: false }, key: 'n' }
+      const { words } = await call('manage', create, all)
+      expect(words).toContain(`target: ${targetId}`)
+      expect(words).toMatch(/note[^\n]*\. Read them with vm\.get\.\]$/)
+    })
+
+    it('takes the machine of a schedule by its name', async () => {
+      const body = {
+        name: 'Nightly',
+        automationId: workflowId,
+        target: machine,
+        triggerConfig: { cronExpression: '0 2 * * *' }
+      }
+      await call('manage', { action: 'schedule.create', body, key: 'c' }, scopes)
+      expect(api.changes[0]?.body).toMatchObject({ target })
     })
 
     it('runs what loses data only with the tool that says so', async () => {
@@ -526,7 +734,9 @@ describe('the tools of an assistant', () => {
     it('says which scope is missing and what is wrong with the body', async () => {
       const create = { action: 'schedule.create', body: { name: 'Nightly' }, key: 'b' }
       expect((await call('manage', create, assistant)).words).toContain('needs the scope workflows:write')
-      expect((await call('manage', create, scopes)).words).toContain('automationId')
+      expect((await call('manage', create, scopes)).words).toMatch(
+        /The body is not valid\.\n- automationId: [^\n]* Takes /
+      )
       expect((await call('read', { action: 'schedule.get' }, scopes)).words).toContain('takes these params: id')
       expect(api.changes).toEqual([])
     })
@@ -552,7 +762,7 @@ describe('the tools of an assistant', () => {
 
     it('calls a tool within the one request', async () => {
       const step = { uses: 'mouse.click', with: { x: 0.5, y: 0.5 } }
-      const { body } = await send('tools/call', { name: 'act', arguments: { target, steps: [step] } })
+      const { body } = await send('tools/call', { name: 'act', arguments: { machine, steps: [step] } })
       expect(body.result.content).toEqual([
         { type: 'text', text: expect.stringContaining('succeeded') },
         { type: 'image', data: 'cGljdHVyZQ==', mimeType: 'image/jpeg' }

@@ -139,6 +139,19 @@ const webMigrations: readonly WebMigration[] = [
         CREATE INDEX account_sessions_expiry ON account_sessions(expires_at);
       `)
     }
+  },
+  {
+    // What a person allows their own AI assistants at most. Without a row the rules of the administrator hold alone.
+    version: 16,
+    up: db => {
+      db.exec(`
+        CREATE TABLE own_assistant_limits (
+          user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          limits_json TEXT NOT NULL CHECK (json_valid(limits_json)),
+          updated_at INTEGER NOT NULL
+        );
+      `)
+    }
   }
 ]
 

@@ -17,12 +17,13 @@ import {
   startCleanUp
 } from '@/server/platform/docker-clean-up'
 import { docker } from './docker-shared'
-import { listPageOf, listPageQuery, pageOfList } from './list-page'
+import { hasText, listPageOf, listPageQuery, pageOfList, searchFilter } from './list-page'
 
 const kinds = ['containers', 'networks', 'images', 'volumes'] as const
 
 const previewQuery = listPageQuery.extend({
-  kind: z.enum(kinds).default('containers').describe('What to list. `counts` has all kinds in any case.')
+  kind: z.enum(kinds).default('containers').describe('What to list. `counts` has all kinds in any case.'),
+  search: searchFilter('Part of the name.')
 })
 const run = z.object(dockerCleanUpRunSchema.shape)
 const settings = z.object(dockerCleanUpSettingsSchema.shape)
@@ -33,7 +34,14 @@ export const dockerCleanUpOperations = [
   docker.get(
     '/docker/clean-up/settings',
     'Read what a Docker clean-up removes',
-    { assistant: { rule: 'docker.read', name: 'docker.getCleanUpSettings' }, response: settings },
+    {
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.getCleanUpSettings',
+        short: ['containers', 'networks', 'images', 'volumes', 'buildCache']
+      },
+      response: settings
+    },
     readCleanUpSettings
   ),
   docker.patch(
@@ -48,7 +56,7 @@ export const dockerCleanUpOperations = [
     },
     ({ actor }, body) => {
       // They always cover containers and images too, which have a rule of their own.
-      assertAssistantMay(actor.scopes, 'docker.remove')
+      assertAssistantMay(actor, 'docker.remove')
       return saveCleanUpSettings(body)
     }
   ),
@@ -56,7 +64,7 @@ export const dockerCleanUpOperations = [
     '/docker/clean-up/preview',
     'List what a Docker clean-up would remove now',
     {
-      assistant: { rule: 'docker.read', name: 'docker.previewCleanUp' },
+      assistant: { rule: 'docker.read', name: 'docker.previewCleanUp', short: ['id', 'name', 'sizeBytes'] },
       description: 'Only on the host Rebroid runs on. What Rebroid and its machines need is never in it.',
       query: previewQuery,
       response: z.object({
@@ -68,7 +76,7 @@ export const dockerCleanUpOperations = [
       })
     },
     async ({ request, url }) => {
-      const { kind, ...page } = parseRouteQuery(url, previewQuery, 'Invalid clean-up query.')
+      const { kind, search, ...page } = parseRouteQuery(url, previewQuery, 'Invalid clean-up query.')
       const preview = await previewCleanUp(request.signal)
       return {
         counts: {
@@ -78,7 +86,10 @@ export const dockerCleanUpOperations = [
           volumes: preview.volumes.length
         },
         buildCache: preview.buildCache,
-        ...pageOfList(preview[kind], page)
+        ...pageOfList(
+          preview[kind].filter(({ name }) => hasText(search, name)),
+          page
+        )
       }
     }
   ),
@@ -88,7 +99,7 @@ export const dockerCleanUpOperations = [
     {
       assistant: { rule: 'docker.removeData', name: 'docker.runCleanUp', losesData: true },
       description:
-        'Removes only what you name from the preview, and only what is still unused. The data in volumes and the files in containers are gone for good. Answers before it is done. Read the clean-up to follow it.',
+        'Removes what you name from the preview, if it is still unused. Data in volumes and files in containers are gone for good. Answers before it is done. Read the clean-up to follow it.',
       body: z.strictObject({
         containers: chosen.containers.default([]),
         networks: chosen.networks.default([]),
@@ -101,14 +112,21 @@ export const dockerCleanUpOperations = [
     },
     async ({ actor }, body) => {
       // The rule of the action is about networks and volumes. These have one of their own.
-      if (body.containers.length > 0 || body.images.length > 0) assertAssistantMay(actor.scopes, 'docker.remove')
+      if (body.containers.length > 0 || body.images.length > 0) assertAssistantMay(actor, 'docker.remove')
       return startCleanUp(body)
     }
   ),
   docker.get(
     '/docker/clean-up/run',
     'Read how the last Docker clean-up goes',
-    { assistant: { rule: 'docker.read', name: 'docker.getCleanUp' }, response: run },
+    {
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.getCleanUp',
+        short: ['state', 'chosen', 'removed', 'finishedAt']
+      },
+      response: run
+    },
     readCleanUpRun
   )
 ]

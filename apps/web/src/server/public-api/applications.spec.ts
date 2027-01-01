@@ -72,7 +72,7 @@ describe('Android devices through the public API', () => {
       status: 200,
       body: { output: 'boot completed' }
     })
-    expect((await api.send(user, 'GET', `/apps/${id}/log?tail=5000`)).status).toBe(400)
+    expect((await api.send(user, 'GET', `/apps/${id}/log?lines=5000`)).status).toBe(400)
 
     api.answers[`GET /devices/${id}/runtime/data-files`] = ['a', 'b', 'c'].map(name => ({
       name,
@@ -94,6 +94,21 @@ describe('Android devices through the public API', () => {
     ] as const)
       expect((await api.send(older, method, `/apps/${id}/${path}`, body)).status).toBe(403)
     expect(api.changes).toEqual([])
+  })
+
+  it('finds lines of the log by their text and level, and answers with the newest', async () => {
+    const line = (level: string, text: string) => `01-01 12:00:00.000  1234  1250 ${level} App: ${text}`
+    const lines = [line('E', 'no network'), line('I', 'network is back'), line('W', 'slow network'), line('E', 'crash')]
+    api.answers[`GET /devices/${id}/runtime/logs/adb`] = {
+      source: 'adb',
+      collectedAt: '2026-01-01T00:00:00.000Z',
+      output: `${lines.join('\n')}\n`
+    }
+    const user = api.tokenFor([...write, 'apps:files'])
+    const log = async (query: string) => (await api.send(user, 'GET', `/apps/${id}/log?${query}`)).body
+    expect(await log('search=Network&level=warning')).toMatchObject({ output: `${lines[0]}\n${lines[2]}` })
+    expect(await log('level=error&lines=1')).toMatchObject({ output: lines[3] })
+    expect(await log('source=container&level=error')).toMatchObject({ error: { code: 'validation' } })
   })
 
   it('creates a device for an assistant only if it may start one, and with a network policy only if it may set one', async () => {
@@ -177,20 +192,10 @@ describe('Android devices through the public API', () => {
     const request = new Request('https://rebroid.test/api/mcp', { headers: { authorization: `Bearer ${credential}` } })
     const actor = authenticateApiToken(request, 'machines:control')
     const { content } = await withOperationActor(actor, () =>
-      listMachines.run({}, { actor, credential, signal: request.signal })
+      listMachines.run({ detail: 'short' }, { actor, credential, signal: request.signal, about: () => undefined })
     )
-    const { machines } = JSON.parse(content[0].type === 'text' ? content[0].text : '') as { machines: object[] }
-    expect(machines).toEqual([
-      {
-        name: 'Worker',
-        state: 'running',
-        type: 'device',
-        target: { kind: 'device', id },
-        androidVersion: '15',
-        screen: '1080x1920',
-        app: 'Notes (org.notes)'
-      },
-      expect.objectContaining({ name: 'debian', busy: { by: 'workflow', workflow: 'Nightly' } })
-    ])
+    const answer = content[0].type === 'text' ? content[0].text : ''
+    expect(answer).toMatch(/Worker .*device .*running .*Notes \(org\.notes\)/)
+    expect(answer).toMatch(/debian .*Nightly/)
   })
 })

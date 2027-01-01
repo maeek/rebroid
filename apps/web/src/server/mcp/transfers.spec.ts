@@ -4,6 +4,7 @@ import { GET, POST } from '@/app/api/mcp/transfers/[ticket]/route'
 import { recordAuditEvent } from '@/server/audit/events'
 import { issueApiToken, revokeApiToken } from '@/server/auth/api-tokens'
 import { writeAccessRules } from '@/server/persistence/access-rules-repository'
+import { changeOwnAssistantLimits } from '@/server/persistence/own-assistant-limits-repository'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { previewFeature } from '@/shared/testing/preview-features'
@@ -106,6 +107,11 @@ describe('the addresses for one file', () => {
     const refused = await use(url)
     expect(refused.status).toBe(403)
     expect(await refused.text()).toContain('apk.upload')
+
+    writeAccessRules(defaultAccessRules)
+    const later = await addressFor('/apks/upload-addresses')
+    changeOwnAssistantLimits('admin', { assistantRules: { 'apk.upload': false } })
+    expect(await (await use(later)).text()).toContain('Your own limits')
     expect(uploads()).toBe(0)
   })
 

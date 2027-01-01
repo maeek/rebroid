@@ -1,1 +1,1 @@
-export { McpPageSkeleton as default } from '@/features/settings/security/pages/mcp/page-client'
+export { McpPageLoading as default } from '@/features/settings/assistants/mcp-page'

@@ -1,34 +1,94 @@
 {
-  "description": "Co mogą robić asystenci AI przez MCP i API. Nadal obowiązują zakresy tokenu i uprawnienia jego właściciela.",
-  "saveFailed": "Nie udało się zapisać zasad",
+  "description": "Pozwól asystentowi AI, na przykład Claude Code, używać Twoich maszyn i przepływów pracy oraz nimi zarządzać.",
+  "sections": "Sekcje MCP",
+  "views": {
+    "overview": "Połączenie",
+    "access": "Dostęp do narzędzi"
+  },
   "server": {
     "title": "Serwer MCP",
-    "description": "Asystenci, na przykład Claude Code, łączą się tu z tokenem API. Swojego asystenta konfiguruje się na stronie <link>MCP</link>.",
-    "address": "Adres",
-    "copyAddress": "Kopiuj adres",
-    "off": "Gdy serwer jest wyłączony, asystenci nie mogą się połączyć.",
+    "off": "Serwer MCP jest wyłączony",
+    "offHint": "Dopóki go nie włączysz, żaden asystent nie może się połączyć.",
+    "turnOn": "Włącz",
     "notWorking": "Serwer jest włączony, ale asystenci nie mogą się połączyć. Przyczynę pokazuje strona <link>Funkcje</link>.",
-    "unavailable": "Nie można teraz włączyć serwera w tym miejscu. Przyczynę pokazuje strona <link>Funkcje</link>."
+    "unavailable": "Nie można teraz włączyć serwera. Przyczynę pokazuje strona <link>Funkcje</link>."
   },
+  "connect": {
+    "tool": "Narzędzie AI",
+    "tools": {
+      "claudeCode": "Claude Code",
+      "codex": "Codex",
+      "other": "Inne"
+    },
+    "details": {
+      "claudeCode": "Jedno polecenie w terminalu",
+      "codex": "Kilka linii w pliku ustawień",
+      "other": "Każde narzędzie z obsługą MCP"
+    },
+    "setup": "Konfiguracja",
+    "token": "Token API",
+    "tokenHint": "Asystent loguje się tym tokenem. Listę swoich tokenów znajdziesz na stronie <link>Bezpieczeństwo</link>.",
+    "tokenReady": "Poniższa konfiguracja zawiera go, dopóki nie opuścisz tej strony. Później nie da się go już wyświetlić.",
+    "copyToken": "Kopiuj token",
+    "places": {
+      "claudeCode": "Uruchom w terminalu",
+      "codex": "Dodaj do pliku ~/.codex/config.toml",
+      "other": "Dodaj do ustawień MCP narzędzia"
+    },
+    "placeholder": "Najpierw wygeneruj token albo zastąp {placeholder} tokenem, który już masz.",
+    "otherKeys": "Niektóre narzędzia inaczej nazywają klucze.",
+    "address": "Adres serwera",
+    "copy": "Kopiuj",
+    "copySetup": "Kopiuj konfigurację",
+    "copyAddress": "Kopiuj adres"
+  },
+  "scope": {
+    "label": "Dotyczy",
+    "everyone": "Wszyscy",
+    "own": "Tylko ja",
+    "everyoneHint": "Maksimum dla wszystkich asystentów. Każdy może ustawić swoim ostrzejsze limity.",
+    "ownHint": "Ogranicza tylko Twoich asystentów, w granicach ustalonych przez administratora."
+  },
+  "own": {
+    "saveFailed": "Nie udało się zapisać Twoich limitów",
+    "everything": {
+      "name": "Wszystko, co dozwolone",
+      "description": "Tyle, na ile pozwala administrator"
+    },
+    "presetBlocked": "Administrator pozwala na mniej",
+    "areaOff": "Wyłączone przez administratora",
+    "areaLimited": "Administrator pozwala na {allowed, number} z {count, number} działań",
+    "allLocked": "Administrator wyłączył wszystkie działania w tym obszarze.",
+    "locked": "Wyłączone przez administratora.",
+    "shell": {
+      "most": {
+        "off": "Wyłączone przez administratora",
+        "listed": "Administrator pozwala tylko na polecenia z listy"
+      },
+      "hints": {
+        "off": "Twoi asystenci nie mogą uruchamiać poleceń powłoki.",
+        "listed": "Tylko polecenia z listy administratora."
+      }
+    }
+  },
+  "saveFailed": "Nie udało się zapisać zasad",
   "preset": {
     "title": "Punkt wyjścia",
-    "description": "Ustawia wszystkie obszary poniżej. Każdy można potem zmienić.",
-    "custom": "Własne",
     "look": {
       "name": "Tylko podgląd",
-      "description": "Ekrany, listy i logi. Bez żadnych zmian."
+      "description": "Ekrany, listy i logi"
     },
     "use": {
       "name": "Używanie maszyn",
-      "description": "Uruchamianie i obsługa maszyn, bez usuwania."
+      "description": "Uruchamianie i obsługa, bez usuwania"
     },
     "manage": {
       "name": "Zarządzanie maszynami",
-      "description": "Także zmienianie i usuwanie maszyn."
+      "description": "Także zmienianie i usuwanie"
     },
     "everything": {
       "name": "Wszystko",
-      "description": "Także Docker, hosty i sam Rebroid."
+      "description": "Także Docker, hosty i Rebroid"
     }
   },
   "search": "Szukaj działań",
@@ -43,7 +103,7 @@
     "allowed": "Dozwolone działania: {allowed, number} z {count, number}",
     "works": "Z tym tokenem działa {works, number} z {allowed, number} dozwolonych działań.",
     "token": "Brak zakresu tokenu: {count, number}.",
-    "owner": "Brak uprawnień użytkownika {owner}: {count, number}.",
+    "owner": "{self, select, true {Brak Twoich uprawnień} other {Brak uprawnień użytkownika {owner}}}: {count, number}.",
     "feature": "Wyłączona funkcja: {count, number}.",
     "account": "Użytkownik {owner} nie może teraz używać tokenów API, więc z tym tokenem nic nie działa.",
     "areaAll": "Z tym tokenem działa wszystko, co jest dozwolone",
@@ -51,8 +111,8 @@
   },
   "why": {
     "token": "Token nie ma zakresu {scope}.",
-    "owner": "Użytkownikowi {owner} brakuje uprawnienia {permissions}.",
-    "administrator": "Użytkownik {owner} nie jest administratorem.",
+    "owner": "{self, select, true {Brakuje Ci} other {Użytkownikowi {owner} brakuje}} uprawnienia {permissions}.",
+    "administrator": "{self, select, true {Nie masz uprawnień administratora} other {Użytkownik {owner} nie jest administratorem}}.",
     "feature": "Funkcja jest wyłączona.",
     "account": "Użytkownik {owner} nie może teraz używać tokenów API."
   },
@@ -71,7 +131,7 @@
   "openFeatures": "Otwórz funkcje",
   "alsoOn": "Włączono też: {name}",
   "allOff": "{area}: brak dostępu. Bez „{name}” nie działa nic innego w tym obszarze.",
-  "never": "Asystent nigdy nie ma dostępu do tej strony, tokenów API, haseł, uwierzytelniania wieloskładnikowego, sesji ani przywracania kopii zapasowej. Własne kontenery Rebroid są zawsze niedostępne.",
+  "never": "Nadal obowiązują zakresy tokenu i uprawnienia jego właściciela. Asystent nigdy nie ma dostępu do tych zasad, tokenów API, haseł, uwierzytelniania wieloskładnikowego, sesji ani przywracania kopii zapasowej. Własne kontenery Rebroid są zawsze niedostępne.",
   "area": {
     "screen": {
       "name": "Ekrany",

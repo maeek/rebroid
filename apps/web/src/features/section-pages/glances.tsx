@@ -11,7 +11,6 @@ import { readBusyMachines } from '@/server/orchestrator/automations/busy-machine
 import { readWorkspaceRegistries, readWorkspaceTemplates } from '@/server/orchestrator/container-workspaces/reads'
 import { orchestratorEgressGatewaysClient } from '@/server/orchestrator/egress-gateways/client'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
-import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { getOrchestratorPageHealth } from '@/server/orchestrator/orchestrator-page-read'
 import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
 import { orchestratorSecurityAuditClient } from '@/server/orchestrator/security-audit/client'
@@ -21,7 +20,6 @@ import { readHosts, readMachines, readNetworks, readStoragePools } from '@/serve
 import { listAuditEvents } from '@/server/persistence/audit-repository'
 import { readStorage } from '@/server/platform/storage'
 import { failingServices } from '@/shared/model/diagnostics/service-health'
-import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { virtualMachineRef } from '@/shared/model/workflows/machine-refs'
 import { runMachine, workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
 import {
@@ -141,10 +139,6 @@ const glances: Partial<Record<AppPath, () => Promise<ReactNode>>> = {
     )
   },
   '/admin/integrations/ocr': () => serviceGlance('ocr'),
-  '/admin/integrations/assistants': async () => {
-    const [t, manifest] = await Promise.all([texts(), loadFeatureFlags()])
-    return isFeatureEffective(manifest, 'feature.mcp') ? <Glance value={t('assistants.on')} /> : null
-  },
   '/admin/security/users': async () => {
     const [t, { users }] = await Promise.all([texts(), readUsersFile()])
     return <Glance value={t('users.count', { count: users.length })} />

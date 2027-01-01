@@ -48,6 +48,7 @@ import {
 } from '@/server/orchestrator/virtual-machines/reads'
 import { auditActorLabel } from '@/shared/model/audit-event-presentation'
 import { assertScopesBesides } from './assistant-rule'
+import { coarserHistory, pointsQuery } from './coarser-history'
 import { besidesMachineDetails } from './operation'
 import { machineHardwareOperations } from './virtual-machine-hardware'
 import { machineProvisioningOperations } from './virtual-machine-provisioning'
@@ -101,6 +102,8 @@ const powerAnswer = machineView.meta({ description: machineActionResponseSchema.
 
 const afterPower = ({ host, machine }: MachineActionResponse) => viewOf(machine, host)
 
+const metricsQuery = z.object({ ...metricRangeQuerySchema.shape, points: pointsQuery })
+
 const activityQuery = z.object({
   ...paging,
   search: z.string().trim().max(200).optional(),
@@ -136,9 +139,13 @@ export const virtualMachineOperations = [
     '/virtual-machines',
     'List your virtual machines',
     {
-      assistant: { rule: 'vm.read', name: 'vm.list' },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.list',
+        short: ['name', 'state', 'target.hostId', 'target.uuid', 'hostName', 'stale', 'restartNeeded']
+      },
       description:
-        'Lists the machines that the account owns, which are those it can run workflows on. Machines of a host that Rebroid has not read since it started are missing.',
+        'Those that the account owns, which are the ones it can run workflows on. Machines of a host that Rebroid has not read since it started are missing.',
       scopeNote: `With \`owner=all\` also ${besidesMachineDetails.map(scope => `\`${scope}\``).join(' or ')}.`,
       query: listQuery,
       response: z.object({
@@ -188,9 +195,25 @@ export const virtualMachineOperations = [
     machinePath,
     'Read a virtual machine',
     {
-      assistant: { rule: 'vm.read', name: 'vm.get' },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.get',
+        short: [
+          'name',
+          'state',
+          'stateReason',
+          'stale',
+          'restartNeeded',
+          'vcpus',
+          'memoryBytes',
+          'autostart',
+          'tags',
+          'console.vnc.state',
+          'console.vnc.reason'
+        ]
+      },
       description:
-        'The disks, network cards and displays are there only for an account that can view the technical details of machines. Administrators can read every machine.',
+        'Disks, network cards and displays need the permission to view technical details. Administrators can read every machine.',
       response: machineView.extend({
         disks: hardware.disks.optional(),
         interfaces: hardware.interfaces.optional(),
@@ -255,7 +278,7 @@ export const virtualMachineOperations = [
         }
       ],
       description:
-        '`start` and `resume` count against the limit of open machines. `force-off` and `reset` do not ask the guest, which loses what it did not write to its disk',
+        '`start` and `resume` count against the limit of open machines. `force-off` and `reset` lose what the guest did not write to its disk',
       body: z.strictObject({
         action: z.enum(['start', 'shutdown', 'reboot', 'pause', 'resume', 'force-off', 'reset'])
       }),
@@ -280,7 +303,14 @@ export const virtualMachineOperations = [
   readDetails(
     `${machinePath}/snapshots`,
     'List the snapshots of a virtual machine',
-    { assistant: { rule: 'vm.read', name: 'vm.listSnapshots' }, response: z.array(snapshot) },
+    {
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.listSnapshots',
+        short: ['name', 'description', 'createdAtMs', 'current']
+      },
+      response: z.array(snapshot)
+    },
     async ctx => {
       const { hostId, uuid } = refOf(ctx)
       return readMachineSnapshots(hostId, uuid)
@@ -325,7 +355,21 @@ export const virtualMachineOperations = [
     `${machinePath}/guest`,
     'Read the addresses, operating system and file systems of the guest',
     {
-      assistant: { rule: 'vm.read', name: 'vm.getGuest' },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.getGuest',
+        short: [
+          'running',
+          'agent',
+          'hostname',
+          'os.name',
+          'os.version',
+          'addresses.interfaces.addresses.address',
+          'filesystems.mountpoint',
+          'filesystems.usedBytes',
+          'filesystems.totalBytes'
+        ]
+      },
       description:
         'Most of it comes from the guest agent and is missing without one. Addresses can also come from the host.',
       response: z.object(machineGuestInfoSchema.shape)
@@ -338,7 +382,24 @@ export const virtualMachineOperations = [
   machines.get(
     `${machinePath}/health`,
     'Read the disk usage, memory and warnings of a virtual machine',
-    { assistant: { rule: 'vm.read', name: 'vm.getHealth' }, response: z.object(machineHealthSchema.shape) },
+    {
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.getHealth',
+        short: [
+          'running',
+          'pendingChanges',
+          'messages.text',
+          'disks.target',
+          'disks.error',
+          'disks.allocationBytes',
+          'disks.capacityBytes',
+          'memory.usableBytes',
+          'memory.actualBytes'
+        ]
+      },
+      response: z.object(machineHealthSchema.shape)
+    },
     async ctx => {
       const { hostId, uuid } = refOf(ctx)
       return readMachineHealth(hostId, uuid)
@@ -348,7 +409,23 @@ export const virtualMachineOperations = [
     `${machinePath}/stats`,
     'Read the current counters of a virtual machine',
     {
-      assistant: { rule: 'vm.read', name: 'vm.getStats' },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.getStats',
+        short: [
+          'stats.sampledAtMs',
+          'stats.vcpus',
+          'stats.cpuTimeNs',
+          'stats.memory.usedBytes',
+          'stats.memory.availableBytes',
+          'stats.disks.target',
+          'stats.disks.readBytes',
+          'stats.disks.writeBytes',
+          'stats.interfaces.target',
+          'stats.interfaces.receivedBytes',
+          'stats.interfaces.sentBytes'
+        ]
+      },
       description: 'Most of them only ever grow: compare two reads to get a rate.',
       response: z.object({ stats: machineStatsResponseSchema.shape.stats })
     },
@@ -361,22 +438,26 @@ export const virtualMachineOperations = [
     `${machinePath}/metrics`,
     'Read what a virtual machine used before',
     {
-      assistant: { rule: 'vm.read', name: 'vm.getMetrics' },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.getMetrics',
+        short: ['state', 'from', 'bucketSeconds', 'history.cpuPercent', 'history.memoryBytes']
+      },
       description: 'CPU, memory, network and disk use over time, one list per value.',
-      query: metricRangeQuerySchema,
+      query: metricsQuery,
       response: z.object(machineMetricsSchema.shape)
     },
     async ctx => {
       const { hostId, uuid } = refOf(ctx)
-      const query = parseRouteQuery(ctx.url, metricRangeQuerySchema, 'Invalid range.')
-      return readMachineMetrics(hostId, uuid, query, ctx.request.signal)
+      const { points, ...query } = parseRouteQuery(ctx.url, metricsQuery, 'Invalid range or number of points.')
+      return coarserHistory(await readMachineMetrics(hostId, uuid, query, ctx.request.signal), points)
     }
   ),
   readDetails(
     `${machinePath}/xml`,
     'Read the domain XML of a virtual machine',
     {
-      assistant: { rule: 'vm.read', name: 'vm.getXml' },
+      assistant: { rule: 'vm.read', name: 'vm.getXml', short: ['xml'] },
       response: z.object({ xml: machineXmlResponseSchema.shape.xml })
     },
     async ctx => {
@@ -388,7 +469,12 @@ export const virtualMachineOperations = [
     `${machinePath}/activity`,
     'Read what happened to a virtual machine',
     {
-      assistant: { rule: 'vm.read', name: 'vm.listActivity', administrator: true },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.listActivity',
+        short: ['at', 'action', 'actor', 'outcome', 'details.failure'],
+        administrator: true
+      },
       description:
         'For administrators. Newest first: who changed the machine, also outside Rebroid, and what went wrong.',
       query: activityQuery,

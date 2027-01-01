@@ -150,7 +150,14 @@ export const platformOperations = [
   platform.get(
     '/platform/features',
     'Read platform features',
-    { assistant: { rule: 'admin.read', name: 'platform.getFeatures' }, response: featureView },
+    {
+      assistant: {
+        rule: 'admin.read',
+        name: 'platform.getFeatures',
+        short: ['revision', 'features.key', 'features.enabled', 'features.effective', 'features.syncStatus']
+      },
+      response: featureView
+    },
     async ({ actor }) => {
       assertAdmin(actor)
       return publicFeatures(await orchestratorSettingsClient.getFeatures())
@@ -177,7 +184,25 @@ export const platformOperations = [
   platform.get(
     '/platform/settings',
     'Read console, viewer and account defaults',
-    { assistant: { rule: 'admin.read', name: 'platform.getSettings' }, response: webSettingsSchema },
+    {
+      assistant: {
+        rule: 'admin.read',
+        name: 'platform.getSettings',
+        short: [
+          'appListRefreshIntervalSeconds',
+          'removeDataOnDelete',
+          'defaultViewerPreset',
+          'defaultViewerBitrateMbps',
+          'defaultViewerKeyboardCaptureEnabled',
+          'defaultViewerSoundEnabled',
+          'aiContextualSuggestionsEnabled',
+          'auditRetentionDays',
+          'passwordMinimumLength',
+          'defaultLocale'
+        ]
+      },
+      response: webSettingsSchema
+    },
     async ({ actor }) => {
       assertAdmin(actor)
       return getWebSettings()
@@ -200,7 +225,14 @@ export const platformOperations = [
   platform.get(
     '/platform/settings/applications',
     'Read application runtime defaults',
-    { assistant: { rule: 'admin.read', name: 'platform.getAndroidSettings' }, response: runtimeSettingsSchema },
+    {
+      assistant: {
+        rule: 'admin.read',
+        name: 'platform.getAndroidSettings',
+        short: ['defaultInactivityTimeoutSeconds', 'maxApkUploadSizeMb', 'removeRuntimeOnStop']
+      },
+      response: runtimeSettingsSchema
+    },
     async ({ actor }) => {
       assertAdmin(actor)
       return orchestratorSettingsClient.getSettings()
@@ -222,7 +254,14 @@ export const platformOperations = [
   platform.get(
     '/platform/ai-providers',
     'List configured AI providers and model roles',
-    { assistant: { rule: 'admin.read', name: 'platform.listAiProviders' }, response: z.array(providerView) },
+    {
+      assistant: {
+        rule: 'admin.read',
+        name: 'platform.listAiProviders',
+        short: ['id', 'label', 'kind', 'enabled', 'models.id', 'models.enabled', 'models.defaultFor']
+      },
+      response: z.array(providerView)
+    },
     async ({ actor }) => {
       assertAdmin(actor)
       return orchestratorSettingsClient.listAiProviders()
@@ -244,7 +283,14 @@ export const platformOperations = [
   platform.get(
     '/platform/maintenance',
     'List business maintenance schedules',
-    { assistant: { rule: 'admin.read', name: 'maintenance.list' }, response: z.array(maintenanceView) },
+    {
+      assistant: {
+        rule: 'admin.read',
+        name: 'maintenance.list',
+        short: ['id', 'name', 'enabled', 'actionType', 'cronExpression', 'lastStatus', 'nextRunAt']
+      },
+      response: z.array(maintenanceView)
+    },
     async ({ actor }) => {
       assertAdmin(actor)
       return (await orchestratorScheduledTasksClient.list()).filter(
@@ -255,7 +301,14 @@ export const platformOperations = [
   platform.get(
     '/platform/maintenance/{id}',
     'Read a business maintenance schedule',
-    { assistant: { rule: 'admin.read', name: 'maintenance.get' }, response: maintenanceView },
+    {
+      assistant: {
+        rule: 'admin.read',
+        name: 'maintenance.get',
+        short: ['name', 'enabled', 'actionType', 'payload', 'cronExpression', 'lastStatus', 'lastRunAt', 'nextRunAt']
+      },
+      response: maintenanceView
+    },
     async ({ actor, params }) => {
       assertAdmin(actor)
       return businessTask(await orchestratorScheduledTasksClient.get(params.id))

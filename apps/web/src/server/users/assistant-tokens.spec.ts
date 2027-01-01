@@ -3,14 +3,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { issueApiToken } from '@/server/auth/api-tokens'
-import { requireAdmin } from '@/server/auth/authorization'
+import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
 import { resetDatabaseForTests } from '@/server/persistence/database'
 import { completeTestAdministratorSetup, createTestSessionIdentity } from '@/test/test-administrator'
-import { readAssistantTokens } from './assistant-tokens'
+import { readAssistantTokens, readOwnAssistantTokens } from './assistant-tokens'
 import type { AdministratorMutation } from '@/server/auth/user-store'
 
-vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
+vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn(), requireAdmin: vi.fn() }))
 vi.mock('@/server/users/revoke-viewer-sessions', () => ({
   revokeViewerSessionsForUsers: vi.fn().mockResolvedValue(undefined)
 }))
@@ -69,6 +69,9 @@ it('lists the tokens of assistants of every account with what their owner can do
   expect(codex.owner.permissions).toMatchObject({ 'virtual-machines:view': true })
   expect(Object.keys(codex).toSorted()).toEqual(['expiresAt', 'id', 'name', 'owner', 'scopes'])
   expect(JSON.stringify(tokens)).not.toContain(credential)
+
+  vi.mocked(getCurrentUser).mockResolvedValue({ id: anna.id } as Awaited<ReturnType<typeof getCurrentUser>>)
+  expect((await readOwnAssistantTokens()).map(({ name }) => name)).toEqual(['Codex'])
 
   await userService.updateUser(anna.id, { disabled: true }, admin)
   vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 30 * 86400_000 })

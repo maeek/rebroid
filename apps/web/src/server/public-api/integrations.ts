@@ -1,6 +1,7 @@
 import { workflowTargetSchema } from '@rebroid/core/automation/targets'
 import { webhookMethods } from '@rebroid/core/automation/webhook'
 import { z } from 'zod'
+import { parseRouteQuery } from '@/server/http/route-input'
 import {
   createWebhookAction,
   deleteWebhookAction,
@@ -76,6 +77,9 @@ const issued = z.object({
   endpoint,
   capability: z.string().describe('Append this secret credential to /hooks/ to form the delivery URL.')
 })
+const deliveriesQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(100).optional().describe('Only so many of them, the latest first.')
+})
 const delivery = z.object({
   id: z.string(),
   createdAt: z.string(),
@@ -104,7 +108,24 @@ export const integrationOperations = [
   webhooks.get(
     '/webhooks',
     'List webhook endpoints and listeners',
-    { assistant: { rule: 'workflow.read', name: 'webhook.list' }, response: z.array(endpoint) },
+    {
+      assistant: {
+        rule: 'workflow.read',
+        name: 'webhook.list',
+        short: [
+          'id',
+          'name',
+          'enabled',
+          'expiresAt',
+          'listeners.id',
+          'listeners.revision',
+          'listeners.workflowId',
+          'listeners.target',
+          'listeners.needsReview'
+        ]
+      },
+      response: z.array(endpoint)
+    },
     async () => actionData(listWebhooksAction())
   ),
   webhooks.post(
@@ -207,14 +228,29 @@ export const integrationOperations = [
   webhooks.get(
     '/webhooks/{id}/deliveries',
     'Read recent delivery outcomes',
-    { assistant: { rule: 'workflow.read', name: 'webhook.listDeliveries' }, response: z.array(delivery) },
-    async ({ params }) => actionData(listWebhookDeliveriesAction(params.id))
+    {
+      assistant: {
+        rule: 'workflow.read',
+        name: 'webhook.listDeliveries',
+        short: ['createdAt', 'outcomes.status', 'outcomes.workflowId', 'outcomes.runId']
+      },
+      query: deliveriesQuery,
+      response: z.array(delivery)
+    },
+    async ({ params, url }) => {
+      const { limit } = parseRouteQuery(url, deliveriesQuery, 'Invalid number of deliveries.')
+      return (await actionData(listWebhookDeliveriesAction(params.id))).slice(0, limit)
+    }
   ),
   workflows.get(
     '/shortcuts',
     'List personal workflow shortcuts',
     {
-      assistant: { rule: 'workflow.read', name: 'shortcut.list' },
+      assistant: {
+        rule: 'workflow.read',
+        name: 'shortcut.list',
+        short: ['id', 'revision', 'name', 'workflowName', 'targetName']
+      },
       response: z.array(shortcutView),
       scopeNote: machineScopeNote
     },

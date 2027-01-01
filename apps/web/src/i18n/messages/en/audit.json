@@ -298,6 +298,13 @@
       },
       "storage": {
         "update": "Update storage settings"
+      },
+      "access_rules": {
+        "update": "Update rules for API tokens and AI assistants"
+      },
+      "own_assistant_limits": {
+        "update": "Update own AI assistant limits",
+        "remove": "Remove own AI assistant limits"
       }
     },
     "user": {
@@ -453,6 +460,8 @@
     "ui_settings": "UI settings",
     "web_settings": "Web settings",
     "docker_engine": "Docker engine",
-    "docker_clean_up_settings": "Docker clean-up settings"
+    "docker_clean_up_settings": "Docker clean-up settings",
+    "access_rules": "Rules for API tokens and AI assistants",
+    "own_assistant_limits": "Own AI assistant limits"
   }
 }

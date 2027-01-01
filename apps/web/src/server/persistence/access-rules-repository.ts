@@ -24,8 +24,8 @@ export type AccessRulesChange = Partial<Omit<AccessRules, 'assistantRules'>> & {
   assistantRules?: Partial<AssistantRules>
 }
 
-/** Without the first rule of an area its others are off, also when two administrators changed them at the same time. */
-const mergeAssistantRules = (current: AssistantRules, changed: Partial<AssistantRules>) =>
+/** Without the first rule of an area its others are off, also when two pages changed them at the same time. */
+export const mergeAssistantRules = (current: AssistantRules, changed: Partial<AssistantRules>) =>
   assistantAreas.reduce<AssistantRules>(
     (merged, { rules: [first] }) => (merged[first.id] ? merged : withAssistantRule(merged, first.id, false)),
     { ...current, ...changed }

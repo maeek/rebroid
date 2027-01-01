@@ -17,9 +17,11 @@ import {
 } from '@/server/orchestrator/remote-desktops/actions'
 import { checkRemoteDesktop, readRemoteDesktopAttempts } from '@/server/orchestrator/remote-desktops/diagnostics'
 import { readRemoteDesktop, readRemoteDesktops } from '@/server/orchestrator/remote-desktops/reads'
-import { listPageOf, listPageQuery, pageOfList } from './list-page'
+import { hasText, listPageOf, listPageQuery, pageOfList, searchFilter } from './list-page'
 import { actionData, resource } from './operation'
 import type { RemoteDesktop } from '@/shared/contracts/remote-desktops'
+
+const listQuery = listPageQuery.extend({ search: searchFilter('Part of the name or the address.') })
 
 // The core schemas carry names of components that this API's document does not have, so take their fields only.
 const { options, identity, ...fields } = remoteDesktopSchema.omit({ signInId: true }).shape
@@ -87,28 +89,39 @@ export const remoteDesktopOperations = [
     '/remote-desktops',
     'List saved remote desktops',
     {
-      assistant: { rule: 'remote.read', name: 'remote.list' },
+      assistant: {
+        rule: 'remote.read',
+        name: 'remote.list',
+        short: ['id', 'name', 'protocol', 'host', 'port', 'username']
+      },
       description: 'Administrators get those of every account.',
-      query: listPageQuery,
+      query: listQuery,
       response: z.object({
         ...listPageOf(listed),
         available: z.boolean().meta({ description: 'False while this deployment cannot connect to any of them.' })
       })
     },
     async ({ url }) => {
-      const page = parseRouteQuery(url, listPageQuery, 'Invalid remote desktop pagination.')
+      const { search, ...page } = parseRouteQuery(url, listQuery, 'Invalid remote desktop filter or pagination.')
       await requireFeature('feature.remote-desktops', 'api')
       const { remoteDesktops, available } = await readRemoteDesktops()
-      const sorted = remoteDesktops.toSorted(
-        (left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id)
-      )
-      return { ...pageOfList(sorted, page), available }
+      const found = remoteDesktops
+        .filter(({ name, host }) => hasText(search, name, host))
+        .toSorted((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id))
+      return { ...pageOfList(found, page), available }
     }
   ),
   desktops.get(
     '/remote-desktops/{id}',
     'Read a saved remote desktop',
-    { assistant: { rule: 'remote.read', name: 'remote.get' }, response: details },
+    {
+      assistant: {
+        rule: 'remote.read',
+        name: 'remote.get',
+        short: ['name', 'protocol', 'host', 'port', 'username', 'options', 'usesSavedSignIn', 'identity.offered']
+      },
+      response: details
+    },
     async ({ params }) => detailsOf(await readRemoteDesktop(params.id))
   ),
   desktops.post(
@@ -138,7 +151,7 @@ export const remoteDesktopOperations = [
     {
       assistant: { rule: 'remote.write', name: 'remote.update' },
       description:
-        'What is left out stays. Another protocol, host or port ends its open sessions and forgets the trusted certificate or host key. With one of these or another SSH command, the saved sign-in is no longer used here.',
+        'What is left out stays. Another protocol, host or port ends open sessions and forgets the trusted certificate or host key. These, and another SSH command, also end the use of the saved sign-in.',
       body: z.strictObject({
         ...changes,
         name: updateRemoteDesktopSchema.shape.name.optional(),
@@ -186,7 +199,7 @@ export const remoteDesktopOperations = [
     {
       assistant: { rule: 'remote.write', name: 'remote.check' },
       description:
-        'Connects to the computer up to where a sign-in would start, which can take 25 seconds. Needs the permission to open remote desktops.',
+        'Connects to the computer without signing in, which can take 25 seconds. Needs the permission to open remote desktops.',
       response: z.object({
         ...remoteDesktopCheckSchema.shape,
         steps: z.array(z.object(remoteDesktopCheckSchema.shape.steps.element.shape)),
@@ -199,7 +212,7 @@ export const remoteDesktopOperations = [
     '/remote-desktops/{id}/attempts',
     'List your last attempts to connect to a remote desktop',
     {
-      assistant: { rule: 'remote.read', name: 'remote.listAttempts' },
+      assistant: { rule: 'remote.read', name: 'remote.listAttempts', short: ['at', 'problem', 'methods'] },
       description: 'The newest first. Needs the permission to open remote desktops.',
       response: z.array(z.object(remoteDesktopAttemptsSchema.shape.attempts.element.shape))
     },

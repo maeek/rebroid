@@ -46,7 +46,7 @@
   },
   "destinations": {
     "ocr": "Ustawienia połączenia",
-    "mcp": "Zasady dostępu",
+    "mcp": "Dostęp do narzędzi",
     "firewall": "Otwórz zaporę",
     "egressGateways": "Zarządzaj bramami wyjściowymi",
     "remoteDesktops": "Ustawienia połączenia",

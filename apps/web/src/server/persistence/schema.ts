@@ -1,4 +1,4 @@
-export const webSchemaVersion = 15
+export const webSchemaVersion = 16
 
 export const freshWebSchema = `
   CREATE TABLE groups (
@@ -130,6 +130,12 @@ export const freshWebSchema = `
   CREATE TABLE access_rules (
     id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
     rules_json TEXT NOT NULL CHECK (json_valid(rules_json)),
+    updated_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE own_assistant_limits (
+    user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    limits_json TEXT NOT NULL CHECK (json_valid(limits_json)),
     updated_at INTEGER NOT NULL
   );
 

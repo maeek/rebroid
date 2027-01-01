@@ -34,6 +34,7 @@ import {
   updateMachineTuningSchema
 } from '@rebroid/core/virtual-machines/tuning'
 import { z } from 'zod'
+import { parseRouteQuery } from '@/server/http/route-input'
 import {
   discardVirtualMachinePendingChangesAction,
   setUpVirtualMachineConsoleAction,
@@ -67,6 +68,7 @@ import {
   readMachineStorage,
   readMachineTuning
 } from '@/server/orchestrator/virtual-machines/reads'
+import { hasText, searchFilter } from './list-page'
 import { done, doneAfter, machinePath, machines, readDetails, refOf, resultOf } from './virtual-machine-view'
 
 const hardwarePath = `${machinePath}/hardware`
@@ -85,27 +87,66 @@ const hardwareChange = z.strictObject({
   tuning: change.tuning.describe('For administrators: XML fragments of the machine by name, as read.')
 })
 
+const deviceKind = definition.devices.element.shape.kind
+const hardwareQuery = z.object({
+  kind: deviceKind.optional().describe('Only the devices of this kind.')
+})
+const hostDevice = machineHostDeviceListSchema.element.shape
+const hostDevicesQuery = z.object({
+  type: hostDevice.type.optional(),
+  search: searchFilter('Part of the name or the address.')
+})
+
 /** Hardware, disks and the console of a machine. What only administrators can do says so and is refused for others. */
 export const machineHardwareOperations = [
   readDetails(
     hardwarePath,
     'Read the hardware of a virtual machine',
     {
-      assistant: { rule: 'vm.read', name: 'vm.getHardware' },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.getHardware',
+        short: [
+          'revision',
+          'running',
+          'resources.vcpus',
+          'resources.memoryMiB',
+          'devices.id',
+          'devices.kind',
+          'devices.summary'
+        ]
+      },
       description:
         'The stored settings that the next start uses, with the `revision` that a change has to name. Owners see disks, network cards and displays only.',
+      query: hardwareQuery,
       response: z.object(definition)
     },
     async ctx => {
       const { hostId, uuid } = refOf(ctx)
-      return readMachineDefinition(hostId, uuid)
+      const { kind } = parseRouteQuery(ctx.url, hardwareQuery, 'Unknown kind of device.')
+      const read = await readMachineDefinition(hostId, uuid)
+      return { ...read, devices: read.devices.filter(device => !kind || device.kind === kind) }
     }
   ),
   readDetails(
     `${hardwarePath}/options`,
     'Read which hardware the host supports for a virtual machine',
     {
-      assistant: { rule: 'vm.read', name: 'vm.getHardwareOptions' },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.getHardwareOptions',
+        short: [
+          'maxVcpus',
+          'target.machine',
+          'firmware',
+          'secureBoot',
+          'cpuModes.name',
+          'cpuModes.supported',
+          'checks.subject',
+          'checks.value',
+          'checks.status'
+        ]
+      },
       response: z.object(machineCompatibilitySchema.shape)
     },
     async ctx => {
@@ -117,13 +158,22 @@ export const machineHardwareOperations = [
     `${hardwarePath}/host-devices`,
     'List the devices of the host that a virtual machine can get',
     {
-      assistant: { rule: 'vm.read', name: 'vm.listHostDevices', administrator: true },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.listHostDevices',
+        short: ['name', 'type', 'source'],
+        administrator: true
+      },
       description: 'For administrators: its PCI, USB and mediated devices.',
+      query: hostDevicesQuery,
       response: machineHostDeviceListSchema
     },
     async ctx => {
       const { hostId, uuid } = refOf(ctx)
-      return readMachineHostDevices(hostId, uuid)
+      const { type, search } = parseRouteQuery(ctx.url, hostDevicesQuery, 'Invalid device filter.')
+      return (await readMachineHostDevices(hostId, uuid)).filter(
+        device => (!type || device.type === type) && hasText(search, device.name, device.source)
+      )
     }
   ),
   machines.patch(
@@ -132,7 +182,7 @@ export const machineHardwareOperations = [
     {
       assistant: { rule: 'vm.update', name: 'vm.updateHardware', losesData: true },
       description:
-        'All of it is changed or nothing. A running machine gets it when it is next shut down and started. Changing or emptying a CD drive is an update of its disk. Removing a disk keeps its volume. Owners can change CPU and memory, the bus of a disk, the model of a network card and the type of a display, and remove those devices; the rest is for administrators.',
+        'Changes all of it or nothing. A running machine gets it when it is next shut down and started. To change or empty a CD drive, update its disk. Removing a disk keeps its volume. Owners can change CPU and memory, the bus of a disk, the model of a network card and the type of a display, and remove those devices. The rest is for administrators.',
       body: hardwareChange,
       response: hardwareChanged
     },
@@ -156,7 +206,11 @@ export const machineHardwareOperations = [
     `${hardwarePath}/pending`,
     'List the hardware changes that wait for the next start',
     {
-      assistant: { rule: 'vm.read', name: 'vm.listPendingHardware' },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.listPendingHardware',
+        short: ['running', 'changes.change', 'changes.kind', 'changes.area', 'changes.summary', 'changes.fields']
+      },
       response: z.object(machinePendingChangesSchema.omit({ xml: true }).shape)
     },
     async ctx => {
@@ -224,7 +278,11 @@ export const machineHardwareOperations = [
     `${machinePath}/guest-tools`,
     'List the guest tools that can be inserted into a virtual machine',
     {
-      assistant: { rule: 'vm.read', name: 'vm.listGuestTools' },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.listGuestTools',
+        short: ['tools.id', 'tools.name', 'inserted', 'replacesDisc']
+      },
       response: z.object(machineGuestToolsSchema.shape)
     },
     async ctx => {
@@ -262,7 +320,12 @@ export const machineHardwareOperations = [
     `${machinePath}/tuning`,
     'Read the CPU pinning, limits and other tuning of a virtual machine',
     {
-      assistant: { rule: 'vm.read', name: 'vm.getTuning', administrator: true },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.getTuning',
+        short: ['running', 'host.cpuCount', 'vcpus', 'vcpuPins', 'memoryLimits', 'balloon', 'numa'],
+        administrator: true
+      },
       description: 'For administrators. `live` is how it runs, `config` how it starts next time.',
       response: z.object(machineTuningSchema.shape)
     },
@@ -286,7 +349,25 @@ export const machineHardwareOperations = [
     `${machinePath}/storage`,
     'Read the disk images, checkpoints and running jobs of a virtual machine',
     {
-      assistant: { rule: 'vm.read', name: 'vm.getStorage', administrator: true },
+      assistant: {
+        rule: 'vm.read',
+        name: 'vm.getStorage',
+        short: [
+          'disks.target',
+          'disks.format',
+          'disks.capacityBytes',
+          'disks.allocationBytes',
+          'disks.chainRevision',
+          'disks.backingChain.index',
+          'disks.job',
+          'checkpoints.name',
+          'job.operation',
+          'job.dataProcessedBytes',
+          'job.dataTotalBytes',
+          'backup.mode'
+        ],
+        administrator: true
+      },
       description: 'For administrators.',
       response: z.object(machineStorageSchema.shape)
     },

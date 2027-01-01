@@ -216,44 +216,9 @@
     "tokens": {
       "title": "API 令牌",
       "assistants": "AI 助手",
-      "assistantsHint": "具有 AI 助手权限的令牌有单独的规则，请在 <link>AI 助手</link>页面中设置。",
+      "assistantsHint": "具有 AI 助手权限的令牌有单独的规则，请在<link>工具权限</link>中设置。",
       "dockerContainers": "其他 Docker 容器",
       "dockerContainersHint": "允许管理员的其他令牌在并非由 Rebroid 创建的容器上运行工作流。该令牌还需要 Docker 容器的访问权限。Rebroid 自身的容器始终会被拒绝。"
-    }
-  },
-  "mcp": {
-    "description": "让 Claude Code 等 AI 助手查看并使用你的机器和工作流。",
-    "connection": {
-      "title": "连接",
-      "address": "地址",
-      "copyAddress": "复制地址",
-      "token": "API 令牌",
-      "tokenHint": "助手使用它登录。你的令牌列在<link>安全</link>页面中。",
-      "tokenReady": "在你离开此页面之前，下方的配置会包含此令牌。之后将无法再次显示。",
-      "copyToken": "复制令牌",
-      "server": "MCP 服务器",
-      "off": "已关闭。请在 <link>AI 助手</link>页面中开启。"
-    },
-    "setup": {
-      "title": "配置助手",
-      "placeholder": "请先生成令牌，或将 {placeholder} 替换为你已有的令牌。",
-      "tool": "AI 工具",
-      "tools": {
-        "claudeCode": "Claude Code",
-        "codex": "Codex",
-        "other": "其他"
-      },
-      "details": {
-        "claudeCode": "在终端中运行一条命令。",
-        "codex": "在其设置文件中添加几行。",
-        "other": "任何其他支持 MCP 的工具。部分工具使用不同的键名。"
-      },
-      "places": {
-        "claudeCode": "终端",
-        "codex": "~/.codex/config.toml",
-        "other": "工具的 MCP 设置"
-      },
-      "copy": "复制配置"
     }
   }
 }

@@ -11,6 +11,7 @@ import {
   updateEgressGatewaySchema
 } from '@rebroid/core/contracts/egress-gateways'
 import { z } from 'zod'
+import { parseRouteQuery } from '@/server/http/route-input'
 import {
   attachEgressGatewayAction,
   createEgressGatewayAction,
@@ -22,6 +23,7 @@ import {
   testEgressGatewayAction,
   updateEgressGatewayAction
 } from '@/server/orchestrator/egress-gateways/actions'
+import { hasText, searchFilter } from './list-page'
 import { besidesPlatform, resource } from './operation'
 import { done, doneAfter, resultOf } from './virtual-machine-view'
 import type { EgressGatewayAttachOutcome } from '@/shared/contracts/egress-gateways'
@@ -40,6 +42,8 @@ const attachAnswer = (outcome: EgressGatewayAttachOutcome) =>
 
 const restarts = 'Restarts the VPN container and every container that shares its network'
 
+const candidatesQuery = z.object({ search: searchFilter('Part of the name or the image.') })
+
 const platform = resource('platform:read', 'platform:write', besidesPlatform)
 
 export const egressGatewayOperations = [
@@ -47,7 +51,21 @@ export const egressGatewayOperations = [
     '/egress-gateways',
     'List egress gateways',
     {
-      assistant: { rule: 'admin.read', name: 'egressGateway.list' },
+      assistant: {
+        rule: 'admin.read',
+        name: 'egressGateway.list',
+        short: [
+          'availability',
+          'gateways.id',
+          'gateways.name',
+          'gateways.containerName',
+          'gateways.state',
+          'gateways.stateReason',
+          'gateways.problem',
+          'gateways.lastExitIp',
+          'gateways.deviceCount'
+        ]
+      },
       description: 'The VPN containers that devices and workspaces can be routed through.',
       response: z.object(egressGatewayListSchema.shape)
     },
@@ -57,10 +75,19 @@ export const egressGatewayOperations = [
     '/egress-gateways/candidates',
     'List containers that can be an egress gateway',
     {
-      assistant: { rule: 'admin.read', name: 'egressGateway.listCandidates' },
+      assistant: {
+        rule: 'admin.read',
+        name: 'egressGateway.listCandidates',
+        short: ['containers.name', 'containers.image']
+      },
+      query: candidatesQuery,
       response: z.object(egressGatewayCandidatesSchema.shape)
     },
-    () => resultOf(listEgressGatewayCandidatesAction())
+    async ({ url }) => {
+      const { search } = parseRouteQuery(url, candidatesQuery, 'Invalid container filter.')
+      const { containers } = await resultOf(listEgressGatewayCandidatesAction())
+      return { containers: containers.filter(({ name, image }) => hasText(search, name, image)) }
+    }
   ),
   platform.post(
     '/egress-gateways',
@@ -108,7 +135,18 @@ export const egressGatewayOperations = [
     '/egress-gateways/{id}/attach-plan',
     'Read what attaching an egress gateway would restart',
     {
-      assistant: { rule: 'admin.read', name: 'egressGateway.getAttachPlan' },
+      assistant: {
+        rule: 'admin.read',
+        name: 'egressGateway.getAttachPlan',
+        short: [
+          'containerName',
+          'containerFound',
+          'dependents.name',
+          'dependents.running',
+          'egressNetworkName',
+          'networkProblem'
+        ]
+      },
       response: z.object(
         egressGatewayAttachPlanSchema.pick({
           containerName: true,

@@ -48,7 +48,7 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
   Guest tools are a disc that an administrator approved and a person inserts and runs; Rebroid only puts it in the drive, and everyone who can see the machine may.
   Prefer maintained open source for streaming over writing our own.
 - Workflows run on Android devices, virtual machines, container workspaces and, for administrators, Docker containers.
-  Webhooks never start one on a Docker container, and API tokens only while an administrator allows it, on the **AI assistants** page for assistants and on **API access** for others.
+  Webhooks never start one on a Docker container, and API tokens only while an administrator allows it, under **MCP → Tool access** for assistants and on **API access** for others.
   On a virtual machine they use its screen over VNC, and on a container workspace through the relay.
   The AI agent works on Android only.
   A workflow declares its machine type and never one machine.

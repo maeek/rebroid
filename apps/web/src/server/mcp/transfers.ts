@@ -97,7 +97,7 @@ const definitionOf = ({ kind }: Transfer) => definitions[kind] as Definition<Kin
 const assertMayTransfer = async (transfer: Transfer, actor: ApiTokenActor) => {
   const { rules, check, besides } = definitionOf(transfer)
   assertScopesBesides(actor.scopes, { besides })
-  for (const rule of rules(transfer)) assertAssistantMay(actor.scopes, rule)
+  for (const rule of rules(transfer)) assertAssistantMay(actor, rule)
   await requireFeature('feature.android', 'api')
   await check(transfer, actor)
 }

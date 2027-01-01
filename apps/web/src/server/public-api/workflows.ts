@@ -19,6 +19,8 @@ import {
   deleteAutomationTriggerAction
 } from '@/server/orchestrator/automations/automation-trigger-actions'
 import { orchestratorAutomationsClient as client } from '@/server/orchestrator/automations/client'
+import { searchWorkflowRunHistory } from '@/server/orchestrator/automations/run-history-search'
+import { listPageOf, listPageQuery, searchFilter } from './list-page'
 import { actionData, scopedMethod, resource } from './operation'
 import {
   bearerOf,
@@ -36,9 +38,21 @@ import {
 } from './target-input'
 import type { AutomationRun } from '@/shared/contracts/automation'
 
+const runStatus = z.enum(['queued', 'running', 'success', 'failed', 'canceled'])
+/** As many runs as the history of a workflow is read for. */
+const recentRuns = 50
+const runsQuery = z.object({
+  status: runStatus.optional().describe(`Only runs with this status, of the last ${recentRuns}.`),
+  limit: z.coerce.number().int().min(1).max(recentRuns).default(recentRuns).describe('How many runs to list at most.')
+})
+const allRunsQuery = listPageQuery.extend({ status: runStatus.optional() })
 const pageQuery = z.object({
   page: z.coerce.number().int().positive().optional(),
   pageSize: z.coerce.number().int().min(1).max(100).optional()
+})
+const schedulesQuery = pageQuery.extend({
+  search: searchFilter('Part of the name.'),
+  enabled: z.enum(['true', 'false']).optional()
 })
 const yaml = z.strictObject({ yaml: z.string().min(1).max(250000) })
 const secretChanges = z
@@ -56,10 +70,19 @@ const runSummary = ({ id, automationId, status, createdAt, startedAt, completedA
   completedAt,
   failureCode: failureCode ?? null
 })
+type ListedRun = Pick<AutomationRun, 'id' | 'automationId' | 'status' | 'createdAt' | 'startedAt' | 'completedAt'>
+const listedRun = ({ id, automationId, status, createdAt, startedAt, completedAt }: ListedRun) => ({
+  id,
+  workflowId: automationId,
+  status,
+  createdAt,
+  startedAt,
+  completedAt
+})
 const runResponse = z.strictObject({
   id: z.string(),
   workflowId: z.string(),
-  status: z.enum(['queued', 'running', 'success', 'failed', 'canceled']),
+  status: runStatus,
   createdAt: z.string(),
   startedAt: z.string().nullable(),
   completedAt: z.string().nullable(),
@@ -206,25 +229,44 @@ export const workflowOperations = [
     '/workflows/{id}/runs',
     'List recent runs for a workflow',
     {
-      assistant: { rule: 'workflow.read', name: 'workflow.listRuns' },
+      assistant: {
+        rule: 'workflow.read',
+        name: 'workflow.listRuns',
+        short: ['id', 'status', 'createdAt', 'completedAt']
+      },
+      query: runsQuery,
       response: z.array(runResponse.omit({ failureCode: true }))
     },
-    async ({ actor, params }) => {
+    async ({ actor, params, url }) => {
       assertAutomationPermission(actor, 'automations:run')
-      return (await client.listRunHistory(actor.ownerUserId, params.id)).map(row => ({
-        id: row.id,
-        status: row.status,
-        workflowId: row.automationId,
-        createdAt: row.createdAt,
-        startedAt: row.startedAt,
-        completedAt: row.completedAt
-      }))
+      const { status, limit } = parseRouteQuery(url, runsQuery, 'Invalid run filter.')
+      const runs = await client.listRunHistory(actor.ownerUserId, params.id, recentRuns)
+      const found = runs.filter(row => !status || row.status === status).slice(0, limit)
+      return found.map(listedRun)
     }
   ),
   workflows.get(
     '/schedules/{id}',
     'Read a schedule and its input revision',
-    { assistant: { rule: 'workflow.read', name: 'schedule.get' }, response: scheduleView },
+    {
+      assistant: {
+        rule: 'workflow.read',
+        name: 'schedule.get',
+        short: [
+          'name',
+          'automationId',
+          'target',
+          'enabled',
+          'triggerConfig',
+          'inputRevision',
+          'profileMode',
+          'profileName',
+          'nextRunAt',
+          'lastRunAt'
+        ]
+      },
+      response: scheduleView
+    },
     async ({ actor, params }) => {
       assertAutomationPermission(actor, 'automations:manage')
       return client.getTrigger(actor.ownerUserId, params.id)
@@ -251,6 +293,28 @@ export const workflowOperations = [
     }
   ),
   runsRead(
+    '/runs',
+    'List recent runs of all workflows',
+    {
+      assistant: {
+        rule: 'workflow.read',
+        name: 'workflow.listAllRuns',
+        short: ['id', 'workflowId', 'status', 'createdAt', 'completedAt']
+      },
+      description: 'Newest first. `status` finds the failed ones.',
+      query: allRunsQuery,
+      // It names workflows that a token had to know before.
+      besides: ['machines:control', 'workflows:read'],
+      response: z.object(listPageOf(runResponse.omit({ failureCode: true })))
+    },
+    async ({ actor, url }) => {
+      assertAutomationPermission(actor, 'automations:run')
+      const query = parseRouteQuery(url, allRunsQuery, 'Invalid run filter or pagination.')
+      const { items, ...page } = await searchWorkflowRunHistory(actor, undefined, query)
+      return { ...page, items: items.map(listedRun) }
+    }
+  ),
+  runsRead(
     '/runs/{id}',
     'Read run status',
     { assistant: { rule: 'workflow.read' }, response: runResponse },
@@ -272,14 +336,18 @@ export const workflowOperations = [
     '/schedules',
     'List scheduled triggers',
     {
-      assistant: { rule: 'workflow.read', name: 'schedule.list' },
-      query: pageQuery,
+      assistant: {
+        rule: 'workflow.read',
+        name: 'schedule.list',
+        short: ['id', 'name', 'enabled', 'automationId', 'target', 'triggerConfig.cronExpression', 'nextRunAt']
+      },
+      query: schedulesQuery,
       response: z.object({ items: z.array(scheduleView), total: z.number(), page: z.number(), pageSize: z.number() })
     },
     async ({ actor, url }) => {
       assertAutomationPermission(actor, 'automations:manage')
-      const page = parseRouteQuery(url, pageQuery, 'Invalid schedule pagination.')
-      return client.listTriggersGrid(actor.ownerUserId, page)
+      const { search, ...page } = parseRouteQuery(url, schedulesQuery, 'Invalid schedule pagination.')
+      return client.listTriggersGrid(actor.ownerUserId, { ...page, ...(search && { q: search }) })
     }
   ),
   workflows.post(

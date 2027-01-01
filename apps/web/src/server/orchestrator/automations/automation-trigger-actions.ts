@@ -15,7 +15,7 @@ import {
 import { automationId, createTriggerInput, updateTriggerInput } from './action-input'
 import { orchestratorAutomationsClient } from './client'
 import { machineRefusalError, runNowError } from './run-refusal'
-import { scheduleTarget } from './schedule-target'
+import { requireTarget, scheduleTarget } from './schedule-target'
 import { admitStart } from './start-admission'
 import { targetAuditDetails } from './target-audit'
 import { assertMayUseKind } from './target-permissions'
@@ -66,12 +66,12 @@ export const updateAutomationTriggerAction = serverAction({
     // Pausing runs nothing, so a schedule that can no longer run is paused like any other.
     if (!isPause(patch)) {
       // Also when it can no longer run, which skips the checks of its workflow below.
-      assertMayUseKind(user, current.target.kind)
+      const saved = requireTarget(current.target)
+      assertMayUseKind(user, saved.kind)
       const effective = { ...current, ...patch }
-      const target = scheduleTarget(input) ?? current.target
+      const target = scheduleTarget(input) ?? saved
       const stored =
-        effective.automationId === current.automationId &&
-        workflowTargetKey(target) === workflowTargetKey(current.target)
+        effective.automationId === current.automationId && workflowTargetKey(target) === workflowTargetKey(saved)
       await admitStart(user, {
         workflowId: effective.automationId,
         target,
@@ -113,11 +113,12 @@ export const runAutomationTriggerAction = serverAction({
   failure: 'Could not run the trigger.',
   run: async (id, user) => {
     const trigger = await orchestratorAutomationsClient.getTrigger(user.ownerUserId, id)
-    if (trigger.target.kind === 'device' && trigger.triggerConfig.startPolicy !== 'require-running')
+    const target = requireTarget(trigger.target)
+    if (target.kind === 'device' && trigger.triggerConfig.startPolicy !== 'require-running')
       assertAutomationPermission(user, 'applications:start')
     await admitStart(user, {
       workflowId: trigger.automationId,
-      target: trigger.target,
+      target,
       device: profileOf(trigger),
       by: 'plan'
     })
@@ -130,7 +131,7 @@ export const runAutomationTriggerAction = serverAction({
     recordAutomationAudit(user.ownerUserId, 'automation.trigger.run', id, id, {
       runId: run.id,
       targetDeviceId: run.targetDeviceId,
-      ...(await targetAuditDetails(user, trigger.target, run.targetContainerId))
+      ...(await targetAuditDetails(user, target, run.targetContainerId))
     })
     return run
   }

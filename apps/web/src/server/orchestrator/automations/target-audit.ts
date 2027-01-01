@@ -24,10 +24,11 @@ const readName = async (user: Reader, target: Exclude<WorkflowTargetRef, { kind:
 
 /**
  * What the activity log keeps about a machine that is not a device, so that an entry can name and link it. The change
- * was made already, so a failed read only leaves the name out. A run says which container had the name.
+ * was made already, so a failed read only leaves the name out. A run says which container had the name. There is nothing
+ * to keep for a device, which has its own field, or without a machine.
  */
-export const targetAuditDetails = async (user: Reader, target: WorkflowTargetRef, containerId?: string) => {
-  if (target.kind === 'device') return undefined
+export const targetAuditDetails = async (user: Reader, target: WorkflowTargetRef | undefined, containerId?: string) => {
+  if (!target || target.kind === 'device') return undefined
   return {
     ...auditedTarget(target),
     targetName: await readName(user, target),

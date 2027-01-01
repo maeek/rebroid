@@ -16,8 +16,6 @@ import { parseRouteInput, parseRouteQuery } from '@/server/http/route-input'
 import { besidesPlatform, resource } from './operation'
 import type { BackupFile } from '@/shared/contracts/backups'
 
-const shownJobs = 20
-
 const manifest = backupFileSchema.shape.manifest.unwrap().shape
 const fileView = z.object({
   fileName: z.string(),
@@ -50,6 +48,9 @@ const viewOfFile = ({ fileName, sizeBytes, modifiedAt, manifest: made }: BackupF
   passphraseProtected: made?.passphraseProtected ?? null
 })
 
+const listQuery = z.object({
+  jobs: z.coerce.number().int().min(0).max(100).default(5).describe('How many of the latest backup jobs to list.')
+})
 const includeUploads = 'Whether the uploaded APKs and files for image builds go in.'
 const estimateQuery = z.object({
   includeUploads: z.stringbool({ truthy: ['true'], falsy: ['false'] }).describe(includeUploads)
@@ -63,17 +64,30 @@ export const backupOperations = [
     '/platform/backups',
     'List backups',
     {
-      assistant: { rule: 'admin.read', name: 'backup.list' },
-      description: `The backup files and the ${shownJobs} latest backup jobs. Backups are downloaded and restored in the console.`,
+      assistant: {
+        rule: 'admin.read',
+        name: 'backup.list',
+        short: [
+          'files.fileName',
+          'files.sizeBytes',
+          'files.createdAt',
+          'files.passphraseProtected',
+          'jobs.id',
+          'jobs.status',
+          'jobs.phase',
+          'jobs.error'
+        ]
+      },
+      description: 'The files, and the jobs that made them. Backups are downloaded and restored in the console.',
+      query: listQuery,
       response: z.object({ files: z.array(fileView), jobs: z.array(jobView) })
     },
-    async () => {
+    async ({ url }) => {
+      const { jobs: shown } = parseRouteQuery(url, listQuery, 'List between 0 and 100 jobs.')
       const { files, jobs } = await loadBackupsOverview()
       return {
         files: files.map(viewOfFile),
-        jobs: jobs
-          .toSorted((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))
-          .slice(0, shownJobs)
+        jobs: jobs.toSorted((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt)).slice(0, shown)
       }
     }
   ),
@@ -81,7 +95,11 @@ export const backupOperations = [
     '/platform/backups/estimate',
     'Estimate the size of a backup',
     {
-      assistant: { rule: 'admin.read', name: 'backup.estimate' },
+      assistant: {
+        rule: 'admin.read',
+        name: 'backup.estimate',
+        short: ['estimatedBytes', 'freeBytes', 'fits', 'uploads.sizeBytes']
+      },
       query: estimateQuery,
       response: z.object(backupEstimateSchema.shape)
     },
@@ -113,7 +131,14 @@ export const backupOperations = [
   platform.get(
     '/platform/backups/jobs/{id}',
     'Read a backup job',
-    { assistant: { rule: 'admin.read', name: 'backup.getJob' }, response: jobView },
+    {
+      assistant: {
+        rule: 'admin.read',
+        name: 'backup.getJob',
+        short: ['status', 'phase', 'bytesWritten', 'estimatedBytes', 'fileName', 'error']
+      },
+      response: jobView
+    },
     ({ params }) => getBackupJob(jobId(params.id))
   ),
   platform.post(

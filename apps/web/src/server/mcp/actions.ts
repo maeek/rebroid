@@ -1,39 +1,41 @@
 import 'server-only'
 import { z } from 'zod'
-import { reauthorizeApiToken, type ApiTokenActor } from '@/server/auth/api-tokens'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { assistantMay } from '@/server/orchestrator/automations/assistant-rules'
-import { auditedTarget } from '@/server/orchestrator/automations/target-audit'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
-import { assertAssistantOperation, assistantActionsOf, hasScopesBesides } from '@/server/public-api/assistant-rule'
+import { assistantActionsOf, hasScopesBesides } from '@/server/public-api/assistant-rule'
 import { publicOperations } from '@/server/public-api/registry'
-import { requestedMachine } from '@/server/public-api/target-input'
 import { personalTokenScopeOptions } from '@/shared/contracts/api-token'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { assistantRule, featureOfRule } from '@/shared/model/settings/assistant-rules'
 import { hasPermission, type PermissionId } from '@/shared/permissions/permissions'
-import { onceForKey } from './repeated-requests'
-import { cutAnswer, longestAnswer } from './run-answer'
-import { defineTool, json, text, type ToolCall } from './tool'
+import { actionAreas } from './action-areas'
+import { closest } from './closest'
+import { notation, signatureOf } from './signature'
+import { defineTool, namesField, text, textField } from './tool'
+import type { ApiTokenActor } from '@/server/auth/api-tokens'
 import type { AssistantAction } from '@/server/public-api/operation'
+import type { WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
 
-type Operation = (typeof publicOperations)[number]
-type NamedAction = AssistantAction & { name: string; op: Operation }
+export type Operation = (typeof publicOperations)[number]
+export type NamedAction = AssistantAction & { name: string; op: Operation }
 
 /** What the public API can do, under the names that assistants use. */
 export const namedActions: readonly NamedAction[] = publicOperations.flatMap((op: Operation) =>
   assistantActionsOf(op).flatMap(action => (action.name ? [{ ...action, name: action.name, op }] : []))
 )
-const actionByName = new Map(namedActions.map(action => [action.name, action]))
+
+const actionTools = ['read', 'manage', 'manage_irreversibly'] as const
 
 /** The tool that runs an action. */
-const toolOf = ({ op, losesData }: NamedAction) => {
+export const toolOf = ({ op, losesData }: NamedAction): (typeof actionTools)[number] => {
   if (op.method === 'GET') return 'read'
   return losesData ? 'manage_irreversibly' : 'manage'
 }
 
 /** Whether the token, its owner and the administrator allow the action. */
-const mayUse = ({ scopes, isPlatformAdmin, permissions }: ApiTokenActor, action: NamedAction) => {
+const mayUse = (actor: ApiTokenActor, action: NamedAction) => {
+  const { scopes, isPlatformAdmin, permissions } = actor
   const { op, rule } = action
   const needs = assistantRule(rule)
   const has = (permission: PermissionId) => hasPermission(permissions, permission)
@@ -47,12 +49,12 @@ const mayUse = ({ scopes, isPlatformAdmin, permissions }: ApiTokenActor, action:
         !action.administrator &&
         (!needs.permissions || needs.permissions.every(has)) &&
         (!anyOf || anyOf.some(has)))) &&
-    assistantMay(scopes, rule)
+    assistantMay(actor, rule)
   )
 }
 
 /** The actions that the token can use now. */
-const readActions = async (actor: ApiTokenActor) => {
+export const offeredActions = async (actor: ApiTokenActor) => {
   const features = await loadFeatureFlags()
   return namedActions.filter(action => {
     const feature = featureOfRule(action.rule)
@@ -60,19 +62,21 @@ const readActions = async (actor: ApiTokenActor) => {
   })
 }
 
-type JsonSchema = z.core.JSONSchema.BaseSchema
+export type JsonSchema = z.core.JSONSchema.BaseSchema
 
-const schemaOf = (schema: z.ZodType): JsonSchema => {
-  const result = z.toJSONSchema(schema, { target: 'draft-2020-12', io: 'input' })
-  delete result.$schema
-  return result
-}
+const schemaOf = (schema: z.ZodType): JsonSchema => z.toJSONSchema(schema, { target: 'draft-2020-12', io: 'input' })
 
 const accepts = (schema: z.core.JSONSchema._JSONSchema | undefined, value: unknown) =>
   typeof schema === 'object' && (schema.const === value || Boolean(schema.enum?.includes(value as string)))
 
+const without = (schema: JsonSchema, hides: (field: string) => boolean): JsonSchema => ({
+  ...schema,
+  properties: Object.fromEntries(Object.entries(schema.properties ?? {}).filter(([field]) => !hides(field))),
+  required: schema.required?.filter(field => !hides(field))
+})
+
 /** The body without what the name of the action already says. */
-const bodyOf = ({ op, when = {} }: NamedAction) => {
+export const bodyOf = ({ op, when = {} }: NamedAction) => {
   if (!op.body) return undefined
   const fixed = Object.entries(when)
   let schema = schemaOf(op.body)
@@ -81,221 +85,139 @@ const bodyOf = ({ op, when = {} }: NamedAction) => {
       typeof branch === 'object' && fixed.every(([field, value]) => accepts(branch.properties?.[field], value))
   )
   if (fixed.length > 0 && branches?.length === 1) schema = { ...branches[0], $defs: schema.$defs }
-  if (!schema.properties) return schema
+  return schema.properties ? without(schema, field => field in when) : schema
+}
+
+/** What `read` has its own words for, so that they are the same for every list and log. */
+const readsItself = new Set(['page', 'pageSize', 'search', 'tail', 'lines'])
+
+/** What an action that reads can be asked besides, and how it is asked for a part. */
+export const queryOf = ({ op }: NamedAction) => {
+  const whole = op.query && schemaOf(op.query)
+  if (!whole) return { own: {} }
+  const filters = without(whole, field => readsItself.has(field))
   return {
-    ...schema,
-    properties: Object.fromEntries(Object.entries(schema.properties).filter(([field]) => !(field in when))),
-    required: schema.required?.filter(field => !(field in when))
+    filters: Object.keys(filters.properties ?? {}).length > 0 ? filters : undefined,
+    own: whole.properties ?? {}
   }
 }
 
-const paramsOf = ({ path }: Operation) => Array.from(path.matchAll(/\{(\w+)\}/g), ([, name]) => name)
+export const paramsOf = ({ path }: Operation) => Array.from(path.matchAll(/\{(\w+)\}/g), ([, name]) => name)
+
+const machinePaths: readonly { path: string; type: WorkflowTargetOffer; params: readonly string[] }[] = [
+  { path: '/virtual-machines/{hostId}/{uuid}', type: 'virtual-machine', params: ['hostId', 'uuid'] },
+  { path: '/apps/{id}', type: 'device', params: ['id'] },
+  { path: '/devices/{id}', type: 'external-device', params: ['id'] },
+  { path: '/container-workspaces/{id}', type: 'container-workspace', params: ['id'] }
+]
+
+/** The machine that an action is about, and the params that `machine` stands for. */
+export const machineOf = ({ path }: Operation) =>
+  machinePaths.find(({ path: machine }) => path === machine || path.startsWith(`${machine}/`))
+
+/** What Docker finds by its name as well, which is all that the short lists show. */
+const goesByName = /^\/docker\/hosts\/\{hostId\}\/(?:containers|networks|volumes)\/\{id\}/
 
 const asSentence = (words: string) => (/[.!?:]$/.test(words) ? words : `${words}.`)
 
 const describe = (action: NamedAction) => {
-  const params = paramsOf(action.op)
-  return {
-    action: action.name,
-    description: [action.op.summary, action.op.description, action.description]
+  const { op } = action
+  const machine = machineOf(op)
+  const params = paramsOf(op).filter(name => !machine?.params.includes(name))
+  const { filters } = queryOf(action)
+  const schema = bodyOf(action)
+  const body = schema && signatureOf(schema)
+  return [
+    `${action.name} (${toolOf(action)}): ${[op.summary, op.description, action.description]
       .flatMap(words => (words ? [asSentence(words)] : []))
-      .join(' '),
-    tool: toolOf(action),
-    ...(params.length > 0 && { params }),
-    ...(action.op.query && { query: schemaOf(action.op.query) }),
-    body: bodyOf(action)
-  }
+      .join(' ')}`,
+    ...(machine ? ['machine: name or id'] : []),
+    ...(params.length > 0
+      ? [`params: { ${params.join(', ')} }${goesByName.test(op.path) ? ' // id: or its name' : ''}`]
+      : []),
+    ...(filters ? [`query: ${signatureOf(filters)}`] : []),
+    ...(body && body !== '{}' ? [`body: ${body}`] : [])
+  ].join('\n')
 }
+
+const areaOf = ({ name }: NamedAction) => name.slice(0, name.indexOf('.'))
+
+const overview = (offered: readonly NamedAction[]) => {
+  const counts = new Map<string, number>()
+  for (const action of offered) counts.set(areaOf(action), (counts.get(areaOf(action)) ?? 0) + 1)
+  return [
+    'Ask with an area, or with a search over all of them.',
+    ...Array.from(counts, ([area, count]) => `${area} (${count}): ${actionAreas[area]}`)
+  ].join('\n')
+}
+
+/** Names with what they do, by the tool that runs them. Those of one operation, such as start and stop, share a line. */
+const named = (actions: readonly NamedAction[]) =>
+  actionTools
+    .flatMap(tool => {
+      const operations = Map.groupBy(
+        actions.filter(action => toolOf(action) === tool),
+        ({ op }) => op
+      )
+      const lines = Array.from(
+        operations,
+        ([{ summary }, own]) => `${own.map(({ name }) => name).join(', ')}: ${summary}`
+      )
+      return lines.length > 0 ? [`With ${tool}:`, ...lines] : []
+    })
+    .join('\n')
+
+const unknownNames = (names: readonly string[], known: readonly string[], what: string) =>
+  new PublicActionError(
+    [
+      `Not available to you: ${names.join(', ')}.`,
+      ...names.flatMap(name => {
+        const likely = closest(known, name)
+        return likely.length > 0 ? [`The closest ${what}: ${likely.join(', ')}.`] : []
+      })
+    ].join(' '),
+    { code: 'validation' }
+  )
+
+/** Refuses an action that the token cannot use, or that does not exist, with those that it may have meant. */
+export const unknownAction = async (actor: ApiTokenActor, names: readonly string[]) =>
+  unknownNames(
+    names,
+    (await offeredActions(actor)).map(({ name }) => name),
+    'actions'
+  )
 
 export const listActions = defineTool({
   name: 'list_actions',
   title: 'List actions',
   description:
-    'Lists what you may manage besides using a machine: devices, virtual machines, workspaces, apps, schedules and more, each with the tool that runs it. Name actions in `actions` to get what they take.',
+    'Finds what read and manage can do. Without input, the areas; with an area or a search, the actions; with names in `actions`, what each takes.',
   input: z.strictObject({
-    actions: z.array(z.string().max(120)).min(1).max(20).optional().describe('Actions to describe in full.')
+    area: textField().optional().describe('Such as vm.'),
+    search: textField().optional().describe('Words in the name or the description.'),
+    actions: namesField.optional()
   }),
   hints: { readOnly: true },
-  run: async ({ actions }, { actor }) => {
-    const offered = await readActions(actor)
-    if (!actions)
-      return json(
-        offered.map(action => ({ action: action.name, description: action.op.summary, tool: toolOf(action) }))
+  run: async ({ area, search, actions }, { actor }) => {
+    const offered = await offeredActions(actor)
+    if (actions) {
+      const missing = actions.filter(name => !offered.some(action => action.name === name))
+      if (missing.length > 0) throw await unknownAction(actor, missing)
+      const described = offered.filter(({ name }) => actions.includes(name)).map(describe)
+      const usesMachine = described.some(words => /\bMachine\b/.test(words))
+      return text(
+        [notation + (usesMachine ? ' `Machine` is the name or id of a machine.' : ''), ...described].join('\n\n')
       )
-    const unknown = actions.filter(name => !offered.some(action => action.name === name))
-    if (unknown.length > 0)
-      throw new PublicActionError(`Not available to you: ${unknown.join(', ')}.`, { code: 'validation' })
-    return json(offered.filter(({ name }) => actions.includes(name)).map(describe))
-  }
-})
-
-const requestFields = {
-  action: z.string().min(1).max(120).describe('From list_actions.'),
-  params: z.record(z.string().max(40), z.string().max(255)).default({}).describe('The `params` of the action.')
-}
-const body = z.record(z.string(), z.unknown()).optional().describe('What the action takes in `body`.')
-type Request = {
-  action: string
-  params: Record<string, string>
-  query?: Record<string, string | number | boolean>
-  body?: Record<string, unknown>
-}
-
-const invalid = (message: string) => new PublicActionError(message, { code: 'validation', status: 400 })
-
-const partsOf = (op: Operation, params: Record<string, string>) => {
-  const names = paramsOf(op)
-  const unknown = Object.keys(params).filter(name => !names.includes(name))
-  const missing = names.filter(name => !params[name])
-  if (unknown.length > 0 || missing.length > 0)
-    throw invalid(
-      names.length > 0 ? `This action takes these params: ${names.join(', ')}.` : 'This action takes no params.'
-    )
-  return op.path
-    .slice(1)
-    .split('/')
-    .map(segment => (segment.startsWith('{') ? params[segment.slice(1, -1)] : segment))
-}
-
-const runAction = async (
-  { action: name, params, query, body: sent }: Request,
-  tool: ReturnType<typeof toolOf>,
-  { actor, signal }: ToolCall
-) => {
-  const action = actionByName.get(name)
-  if (!action) throw invalid(`There is no action ${name}. Call list_actions.`)
-  if (toolOf(action) !== tool)
-    throw invalid(
-      action.losesData
-        ? `${name} can lose data for good: ${action.op.summary}. Run it with manage_irreversibly.`
-        : `Run ${name} with ${toolOf(action)}.`
-    )
-  const { op, when } = action
-  if (!actor.scopes.includes(op.scope))
-    throw new PublicActionError(`This token needs the scope ${op.scope}.`, { code: 'forbidden', status: 403 })
-  // The owner may have lost the right to give the scope since the token was made.
-  reauthorizeApiToken(actor.ownerUserId, actor.tokenId, op.scope)
-  if (!op.body && sent && Object.keys(sent).length > 0) throw invalid('This action takes no body.')
-  const input = op.body && (sent || when) ? { ...sent, ...when } : undefined
-  assertAssistantOperation(actor, op, input)
-  const checked = op.body?.safeParse(input)
-  if (checked && !checked.success) throw invalid(`The body is not valid.\n${z.prettifyError(checked.error)}`)
-  const parts = partsOf(op, params)
-  const matched = op.match(parts)
-  if (!matched) throw invalid('One of the params is not an id or a name.')
-  const url = new URL(`http://rebroid.invalid/api/public/v1/${parts.map(encodeURIComponent).join('/')}`)
-  for (const [field, value] of Object.entries(query ?? {})) url.searchParams.set(field, String(value))
-  const request = new Request(url, { method: op.method, signal })
-  return op.execute({ actor, params: matched, request, url, requestId: crypto.randomUUID() }, input)
-}
-
-/** What the audit log keeps: the action and what it is about, never what somebody typed. */
-const auditedRequest = ({ action, params, body: sent }: Request) => {
-  const machine = requestedMachine(sent)
-  return { action, ...params, ...(machine && auditedTarget(machine)) }
-}
-
-/** What a log may take of an answer. The rest is room for what is beside it. */
-const longestLog = 40_000
-
-/** The newest lines that fit, which are the last ones, or none when not even one does. */
-const newestOf = <Line>(lines: readonly Line[]) => {
-  let first = lines.length
-  let length = 0
-  while (first > 0) {
-    length += JSON.stringify(lines[first - 1]).length + 1
-    if (length > longestLog) break
-    first -= 1
-  }
-  return lines.slice(first)
-}
-
-/** Where answers have a log, oldest line first: one text, or a list of lines. Other lists are `items`. */
-const logFields = ['output', 'entries', 'lines'] as const
-
-/** Leaves out the start of a log, because what went wrong is in its last lines. */
-const withNewestLines = (result: object) => {
-  for (const field of logFields) {
-    const log = (result as Record<string, unknown>)[field]
-    const lines: unknown = typeof log === 'string' ? log.split('\n') : log
-    if (!Array.isArray(lines)) continue
-    const newest = newestOf(lines)
-    if (newest.length === 0 || newest.length === lines.length) continue
-    return {
-      note: `The oldest ${lines.length - newest.length} of ${lines.length} lines are left out.`,
-      ...result,
-      [field]: typeof log === 'string' ? newest.join('\n') : newest
     }
+    if (!area && !search) return text(overview(offered))
+    const areas = [...new Set(offered.map(areaOf))]
+    if (area && !areas.includes(area)) throw unknownNames([area], areas, 'areas')
+    const words = (search ?? '').toLowerCase().split(/\s+/)
+    const found = offered.filter(action => {
+      const about = [action.name, action.op.summary, action.op.description, action.description].join(' ').toLowerCase()
+      return (!area || areaOf(action) === area) && words.every(word => about.includes(word))
+    })
+    if (found.length === 0) return text(`No action has these words. Areas: ${areas.join(', ')}.`)
+    return text(named(found))
   }
-  return result
-}
-
-/** What others wrote can be in it: names, logs, notes. */
-const answerOf = (result: unknown) => {
-  const whole = JSON.stringify(result ?? { done: true })
-  const isCut = whole.length > longestAnswer && typeof result === 'object' && result !== null
-  return text(
-    cutAnswer(isCut ? JSON.stringify(withNewestLines(result)) : whole, 'Ask for less, with a filter or a smaller page.')
-  )
-}
-
-export const readAction = defineTool({
-  name: 'read',
-  title: 'Read from Rebroid',
-  description:
-    'Runs an action of list_actions that only reads, such as a list, details, a log or statistics. Nothing changes.',
-  input: z.strictObject({
-    ...requestFields,
-    query: z
-      .record(z.string().max(60), z.union([z.string().max(500), z.number(), z.boolean()]))
-      .optional()
-      .describe('Filters and the page, from `query` of the action.')
-  }),
-  hints: { readOnly: true },
-  audit: auditedRequest,
-  run: async (request, call) => answerOf(await runAction(request, 'read', call))
-})
-
-const key = z
-  .string()
-  .regex(/^[!-~]{1,128}$/)
-  .describe('A new random text for each change you want.')
-
-const change = async (
-  { key: once, ...request }: Request & { key: string },
-  tool: 'manage' | 'manage_irreversibly',
-  call: ToolCall
-) =>
-  answerOf(
-    await onceForKey(
-      {
-        tokenId: call.actor.tokenId,
-        key: once,
-        request: [tool, request],
-        secret: actionByName.get(request.action)?.secret
-      },
-      () => runAction(request, tool, call)
-    )
-  )
-
-export const manage = defineTool({
-  name: 'manage',
-  title: 'Manage Rebroid',
-  description:
-    'Runs an action of list_actions that changes something, such as creating or starting a machine. Send the same `key` again when you got no answer: the change then happens only once.',
-  input: z.strictObject({ ...requestFields, body, key }),
-  hints: { readOnly: false, idempotent: true },
-  audit: auditedRequest,
-  run: (request, call) => change(request, 'manage', call)
-})
-
-export const manageIrreversibly = defineTool({
-  name: 'manage_irreversibly',
-  title: 'Manage Rebroid, with loss of data',
-  description:
-    'Runs an action of list_actions that can lose data for good, such as deleting a machine or a volume. Tell the person what will be lost first. Send the same `key` again when you got no answer.',
-  input: z.strictObject({ ...requestFields, body, key }),
-  hints: { readOnly: false, destructive: true, idempotent: true },
-  audit: auditedRequest,
-  run: (request, call) => change(request, 'manage_irreversibly', call)
 })

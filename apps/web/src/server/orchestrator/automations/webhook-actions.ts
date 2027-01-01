@@ -20,7 +20,7 @@ import { requireAutomationUser, assertAutomationPermission, recordAutomationAudi
 import { automationId } from './action-input'
 import { isAssistant } from './assistant-rules'
 import { machineRefusalError } from './run-refusal'
-import { scheduleTarget } from './schedule-target'
+import { requireTarget, scheduleTarget } from './schedule-target'
 import { admitStart } from './start-admission'
 import { targetAuditDetails } from './target-audit'
 import { assertMayUseKind } from './target-permissions'
@@ -57,10 +57,9 @@ const listenerAuditDetails = async (user: AutomationUser, target: WorkflowTarget
  * Checks what a listener already runs, for a change that lets it run again. A delivery runs for the owner and asks no
  * rule for assistants, so an assistant needs every step of the workflow here, as for a schedule.
  */
-const assertMayRunListener = async (
-  user: AutomationUser,
-  { workflowId, target, profileMode, profileName, startPolicy }: WebhookListener
-) => {
+const assertMayRunListener = async (user: AutomationUser, listener: WebhookListener) => {
+  const { workflowId, profileMode, profileName, startPolicy } = listener
+  const target = requireTarget(listener.target)
   assertMayUseKind(user, target.kind)
   if (!isAssistant(user.scopes)) return
   const device = { profileMode, profileName, startPolicy }
@@ -201,7 +200,7 @@ export const addWebhookListenerAction = serverAction({
   input: z.strictObject({ id: automationId, listener: createWebhookListenerSchema }),
   failure: 'Could not add the webhook listener.',
   run: async ({ id, listener }, user) => {
-    const target = scheduleTarget(listener)!
+    const target = requireTarget(scheduleTarget(listener))
     await assertPickedMachine(user, listener.workflowId, target, listener)
     const added = await webhookClient.addListener(user.ownerUserId, id, listener).catch(refuseMachine)
     webhookChanged(user, 'listener.add', id, {
@@ -233,7 +232,7 @@ export const updateWebhookListenerAction = serverAction({
     if (!current) throw new PublicActionError('Listener not found.', { code: 'not_found', status: 404 })
     const target = scheduleTarget(listener)
     if (target) {
-      assertMayUseKind(user, current.target.kind)
+      assertMayUseKind(user, requireTarget(current.target).kind)
       await assertPickedMachine(user, current.workflowId, target, listener)
     } else {
       // Saving also approves the workflow as it is now for the machine it already has.

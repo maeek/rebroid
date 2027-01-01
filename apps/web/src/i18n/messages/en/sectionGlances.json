@@ -22,9 +22,6 @@
     "models": "{count, plural, one {# model on} other {# models on}}",
     "billing": "Billing problem"
   },
-  "assistants": {
-    "on": "MCP server on"
-  },
   "users": {
     "count": "{count, plural, one {# account} other {# accounts}}"
   },

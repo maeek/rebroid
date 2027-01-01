@@ -1,11 +1,14 @@
 import 'server-only'
-import { PublicActionError } from '@/server/errors/public-action-error'
+import { forbiddenError } from '@/server/auth/permission-errors'
 import { readAccessRules } from '@/server/persistence/access-rules-repository'
+import { readOwnAssistantLimits } from '@/server/persistence/own-assistant-limits-repository'
 import { ruleAllows, ruleOfTarget, rulesOfStep, type AssistantRuleId } from '@/shared/model/settings/assistant-rules'
+import { withinLimits } from '@/shared/model/settings/own-assistant-limits'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
 import type { WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
 
-type Scopes = readonly ApiTokenScope[] | undefined
+/** Who acts: the account, whose own limits hold for its assistants, and what its token may do. */
+export type AssistantSubject = { ownerUserId: string; scopes?: readonly ApiTokenScope[] }
 type Step = Parameters<typeof rulesOfStep>[0]
 
 /** How a refusal names what is not allowed to the assistant. */
@@ -83,40 +86,56 @@ const words: Record<AssistantRuleId, string> = {
 }
 
 /** Whether a token is one of an assistant, which the rules are for. People and other tokens have no such rules. */
-export const isAssistant = (scopes: Scopes) => Boolean(scopes?.includes('machines:control'))
+export const isAssistant = (scopes: AssistantSubject['scopes']) => Boolean(scopes?.includes('machines:control'))
 
-/** The first of the rules that the administrator turned off for assistants. */
-const blockedOf = (scopes: Scopes, needed: readonly AssistantRuleId[]) => {
-  if (!isAssistant(scopes)) return undefined
-  const { assistantRules } = readAccessRules()
-  return needed.find(rule => !ruleAllows(assistantRules, rule))
+/** The rules of the administrator, and what the person's own limits leave of them. */
+export const rulesForAssistantsOf = ({ ownerUserId }: AssistantSubject) => {
+  const administrator = readAccessRules()
+  return { administrator, effective: withinLimits(administrator, readOwnAssistantLimits(ownerUserId)) }
 }
 
-const refuse = (scopes: Scopes, needed: readonly AssistantRuleId[]) => {
-  const blocked = blockedOf(scopes, needed)
-  if (blocked)
-    throw new PublicActionError(
-      `The administrator does not let AI assistants ${words[blocked]} (${blocked}). Administrators change this under Administration → Integrations → AI assistants.`,
-      { code: 'forbidden', status: 403 }
-    )
+/** Where both kinds of limits are changed. */
+export const limitsPlace = 'Automations → MCP → Tool access'
+
+/** The first of the rules that is off for the assistants of this person, and whose limit that is. */
+const blockedOf = (subject: AssistantSubject, needed: readonly AssistantRuleId[]) => {
+  if (!isAssistant(subject.scopes)) return undefined
+  const { administrator, effective } = rulesForAssistantsOf(subject)
+  const rule = needed.find(id => !ruleAllows(effective.assistantRules, id))
+  return rule && { rule, byAdministrator: !ruleAllows(administrator.assistantRules, rule) }
 }
 
-export const assistantMay = (scopes: Scopes, rule: AssistantRuleId) => !blockedOf(scopes, [rule])
+const refuse = (subject: AssistantSubject, needed: readonly AssistantRuleId[]) => {
+  const blocked = blockedOf(subject, needed)
+  if (!blocked) return
+  const { rule, byAdministrator } = blocked
+  const what = `${words[rule]} (${rule})`
+  throw forbiddenError(
+    byAdministrator
+      ? `The administrator does not let AI assistants ${what}. Administrators change this under ${limitsPlace}.`
+      : `Your own limits do not let your AI assistants ${what}. You change them in the console under ${limitsPlace}.`
+  )
+}
+
+export const assistantMay = (subject: AssistantSubject, rule: AssistantRuleId) => !blockedOf(subject, [rule])
 
 /** For a list of the steps that an assistant may use on a kind of machine. */
-export const assistantMayUseStep = (scopes: Scopes, uses: string, on: WorkflowTargetOffer) =>
-  !blockedOf(scopes, rulesOfStep({ uses, with: {} }, on))
+export const assistantMayUseStep = (subject: AssistantSubject, uses: string, on: WorkflowTargetOffer) =>
+  !blockedOf(subject, rulesOfStep({ uses, with: {} }, on))
 
 /** Whether an assistant may see and use machines of a kind at all. */
-export const assistantMayUseTarget = (scopes: Scopes, on: WorkflowTargetOffer) => !blockedOf(scopes, [ruleOfTarget(on)])
+export const assistantMayUseTarget = (subject: AssistantSubject, on: WorkflowTargetOffer) =>
+  !blockedOf(subject, [ruleOfTarget(on)])
 
 /**
- * Holds a token that controls machines, as an AI assistant does, to what the administrator allows. It covers every way
- * such a token has to do it, so that nothing is possible in a workflow or over the public API that is refused as a step.
+ * Holds a token that controls machines, as an AI assistant does, to what the administrator and its owner allow. It
+ * covers every way such a token has to do it, so that nothing is possible in a workflow or over the public API that is
+ * refused as a step.
  */
-export const assertAssistantMay = (scopes: Scopes, rule: AssistantRuleId) => refuse(scopes, [rule])
+export const assertAssistantMay = (subject: AssistantSubject, rule: AssistantRuleId) => refuse(subject, [rule])
 
-export const assertAssistantTarget = (scopes: Scopes, on: WorkflowTargetOffer) => refuse(scopes, [ruleOfTarget(on)])
+export const assertAssistantTarget = (subject: AssistantSubject, on: WorkflowTargetOffer) =>
+  refuse(subject, [ruleOfTarget(on)])
 
-export const assertAssistantStep = (scopes: Scopes, step: Step, on: WorkflowTargetOffer) =>
-  refuse(scopes, rulesOfStep(step, on))
+export const assertAssistantStep = (subject: AssistantSubject, step: Step, on: WorkflowTargetOffer) =>
+  refuse(subject, rulesOfStep(step, on))

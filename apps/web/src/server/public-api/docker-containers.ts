@@ -45,6 +45,7 @@ import { readPlatformContainers } from '@/server/orchestrator/platform/inventory
 import { readContainerMetrics } from '@/server/orchestrator/platform/metric-reads'
 import { readContainerInspect } from '@/shared/model/platform/docker-inspect'
 import { maskSecrets, maskVariable, secretMask } from '@/shared/model/secret-values'
+import { coarserHistory, pointsQuery } from './coarser-history'
 import {
   belongsToRebroid,
   docker,
@@ -62,15 +63,22 @@ import {
   updateCheck,
   whileDockerIsOn
 } from './docker-shared'
+import { hasText, searchFilter } from './list-page'
+import { linesToRead, logLinesQuery, newestLines } from './log-lines'
 import { oneResult } from './one-result'
 import { actionData, scopedMethod } from './operation'
-import type { OnDockerHost, PlatformContainer, PlatformContainerDetails } from '@/shared/contracts/platform'
+import type {
+  DockerResourceRef,
+  OnDockerHost,
+  PlatformContainer,
+  PlatformContainerDetails
+} from '@/shared/contracts/platform'
 
 const fields = dockerContainerRowSchema.shape
 const listed = z.object({
   ...onHost,
   id: fields.id,
-  name: z.string(),
+  name: z.string().describe('The other operations take it in place of the id.'),
   image: fields.image,
   state: fields.state,
   status: fields.status,
@@ -147,6 +155,13 @@ const details = z.object({
   hostNamespaces: z.array(z.string()).describe('What it shares with the host.')
 })
 
+/** Measurements are kept by container, and not found by its name alone. */
+const withFullId = async ({ hostId, id }: DockerResourceRef): Promise<DockerResourceRef> => {
+  if (/^[0-9a-f]{12,64}$/.test(id)) return { hostId, id }
+  const { container } = await getPlatformContainerAction({ hostId, id })
+  return { hostId, id: container.id }
+}
+
 const maskedText = (text: string | null) => text && maskSecrets(text)
 
 const detailsOf = (hostId: string, { container, inspect, access }: PlatformContainerDetails) => {
@@ -181,17 +196,21 @@ const listQuery = inventoryQuery.extend({
 })
 
 const logsQuery = z.object({
-  tail: z.enum(['100', '500', '1000']).default('100').describe('How many of the last lines.'),
+  ...logLinesQuery,
+  stream: dockerContainerLogSchema.shape.entries.element.shape.stream.optional(),
   sinceSeconds: z.enum(['900', '3600', '86400']).optional().describe('Only lines of this many last seconds.')
 })
-const metricsQuery = z.object(metricRangeQuerySchema.shape)
+/** What the orchestrator reads of a log at once. */
+const readLines = [100, 500, 1000]
+const processesQuery = z.object({ search: searchFilter('Only processes with this text, such as a command.') })
+const metricsQuery = z.object({ ...metricRangeQuerySchema.shape, points: pointsQuery })
 
 const changes = containerChangesSchema.refine(
   ({ env }) => !Object.values(env?.set ?? {}).some(value => value.includes(secretMask)),
   { path: ['env', 'set'], error: 'This is a covered value, not the value itself. Leave the variable out to keep it.' }
 )
 const changeNotes =
-  'Read the settings first. A list that is given replaces the whole list, and what is left out stays. Mounts that lead to the host itself, its container engine or data of Rebroid can be added only in the console.'
+  'Read the settings first. A list replaces the whole list, and what is left out stays. Mounts of the host itself, its container engine or data of Rebroid can be added only in the console.'
 const losesFiles = 'Files written inside the container, outside its volumes and mounts, are lost.'
 
 const use = scopedMethod('POST', 'containers:use')
@@ -209,7 +228,11 @@ export const dockerContainerOperations = [
     '/docker/containers',
     'List the containers of all Docker hosts',
     {
-      assistant: { rule: 'docker.read', name: 'docker.listContainers' },
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.listContainers',
+        short: ['hostId', 'name', 'image', 'status', 'project', 'update', 'belongsToRebroid']
+      },
       query: listQuery,
       response: inventoryOf(listed)
     },
@@ -228,32 +251,72 @@ export const dockerContainerOperations = [
   docker.get(
     path,
     'Read a container',
-    { assistant: { rule: 'docker.read', name: 'docker.getContainer' }, description: masked, response: details },
+    {
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.getContainer',
+        short: [
+          'name',
+          'image',
+          'status',
+          'exitCode',
+          'outOfMemory',
+          'error',
+          'health.status',
+          'health.lastOutput',
+          'restartCount',
+          'restartPolicy.name',
+          'finishedAt',
+          'project',
+          'belongsToRebroid',
+          'ports',
+          'networks.network',
+          'networks.ipAddress',
+          'mounts.source',
+          'mounts.destination'
+        ]
+      },
+      description: masked,
+      response: details
+    },
     async ({ params }) => detailsOf(params.hostId, await getPlatformContainerAction(refOf(params)))
   ),
   docker.get(
     `${path}/logs`,
     'Read the last log lines of a container',
     {
-      assistant: { rule: 'docker.read', name: 'docker.getContainerLogs' },
+      assistant: { rule: 'docker.read', name: 'docker.getContainerLogs', short: ['entries.text'] },
       description: masked,
       query: logsQuery,
       response: z.object(dockerContainerLogSchema.pick({ collectedAt: true, entries: true }).shape)
     },
     async ({ params, request, url }) => {
-      const { tail, sinceSeconds } = parseRouteQuery(url, logsQuery, 'Invalid number of lines or seconds.')
+      const { stream, sinceSeconds, ...wanted } = parseRouteQuery(url, logsQuery, 'Invalid log query.')
+      const needed = linesToRead(wanted, stream !== undefined || Boolean(wanted.search))
       const log = await readPlatformContainerLogs(
-        { ...refOf(params), tail: Number(tail), sinceSeconds: sinceSeconds ? Number(sinceSeconds) : null },
+        {
+          ...refOf(params),
+          tail: readLines.find(lines => lines >= needed) ?? needed,
+          sinceSeconds: sinceSeconds ? Number(sinceSeconds) : null
+        },
         { response: 'api', signal: request.signal }
       )
-      return { ...log, entries: log.entries.map(entry => ({ ...entry, text: maskSecrets(entry.text) })) }
+      // Covered before the search, which could otherwise tell what a covered value is.
+      const entries = log.entries
+        .filter(entry => !stream || entry.stream === stream)
+        .map(entry => ({ ...entry, text: maskSecrets(entry.text) }))
+      return { ...log, entries: newestLines(entries, wanted, ({ text }) => text) }
     }
   ),
   docker.get(
     `${path}/stats`,
     'Measure what a running container uses now',
     {
-      assistant: { rule: 'docker.read', name: 'docker.getContainerStats' },
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.getContainerStats',
+        short: ['cpuUsagePercent', 'memoryUsageBytes', 'memoryLimitBytes', 'networkRxBytes', 'networkTxBytes']
+      },
       response: z.object(dockerContainerStatsSchema.shape)
     },
     ({ params, request }) => readPlatformContainerStats(refOf(params), { response: 'api', signal: request.signal })
@@ -262,37 +325,61 @@ export const dockerContainerOperations = [
     `${path}/metrics`,
     'Read what a container used over time',
     {
-      assistant: { rule: 'docker.read', name: 'docker.getContainerMetrics' },
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.getContainerMetrics',
+        short: ['from', 'bucketSeconds', 'history.cpuPercent', 'history.memoryBytes']
+      },
       query: metricsQuery,
       response: z.object(containerMetricsSchema.shape)
     },
-    ({ params, request, url }) =>
-      readContainerMetrics(
-        { ...refOf(params), ...parseRouteQuery(url, metricsQuery, 'Invalid range.') },
-        { response: 'api', signal: request.signal }
-      )
+    async ({ params, request, url }) => {
+      const { points, range } = parseRouteQuery(url, metricsQuery, 'Invalid range or number of points.')
+      const options = { response: 'api', signal: request.signal } as const
+      const container = await withFullId(refOf(params))
+      return coarserHistory(await readContainerMetrics({ ...container, range }, options), points)
+    }
   ),
   docker.get(
     `${path}/processes`,
     'List what runs inside a container',
     {
-      assistant: { rule: 'docker.read', name: 'docker.listContainerProcesses' },
+      assistant: { rule: 'docker.read', name: 'docker.listContainerProcesses', short: ['titles', 'processes'] },
       description: masked,
+      query: processesQuery,
       response: z.object(dockerContainerProcessesSchema.shape)
     },
-    async ({ params, request }) => {
+    async ({ params, request, url }) => {
+      const { search } = parseRouteQuery(url, processesQuery, 'Invalid process filter.')
       const { titles, processes } = await readPlatformContainerProcesses(refOf(params), {
         response: 'api',
         signal: request.signal
       })
-      return { titles, processes: processes.map(row => row.map(maskSecrets)) }
+      const covered = processes.map(row => row.map(maskSecrets))
+      return { titles, processes: covered.filter(row => hasText(search, ...row)) }
     }
   ),
   docker.get(
     `${path}/settings`,
     'Read what an edit or a copy of a container starts from',
     {
-      assistant: { rule: 'docker.read', name: 'docker.getContainerSettings' },
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.getContainerSettings',
+        short: [
+          'editRefusal',
+          'copyRefusal',
+          'values.image.reference',
+          'values.image.hasMoved',
+          'values.env.name',
+          'values.ports',
+          'values.portsRefusal',
+          'values.mounts',
+          'values.mountsRefusal',
+          'values.limits',
+          'values.restartPolicy'
+        ]
+      },
       description: `${masked} An edit keeps every variable that it does not name, so never send a covered value back.`,
       response: z.object(containerSettingsSchema.shape)
     },
@@ -379,7 +466,7 @@ export const dockerContainerOperations = [
     'Edit a container',
     {
       assistant: { rule: 'docker.write', name: 'docker.editContainer', losesData: true },
-      description: `Replaces the container by a new one with the same name, and brings the old one back when the new one does not start. ${losesFiles} ${changeNotes} Answers with the id of a job before it is done. Read the job to follow it.`,
+      description: `Replaces the container by a new one with the same name, or puts the old one back when that does not start. ${losesFiles} ${changeNotes} Answers at once with the id of a job. Read the job to follow it.`,
       body: z.strictObject({
         changes,
         acceptNewImage: startContainerEditSchema.shape.acceptNewImage.default(false)
@@ -394,7 +481,7 @@ export const dockerContainerOperations = [
     'Make a second container with the settings of another',
     {
       assistant: { rule: 'docker.write', name: 'docker.copyContainer', also: { start: 'docker.power' } },
-      description: `Both use the same named volumes and folders of the host, which can damage the data of a program that expects to be alone, such as a database. The original keeps its ports, so give the copy others. ${changeNotes}`,
+      description: `Both use the same named volumes and folders of the host, which can damage the data of a program such as a database. Give the copy other ports. ${changeNotes}`,
       body: z.strictObject({
         name: copyContainerSchema.shape.name,
         start: z.boolean().default(false),
@@ -423,7 +510,7 @@ export const dockerContainerOperations = [
     'Update a container to the newest image of the same name',
     {
       assistant: { rule: 'docker.update', name: 'docker.updateContainer', losesData: true },
-      description: `Downloads the image and replaces the container, with the same settings, networks and volumes. ${losesFiles} When the new container does not work, the old one is put back. Answers with the id of a job before it is done. Read the job to follow it.`,
+      description: `Downloads the image and replaces the container, with the same settings, networks and volumes, or puts the old one back when the new one does not work. ${losesFiles} Answers at once with the id of a job. Read the job to follow it.`,
       response: z.object(startedContainerUpdateSchema.shape),
       status: 202
     },
@@ -433,7 +520,7 @@ export const dockerContainerOperations = [
     '/docker/hosts/{hostId}/container-jobs/{jobId}',
     'Read how an update or an edit of a container goes',
     {
-      assistant: { rule: 'docker.read', name: 'docker.getContainerJob' },
+      assistant: { rule: 'docker.read', name: 'docker.getContainerJob', short: ['name', 'image', 'phase', 'message'] },
       response: z.object(containerUpdateSchema.shape)
     },
     ({ params: { hostId, jobId }, request }) => readContainerUpdate({ hostId, jobId }, request.signal)

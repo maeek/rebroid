@@ -52,9 +52,7 @@ export const ApiAccessPageClient = ({
                 <SettingsItem
                   title={t('tokens.assistants')}
                   description={t.rich('tokens.assistantsHint', {
-                    link: chunks => (
-                      <ResourceLink href={pagePath('/admin/integrations/assistants')}>{chunks}</ResourceLink>
-                    )
+                    link: chunks => <ResourceLink href={pagePath('/automations/mcp/access')}>{chunks}</ResourceLink>
                   })}
                 />
                 <SettingsField

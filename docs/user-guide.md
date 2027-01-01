@@ -802,7 +802,7 @@ Pass an item's `target` to a run, a schedule or a webhook listener.
 Tokens do not reach other Docker containers at first.
 An administrator can allow it with **Other Docker containers** under **Administration → Integrations → API access**.
 Then a token of an administrator with the scope `containers:use` can start workflows on them, and start or stop them when it also has `docker:write`.
-For AI assistants the rules on the **AI assistants** page count instead.
+For AI assistants the rules under **Automations → MCP → Tool access** count instead.
 Rebroid's own containers stay refused.
 
 ## AI assistants
@@ -810,11 +810,12 @@ Rebroid's own containers stay refused.
 An assistant such as Claude Code can see and use your machines, make and run workflows, and manage what you can manage: create a machine, upload an APK, or update a container.
 It connects over MCP, with an API token of yours.
 
-1. An administrator turns on **AI assistants (MCP)** under **Administration → Features**.
-2. Open **MCP** in the **Automations** group of the sidebar and choose **Generate token**.
-   Leave out what the assistant does not need.
+1. Open **MCP** in the **Automations** group of the sidebar.
+   An administrator turns on **MCP server** there first, at the top of the page.
    The page is there for accounts that may use personal API tokens and run workflows.
-3. Choose your AI tool and copy its setup.
+2. Choose your AI tool, then **Generate token**.
+   Leave out what the assistant does not need.
+3. Copy the setup and run or paste it where the page says.
    It holds the address and, until you leave the page, the new token.
 
 - The assistant gets screenshots and looks at them itself, so it needs no AI provider in Rebroid.
@@ -834,17 +835,28 @@ It connects over MCP, with an API token of yours.
 
 ### What assistants can do
 
-Administrators decide it for all assistants under **Administration → Integrations → AI assistants**.
+**Automations → MCP → Tool access** sets it, for everyone or only for your own assistants.
+Without administrator rights you see only your own limits.
+
+- **Everyone** is for administrators, and is the most that any assistant can do.
+  At first assistants can manage machines, and have no access to Docker, hosts and the administration of Rebroid.
+- **Only me** limits your own assistants further.
+  You can turn off what the administrator allows, and not turn on what the administrator turned off.
+  Your limits apply at once to all your tokens, and to what your assistants save, start or schedule.
+  **Everything allowed** removes them.
+
+Both are set the same way:
 
 - Choose a starting point: look only, use machines, manage machines, or everything.
-  At first assistants can manage machines, and have no access to Docker, hosts and the administration of Rebroid.
 - Change the level of an area, or open it to allow single actions.
   Actions that can lose data are marked.
-- Shell commands are on the same page: none, those on two lists, or all.
-- **Check a token** shows which of the allowed actions work with the token of somebody, and why the others do not.
+- Shell commands are on the same page: none, those on two lists that administrators edit, or all.
+- **Check a token** shows which of the allowed actions work with a token, and why the others do not.
+  Administrators can check the tokens of everybody, but do not see which limits somebody set for their own assistants.
 
 A token never does more than its scopes and its owner allow, and a blocked action is refused in workflows that the assistant saves or starts too.
-No assistant can change this page, API tokens, passwords, multi-factor authentication or sessions, restore a backup, or touch Rebroid's own containers.
+The refusal says whether the limit is the administrator's or your own.
+No assistant can change these rules, API tokens, passwords, multi-factor authentication or sessions, restore a backup, or touch Rebroid's own containers.
 An account that an assistant creates has no password that anybody knows: set one under **Users** before the person signs in.
 
 An assistant that runs on its vendor's servers, such as Claude on the web, can only connect when your Rebroid is reachable from the internet.

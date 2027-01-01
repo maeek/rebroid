@@ -79,7 +79,11 @@ export const hostOperations = [
     '/hosts',
     'List hosts',
     {
-      assistant: { rule: 'host.read', name: 'host.list' },
+      assistant: {
+        rule: 'host.read',
+        name: 'host.list',
+        short: ['id', 'name', 'kind', 'enabled', 'state.state', 'state.reason.message', 'virtualMachines', 'docker']
+      },
       description: 'The hosts that run virtual machines or Docker, with the state of their connection.',
       response: z.array(hostView)
     },
@@ -88,7 +92,24 @@ export const hostOperations = [
   hosts.get(
     '/hosts/{hostId}',
     'Read a host and its capacity',
-    { assistant: { rule: 'host.read', name: 'host.get' }, response: hostDetails },
+    {
+      assistant: {
+        rule: 'host.read',
+        name: 'host.get',
+        short: [
+          'name',
+          'kind',
+          'enabled',
+          'state.state',
+          'state.reason.message',
+          'virtualMachines',
+          'docker',
+          'agent.version',
+          'capacity'
+        ]
+      },
+      response: hostDetails
+    },
     async ({ params }) => {
       const host = await readHost(params.hostId)
       return { ...host, capacity: await readCapacity(host) }
@@ -100,7 +121,7 @@ export const hostOperations = [
     {
       assistant: { rule: 'host.write', name: 'host.create', secret: true },
       description:
-        'Answers with the command that starts the agent, which somebody has to run on the host. A host over SSH is added in the console, because its key has to be authorized there.',
+        'Answers with the command that starts the agent, which somebody has to run on the host. Hosts over SSH are added in the console only.',
       body: z.strictObject(createAgentHostSchema.omit({ kind: true }).shape),
       response: z.object({ host: hostView, enrolment: enrolment.nullable() }),
       status: 201
@@ -113,7 +134,7 @@ export const hostOperations = [
     {
       assistant: { rule: 'host.write', name: 'host.createEnrolment', secret: true },
       description:
-        'The command before it stops working. An agent or an SSH connection that the host has now stays until the new agent takes over.',
+        'The command before it stops working. The connection that the host has now stays until the new agent takes over.',
       body: z.strictObject(enrolHostSchema.shape),
       response: enrolment,
       status: 201
@@ -148,7 +169,7 @@ export const hostOperations = [
     {
       assistant: { rule: 'host.remove', name: 'host.delete', losesData: true },
       description:
-        'The virtual machines and containers stay on the host and keep running, but nobody can use them in Rebroid anymore. Adding the host again does not bring back the owners, names and notes of its virtual machines.',
+        'Its virtual machines and containers keep running there, but nobody can use them in Rebroid. The owners, names and notes of the machines are gone for good, also when the host is added again.',
       response: done
     },
     ({ params }) => doneAfter(removeHostAction(params.hostId))

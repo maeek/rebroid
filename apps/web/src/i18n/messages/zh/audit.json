@@ -298,6 +298,13 @@
       },
       "storage": {
         "update": "更新存储设置"
+      },
+      "access_rules": {
+        "update": "更新 API 令牌和 AI 助手的规则"
+      },
+      "own_assistant_limits": {
+        "update": "更新自己 AI 助手的限制",
+        "remove": "移除自己 AI 助手的限制"
       }
     },
     "user": {
@@ -453,6 +460,8 @@
     "ui_settings": "界面设置",
     "web_settings": "Web 设置",
     "docker_engine": "Docker 引擎",
-    "docker_clean_up_settings": "Docker 清理设置"
+    "docker_clean_up_settings": "Docker 清理设置",
+    "access_rules": "API 令牌和 AI 助手的规则",
+    "own_assistant_limits": "自己 AI 助手的限制"
   }
 }

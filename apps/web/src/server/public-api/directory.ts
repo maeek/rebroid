@@ -15,6 +15,7 @@ import { listAuditEvents } from '@/server/persistence/audit-repository'
 import { readGroupById } from '@/server/persistence/users-repository'
 import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
 import { accentColorPresets } from '@/shared/model/theme/accent-color'
+import { hasText, searchFilter } from './list-page'
 import { scopedMethod, resource } from './operation'
 import type { authenticateApiToken } from '@/server/auth/api-tokens'
 
@@ -142,6 +143,11 @@ const auditQuery = z.object({
 })
 const auditPage = z.object({ events: z.array(auditView), total: z.number(), page: z.number(), pageSize: z.number() })
 
+const usersQuery = z.object({
+  search: searchFilter('Part of the name or the user name.'),
+  groupId: z.string().max(120).optional().describe('Only the members of this group.')
+})
+
 const users = resource('users:read', 'users:write')
 const groups = resource('groups:read', 'groups:write')
 const auditRead = scopedMethod('GET', 'audit:read')
@@ -150,17 +156,32 @@ export const directoryOperations = [
   users.get(
     '/users',
     'List users',
-    { assistant: { rule: 'admin.read', name: 'user.list' }, response: z.array(userView) },
+    {
+      assistant: { rule: 'admin.read', name: 'user.list', short: ['id', 'username', 'name', 'disabled', 'groupIds'] },
+      query: usersQuery,
+      response: z.array(userView)
+    },
     async ctx => {
       requireDirectoryAdmin(ctx)
+      const { search, groupId } = parseRouteQuery(ctx.url, usersQuery, 'Invalid user filter.')
       const file = await readUsersFile()
-      return file.users.map(user => ({ ...user, mfaEnabled: Boolean(user.mfaSecretEncrypted) }))
+      const found = file.users.filter(
+        ({ name, username, groupIds }) => hasText(search, name, username) && (!groupId || groupIds.includes(groupId))
+      )
+      return found.map(user => ({ ...user, mfaEnabled: Boolean(user.mfaSecretEncrypted) }))
     }
   ),
   users.get(
     '/users/{id}',
     'Read a user',
-    { assistant: { rule: 'admin.read', name: 'user.get' }, response: userView },
+    {
+      assistant: {
+        rule: 'admin.read',
+        name: 'user.get',
+        short: ['username', 'name', 'disabled', 'groupIds', 'passwordChangeRequired', 'mfaEnabled']
+      },
+      response: userView
+    },
     async ctx => {
       requireDirectoryAdmin(ctx)
       const user = await userService.getUserById(ctx.params.id)
@@ -242,7 +263,10 @@ export const directoryOperations = [
   groups.get(
     '/groups',
     'List groups',
-    { assistant: { rule: 'admin.read', name: 'group.list' }, response: z.array(groupView) },
+    {
+      assistant: { rule: 'admin.read', name: 'group.list', short: ['id', 'name', 'description'] },
+      response: z.array(groupView)
+    },
     async ctx => {
       requireDirectoryAdmin(ctx)
       return userService.listGroups()
@@ -251,7 +275,10 @@ export const directoryOperations = [
   groups.get(
     '/groups/{id}',
     'Read a group',
-    { assistant: { rule: 'admin.read', name: 'group.get' }, response: groupView },
+    {
+      assistant: { rule: 'admin.read', name: 'group.get', short: ['name', 'description', 'permissions', 'quotas'] },
+      response: groupView
+    },
     ctx => {
       requireDirectoryAdmin(ctx)
       const group = readGroupById(ctx.params.id)
@@ -322,7 +349,22 @@ export const directoryOperations = [
   auditRead(
     '/audit-events',
     'List audit events',
-    { assistant: { rule: 'admin.read', name: 'audit.list' }, query: auditQuery, response: auditPage },
+    {
+      assistant: {
+        rule: 'admin.read',
+        name: 'audit.list',
+        short: [
+          'events.createdAt',
+          'events.actorLabel',
+          'events.action',
+          'events.resourceLabel',
+          'events.outcome',
+          'total'
+        ]
+      },
+      query: auditQuery,
+      response: auditPage
+    },
     ctx => {
       requireDirectoryAdmin(ctx)
       const { page, pageSize, ...filters } = parseRouteQuery(ctx.url, auditQuery, 'Invalid audit log filter.')

@@ -39,7 +39,8 @@ import { runtimeFilePath } from '@/server/orchestrator/applications/runtime-file
 import { readRuntimeImageChoices } from '@/server/orchestrator/applications/runtime-image-choices'
 import { assertAssistantMay } from '@/server/orchestrator/automations/assistant-rules'
 import { listEgressGatewayOptionsAction } from '@/server/orchestrator/egress-gateways/options-actions'
-import { listPageOf, listPageQuery, pageOfList } from './list-page'
+import { hasText, listPageOf, listPageQuery, pageOfList, searchFilter } from './list-page'
+import { linesToRead, logLinesQuery, newestText } from './log-lines'
 import { actionData, besidesDeviceContent, besidesPlatform, resource, type OperationContext } from './operation'
 
 const configuration = {
@@ -118,13 +119,27 @@ const logQuery = z.object({
   source: runtimeLogSchema.shape.source
     .default('adb')
     .describe(
-      '`adb` is the log of Android and its apps, `container` the output of the container, and `orchestrator` what Rebroid did with the device.'
+      '`adb` is the log of Android and its apps, `container` the output of the container, `orchestrator` what Rebroid did.'
     ),
-  tail: z.coerce.number().int().min(1).max(1000).default(300).describe('How many of the last lines.')
+  ...logLinesQuery,
+  level: z
+    .enum(['info', 'warning', 'error'])
+    .optional()
+    .describe('Only lines of this level or a worse one. For the source `adb` only.')
 })
+const levelLetters = { info: 'IWEF', warning: 'WEF', error: 'EF' }
+/** The level in a line such as `01-01 12:00:00.000  1234  1250 E AndroidRuntime: FATAL EXCEPTION`. */
+const levelOfLine = (line: string) => /^\S+ \S+\s+\d+\s+\d+ ([VDIWEF]) /.exec(line)?.[1]
 const sharedStorage = '/data/media/0'
 const folder = runtimeFilePathField.describe('A folder in /data. Shared storage is ' + sharedStorage + '.')
-const filesQuery = listPageQuery.extend({ path: folder.default(sharedStorage) })
+const filesQuery = listPageQuery.extend({
+  path: folder.default(sharedStorage),
+  search: searchFilter('Part of the name.')
+})
+const appsQuery = z.object({
+  search: searchFilter('Part of the name or of the package name of its APK.'),
+  status: z.string().max(40).optional().describe('Such as `running`, `stopped` or `error`.')
+})
 const file = z.object({
   name: z.string(),
   path: z.string(),
@@ -162,9 +177,9 @@ const appIsDevice = 'An app is an Android device that Rebroid runs, together wit
 
 /** A new device starts at once, and it can come with a network policy that is not the one for new devices. */
 const assertAssistantMayCreate = ({ actor }: OperationContext, body: Partial<z.output<typeof create>> = {}) => {
-  assertAssistantMay(actor.scopes, 'android.power')
+  assertAssistantMay(actor, 'android.power')
   const fields = Object.keys(networkPolicyFields) as (keyof typeof networkPolicyFields)[]
-  if (fields.some(field => body[field] !== undefined)) assertAssistantMay(actor.scopes, 'android.network')
+  if (fields.some(field => body[field] !== undefined)) assertAssistantMay(actor, 'android.network')
 }
 
 export const applicationOperations = [
@@ -172,19 +187,39 @@ export const applicationOperations = [
     '/apps',
     'List visible apps',
     {
-      assistant: { rule: 'android.read', name: 'android.list' },
+      assistant: {
+        rule: 'android.read',
+        name: 'android.list',
+        short: ['id', 'name', 'status', 'apkPackageName', 'ownerDisplayName']
+      },
       description: appIsDevice + ' Connected phones are in `/devices`, which is `phone.list`.',
+      query: appsQuery,
       response: z.array(galleryRow)
     },
-    async ({ actor }) => listApplicationGallery(actor)
+    async ({ actor, url }) => {
+      const { search, status } = parseRouteQuery(url, appsQuery, 'Invalid app filter.')
+      return (await listApplicationGallery(actor)).filter(
+        app => hasText(search, app.name, app.apkPackageName) && (!status || app.status === status)
+      )
+    }
   ),
   apps.get(
     '/app-images',
     'List images for a new app',
     {
-      assistant: { rule: 'android.create', name: 'android.listImages' },
+      assistant: {
+        rule: 'android.create',
+        name: 'android.listImages',
+        short: [
+          'defaultImage.image',
+          'canChooseImage',
+          'images.image',
+          'images.androidVersion',
+          'images.includesGooglePlay'
+        ]
+      },
       description:
-        'The Android images on the server of Rebroid. Only administrators get more than the default one. With `canChooseImage` the account can name another image that it knows.',
+        'Only administrators get more than the default image. With `canChooseImage` the account can name another one that it knows.',
       response: z.object({
         defaultImage: z.object({ image: z.string(), includesGooglePlay: z.boolean().nullable() }),
         canChooseImage: z.boolean(),
@@ -204,7 +239,7 @@ export const applicationOperations = [
     '/app-egress-gateways',
     'List egress gateways for apps',
     {
-      assistant: { rule: 'android.network', name: 'android.listEgressGateways' },
+      assistant: { rule: 'android.network', name: 'android.listEgressGateways', short: ['id', 'name', 'state'] },
       description: 'Empty while the feature Egress gateways is off.',
       besides: besidesPlatform,
       response: z.array(z.object({ id: z.string(), name: z.string(), state: z.string() }))
@@ -214,7 +249,27 @@ export const applicationOperations = [
   apps.get(
     '/apps/{id}',
     'Read app details',
-    { assistant: { rule: 'android.read', name: 'android.get' }, response: appView },
+    {
+      assistant: {
+        rule: 'android.read',
+        name: 'android.get',
+        short: [
+          'name',
+          'status.currentStatus',
+          'status.lifecycleStage',
+          'status.recreateRequired',
+          'runtime.image',
+          'storage.profileMode',
+          'storage.profileName',
+          'storage.savedProfiles',
+          'network.policy.enabled',
+          'egressRoute.gatewayName',
+          'egressRoute.state',
+          'apk.packageName'
+        ]
+      },
+      response: appView
+    },
     async ({ params }) => getSanitizedAccessibleApplication(params.id, 'api')
   ),
   apps.post(
@@ -295,7 +350,7 @@ export const applicationOperations = [
       status: 202
     },
     async ({ params, actor }) => {
-      assertAssistantMay(actor.scopes, 'android.power')
+      assertAssistantMay(actor, 'android.power')
       await actionData(recreateApplicationAction(params.id))
       return { id: params.id }
     }
@@ -384,21 +439,34 @@ export const applicationOperations = [
     '/apps/{id}/log',
     'Read the log of an app',
     {
-      assistant: { rule: 'android.readLog', name: 'android.getLog' },
+      assistant: { rule: 'android.readLog', name: 'android.getLog', short: ['output'] },
       query: logQuery,
       besides: besidesDeviceContent,
       response: z.object(runtimeLogSchema.shape)
     },
     async ({ params, url, request }) => {
-      const { source, tail } = parseRouteQuery(url, logQuery, 'Invalid log query.')
-      return readApplicationLogs({ id: params.id, source, tail }, { response: 'api', signal: request.signal })
+      const { source, level, ...wanted } = parseRouteQuery(url, logQuery, 'Invalid log query.')
+      if (level && source !== 'adb')
+        throw new PublicActionError('Only the log of the source adb has levels.', { code: 'validation', status: 400 })
+      const isFiltered = level !== undefined || Boolean(wanted.search)
+      const log = await readApplicationLogs(
+        { id: params.id, source, tail: linesToRead(wanted, isFiltered) },
+        { response: 'api', signal: request.signal }
+      )
+      const keep = (line: string) => !level || levelLetters[level].includes(levelOfLine(line) ?? '-')
+      return { ...log, output: newestText(log.output, wanted, keep) }
     }
   ),
   apps.get(
     '/apps/{id}/files',
     'List the files of an app',
     {
-      assistant: { rule: 'android.files', name: 'android.listFiles', permissions: ['applications:transfer-files'] },
+      assistant: {
+        rule: 'android.files',
+        name: 'android.listFiles',
+        short: ['path', 'type', 'sizeBytes'],
+        permissions: ['applications:transfer-files']
+      },
       description: 'The content of one folder of a running device.',
       query: filesQuery,
       besides: besidesDeviceContent,
@@ -408,7 +476,11 @@ export const applicationOperations = [
       const query = parseRouteQuery(url, filesQuery, 'Invalid file query.')
       const path = runtimeFilePath(query.path, 'directory')
       await assertCanTransferApplicationFiles(params.id)
-      return pageOfList(await orchestratorAppRuntimeClient.listFiles(params.id, path, request.signal), query)
+      const files = await orchestratorAppRuntimeClient.listFiles(params.id, path, request.signal)
+      return pageOfList(
+        files.filter(({ name }) => hasText(query.search, name)),
+        query
+      )
     }
   ),
   apps.post(
@@ -469,7 +541,7 @@ export const applicationOperations = [
         }
       ],
       description:
-        'The address takes one file, as the field `file` of a multipart form, and works once within 10 minutes. The file keeps its own name. Anybody who has the address can use it, so send the file yourself.',
+        'Takes one file, as the field `file` of a multipart form, and works once within 10 minutes. The file keeps its name. Anybody who has the address can use it, so send the file yourself.',
       besides: besidesDeviceContent,
       response: transferAddress,
       body: z.strictObject({
@@ -497,7 +569,7 @@ export const applicationOperations = [
         permissions: ['applications:transfer-files']
       },
       description:
-        'The address gives out one file of up to 25 MiB and works once within 10 minutes. Anybody who has it can use it, so download the file yourself.',
+        'For one file of up to 25 MiB. It works once within 10 minutes. Anybody who has it can use it, so download the file yourself.',
       besides: besidesDeviceContent,
       response: transferAddress,
       body: z.strictObject({ path: filePath }),

@@ -4,7 +4,7 @@ import {
   startGappsBuildSchema
 } from '@rebroid/core/contracts/container-images'
 import { z } from 'zod'
-import { parseRouteInput } from '@/server/http/route-input'
+import { parseRouteInput, parseRouteQuery } from '@/server/http/route-input'
 import { requireFeature } from '@/server/orchestrator/features'
 import { listGappsBuildPresetsAction } from '@/server/orchestrator/platform/image-actions'
 import {
@@ -14,6 +14,7 @@ import {
   getImageBuildJob,
   startGappsBuild
 } from '@/server/platform/image-build-service'
+import { logLinesQuery, newestText } from './log-lines'
 import { resource } from './operation'
 
 const longestLog = 20_000
@@ -37,6 +38,8 @@ const jobView = z.object(
 type Job = Awaited<ReturnType<typeof getImageBuildJob>>
 const viewOf = (job: Job) => ({ ...job, logTail: job.logTail.slice(-longestLog) })
 
+const logQuery = z.object(logLinesQuery)
+
 const docker = resource('docker:read', 'docker:write')
 
 /** Device images with Google Play, which Rebroid builds on its own host. */
@@ -45,7 +48,11 @@ export const imageBuildOperations = [
     '/image-builds/google-play',
     'List the Android versions that an image with Google Play can be built for',
     {
-      assistant: { rule: 'docker.read', name: 'imageBuild.listGooglePlay' },
+      assistant: {
+        rule: 'docker.read',
+        name: 'imageBuild.listGooglePlay',
+        short: ['androidVersion', 'baseImage', 'defaultTargetImage']
+      },
       response: z.array(z.object({ androidVersion: z.string(), baseImage: z.string(), defaultTargetImage: z.string() }))
     },
     async () => {
@@ -78,8 +85,20 @@ export const imageBuildOperations = [
   docker.get(
     '/image-builds/{id}',
     'Read an image build and the end of its log',
-    { assistant: { rule: 'docker.read', name: 'imageBuild.get' }, response: jobView },
-    async ({ params }) => viewOf(await getImageBuildJob(params.id))
+    {
+      assistant: {
+        rule: 'docker.read',
+        name: 'imageBuild.get',
+        short: ['targetImage', 'status', 'phase', 'error', 'logTail']
+      },
+      query: logQuery,
+      response: jobView
+    },
+    async ({ params, url }) => {
+      const wanted = parseRouteQuery(url, logQuery, 'Invalid number of lines or search.')
+      const job = await getImageBuildJob(params.id)
+      return viewOf({ ...job, logTail: newestText(job.logTail, wanted) })
+    }
   ),
   docker.post(
     '/image-builds/{id}/cancel',

@@ -25,7 +25,7 @@ import {
   changedTemplateRequest,
   newTemplateRequest
 } from '@/server/orchestrator/container-workspaces/template-requests'
-import { listPageOf, listPageQuery, pageOfList } from './list-page'
+import { hasText, listPageOf, listPageQuery, pageOfList, searchFilter } from './list-page'
 import { actionData, resource } from './operation'
 import type { WorkspaceRegistry, WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
 
@@ -92,9 +92,11 @@ const changes = {
     .optional()
 }
 
+const templatesQuery = listPageQuery.extend({ search: searchFilter('Part of the name or the description.') })
+
 const catalogImage = workspaceCatalogSchema.shape.images.element.shape
 const imagesQuery = listPageQuery.extend({
-  search: z.string().trim().max(100).default('').describe('Part of the id, the name or the category.')
+  search: searchFilter('Part of the id, the name or the category.')
 })
 
 const { url: registryUrl, ...registryFields } = workspaceRegistrySchema.shape
@@ -118,21 +120,45 @@ export const workspaceTemplateOperations = [
     '/container-workspaces/templates',
     'List the workspaces that you can start containers from',
     {
-      assistant: { rule: 'workspace.read', name: 'workspace.listTemplates' },
+      assistant: {
+        rule: 'workspace.read',
+        name: 'workspace.listTemplates',
+        short: ['id', 'name', 'enabled', 'image.name', 'home']
+      },
       description: 'Administrators also get those that are not offered to others.',
-      query: listPageQuery,
+      query: templatesQuery,
       response: z.object(listPageOf(template))
     },
     async ({ url }) => {
-      const page = parseRouteQuery(url, listPageQuery, 'Invalid workspace pagination.')
-      return pageOfList((await readWorkspaceTemplates()).templates.toSorted(byNameThenId), page)
+      const { search, ...page } = parseRouteQuery(url, templatesQuery, 'Invalid workspace filter or pagination.')
+      const { templates } = await readWorkspaceTemplates()
+      const found = templates.filter(({ name, description }) => hasText(search, name, description))
+      return pageOfList(found.toSorted(byNameThenId), page)
     }
   ),
   workspaces.get(
     '/container-workspaces/templates/{id}',
     'Read what a workspace sets for its containers',
     {
-      assistant: { rule: 'workspace.read', name: 'workspace.getTemplate', administrator: true },
+      assistant: {
+        rule: 'workspace.read',
+        name: 'workspace.getTemplate',
+        short: [
+          'name',
+          'enabled',
+          'image.id',
+          'home',
+          'containersPerUser',
+          'idleMinutes',
+          'audience',
+          'groupIds',
+          'containers',
+          'settings.memoryMb',
+          'settings.cpus',
+          'settings.network'
+        ],
+        administrator: true
+      },
       description: administrators,
       response: templateDetails
     },
@@ -143,7 +169,7 @@ export const workspaceTemplateOperations = [
     'Create a workspace that accounts can start containers from',
     {
       assistant: { rule: 'workspace.templates', name: 'workspace.createTemplate' },
-      description: `${administrators} Without other settings everyone can use it, with internet access, a saved home folder and the size that suits the image.`,
+      description: `${administrators} By default everyone can use it, with internet access, a saved home folder and the size that suits the image.`,
       body: z.strictObject({ ...changes, name: saveWorkspaceTemplateSchema.shape.name }),
       response: templateDetails,
       status: 201
@@ -184,7 +210,11 @@ export const workspaceTemplateOperations = [
     '/container-workspaces/images',
     'List the images that a workspace can use',
     {
-      assistant: { rule: 'workspace.read', name: 'workspace.listImages' },
+      assistant: {
+        rule: 'workspace.read',
+        name: 'workspace.listImages',
+        short: ['id', 'name', 'category', 'downloadMb']
+      },
       query: imagesQuery,
       response: z.object({
         ...listPageOf(
@@ -207,10 +237,7 @@ export const workspaceTemplateOperations = [
     async ({ url }) => {
       const { search, ...page } = parseRouteQuery(url, imagesQuery, 'Invalid image query.')
       const { images, limits, idleMinutes } = await readContainerWorkspaceCatalog()
-      const wanted = search.toLowerCase()
-      const found = images.filter(({ id, name, category }) =>
-        [id, name, category].some(text => text.toLowerCase().includes(wanted))
-      )
+      const found = images.filter(({ id, name, category }) => hasText(search, id, name, category))
       return { ...pageOfList(found, page), limits, idleMinutes }
     }
   ),
@@ -218,7 +245,12 @@ export const workspaceTemplateOperations = [
     '/container-workspaces/registries',
     'List the added registries of workspace images',
     {
-      assistant: { rule: 'workspace.read', name: 'workspace.listRegistries', administrator: true },
+      assistant: {
+        rule: 'workspace.read',
+        name: 'workspace.listRegistries',
+        short: ['id', 'name', 'images', 'refreshedAt'],
+        administrator: true
+      },
       description: administrators,
       response: z.array(registry)
     },
@@ -266,7 +298,7 @@ export const workspaceTemplateOperations = [
     'Remove a registry of workspace images',
     {
       assistant: { rule: 'workspace.templates', name: 'workspace.deleteRegistry', losesData: true },
-      description: `${administrators} Workspaces that use its images stay, and nothing starts from them, also after the same registry is added again.`,
+      description: `${administrators} Workspaces that use its images stay, but nothing starts from them, even when the registry is added again.`,
       response: z.object({ id: z.string() })
     },
     async ({ params }) => {

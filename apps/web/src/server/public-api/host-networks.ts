@@ -9,6 +9,7 @@ import {
   updateNetworkConfigSchema
 } from '@rebroid/core/virtual-machines/networks'
 import { z } from 'zod'
+import { parseRouteQuery } from '@/server/http/route-input'
 import {
   createVirtualMachineNetworkAction,
   removeVirtualMachineNetworksAction,
@@ -25,6 +26,7 @@ import {
   readNetworks
 } from '@/server/orchestrator/virtual-machines/reads'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
+import { hasText, searchFilter } from './list-page'
 import { oneResult } from './one-result'
 import { resource, type OperationContext } from './operation'
 import { done, doneAfter, resultOf } from './virtual-machine-view'
@@ -40,6 +42,8 @@ const networkDetails = z.object({
     .describe('The virtual machines with an interface on the network.')
 })
 
+const leasesQuery = z.object({ search: searchFilter('Part of the host name, the IP address or the MAC address.') })
+
 const target = ({ params }: OperationContext) => ({ hostId: params.hostId, uuid: params.uuid })
 
 export const hostNetworkOperations = [
@@ -47,7 +51,21 @@ export const hostNetworkOperations = [
     '/hosts/{hostId}/networks',
     'List the virtual networks of a host',
     {
-      assistant: { rule: 'host.read', name: 'hostNetwork.list' },
+      assistant: {
+        rule: 'host.read',
+        name: 'hostNetwork.list',
+        short: [
+          'networks.uuid',
+          'networks.name',
+          'networks.state',
+          'networks.forward',
+          'networks.bridge',
+          'networks.ipRanges.address',
+          'networks.ipRanges.prefix',
+          'networks.warning.message',
+          'host.stale'
+        ]
+      },
       response: z.object(networkListSchema.shape)
     },
     ({ params }) => readNetworks(params.hostId)
@@ -56,7 +74,11 @@ export const hostNetworkOperations = [
     networkPath,
     'Read a virtual network',
     {
-      assistant: { rule: 'host.read', name: 'hostNetwork.get' },
+      assistant: {
+        rule: 'host.read',
+        name: 'hostNetwork.get',
+        short: ['revision', 'name', 'active', 'settings', 'restartPending', 'machines.name']
+      },
       description: 'The stored settings, with the revision that a change has to send back.',
       response: networkDetails
     },
@@ -73,10 +95,19 @@ export const hostNetworkOperations = [
     `${networkPath}/leases`,
     'List the DHCP leases of a virtual network',
     {
-      assistant: { rule: 'host.read', name: 'hostNetwork.listLeases' },
+      assistant: {
+        rule: 'host.read',
+        name: 'hostNetwork.listLeases',
+        short: ['leases.ip', 'leases.hostname', 'leases.mac']
+      },
+      query: leasesQuery,
       response: z.object(networkDhcpLeaseListSchema.shape)
     },
-    async ({ params }) => ({ leases: await readNetworkDhcpLeases(params.hostId, params.uuid) })
+    async ({ params, url }) => {
+      const { search } = parseRouteQuery(url, leasesQuery, 'Invalid lease filter.')
+      const leases = await readNetworkDhcpLeases(params.hostId, params.uuid)
+      return { leases: leases.filter(({ hostname, ip, mac }) => hasText(search, hostname, ip, mac)) }
+    }
   ),
   hosts.post(
     '/hosts/{hostId}/networks',
@@ -100,7 +131,7 @@ export const hostNetworkOperations = [
     {
       assistant: { rule: 'host.write', name: 'hostNetwork.update' },
       description:
-        'Send the revision from reading the network, and either all of its settings or its XML. The answer says whether a running network has to restart for the change.',
+        'Send the revision from reading the network, and all of its settings or its XML. The answer says whether a running network has to restart for the change.',
       body: z.strictObject(updateNetworkConfigSchema.shape),
       response: z.object(networkConfigUpdateResponseSchema.shape)
     },

@@ -10,24 +10,20 @@ import { requireAdmin } from '@/server/auth/authorization'
 import { changeAccessRules, type AccessRulesChange } from '@/server/persistence/access-rules-repository'
 import { accessRulesSchema, type AccessRules } from '@/shared/model/settings/access-rules'
 import { assistantRuleIds } from '@/shared/model/settings/assistant-rules'
+import { turnedRules } from '../turned-rules'
 
 const changeSchema = accessRulesSchema.partial().extend({
   assistantRules: z.partialRecord(z.enum(assistantRuleIds), z.boolean()).optional()
 })
 
-/** What is different now. Of the many rules for assistants it names only those that changed. */
+/** What is different now. */
 const changesBetween = (before: AccessRules, after: AccessRules) => {
   const { assistantRules, ...fields } = after
-  const turned = (on: boolean) =>
-    assistantRuleIds.filter(id => assistantRules[id] === on && before.assistantRules[id] !== on)
-  const allowed = turned(true)
-  const blocked = turned(false)
   return {
     ...Object.fromEntries(
       Object.entries(fields).filter(([key, value]) => !isDeepStrictEqual(value, before[key as keyof AccessRules]))
     ),
-    ...(allowed.length > 0 && { allowed }),
-    ...(blocked.length > 0 && { blocked })
+    ...turnedRules(before.assistantRules, assistantRules)
   }
 }
 

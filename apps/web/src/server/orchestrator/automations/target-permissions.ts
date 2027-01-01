@@ -15,7 +15,7 @@ import { readAccessRules } from '@/server/persistence/access-rules-repository'
 import { dockerOpenTerminal, hasDockerTerminalPrivilege } from '@/shared/permissions/docker-terminal'
 import { allPermissionIds, hasPermission } from '@/shared/permissions/permissions'
 import { mayUseTargetKind, type WorkflowAccount } from '@/shared/permissions/workflows'
-import { assertAssistantTarget, assistantMayUseTarget, isAssistant } from './assistant-rules'
+import { assertAssistantTarget, assistantMayUseTarget, isAssistant, type AssistantSubject } from './assistant-rules'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
@@ -36,7 +36,7 @@ export const assertWorkflowType = (definition: AutomationDefinition, kind: Workf
 }
 
 /** An account that acts now. An API token acts for an administrator without being one at the keyboard. */
-type ActingAccount = WorkflowAccount & { tokenId?: string; scopes?: readonly ApiTokenScope[] }
+type ActingAccount = WorkflowAccount & AssistantSubject & { tokenId?: string }
 
 /** The scope that a token needs for workflows on a kind of machine. */
 export const kindScopes = {
@@ -52,14 +52,15 @@ const scopeOf = (kind: WorkflowTargetKind): ApiTokenScope | undefined =>
  * What the token adds to the account's own limits; true without one. An older token lacks the scope for a kind of
  * machine that came later, however much else it may do: a person has to make a new one. A token reaches the
  * containers of Docker that Rebroid did not create only while an administrator allows it, in the rules for assistants
- * or in those for other tokens.
+ * or in those for other tokens, and an assistant only while its owner does.
  */
-export const tokenMayUseKind = ({ tokenId, scopes }: ActingAccount, kind: WorkflowTargetKind) => {
+export const tokenMayUseKind = (account: ActingAccount, kind: WorkflowTargetKind) => {
+  const { tokenId, scopes } = account
   if (tokenId === undefined || kind === 'device') return true
   const scope = scopeOf(kind)
   if (scope === undefined || !scopes?.includes(scope)) return false
   if (kind !== 'container') return true
-  return isAssistant(scopes) ? assistantMayUseTarget(scopes, kind) : readAccessRules().dockerContainers
+  return isAssistant(scopes) ? assistantMayUseTarget(account, kind) : readAccessRules().dockerContainers
 }
 
 /**
@@ -78,7 +79,7 @@ export const assertMayUseKind = (account: ActingAccount, kind: WorkflowTargetKin
       status: 403
     })
   }
-  if (kind === 'container') assertAssistantTarget(account.scopes, kind)
+  if (kind === 'container') assertAssistantTarget(account, kind)
   if (!tokenMayUseKind(account, kind)) {
     throw new PublicActionError('The administrator does not let API tokens use Docker containers.', {
       code: 'forbidden',

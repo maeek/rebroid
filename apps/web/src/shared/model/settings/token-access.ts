@@ -185,7 +185,8 @@ export const tokenPresets = {
     remoteDesktops: 'edit',
     apks: 'edit',
     workflows: 'edit',
-    runs: 'run'
+    runs: 'run',
+    webhooks: 'edit'
   },
   automation: { android: 'view', apks: 'edit', workflows: 'view', runs: 'run' },
   monitoring: {

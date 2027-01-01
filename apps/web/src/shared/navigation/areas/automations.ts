@@ -1,10 +1,16 @@
 import { IconMcp } from '@tabler/icons-react'
-import { defineArea } from '../area'
+import { defineArea, type FeatureCheck } from '../area'
 import { resourceIcons } from '../resource-icons'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 
 const managesWorkflows = (user: ShellUser) => Boolean(user.canManageWorkflows)
 const catalog = { feature: 'feature.workflows', access: managesWorkflows } as const
+/** While the MCP server is off, an administrator turns it on here. */
+const assistants = {
+  feature: 'feature.workflows',
+  access: (user: ShellUser, enabled: FeatureCheck) =>
+    Boolean(user.canConnectAssistants) && (enabled('feature.mcp') || user.isPlatformAdmin)
+} as const
 
 export const automationsArea = defineArea({
   pages: {
@@ -44,13 +50,7 @@ export const automationsArea = defineArea({
       Icon: resourceIcons.workflow,
       access: user => Boolean(user.canInspectRuns)
     },
-    '/automations/mcp': {
-      title: 'mcp',
-      nav: true,
-      Icon: IconMcp,
-      // While it is off, the page tells an administrator where to turn it on.
-      feature: 'feature.workflows',
-      access: (user, enabled) => Boolean(user.canConnectAssistants) && (enabled('feature.mcp') || user.isPlatformAdmin)
-    }
+    '/automations/mcp': { ...assistants, title: 'mcp', nav: true, Icon: IconMcp },
+    '/automations/mcp/access': { ...assistants, title: 'toolAccess' }
   }
 })

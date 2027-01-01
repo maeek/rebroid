@@ -3,7 +3,7 @@ import { automationActionPresentation } from '@/shared/model/workflow-action-pre
 import { normalizeAccessRules } from './access-rules'
 import {
   assistantAreas,
-  assistantLevelIn,
+  assistantLevelsOf,
   assistantPresets,
   assistantRuleIds,
   defaultAssistantRules,
@@ -59,11 +59,11 @@ it('turns a whole area off with its first rule, and that one on with any other',
   expect(ruleAllows({ ...on, 'vm.read': false }, 'vm.start')).toBe(false)
 })
 
-it('names the level of each area after a preset and after each level', () => {
-  for (const area of assistantAreas) {
-    for (const preset of assistantPresets) expect(assistantLevelIn(area, rulesOfPreset(preset))).not.toBe('custom')
-    const standard = withAssistantLevel(area, defaultAssistantRules, 'off')
-    expect(assistantLevelIn(area, standard)).toBe('off')
+it('has a level in each area for what a preset allows there', () => {
+  for (const preset of assistantPresets) {
+    const rules = rulesOfPreset(preset)
+    for (const area of assistantAreas)
+      expect(assistantLevelsOf(area).map(level => withAssistantLevel(area, rules, level))).toContainEqual(rules)
   }
 })
 

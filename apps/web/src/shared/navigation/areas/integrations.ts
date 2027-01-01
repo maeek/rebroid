@@ -1,4 +1,4 @@
-import { IconApi, IconPuzzle, IconRobot, IconTextRecognition } from '@tabler/icons-react'
+import { IconApi, IconPuzzle, IconTextRecognition } from '@tabler/icons-react'
 import { defineArea, forAdministrators } from '../area'
 import { resourceIcons } from '../resource-icons'
 
@@ -23,8 +23,6 @@ export const integrationsArea = defineArea({
       feature: 'feature.ocr',
       healthId: 'ocr'
     },
-    // The page turns the MCP server on, so it is there while the feature is off.
-    '/admin/integrations/assistants': { title: 'assistants', nav: true, Icon: IconRobot },
     '/admin/integrations/api-access': { title: 'apiAccess', nav: true, Icon: IconApi }
   }
 })
