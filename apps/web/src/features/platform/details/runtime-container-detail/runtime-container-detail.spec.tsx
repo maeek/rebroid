@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { containerResourceHref, type ContainerResourceView } from '@/shared/model/container-resource-href'
+import { stubViewport } from '@/shared/testing/viewport'
 import { RuntimeContainerDetail } from './runtime-container-detail'
 import type { PlatformContainerDetails } from '@/shared/contracts/platform'
 
@@ -157,6 +158,7 @@ describe('container resource details', () => {
   })
 
   it('has the way back and its power actions in the bar of a phone', () => {
+    stubViewport('phone')
     details.container.state = 'running'
     page()
     const bar = within(screen.getByRole('toolbar', { name: 'Page actions' }))

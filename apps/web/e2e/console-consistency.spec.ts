@@ -77,6 +77,31 @@ test('app shortcuts keep equal row heights with a status symbol or Start action'
   }
 })
 
+test('the mobile navigation shows the current destination in the accent color', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/skeleton-contract-test?editor=console-shell')
+  const machines = page
+    .getByRole('navigation', { name: 'Mobile navigation' })
+    .getByRole('link', { name: 'Machines', exact: true })
+  await expect(machines).toBeVisible()
+  await page.evaluate(() => history.replaceState(null, '', '/machines/android/inventory-worker'))
+  await expect(machines).toHaveAttribute('aria-current', 'location')
+  const accent = await page.evaluate(() => {
+    const sample = document.createElement('span')
+    sample.style.color = 'hsl(var(--primary))'
+    document.body.append(sample)
+    const color = getComputedStyle(sample).color
+    sample.remove()
+    return color
+  })
+  await expect(machines).toHaveCSS('color', accent)
+  await expect(machines).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(machines.locator('[data-slot="mobile-navigation-icon"]')).not.toHaveCSS(
+    'background-color',
+    'rgba(0, 0, 0, 0)'
+  )
+})
+
 test('the mobile navigation drawer follows a touch drag and dismisses', async ({ page, hasTouch, browserName }) => {
   test.skip(!hasTouch || browserName !== 'chromium', 'Uses Chromium touch input')
   await page.setViewportSize({ width: 390, height: 800 })

@@ -8,10 +8,10 @@ import { createPortal } from 'react-dom'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { cn } from '@/lib/utils'
 import { appPage, pagesToReturnTo, type AppPath } from '@/shared/navigation/pages'
+import takeover from './mobile-chrome-takeover.module.css'
 import { destinationClassName, MobileNavigationLabel } from './mobile-navigation-label'
 import { VisiblePages } from './visible-pages'
 import type { Route } from 'next'
-import takeover from './mobile-chrome-takeover.module.css'
 
 const PendingIcon = ({ className }: { className?: string }) => (
   <IconLoader2 className={cn(className, 'motion-safe:animate-spin')} />

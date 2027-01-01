@@ -243,22 +243,7 @@ test('the mobile device view fits a narrow, short viewport and retains both fram
   await exit.click()
   await expect(device).toBeFocused()
   await expect(mobileNavigation).toBeVisible()
-  await page.evaluate(() => history.replaceState(null, '', '/machines/android/inventory-worker'))
-  await expect(bottomApps).toHaveAttribute('aria-current', 'location')
-  const accent = await page.evaluate(() => {
-    const sample = document.createElement('span')
-    sample.style.color = 'hsl(var(--primary))'
-    document.body.append(sample)
-    const color = getComputedStyle(sample).color
-    sample.remove()
-    return color
-  })
-  await expect(bottomApps).toHaveCSS('color', accent)
-  await expect(bottomApps).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-  await expect(bottomApps.locator('[data-slot="mobile-navigation-icon"]')).not.toHaveCSS(
-    'background-color',
-    'rgba(0, 0, 0, 0)'
-  )
+  await expect(back).toBeVisible()
 })
 
 test('focused media keeps keyboard capture after blur, and the clipboard verifies the active session', async ({

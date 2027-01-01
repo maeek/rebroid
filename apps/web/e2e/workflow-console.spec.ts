@@ -405,8 +405,7 @@ test('mobile workflow keeps core actions visible and fits YAML above the dock', 
     const moreBox = (await more.boundingBox())!
     expect(undoBox.x).toBe(gutter)
     expect(moreBox.x + moreBox.width).toBe(width - gutter)
-    for (const box of [undoBox, draftBox])
-      expect(box.y + box.height / 2).toBeCloseTo(moreBox.y + moreBox.height / 2)
+    for (const box of [undoBox, draftBox]) expect(box.y + box.height / 2).toBeCloseTo(moreBox.y + moreBox.height / 2)
     await expect(toolbar.getByRole('group', { name: 'Editor mode' })).toBeHidden()
 
     await more.press('Enter')
