@@ -39,7 +39,10 @@ const show = (hostKind: 'agent' | 'ssh', state: 'running' | 'shutoff') =>
   )
 
 describe('MachinePerformanceSection', () => {
-  beforeEach(() => vi.mocked(getBff).mockReset().mockResolvedValue(metrics))
+  // Without a body it would return the mock, which Vitest then calls as the clean-up of the hook.
+  beforeEach(() => {
+    vi.mocked(getBff).mockReset().mockResolvedValue(metrics)
+  })
 
   it('shows the past of a machine that is off, or that its agent is too old for it', async () => {
     show('agent', 'shutoff')
