@@ -58,6 +58,7 @@ it('shows the empty inputs while the page loads, without letting anyone type int
     { wrapper: QueryClientWrapper }
   )
   // A placeholder would hide its input from the accessibility tree.
+  // eslint-disable-next-line testing-library/no-node-access -- `inert` has no query.
   expect(screen.getByRole('textbox', { name: /^Address/ }).closest('[inert]')).not.toBeNull()
   expect(screen.getByRole('textbox', { name: /^Port/ })).toHaveValue('3389')
 })
