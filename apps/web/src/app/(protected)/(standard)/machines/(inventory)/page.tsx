@@ -17,6 +17,9 @@ import type { ExternalInventoryRead } from '@/features/applications/inventory/us
 
 export const generateMetadata = pageMetadata('/machines')
 
+/** The kinds share one gallery, and one that comes late moves the others. So they get more time to come together. */
+const galleryBudgetMs = 250
+
 /** Not being allowed to see external devices is no failure, but not knowing whether they are on is. */
 async function readExternalInventory(
   flags: Awaited<ReturnType<typeof loadFeatureFlags>>
@@ -35,11 +38,11 @@ export default async function MachinesPage() {
   const [user, flags] = await Promise.all([getCurrentUserContext(), loadFeatureFlags()])
   const [addable, managed, external, virtualMachines, containerWorkspaces, remoteDesktops] = await Promise.all([
     loadAddableKinds(user),
-    streamed(getAppsListPageData()),
-    streamed(readExternalInventory(flags)),
-    streamed(loadVirtualMachineInventory(user)),
-    streamed(loadContainerWorkspaceInventory(user)),
-    streamed(loadRemoteDesktopInventory(user))
+    streamed(getAppsListPageData(), galleryBudgetMs),
+    streamed(readExternalInventory(flags), galleryBudgetMs),
+    streamed(loadVirtualMachineInventory(user), galleryBudgetMs),
+    streamed(loadContainerWorkspaceInventory(user), galleryBudgetMs),
+    streamed(loadRemoteDesktopInventory(user), galleryBudgetMs)
   ])
   return (
     <MachineInventory

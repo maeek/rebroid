@@ -319,10 +319,13 @@ test('grid rows stay in place when a touch page becomes interactive', async ({ p
     await page.route(scriptChunks, route => route.abort())
     await page.goto('/skeleton-contract-test?editor=scheduler', { waitUntil: 'load' })
     await expect(row).toBeVisible()
+    // The narrow list has no checkboxes until selecting starts, and must not show any while it loads.
+    if (width === 412) await expect(page.getByRole('checkbox')).toHaveCount(0)
     const served = (await row.boundingBox())!
     await page.unroute(scriptChunks)
     await page.goto('/skeleton-contract-test?editor=scheduler')
-    await page.locator('[data-slot="data-grid-touch-selection"]').waitFor({ state: 'attached' })
+    // The button waits for the browser to know the pointer.
+    await page.locator('[data-slot="data-grid-touch-selection"] button:enabled').waitFor({ state: 'attached' })
     expect((await row.boundingBox())!.y).toBe(served.y)
   }
 })

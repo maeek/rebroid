@@ -664,6 +664,15 @@
   overflow: clip;
 }
 
+/* A phone opens the page without its console, so the tile has nothing to grow into and would hang over the page. */
+::view-transition-old(.screen-morph):only-child {
+  display: none;
+}
+
+::view-transition-new(.screen-morph):only-child {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),

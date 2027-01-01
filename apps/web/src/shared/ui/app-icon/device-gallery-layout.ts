@@ -68,6 +68,31 @@ export function deviceTileWidth(metrics: DeviceGalleryMetrics, shape: DeviceGall
   return span * step - metrics.columnGap
 }
 
+/** A tile's place in a phone's gallery: whether it takes a whole row or half of one, and the shape that row fits. */
+export type NarrowGalleryPlace = { order: number; span?: 'row' | 'half'; rowRatio?: number }
+
+/** Any width with three columns gives the same order; this is that of a phone. */
+const phoneGalleryWidth = 358
+
+/**
+ * Where the tiles of a phone's gallery stand, for the styles that lay it out until it is measured. The page of the
+ * server then shows them where they stay. By index, like the ratios.
+ */
+export function narrowGalleryPlaces(ratios: ReadonlyArray<DeviceGalleryShape>, pack = false): NarrowGalleryPlace[] {
+  const places: NarrowGalleryPlace[] = []
+  let order = 0
+  for (const { tiles } of layoutDeviceGallery({ width: phoneGalleryWidth, ratios, pack }).rows) {
+    const shapes = tiles.map(tile => Number(ratios[tile.index]))
+    // Landscape screens never share a row with phones here.
+    const wide = shapes.every(shape => shape > 1)
+    for (const { index } of tiles)
+      places[index] = wide
+        ? { order: order++, span: tiles.length > 1 ? 'half' : 'row', rowRatio: Math.min(...shapes) }
+        : { order: order++ }
+  }
+  return places
+}
+
 export function layoutDeviceGallery({
   width,
   ratios,

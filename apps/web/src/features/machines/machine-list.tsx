@@ -3,7 +3,7 @@ import { Fragment, useLayoutEffect, useMemo, useTransition, type ReactNode } fro
 import { IconCheck, IconListCheck, IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -77,6 +77,7 @@ export function MachineList({
   reading
 }: Props) {
   const t = useTranslations('machines')
+  const format = useFormatter()
   const labels = useInventoryChoices()
   const router = useRouter()
   const [retrying, retry] = useTransition()
@@ -215,12 +216,21 @@ export function MachineList({
         subtitle={
           pending ? (
             <div className='flex h-5 items-center'>
-              <Skeleton className='h-3 w-16' />
+              <Skeleton className='h-3 w-16 max-sm:w-4' />
             </div>
           ) : (
             hasInventory && (
               <p role='status'>
-                {unavailable ? t('countAvailable', { count: rows.length }) : t('count', { count: rows.length })}
+                <span className='max-sm:sr-only'>
+                  {unavailable ? t('countAvailable', { count: rows.length }) : t('count', { count: rows.length })}
+                </span>
+                {/* On a phone it stands right after the name of the page, which says what it counts. */}
+                <span
+                  aria-hidden
+                  className='tabular-nums sm:hidden'
+                >
+                  {format.number(rows.length)}
+                </span>
               </p>
             )
           )

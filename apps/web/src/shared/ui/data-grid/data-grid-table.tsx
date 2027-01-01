@@ -295,7 +295,6 @@ export const DataGridTable = <TData extends RowData>({
     <div
       data-slot='data-grid-panel'
       data-selecting={selecting || undefined}
-      data-touch-select={touchLayout ? '' : undefined}
       // Cards stand on the page, each on a tone of its own. The empty state keeps the panel.
       data-cards={(cards && !isEmpty) || undefined}
       data-density={cards ? undefined : density}

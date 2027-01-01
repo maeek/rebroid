@@ -574,9 +574,9 @@ test('grid hover and selection keep the same rounded row shape', async ({ page, 
       await expect(page.locator('thead tr')).toHaveCSS('border-bottom-width', '1px')
     }
     await expect(row).toHaveCSS('border-bottom-width', '0px')
-    // On touch the grid swaps its rows once it knows the pointer, which is when it adds the Select strip.
+    // On touch the grid swaps its rows once it knows the pointer, which is when it lets Select be used.
     if (isMobile && editor === 'scheduler')
-      await page.locator('[data-slot="data-grid-touch-selection"]').waitFor({ state: 'attached' })
+      await page.locator('[data-slot="data-grid-touch-selection"] button:enabled').waitFor({ state: 'attached' })
     await page.evaluate(() => document.fonts.ready)
     const before = await row.boundingBox()
     expect(before).not.toBeNull()

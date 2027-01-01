@@ -77,6 +77,11 @@
   opacity: 0;
 }
 
+/* The tabs keep their columns while they slide away, although More leaves its own. */
+:global(body:has([data-mobile-chrome-takeover='page'])) .bar {
+  grid-template-columns: repeat(var(--destination-count), minmax(0, 1fr));
+}
+
 /* The tools of a page leave the end of the bar to More, the way to every other page, and it says what is opening. */
 :global(body:has([data-mobile-chrome-takeover='page']):not(:has([data-mobile-chrome-takeover=''])))
   .bar

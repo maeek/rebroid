@@ -260,6 +260,7 @@ Spacing follows Tailwind's 4px scale, mostly 2, 3, 4 and 6 steps.
 
 **The Full Row Rule.** A gallery of machines (`shared/ui/app-icon/device-gallery`) fills its width: the number of columns follows the room, and the frames grow until the row ends where the page does.
 A row that is not full keeps the same column width, so frames never differ in size within a list.
+On a phone the page of the server already has the order and sizes of the finished gallery, so nothing moves when the browser takes over.
 
 **The Selection Rule.** While machines are selected, a tile or row is a toggle and nothing else, and a machine that no bulk action can take steps aside, dimmed and out of the tab order.
 The floating bar counts, for each action, only the chosen machines it can work for.
@@ -454,6 +455,7 @@ An action that cannot run now is disabled with its reason (`disabledReason`), or
   A column of short text says `grow: false` and stays at its size.
   On a phone a row is a heading line and a line of facts, so mark no more than three facts.
   **Select** in its header starts selecting: from then on a tap anywhere on a row selects it and opens nothing, until **Done**.
+  Until then there are no checkboxes, also while the list loads: the styles decide it by the pointer, never JavaScript.
 - **Cards** are the same rows and columns drawn another way, for lists whose items a person knows by name: the name, its state, then every other column with its label.
   A list opts in with `cards` on its `DataGridWorkspace`, and the browser remembers the choice for each list (`shared/model/settings/grid-view-preference.ts`).
   Each card is a panel of its own on the page: no panel around them and no header above them.

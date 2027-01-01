@@ -143,6 +143,9 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - The estimated size of a backup counts what Rebroid holds. Before, it was always at least 64 MB, also for a backup of less than 1 MB.
 - The restore command refuses to run while Rebroid runs, as the guide says. Before, the documented command did not notice it and replaced the databases under the running console.
 - The page of a user no longer says that a user without groups gets the default group. Such a user has no permissions.
+- On a phone, **Machines** no longer comes back empty after a reload, and its machines and buttons no longer jump while it loads. The number of machines stands beside the name of the page.
+- On a phone, lists no longer show checkboxes for a moment while they load.
+- On a phone, opening a virtual machine no longer leaves its small screen over the page for a moment.
 
 ## v1.0.0 - 2026-12-28
 

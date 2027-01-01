@@ -72,11 +72,33 @@
   inline-size: calc(3 * var(--tile-width) + 2 * var(--gap-x));
 }
 
-/* On a phone a landscape screen takes a row of its own, where it is about as tall as the phones. The measured gallery
-   puts two of them side by side. */
+/* On a phone landscape screens stand in pairs, and one without another takes a row of its own, where it is about as
+   tall as the phones. `narrowGalleryPlaces` says which, in which order, so the page of the server already looks like the
+   measured gallery. */
 @container device-gallery (width < 31.25rem) {
   .list:not(.virtual) [data-device-orientation='landscape'] {
     inline-size: 100cqi;
+  }
+
+  .list:not(.virtual) > li {
+    order: var(--narrow-order, 0);
+  }
+
+  .list:not(.virtual) > [data-narrow-span] {
+    --narrow-width: 100cqi;
+    --device-stage-height: min(
+      var(--device-frame-width) * 19 / 9,
+      (var(--narrow-width) - 0.75rem) / var(--narrow-row-ratio)
+    );
+    inline-size: var(--narrow-width);
+  }
+
+  .list:not(.virtual) > [data-narrow-span='half'] {
+    --narrow-width: calc((100cqi - var(--gap-x)) / 2);
+  }
+
+  .list:not(.virtual) > [data-narrow-span] [data-device-orientation] {
+    inline-size: 100%;
   }
 }
 

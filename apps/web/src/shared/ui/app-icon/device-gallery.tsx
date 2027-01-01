@@ -14,7 +14,7 @@ import {
 import { defaultRangeExtractor, useWindowVirtualizer } from '@tanstack/react-virtual'
 import { cn } from '@/lib/utils'
 import styles from './app-gallery-grid.module.css'
-import { layoutDeviceGallery, type DeviceGalleryShape } from './device-gallery-layout'
+import { layoutDeviceGallery, narrowGalleryPlaces, type DeviceGalleryShape } from './device-gallery-layout'
 
 /** Galleries this long only mount the rows near the viewport. */
 const deviceGalleryWindowThreshold = 24
@@ -28,14 +28,17 @@ export type DeviceGalleryItem = {
 type ItemProps = {
   ref: (element: HTMLLIElement | null) => (() => void) | undefined
   style: CSSProperties
-  'aria-posinset': number
-  'aria-setsize': number
-  'data-gallery-key': string
+  'aria-posinset'?: number
+  'aria-setsize'?: number
+  'data-gallery-key'?: string
+  'data-narrow-span'?: 'row' | 'half'
 }
+
+const notMeasured = () => undefined
 
 const DeviceGalleryItemContext = createContext<ItemProps | null>(null)
 
-/** Spread onto a gallery tile's `li`: in a long gallery it positions the tile and reports its height. */
+/** Spread onto a gallery tile's `li`: it positions the tile and reports its height. */
 export function useDeviceGalleryItemProps() {
   return useContext(DeviceGalleryItemContext)
 }
@@ -100,6 +103,10 @@ function useTileHeights(enabled: boolean) {
   }, [enabled])
   const observe = useCallback((element: HTMLLIElement | null) => {
     if (!element) return
+    // Before the first paint, so the rows never move from their estimated places.
+    const key = element.dataset.galleryKey
+    const height = element.offsetHeight
+    if (key && height) setHeights(current => (current[key] === height ? current : { ...current, [key]: height }))
     observer.current?.observe(element)
     return () => observer.current?.unobserve(element)
   }, [])
@@ -146,6 +153,16 @@ export function DeviceGallery({
     [box, items, heights, pack]
   )
   const rows = layout?.rows ?? []
+  const narrowPlaces = useMemo(
+    () =>
+      layout
+        ? []
+        : narrowGalleryPlaces(
+            items.map(item => item.ratio),
+            pack
+          ),
+    [layout, items, pack]
+  )
   const firstPosition = rows.reduce<number[]>(
     (starts, row, index) => [...starts, index ? starts[index - 1] + rows[index - 1].tiles.length : 0],
     []
@@ -191,14 +208,21 @@ export function DeviceGallery({
           className={styles.list}
         >
           {/* The same element type as the measured layout, so tiles stay mounted when it arrives. */}
-          {items.map(item => (
-            <DeviceGalleryItemContext.Provider
-              key={item.key}
-              value={null}
-            >
-              {item.node}
-            </DeviceGalleryItemContext.Provider>
-          ))}
+          {items.map((item, index) => {
+            const { order, span, rowRatio } = narrowPlaces[index]
+            return (
+              <DeviceGalleryItemContext.Provider
+                key={item.key}
+                value={{
+                  ref: notMeasured,
+                  'data-narrow-span': span,
+                  style: { '--narrow-order': order, '--narrow-row-ratio': rowRatio } as CSSProperties
+                }}
+              >
+                {item.node}
+              </DeviceGalleryItemContext.Provider>
+            )
+          })}
         </ul>
       </div>
     )

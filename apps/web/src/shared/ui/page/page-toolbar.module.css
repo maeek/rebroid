@@ -77,6 +77,11 @@
     max-inline-size: 100%;
   }
 
+  /* What the subtitle says follows the name of the page, and the actions keep the end of the row or take the next. */
+  .compactHeader:has(.headingSubtitle) .breadcrumbRow {
+    flex-grow: 0;
+  }
+
   .inlineHeaderActions .breadcrumbRow {
     flex-basis: 0;
     min-inline-size: 6rem;

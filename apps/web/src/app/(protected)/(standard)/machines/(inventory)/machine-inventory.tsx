@@ -74,9 +74,12 @@ const openedTimes = ({ account, containerWorkspaces, remoteDesktops }: Partial<S
  */
 export function MachineInventory({
   account: givenAccount,
+  addable,
   sources
 }: {
   account?: InventoryAccount
+  /** The kinds the account may add, as far as the browser knows before the page has its account. */
+  addable?: MachineKindId[]
   sources?: InventorySources
 }) {
   const params = useSearchParams()
@@ -107,7 +110,7 @@ export function MachineInventory({
   const userId = account?.userId ?? ''
   const showOwner = account?.canFilterByOwner ?? false
   const externalOff = external.data !== undefined && !external.data.external?.availability.enabled
-  const offered = account?.addable.filter(kind => kind !== 'external' || !externalOff)
+  const offered = (givenAccount?.addable ?? addable ?? account?.addable)?.filter(kind => kind !== 'external' || !externalOff)
   const mayAddAndroid = offered?.includes('android') ?? false
   const isAdmin = useShellUser()?.isPlatformAdmin
   // A domain XML can reach into its host, so importing one is for administrators.

@@ -1,5 +1,6 @@
 import { useRef, useState, type MouseEvent, type PointerEvent } from 'react'
-import { useCoarsePointer } from '@/hooks/use-coarse-pointer'
+import { coarsePointerQuery } from '@/hooks/use-coarse-pointer'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { useRegisterClearSelection } from './data-grid-clear-selection'
 import { isNestedInteractiveTarget } from './data-grid-row-interactions'
 import type { DataGridLoadingState, DataGridSelectionState } from './data-grid'
@@ -16,7 +17,9 @@ export const useRowSelectionGestures = (
   selection: DataGridSelectionState | undefined,
   loading: DataGridLoadingState | undefined
 ) => {
-  const coarsePointer = useCoarsePointer()
+  // Null until the browser knows. The styles hide the checkboxes of a touch list from the first paint on.
+  const pointer = useMediaQuery(coarsePointerQuery, null)
+  const coarsePointer = pointer === true
   const [selectMode, setSelectMode] = useState(false)
   const longPress = useRef<{ timer?: number; x: number; y: number; fired: boolean }>({ x: 0, y: 0, fired: false })
 
@@ -88,8 +91,8 @@ export const useRowSelectionGestures = (
     coarsePointer,
     /** The selection while rows can be selected by touch. */
     touchSelection,
-    // A loading grid that will offer selection takes the touch layout now, so its header does not change on load.
-    touchLayout: Boolean(touchSelection || (coarsePointer && loading && (selection || loading.selectable))),
+    /** Whether Select has a place in the header, also while it waits for the rows or for a new read of them. */
+    touchLayout: pointer !== false && Boolean(selection || loading?.selectable),
     selecting,
     /** Whether Escape has something to clear. */
     clearable: Boolean(selection?.selectedIds.size) || selectMode,

@@ -143,15 +143,17 @@
 }
 
 /* On touch, rows take round marks sized for a thumb, like a native list in edit mode. */
-.panel[data-touch-select] :is(td, th)[data-select-cell] [role='checkbox'] {
-  width: 1.375rem;
-  height: 1.375rem;
-  border-radius: 9999px;
-}
+@variant touch {
+  .panel :is(td, th)[data-select-cell] [role='checkbox'] {
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 9999px;
+  }
 
-.panel[data-touch-select] :is(td, th)[data-select-cell] [role='checkbox'] svg {
-  width: 0.875rem;
-  height: 0.875rem;
+  .panel :is(td, th)[data-select-cell] [role='checkbox'] svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
 }
 
 /* A held row selects instead of starting a text selection or the link callout. */
@@ -504,28 +506,31 @@
     text-align: start;
   }
 
-  /* On touch, checkboxes take no room until selecting starts, from the header or with a long press. */
-  .panel[data-touch-select]:not([data-selecting]) .settings [data-select-cell] {
-    display: none;
-  }
+  /* On touch, checkboxes take no room until selecting starts, from the header or with a long press. The pointer decides
+     it here and not in JavaScript, so they never show for a moment while the page loads. */
+  @variant touch {
+    .panel:not([data-selecting]) .settings [data-select-cell] {
+      display: none;
+    }
 
-  .panel[data-touch-select]:not([data-selecting]) .settings tr:has(> [data-column-id='__select']) {
-    --row-start: var(--row-inset);
-    padding-inline-start: 0;
-  }
+    .panel:not([data-selecting]) .settings tr:has(> [data-column-id='__select']) {
+      --row-start: var(--row-inset);
+      padding-inline-start: 0;
+    }
 
-  .panel[data-touch-select] .settings thead tr {
-    padding-inline-end: 5.5rem;
-  }
+    .settings thead tr:has(> [data-column-id='__select']) {
+      padding-inline-end: 5.5rem;
+    }
 
-  .touchSelection {
-    position: absolute;
-    z-index: 3;
-    inset-block-start: 0;
-    inset-inline-end: 0;
-    display: flex;
-    block-size: 2.75rem;
-    align-items: center;
+    .touchSelection {
+      position: absolute;
+      z-index: 3;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      display: flex;
+      block-size: 2.75rem;
+      align-items: center;
+    }
   }
 }
 
