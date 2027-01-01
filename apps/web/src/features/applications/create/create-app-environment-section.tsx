@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { FormLoadingContext } from '@/components/ui/form-loading-boundary'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AppLifecycleFields } from '@/features/applications/components/app-lifecycle-fields'
 import { DefaultTag } from '@/features/applications/components/device-form/default-tag'
@@ -24,6 +25,8 @@ type CreateAppEnvironmentSectionProps = {
   imagesRead?: 'waiting' | 'failed'
   /** What the image boots is still being read. */
   imageUnread: boolean
+  /** Which image is the default is still being read. */
+  defaultsUnread: boolean
   disabled: boolean
   isRedroidRuntime: boolean
   imageIncludesGooglePlay: boolean | null
@@ -77,6 +80,7 @@ export const CreateAppEnvironmentSection = ({
   images,
   imagesRead,
   imageUnread,
+  defaultsUnread,
   disabled,
   isRedroidRuntime,
   imageIncludesGooglePlay,
@@ -124,31 +128,37 @@ export const CreateAppEnvironmentSection = ({
       description={t('description')}
     >
       {canChangeBaseImage ? (
-        <SettingsField
-          label={
-            <>
-              {t('image')}
-              <DefaultTag show={imageIsDefault} />
-            </>
-          }
-          description={imageDescription}
-          error={fieldError('containerImage')}
-          modified={!imageIsDefault}
-          wide
-        >
-          <RuntimeImagePicker
-            images={images}
-            value={values.containerImage}
-            disabled={imagesRead === 'waiting'}
-            onChange={value => onChange({ containerImage: value })}
-          />
-        </SettingsField>
+        <FormLoadingContext.Provider value={defaultsUnread}>
+          <SettingsField
+            label={
+              <>
+                {t('image')}
+                <DefaultTag show={imageIsDefault} />
+              </>
+            }
+            description={imageDescription}
+            error={fieldError('containerImage')}
+            modified={!imageIsDefault}
+            wide
+          >
+            <RuntimeImagePicker
+              images={images}
+              value={values.containerImage}
+              disabled={imagesRead === 'waiting'}
+              onChange={value => onChange({ containerImage: value })}
+            />
+          </SettingsField>
+        </FormLoadingContext.Provider>
       ) : (
         <SettingsItem
           title={t('image')}
           description={imageDescription}
         >
-          <span className='font-mono text-xs [overflow-wrap:anywhere]'>{values.containerImage}</span>
+          {defaultsUnread ? (
+            <Skeleton className='h-4 w-48 max-w-full' />
+          ) : (
+            <span className='font-mono text-xs [overflow-wrap:anywhere]'>{values.containerImage}</span>
+          )}
         </SettingsItem>
       )}
 

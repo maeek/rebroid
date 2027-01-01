@@ -216,14 +216,13 @@ export const NewRemoteDesktopLoading = ({ protocol }: { protocol: RemoteDesktopP
     <StandardPage>
       <Header protocol={protocol} />
       <PageContent>
-        <FormLoadingBoundary>
+        <FormLoadingBoundary blank>
           <Panel
             draft={{ ...newRemoteDesktopDraft, protocol }}
             onChange={() => undefined}
             invalid={[]}
             access={loadingConnectionAccess}
             pending={false}
-            loading
           />
         </FormLoadingBoundary>
       </PageContent>

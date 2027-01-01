@@ -124,10 +124,13 @@ test('current page loaders fit all supported widths and themes without runtime e
 
 test('loading editor cannot receive keyboard focus', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=app-loading')
-  await page.keyboard.press('Tab')
-  expect(await page.evaluate(() => Boolean(document.activeElement?.closest('[inert]')))).toBe(false)
-  await expect(page.getByRole('textbox')).toHaveCount(0)
-  await expect(page.getByRole('combobox')).toHaveCount(0)
+  // A new device starts blank, so its fields show at once. Only the default image is still to come.
+  await expect(page.getByPlaceholder('e.g. Checkout testing')).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Android image' })).toHaveCount(0)
+  for (let press = 0; press < 5; press++) {
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('[inert]')))).toBe(false)
+  }
 })
 
 test('platform subpage loaders retain their own destination and chrome', async ({ page }) => {

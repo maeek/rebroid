@@ -50,6 +50,7 @@ import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrato
 import type { DefaultImagePlayServices } from '@rebroid/core/contracts/android-devices'
 
 type CreateAppFormProps = {
+  /** The default values are not read yet, so the form shows but cannot be used. */
   loading?: boolean
   images: PlatformImage[]
   /** Why `images` is empty, when the container engine has not answered or could not. */
@@ -237,7 +238,7 @@ const CreateAppFormContent = ({
     initialUploadedApk,
     apkSelectionUnavailable,
     maxApkUploadSizeMb: settings.maxApkUploadSizeMb,
-    disabled: loading || isCreating,
+    disabled: isCreating,
     canUploadApk: hasPermission(permissions, 'applications:upload-apk'),
     clearApkFieldError: () => clearFieldErrors('uploadedApkId'),
     onApkApplied: selectedApk => {
@@ -393,7 +394,7 @@ const CreateAppFormContent = ({
                     name={formValues.name}
                     onNameChange={name => updateFormValues({ name })}
                     error={nameEdited || formValues.name || fieldErrors.name ? fieldError('name') : undefined}
-                    disabled={loading || isCreating}
+                    disabled={isCreating}
                     inputRef={nameInput}
                     icon={icon}
                   />
@@ -403,7 +404,7 @@ const CreateAppFormContent = ({
                   <DeviceApkRow
                     {...apk}
                     onClearApk={apk.onClearApk}
-                    disabled={loading || isCreating}
+                    disabled={isCreating}
                     error={apk.apkError ?? fieldError('uploadedApkId')}
                     status={googlePlay.status === 'included' ? <GooglePlayIncluded /> : null}
                   />
@@ -432,7 +433,8 @@ const CreateAppFormContent = ({
                   images={images}
                   imagesRead={imagesRead}
                   imageUnread={imageUnread}
-                  disabled={loading || isCreating}
+                  defaultsUnread={loading}
+                  disabled={isCreating}
                   isRedroidRuntime={isRedroidRuntime}
                   androidVersion={androidVersion}
                   imageIncludesGooglePlay={imageIncludesGooglePlay}

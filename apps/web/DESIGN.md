@@ -505,6 +505,7 @@ An action that cannot run now is disabled with its reason (`disabledReason`), or
   A skeleton is only for an element whose own data has never been there: it has the size of that element, draws only what the page will have, and fades in after 320ms, because React holds a quick answer back for 300ms.
   A slow part never holds a quick one: the page waits for the rights and for what decides whether it exists, and the rest streams into its own place (`streamed`, `useStreamed`, `useStreamedPage`).
   `loading.tsx` renders the page itself without its data, never a copy.
+  A form that adds something new starts from known values, so its fields show at once (`FormLoadingBoundary` with `blank`), and only one whose value comes from the server has a skeleton.
   A page whose sections share its data has one frame in the route group's layout, which picks the section from the address and stays while it changes; `useSectionRefresh` reads the page again behind it.
   Never keep what may hold a secret, such as the output of inspect.
 - **Groups:** the name of a group opens its page and unfolds the group; the chevron only unfolds or folds it.

@@ -3,7 +3,7 @@
 import { useId, type ReactNode } from 'react'
 import { remoteDesktopLimits, remoteDesktopProtocols } from '@rebroid/core/contracts/remote-desktop-values'
 import { useTranslations } from 'next-intl'
-import { ChoiceTiles, ChoiceTilesPlaceholder } from '@/components/ui/choice-tiles'
+import { ChoiceTiles } from '@/components/ui/choice-tiles'
 import { FormField } from '@/components/ui/form-field'
 import { Input, plainNumberClassName } from '@/components/ui/input'
 import { displayNameLength } from '@/shared/model/input-limits'
@@ -18,8 +18,6 @@ import {
   type RemoteDesktopField
 } from './remote-desktop-draft'
 import type { ConnectionAccessForm } from '@/shared/ui/connection-access/use-connection-access'
-
-const protocolTilesClassName = 'sm:grid-cols-3'
 
 /** What an empty address does for a connection of a virtual machine, and why one cannot be entered. */
 const useLinkedAddressTexts = (link: MachineLink | undefined) => {
@@ -51,8 +49,7 @@ export const RemoteDesktopFields = ({
   link,
   addressAction,
   protocolChosen = false,
-  disabled = false,
-  loading = false
+  disabled = false
 }: {
   draft: RemoteDesktopDraft
   onChange: (part: Partial<RemoteDesktopDraft>) => void
@@ -67,7 +64,6 @@ export const RemoteDesktopFields = ({
   /** The page is for one protocol, so the form does not ask for it. */
   protocolChosen?: boolean
   disabled?: boolean
-  loading?: boolean
 }) => {
   const t = useTranslations('remoteDesktops')
   const protocolId = useId()
@@ -106,21 +102,14 @@ export const RemoteDesktopFields = ({
           >
             {t('fields.protocol')}
           </span>
-          {loading ? (
-            <ChoiceTilesPlaceholder
-              options={protocols}
-              className={protocolTilesClassName}
-            />
-          ) : (
-            <ChoiceTiles
-              aria-labelledby={protocolId}
-              value={values.protocol}
-              onValueChange={protocol => onChange({ protocol })}
-              options={protocols}
-              disabled={disabled || fixedTarget}
-              className={protocolTilesClassName}
-            />
-          )}
+          <ChoiceTiles
+            aria-labelledby={protocolId}
+            value={values.protocol}
+            onValueChange={protocol => onChange({ protocol })}
+            options={protocols}
+            disabled={disabled || fixedTarget}
+            className='sm:grid-cols-3'
+          />
         </div>
       )}
       <div className='grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_8rem] sm:gap-4'>

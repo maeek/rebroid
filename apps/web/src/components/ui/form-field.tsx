@@ -131,7 +131,7 @@ export const FormField = (props: FormFieldProps) => {
             {label}
             {required ? <span className='ml-1 text-xs font-medium text-foreground-muted'>{requiredMarker}</span> : null}
           </Label>
-          {labelAction && !loading ? <div className='ml-auto'>{labelAction}</div> : null}
+          {labelAction && !loading ? <div className='ml-auto flex'>{labelAction}</div> : null}
           {showReset && resetAction ? (
             <RowActionButton
               label={resetAction.label}

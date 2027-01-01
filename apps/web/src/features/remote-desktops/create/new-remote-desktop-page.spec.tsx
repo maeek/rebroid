@@ -5,7 +5,7 @@ import { getBff, sendBff } from '@/lib/http/bff'
 import { createRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { stubViewport } from '@/shared/testing/viewport'
-import { NewRemoteDesktopPage } from './new-remote-desktop-page'
+import { NewRemoteDesktopLoading, NewRemoteDesktopPage } from './new-remote-desktop-page'
 
 const push = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', async original => ({
@@ -48,4 +48,16 @@ it('links the connection to the chosen machine instead of adding a remote deskto
     expect.objectContaining({ protocol: 'ssh', host: null, port: 22, name: 'SSH' })
   )
   expect(createRemoteDesktopAction).not.toHaveBeenCalled()
+})
+
+it('shows the empty inputs while the page loads, without letting anyone type into them', () => {
+  render(
+    <TooltipProvider>
+      <NewRemoteDesktopLoading protocol='rdp' />
+    </TooltipProvider>,
+    { wrapper: QueryClientWrapper }
+  )
+  // A placeholder would hide its input from the accessibility tree.
+  expect(screen.getByRole('textbox', { name: /^Address/ }).closest('[inert]')).not.toBeNull()
+  expect(screen.getByRole('textbox', { name: /^Port/ })).toHaveValue('3389')
 })

@@ -4,12 +4,13 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { libvirtNamePattern } from '@rebroid/core/virtual-machines/limits'
 import { IconCode, IconFileImport } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FileDropZone } from '@/components/ui/file-drop-zone'
 import { FormField } from '@/components/ui/form-field'
+import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { panelSurfaceClassName } from '@/components/ui/surface'
@@ -22,7 +23,7 @@ import { cn } from '@/lib/utils'
 import { importVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { OwnerSelect } from '@/shared/machine-actions/virtual-machine/owner-select'
-import { removeImportKeyFromUrl } from '@/shared/model/machines/import-draft'
+import { importDraftParam, removeImportKeyFromUrl } from '@/shared/model/machines/import-draft'
 import { virtualMachineViewHref } from '@/shared/model/machines/virtual-machine-links'
 import { useShellUser } from '@/shared/model/shell-user-context'
 import { virtualMachineAccountsQueryKey, virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
@@ -420,11 +421,23 @@ export const ImportMachinePage = ({ hosts, importKey }: { hosts: NewMachineHosts
   </StandardPage>
 )
 
-export const ImportMachineLoading = () => (
-  <StandardPage>
-    <ImportMachineHeader />
-    <PageContent>
-      <ImportPageLoading />
-    </PageContent>
-  </StandardPage>
-)
+export const ImportMachineLoading = () => {
+  const handedOver = useSearchParams()?.has(importDraftParam)
+  return (
+    <StandardPage>
+      <ImportMachineHeader />
+      <PageContent>
+        {handedOver ? (
+          <ImportPageLoading />
+        ) : (
+          <FormLoadingBoundary blank>
+            <FilePicker
+              reading={false}
+              readFile={() => undefined}
+            />
+          </FormLoadingBoundary>
+        )}
+      </PageContent>
+    </StandardPage>
+  )
+}

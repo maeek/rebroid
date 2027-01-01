@@ -436,7 +436,7 @@ export const NewMachineLoading = () => {
     <StandardPage>
       <NewMachineHeader administrator={administrator} />
       <PageContent>
-        <FormLoadingBoundary>
+        <FormLoadingBoundary blank>
           <CreateForm
             administrator={administrator}
             mayStart={administrator}
