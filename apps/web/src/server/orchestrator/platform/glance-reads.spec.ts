@@ -21,27 +21,28 @@ const container = { id: 'c1', shortId: 'c1', names: ['web'], state: 'running', l
 
 beforeEach(() => {
   const client = vi.mocked(orchestratorPlatformClient)
-  const answers = {
-    getPlatformContainer: {
-      inspect: {
-        Config: { Env: env, Labels: { token: secret }, Healthcheck: { Test: ['CMD', 'check', secret] } },
-        State: {
-          Status: 'running',
-          Health: { Status: 'unhealthy', FailingStreak: 2, Log: [{ ExitCode: 1, Output: secret }] }
-        },
-        Mounts: [{ Type: 'volume', Name: 'data', Destination: '/data', RW: true }]
-      }
-    },
-    getPlatformImage: { inspect: { Config: { Env: env, Labels: { token: secret } } }, relatedContainers: [container] },
-    getPlatformNetwork: { inspect: { Options: options, Labels: options }, relatedContainers: [container] },
-    getPlatformVolume: {
-      inspect: { Mountpoint: '/volumes/data', Options: options, Labels: options },
-      relatedContainers: [container]
+  client.getPlatformContainer.mockResolvedValue({
+    inspect: {
+      Config: { Env: env, Labels: { token: secret }, Healthcheck: { Test: ['CMD', 'check', secret] } },
+      State: {
+        Status: 'running',
+        Health: { Status: 'unhealthy', FailingStreak: 2, Log: [{ ExitCode: 1, Output: secret }] }
+      },
+      Mounts: [{ Type: 'volume', Name: 'data', Destination: '/data', RW: true }]
     }
-  }
-  for (const [name, answer] of Object.entries(answers)) {
-    vi.mocked(client[name as keyof typeof answers]).mockResolvedValue(answer as never)
-  }
+  } as never)
+  client.getPlatformImage.mockResolvedValue({
+    inspect: { Config: { Env: env, Labels: { token: secret } } },
+    relatedContainers: [container]
+  } as never)
+  client.getPlatformNetwork.mockResolvedValue({
+    inspect: { Options: options, Labels: options },
+    relatedContainers: [container]
+  } as never)
+  client.getPlatformVolume.mockResolvedValue({
+    inspect: { Mountpoint: '/volumes/data', Options: options, Labels: options },
+    relatedContainers: [container]
+  } as never)
 })
 
 it.each([
