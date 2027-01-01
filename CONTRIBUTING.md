@@ -857,7 +857,8 @@ The rest registers with the platform.
 
 Workflow runs live in `apps/orchestrator/src/automations`.
 A target is an Android device, managed or external, a virtual machine, a container workspace or a Docker container that does not belong to Rebroid.
-[ADR-0011](docs/adr/0011-workflow-targets.md) has the reasons.
+A workflow can also run on no machine.
+[ADR-0011](docs/adr/0011-workflow-targets.md) and [ADR-0016](docs/adr/0016-workflows-run-management-actions.md) have the reasons.
 On a virtual machine a workflow can switch it, read and wait for its state, take, revert to and delete snapshots, and use its screen, mouse, keyboard and clipboard.
 On a container workspace it can switch it, read and wait for its state, and use its screen, mouse and keyboard.
 On a Docker container it can only switch it, read and wait for its state, read its log and run a command.
@@ -927,9 +928,33 @@ A change is followed to its end, also when its step timed out or the run was can
 What a run created is stored in `createdJson` as soon as web answers.
 A step that deletes or replaces the machine of its run says so in `heldMachine`, and `HeldTarget` then gives the machine up or takes it again.
 
-**The end of a run.** The steps of the `always` block run after success, failure and cancellation, but not after a restart or when the run could not get its machine.
+In web, `server/automations/act` does the step: it reads the account, its token and the limits again, runs the operation of the public API and follows its work.
+The step is made from the operation (`server/public-api/steps`), so a new operation of the public API is a step without a line of its own.
+`management-steps.spec.ts` asks for what it cannot know:
+
+- what a field or a part of the path names (`resources.ts`), or that it is only a value;
+- how work that goes on after the answer ends (`follows.ts`), for an operation that answers 201 or 202;
+- what it creates and how that is removed, and what it does to the machine of a run;
+- that a field with a password is marked as secret.
+
+The orchestrator and the editor know the actions from `actions.generated.ts` in core.
+Run that spec with `-u` after you changed an operation, and commit the file and `step-names.txt` with it.
+A name that is gone fails the spec, because saved workflows use it: keep the old one in `renamedSteps`.
+Every action, field and option needs its words in `managementSteps.json`; the console shows an action nowhere by its technical name (`workflowStepMessageKey`).
+A form is made from the fields, and `form-layouts.ts` only orders those of common steps.
+
+**Limits of schedules and webhooks.** `shared/model/settings/run-rules.ts` has the rules, their defaults and what a webhook can never do.
+They are the rules for assistants, without those that no management step has.
+`assertWithinRunLimits` checks them when a schedule or a listener is saved and before each step.
+The limits and **Tool access** share their rows (`shared/ui/rule-areas`).
+
+**The end of a run.** The steps of the `always` block run after success, failure and cancellation, but not after a restart or a cancellation before the first step.
+They also run when the run could not get its machine, and those that need it are skipped and say so.
+A schedule or a webhook that is refused its machine before its run is stored, because the host is away or the machine is busy or gone, stores a run that holds only itself and does only these steps (`admitRefused`).
+It does none of them while another run of the same workflow has that machine, whose work they could undo.
+A machine whose feature is off stays a skip of the schedule without a run, and a person or a token that starts a run gets the refusal at once.
 A failure there fails a run that went well and never replaces an earlier reason.
-Cancelling a second time ends them.
+Cancelling a second time ends them, also when it comes before they began.
 
 **Runs in a run.** The block `machines` and the step `workflow.run` start runs of their own, one after another, and wait for them (`child-run-steps.service.ts`, `startChild` of the runner).
 Such a run has `parentRunId` and `parentStepId`, goes through the admission of every run when its turn comes, and keeps the trigger, token, webhook and assistant mark of its parent.
@@ -940,10 +965,16 @@ Without a machine such a run holds itself and not its workflow, so that two pare
 Cancelling a run cancels the one it waits for, lets that clean up first, and a second time ends that clean-up.
 Lists leave these runs out unless they are about one machine, and the history deletes them with their parent.
 `RunManagement` knows what every run of the family created, so that each can delete it and the run page shows that.
-Web refuses all of this until it checks it (`notYetSavable`).
 
 **Assistants.** What an assistant changed last, a workflow, a schedule or a listener, carries `changedByAssistant`, and its runs keep to the rules for assistants whoever starts them.
-Only a person who saves it in the console lifts the mark.
+Only a person who saves it in the console lifts the mark, and turning a schedule on or off is no such save.
+
+**What a workflow can delete.** `workflowDataLoss` in core lists the steps that can lose data, with their objects as far as they are known before the run.
+The console shows that list where a person schedules the workflow, adds it to a webhook or starts it, and nowhere else.
+
+**Draft with AI** makes two requests (`automations/ai`): the first gets the names of all steps and picks those that fit, and the second gets the schemas of these alone.
+The model also gets the open workflow.
+`withoutInventedObjects` empties every field with an object that neither that workflow nor the person named, so a draft can be incomplete, and the editor then lists what to fill in.
 
 **Schedules.** Each schedule holds its own target in `targetKind`, `targetHostId` and `targetDeviceId`; no kind means a device, as in older rows, unless the host is `no-machine`.
 Read and compare it through `automation/stored-target` in core, which includes the host.
@@ -973,8 +1004,11 @@ Only the commands, request DTOs and egress routes that are Android's own use the
 **In the console,** the Workflows tab of every machine is `shared/ui/automation/machine-runs`, which gets the address of the runs, the control that starts one and what a step is tried on.
 `shared/ui/automation/workflow-machine.tsx` turns a target into its link and artwork, with one case per kind.
 A run names its kind in `targetKind`, so do not treat every run that is not external as a device.
+A run, schedule or listener without a machine has no target in the DTOs, so handle that case wherever one is shown or filtered.
+The page of a run shows its child runs inside the step that started them, and what it created; a child shows its own on its page.
 The run picker reads its machines from `server/orchestrator/automations/run-targets.ts`.
 The editor shows only steps that work on the workflow's type (`WorkflowMachineTypeContext`), also while that type's feature is off.
+A step that the account cannot use stays in the list and says why.
 A step says in its command what it does, and under `on` what is different on a kind of target: its text, and whether it can lose data.
 Read it with `stepOn` (`@rebroid/core/automation/step-on`), never from `description` alone.
 The console keeps the translations under `catalog.actionDescription` and, for a kind, such as `catalog.containerActionDescription`; a test compares the English ones with the commands.
@@ -1068,6 +1102,7 @@ Inside it, call the `...InTransaction` methods; a nested `run` waits for itself.
   Its `assistant` says which rule it needs, what it is called and whether it can lose data.
   Use `when` for an operation that does several things, `also` for a field that does more than the action, `administrator` and `permissions` so that only accounts that can use it are offered it, and `secret` when its answer must not be kept.
   The operation itself still checks everything: these fields only decide what is offered.
+  An action is a step of workflows too, see [Automations](#automations), and a test asks of every new tool what a workflow has for it.
   Do not pass `request.signal` to one that changes something: the failure of a caller that hung up would be the answer to its key for a day.
 - **Scopes of older tokens** keep what they gave when they were released.
   An operation that reaches further names newer scopes in `besides`, of which the token needs one, such as `machines:control` and `platform:manage`.

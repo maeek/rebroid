@@ -4,9 +4,11 @@ Status: accepted on 2026-12-22.
 It is built for devices, virtual machines, workload containers and container workspaces.
 It adds to ADR-0002 and ADR-0003.
 (Amended 2026-12-29: container workspaces became a target, and an administrator can let API tokens use workload containers.
-Amended 2026-12-30: steps on managed Android devices need the permission for what they do.)
+Amended 2026-12-30: steps on managed Android devices need the permission for what they do.
+Amended 2027-01-01: a workflow can have no machine, and can start runs of its own on others, see [ADR-0016](0016-workflows-run-management-actions.md).)
 
 A workflow runs on one **Workflow target**: a **Device**, a **Virtual machine**, a **Container workspace** or a **Workload container**.
+(Amended 2027-01-01: on one or on none.)
 There is one workflow engine.
 Each kind of target registers a provider with it and says which **Target capabilities** it offers, such as power, screen, pointer, text or shell.
 Each step says which it needs.
@@ -43,6 +45,8 @@ A workload container is named by its name; a run is bound to the id it had when 
 One target has at most one active run, across both columns.
 
 **A definition names a machine type, never a machine.** The type (Android, Docker, virtual machine or container workspace) is a required input of the workflow.
+(Amended 2027-01-01: a workflow without this input runs on no machine, and has only steps that need none.
+Its block `machines` may name machines, and each of them gets a run of its own.)
 The machine itself is picked for each run, schedule, webhook listener and shortcut, so one workflow can have many of them on different machines.
 Webhooks and the public API start workflows on devices, virtual machines and container workspaces.
 On workload containers they are started by a signed-in administrator, by hand or with a shortcut, or by a schedule.
@@ -92,6 +96,7 @@ An AI action is bound to the latest picture of the same run of the same machine.
 - **Steps that each name a machine.** More powerful.
   It needs several reservations in one run and rules against deadlocks.
   It stays possible.
+  (Amended 2027-01-01: several machines are built as runs below a run, one after another, so each run still holds one.)
 
 ## Consequences
 

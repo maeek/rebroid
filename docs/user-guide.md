@@ -572,16 +572,23 @@ Reviewers with the relevant permissions can inspect every APK, delete unused fil
 A workflow is a list of steps for one type of machine: Android, virtual machines, apps and desktops in [containers](#containers), or Docker containers.
 You pick the machine for each run, schedule, shortcut and webhook, so one workflow can serve many machines.
 It must be a machine you own; Docker containers are for administrators only.
+A workflow with **No machine** only [manages Rebroid](#manage-machines-and-rebroid), for example to make a backup every night.
 
-1. Open **Workflows → New workflow** and choose what it runs on.
-   With only one type available to your account, the editor opens at once.
+1. Open **Workflows → New workflow** and choose a common job or what it runs on.
+   A common job is an ordinary workflow that asks for what is missing.
+   With only one type available to your account, the editor opens at once and offers the common jobs there.
 2. In **Visual editor**, pick steps from the step library, or search it.
-   It shows the steps that work on the workflow's type.
+   A step that you cannot use says why.
    Select a step to configure it; drag to reorder.
    Switch to **YAML** to edit the same workflow as text.
 3. Choose **Test draft** (or **Run** when everything is saved) and pick a machine.
    The run uses your unsaved changes without saving them.
    On a desktop, a virtual device opens in the mini-player.
+
+**To fill in** lists what is missing or cannot work, and each entry opens its field.
+A workflow can be saved once the required values are there and your account may use all its steps.
+**Try this step** runs the selected step alone, with the values written in it.
+It works on the real machine or object, and asks before it changes something.
 
 The canvas follows the run as it goes.
 **Run history** in the editor's menu lists earlier runs with their step results, OCR previews and errors.
@@ -591,8 +598,11 @@ The canvas follows the run as it goes.
 Rebroid also warns you before you stop, change or delete that machine, or open RDP on it.
 Administrators see that a machine of another account is in use, but not by which workflow.
 
-**Inputs.** Select **Start** and choose **Add input** to declare a value, such as a text input `releaseName`, then choose **Use input or output** on a step field to use it.
+**Inputs.** Select **Start** and choose **Add input** to declare a value, such as a text input `releaseName`, then choose **Insert value** on a step field to use it.
 Secret inputs are write-only and stored encrypted.
+An input can also ask for an object, such as a template: choose **Ask at each run** on the field.
+That is not possible for a step that can lose data.
+**Insert value** puts a value into a text, such as `nightly-{run.date}`.
 
 **Machine type.** The editor's header shows it.
 To change it, select **Start** and then the machine under **Workflow inputs**.
@@ -612,8 +622,45 @@ In YAML these are `timeoutMs`, `onSuccess`, `onFailure` and `onTimeout`.
 A failed step keeps what it found out, such as an exit code, for the steps on its failure path.
 Its output `commandOutcome` is `uncertain` when the action may have run although no answer came back.
 
+**Always at the end.** The steps in this block run after the others, also when the run failed or was stopped.
+Use it to delete a machine that the workflow created, or to send a message when a run fails.
+For a machine that a step creates, **After the run** in the settings of that step does it.
+**Stop run** lets these steps finish, and **Stop now** ends them too.
+They do not run when Rebroid itself restarts during the run.
+
 **Import and export.** **Export workflow** downloads YAML that you can import on another installation.
 Files exported by v0.7.0 or later still import and are converted to the current format.
+
+### Manage machines and Rebroid
+
+The steps under **Manage** do what you can do on the pages of Rebroid: create a virtual machine from a template, take a snapshot of another machine, update a container, clean up images, make a backup or send a message.
+They work in every workflow, with and without a machine, and need the permissions of the workflow's owner.
+Steps for Docker, hosts and the administration of Rebroid are for administrators.
+
+- **Objects** are picked from a list: one that exists, this workflow's machine, or what an earlier step created or found.
+- **For each entry** runs steps for every entry of a list, such as all snapshots whose name contains `nightly-` except the newest five.
+- **On other machines** runs steps on machines that you choose, or on one that an earlier step created, one after another.
+  Each machine gets a run of its own, which the page of the run shows.
+- **Run workflow** runs another of your workflows and waits for it.
+- **Send message** uses the destinations of [alerts](operations.md#send-alerts).
+  Only administrators can send to one, until they turn on **Workflows of all accounts may send here**.
+- **Created in this run**, on the page of a run, lists what its steps created, and whether it is still there.
+- A step marked **May have been done** lost its answer.
+  Rebroid does not repeat it: look whether it happened before you run the workflow again.
+- Steps that **can lose data** are marked.
+  The console lists them, with what they delete, when you schedule the workflow, connect it to a webhook or start it.
+
+#### Limits of schedules and webhooks
+
+Administrators decide what these steps can do in runs that nobody starts by hand, under **Schedules → Limits** and **Webhooks → Limits**.
+
+- At first a schedule can start and stop Docker containers, but not update, create, change or remove them.
+  It can read the state of hosts and reconnect them.
+  In the administration of Rebroid it can read, make and delete backups, and do maintenance.
+- A webhook can never use Docker, hosts, templates and the administration of Rebroid, change workflows, schedules, webhooks and shortcuts, or run another workflow.
+  It deletes only what is written in the workflow, the machine it runs on, or what the same run created.
+- The limits are only for the steps under **Manage**, and not for runs that somebody starts.
+  They hold at once, also for a workflow that is running.
 
 ### On an Android device
 
@@ -723,6 +770,8 @@ The **Workflows** tab of a device, a virtual machine or a container runs a workf
 
 Open **Schedules → New schedule**, or **More workflow actions → Schedule workflow** from a workflow, and pick the workflow, the machine and the time.
 A workflow can have many schedules on different machines.
+One without a machine needs only the time.
+What its steps can do on a schedule has [limits](#limits-of-schedules-and-webhooks).
 
 On a device, **Start app if needed** starts a stopped virtual device before the run.
 External devices must be connected and verified when the run starts, unless you [let workflows connect them](#remembered-devices).
@@ -737,7 +786,7 @@ When a schedule cannot run at its time, for example because the machine is busy,
 To pin a device, virtual machine, container or remote desktop, choose **New shortcut → Open a machine**.
 
 To pin a workflow, choose **New shortcut → Run a workflow**, then the workflow and one of your machines.
-If the workflow has inputs, save their text in the shortcut or turn on **Review inputs before each run**.
+If the workflow has inputs, save their values in the shortcut or turn on **Review inputs before each run**.
 
 After a successful run, a shortcut can open the live screen of a device or the console of a virtual machine.
 You only see shortcuts for machines that your account may use.
@@ -749,6 +798,7 @@ A shortcut marked **Unavailable** stays in the list: Rebroid cannot read its mac
    Anyone with the URL can start its workflows.
 2. Choose **Add listener** for each workflow to run, with its machine and its inputs.
    A listener can take values from the JSON body, for example `/release/tag` for `releaseName`.
+   An input that asks for an object is chosen in the listener, and never comes from the body.
 3. In **Webhook details**, choose the allowed HTTP methods and an optional expiry.
    Allowing GET means simply opening the URL starts the workflows.
 
@@ -765,7 +815,8 @@ Once an administrator has [configured an AI provider](operations.md#ai-providers
   The agent uses screenshots, Android UI data and OCR to act.
   It needs the permission **Take screenshots**, and does only what your account may do by hand.
   It works on Android only.
-- In the workflow editor, choose **Draft with AI**, describe the steps, and apply the draft to review it before saving.
+- In the workflow editor, choose **Draft with AI**, describe the steps or what to change in the open workflow, and apply the draft to review it before saving.
+  It leaves a field empty when you did not say which machine or other object you mean.
 
 ### Run history retention
 
@@ -856,6 +907,8 @@ Both are set the same way:
 
 A token never does more than its scopes and its owner allow, and a blocked action is refused in workflows that the assistant saves or starts too.
 The refusal says whether the limit is the administrator's or your own.
+The same holds for a workflow, schedule, webhook or shortcut that is marked **Changed by an assistant**, whoever starts it.
+To lift that, look through it and save it yourself in the console.
 No assistant can change these rules, API tokens, passwords, multi-factor authentication or sessions, restore a backup, or touch Rebroid's own containers.
 An account that an assistant creates has no password that anybody knows: set one under **Users** before the person signs in.
 

@@ -557,6 +557,41 @@ It draws physical hardware, so it keeps a fixed dark palette (bezel `#24272d`, s
 This is a deliberate exception to the token and radius rules, shared with the desktop frame below.
 Its status chip uses the micro size, truncating the label in narrow frames instead of shrinking the text.
 
+### Workflow editor
+
+- **One step picker** (`steps/catalog/step-picker`) for the library, every "+" and **Replace block**.
+  Every word of the search has to match, in any order, and arrow keys and Enter work.
+  Without a search it has **Recent** and **Common**, then the steps of this machine, then **Manage** with the areas of **Tool access**, closed.
+- **A step that somebody cannot use stays in the list,** disabled and with the reason: a permission, administrators only, a feature that is off.
+  Left out, it would read as something Rebroid cannot do.
+- **A card says what makes it different** from four others with the same step: its own name or the title, the object by name, and up to two values.
+  A missing object reads "Fill in: Template" on the card.
+  The technical id of the step is in the inspector only.
+- **Objects are picked** (`shared/ui/resource-picker`), never typed: this workflow's machine and earlier results first, then the real list.
+  An object that is gone stays under its last name with "No longer exists".
+- **To fill in** is the one list of what is missing or cannot work, and each entry opens its field.
+  It is neutral until **Save** is tried, then its entries take the warning sign.
+  No notice, toast or red field says the same in a second place.
+- **Can lose data** is a neutral mark with an eraser and words (`DataLossMark`), in the picker, on the card and in the inspector.
+  The warning sign means that something is wrong with the workflow.
+- **What a workflow can delete** (`shared/ui/automation/workflow-data-loss`) is listed by step and object where a person schedules it, connects it to a webhook or starts it.
+  Do not ask at each save: people click through that.
+- **Forms** show the required fields first and the rest under "More options", where a set value stays visible.
+  Large forms open as a wide `FormDialog` from a summary.
+
+### Runs of a workflow
+
+- **Child runs** are rows inside the step that started them, with their machine, state and time, and lead to a page of their own.
+  In the lists of a machine such a run says which run started it.
+- **Cleaning up** is a state of its own.
+  **Stop run** then reads **Stop now** and asks first, because what the run created can be left behind.
+- **May have been done** stands on a step whose answer was lost, never "failed".
+
+### Limits of runs
+
+The limits of schedules and webhooks look like **Tool access**: the same areas, levels and marks (`shared/ui/rule-areas`).
+Each is a section of the page it is about, and what can never be allowed is said once in words and has no switch.
+
 ### Desktop frame
 
 The monitor-on-stand illustration on virtual machine tiles (`shared/ui/desktop-frame`).

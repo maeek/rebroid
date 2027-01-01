@@ -47,12 +47,13 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
   Install nothing in a virtual machine's guest or a container workspace.
   Guest tools are a disc that an administrator approved and a person inserts and runs; Rebroid only puts it in the drive, and everyone who can see the machine may.
   Prefer maintained open source for streaming over writing our own.
-- Workflows run on Android devices, virtual machines, container workspaces and, for administrators, Docker containers.
+- Workflows run on Android devices, virtual machines, container workspaces and, for administrators, Docker containers, or on no machine.
   Webhooks never start one on a Docker container, and API tokens only while an administrator allows it, under **MCP → Tool access** for assistants and on **API access** for others.
   On a virtual machine they use its screen over VNC, and on a container workspace through the relay.
   The AI agent works on Android only.
-  A workflow declares its machine type and never one machine.
-  See ADR-0011.
+  A workflow declares its machine type and never the machine it runs on.
+  Its block `machines` may name others, and each gets a run of its own.
+  See ADR-0011 and ADR-0016.
 - An outside AI assistant uses the same steps over MCP (`server/mcp` in web), as an API token and never as more.
   A step that can lose data is marked `losesData` in its command and runs there only through `act_irreversibly`.
   See ADR-0013.
@@ -242,7 +243,15 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
 
 ### Workflows
 
-- The declared machine type decides where a workflow runs.
+- The declared machine type decides where a workflow runs, and a workflow without one runs on no machine.
+- Web does the management steps (`rebroid.*`), which are the actions of the public API, as the account of the workflow.
+  Never do one in the orchestrator, send one twice or repeat one whose answer was lost.
+  Their fields take objects as references, never as text.
+- Schedules and webhooks have limits that administrators set (`run-rules.ts`).
+  A webhook never does what takes an administrator, changes no workflow or trigger, and starts no other workflow, whatever its limits say.
+- A child run goes through the admission of every run and has no more rights than its parent.
+- While the format is v3, give no new key a behaviour: v1.0.0 drops unknown keys without a word.
+  A new type of step or block is refused there.
   Upgrade a definition in an older format when it is read or sent, never in bulk, and keep reading every released format.
 - Preserve the identity and ordering of workflow runs and events through cancellation, replay and restart.
   Reauthorize the account, commands and target before preparation.

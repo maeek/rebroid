@@ -149,12 +149,14 @@ _Avoid_: Connection, terminal session
 
 **Workflow target**:
 What a workflow run works on: a **Device**, a **Virtual machine**, a **Container workspace** or a **Workload container**.
+A run has one or none.
 See ADR-0011.
 _Avoid_: Target device (when other kinds count too)
 
 **Machine type**:
 What kind of machine a workflow is for: Android, Docker, virtual machine or container workspace, which the console calls an app or desktop.
 Declared in the workflow as a required input.
+A workflow without it runs on no machine.
 Docker is for administrators.
 Android covers managed and external devices.
 The machine itself is the **Workflow target**, picked for each run.
@@ -164,6 +166,23 @@ _Avoid_: Target kind (that is the technical name in requests), platform
 One thing a workflow does, such as starting its **Workflow target** or clicking on its screen.
 The same step can do something else on another kind of target: shutting down a virtual machine asks its guest, and shutting down a container workspace deletes the files it does not keep.
 _Avoid_: Command, action
+
+**Management step**:
+A **Step** that does what a person can do on the pages of Rebroid, such as creating a virtual machine, updating a container or making a backup.
+It acts as the account of the workflow and needs no **Workflow target**.
+It is the same as an action of an AI assistant.
+See ADR-0016.
+_Avoid_: Action step, API step
+
+**Child run**:
+A workflow run that another run started, on one of its machines or of another workflow, and waits for.
+It has the rights and limits of its parent, and the parent's page shows it.
+_Avoid_: Sub-run, nested workflow
+
+**Starter**:
+A common job that the console offers as a new workflow, with open questions that **To fill in** lists.
+Once created, it is a workflow like any other.
+_Avoid_: Template (that is for machines), preset
 
 **Target capability**:
 Something a **Workflow target** can do for a step, such as start it, read its state or show its screen.

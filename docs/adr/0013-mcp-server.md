@@ -47,8 +47,11 @@ They are named by what they do, not by tool, because `act` runs nearly every ste
 Looking, clicking and typing cannot be blocked: without them there is nothing left to use.
 They are allowed at first, since each token was given control on purpose and what loses data has its own tool.
 No step creates or deletes a machine.
+(Amended 2027-01-01: an assistant does that with actions, see ADR-0015, and a workflow with the same actions as steps, see [ADR-0016](0016-workflows-run-management-actions.md).
+`act` and `list_steps` do not offer those.)
 
 These rules and those for shell commands follow the token into the workflows it saves and starts, since it could otherwise write its way around them.
+(Amended 2027-01-01: they also stay with a workflow, schedule, webhook listener or shortcut that an assistant changed last, whoever starts it, until a person saves it in the console.)
 They hold for the steps and workflows of a token with `machines:control`, also over the public API.
 Its other scopes, such as the one for changing Android devices, are not part of them.
 

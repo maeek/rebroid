@@ -71,6 +71,9 @@ Alerts are sent nowhere until you add a destination under **Destinations**: ntfy
 Then choose **Send test message**.
 Each destination also gets a message when an alert ends.
 
+Workflows can send messages to a destination too, with the step **Send message**.
+At first only those of administrators can, until you turn on **Workflows of all accounts may send here** for the destination.
+
 - Everything that begins or ends at once is one message.
 - A message that does not arrive is tried again after 1, 5, 15, 60 and 240 minutes, and then dropped.
 - Messages name your hosts and containers.
@@ -80,7 +83,7 @@ Each destination also gets a message when an alert ends.
 - If Rebroid itself or its host is down, nothing is sent.
   For that, check the address under [Health and logs](#health-and-logs) from outside.
 
-A webhook gets a POST request with JSON: `event` is `alerts` or `test`, `text` is the message, and `alerts` holds one entry for each change, with `event` `started` or `ended` and the `alert` itself.
+A webhook gets a POST request with JSON: `event` is `alerts`, `test` or, when a workflow or an API token sends it, `message`, `text` is the message, and `alerts` holds one entry for each change, with `event` `started` or `ended` and the `alert` itself.
 
 ## Troubleshooting
 

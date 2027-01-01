@@ -62,6 +62,8 @@ Within a major version these keep working, unless the upgrade notes say otherwis
 - **Workflows:** saved and exported workflows of earlier releases load and run unchanged.
   Rebroid now writes format v3 and still reads v2, also through the API.
   Releases up to v0.8.0 cannot read v3.
+  Workflows that use steps, blocks or settings of a newer release need that release.
+  Names, fields and outputs of the management steps stay, and so do those of the actions for AI assistants.
 - **Backups:** a release restores backups made by earlier releases, from v0.8.0 on, and refuses those of a newer one.
   Releases after v1.0.0 name the version that a newer backup needs.
   It also restores the device data that backups of v1.0.0 and earlier can hold.
