@@ -175,6 +175,7 @@ export const administrationOperations = [
       assistant: {
         rule: 'admin.read',
         name: 'job.list',
+        workflow: { rare: true, lists: { running: 'job', ended: 'job' } },
         short: [
           'running.id',
           'running.kind',

@@ -243,10 +243,11 @@ export const virtualMachineOperations = [
     'Start, stop, pause or restart a virtual machine',
     {
       assistant: [
-        { rule: 'vm.start', name: 'vm.start', when: { action: 'start' } },
+        { rule: 'vm.start', name: 'vm.start', workflow: { twin: 'machine.start' }, when: { action: 'start' } },
         {
           rule: 'vm.stop',
           name: 'vm.shutDown',
+          workflow: { twin: 'machine.shutdown' },
           permissions: ['virtual-machines:stop'],
           when: { action: 'shutdown' },
           description: 'Asks the guest to shut down. It usually still runs when the answer comes; read it again.'
@@ -254,15 +255,23 @@ export const virtualMachineOperations = [
         {
           rule: 'vm.stop',
           name: 'vm.reboot',
+          workflow: { twin: 'machine.restart' },
           permissions: ['virtual-machines:restart'],
           when: { action: 'reboot' },
           description: 'Asks the guest to restart.'
         },
-        { rule: 'vm.stop', name: 'vm.pause', permissions: ['virtual-machines:stop'], when: { action: 'pause' } },
-        { rule: 'vm.start', name: 'vm.resume', when: { action: 'resume' } },
+        {
+          rule: 'vm.stop',
+          name: 'vm.pause',
+          workflow: { twin: 'machine.pause' },
+          permissions: ['virtual-machines:stop'],
+          when: { action: 'pause' }
+        },
+        { rule: 'vm.start', name: 'vm.resume', workflow: { twin: 'machine.resume' }, when: { action: 'resume' } },
         {
           rule: 'vm.forceOff',
           name: 'vm.forceOff',
+          workflow: { twin: 'machine.forceOff' },
           permissions: ['virtual-machines:stop'],
           losesData: true,
           when: { action: 'force-off' },
@@ -271,6 +280,7 @@ export const virtualMachineOperations = [
         {
           rule: 'vm.forceOff',
           name: 'vm.reset',
+          workflow: { twin: 'machine.reset' },
           permissions: ['virtual-machines:restart'],
           losesData: true,
           when: { action: 'reset' },
@@ -320,7 +330,11 @@ export const virtualMachineOperations = [
     `${machinePath}/snapshots`,
     'Take a snapshot of a virtual machine',
     {
-      assistant: { rule: 'vm.snapshot', name: 'vm.createSnapshot' },
+      assistant: {
+        rule: 'vm.snapshot',
+        name: 'vm.createSnapshot',
+        workflow: { done: 'at-once', creates: null, twin: 'machine.createSnapshot' }
+      },
       description: 'It has the disks, and the memory as well while the machine runs.',
       body: z.strictObject({
         name: createMachineSnapshotSchema.shape.name.describe('Letters, digits, dots, dashes and underscores.'),
@@ -335,7 +349,12 @@ export const virtualMachineOperations = [
     `${machinePath}/snapshots/{name}/revert`,
     'Return a virtual machine to a snapshot',
     {
-      assistant: { rule: 'vm.revert', name: 'vm.revertSnapshot', losesData: true },
+      assistant: {
+        rule: 'vm.revert',
+        name: 'vm.revertSnapshot',
+        workflow: { twin: 'machine.revertSnapshot' },
+        losesData: true
+      },
       description: 'Everything on its disks since the snapshot is lost, and its hardware settings come back too.',
       response: machineView
     },
@@ -345,7 +364,12 @@ export const virtualMachineOperations = [
     `${machinePath}/snapshots/{name}`,
     'Delete a snapshot of a virtual machine',
     {
-      assistant: { rule: 'vm.revert', name: 'vm.deleteSnapshot', losesData: true },
+      assistant: {
+        rule: 'vm.revert',
+        name: 'vm.deleteSnapshot',
+        workflow: { twin: 'machine.deleteSnapshot' },
+        losesData: true
+      },
       description: 'The machine stays as it is, and so do the snapshots taken later.',
       response: done
     },
@@ -457,7 +481,7 @@ export const virtualMachineOperations = [
     `${machinePath}/xml`,
     'Read the domain XML of a virtual machine',
     {
-      assistant: { rule: 'vm.read', name: 'vm.getXml', short: ['xml'] },
+      assistant: { rule: 'vm.read', name: 'vm.getXml', workflow: { rare: true }, short: ['xml'] },
       response: z.object({ xml: machineXmlResponseSchema.shape.xml })
     },
     async ctx => {

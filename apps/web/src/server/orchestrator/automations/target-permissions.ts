@@ -1,4 +1,9 @@
-import { machineTypeIssue, machineTypeTargets, targetNouns } from '@rebroid/core/automation/machine-types'
+import {
+  machineTypeIssue,
+  machineTypePurpose,
+  machineTypeTargets,
+  targetNouns
+} from '@rebroid/core/automation/machine-types'
 import { stepRefusalFailure, type StepRefusal } from '@rebroid/core/automation/run-failures'
 import {
   administratorOnlyTargets,
@@ -22,16 +27,20 @@ import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 type CommandNeeds = Pick<AutomationCommand, 'uses' | 'needs'>
 
-/** The kind of target a workflow runs on. Refuses one without a machine. */
-export const targetKindOf = (definition: AutomationDefinition) => {
+/** The kind of target a workflow runs on. Null for one that runs without a machine. */
+export const targetKindOf = (definition: AutomationDefinition): WorkflowTargetKind | null => {
   const type = machineTypeOf(definition)
-  if (type === null) throw new PublicActionError('This workflow runs without a machine.', { code: 'validation' })
-  return machineTypeTargets[type]
+  return type && machineTypeTargets[type]
 }
 
-/** Refuses a workflow that is for another type of machine. */
-export const assertWorkflowType = (definition: AutomationDefinition, kind: WorkflowTargetKind) => {
-  const issue = machineTypeIssue(machineTypeOf(definition), kind)
+/** Refuses a workflow that is for another type of machine, or that runs without one. */
+export const assertWorkflowType = (definition: AutomationDefinition, kind: WorkflowTargetKind | null) => {
+  const type = machineTypeOf(definition)
+  if (kind === null) {
+    if (type === null) return
+    throw new PublicActionError(`${machineTypePurpose(type)}, so choose one.`, { code: 'validation' })
+  }
+  const issue = machineTypeIssue(type, kind)
   if (issue) throw new PublicActionError(issue, { code: 'validation' })
 }
 
@@ -60,7 +69,7 @@ export const tokenMayUseKind = (account: ActingAccount, kind: WorkflowTargetKind
   const scope = scopeOf(kind)
   if (scope === undefined || !scopes?.includes(scope)) return false
   if (kind !== 'container') return true
-  return isAssistant(scopes) ? assistantMayUseTarget(account, kind) : readAccessRules().dockerContainers
+  return isAssistant(account) ? assistantMayUseTarget(account, kind) : readAccessRules().dockerContainers
 }
 
 /**
@@ -118,10 +127,11 @@ export const mayRunOnSomeKind = (account: WorkflowAccount, command: Pick<Command
 export class StepPermissionError extends PublicActionError {
   constructor(
     readonly refusal: StepRefusal,
-    on: WorkflowTargetOffer
+    /** Null for a step that runs on no machine. */
+    on: WorkflowTargetOffer | null
   ) {
     super(
-      `You do not have permission to run "${refusal.uses}" on ${targetNouns[kindOf(on)]}: ${refusal.permission} is missing.`,
+      `You do not have permission to run "${refusal.uses}"${on ? ` on ${targetNouns[kindOf(on)]}` : ''}: ${refusal.permission} is missing.`,
       {
         code: 'forbidden',
         status: 403,

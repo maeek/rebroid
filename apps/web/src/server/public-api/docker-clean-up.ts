@@ -18,6 +18,7 @@ import {
 } from '@/server/platform/docker-clean-up'
 import { docker } from './docker-shared'
 import { hasText, listPageOf, listPageQuery, pageOfList, searchFilter } from './list-page'
+import { dockerCleanUp } from './steps/follows'
 
 const kinds = ['containers', 'networks', 'images', 'volumes'] as const
 
@@ -97,7 +98,12 @@ export const dockerCleanUpOperations = [
     '/docker/clean-up/run',
     'Remove unused containers, networks, images, volumes and build cache',
     {
-      assistant: { rule: 'docker.removeData', name: 'docker.runCleanUp', losesData: true },
+      assistant: {
+        rule: 'docker.removeData',
+        name: 'docker.runCleanUp',
+        workflow: { done: dockerCleanUp, fields: { networks: 'network', images: 'image', volumes: 'volume' } },
+        losesData: true
+      },
       description:
         'Removes what you name from the preview, if it is still unused. Data in volumes and files in containers are gone for good. Answers before it is done. Read the clean-up to follow it.',
       body: z.strictObject({

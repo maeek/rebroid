@@ -1,22 +1,19 @@
 import 'server-only'
 import { z } from 'zod'
-import { reauthorizeApiToken } from '@/server/auth/api-tokens'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { auditedTarget } from '@/server/orchestrator/automations/target-audit'
-import { assertAssistantOperation } from '@/server/public-api/assistant-rule'
-import { requestedMachine } from '@/server/public-api/target-input'
 import {
+  actionByName,
   bodyOf,
-  machineOf,
   namedActions,
   paramsOf,
-  queryOf,
-  toolOf,
-  unknownAction,
   type JsonSchema,
   type NamedAction,
   type Operation
-} from './actions'
+} from '@/server/public-api/named-actions'
+import { assertMayRun, executeAction, wholeBody } from '@/server/public-api/run-operation'
+import { requestedMachine } from '@/server/public-api/target-input'
+import { machineOf, queryOf, toolOf, unknownAction } from './actions'
 import { closest } from './closest'
 import { actionMachine } from './machine-names'
 import { usableMachine } from './machines'
@@ -35,8 +32,6 @@ import {
   textField,
   type RunningCall
 } from './tool'
-
-const actionByName = new Map(namedActions.map(action => [action.name, action]))
 
 type Query = Record<string, string | number | boolean>
 type Request = {
@@ -74,7 +69,7 @@ const machineParams = async (
   return { ...params, ...named }
 }
 
-const partsOf = (op: Operation, params: Record<string, string>) => {
+const assertParams = (op: Operation, params: Record<string, string>) => {
   const names = paramsOf(op)
   const unknown = Object.keys(params).filter(name => !names.includes(name))
   const missing = names.filter(name => !params[name])
@@ -87,10 +82,6 @@ const partsOf = (op: Operation, params: Record<string, string>) => {
     ].join(' and ')
     throw invalid(`This action takes ${takes || 'no params'}.`)
   }
-  return op.path
-    .slice(1)
-    .split('/')
-    .map(segment => (segment.startsWith('{') ? params[segment.slice(1, -1)] : segment))
 }
 
 /** The body with the machines that it names by a name or id as the API takes them. */
@@ -149,31 +140,17 @@ const prepare = async (
         ? `${name} can lose data for good: ${action.op.summary}. Run it with manage_irreversibly.`
         : `Run ${name} with ${toolOf(action)}.`
     )
-  const { op, when } = action
-  if (!actor.scopes.includes(op.scope))
-    throw new PublicActionError(`This token needs the scope ${op.scope}.`, { code: 'forbidden', status: 403 })
-  // The owner may have lost the right to give the scope since the token was made.
-  reauthorizeApiToken(actor.ownerUserId, actor.tokenId, op.scope)
+  const { op } = action
+  const given = wholeBody(action, sent)
+  assertMayRun(action, actor, given)
   if (!op.body && sent && Object.keys(sent).length > 0) throw invalid('This action takes no body.')
-  const given = op.body && (sent || when) ? { ...sent, ...when } : undefined
-  assertAssistantOperation(actor, op, given)
   const schema = bodyOf(action)
-  const input = given && schema ? await withMachines(schema, given, call) : given
-  const checked = op.body?.safeParse(input)
+  const body = given && schema ? await withMachines(schema, given, call) : given
+  const checked = op.body?.safeParse(body)
   if (checked && !checked.success) throw wrongBody(schema ?? {}, checked.error)
-  const parts = partsOf(op, await machineParams(action, machine, params, call))
-  const matched = op.match(parts)
-  if (!matched)
-    throw invalid('A param is no id or name that this action takes: letters, digits, and dots, dashes, colons and _.')
-  return {
-    action,
-    run: (query = {}) => {
-      const url = new URL(`http://rebroid.invalid/api/public/v1/${parts.map(encodeURIComponent).join('/')}`)
-      for (const [field, value] of Object.entries(query)) url.searchParams.set(field, String(value))
-      const request = new Request(url, { method: op.method, signal })
-      return op.execute({ actor, params: matched, request, url, requestId: crypto.randomUUID() }, input)
-    }
-  }
+  const named = await machineParams(action, machine, params, call)
+  assertParams(op, named)
+  return { action, run: query => executeAction(action, { params: named, query, body }, actor, signal) }
 }
 
 type Part = { search?: string; limit?: number; after: number; detail: ReadView['detail']; fields?: string[] }

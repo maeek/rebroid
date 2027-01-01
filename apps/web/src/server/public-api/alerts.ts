@@ -3,7 +3,8 @@ import {
   alertRuleSchema,
   alertSchema,
   saveAlertDestinationSchema,
-  saveAlertRulesSchema
+  saveAlertRulesSchema,
+  sendAlertMessageSchema
 } from '@rebroid/core/contracts/alerts'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -14,8 +15,9 @@ import {
   saveAlertRulesAction,
   testAlertDestinationAction
 } from '@/server/orchestrator/alerts/actions'
+import { readMessageDestinations, sendMessage } from '@/server/orchestrator/alerts/messages'
 import { readAlertDestinations, readAlertRules, readAlerts } from '@/server/orchestrator/alerts/reads'
-import { besidesPlatform, resource } from './operation'
+import { besidesPlatform, resource, scopedMethod } from './operation'
 import { done, doneAfter, resultOf } from './virtual-machine-view'
 
 const alertView = z.object(alertSchema.shape)
@@ -33,6 +35,14 @@ const alertQuery = z.object({
 
 const { name, target } = saveAlertDestinationSchema.shape
 const secretTarget = target.unwrap().describe('Where messages go. No answer shows it again.')
+
+const openToAll = z
+  .boolean()
+  .describe(
+    'Whether the workflows and tokens of every account can send messages here, not only those of administrators.'
+  )
+const messagesTo = z.object({ id: z.string(), name: z.string(), type: destinationView.shape.type })
+const { title, text } = sendAlertMessageSchema.shape
 
 const platform = resource('platform:read', 'platform:write', besidesPlatform)
 
@@ -95,7 +105,7 @@ export const alertOperations = [
       assistant: {
         rule: 'admin.read',
         name: 'alertDestination.list',
-        short: ['id', 'name', 'type', 'enabled', 'server', 'problem']
+        short: ['id', 'name', 'type', 'enabled', 'openToAll', 'server', 'problem']
       },
       response: z.array(destinationView)
     },
@@ -106,7 +116,12 @@ export const alertOperations = [
     'Add a destination for alerts',
     {
       assistant: { rule: 'admin.settings', name: 'alertDestination.create' },
-      body: z.strictObject({ name, enabled: z.boolean().default(true), target: secretTarget }),
+      body: z.strictObject({
+        name,
+        enabled: z.boolean().default(true),
+        openToAll: openToAll.default(false),
+        target: secretTarget
+      }),
       response: destinationView,
       status: 201
     },
@@ -120,6 +135,7 @@ export const alertOperations = [
       body: z.strictObject({
         name: name.optional(),
         enabled: z.boolean().optional(),
+        openToAll: openToAll.optional(),
         target: secretTarget.optional()
       }),
       response: destinationView
@@ -145,5 +161,31 @@ export const alertOperations = [
     'Delete a destination for alerts',
     { assistant: { rule: 'admin.delete', name: 'alertDestination.delete', losesData: true }, response: done },
     ({ params }) => doneAfter(deleteAlertDestinationAction(params.id))
+  ),
+  scopedMethod('GET', 'notifications:send')(
+    '/notification-destinations',
+    'List where your account can send messages',
+    {
+      assistant: { rule: 'notification.send', name: 'notification.listDestinations', short: ['id', 'name', 'type'] },
+      description:
+        'Administrators manage these destinations for alerts. Other accounts see those that are open to all.',
+      response: z.array(messagesTo)
+    },
+    () => readMessageDestinations()
+  ),
+  scopedMethod('POST', 'notifications:send')(
+    '/notification-destinations/{id}/messages',
+    'Send a message to a destination',
+    {
+      assistant: { rule: 'notification.send', name: 'notification.send' },
+      description:
+        'Arrives on a phone or in a chat, depending on the destination. About 1,900 characters fit, and the rest is cut off.',
+      body: z.strictObject({
+        text: text.describe('Plain text.'),
+        title: title.describe('The first line, or the title of a push message.')
+      }),
+      response: messagesTo
+    },
+    ({ params }, message) => sendMessage(params.id, message)
   )
 ]

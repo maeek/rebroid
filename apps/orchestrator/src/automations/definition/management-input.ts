@@ -53,7 +53,7 @@ export const normalizeManagementInput = (
       const value = input[key];
       if (value !== undefined)
         return [[key, normalizeField(field, value, scope, `${path}.${key}`)]];
-      if (field.required)
+      if (field.required && !scope.mayBeIncomplete)
         throw new BadRequestException(`${path}.${key} is required.`);
       return [];
     }),

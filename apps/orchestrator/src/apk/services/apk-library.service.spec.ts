@@ -111,6 +111,7 @@ describe('APK library', () => {
           sha256,
           sizeBytes,
           isShared,
+          createdAt,
         }) => ({
           id,
           displayName,
@@ -119,6 +120,7 @@ describe('APK library', () => {
           sha256,
           sizeBytes,
           isShared,
+          createdAt: createdAt.toISOString(),
         }),
       );
       const choices = await catalog.listChoices(owner);

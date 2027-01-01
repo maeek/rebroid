@@ -286,7 +286,7 @@ describe('AutomationRunsRepository', () => {
       [active.id, busy.id].sort(),
     );
     expect(await runs.listChildren('owner', parent.id)).toMatchObject([
-      { id: onTablet.id },
+      { run: { id: onTablet.id } },
     ]);
 
     // The child is old enough, and its run is not.

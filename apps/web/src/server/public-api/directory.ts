@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { recordAuditEvent } from '@/server/audit/events'
 import { permissionChanges } from '@/server/audit/permission-changes'
 import { auditFiltersFromSearchParams, auditSortFromSearchParams } from '@/server/audit/query'
+import { requireToken } from '@/server/auth/operation-actor'
 import { assertPlatformAdmin } from '@/server/auth/permission-errors'
 import { userService } from '@/server/auth/user'
 import { groupPermissionsSchema, groupQuotaSchema } from '@/server/auth/user-model'
@@ -17,9 +18,9 @@ import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-mi
 import { accentColorPresets } from '@/shared/model/theme/accent-color'
 import { hasText, searchFilter } from './list-page'
 import { scopedMethod, resource } from './operation'
-import type { authenticateApiToken } from '@/server/auth/api-tokens'
+import type { OperationContext } from './operation'
 
-type DirectoryContext = { actor: ReturnType<typeof authenticateApiToken>; requestId: string }
+type DirectoryContext = Pick<OperationContext, 'actor' | 'requestId'>
 const userFields = z.strictObject({
   username: z.string().trim().min(1).max(120),
   name: z.string().trim().max(200).optional(),
@@ -86,10 +87,10 @@ const auditView = z.object({
 const requireDirectoryAdmin = ({ actor }: DirectoryContext) => assertPlatformAdmin(actor)
 const mutationActor = (ctx: DirectoryContext, scope: 'groups:write' | 'users:write'): DirectoryMutation => {
   requireDirectoryAdmin(ctx)
-  return {
-    apiToken: { ownerUserId: ctx.actor.ownerUserId, tokenId: ctx.actor.tokenId, scope },
-    requestId: ctx.requestId
-  }
+  const { requestId, actor } = ctx
+  const { ownerUserId, tokenId, assistant, workflow } = actor
+  if (workflow) return { workflow: { ownerUserId, tokenId, scope, assistant }, requestId }
+  return { apiToken: { ownerUserId, tokenId: requireToken(actor).tokenId, scope }, requestId }
 }
 /** As long as a policy can ask for, and told to nobody. */
 const unknownPassword = () =>
@@ -196,6 +197,10 @@ export const directoryOperations = [
       assistant: {
         rule: 'admin.users',
         name: 'user.create',
+        workflow: {
+          done: 'at-once',
+          creates: { output: 'user', undo: { uses: 'rebroid.user.delete', field: 'user', with: {} } }
+        },
         description:
           'Assistants cannot create administrators. Leave the password out: an administrator sets one in the console before anybody can sign in'
       },
@@ -206,7 +211,7 @@ export const directoryOperations = [
     },
     async (ctx, input) => {
       // Whoever knows the password has the account, and with it tokens that the rules for assistants do not hold.
-      if (isAssistant(ctx.actor.scopes) && input.password !== undefined)
+      if (isAssistant(ctx.actor) && input.password !== undefined)
         throw new PublicActionError('AI assistants cannot choose passwords. Leave the password out.', {
           code: 'forbidden',
           status: 403
@@ -289,7 +294,19 @@ export const directoryOperations = [
   groups.post(
     '/groups',
     'Create a group',
-    { assistant: { rule: 'admin.users', name: 'group.create' }, body: groupFields, response: groupView, status: 201 },
+    {
+      assistant: {
+        rule: 'admin.users',
+        name: 'group.create',
+        workflow: {
+          done: 'at-once',
+          creates: { output: 'group', undo: { uses: 'rebroid.group.delete', field: 'group', with: {} } }
+        }
+      },
+      body: groupFields,
+      response: groupView,
+      status: 201
+    },
     async (ctx, input) => {
       const group = await userService.createGroup(input, mutationActor(ctx, 'groups:write'))
       auditChange(ctx, 'group', 'create', group.id, undefined, permissionChanges({}, group.permissions))
@@ -353,6 +370,7 @@ export const directoryOperations = [
       assistant: {
         rule: 'admin.read',
         name: 'audit.list',
+        workflow: { fields: { resourceId: 'plain' } },
         short: [
           'events.createdAt',
           'events.actorLabel',

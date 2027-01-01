@@ -164,6 +164,10 @@ export const saveAlertDestinationSchema = request("SaveAlertDestinationDto", {
     description:
       "Where messages go. It is never answered. Leave it out of a change to keep the saved one.",
   }),
+  openToAll: z.boolean().optional().meta({
+    description:
+      "Whether the workflows of every account may send messages here, not only those of administrators. Left out of a change it stays, and a new destination is closed.",
+  }),
 });
 export type SaveAlertDestination = z.output<typeof saveAlertDestinationSchema>;
 
@@ -182,6 +186,9 @@ export const alertDestinationSchema = named("AlertDestinationDto", {
   name: z.string(),
   type: openEnum(alertDestinationTypes),
   enabled: z.boolean(),
+  openToAll: z.boolean().meta({
+    description: "Whether workflows of every account may send messages here.",
+  }),
   server: z.string().meta({
     description:
       "The host name that messages go to. The rest of the address is a secret and stays here.",
@@ -198,3 +205,25 @@ export const alertDestinationsSchema = named("AlertDestinationsDto", {
   destinations: z.array(alertDestinationSchema),
 });
 export type AlertDestinations = z.output<typeof alertDestinationsSchema>;
+
+// Messages
+
+/** What a workflow or an API token sends to a destination. */
+export const sendAlertMessageSchema = request("SendAlertMessageDto", {
+  title: z.string().trim().max(alertLimits.messageTitle).optional().meta({
+    description: "The first line.",
+  }),
+  text: z.string().trim().min(1).max(alertLimits.message).meta({
+    description: "Plain text. What a destination cannot take is cut off.",
+  }),
+});
+export type SendAlertMessage = z.output<typeof sendAlertMessageSchema>;
+
+export const requestAlertMessageSchema = request("RequestAlertMessageDto", {
+  ...sendAlertMessageSchema.shape,
+  administrator: z.boolean().meta({
+    description:
+      "Whether the account that sends it is an administrator. Others reach only destinations that are open to all.",
+  }),
+});
+export type RequestAlertMessage = z.output<typeof requestAlertMessageSchema>;

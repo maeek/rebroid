@@ -3,10 +3,18 @@ import { getErrorMessage } from '../../common/error-message';
 import type {
   PreparedTarget,
   TargetAdapters,
+  TargetBinding,
   TargetGrant,
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { HeldMachine } from '../management/run-management';
 import { automationPublicFailure } from './automation-public-failure';
+
+/** A step needs the machine of a run that never had it. */
+export class NoMachineError extends ConflictException {
+  constructor() {
+    super('The run did not get its machine.');
+  }
+}
 
 /**
  * The machine of a run, which a management step can end or replace. Without it,
@@ -26,7 +34,31 @@ export class HeldTarget implements PreparedTarget, HeldMachine {
     private readonly prepareAgain: (
       signal: AbortSignal,
     ) => Promise<PreparedTarget>,
+    /** False for a run that could not have its machine and only does the steps at its end. */
+    readonly wasTaken = true,
   ) {}
+
+  static neverTaken({
+    targetProfileMode,
+    targetProfileName,
+  }: Omit<TargetBinding, 'targetAttachmentId'>) {
+    const refuse = async () => {
+      throw new NoMachineError();
+    };
+    return new HeldTarget(
+      {
+        grant: { canUseInternet: false, defaultAiCapabilities: [] },
+        binding: { targetProfileMode, targetProfileName },
+        conditionValues: () => ({}),
+        adapters: () => {
+          throw new NoMachineError();
+        },
+        use: refuse,
+      },
+      refuse,
+      false,
+    );
+  }
 
   get grant() {
     return this.current.grant;

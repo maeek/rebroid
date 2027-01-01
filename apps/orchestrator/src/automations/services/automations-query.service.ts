@@ -4,6 +4,7 @@ import type {
   AutomationsGridQuery,
   RunnableAutomationOption,
 } from '@rebroid/core/contracts/automations';
+import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
@@ -15,6 +16,7 @@ import {
   resourceInputs,
   valueInputs,
 } from '@rebroid/core/automation/workflow-inputs';
+import { workflowDataLoss } from '@rebroid/core/automation/workflow-data-loss';
 import { gridTargets } from '../persistence/automation-grid-query';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationsRepository } from '../persistence/automations.repository';
@@ -29,20 +31,23 @@ export class AutomationsQueryService {
     private readonly automations: AutomationsRepository,
     private readonly runs: AutomationRunsRepository,
     private readonly mapper: AutomationsDtoMapper,
+    private readonly commands: AutomationCommandRegistryService,
   ) {}
 
   async listOptions(ownerUserId: string): Promise<AutomationOption[]> {
-    const automations = await this.automations.listByOwner(ownerUserId);
+    const automations = withDefinitions(
+      await this.automations.listByOwner(ownerUserId),
+    );
+    const dataLoss = this.dataLossIn(automations);
     return automations.map(
       ({
         id,
         name,
         description,
-        definitionJson,
+        definition,
         inputSecretsJson,
         inputRevision,
       }) => {
-        const definition = readStoredAutomationDefinition(definitionJson);
         const inputs = valueInputs(definition.spec.inputs);
         return {
           id,
@@ -50,6 +55,7 @@ export class AutomationsQueryService {
           description,
           machineInputs: machineRequests(definition.spec.inputs),
           ...pickedObjects(definition),
+          ...dataLoss(definition),
           inputRevision,
           ...(inputs.length > 0 && {
             inputs,
@@ -67,16 +73,19 @@ export class AutomationsQueryService {
   async listRunnableOptions(
     ownerUserId: string,
   ): Promise<RunnableAutomationOption[]> {
-    const automations = await this.automations.listRunnableByOwner(ownerUserId);
+    const automations = withDefinitions(
+      await this.automations.listRunnableByOwner(ownerUserId),
+    );
+    const dataLoss = this.dataLossIn(automations);
     return automations.map(
-      ({ id, name, definitionJson, configuredKeysJson, inputRevision }) => {
-        const definition = readStoredAutomationDefinition(definitionJson);
+      ({ id, name, definition, configuredKeysJson, inputRevision }) => {
         const inputs = valueInputs(definition.spec.inputs);
         return {
           id,
           name,
           machineInputs: machineRequests(definition.spec.inputs),
           ...pickedObjects(definition),
+          ...dataLoss(definition),
           inputRevision,
           ...(inputs.length > 0 && {
             inputs,
@@ -85,6 +94,23 @@ export class AutomationsQueryService {
         };
       },
     );
+  }
+
+  /** What a workflow can lose, with what it does through the other workflows of the account. */
+  private dataLossIn(
+    workflows: readonly { id: string; definition: AutomationDefinition }[],
+  ) {
+    const byId = new Map(
+      workflows.map(({ id, definition }) => [id, definition]),
+    );
+    return (definition: AutomationDefinition) => {
+      const losesData = workflowDataLoss(
+        definition,
+        this.commands.losesDataOn,
+        (id) => byId.get(id),
+      );
+      return losesData.length > 0 ? { losesData } : {};
+    };
   }
 
   async listGrid(query: AutomationsGridQuery): Promise<AutomationsGridPage> {
@@ -125,6 +151,14 @@ export class AutomationsQueryService {
     return automation;
   }
 }
+
+const withDefinitions = <Stored extends { definitionJson: string }>(
+  automations: readonly Stored[],
+) =>
+  automations.map((automation) => ({
+    ...automation,
+    definition: readStoredAutomationDefinition(automation.definitionJson),
+  }));
 
 /** The inputs for which whoever starts the workflow picks an object. */
 const pickedObjects = ({ spec }: AutomationDefinition) => {

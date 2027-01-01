@@ -1,4 +1,5 @@
 import { after } from 'next/server'
+import { currentOperationActor } from '@/server/auth/operation-actor'
 import { logger } from '@/server/observability/logger'
 import { appendAuditEvent, pruneAuditEventsOlderThan } from '@/server/persistence/audit-repository'
 import { getWebSettings } from '@/server/web-settings/store'
@@ -45,13 +46,21 @@ const insertAuditEvent = async ({ retentionDays, ...event }: RecordAuditEventInp
   }
 }
 
+/** A step of a workflow is named with everything that it does, so that the log leads to the run. */
+const withWorkflow = (event: RecordAuditEventInput): RecordAuditEventInput => {
+  const workflow = currentOperationActor()?.workflow
+  return workflow ? { ...event, details: { ...event.details, workflow } } : event
+}
+
 /**
  * Writes an event and waits for it, for a caller that must know it is stored (the orchestrator retries until the web
  * app says so). Throws when the write fails.
  */
-export const recordAuditEventNow = (event: RecordAuditEventInput) => insertAuditEvent(event)
+export const recordAuditEventNow = (event: RecordAuditEventInput) => insertAuditEvent(withWorkflow(event))
 
-export const recordAuditEvent = (event: RecordAuditEventInput) => {
+export const recordAuditEvent = (given: RecordAuditEventInput) => {
+  // `after` runs it when the step is over.
+  const event = withWorkflow(given)
   const persist = () =>
     insertAuditEvent(event).catch(error => {
       logger.error('audit.record_failed', { errorName: error instanceof Error ? error.name : 'UnknownError' })

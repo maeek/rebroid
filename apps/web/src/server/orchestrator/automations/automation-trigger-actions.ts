@@ -15,16 +15,20 @@ import {
 import { automationId, createTriggerInput, updateTriggerInput } from './action-input'
 import { orchestratorAutomationsClient } from './client'
 import { machineRefusalError, runNowError } from './run-refusal'
-import { requireTarget, scheduleTarget } from './schedule-target'
+import { scheduleTarget } from './schedule-target'
 import { admitStart } from './start-admission'
 import { targetAuditDetails } from './target-audit'
-import { assertMayUseKind } from './target-permissions'
+import { assertMayUseKind, targetKindOf } from './target-permissions'
 import type { UpdateAutomationTriggerInput } from '@/shared/contracts/automation'
-
-/** Refused with the message for a device that was not chosen. */
-const noDevice = { kind: 'device', id: '' } as const
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
 const profileOf = ({ profileMode, profileName }: ProfileChoice): ProfileChoice => ({ profileMode, profileName })
+
+const keyOf = (target: WorkflowTargetRef | null) => target && workflowTargetKey(target)
+
+/** A schedule gives up its machine when it gets a workflow that runs without one. */
+const needsMachine = async (ownerUserId: string, workflowId: string) =>
+  targetKindOf((await orchestratorAutomationsClient.get(ownerUserId, workflowId)).definition) !== null
 
 /** The form adds the revision it was opened with. */
 const isPause = ({ enabled, inputRevision: _, ...rest }: UpdateAutomationTriggerInput) =>
@@ -37,9 +41,10 @@ export const createAutomationTriggerAction = serverAction({
   run: async (input, user) => {
     await admitStart(user, {
       workflowId: input.automationId,
-      target: scheduleTarget(input) ?? noDevice,
+      target: scheduleTarget(input) ?? null,
       device: profileOf(input),
-      by: 'plan'
+      by: 'plan',
+      trigger: 'schedule'
     })
     const trigger = await orchestratorAutomationsClient
       .createTrigger(user.ownerUserId, input)
@@ -66,17 +71,20 @@ export const updateAutomationTriggerAction = serverAction({
     // Pausing runs nothing, so a schedule that can no longer run is paused like any other.
     if (!isPause(patch)) {
       // Also when it can no longer run, which skips the checks of its workflow below.
-      const saved = requireTarget(current.target)
-      assertMayUseKind(user, saved.kind)
+      const saved = current.target ?? null
+      if (saved) assertMayUseKind(user, saved.kind)
       const effective = { ...current, ...patch }
-      const target = scheduleTarget(input) ?? saved
-      const stored =
-        effective.automationId === current.automationId && workflowTargetKey(target) === workflowTargetKey(saved)
+      const isOtherWorkflow = effective.automationId !== current.automationId
+      const target =
+        scheduleTarget(input) ??
+        (isOtherWorkflow && !(await needsMachine(user.ownerUserId, effective.automationId)) ? null : saved)
+      const stored = !isOtherWorkflow && keyOf(target) === keyOf(saved)
       await admitStart(user, {
         workflowId: effective.automationId,
         target,
         device: profileOf(effective),
         by: 'plan',
+        trigger: 'schedule',
         stored
       })
     }
@@ -113,14 +121,15 @@ export const runAutomationTriggerAction = serverAction({
   failure: 'Could not run the trigger.',
   run: async (id, user) => {
     const trigger = await orchestratorAutomationsClient.getTrigger(user.ownerUserId, id)
-    const target = requireTarget(trigger.target)
-    if (target.kind === 'device' && trigger.triggerConfig.startPolicy !== 'require-running')
+    const target = trigger.target ?? null
+    if (target?.kind === 'device' && trigger.triggerConfig.startPolicy !== 'require-running')
       assertAutomationPermission(user, 'applications:start')
     await admitStart(user, {
       workflowId: trigger.automationId,
       target,
       device: profileOf(trigger),
-      by: 'plan'
+      by: 'plan',
+      trigger: 'schedule'
     })
     const run = await orchestratorAutomationsClient.runTrigger(user.ownerUserId, id).catch((error: unknown) => {
       throw runNowError(error)
@@ -131,7 +140,7 @@ export const runAutomationTriggerAction = serverAction({
     recordAutomationAudit(user.ownerUserId, 'automation.trigger.run', id, id, {
       runId: run.id,
       targetDeviceId: run.targetDeviceId,
-      ...(await targetAuditDetails(user, target, run.targetContainerId))
+      ...(await targetAuditDetails(user, trigger.target, run.targetContainerId))
     })
     return run
   }

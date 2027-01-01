@@ -76,6 +76,9 @@ export const alertLimits = {
   token: 512,
   topic: 64,
   chatId: 64,
+  messageTitle: 200,
+  /** Longer than any service takes, so that a long error still arrives in part. */
+  message: 10_000,
 } as const;
 
 /** An address that messages can be sent to: HTTP or HTTPS, without a sign-in in it. */

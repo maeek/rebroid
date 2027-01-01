@@ -10,20 +10,25 @@ export class AutomationDefinitionService {
   ) {}
 
   parseYaml(yaml: string) {
-    let parsed: unknown;
+    return this.normalize(this.readYaml(yaml));
+  }
+
+  /** What the text holds, before anything checks that it is a workflow. */
+  readYaml(yaml: string): unknown {
     try {
-      parsed = parse(yaml);
+      return parse(yaml);
     } catch (error) {
       throw new BadRequestException(
         `Automation YAML is invalid: ${error instanceof Error ? error.message : 'parse error'}`,
       );
     }
-
-    return this.normalize(parsed);
   }
 
-  normalize(raw: unknown): AutomationDefinition {
-    return this.normalizer.normalize(raw);
+  normalize(
+    raw: unknown,
+    options?: Parameters<AutomationDefinitionNormalizerService['normalize']>[1],
+  ): AutomationDefinition {
+    return this.normalizer.normalize(raw, options);
   }
 
   toYaml(definition: AutomationDefinition) {

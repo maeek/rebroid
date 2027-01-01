@@ -1,8 +1,9 @@
-import type {
-  AutomationRunEvent,
-  AutomationRunEventPage,
-  AutomationRunPicture,
-  AutomationStepResult,
+import {
+  runPictureMaxSide,
+  type AutomationRunEvent,
+  type AutomationRunEventPage,
+  type AutomationRunPicture,
+  type AutomationStepResult,
 } from '@rebroid/core/contracts/automation-runs';
 import {
   ConflictException,
@@ -25,9 +26,6 @@ import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 const cancellationAnswerMs = 20_000;
 /** When a run still does the steps that always run at its end, which can take minutes. */
 const cleanUpAnswerMs = 2_000;
-
-/** Text on a desktop stays readable at this size, and a picture stays small enough for the answer of an AI's tool. */
-const pictureMaxDimension = 1_280;
 
 /** Null without a picture, also when the history left it out because of its size. */
 const screenshotOf = (output: AutomationStepResult['output']) => {
@@ -56,6 +54,7 @@ export class AutomationRunDetailsService {
   async getRunPicture(
     ownerUserId: string,
     id: string,
+    maxSide = runPictureMaxSide,
   ): Promise<AutomationRunPicture> {
     const { stepResults } = this.mapper.run(
       await this.getOwnedRun(ownerUserId, id),
@@ -70,7 +69,7 @@ export class AutomationRunDetailsService {
         mimeType: 'image/png',
         capturedAt: step.completedAt,
       },
-      pictureMaxDimension,
+      maxSide,
     );
     const { mimeType, buffer } = parseImageDataUrl(dataUrl)!;
     return {
@@ -144,11 +143,18 @@ export class AutomationRunDetailsService {
 
   private async answer(run: AutomationRun) {
     const isActive = run.completedAt === null;
-    const children = await this.runs.listChildren(run.ownerUserId, run.id);
+    const [children, parent] = await Promise.all([
+      this.runs.listChildren(run.ownerUserId, run.id),
+      run.parentRunId
+        ? this.runs.findMetadataByOwnerAndId(run.ownerUserId, run.parentRunId)
+        : null,
+    ]);
     return {
-      ...this.mapper.run(run),
+      ...this.mapper.run(run, parent?.automationId),
       ...(children.length > 0 && {
-        children: children.map((child) => this.mapper.childRun(child)),
+        children: children.map(({ run: child, automationName }) =>
+          this.mapper.childRun(child, automationName),
+        ),
       }),
       ...(isActive && this.runner.isCleaningUp(run.id) && { cleaningUp: true }),
     };

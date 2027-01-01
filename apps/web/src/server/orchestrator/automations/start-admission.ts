@@ -1,8 +1,6 @@
-import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
 import 'server-only'
 import { forbiddenError } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { canTargetExternalDevice } from '@/shared/permissions/external-devices'
 import { ownedRuntimeControlMessage } from '../applications/actions/common/action-helpers'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
@@ -10,7 +8,6 @@ import { externalDeviceClient } from '../external-devices/client'
 import { isFeatureOffError, OrchestratorRequestError } from '../request'
 import {
   assertAutomationPermission,
-  assertDefinitionPermissions,
   assertMayViewTarget,
   assertRunProfilePermission,
   type ProfileChoice,
@@ -18,7 +15,9 @@ import {
 } from './action-helpers'
 import { assertAssistantMay } from './assistant-rules'
 import { orchestratorAutomationsClient } from './client'
-import { assertMayUseKind } from './target-permissions'
+import { assertDefinitionPermissions } from './definition-permissions'
+import { assertMayUseKind, targetKindOf } from './target-permissions'
+import type { PlannedTrigger } from '@/server/public-api/steps/step-access'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 import type { WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
@@ -45,9 +44,14 @@ type Asker = 'person' | 'editor' | 'token' | 'assistant' | 'plan'
 
 interface StartRequest {
   workflowId: string
-  target: WorkflowTargetRef
+  /** Null for a workflow that runs without a machine. */
+  target: WorkflowTargetRef | null
   device?: DeviceChoice
   by: Asker
+  /** What a plan starts on. Its limits for management steps then count as well. */
+  trigger?: PlannedTrigger
+  /** The inputs that the deliveries of a webhook fill in. */
+  delivered?: readonly string[]
   /** Runs these steps in place of the saved ones. */
   draft?: AutomationDefinition
   /** The plan already has this workflow and this machine. It stays editable when it can no longer run. */
@@ -143,7 +147,8 @@ const admitDevice = async (
 const admitMachine = async (
   user: Account,
   { target, device = {}, by, stored }: Pick<StartRequest, 'target' | 'device' | 'by' | 'stored'>
-): Promise<{ offer: WorkflowTargetOffer; connected?: ConnectedDevice; attachmentId?: string }> => {
+): Promise<{ offer: WorkflowTargetOffer | null; connected?: ConnectedDevice; attachmentId?: string }> => {
+  if (!target) return { offer: null }
   if (target.kind === 'device') return admitDevice(user, target.id, device, { by, stored })
   assertMayUseKind(user, target.kind)
   // The orchestrator decides whether the machine is there for the account and whether its feature is on.
@@ -163,15 +168,18 @@ export const admitStart = async (user: Account, request: StartRequest) => {
   const machine = await admitMachine(user, request)
   const workflow = await orchestratorAutomationsClient.get(user.ownerUserId, request.workflowId)
   // A plan cannot run once its workflow is for another type, but it can still be renamed or turned off.
-  if (!request.stored || machineTypeTargets[workflowMachineType(workflow)] === request.target.kind)
-    await assertDefinitionPermissions(user, request.draft ?? workflow.definition, machine.offer)
+  if (!request.stored || targetKindOf(workflow.definition) === (request.target?.kind ?? null))
+    await assertDefinitionPermissions(user, request.draft ?? workflow.definition, machine.offer, {
+      trigger: request.trigger,
+      delivered: request.delivered
+    })
   return { workflow, ...machine }
 }
 
 /** Decides the same for steps without a saved workflow. They never start a device or pick its profile. */
 export const admitSteps = async (
   user: Account,
-  { target, attachmentId }: { target: WorkflowTargetRef; attachmentId?: string },
+  { target, attachmentId }: { target: WorkflowTargetRef | null; attachmentId?: string },
   definition: AutomationDefinition
 ) => {
   const { offer } = await admitMachine(user, { target, device: { attachmentId }, by: 'person' })

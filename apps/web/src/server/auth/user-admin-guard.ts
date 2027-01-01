@@ -21,6 +21,14 @@ export const assertAdministratorForMutation = (file: UsersFile, identity: Accoun
   }
 }
 
+/** The owner of a workflow whose step changes accounts or groups. It has no session that could have ended. */
+export const assertAdministratorOfWorkflow = (file: UsersFile, ownerUserId: string) => {
+  const owner = file.users.find(user => user.id === ownerUserId)
+  if (owner && !owner.disabled && !owner.passwordChangeRequired && owner.groupIds.includes(administratorsGroupId))
+    return
+  throw new PublicActionError('Only administrators can change accounts and groups.', { code: 'forbidden', status: 403 })
+}
+
 export const assertCanChangeAdministrator = (
   file: UsersFile,
   user: StoredUser,

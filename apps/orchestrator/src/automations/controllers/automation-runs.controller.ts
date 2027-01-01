@@ -1,10 +1,12 @@
 import {
   applicationWorkflowRunsQuerySchema,
   applicationWorkflowScopeSchema,
+  automationRunPictureQuerySchema,
   busyMachinesQuerySchema,
   workflowRunHistoryQuerySchema,
   type ApplicationWorkflowRunsQuery,
   type ApplicationWorkflowScope,
+  type AutomationRunPictureQuery,
   type BusyMachinesQuery,
   type WorkflowRunHistoryQuery,
 } from '@rebroid/core/contracts/automation-runs';
@@ -78,9 +80,10 @@ export class AutomationRunsController {
   @Get(':runId/picture')
   getRunPicture(
     @Param('runId') runId: string,
-    @Query({ schema: automationOwnerQuerySchema }) query: AutomationOwnerQuery,
+    @Query({ schema: automationRunPictureQuerySchema })
+    { ownerUserId, maxSide }: AutomationRunPictureQuery,
   ) {
-    return this.details.getRunPicture(query.ownerUserId, runId);
+    return this.details.getRunPicture(ownerUserId, runId, maxSide);
   }
 
   @RequiresFeature('feature.workflows')

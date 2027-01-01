@@ -99,7 +99,7 @@ const verification = z.object({
 })
 const connectAdvice =
   'A remembered phone is `ready` at once, if your account can add phones. Any other needs a person: at `awaiting_android_approval` they allow debugging on the phone, and at `awaiting_verification` you verify with `phone_code` and enter the code that they read on it. Refresh to see how far it is.'
-const apkChoice = z.object({
+const apkFile = z.object({
   id: z.string(),
   originalName: z.string(),
   displayName: z.string().nullable(),
@@ -107,10 +107,13 @@ const apkChoice = z.object({
   sizeBytes: z.number(),
   isShared: z.boolean()
 })
+const apkChoice = apkFile.extend({
+  createdAt: z.string().describe('When this file was first uploaded. Uploading it again does not change it.')
+})
 const apkQuery = z.object({ search: searchFilter('Part of the file name, the name or the package name.') })
 const isWanted = (url: URL) => {
   const { search } = parseRouteQuery(url, apkQuery, 'Invalid APK filter.')
-  return (apk: Pick<z.output<typeof apkChoice>, 'originalName' | 'displayName' | 'packageName'>) =>
+  return (apk: Pick<z.output<typeof apkFile>, 'originalName' | 'displayName' | 'packageName'>) =>
     hasText(search, apk.originalName, apk.displayName, apk.packageName)
 }
 const devices = resource('devices:read', 'devices:write')
@@ -270,7 +273,12 @@ export const deviceOperations = [
     '/apks',
     'List personal and shared APKs for installation',
     {
-      assistant: { rule: 'apk.read', name: 'apk.list', short: ['id', 'originalName', 'displayName', 'packageName'] },
+      assistant: {
+        rule: 'apk.read',
+        name: 'apk.list',
+        short: ['id', 'originalName', 'displayName', 'packageName', 'createdAt']
+      },
+      description: 'The newest first.',
       query: apkQuery,
       response: z.array(apkChoice)
     },
@@ -288,7 +296,7 @@ export const deviceOperations = [
       },
       query: apkQuery,
       response: z.array(
-        apkChoice.extend({
+        apkFile.extend({
           sha256: z.string().nullable(),
           sizeBytes: z.number().nullable(),
           ownerUserIds: z.array(z.string()),

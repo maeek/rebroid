@@ -55,10 +55,10 @@ export const uploadedApkSchema = named("UploadedApkResponseDto", {
 export type UploadedApk = z.output<typeof uploadedApkSchema>;
 
 /** An APK its owner may choose for a device. */
-export const uploadedApkChoiceSchema = named(
-  "UploadedApkChoiceDto",
-  uploadedApkFields,
-);
+export const uploadedApkChoiceSchema = named("UploadedApkChoiceDto", {
+  ...uploadedApkFields,
+  createdAt: isoDateTimeField,
+});
 export type UploadedApkChoice = z.output<typeof uploadedApkChoiceSchema>;
 
 const ownerUserIdField = z.string().regex(/\S/).meta({ example: "admin" });

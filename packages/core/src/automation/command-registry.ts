@@ -55,7 +55,7 @@ export const actionInputBindingType = (
   uses: string,
   key: string,
   property: unknown,
-) => {
+): "string" | "number" | "boolean" | undefined => {
   if (!isRecord(property)) return undefined;
   if (uses === "ai.run" && key !== "prompt") return undefined;
   if (uses === "android.adbShell" && key === "command") return undefined;

@@ -364,6 +364,70 @@ describe('AutomationAiYamlDraftService', () => {
     expect(user.content).not.toContain('"uses":"android.');
   });
 
+  it('asks for the steps first, and leaves out objects that nobody named', async () => {
+    const { chat, service } = createService();
+    const machine = (hostId: string) => ({
+      kind: 'virtual-machine',
+      hostId,
+      uuid: '00000000-0000-4000-8000-000000000001',
+    });
+    const workflow = (steps: object[]) =>
+      JSON.stringify({
+        apiVersion: 'rebroid.io/automation/v3',
+        kind: 'Workflow',
+        metadata: { name: 'Clean up' },
+        spec: { inputs: [], steps },
+      });
+    const remove = (id: string, hostId: string) => ({
+      id,
+      uses: 'rebroid.vm.delete',
+      with: { machine: machine(hostId) },
+    });
+    const step = (uses: string) => ({
+      uses,
+      description: `What ${uses} does`,
+      inputSchema: { type: 'object', title: `Input of ${uses}` },
+    });
+    chat
+      .mockResolvedValueOnce({
+        choices: [
+          {
+            message: {
+              role: 'assistant',
+              content: 'rebroid.vm.delete and rebroid.nothing.known',
+            },
+          },
+        ],
+      })
+      .mockResolvedValueOnce(
+        toolResponse(
+          workflow([remove('known', 'lab'), remove('invented', 'other')]),
+        ),
+      );
+
+    const draft = completedDraft(
+      await collectDraftEvents(service, {
+        prompt: 'Delete a second machine too.',
+        machineType: null,
+        currentYaml: workflow([remove('known', 'lab')]),
+        managementSteps: [step('rebroid.vm.delete'), step('rebroid.vm.list')],
+      }),
+    );
+
+    const [first, second] = chat.mock.calls.map(([{ messages }]) =>
+      JSON.stringify(messages),
+    );
+    expect(first).toContain('rebroid.vm.delete (can lose data)');
+    expect(first).not.toContain('Input of');
+    expect(second).toContain('Input of rebroid.vm.delete');
+    expect(second).not.toContain('Input of rebroid.vm.list');
+    expect(draft.incomplete).toBe(true);
+    expect(draft.definition.spec.steps).toMatchObject([
+      { id: 'known', with: { machine: machine('lab') } },
+      { id: 'invented', with: {} },
+    ]);
+  });
+
   it('filters draft commands by allowed tool permissions', async () => {
     const { chat, service } = createService();
     chat.mockResolvedValue(toolResponse(validYaml));

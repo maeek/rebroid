@@ -8,6 +8,8 @@ export interface AlertNews {
 
 /** What a destination is told at once. */
 export interface AlertMessage {
+  kind: 'alerts' | 'test' | 'message';
+  /** Empty when the message has none. */
   title: string;
   /** One line for each alert. Empty when the title says it all. */
   lines: string[];
@@ -74,9 +76,11 @@ const lineOf = ({ event, alert }: AlertNews) => {
 export const alertMessage = (news: AlertNews[]): AlertMessage => {
   const urgent = news.some(({ event }) => event === 'started');
   const lines = news.map(lineOf);
-  if (lines.length === 1) return { title: lines[0], lines: [], urgent, news };
+  if (lines.length === 1)
+    return { kind: 'alerts', title: lines[0], lines: [], urgent, news };
   const more = lines.length - maxLines;
   return {
+    kind: 'alerts',
     title: `${lines.length} changes in Rebroid`,
     lines: [
       ...lines.slice(0, maxLines),
@@ -88,8 +92,18 @@ export const alertMessage = (news: AlertNews[]): AlertMessage => {
 };
 
 export const testMessage = (): AlertMessage => ({
+  kind: 'test',
   title: 'Test message from Rebroid',
   lines: ['Alerts will arrive here.'],
+  urgent: false,
+  news: [],
+});
+
+/** What a person or a workflow sends. */
+export const plainMessage = (text: string, title = ''): AlertMessage => ({
+  kind: 'message',
+  title,
+  lines: [text],
   urgent: false,
   news: [],
 });

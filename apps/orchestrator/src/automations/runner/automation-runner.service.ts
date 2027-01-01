@@ -36,11 +36,9 @@ import { EphemeralAutomationRegistryService } from './ephemeral-automation-regis
 import { adHocStepAutomationIdPrefix } from '@rebroid/core/contracts/automation-runs';
 import { RunnableAutomation } from './automation-runnable';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
-import { deviceBusy } from '@rebroid/core/automation/run-failures';
 import { MetricsService } from '../../metrics/metrics.service';
 import { AutomationEgressRoutesService } from '../egress/automation-egress-routes.service';
 import { getErrorMessage } from '../../common/error-message';
-import { errorBody } from '../../common/errors/error-body';
 import {
   WORKFLOW_TARGETS,
   type WorkflowTargetsPort,
@@ -50,6 +48,7 @@ import {
   type AdmittedRun,
 } from './automation-run-admission.service';
 import { AutomationRunEnd } from './automation-run-end';
+import { MachineBusyError, machineBusyError } from './machine-busy-error';
 import { TargetWork } from './target-work';
 import { workflowTargetOf, type RunGrants } from './automation-target-request';
 import { automationPublicFailure } from './automation-public-failure';
@@ -77,9 +76,6 @@ const terminalStatuses = new Set<AutomationRunStatus>([
 const cancellationWriteRetryDelaysMs = [50, 250];
 const cancellationRecoveryInitialDelayMs = 1_000;
 const cancellationRecoveryMaxDelayMs = 30_000;
-
-/** Another run has the machine. */
-class MachineBusyError extends ConflictException {}
 
 /** A child run may do what its parent may. In the clean-up of a run, a webhook that is gone no longer stops it. */
 const inheritedGrants = (
@@ -161,6 +157,27 @@ export class AutomationRunnerService
     return this.admission.admit('workflow_run', async () =>
       this.store(await this.starts.admit(automation, trigger, options)),
     );
+  }
+
+  /**
+   * Stores a run that could not start and does its steps at the end, so that it can tell of that. Whoever asked and
+   * waits for the answer is told at once instead. Undefined for a workflow without such steps.
+   */
+  enqueueRefused(
+    automation: Automation,
+    trigger: AutomationRunTrigger,
+    options: AutomationRunTargetOptions,
+    refusal: unknown,
+  ) {
+    return this.admission.admit('workflow_run', async () => {
+      const admitted = this.starts.admitRefused(
+        automation,
+        trigger,
+        options,
+        refusal,
+      );
+      return admitted && this.store(admitted);
+    });
   }
 
   enqueueEphemeral(
@@ -393,20 +410,9 @@ export class AutomationRunnerService
       );
     } catch (error) {
       if (error instanceof AutomationRunTargetConflictError)
-        throw this.busyError(admitted);
+        throw machineBusyError(this.targets, admitted);
       throw error;
     }
-  }
-
-  private busyError({ options, record: { targetDeviceId } }: AdmittedRun) {
-    const { busyMessage } = this.targets.providerOf(
-      workflowTargetOf(targetDeviceId, options).kind,
-    );
-    return new MachineBusyError(
-      busyMessage
-        ? errorBody('workflow_machine_busy', busyMessage, { statusCode: 409 })
-        : deviceBusy(targetDeviceId),
-    );
   }
 
   /** Whether the run does the steps that always run at its end, which another stop ends. */
@@ -427,12 +433,19 @@ export class AutomationRunnerService
     );
   }
 
-  /** Ends the steps that runs started by this one do at their end. */
-  private stopEndOfChildren(runId: string) {
-    for (const childId of this.activeChildren(runId)) {
-      this.activeRuns.get(childId)?.end.stop();
-      this.stopEndOfChildren(childId);
-    }
+  /**
+   * Ends the clean-up of a canceled run that goes on now or comes next. That of a run that it waits for comes before
+   * its own. Answers whether there is one.
+   */
+  private endCleanUp(runId: string): boolean {
+    const end = this.activeRuns.get(runId)?.end;
+    if (!end) return false;
+    const ofChildren = this.activeChildren(runId).map((childId) =>
+      this.endCleanUp(childId),
+    );
+    if (ofChildren.includes(true) && !end.isCleaningUp) return true;
+    end.stop();
+    return end.isAwaited;
   }
 
   async cancel(ownerUserId: string, runId: string) {
@@ -442,9 +455,10 @@ export class AutomationRunnerService
     }
     if (terminalStatuses.has(run.status)) return run;
 
-    // The first stop let the run clean up. This one ends that too.
-    this.activeRuns.get(runId)?.end.stop();
-    if (this.pendingCancellations.has(runId)) this.stopEndOfChildren(runId);
+    // The first stop lets the run clean up. The next one ends that, however early it comes.
+    const end = this.activeRuns.get(runId)?.end;
+    if (this.pendingCancellations.has(runId)) this.endCleanUp(runId);
+    else if (end?.isCleaningUp) end.stop();
     const canceled = await this.cancellationOf(runId);
     return (
       canceled ??
@@ -553,7 +567,8 @@ export class AutomationRunnerService
     {
       runnable,
       options: targetOptions,
-    }: Pick<AdmittedRun, 'runnable' | 'options'>,
+      refusal,
+    }: Pick<AdmittedRun, 'runnable' | 'options' | 'refusal'>,
     child?: { parent: ParentRun; block?: BlockRun },
   ) {
     const active = this.getOrCreateActiveRun(runId);
@@ -571,6 +586,7 @@ export class AutomationRunnerService
           targetOptions.shortcutInvocation ||
           targetOptions.assertWebhookGrant) && { capturedWorkflow: runnable }),
         targetOptions,
+        refusal,
         abortSignal,
         admitTargetWork: active.targetWork.admit,
         end: active.end,

@@ -54,11 +54,15 @@ export const saveAlertDestinationAction = serverAction({
   run: async ({ id, ...input }, admin) => {
     if (id === null) {
       const created = await client.createDestination(input)
-      auditDestination(admin, 'create', created, { enabled: created.enabled })
+      auditDestination(admin, 'create', created, { enabled: created.enabled, openToAll: created.openToAll })
       return created
     }
     const saved = await client.updateDestination(id, input)
-    auditDestination(admin, 'update', saved, { enabled: saved.enabled, addressChanged: input.target !== undefined })
+    auditDestination(admin, 'update', saved, {
+      enabled: saved.enabled,
+      openToAll: saved.openToAll,
+      addressChanged: input.target !== undefined
+    })
     return saved
   }
 })

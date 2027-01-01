@@ -50,7 +50,9 @@ export const startSavedWorkflow = async (
 ) => {
   assertAutomationPermission(actor, 'automations:run')
   const input = withDeviceId(request)
-  const { target = { kind: 'device', id: input.targetDeviceId ?? '' }, ...options } = input
+  const { target: hosted, ...options } = input
+  const target =
+    hosted ?? (input.targetDeviceId === undefined ? null : { kind: 'device' as const, id: input.targetDeviceId })
   assertNoDeviceOptions(target, options)
   // The orchestrator then decides whether the machine is there.
   const { attachmentId, connected } = await admitStart(actor, { workflowId, target, device: options, by })
@@ -65,7 +67,7 @@ export const startSavedWorkflow = async (
           requestDigest: createHmac('sha256', repeat.credential).update(canonical).digest('hex')
         }
   const keepsProfile =
-    by === 'assistant' && target.kind === 'device' && !connected && !input.profileMode && !input.profileName
+    by === 'assistant' && target?.kind === 'device' && !connected && !input.profileMode && !input.profileName
   return jsonRequest(
     `/automations/${workflowId}/api-runs`,
     'POST',

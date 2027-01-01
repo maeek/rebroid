@@ -203,7 +203,8 @@ const normalizeMachines = (
       `${path} must be a list of machines of the type ${machineType}, or an output or input that names them.`,
     );
   }
-  if (raw.length === 0 || raw.length > maxBlockMachines) {
+  const isEmpty = raw.length === 0 && !scope.mayBeIncomplete;
+  if (isEmpty || raw.length > maxBlockMachines) {
     throw new BadRequestException(
       `${path} must name from 1 to ${maxBlockMachines} machines.`,
     );

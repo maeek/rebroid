@@ -27,6 +27,7 @@ import { requireFeature } from '@/server/orchestrator/features'
 import { containerWorkspaceKeepsFiles } from '@/shared/model/machines/container-workspace'
 import { hasText, listPageOf, listPageQuery, pageOfList, searchFilter } from './list-page'
 import { actionData, resource, scopedMethod } from './operation'
+import { newWorkspaceRuns, sameWorkspaceRuns, workspaceIsGone, workspaceStops } from './steps/follows'
 import { workspaceTemplateOperations } from './workspace-templates'
 import type { ContainerWorkspace } from '@/shared/contracts/container-workspaces'
 
@@ -164,7 +165,17 @@ export const containerWorkspaceOperations = [
     '/container-workspaces',
     'Create a container from a workspace, and start it',
     {
-      assistant: { rule: 'workspace.create', name: 'workspace.create' },
+      assistant: {
+        rule: 'workspace.create',
+        name: 'workspace.create',
+        workflow: {
+          done: newWorkspaceRuns,
+          creates: {
+            output: 'machine',
+            undo: { uses: 'rebroid.workspace.delete', field: 'machine', with: { deleteHome: true } }
+          }
+        }
+      },
       description:
         'Assistants also need the rule for starting containers. Answers before the start is done, which downloads an image that is new. Read the container to follow it.',
       body: z.strictObject(createContainerWorkspaceSchema.shape),
@@ -180,7 +191,11 @@ export const containerWorkspaceOperations = [
     '/container-workspaces/{id}/start',
     'Start a container',
     {
-      assistant: { rule: 'workspace.start', name: 'workspace.start' },
+      assistant: {
+        rule: 'workspace.start',
+        name: 'workspace.start',
+        workflow: { done: sameWorkspaceRuns, twin: 'machine.start' }
+      },
       description: 'Answers before the start is done. Read the container to follow it.',
       body: z.strictObject(startContainerWorkspaceSchema.shape).optional(),
       response: details,
@@ -197,12 +212,14 @@ export const containerWorkspaceOperations = [
         {
           rule: 'workspace.stop',
           name: 'workspace.stop',
+          workflow: { done: workspaceStops, twin: 'machine.shutdown' },
           when: { deleteFiles: false },
           description: 'Refused for a container whose files would be deleted.'
         },
         {
           rule: 'workspace.stop',
           name: 'workspace.stopAndDeleteFiles',
+          workflow: { done: workspaceStops },
           losesData: true,
           when: { deleteFiles: true },
           description: 'Also for a container whose files are deleted when it stops.'
@@ -270,7 +287,12 @@ export const containerWorkspaceOperations = [
     '/container-workspaces/{id}',
     'Delete a container',
     {
-      assistant: { rule: 'workspace.delete', name: 'workspace.delete', losesData: true },
+      assistant: {
+        rule: 'workspace.delete',
+        name: 'workspace.delete',
+        workflow: { done: workspaceIsGone, heldMachine: 'ends' },
+        losesData: true
+      },
       description:
         'Stops it first. Files outside a saved home folder are gone for good. Without `deleteHome` the volume with that folder stays on the server, but no container uses it any more.',
       body: z.strictObject({ deleteHome: deleteContainerWorkspaceSchema.shape.deleteHome.default(false) }).optional(),

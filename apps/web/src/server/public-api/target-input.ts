@@ -17,7 +17,12 @@ import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
  * digest of a request that does not use it must stay what it was.
  */
 export const oneMachineInput = {
-  targetDeviceId: z.uuid().optional().describe('A device by its id. Send either this or target.'),
+  targetDeviceId: z
+    .uuid()
+    .optional()
+    .describe(
+      'A device by its id. Send either this or target, and neither for a workflow that runs without a machine.'
+    ),
   target: workflowTargetSchema
     .optional()
     .describe(
@@ -27,8 +32,6 @@ export const oneMachineInput = {
 
 type OneMachineInput = { target?: unknown; targetDeviceId?: unknown }
 
-export const namesOneMachine = ({ target, targetDeviceId }: OneMachineInput) =>
-  Boolean(target) !== Boolean(targetDeviceId)
 export const namesAtMostOneMachine = ({ target, targetDeviceId }: OneMachineInput) => !target || !targetDeviceId
 
 /** What the reference adds to the scope of an operation that can name a machine other than a device. */
@@ -43,7 +46,7 @@ type DeviceOptions = {
 }
 
 /** Refuses what only a device has, when the request names another machine. */
-export const assertNoDeviceOptions = (target: WorkflowTargetRef | undefined, options: DeviceOptions) => {
+export const assertNoDeviceOptions = (target: WorkflowTargetRef | null | undefined, options: DeviceOptions) => {
   if (!target || target.kind === 'device') return
   if (
     options.attachmentId ||

@@ -14,6 +14,8 @@ const choiceColumns = [
   'isShared',
 ] as const;
 type ChoiceCandidate = Pick<UploadedApk, (typeof choiceColumns)[number]> & {
+  /** ISO 8601, because a raw query answers what the database keeps. */
+  createdAt: string;
   packageBlocked: number;
   hasPackageRules: number;
 };
@@ -86,10 +88,15 @@ export class UploadedApksRepository {
     });
   }
 
+  /** The newest first. */
   listChoiceCandidates(ownerUserId: string) {
     return this.uploadedApks
       .createQueryBuilder('upload')
       .select(choiceColumns.map((field) => `upload.${field} AS ${field}`))
+      .addSelect(
+        "strftime('%Y-%m-%dT%H:%M:%fZ', upload.createdAt)",
+        'createdAt',
+      )
       .addSelect(
         "EXISTS (SELECT 1 FROM apk_block_rules WHERE scope = 'package' AND value = upload.packageName)",
         'packageBlocked',

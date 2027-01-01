@@ -568,22 +568,21 @@ export class AutomationTriggersService implements OnModuleInit {
       trigger.automationId,
     );
     const config = this.triggerScheduler.parseScheduleConfig(trigger);
-    const run = await this.enqueueTriggerRun(
-      trigger,
+    const run = await this.runner.enqueue(
       automation,
-      config,
-      markOfRun(askedBy),
+      AutomationRunTrigger.Schedule,
+      this.triggerRunOptions(trigger, automation, config, markOfRun(askedBy)),
     );
     await this.recordSchedule(trigger, config);
     return this.mapper.run(run);
   }
 
-  private enqueueTriggerRun(
+  private triggerRunOptions(
     trigger: AutomationTrigger,
     automation: Automation,
     config: ScheduleTriggerConfig,
     mark: Pick<AutomationRunTargetOptions, 'assistant'> = {},
-  ) {
+  ): AutomationRunTargetOptions {
     const definition = readStoredAutomationDefinition(
       automation.definitionJson,
     );
@@ -591,7 +590,7 @@ export class AutomationTriggersService implements OnModuleInit {
       ...textInputOverrides(config.inputs ?? {}, definition),
       ...readBoundWorkflowSecrets(bindingFor(trigger), definition),
     };
-    return this.runner.enqueue(automation, AutomationRunTrigger.Schedule, {
+    return {
       ...(Object.keys(overrides).length && { inputs: overrides }),
       ...(Object.keys(JSON.parse(trigger.inputSecretsJson ?? '{}') as object)
         .length && {
@@ -609,7 +608,28 @@ export class AutomationTriggersService implements OnModuleInit {
       // The workflow may have lost its machine since the schedule was saved.
       ...(machineTypeOf(definition) !== null &&
         runTargetOptions(trigger, config)),
-    });
+    };
+  }
+
+  /** Nobody waits for the answer to a schedule, so its workflow may have steps that tell what went wrong. */
+  private async runEndOf(
+    trigger: AutomationTrigger,
+    automation: Automation,
+    config: ScheduleTriggerConfig,
+    refusal: unknown,
+  ) {
+    try {
+      await this.runner.enqueueRefused(
+        automation,
+        AutomationRunTrigger.Schedule,
+        this.triggerRunOptions(trigger, automation, config),
+        refusal,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Scheduled automation trigger ${trigger.id} could not run the steps at the end: ${getErrorMessage(error)}`,
+      );
+    }
   }
 
   private async recordSchedule(
@@ -678,7 +698,11 @@ export class AutomationTriggersService implements OnModuleInit {
       return;
     const attemptedAt = new Date();
     try {
-      await this.enqueueTriggerRun(trigger, automation, config);
+      await this.runner.enqueue(
+        automation,
+        AutomationRunTrigger.Schedule,
+        this.triggerRunOptions(trigger, automation, config),
+      );
     } catch (error) {
       if (error instanceof FeatureDisabledException) {
         // The target cannot run while its kind is off: the skip and its reason stay on the trigger.
@@ -702,6 +726,7 @@ export class AutomationTriggersService implements OnModuleInit {
       this.logger.warn(
         `Scheduled automation trigger ${trigger.id} could not enqueue a run: ${getErrorMessage(error)}`,
       );
+      await this.runEndOf(trigger, automation, config, error);
       await this.recordSchedule(trigger, config, {
         at: attemptedAt,
         message: failure.message,

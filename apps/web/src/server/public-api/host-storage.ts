@@ -62,6 +62,7 @@ export const hostStorageOperations = [
       assistant: {
         rule: 'host.read',
         name: 'storagePool.list',
+        workflow: { lists: { pools: 'storage-pool' } },
         short: [
           'pools.uuid',
           'pools.name',
@@ -81,7 +82,14 @@ export const hostStorageOperations = [
     '/hosts/{hostId}/storage-pools',
     'Create a storage pool',
     {
-      assistant: { rule: 'host.write', name: 'storagePool.create' },
+      assistant: {
+        rule: 'host.write',
+        name: 'storagePool.create',
+        workflow: {
+          done: 'at-once',
+          creates: { output: 'pool', undo: { uses: 'rebroid.storagePool.delete', field: 'pool', with: {} } }
+        }
+      },
       body: z.strictObject(createStoragePoolSchema.shape),
       response: poolView,
       status: 201
@@ -131,6 +139,7 @@ export const hostStorageOperations = [
       assistant: {
         rule: 'host.read',
         name: 'storageVolume.list',
+        workflow: { lists: { items: 'storage-volume' } },
         short: ['name', 'format', 'capacityBytes', 'allocationBytes', 'guestTools', 'usedBy']
       },
       query: volumeQuery,
@@ -161,7 +170,14 @@ export const hostStorageOperations = [
     `${poolPath}/volumes`,
     'Create an empty disk in a storage pool',
     {
-      assistant: { rule: 'host.write', name: 'storageVolume.create' },
+      assistant: {
+        rule: 'host.write',
+        name: 'storageVolume.create',
+        workflow: {
+          done: 'at-once',
+          creates: { output: 'volume', undo: { uses: 'rebroid.storageVolume.delete', field: 'volume', with: {} } }
+        }
+      },
       body: z.strictObject(createDiskVolumeSchema.shape),
       response: z.object({ name: z.string() }),
       status: 201
@@ -196,7 +212,7 @@ export const hostStorageOperations = [
     `${poolPath}/guest-tools`,
     'Download an ISO image as guest tools',
     {
-      assistant: { rule: 'host.write', name: 'guestTools.download' },
+      assistant: { rule: 'host.write', name: 'guestTools.download', workflow: { done: 'at-once' } },
       description: 'A job goes on with the download. The image is approved as guest tools once it is complete.',
       body: z.strictObject(downloadGuestToolsSchema.shape),
       response: z.object(guestToolsDownloadSchema.shape),

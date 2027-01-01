@@ -10,6 +10,7 @@ import type { TargetCapability } from '@rebroid/core/automation/target-capabilit
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/workflow-draft', () => ({ openWorkflowDraft: vi.fn() }))
+vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: () => Promise.resolve({ features: [] }) }))
 vi.mock('@/server/orchestrator/automations/client', () => ({
   orchestratorAutomationsClient: { listCommands: vi.fn() }
 }))

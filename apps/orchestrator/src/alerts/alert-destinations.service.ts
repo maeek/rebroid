@@ -9,12 +9,13 @@ import type {
   AlertDestination,
   AlertDestinations,
   AlertTarget,
+  RequestAlertMessage,
   SaveAlertDestination,
 } from '@rebroid/core/contracts/alerts';
 import { randomUUID } from 'node:crypto';
 import { errorBody } from '../common/errors/error-body';
 import { AlertDeliveryService } from './delivery/alert-delivery.service';
-import { testMessage } from './delivery/alert-text';
+import { plainMessage, testMessage } from './delivery/alert-text';
 import { addressOf, sealTarget } from './delivery/destination-target';
 import type { AlertDestinationRow } from './persistence/alert.entities';
 import { AlertDestinationsRepository } from './persistence/alert-destinations.repository';
@@ -24,6 +25,7 @@ const viewOf = (row: AlertDestinationRow): AlertDestination => ({
   name: row.name,
   type: row.type,
   enabled: row.enabled,
+  openToAll: row.openToAll,
   server: row.server,
   lastSentAt: row.lastSentAt?.toISOString() ?? null,
   problem: row.problem && { code: row.problem, status: row.problemStatus },
@@ -58,6 +60,7 @@ export class AlertDestinationsService {
 
   async create({
     target,
+    openToAll = false,
     ...request
   }: SaveAlertDestination): Promise<AlertDestination> {
     if (!target)
@@ -69,6 +72,7 @@ export class AlertDestinationsService {
       ...request,
       ...stored(id, target),
       id,
+      openToAll,
       lastSentAt: null,
       createdAt: new Date(),
     };
@@ -101,6 +105,21 @@ export class AlertDestinationsService {
     const row = await this.rows.find(id);
     if (!row) throw notFound();
     await this.delivery.sendTo(row, testMessage());
+    return this.view(id);
+  }
+
+  /** Sends a message of an account there. One that the account may not use does not exist for it. */
+  async send(
+    id: string,
+    { administrator, title, text }: RequestAlertMessage,
+  ): Promise<AlertDestination> {
+    const row = await this.rows.find(id);
+    if (!row || (!administrator && !row.openToAll)) throw notFound();
+    if (!row.enabled)
+      throw new ConflictException(
+        errorBody('conflict', `The destination ${row.name} is turned off.`),
+      );
+    await this.delivery.sendTo(row, plainMessage(text, title));
     return this.view(id);
   }
 

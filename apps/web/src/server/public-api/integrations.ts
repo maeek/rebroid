@@ -19,13 +19,7 @@ import { saveShortcutAction, deleteWorkflowShortcutAction } from '@/server/short
 import { readWorkflowShortcuts } from '@/server/shortcuts/queries'
 import { workflowShortcutInput } from '@/server/shortcuts/schemas'
 import { actionData, resource } from './operation'
-import {
-  assertNoDeviceOptions,
-  namesAtMostOneMachine,
-  namesOneMachine,
-  oneMachineInput,
-  machineScopeNote
-} from './target-input'
+import { assertNoDeviceOptions, namesAtMostOneMachine, oneMachineInput, machineScopeNote } from './target-input'
 
 const workflowRevision = z.int().nonnegative().describe('The inputRevision of the workflow you reviewed.')
 const machine = z.strictObject({
@@ -50,8 +44,11 @@ const listener = machine.extend({
 // Answers drop what they do not list, so a field that the orchestrator adds does not fail a request that already worked.
 const listenerView = z.object({
   ...listener.omit({ secretChanges: true, workflowRevision: true }).shape,
-  target: workflowTargetSchema,
-  targetDeviceId: z.string().describe('The UUID of a virtual machine, which its target tells apart by host.'),
+  target: workflowTargetSchema.optional().describe('Left out when the workflow runs without a machine.'),
+  targetDeviceId: z
+    .string()
+    .optional()
+    .describe('The UUID of a virtual machine, which its target tells apart by host. Left out without a machine.'),
   startPolicy: z.enum(['require-running', 'start-if-needed']),
   id: z.string(),
   revision: z.int().positive(),
@@ -92,14 +89,19 @@ const delivery = z.object({
     })
   )
 })
-const shortcutView = workflowShortcutInput.extend({
+const shortcutView = z.object({
+  ...workflowShortcutInput.shape,
   id: z.string(),
   revision: z.number(),
   workflowName: z.string(),
   targetName: z.string(),
   schemaVersion: z.literal(1),
   createdAt: z.string(),
-  updatedAt: z.string()
+  updatedAt: z.string(),
+  changedByAssistant: z
+    .literal(true)
+    .optional()
+    .describe('An AI assistant changed it last, so its runs keep to the rules for assistants.')
 })
 const webhooks = resource('webhooks:read', 'webhooks:write')
 const workflows = resource('workflows:read', 'workflows:write')
@@ -132,7 +134,12 @@ export const integrationOperations = [
     '/webhooks',
     'Create a webhook endpoint',
     {
-      assistant: { rule: 'workflow.triggers', name: 'webhook.create', secret: true },
+      assistant: {
+        rule: 'workflow.triggers',
+        name: 'webhook.create',
+        workflow: { not: 'answers-a-secret' },
+        secret: true
+      },
       response: issued,
       body: webhookName.extend(deliverySettings.partial().shape),
       status: 201
@@ -171,7 +178,13 @@ export const integrationOperations = [
     '/webhooks/{id}/rotate',
     'Replace the webhook URL',
     {
-      assistant: { rule: 'workflow.triggers', name: 'webhook.replaceUrl', losesData: true, secret: true },
+      assistant: {
+        rule: 'workflow.triggers',
+        name: 'webhook.replaceUrl',
+        workflow: { not: 'answers-a-secret' },
+        losesData: true,
+        secret: true
+      },
       response: issued,
       scopeNote: machineScopeNote
     },
@@ -190,9 +203,13 @@ export const integrationOperations = [
     '/webhooks/{id}/listeners',
     'Subscribe a workflow and target',
     {
-      assistant: { rule: 'workflow.triggers', name: 'webhook.addListener' },
+      assistant: {
+        rule: 'workflow.triggers',
+        name: 'webhook.addListener',
+        workflow: { done: 'at-once', creates: null, rare: true }
+      },
       response: endpoint,
-      body: listener.refine(namesOneMachine),
+      body: listener.refine(namesAtMostOneMachine),
       status: 201,
       scopeNote: machineScopeNote
     },
@@ -205,7 +222,7 @@ export const integrationOperations = [
     '/webhooks/{id}/listeners/{listenerId}',
     'Update the machine or the inputs of a listener and approve the current workflow revision',
     {
-      assistant: { rule: 'workflow.triggers', name: 'webhook.updateListener' },
+      assistant: { rule: 'workflow.triggers', name: 'webhook.updateListener', workflow: { rare: true } },
       response: endpoint,
       body: listener
         .omit({ workflowId: true })
@@ -222,7 +239,15 @@ export const integrationOperations = [
   webhooks.delete(
     '/webhooks/{id}/listeners/{listenerId}',
     'Remove a workflow listener',
-    { assistant: { rule: 'workflow.triggers', name: 'webhook.removeListener', losesData: true }, response: endpoint },
+    {
+      assistant: {
+        rule: 'workflow.triggers',
+        name: 'webhook.removeListener',
+        workflow: { rare: true },
+        losesData: true
+      },
+      response: endpoint
+    },
     async ({ params }) => actionData(removeWebhookListenerAction({ id: params.id, listenerId: params.listenerId }))
   ),
   webhooks.get(
@@ -260,7 +285,11 @@ export const integrationOperations = [
     '/shortcuts',
     'Create a personal workflow shortcut',
     {
-      assistant: { rule: 'workflow.triggers', name: 'shortcut.create' },
+      assistant: {
+        rule: 'workflow.triggers',
+        name: 'shortcut.create',
+        workflow: { done: 'at-once', creates: { output: 'shortcut', undo: null, kind: 'shortcut' } }
+      },
       response: shortcutView,
       body: workflowShortcutInput,
       status: 201,
@@ -272,7 +301,7 @@ export const integrationOperations = [
     '/shortcuts/{id}',
     'Replace shortcut settings',
     {
-      assistant: { rule: 'workflow.triggers', name: 'shortcut.update' },
+      assistant: { rule: 'workflow.triggers', name: 'shortcut.update', workflow: { rare: true } },
       response: shortcutView,
       body: z.strictObject({ revision: z.int().positive(), settings: workflowShortcutInput }),
       scopeNote: machineScopeNote

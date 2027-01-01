@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { runRouteHandler } from '@/server/http/route-handler'
 import { parseBoundedRouteJson } from '@/server/http/route-input'
-import { requireAutomationUser, validatePermittedWorkflowYaml } from '@/server/orchestrator/automations/action-helpers'
+import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
+import { checkWorkflowYaml } from '@/server/orchestrator/automations/definition-permissions'
 
 const validationInput = z.object({ yaml: z.string() }).strict()
 const maximumRequestBytes = 4 * 1024 * 1024
@@ -14,5 +15,5 @@ export const POST = (request: Request) =>
       tooLargeMessage: 'Workflow YAML is too large.',
       invalidMessage: 'Enter workflow YAML to validate.'
     })
-    return validatePermittedWorkflowYaml(user, yaml)
+    return checkWorkflowYaml(user, yaml)
   })

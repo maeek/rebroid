@@ -5,11 +5,11 @@ import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications
 import { enforceRuntimeQuotas } from '@/server/orchestrator/applications/resource-quota'
 import {
   assertAutomationPermission,
-  assertDefinitionPermissions,
   assertDeviceCommand,
   assertRunProfilePermission
 } from '@/server/orchestrator/automations/action-helpers'
-import { assertAssistantMay, isAssistant } from '@/server/orchestrator/automations/assistant-rules'
+import { assertAssistantMay } from '@/server/orchestrator/automations/assistant-rules'
+import { assertDefinitionPermissions } from '@/server/orchestrator/automations/definition-permissions'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { hasPermission } from '@/shared/permissions/permissions'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
@@ -25,17 +25,16 @@ interface ExecutionGrant {
   groupIds?: readonly string[]
 }
 
-/**
- * The scopes of a run that acts as an assistant. What the assistant's own token lacked was refused when it saved the
- * workflow. A token that is one of an assistant itself gets nothing that it has not.
- */
-const scopesAsAssistant = (scopes: readonly ApiTokenScope[] = []): readonly ApiTokenScope[] =>
-  isAssistant(scopes) ? scopes : [...scopes, 'machines:control', 'machines:shell']
+/** The steps that manage something are checked when each of them runs, in the request that has web do it. */
+const atRun = ({ webhook }: { webhook?: boolean }) => ({
+  withoutManagement: true as const,
+  ...(webhook && { trigger: 'webhook' as const })
+})
 
 export const authorizeAutomationExecution = async (input: {
   ownerUserId: string
   definition: AutomationDefinition
-  /** A device. Another machine comes in `target` instead. */
+  /** A device. Another machine comes in `target` instead, and a run without a machine has neither. */
   targetDeviceId?: string
   target?: Exclude<WorkflowTargetRef, { kind: 'device' }>
   attachmentId?: string
@@ -59,7 +58,7 @@ export const authorizeAutomationExecution = async (input: {
     permissions: account.effectivePermissions,
     quotas: account.effectiveQuotas,
     ...input.token,
-    ...(input.assistant && { scopes: scopesAsAssistant(input.token?.scopes) })
+    ...(input.assistant && { assistant: true as const })
   }
   if (input.webhook) assertAutomationPermission(user, 'automations:manage')
   assertAutomationPermission(user, 'automations:run')
@@ -68,12 +67,13 @@ export const authorizeAutomationExecution = async (input: {
     return authorizeOnContainerWorkspace(input, { ...user, groupIds: account.groupIds })
   if (input.target) return authorizeOnVirtualMachine(input, user)
   const { targetDeviceId } = input
-  if (!targetDeviceId) throw new PublicActionError('Choose a target device.', { code: 'validation' })
+  if (targetDeviceId === undefined) return authorizeWithoutMachine(input, user)
   const external = input.attachmentId !== undefined || input.operation === 'connect'
   const defaultAiCapabilities = await assertDefinitionPermissions(
     user,
     input.definition,
-    external ? 'external-device' : 'device'
+    external ? 'external-device' : 'device',
+    atRun(input)
   )
   // The definition alone does not tell that the agent lost one of the tools it was given when the run started.
   if (input.command && input.operation !== 'connect')
@@ -112,6 +112,23 @@ export const authorizeAutomationExecution = async (input: {
 }
 
 /**
+ * A run without a machine. The steps that it has besides those that manage something wait, run other workflows or work
+ * on machines that a block names, and the orchestrator asks again for each of those machines.
+ */
+const authorizeWithoutMachine = async (
+  input: Parameters<typeof authorizeAutomationExecution>[0],
+  user: Parameters<typeof assertDefinitionPermissions>[0] & { quotas: { maxOpenApps: number | null } }
+) => {
+  if (input.operation !== 'attach' || input.attachmentId || input.profileMode || input.profileName)
+    throw new PublicActionError('Workflows without a machine take no attachment, startup or profile options.', {
+      code: 'forbidden',
+      status: 403
+    })
+  const defaultAiCapabilities = await assertDefinitionPermissions(user, input.definition, null, atRun(input))
+  return { maxOpenApps: user.quotas.maxOpenApps, canUseInternet: false, defaultAiCapabilities }
+}
+
+/**
  * A run on a virtual machine. The orchestrator knows who owns the machine and checks that itself, before this and
  * again before each step, so only the account's permissions for the steps are checked here. A start asks for the
  * account's limit on its own.
@@ -119,7 +136,7 @@ export const authorizeAutomationExecution = async (input: {
 const authorizeOnVirtualMachine = async (
   input: Pick<
     Parameters<typeof authorizeAutomationExecution>[0],
-    'definition' | 'operation' | 'attachmentId' | 'profileMode' | 'profileName'
+    'definition' | 'operation' | 'attachmentId' | 'profileMode' | 'profileName' | 'webhook'
   >,
   user: Parameters<typeof assertDefinitionPermissions>[0] & { quotas: { maxOpenApps: number | null } }
 ) => {
@@ -130,7 +147,12 @@ const authorizeOnVirtualMachine = async (
     })
   }
   assertAutomationPermission(user, 'virtual-machines:view')
-  const defaultAiCapabilities = await assertDefinitionPermissions(user, input.definition, 'virtual-machine')
+  const defaultAiCapabilities = await assertDefinitionPermissions(
+    user,
+    input.definition,
+    'virtual-machine',
+    atRun(input)
+  )
   return { maxOpenApps: user.quotas.maxOpenApps, canUseInternet: false, defaultAiCapabilities }
 }
 
@@ -141,7 +163,7 @@ const authorizeOnVirtualMachine = async (
 const authorizeOnContainerWorkspace = async (
   input: Pick<
     Parameters<typeof authorizeAutomationExecution>[0],
-    'definition' | 'operation' | 'attachmentId' | 'profileMode' | 'profileName'
+    'definition' | 'operation' | 'attachmentId' | 'profileMode' | 'profileName' | 'webhook'
   >,
   user: Parameters<typeof assertDefinitionPermissions>[0] & {
     quotas: { maxOpenApps: number | null }
@@ -157,7 +179,12 @@ const authorizeOnContainerWorkspace = async (
   const starts = input.operation === 'start'
   assertAutomationPermission(user, 'container-workspaces:view')
   if (starts) assertAutomationPermission(user, 'container-workspaces:operate')
-  const defaultAiCapabilities = await assertDefinitionPermissions(user, input.definition, 'container-workspace')
+  const defaultAiCapabilities = await assertDefinitionPermissions(
+    user,
+    input.definition,
+    'container-workspace',
+    atRun(input)
+  )
   return {
     maxOpenApps: user.quotas.maxOpenApps,
     canUseInternet: false,
@@ -180,7 +207,7 @@ const authorizeOnContainer = async (
       status: 403
     })
   }
-  const defaultAiCapabilities = await assertDefinitionPermissions(user, input.definition, 'container')
+  const defaultAiCapabilities = await assertDefinitionPermissions(user, input.definition, 'container', atRun(input))
   return { maxOpenApps: user.quotas.maxOpenApps, canUseInternet: false, defaultAiCapabilities }
 }
 

@@ -30,6 +30,7 @@ const phone: AlertDestination = {
   name: 'My phone',
   type: 'ntfy',
   enabled: true,
+  openToAll: false,
   server: 'ntfy.example.com',
   lastSentAt: null,
   problem: null,

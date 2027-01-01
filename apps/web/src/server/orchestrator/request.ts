@@ -131,7 +131,7 @@ const deadlineSignal = (signal: AbortSignal | null | undefined, timeoutMs: numbe
 const requestSource = () => {
   const actor = currentOperationActor()
   if (!actor) return requestSources.console
-  return actor.scopes?.includes('machines:control') ? requestSources.assistant : requestSources.token
+  return actor.assistant || actor.scopes?.includes('machines:control') ? requestSources.assistant : requestSources.token
 }
 
 const defaultHeadersFor = (init: RequestInit | undefined, requestId: string) => {
@@ -169,6 +169,8 @@ const fetchResponse = async (path: string, init?: OrchestratorRequestInit) => {
   const { timeoutMs = defaultTimeoutMs(init?.method), allowNotModified = false, ...requestInit } = init ?? {}
   const method = requestInit.method ?? 'GET'
   const signal = deadlineSignal(requestInit.signal, timeoutMs)
+  const changes = ['GET', 'HEAD'].includes(method.toUpperCase()) ? undefined : currentOperationActor()?.changes
+  if (changes) changes.sent = true
   let response: Response
   try {
     response = await fetch(getOrchestratorApiUrl(path), {
@@ -187,6 +189,7 @@ const fetchResponse = async (path: string, init?: OrchestratorRequestInit) => {
     const body = await readResponseBody(response, path, method, requestId, signal)
     throw parseResponseError(response, body, requestId)
   }
+  if (changes) changes.made = true
   return { response, requestId, method, signal }
 }
 

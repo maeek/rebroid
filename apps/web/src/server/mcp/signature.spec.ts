@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { bodyOf, namedActions, type JsonSchema } from './actions'
+import { bodyOf, namedActions, type JsonSchema } from '@/server/public-api/named-actions'
 import { namesMachine, schemaAt, signatureOf } from './signature'
 
 const typeOf = (schema: z.ZodType) => signatureOf(z.toJSONSchema(schema, { io: 'input' }))

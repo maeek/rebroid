@@ -13,7 +13,12 @@ const timeoutMs = 10_000;
 const maxText = 1_900;
 
 const plainText = ({ title, lines }: AlertMessage) =>
-  [title, ...lines].join('\n').slice(0, maxText);
+  [title, ...lines].filter(Boolean).join('\n').slice(0, maxText);
+
+const ntfyTags = ({ kind, urgent }: AlertMessage) => {
+  if (kind === 'message') return [];
+  return [urgent ? 'warning' : 'white_check_mark'];
+};
 
 /** The characters that Slack reads as markup. */
 const escapeForSlack = (text: string) =>
@@ -24,10 +29,10 @@ const bodyFor = (target: AlertTarget, message: AlertMessage): object => {
     case 'ntfy':
       return {
         topic: target.topic,
-        title: message.title,
-        message: message.lines.join('\n') || message.title,
+        ...(message.title && { title: message.title }),
+        message: message.lines.join('\n').slice(0, maxText) || message.title,
         priority: message.urgent ? 4 : 3,
-        tags: [message.urgent ? 'warning' : 'white_check_mark'],
+        tags: ntfyTags(message),
       };
     case 'discord':
       // A name in it must not call anybody.
@@ -38,7 +43,7 @@ const bodyFor = (target: AlertTarget, message: AlertMessage): object => {
       return { chat_id: target.chatId, text: plainText(message) };
     case 'webhook':
       return {
-        event: message.news.length > 0 ? 'alerts' : 'test',
+        event: message.kind,
         text: plainText(message),
         alerts: message.news,
       };

@@ -88,7 +88,8 @@ const remove = (named: unknown) =>
   });
 const ownMachine = { $ref: { source: 'runContext', key: 'target' } };
 
-const childrenOf = (runId: string) => world.runs.listChildren('owner', runId);
+const childrenOf = async (runId: string) =>
+  (await world.runs.listChildren('owner', runId)).map(({ run }) => run);
 const resultOf = async (runId: string, stepId: string) =>
   (await world.results(runId)).find((result) => result.stepId === stepId);
 /** Fails each use of these machines. */

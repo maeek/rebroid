@@ -69,6 +69,7 @@ import {
   readMachineTuning
 } from '@/server/orchestrator/virtual-machines/reads'
 import { hasText, searchFilter } from './list-page'
+import { machineBackup } from './steps/follows'
 import { done, doneAfter, machinePath, machines, readDetails, refOf, resultOf } from './virtual-machine-view'
 
 const hardwarePath = `${machinePath}/hardware`
@@ -135,6 +136,7 @@ export const machineHardwareOperations = [
       assistant: {
         rule: 'vm.read',
         name: 'vm.getHardwareOptions',
+        workflow: { not: 'helps-writing' },
         short: [
           'maxVcpus',
           'target.machine',
@@ -192,7 +194,12 @@ export const machineHardwareOperations = [
     `${hardwarePath}/preview`,
     'Read the domain XML that a hardware change would make',
     {
-      assistant: { rule: 'vm.update', name: 'vm.previewHardware', administrator: true },
+      assistant: {
+        rule: 'vm.update',
+        name: 'vm.previewHardware',
+        workflow: { not: 'helps-writing' },
+        administrator: true
+      },
       description: 'For administrators. Nothing changes.',
       body: hardwareChange,
       response: z.object({ xml: machineDefinitionPreviewSchema.shape.xml })
@@ -281,6 +288,7 @@ export const machineHardwareOperations = [
       assistant: {
         rule: 'vm.read',
         name: 'vm.listGuestTools',
+        workflow: { lists: { tools: 'guest-tools' } },
         short: ['tools.id', 'tools.name', 'inserted', 'replacesDisc']
       },
       response: z.object(machineGuestToolsSchema.shape)
@@ -294,7 +302,12 @@ export const machineHardwareOperations = [
     `${machinePath}/guest-tools`,
     'Insert the disc of guest tools into a virtual machine',
     {
-      assistant: { rule: 'vm.setUp', name: 'vm.insertGuestTools', permissions: ['virtual-machines:view'] },
+      assistant: {
+        rule: 'vm.setUp',
+        name: 'vm.insertGuestTools',
+        workflow: { fields: { id: 'guest-tools' } },
+        permissions: ['virtual-machines:view']
+      },
       description: 'A person runs them in the guest.',
       body: z.strictObject(insertGuestToolsSchema.shape),
       response: z.object(guestToolsChangeSchema.shape)
@@ -338,7 +351,13 @@ export const machineHardwareOperations = [
     `${machinePath}/tuning`,
     'Change the CPU pinning, limits and other tuning of a virtual machine',
     {
-      assistant: { rule: 'vm.update', name: 'vm.updateTuning', administrator: true, losesData: true },
+      assistant: {
+        rule: 'vm.update',
+        name: 'vm.updateTuning',
+        workflow: { rare: true },
+        administrator: true,
+        losesData: true
+      },
       description: 'For administrators. Taking memory or CPUs from a running machine can end programs in the guest.',
       body: z.strictObject(updateMachineTuningSchema.shape),
       response: z.object({ applied: machineTuningUpdateResponseSchema.shape.applied })
@@ -392,7 +411,13 @@ export const machineHardwareOperations = [
     `${diskPath}/job`,
     'Merge or copy the images of a disk of a running virtual machine',
     {
-      assistant: { rule: 'vm.update', name: 'vm.startDiskJob', administrator: true, losesData: true },
+      assistant: {
+        rule: 'vm.update',
+        name: 'vm.startDiskJob',
+        workflow: { rare: true },
+        administrator: true,
+        losesData: true
+      },
       description:
         'For administrators. A commit writes into an older image, and a copy with `reuseExternal` overwrites a file of the host. Read the storage of the machine first.',
       body: z.strictObject(startBlockJobSchema.shape),
@@ -404,7 +429,7 @@ export const machineHardwareOperations = [
     `${diskPath}/job`,
     'Change the speed limit of a disk job',
     {
-      assistant: { rule: 'vm.update', name: 'vm.setDiskJobSpeed', administrator: true },
+      assistant: { rule: 'vm.update', name: 'vm.setDiskJobSpeed', workflow: { rare: true }, administrator: true },
       description: 'For administrators.',
       body: z.strictObject(blockJobSpeedSchema.shape),
       response: done
@@ -416,7 +441,7 @@ export const machineHardwareOperations = [
     `${diskPath}/job`,
     'End a disk job',
     {
-      assistant: { rule: 'vm.update', name: 'vm.endDiskJob', administrator: true },
+      assistant: { rule: 'vm.update', name: 'vm.endDiskJob', workflow: { rare: true }, administrator: true },
       description: 'For administrators.',
       body: z.strictObject({
         pivot: z
@@ -432,7 +457,12 @@ export const machineHardwareOperations = [
     `${machinePath}/checkpoints`,
     'Create a checkpoint for incremental backups',
     {
-      assistant: { rule: 'vm.update', name: 'vm.createCheckpoint', administrator: true },
+      assistant: {
+        rule: 'vm.update',
+        name: 'vm.createCheckpoint',
+        workflow: { done: 'at-once', creates: null, rare: true },
+        administrator: true
+      },
       description: 'For administrators. It marks a point in time and holds no data; a snapshot does.',
       body: z.strictObject(createCheckpointSchema.shape),
       response: z.object(machineCheckpointSchema.shape),
@@ -444,7 +474,13 @@ export const machineHardwareOperations = [
     `${machinePath}/checkpoints/{name}`,
     'Delete a checkpoint',
     {
-      assistant: { rule: 'vm.update', name: 'vm.deleteCheckpoint', administrator: true, losesData: true },
+      assistant: {
+        rule: 'vm.update',
+        name: 'vm.deleteCheckpoint',
+        workflow: { rare: true },
+        administrator: true,
+        losesData: true
+      },
       description: 'For administrators. No incremental backup can start from it any more.',
       body: z.strictObject({
         children: z
@@ -460,7 +496,12 @@ export const machineHardwareOperations = [
     `${machinePath}/backup`,
     'Back up disks of a running virtual machine to a directory of its host',
     {
-      assistant: { rule: 'vm.update', name: 'vm.startBackup', administrator: true },
+      assistant: {
+        rule: 'vm.update',
+        name: 'vm.startBackup',
+        workflow: { done: machineBackup, rare: true },
+        administrator: true
+      },
       description: 'For administrators. It goes on after the answer; the storage of the machine says how far it is.',
       body: z.strictObject(beginBackupSchema.shape),
       response: done,
@@ -472,7 +513,7 @@ export const machineHardwareOperations = [
     `${machinePath}/job`,
     'Cancel the running job of a virtual machine, such as a backup',
     {
-      assistant: { rule: 'vm.update', name: 'vm.cancelJob', administrator: true },
+      assistant: { rule: 'vm.update', name: 'vm.cancelJob', workflow: { rare: true }, administrator: true },
       description: 'For administrators.',
       response: done
     },
@@ -486,11 +527,18 @@ export const machineHardwareOperations = [
         {
           rule: 'vm.update',
           name: 'vm.freezeFilesystems',
+          workflow: { rare: true },
           administrator: true,
           when: { frozen: true },
           description: 'The guest cannot write until you thaw them.'
         },
-        { rule: 'vm.update', name: 'vm.thawFilesystems', administrator: true, when: { frozen: false } }
+        {
+          rule: 'vm.update',
+          name: 'vm.thawFilesystems',
+          workflow: { rare: true },
+          administrator: true,
+          when: { frozen: false }
+        }
       ],
       description: 'For administrators. It needs the guest agent',
       body: z.strictObject({ frozen: z.boolean() }),

@@ -27,6 +27,7 @@ import {
   updateCheck
 } from './docker-shared'
 import { actionData } from './operation'
+import { imagePull } from './steps/follows'
 import type { PlatformInventoryImage } from '@/shared/contracts/platform'
 
 const fields = dockerInventoryImageSchema.shape
@@ -90,6 +91,7 @@ export const dockerImageOperations = [
       assistant: {
         rule: 'docker.read',
         name: 'docker.listImages',
+        workflow: { lists: { items: 'image' } },
         short: ['hostId', 'shortId', 'names', 'sizeBytes', 'containers', 'update']
       },
       query: listQuery,
@@ -113,6 +115,7 @@ export const dockerImageOperations = [
       assistant: {
         rule: 'docker.read',
         name: 'docker.getImage',
+        workflow: { lists: { usedBy: 'container' } },
         short: [
           'names',
           'sizeBytes',
@@ -159,7 +162,7 @@ export const dockerImageOperations = [
     '/docker/hosts/{hostId}/image-pulls',
     'Pull an image',
     {
-      assistant: { rule: 'docker.update', name: 'docker.pullImage' },
+      assistant: { rule: 'docker.update', name: 'docker.pullImage', workflow: { done: imagePull } },
       description:
         'Answers before the download is done. Read the pull to follow it. Containers keep running on the image they have.',
       body: z.strictObject({
@@ -183,7 +186,12 @@ export const dockerImageOperations = [
     '/docker/image-pulls/{jobId}',
     'Read how the pull of an image goes',
     {
-      assistant: { rule: 'docker.read', name: 'docker.getImagePull', short: ['image', 'phase', 'replaced'] },
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.getImagePull',
+        workflow: { rare: true, fields: { replacesId: 'plain' } },
+        short: ['image', 'phase', 'replaced']
+      },
       query: pullQuery,
       response: z.object({
         ...imagePullSchema.shape,

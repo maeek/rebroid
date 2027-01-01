@@ -267,6 +267,7 @@ export class ApkCatalogService implements ApkCatalogPort {
           sha256,
           sizeBytes,
           isShared,
+          createdAt,
         } = row;
         return {
           id,
@@ -276,6 +277,7 @@ export class ApkCatalogService implements ApkCatalogPort {
           sha256,
           sizeBytes,
           isShared: Boolean(isShared),
+          createdAt,
         };
       }),
     );

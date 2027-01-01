@@ -54,6 +54,7 @@ export const egressGatewayOperations = [
       assistant: {
         rule: 'admin.read',
         name: 'egressGateway.list',
+        workflow: { lists: { gateways: 'egress-gateway' } },
         short: [
           'availability',
           'gateways.id',
@@ -78,6 +79,7 @@ export const egressGatewayOperations = [
       assistant: {
         rule: 'admin.read',
         name: 'egressGateway.listCandidates',
+        workflow: { not: 'helps-writing' },
         short: ['containers.name', 'containers.image']
       },
       query: candidatesQuery,
@@ -93,7 +95,15 @@ export const egressGatewayOperations = [
     '/egress-gateways',
     'Add an egress gateway',
     {
-      assistant: { rule: 'admin.settings', name: 'egressGateway.create', also: { keepAttached: 'docker.power' } },
+      assistant: {
+        rule: 'admin.settings',
+        name: 'egressGateway.create',
+        workflow: {
+          done: 'at-once',
+          creates: { output: 'gateway', undo: { uses: 'rebroid.egressGateway.delete', field: 'gateway', with: {} } }
+        },
+        also: { keepAttached: 'docker.power' }
+      },
       description: 'Attaches a network to a VPN container that runs already, so that devices can be routed through it.',
       body: z.strictObject(createEgressGatewaySchema.shape),
       response: gatewayView,
@@ -138,6 +148,7 @@ export const egressGatewayOperations = [
       assistant: {
         rule: 'admin.read',
         name: 'egressGateway.getAttachPlan',
+        workflow: { not: 'helps-writing' },
         short: [
           'containerName',
           'containerFound',
@@ -189,10 +200,16 @@ export const egressGatewayOperations = [
     'Create the network and the router of an egress gateway again',
     {
       assistant: [
-        { rule: 'admin.settings', name: 'egressGateway.rebuild', when: { allowRestart: false } },
+        {
+          rule: 'admin.settings',
+          name: 'egressGateway.rebuild',
+          workflow: { rare: true },
+          when: { allowRestart: false }
+        },
         {
           rule: 'docker.power',
           name: 'egressGateway.rebuildWithRestart',
+          workflow: { rare: true },
           when: { allowRestart: true },
           also: { allowRestart: 'admin.settings' },
           losesData: true,

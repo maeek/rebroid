@@ -320,16 +320,17 @@ export const machineProvisioningOperations = [
     {
       assistant: { rule: 'vm.delete', name: 'vm.delete', losesData: true },
       description:
-        'The machine, its snapshots and the volumes that you name are gone for good. Read its removal plan first. `failed` has the volumes that could not be deleted.',
+        'The machine, its snapshots and the disks that you choose are gone for good. The removal plan lists its disks. `failed` has the volumes that could not be deleted.',
       body: z.strictObject({
-        volumes: deleteMachineSchema.shape.volumes.describe(
-          'The volumes to delete with it, from the removal plan. An empty list keeps every disk.'
+        disks: deleteMachineSchema.shape.volumes.describe(
+          '`own` deletes the disks that no other machine and no template uses. A list deletes these volumes of the removal plan, and an empty one keeps every disk.'
         ),
         forceOff: deleteMachineSchema.shape.forceOff.default(false)
       }),
       response: z.object(deleteMachineResponseSchema.omit({ host: true }).shape)
     },
-    async (ctx, removal) => resultOf(deleteVirtualMachineAction({ ...refOf(ctx), removal }))
+    async (ctx, { disks: volumes, forceOff }) =>
+      resultOf(deleteVirtualMachineAction({ ...refOf(ctx), removal: { volumes, forceOff } }))
   ),
   readDetails(
     '/virtual-machine-owners',

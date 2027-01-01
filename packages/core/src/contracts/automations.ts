@@ -18,7 +18,10 @@ import {
   maxWorkflowInputValueLength,
   workflowInputKeyPattern,
 } from "../automation/workflow-inputs";
-import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH } from "../automation/yaml-draft";
+import {
+  AUTOMATION_DRAFT_PROMPT_MAX_LENGTH,
+  AUTOMATION_DRAFT_WORKFLOW_MAX_LENGTH,
+} from "../automation/yaml-draft";
 import { isoDateTimeField, queryInt } from "./fields";
 import { named, request } from "./schema";
 
@@ -239,6 +242,24 @@ export type AutomationsGridPage = z.output<typeof automationsGridPageSchema>;
 
 const runnableOptionFields = {
   machineInputs: machineInputsField,
+  losesData: z
+    .array(
+      named("WorkflowDataLossDto", {
+        uses: z.string(),
+        object: z.string().optional().meta({
+          description:
+            "The name of what the step acts on. Left out when only the run finds it.",
+        }),
+        machine: z.literal(true).optional().meta({
+          description: "The step acts on the machine that the run is on.",
+        }),
+      }),
+    )
+    .optional()
+    .meta({
+      description:
+        "The steps whose changes can be gone for good, each object once.",
+    }),
   resourceInputs: z.array(workflowResourceInputSchema).optional(),
   inputRevision: z.int().min(0).optional(),
   inputs: z
@@ -274,6 +295,9 @@ export const automationOptionSchema = named("AutomationOptionDto", {
   topLevelStepCount: z.int().min(0),
 });
 export type AutomationOption = z.output<typeof automationOptionSchema>;
+export type WorkflowDataLoss = NonNullable<
+  AutomationOption["losesData"]
+>[number];
 
 export const automationValidationSchema = named("AutomationValidationDto", {
   valid: z.boolean(),
@@ -400,12 +424,32 @@ export const draftAutomationYamlSchema = request("DraftAutomationYamlDto", {
   prompt: z.string().min(1).max(AUTOMATION_DRAFT_PROMPT_MAX_LENGTH).meta({
     example: "Log in to the app and verify the home screen opens.",
   }),
-  machineType: z.enum(workflowMachineTypes).optional().meta({
-    description: "What the drafted workflow runs on. Defaults to android.",
+  machineType: z.enum(workflowMachineTypes).nullable().optional().meta({
+    description:
+      "What the drafted workflow runs on. Defaults to android. With null the model decides, and the workflow may also run without a machine.",
   }),
+  currentYaml: z
+    .string()
+    .max(AUTOMATION_DRAFT_WORKFLOW_MAX_LENGTH)
+    .optional()
+    .meta({ description: "The workflow that the request is about." }),
+  managementSteps: z
+    .array(
+      request("DraftManagementStepDto", {
+        uses: z.string().max(120),
+        description: z.string(),
+        inputSchema: z.record(z.string(), z.unknown()),
+      }),
+    )
+    .max(400)
+    .optional()
+    .meta({
+      description:
+        "The steps that manage Rebroid and that the account can use, with their input.",
+    }),
   allowedTools: z
     .array(z.string().max(120))
-    .max(100)
+    .max(200)
     .optional()
     .meta({ example: ["screen.tap", "android.waitForText"] }),
   clarifications: z
@@ -425,3 +469,6 @@ export const draftAutomationYamlSchema = request("DraftAutomationYamlDto", {
     .optional(),
 });
 export type DraftAutomationYaml = z.output<typeof draftAutomationYamlSchema>;
+export type DraftManagementStep = NonNullable<
+  DraftAutomationYaml["managementSteps"]
+>[number];

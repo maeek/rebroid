@@ -196,6 +196,7 @@ export class AutomationRunHistoryService {
         status: run.status,
         trigger: run.trigger,
         ...(run.draft && { draft: true }),
+        ...(run.parentRunId && { parentRunId: run.parentRunId }),
         createdAt: run.createdAt.toISOString(),
         startedAt: run.startedAt?.toISOString() ?? null,
         completedAt: run.completedAt?.toISOString() ?? null,

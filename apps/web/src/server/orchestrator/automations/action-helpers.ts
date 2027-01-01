@@ -1,8 +1,5 @@
-import { isDefaultAiCapability, isSelectableAiCapability } from '@rebroid/core/automation/ai-run'
-import { stepUsesAi, visitAutomationSteps, type AutomationDefinition } from '@rebroid/core/automation/definition'
-import { notYetSavable } from '@rebroid/core/automation/not-yet-runnable'
+import { isDefaultAiCapability } from '@rebroid/core/automation/ai-run'
 import {
-  externalDefinitionIssue,
   offersAll,
   workflowTargetKinds,
   type WorkflowTargetKind,
@@ -15,27 +12,23 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { allPermissionIds, hasPermission, type PermissionId } from '@/shared/permissions/permissions'
 import { mayUseTargetKind, targetPermissions } from '@/shared/permissions/workflows'
 import { requireFeature } from '../features'
-import { assertAssistantStep, assertAssistantTarget, assistantMayUseStep } from './assistant-rules'
 import { orchestratorAutomationsClient } from './client'
-import { assertShellRules } from './shell-rules'
 import {
   assertMayRunOn,
-  assertMayUseKind,
-  assertWorkflowType,
-  kindOf,
   mayRunOn,
   mayRunOnSomeKind,
   missingPermissions,
-  StepPermissionError,
-  targetKindOf
+  StepPermissionError
 } from './target-permissions'
+import type { OperationActor } from '@/server/auth/operation-actor'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { RefusedStep } from '@/shared/model/workflows/refused-step'
 
-type CurrentAutomationUser = Pick<
+export type CurrentAutomationUser = Pick<
   Awaited<ReturnType<typeof getCurrentUserContext>>,
   'ownerUserId' | 'permissions' | 'isPlatformAdmin' | 'tokenId' | 'scopes'
->
+> &
+  Pick<OperationActor, 'assistant' | 'workflow'>
 
 export const assertAutomationPermission = (user: CurrentAutomationUser, permission: PermissionId) =>
   assertPermission(user.permissions, permission, 'You do not have permission to use automations.')
@@ -60,7 +53,7 @@ export const requireWorkflowManager = async (response?: 'api') => {
 const commandPermissionIsKnown = (permission: string): permission is PermissionId =>
   allPermissionIds.some(candidate => candidate === permission)
 
-const canUseAutomationCommand = (
+export const canUseAutomationCommand = (
   user: CurrentAutomationUser,
   command: Pick<AutomationCommand, 'requiredPermissions' | 'administratorOnly' | 'needs'>
 ) =>
@@ -85,16 +78,27 @@ export const assertRawShellPermission = (user: CurrentAutomationUser, commands: 
   if (administratorOnly && !user.isPlatformAdmin) throw administratorOnlyError()
 }
 
-const unsupportedCommandError = (uses: string) =>
+export const unsupportedCommandError = (uses: string) =>
   new PublicActionError(`Unsupported automation command "${uses}".`, { code: 'validation' })
 
-const defaultAiCapabilitiesFor = (commands: readonly AutomationCommand[]) =>
+export const defaultAiCapabilitiesFor = (commands: readonly AutomationCommand[]) =>
   commands.filter(command => isDefaultAiCapability(command.uses)).map(command => command.uses)
 
-/** Checks everything that a command asks of the account on a machine: what it uses there, and what it needs anywhere. */
-const assertCommand = (user: CurrentAutomationUser, on: WorkflowTargetOffer, command: AutomationCommand) => {
-  const { uses, requiredPermissions, administratorOnly } = command
-  assertMayRunOn(user, on, command)
+/**
+ * Checks everything that a command asks of the account: what it uses of the machine, and what it needs anywhere.
+ * Without a machine only the commands work that use none.
+ */
+export const assertCommand = (
+  user: CurrentAutomationUser,
+  on: WorkflowTargetOffer | null,
+  command: AutomationCommand
+) => {
+  const { uses, needs, requiredPermissions, administratorOnly } = command
+  if (on) assertMayRunOn(user, on, command)
+  else if (needs.length > 0)
+    throw new PublicActionError(`Command "${uses}" needs a machine, and this workflow runs without one.`, {
+      code: 'validation'
+    })
   for (const permission of requiredPermissions) {
     if (!commandPermissionIsKnown(permission)) {
       throw new PublicActionError(`Automation command "${uses}" requires an unknown permission.`, { code: 'forbidden' })
@@ -114,76 +118,6 @@ export const assertDeviceCommand = async (
   const command = (await orchestratorAutomationsClient.listCommands()).find(item => item.uses === uses)
   if (!command) throw unsupportedCommandError(uses)
   assertCommand(user, on, command)
-}
-
-/**
- * Checks every step of a workflow on the type of machine it declares. `target` is what it is about to run on, which
- * has to be of that type; without one the workflow is only being saved.
- */
-export const assertDefinitionPermissions = async (
-  user: CurrentAutomationUser,
-  definition: AutomationDefinition,
-  target?: WorkflowTargetOffer
-) => {
-  const notBuilt = notYetSavable(definition)
-  if (notBuilt) throw new PublicActionError(notBuilt, { code: 'validation' })
-  if (target) {
-    assertMayUseKind(user, kindOf(target))
-    assertWorkflowType(definition, kindOf(target))
-  }
-  const on = target ?? targetKindOf(definition)
-  assertMayUseKind(user, kindOf(on))
-  assertAssistantTarget(user, on)
-  if (on === 'external-device') assertAutomationPermission(user, 'devices:use-external')
-  const commands = await orchestratorAutomationsClient.listCommands()
-  const commandByUses = new Map(commands.map(command => [command.uses, command]))
-  if (on === 'external-device') {
-    // Only a managed device has Android's system, so a command that is not in the list counts as unsupported.
-    const issue = externalDefinitionIssue(definition, uses => commandByUses.get(uses)?.needs ?? ['android-system'])
-    if (issue) throw new PublicActionError(issue, { code: 'validation' })
-  }
-  let defaultAiCapabilities: string[] | undefined
-  const assertCommandPermissions = (uses: string) => {
-    const command = commandByUses.get(uses)
-    if (!command) throw unsupportedCommandError(uses)
-    assertCommand(user, on, command)
-  }
-  visitAutomationSteps(definition.spec.steps, step => {
-    if (!('uses' in step)) return
-    assertCommandPermissions(step.uses)
-    assertAssistantStep(user, step, on)
-    assertShellRules(user, step)
-    // A command's own permissions do not tell that one of its steps names an AI model.
-    if (stepUsesAi(step) && !hasPermission(user.permissions, 'automations:run-ai'))
-      throw new StepPermissionError({ uses: step.uses, permission: 'automations:run-ai' }, on)
-    if (step.uses === 'ai.run') {
-      if (step.with.rawShellPolicy === 'allowlisted') assertRawShellPermission(user, commands)
-      const { capabilities } = step.with
-      if (capabilities === undefined) {
-        defaultAiCapabilities ??= defaultAiCapabilitiesFor(
-          commands.filter(
-            command =>
-              canUseAutomationCommand(user, command) &&
-              mayRunOn(user, on, command) &&
-              assistantMayUseStep(user, command.uses, on)
-          )
-        )
-        return
-      }
-      if (!Array.isArray(capabilities) || !capabilities.every(uses => typeof uses === 'string')) {
-        throw new PublicActionError('AI capabilities must be a list of command names.', { code: 'validation' })
-      }
-      for (const capability of capabilities) {
-        const uses = capability.trim()
-        if (!isSelectableAiCapability(uses)) {
-          throw new PublicActionError(`Command "${uses}" is unavailable to the device agent.`, { code: 'validation' })
-        }
-        assertCommandPermissions(uses)
-        assertAssistantStep(user, { uses, with: {} }, on)
-      }
-    }
-  })
-  return defaultAiCapabilities
 }
 
 export const listPermittedAutomationCommands = async (user: CurrentAutomationUser) => {
@@ -210,12 +144,6 @@ export const listCommandsFor = async (user: CurrentAutomationUser, on: WorkflowT
   (await listPermittedAutomationCommands(user)).filter(
     command => command.uses !== 'ai.run' && mayRunOn(user, on, command)
   )
-
-export const validatePermittedWorkflowYaml = async (user: CurrentAutomationUser, yaml: string) => {
-  const validation = await orchestratorAutomationsClient.validateYaml(yaml)
-  if (validation.definition) await assertDefinitionPermissions(user, validation.definition)
-  return validation
-}
 
 /** What the AI agent may use on a device of the account when nothing else is named. */
 export const listPermittedDefaultAiCapabilities = async (

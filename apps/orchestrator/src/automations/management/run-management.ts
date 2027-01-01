@@ -146,15 +146,18 @@ export class RunManagement {
     this.parent?.management.markUncertain(this.parent.stepId);
   }
 
-  /** What the run stores, without what its steps answered. */
+  /** What the run stores, with a name for people in place of what its steps answered. */
   stored(): StoredCreated[] {
-    return this.created.map(({ stepId, kind, ref, keep, deleted }) => ({
-      stepId,
-      kind,
-      ref,
-      ...(keep && { keep }),
-      ...(deleted && { deleted }),
-    }));
+    return this.created.map((thing) => {
+      const { stepId, kind, ref, keep, deleted } = thing;
+      return {
+        stepId,
+        kind,
+        ref: { ...ref, label: nameOf(thing).slice(0, 200) },
+        ...(keep && { keep }),
+        ...(deleted && { deleted }),
+      };
+    });
   }
 
   /**

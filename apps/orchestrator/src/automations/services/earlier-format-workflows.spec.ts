@@ -47,6 +47,7 @@ const openWorld = async (database: string, migrate = true) => {
       new SerialQueue(),
     ),
     mapper,
+    commandRegistry(),
   );
   const service = new AutomationsService(
     workflows,

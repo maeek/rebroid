@@ -83,7 +83,10 @@ export class AutomationDefinitionNormalizerService {
     private readonly conditions: AutomationConditionService,
   ) {}
 
-  normalize(received: unknown): AutomationDefinition {
+  normalize(
+    received: unknown,
+    { mayBeIncomplete }: Pick<ValueScope, 'mayBeIncomplete'> = {},
+  ): AutomationDefinition {
     assertReadableDepth(received);
     const upgraded = upgradeAutomationDefinition(received);
     if (!isRecord(received) || !isRecord(upgraded)) {
@@ -109,6 +112,7 @@ export class AutomationDefinitionNormalizerService {
         outputs: new Map(),
         inputs,
         machineType: machineInputs(inputs).at(0)?.type ?? null,
+        ...(mayBeIncomplete && { mayBeIncomplete }),
       },
       true,
     );

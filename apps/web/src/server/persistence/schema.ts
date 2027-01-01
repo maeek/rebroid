@@ -1,4 +1,4 @@
-export const webSchemaVersion = 16
+export const webSchemaVersion = 17
 
 export const freshWebSchema = `
   CREATE TABLE groups (
@@ -58,12 +58,13 @@ export const freshWebSchema = `
     settings TEXT NOT NULL CHECK (json_valid(settings)),
     target_kind TEXT GENERATED ALWAYS AS (json_extract(settings, '$.target.kind')) STORED NOT NULL
       CHECK (target_kind IN (
-        'managed', 'external', 'virtual-machine', 'container', 'container-workspace', 'remote-desktop'
+        'managed', 'external', 'virtual-machine', 'container', 'container-workspace', 'remote-desktop', 'none'
       )),
     target_name TEXT NOT NULL,
     workflow_name TEXT NOT NULL,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    changed_by_assistant INTEGER NOT NULL DEFAULT 0 CHECK (changed_by_assistant IN (0, 1))
   );
   CREATE INDEX workflow_shortcuts_owner ON workflow_shortcuts(user_id, created_at, id);
   CREATE INDEX workflow_shortcuts_owner_kind ON workflow_shortcuts(user_id, target_kind, created_at, id);

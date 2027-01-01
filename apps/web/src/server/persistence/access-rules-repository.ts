@@ -1,6 +1,7 @@
 import 'server-only'
 import { normalizeAccessRules, type AccessRules } from '@/shared/model/settings/access-rules'
 import { assistantAreas, withAssistantRule, type AssistantRules } from '@/shared/model/settings/assistant-rules'
+import { withoutWebhookBans } from '@/shared/model/settings/run-rules'
 import { getDatabase } from './database'
 
 export const readAccessRules = (): AccessRules => {
@@ -19,10 +20,11 @@ export const writeAccessRules = (rules: AccessRules) => {
     .run(JSON.stringify(rules), Date.now())
 }
 
-/** The fields and single rules for assistants that somebody changed. */
-export type AccessRulesChange = Partial<Omit<AccessRules, 'assistantRules'>> & {
-  assistantRules?: Partial<AssistantRules>
-}
+type RuleFields = 'assistantRules' | 'scheduleRules' | 'webhookRules'
+
+/** The fields and single rules that somebody changed. */
+export type AccessRulesChange = Partial<Omit<AccessRules, RuleFields>> &
+  Partial<Record<RuleFields, Partial<AssistantRules>>>
 
 /** Without the first rule of an area its others are off, also when two pages changed them at the same time. */
 export const mergeAssistantRules = (current: AssistantRules, changed: Partial<AssistantRules>) =>
@@ -32,11 +34,22 @@ export const mergeAssistantRules = (current: AssistantRules, changed: Partial<As
   )
 
 /** Puts a change on top of what is stored now, so that it undoes nothing that somebody else saved since. */
-export const changeAccessRules = ({ assistantRules = {}, ...fields }: AccessRulesChange) =>
+export const changeAccessRules = ({
+  assistantRules = {},
+  scheduleRules = {},
+  webhookRules = {},
+  ...fields
+}: AccessRulesChange) =>
   getDatabase()
     .transaction(() => {
       const before = readAccessRules()
-      const after = { ...before, ...fields, assistantRules: mergeAssistantRules(before.assistantRules, assistantRules) }
+      const after: AccessRules = {
+        ...before,
+        ...fields,
+        assistantRules: mergeAssistantRules(before.assistantRules, assistantRules),
+        scheduleRules: mergeAssistantRules(before.scheduleRules, scheduleRules),
+        webhookRules: withoutWebhookBans(mergeAssistantRules(before.webhookRules, webhookRules))
+      }
       writeAccessRules(after)
       return { before, after }
     })

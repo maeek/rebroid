@@ -5,13 +5,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import {
   visitAutomationSteps,
   type AutomationDefinition,
 } from '@rebroid/core/automation/definition';
 import { hasActionInputBinding } from '@rebroid/core/automation/command-registry';
 import { isManagementStep } from '@rebroid/core/automation/management/action';
-import { noMachineHostId } from '@rebroid/core/automation/stored-target';
+import {
+  noMachineColumns,
+  noMachineHostId,
+} from '@rebroid/core/automation/stored-target';
 import {
   machineTypeOf,
   resourceInputs,
@@ -42,6 +46,7 @@ import { admitWorkflowTarget } from './admit-workflow-target';
 import { assertTargetRuns } from './assert-target-runs';
 import { AutomationRunAuthorizationService } from './automation-run-authorization.service';
 import type { RunnableAutomation } from './automation-runnable';
+import { alwaysStepOf } from './automation-run-end';
 import type { AutomationRunTargetOptions } from './automation-runner-options';
 import {
   assertUnattendedWorkflow,
@@ -61,6 +66,8 @@ export interface AdmittedRun {
   options: AutomationRunTargetOptions;
   /** What the run stores. A caller that has more to store does both in one transaction. */
   record: QueuedRun;
+  /** Why the run cannot have its machine. It then only does the steps at its end. */
+  refusal?: Error;
 }
 
 type MachineRequest = Pick<
@@ -199,6 +206,51 @@ export class AutomationRunAdmissionService {
         trigger,
         ...(options.draftDefinition && { draft: true }),
       },
+    };
+  }
+
+  /**
+   * Admits a run without the machine that it was refused. It holds only itself, so it can be there beside the run
+   * that has the machine. Undefined for a workflow with nothing to do at its end.
+   */
+  admitRefused(
+    automation: Automation,
+    trigger: AutomationRunTrigger,
+    requested: AutomationRunTargetOptions,
+    refusal: unknown,
+  ): AdmittedRun | undefined {
+    const definition = readStoredAutomationDefinition(
+      automation.definitionJson,
+    );
+    if (!alwaysStepOf(definition)) return undefined;
+    this.assertWorkflow(definition, trigger);
+    const runnable = { definition, entity: automation, ephemeral: false };
+    const options = this.withWorkflow(
+      runnable,
+      this.withInputs(automation, definition, requested),
+    );
+    if (trigger === AutomationRunTrigger.Webhook && options.targetDeviceId)
+      assertWebhookMayStart(
+        workflowTargetOf(options.targetDeviceId, options),
+        definition,
+      );
+    const id = randomUUID();
+    return {
+      runnable,
+      options,
+      record: {
+        id,
+        automationId: automation.id,
+        automationTriggerId: requested.automationTriggerId ?? null,
+        ownerUserId: automation.ownerUserId,
+        ...noMachineColumns(id),
+        targetKind: 'none',
+        targetProfileMode: null,
+        targetProfileName: null,
+        trigger,
+      },
+      refusal:
+        refusal instanceof Error ? refusal : new Error('The run was refused.'),
     };
   }
 

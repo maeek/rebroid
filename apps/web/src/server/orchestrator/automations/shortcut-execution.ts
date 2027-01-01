@@ -1,4 +1,4 @@
-import { machineKeyIssue, valueInputs } from '@rebroid/core/automation/workflow-inputs'
+import { machineKeyIssue, resourceInputs, valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
@@ -33,7 +33,7 @@ import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 type ShortcutUser = Awaited<ReturnType<typeof requireAutomationUser>>
 type Target = WorkflowShortcutInput['target']
 type DeviceTarget = Extract<Target, { targetDeviceId: string }>
-type HostedTarget = Exclude<Target, DeviceTarget>
+type HostedTarget = Exclude<Target, DeviceTarget | { kind: 'none' }>
 type DeviceChoiceKey = 'startPolicy' | 'profileMode' | 'profileName' | 'useCurrentProfile'
 type Invocation = NonNullable<RunAutomationInput['shortcutInvocation']>
 const unavailableTarget = () =>
@@ -59,6 +59,10 @@ async function ownContainerWorkspaceName(user: ShortcutUser, id: string) {
   if (!workspace) throw unavailableTarget()
   return workspace.name
 }
+
+/** The machine that is not a device. Null for a device, and without a machine. */
+const hostedOf = (target: Target): HostedTarget | null =>
+  isDeviceShortcutTarget(target) || target.kind === 'none' ? null : target
 
 const hostedTargetName = (user: ShortcutUser, target: HostedTarget) => {
   if (target.kind === 'virtual-machine') return ownVirtualMachineName(user, target)
@@ -88,7 +92,10 @@ async function ownDeviceName(user: ShortcutUser, id: string) {
 }
 
 /** The machine as a start names it, and what it chooses for a device. */
-const startOf = (target: Target): { target: WorkflowTargetRef; device?: Pick<RunAutomationInput, DeviceChoiceKey> } => {
+const startOf = (
+  target: Target
+): { target: WorkflowTargetRef | null; device?: Pick<RunAutomationInput, DeviceChoiceKey> } => {
+  if (target.kind === 'none') return { target: null }
   if (!isDeviceShortcutTarget(target)) return { target }
   const device = { kind: 'device', id: target.targetDeviceId } as const
   if (target.kind === 'external') return { target: device }
@@ -121,12 +128,16 @@ async function resolveShortcut(
 }
 
 export async function validateShortcutExecution(user: ShortcutUser, shortcut: WorkflowShortcutInput) {
-  if (shortcut.target.kind === 'container' && shortcut.presentation === 'open-viewer-on-success')
-    throw new PublicActionError('A container has no viewer to open.', { code: 'validation', status: 400 })
+  const { target } = shortcut
+  const hasNoViewer = target.kind === 'container' || target.kind === 'none'
+  if (hasNoViewer && shortcut.presentation === 'open-viewer-on-success')
+    throw new PublicActionError(
+      target.kind === 'none' ? 'Without a machine there is no viewer to open.' : 'A container has no viewer to open.',
+      { code: 'validation', status: 400 }
+    )
   const { workflow, deviceName } = await resolveShortcut(user, shortcut, 'plan')
-  const targetName = isDeviceShortcutTarget(shortcut.target)
-    ? (deviceName ?? '')
-    : await hostedTargetName(user, shortcut.target)
+  const hosted = hostedOf(target)
+  const targetName = hosted ? await hostedTargetName(user, hosted) : (deviceName ?? '')
   const settings = shortcut.inputSettings
   if (settings) {
     if (settings.revision !== (workflow.inputRevision ?? 0))
@@ -136,13 +147,14 @@ export async function validateShortcutExecution(user: ShortcutUser, shortcut: Wo
       })
     const machineIssue = machineKeyIssue(workflow.definition.spec.inputs, settings.textValues)
     if (machineIssue) throw new PublicActionError(machineIssue, { code: 'validation' })
-    const textKeys = new Set(
-      valueInputs(workflow.definition.spec.inputs)
-        .filter(input => input.type === 'text')
-        .map(input => input.key)
+    const { inputs } = workflow.definition.spec
+    const savable = new Set(
+      [...valueInputs(inputs).filter(input => input.type === 'text'), ...resourceInputs(inputs)].map(({ key }) => key)
     )
-    if (Object.keys(settings.textValues).some(key => !textKeys.has(key))) {
-      throw new PublicActionError('Only declared text inputs can be saved in a shortcut.', { code: 'validation' })
+    if (Object.keys(settings.textValues).some(key => !savable.has(key))) {
+      throw new PublicActionError('Only declared inputs can be saved in a shortcut, and no secrets.', {
+        code: 'validation'
+      })
     }
   }
   return { targetName, workflowName: workflow.name }
@@ -150,7 +162,7 @@ export async function validateShortcutExecution(user: ShortcutUser, shortcut: Wo
 
 /** What opens after a successful run: the screen of the machine, if it has one and the account may see it. */
 function shortcutViewerHref(user: ShortcutUser, { presentation, target }: WorkflowShortcutInput, run: AutomationRun) {
-  if (presentation !== 'open-viewer-on-success' || target.kind === 'container') return null
+  if (presentation !== 'open-viewer-on-success' || target.kind === 'container' || target.kind === 'none') return null
   if (target.kind === 'virtual-machine')
     return canOpenVmConsole(user.permissions) ? virtualMachineFullPageHref(target.hostId, target.uuid) : null
   if (target.kind === 'container-workspace')
@@ -170,12 +182,14 @@ export async function executeShortcut(
   reviewed?: ReviewedShortcutInputs
 ): Promise<ShortcutRunResult> {
   const { target } = shortcut
+  const hosted = hostedOf(target)
   const { workflow, attachmentId, device } = await resolveShortcut(user, shortcut, 'editor')
   const option: RunnableAutomationOption = {
     id: workflow.id,
     name: workflow.name,
     machineInputs: workflow.machineInputs,
     inputs: valueInputs(workflow.definition.spec.inputs),
+    resourceInputs: resourceInputs(workflow.definition.spec.inputs),
     inputRevision: workflow.inputRevision ?? 0,
     configuredSecrets: workflow.configuredSecrets
   }
@@ -192,28 +206,29 @@ export async function executeShortcut(
     throw new PublicActionError('Complete the required workflow inputs before running.', { code: 'validation' })
   const run = await orchestratorAutomationsClient
     .run(user.ownerUserId, workflow.id, {
-      ...(isDeviceShortcutTarget(target) ? { targetDeviceId: target.targetDeviceId, ...device } : { target }),
+      ...(isDeviceShortcutTarget(target) && { targetDeviceId: target.targetDeviceId, ...device }),
+      ...(hosted && { target: hosted }),
       ...(attachmentId && { attachmentId }),
       shortcutInvocation,
-      ...((option.inputs?.length || reviewed) && { inputRevision: option.inputRevision }),
+      ...((option.inputs?.length || option.resourceInputs?.length || reviewed) && {
+        inputRevision: option.inputRevision
+      }),
       ...(Object.keys(values).length > 0 && { inputs: values })
     })
     .catch((error: unknown) => {
       throw machineRefusalError(error)
     })
-  const hosted = isDeviceShortcutTarget(target) ? null : target
   recordAutomationAudit(user.ownerUserId, 'automation.run', workflow.id, workflow.name, {
     runId: run.id,
-    ...(hosted
-      ? await targetAuditDetails(user, hosted, run.targetContainerId)
-      : { targetDeviceId: run.targetDeviceId }),
+    ...(hosted && (await targetAuditDetails(user, hosted, run.targetContainerId))),
+    ...(run.targetDeviceId !== undefined && !hosted && { targetDeviceId: run.targetDeviceId }),
     shortcutId: shortcutInvocation.shortcutId,
     shortcutRevision: shortcutInvocation.shortcutRevision
   })
   return {
     runId: run.id,
     viewerHref: shortcutViewerHref(user, shortcut, run),
-    ...(hosted && {
+    ...(!isDeviceShortcutTarget(target) && {
       runHref: hasPermission(user.permissions, 'automations:manage') ? workflowTraceHref(workflow.id, run.id) : null
     })
   }

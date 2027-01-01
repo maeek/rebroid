@@ -9,6 +9,8 @@ interface PublicActionErrorOptions {
   /** The translation of `message` for the client. The English `message` stays for logs and the public API. */
   messageKey?: MessageKey
   messageValues?: MessageValues
+  /** The request never had an effect, so that it can be sent again. */
+  retryable?: boolean
 }
 
 export class PublicActionError extends Error {
@@ -17,8 +19,12 @@ export class PublicActionError extends Error {
   readonly fieldErrors?: Record<string, string[]>
   readonly messageKey?: MessageKey
   readonly messageValues?: MessageValues
+  readonly retryable?: boolean
 
-  constructor(message: string, { code, status, fieldErrors, messageKey, messageValues }: PublicActionErrorOptions) {
+  constructor(
+    message: string,
+    { code, status, fieldErrors, messageKey, messageValues, retryable }: PublicActionErrorOptions
+  ) {
     super(message)
     this.name = 'PublicActionError'
     this.code = code
@@ -26,5 +32,6 @@ export class PublicActionError extends Error {
     this.fieldErrors = fieldErrors
     this.messageKey = messageKey
     this.messageValues = messageValues
+    this.retryable = retryable
   }
 }

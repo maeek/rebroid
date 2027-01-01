@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { toActionError } from '@/server/actions/safe-action'
 import { recordAuditEvent } from '@/server/audit/events'
 import { reauthorizeApiToken, type ApiTokenActor } from '@/server/auth/api-tokens'
-import { withOperationActor } from '@/server/auth/operation-actor'
+import { requireToken, withOperationActor, type OperationActor } from '@/server/auth/operation-actor'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { clientAddressFromHeaders } from '@/server/http/client-address'
 import { requestOrigin } from '@/server/http/csrf'
@@ -138,7 +138,8 @@ export const transferAddress = z.object({
 })
 
 /** An address for one file, for what does not fit into the answer of a tool. */
-export const createTransfer = async (actor: ApiTokenActor, transfer: Transfer) => {
+export const createTransfer = async (given: OperationActor, transfer: Transfer) => {
+  const actor = requireToken(given)
   if (!consumeRateLimit('transfer-open:' + actor.tokenId, 60, 10 * 60_000))
     throw new PublicActionError('Too many transfers. Try again later.', { code: 'rate_limited', status: 429 })
   await assertMayTransfer(transfer, actor)

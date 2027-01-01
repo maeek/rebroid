@@ -2,7 +2,13 @@ import { containerCommandUses } from '@rebroid/core/automation/command-registry'
 import 'server-only'
 import { forbiddenError } from '@/server/auth/permission-errors'
 import { listsProgram, listsShellCommand, type AccessRules } from '@/shared/model/settings/access-rules'
-import { isAssistant, limitsPlace, rulesForAssistantsOf, type AssistantSubject } from './assistant-rules'
+import {
+  isAssistant,
+  isAssistantToken,
+  limitsPlace,
+  rulesForAssistantsOf,
+  type AssistantSubject
+} from './assistant-rules'
 
 type ShellStep = { uses: string; with: Record<string, unknown> }
 
@@ -24,10 +30,14 @@ const isListed = ({ uses, with: input }: ShellStep, { androidCommands, container
   )
 }
 
+/** An assistant's own token says with a scope whether it may run commands. What a workflow lacked was refused when it was saved. */
+const lacksShellScope = ({ scopes }: AssistantSubject) =>
+  isAssistantToken(scopes) && !scopes?.includes('machines:shell')
+
 /** Whether the rules leave the token any command for this step, for a list of the steps it may use. */
 export const mayUseShellStep = (subject: AssistantSubject, uses: string) =>
   !usesShell({ uses, with: {} }) ||
-  (Boolean(subject.scopes?.includes('machines:shell')) && rulesForAssistantsOf(subject).effective.shell !== 'off')
+  (isAssistant(subject) && !lacksShellScope(subject) && rulesForAssistantsOf(subject).effective.shell !== 'off')
 
 /**
  * Holds a token that controls machines, as an AI assistant does, to the rules for shell commands of the administrator
@@ -35,8 +45,8 @@ export const mayUseShellStep = (subject: AssistantSubject, uses: string) =>
  * value from outside the workflow, so the definition has all of it.
  */
 export const assertShellRules = (subject: AssistantSubject, step: ShellStep) => {
-  if (!isAssistant(subject.scopes) || !usesShell(step)) return
-  if (!subject.scopes?.includes('machines:shell')) throw forbiddenError('This token needs the scope machines:shell.')
+  if (!isAssistant(subject) || !usesShell(step)) return
+  if (lacksShellScope(subject)) throw forbiddenError('This token needs the scope machines:shell.')
   const { administrator, effective } = rulesForAssistantsOf(subject)
   if (effective.shell === 'any' || (effective.shell === 'listed' && isListed(step, effective))) return
   const byAdministrator = administrator.shell === effective.shell

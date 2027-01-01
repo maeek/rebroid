@@ -76,6 +76,7 @@ export const dockerNetworkOperations = [
       assistant: {
         rule: 'docker.read',
         name: 'docker.listNetworks',
+        workflow: { lists: { items: 'network' } },
         short: ['hostId', 'name', 'driver', 'subnets', 'internal', 'containerCount', 'project', 'belongsToRebroid']
       },
       query: inventoryQuery,
@@ -94,6 +95,7 @@ export const dockerNetworkOperations = [
       assistant: {
         rule: 'docker.read',
         name: 'docker.getNetwork',
+        workflow: { lists: { containers: 'container' } },
         short: [
           'name',
           'driver',

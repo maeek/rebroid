@@ -145,6 +145,8 @@ export const openVirtualMachineRunWorld = async () => {
   );
   /** Sees every request for the machine, and refuses it when a test makes it throw. */
   const admit = vi.fn<(...args: [AdmitTarget]) => void>();
+  /** Sees every machine that a run takes, and keeps it from the run when a test makes it throw. */
+  const prepare = vi.fn<() => void>();
   const targets = androidWorkflowTargets({}, features);
   targets.register({
     kind: 'virtual-machine',
@@ -159,6 +161,7 @@ export const openVirtualMachineRunWorld = async () => {
       return { targetKind: target.kind, targetHostId: target.hostId };
     },
     prepare: async ({ target }) => {
+      prepare();
       if (target.kind !== 'virtual-machine')
         throw new Error('The run has another kind of target.');
       return {
@@ -304,6 +307,7 @@ export const openVirtualMachineRunWorld = async () => {
     starts,
     targets,
     admit,
+    prepare,
     features,
     off,
     machineLost,

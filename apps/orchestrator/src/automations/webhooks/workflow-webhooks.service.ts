@@ -43,6 +43,7 @@ import {
   WorkflowInputsError,
   patchWorkflowSecrets,
   readBoundWorkflowSecrets,
+  textInputOverrides,
 } from '../definition/workflow-inputs';
 import type { Automation } from '../entities/automation.entity';
 import { AutomationRunTrigger } from '../entities/automation-run.entity';
@@ -66,6 +67,7 @@ import {
 } from '../../instance-admission/contracts/instance-admission.port';
 import type { AutomationRunTargetOptions } from '../runner/automation-runner-options';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
+import { machineBusyError } from '../runner/machine-busy-error';
 import { markAfterSave } from '../services/assistant-mark';
 import {
   machineRunOptions,
@@ -85,7 +87,10 @@ import { isRequestRejection } from '../../common/errors/request-rejected.error';
 
 interface Candidate {
   outcome: WebhookOutcome;
+  /** The run to store. Without its machine it only does the steps at the end of the workflow. */
   admitted?: AdmittedRun;
+  /** The run to store in its place when it is refused its machine after all. */
+  refused?: (refusal: unknown) => AdmittedRun | undefined;
 }
 interface WebhookDelivery {
   endpoint: WebhookEndpointRow;
@@ -182,18 +187,15 @@ export class WorkflowWebhooksService {
       definition,
       withWorkflowMark(listenerRunOptions({ ...config, target }), workflow),
     );
-    const declared = new Map(
-      valueInputs(definition.spec.inputs).map(({ key, type }) => [key, type]),
+    const declared = new Set(
+      valueInputs(definition.spec.inputs).map(({ key }) => key),
     );
-    if (
-      Object.keys(config.mappings).some((key) => !declared.has(key)) ||
-      Object.keys(config.values ?? {}).some(
-        (key) => declared.get(key) !== 'text',
-      )
-    )
+    // Whoever sends a delivery fills in texts. An object is picked here, by the person who approves the listener.
+    if (Object.keys(config.mappings).some((key) => !declared.has(key)))
       throw new BadRequestException(
         'Bindings must match declared workflow input types.',
       );
+    textInputOverrides(config.values ?? {}, definition);
     const binding = {
       id: workflow.id + ':listener:' + listenerId,
       ownerUserId: owner,
@@ -320,20 +322,37 @@ export class WorkflowWebhooksService {
       hashWebhookValue(workflow.definitionJson) !== listener.definitionHash
     )
       return { outcome: { ...identity, status: 'workflow_changed' } };
+    const options = (): AutomationRunTargetOptions => ({
+      ...listenerRunOptions(listener),
+      automationTriggerId: listener.id,
+      ...(listener.changedByAssistant && { assistant: true }),
+      inputs: this.deliveredInputs(workflow, listener, payload),
+      inputsWithoutDefault: new Set(Object.keys(listener.mappings)),
+    });
+    const refused = (refusal: unknown) => {
+      // What is turned off starts nothing, as with a schedule.
+      if (refusal instanceof FeatureDisabledException) return undefined;
+      try {
+        return this.starts.admitRefused(
+          workflow,
+          AutomationRunTrigger.Webhook,
+          options(),
+          refusal,
+        );
+      } catch {
+        // The machine was not the reason then, and the delivery says what was.
+        return undefined;
+      }
+    };
     try {
       return {
         outcome: { ...identity, status: 'queued' },
         admitted: await this.starts.admit(
           workflow,
           AutomationRunTrigger.Webhook,
-          {
-            ...listenerRunOptions(listener),
-            automationTriggerId: listener.id,
-            ...(listener.changedByAssistant && { assistant: true }),
-            inputs: this.deliveredInputs(workflow, listener, payload),
-            inputsWithoutDefault: new Set(Object.keys(listener.mappings)),
-          },
+          options(),
         ),
+        refused,
       };
     } catch (error) {
       if (error instanceof WorkflowInputsError)
@@ -355,6 +374,7 @@ export class WorkflowWebhooksService {
           status: 'unavailable',
           ...(reason && { reason }),
         },
+        admitted: refused(error),
       };
     }
   }
@@ -516,7 +536,7 @@ export class WorkflowWebhooksService {
       deliveryId,
       listener,
       binding,
-      candidate: { outcome, admitted },
+      candidate: { outcome, admitted, refused },
     }: {
       endpoint: WebhookEndpointRow;
       deliveryId: string;
@@ -538,25 +558,31 @@ export class WorkflowWebhooksService {
       outcome.status = 'workflow_changed';
       return undefined;
     }
-    try {
+    const store = async (toStore: AdmittedRun): Promise<CommittedRun> => {
       const { run, events } = await this.writer.enqueueInTransaction(db, {
-        ...admitted.record,
+        ...toStore.record,
         webhookEndpointId: endpoint.id,
         webhookDeliveryId: deliveryId,
       });
       outcome.runId = run.id;
       const options = {
-        ...admitted.options,
+        ...toStore.options,
         assertWebhookGrant: async () => {
           this.features.assertEnabled('feature.workflows');
           await this.repo.assertCurrent(endpoint, listener, workflow);
         },
       };
-      return { id: run.id, admitted: { ...admitted, options }, events };
+      return { id: run.id, admitted: { ...toStore, options }, events };
+    };
+    try {
+      return await store(admitted);
     } catch (error) {
-      if (error instanceof AutomationRunTargetConflictError)
+      if (error instanceof AutomationRunTargetConflictError) {
         outcome.status = 'target_busy';
-      else if (
+        const ending = refused?.(machineBusyError(this.kinds, admitted));
+        return ending ? await store(ending) : undefined;
+      }
+      if (
         error instanceof ConflictException ||
         error instanceof NotFoundException ||
         isRequestRejection(error, 'conflict')

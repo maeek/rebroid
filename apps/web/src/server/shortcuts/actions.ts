@@ -3,8 +3,10 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
+import { withOperationActor } from '@/server/auth/operation-actor'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteInput } from '@/server/http/route-input'
+import { isAssistant } from '@/server/orchestrator/automations/assistant-rules'
 import { executeShortcut, validateShortcutExecution } from '@/server/orchestrator/automations/shortcut-execution'
 import { assertMayUseKind } from '@/server/orchestrator/automations/target-permissions'
 import {
@@ -31,6 +33,12 @@ const withoutContainerId = ({ target, ...settings }: WorkflowShortcutInput): Wor
   target: target.kind === 'container' ? { kind: target.kind, name: target.name } : target
 })
 
+/** Only a person who saves it in the console lifts the mark of an assistant. Another token leaves it as it is. */
+const savedByAssistant = (user: Awaited<ReturnType<typeof shortcutUser>>) => {
+  if (isAssistant(user)) return true
+  return user.tokenId === undefined && !user.workflow ? false : undefined
+}
+
 function refreshShortcutPages() {
   revalidatePath('/(protected)/(standard)', 'layout')
 }
@@ -48,10 +56,12 @@ export async function saveShortcutAction(input: WorkflowShortcutInput, existing?
       if (identity) {
         const stored = getShortcut(user.ownerUserId, identity)
         if (stored.kind === 'device') throw wrongShortcut()
-        assertMayUseKind(user, shortcutTargetKind(stored.target))
+        const kind = shortcutTargetKind(stored.target)
+        if (kind) assertMayUseKind(user, kind)
       }
       const labels = await validateShortcutExecution(user, settings)
-      const saved = saveShortcut(user.ownerUserId, withoutContainerId(settings), labels, identity)
+      const byAssistant = savedByAssistant(user)
+      const saved = saveShortcut(user.ownerUserId, withoutContainerId(settings), { ...labels, byAssistant }, identity)
       refreshShortcutPages()
       return saved
     },
@@ -133,16 +143,15 @@ export async function runShortcutAction(
       const user = await shortcutUser()
       const saved = getShortcut(user.ownerUserId, parseRouteInput(shortcutIdentity, { id, revision }))
       if (saved.kind === 'device') throw wrongShortcut()
-      return executeShortcut(
-        user,
-        saved,
-        {
-          shortcutId: saved.id,
-          shortcutRevision: saved.revision,
-          invocationKey: parseRouteInput(z.uuid(), invocationKey)
-        },
-        parseRouteInput(reviewedShortcutInputs.optional(), reviewed)
-      )
+      const invocation = {
+        shortcutId: saved.id,
+        shortcutRevision: saved.revision,
+        invocationKey: parseRouteInput(z.uuid(), invocationKey)
+      }
+      const inputs = parseRouteInput(reviewedShortcutInputs.optional(), reviewed)
+      if (!saved.changedByAssistant) return executeShortcut(user, saved, invocation, inputs)
+      const marked = { ...user, assistant: true as const }
+      return withOperationActor(marked, () => executeShortcut(marked, saved, invocation, inputs))
     },
     { fallbackMessage: 'Could not run this shortcut. Check the workflow and target.' }
   )

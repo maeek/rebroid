@@ -2,10 +2,14 @@ import type { AutomationDefinition } from "./definition";
 
 export const AUTOMATION_DRAFT_PROMPT_MAX_LENGTH = 12_000;
 export const AUTOMATION_DRAFT_TIMEOUT_MS = 120_000;
+/** The open workflow goes to the model with the request up to this length, and is left out beyond it. */
+export const AUTOMATION_DRAFT_WORKFLOW_MAX_LENGTH = 60_000;
 
 export interface AutomationYamlDraft {
   yaml: string;
   definition: AutomationDefinition;
+  /** A step lacks a field that it needs, because nobody told the model which object is meant. */
+  incomplete?: true;
 }
 
 export type AutomationYamlDraftStreamEvent =

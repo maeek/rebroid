@@ -31,6 +31,8 @@ export interface ValueScope {
   machineType: WorkflowMachineType | null;
   /** Inside the steps that always run at the end, which know how the run went. */
   atEnd?: true;
+  /** A draft that a person completes: a management step can lack a field that it needs. */
+  mayBeIncomplete?: true;
 }
 
 export const normalizeValueRef = (

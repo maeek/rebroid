@@ -54,6 +54,7 @@ export const hostNetworkOperations = [
       assistant: {
         rule: 'host.read',
         name: 'hostNetwork.list',
+        workflow: { lists: { networks: 'host-network' } },
         short: [
           'networks.uuid',
           'networks.name',
@@ -113,7 +114,14 @@ export const hostNetworkOperations = [
     '/hosts/{hostId}/networks',
     'Create a virtual network',
     {
-      assistant: { rule: 'host.write', name: 'hostNetwork.create' },
+      assistant: {
+        rule: 'host.write',
+        name: 'hostNetwork.create',
+        workflow: {
+          done: 'at-once',
+          creates: { output: 'network', undo: { uses: 'rebroid.hostNetwork.delete', field: 'network', with: {} } }
+        }
+      },
       body: z.strictObject(createNetworkSchema.shape),
       response: z.object({
         network: networkView,

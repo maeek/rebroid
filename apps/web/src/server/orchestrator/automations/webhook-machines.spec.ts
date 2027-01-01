@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { readAccessRules } from '@/server/persistence/access-rules-repository'
+import { defaultAccessRules } from '@/shared/model/settings/access-rules'
+import { unlimitedOwnAssistants } from '@/shared/model/settings/own-assistant-limits'
 import { orchestratorAutomationsClient } from './client'
-import { addWebhookListenerAction, updateWebhookListenerAction } from './webhook-actions'
+import { addWebhookListenerAction, setWebhookEnabledAction, updateWebhookListenerAction } from './webhook-actions'
 import { webhookClient } from './webhook-client'
 import { readVisibleVirtualMachines } from './workflow-device-options'
 import type { Automation } from '@/shared/contracts/automation'
@@ -10,6 +13,10 @@ import type { PermissionId } from '@/shared/permissions/permissions'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
+vi.mock('@/server/persistence/access-rules-repository', () => ({ readAccessRules: vi.fn() }))
+vi.mock('@/server/persistence/own-assistant-limits-repository', () => ({
+  readOwnAssistantLimits: () => unlimitedOwnAssistants
+}))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../applications/catalog-client', () => ({ orchestratorAppCatalogClient: { getViewerRuntime: vi.fn() } }))
 vi.mock('./workflow-device-options', () => ({ readVisibleVirtualMachines: vi.fn() }))
@@ -21,7 +28,7 @@ vi.mock('./webhook-client', () => ({
 const target = { kind: 'virtual-machine', hostId: 'lab', uuid: 'a0000000-0000-4000-8000-000000000001' } as const
 const saved = {
   id: 'webhook',
-  listeners: [{ id: 'listener', workflowId: 'workflow', target }]
+  listeners: [{ id: 'listener', workflowId: 'workflow', target, mappings: {} }]
 } as unknown as WebhookEndpoint
 const everything: PermissionId[] = [
   'automations:manage',
@@ -30,11 +37,12 @@ const everything: PermissionId[] = [
   'virtual-machines:start'
 ]
 
-const signIn = (permissions: PermissionId[] = everything) =>
+const signIn = (permissions: PermissionId[] = everything, more: object = {}) =>
   vi.mocked(getCurrentUserContext).mockResolvedValue({
     ownerUserId: 'owner',
     isPlatformAdmin: false,
-    permissions: Object.fromEntries(permissions.map(permission => [permission, true]))
+    permissions: Object.fromEntries(permissions.map(permission => [permission, true])),
+    ...more
   } as Awaited<ReturnType<typeof getCurrentUserContext>>)
 const add = (fields: Partial<NewWebhookListener> = {}) =>
   addWebhookListenerAction({
@@ -52,6 +60,10 @@ const edit = { revision: 1, workflowRevision: 0 }
 beforeEach(() => {
   vi.resetAllMocks()
   signIn()
+  vi.mocked(readAccessRules).mockReturnValue({
+    ...defaultAccessRules,
+    assistantRules: { ...defaultAccessRules.assistantRules, 'vm.delete': false }
+  })
   vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
     definition: {
       spec: {
@@ -86,5 +98,25 @@ describe('the machine of a webhook listener', () => {
     })
     expect(webhookClient.addListener).not.toHaveBeenCalled()
     expect(webhookClient.updateListener).not.toHaveBeenCalled()
+  })
+
+  // A delivery has the rights of the account, and asks for no scope and no rule for assistants.
+  it.each([
+    ['a token', { tokenId: 'token', scopes: ['workflows:write', 'virtual-machines:control'] }],
+    ['a workflow of an assistant', { assistant: true }]
+  ])('lets %s turn a webhook on only with what its workflows do', async (_, caller) => {
+    signIn([...everything, 'virtual-machines:delete'], caller)
+    vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
+      definition: {
+        spec: {
+          inputs: [{ key: 'machine', type: 'virtual-machine', required: true }],
+          steps: [{ id: 'gone', uses: 'rebroid.vm.delete', with: { machine: target, disks: 'own' } }]
+        }
+      }
+    } as unknown as Automation)
+    await expect(setWebhookEnabledAction({ id: 'webhook', enabled: true })).resolves.toMatchObject({ ok: false })
+    await expect(setWebhookEnabledAction({ id: 'webhook', enabled: false })).resolves.toMatchObject({ ok: true })
+    signIn()
+    await expect(setWebhookEnabledAction({ id: 'webhook', enabled: true })).resolves.toMatchObject({ ok: true })
   })
 })

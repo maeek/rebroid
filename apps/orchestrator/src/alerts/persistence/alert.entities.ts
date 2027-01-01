@@ -76,6 +76,10 @@ export class AlertDestinationRow {
   @Column({ type: 'boolean' })
   enabled!: boolean;
 
+  /** Whether accounts that are no administrators may send messages here. */
+  @Column({ type: 'boolean', default: false })
+  openToAll!: boolean;
+
   /** The host name of the address, which may be shown. */
   @Column({ type: 'varchar' })
   server!: string;

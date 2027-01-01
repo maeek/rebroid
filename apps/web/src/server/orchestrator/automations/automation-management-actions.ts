@@ -13,16 +13,15 @@ import { readAutomationDraftStream } from '@/shared/model/automation-draft/read-
 import { pagePath } from '@/shared/navigation/path'
 import {
   assertAutomationPermission,
-  assertDefinitionPermissions,
   assertDeviceCommand,
   listCommandsFor,
   recordAutomationAudit,
-  requireAutomationUser,
-  validatePermittedWorkflowYaml
+  requireAutomationUser
 } from './action-helpers'
 import { aiModelSelection, automationId, workflowRevision, workflowSecretChanges, workflowYaml } from './action-input'
 import { assertAssistantMay } from './assistant-rules'
 import { orchestratorAutomationsClient } from './client'
+import { assertDefinitionPermissions, validatePermittedWorkflowYaml } from './definition-permissions'
 import { openWorkflowDraft } from './workflow-draft'
 import type { AutomationRunEvent, DraftAutomationYamlInput } from '@/shared/contracts/automation'
 

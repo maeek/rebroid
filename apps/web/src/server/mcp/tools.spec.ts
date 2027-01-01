@@ -8,6 +8,7 @@ import { externalDeviceClient } from '@/server/orchestrator/external-devices/cli
 import { clearFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { writeAccessRules } from '@/server/persistence/access-rules-repository'
 import { changeOwnAssistantLimits } from '@/server/persistence/own-assistant-limits-repository'
+import { namedActions } from '@/server/public-api/named-actions'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { previewFeature } from '@/shared/testing/preview-features'
 import {
@@ -20,7 +21,6 @@ import {
   workflowId
 } from '@/test/public-machine-api'
 import { admitAssistant } from './access'
-import { namedActions } from './actions'
 import { answerAssistant } from './handler'
 import { onceForKey } from './repeated-requests'
 import { callTool, tools, toolsFor } from './tools'
@@ -495,6 +495,22 @@ describe('the tools of an assistant', () => {
       }
       expect(bodies.map(({ attachmentId }) => attachmentId ?? null)).toEqual(attachments)
       expect(new Set(bodies.map(({ requestDigest }) => requestDigest)).size).toBe(1)
+    })
+
+    it('tells which steps a saved workflow can have without a machine, and offers none of them on one', async () => {
+      const writing: ApiTokenScope[] = [...assistant, 'workflows:write', 'runs:start', 'virtual-machines:write']
+      const listed = (await call('list_steps', { type: 'none' }, writing)).words
+      expect(listed).toContain('workflow.run: ')
+      expect(listed).toMatch(/^rebroid\.vm: .*createFromTemplate.*delete\*/m)
+      // The token lacks the scope to make backups, so it could not save such a workflow.
+      expect(listed).not.toContain('rebroid.backup')
+      const one = (await call('list_steps', { type: 'none', uses: ['rebroid.vm.delete'] }, writing)).words
+      expect(one).toContain('rebroid.vm.delete (can lose data)')
+      expect(one).toContain('objects: machine is virtual-machine')
+      expect((await call('list_steps', { type: 'virtual-machine' }, writing)).words).not.toContain('rebroid.')
+      const acted = await call('act', { machine, steps: [{ uses: 'rebroid.vm.delete', with: {} }] }, writing)
+      expect(acted.isError).toBe(true)
+      expect(api.changes).toEqual([])
     })
 
     it('does not save what does not pass the check, and says why', async () => {

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
+  type BlueprintVolumeRef,
   type ImportPlan,
   type ImportRequest,
   LibvirtAdapterError,
@@ -300,6 +301,7 @@ describe('MachineProvisioningService on machines that exist', () => {
   let fake: InMemoryLibvirt;
   let world: Awaited<ReturnType<typeof openLifecycleWorld>>;
   let removed: { ref: MachineRef; forceOff: boolean }[];
+  let deleted: BlueprintVolumeRef[];
   let service: MachineProvisioningService;
   let disks: RemovalDisk[];
   let used: MachineStorageDisk[];
@@ -347,8 +349,12 @@ describe('MachineProvisioningService on machines that exist', () => {
           fake.defineMachine(hostId, { name, uuid });
           return Promise.resolve({ uuid });
         },
-        remove: (ref: MachineRef, options: { forceOff: boolean }) => {
+        remove: (
+          ref: MachineRef,
+          options: { volumes: BlueprintVolumeRef[]; forceOff: boolean },
+        ) => {
           removed.push({ ref, forceOff: options.forceOff });
+          deleted = options.volumes;
           return Promise.resolve({ deleted: [], failed: [] });
         },
       } as unknown as LibvirtMachineProvisioningPort,
@@ -398,6 +404,39 @@ describe('MachineProvisioningService on machines that exist', () => {
       expect(shared).toMatchObject({ deletable: true, suggested: false });
     },
   );
+
+  it('deletes the disks of a machine alone when asked for its own', async () => {
+    const [web, db, scratch] = seedA.machines;
+    const shared = { ...web.disks[0], file: '/images/shared.qcow2' };
+    await open([
+      {
+        id: 'a',
+        seed: {
+          ...seedA,
+          machines: [
+            web,
+            { ...db, disks: [shared] },
+            { ...scratch, disks: [shared] },
+          ],
+        },
+      },
+      both[1],
+    ]);
+    disks = [
+      diskOf('own.qcow2'),
+      diskOf('golden.qcow2'),
+      diskOf('shared.qcow2'),
+      { ...diskOf('tools.iso'), device: 'cdrom' },
+      { ...diskOf('outside'), volume: null },
+    ];
+
+    await service.remove(context, lifecycleMachines.web, {
+      volumes: 'own',
+      forceOff: true,
+    });
+
+    expect(deleted).toEqual([{ poolUuid, volume: 'own.qcow2' }]);
+  });
 
   it('deletes a machine that is off with forceOff, and leaves a running one on without it', async () => {
     await open(both);

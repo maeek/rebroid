@@ -14,6 +14,7 @@ import {
 } from '@/server/backups/backups-service'
 import { parseRouteInput, parseRouteQuery } from '@/server/http/route-input'
 import { besidesPlatform, resource } from './operation'
+import { backupJob } from './steps/follows'
 import type { BackupFile } from '@/shared/contracts/backups'
 
 const manifest = backupFileSchema.shape.manifest.unwrap().shape
@@ -59,6 +60,9 @@ const jobId = (id: string) => parseRouteInput(backupJobIdInput, id, 'Invalid bac
 
 const platform = resource('platform:read', 'platform:write', besidesPlatform)
 
+const newestFirst = (left: { createdAt: string }, right: { createdAt: string }) =>
+  Date.parse(right.createdAt) - Date.parse(left.createdAt)
+
 export const backupOperations = [
   platform.get(
     '/platform/backups',
@@ -67,6 +71,7 @@ export const backupOperations = [
       assistant: {
         rule: 'admin.read',
         name: 'backup.list',
+        workflow: { lists: { files: 'backup', jobs: 'job' } },
         short: [
           'files.fileName',
           'files.sizeBytes',
@@ -78,7 +83,8 @@ export const backupOperations = [
           'jobs.error'
         ]
       },
-      description: 'The files, and the jobs that made them. Backups are downloaded and restored in the console.',
+      description:
+        'The files and the jobs that made them, each newest first. Backups are downloaded and restored in the console.',
       query: listQuery,
       response: z.object({ files: z.array(fileView), jobs: z.array(jobView) })
     },
@@ -86,8 +92,8 @@ export const backupOperations = [
       const { jobs: shown } = parseRouteQuery(url, listQuery, 'List between 0 and 100 jobs.')
       const { files, jobs } = await loadBackupsOverview()
       return {
-        files: files.map(viewOfFile),
-        jobs: jobs.toSorted((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt)).slice(0, shown)
+        files: files.map(viewOfFile).toSorted(newestFirst),
+        jobs: jobs.toSorted(newestFirst).slice(0, shown)
       }
     }
   ),
@@ -112,6 +118,10 @@ export const backupOperations = [
       assistant: {
         rule: 'admin.backup',
         name: 'backup.create',
+        workflow: {
+          done: backupJob,
+          creates: { output: 'backup', undo: { uses: 'rebroid.backup.delete', field: 'backup', with: {} } }
+        },
         description: 'Ask the person whether they want a passphrase and which one'
       },
       description: 'Answers with the job that makes it.',
@@ -151,7 +161,7 @@ export const backupOperations = [
     '/platform/backups/{fileName}',
     'Delete a backup file',
     {
-      assistant: { rule: 'admin.delete', name: 'backup.delete', losesData: true },
+      assistant: { rule: 'admin.deleteBackup', name: 'backup.delete', losesData: true },
       response: z.object({ fileName: z.string() })
     },
     ({ params }) => deleteBackupFile(parseRouteInput(backupFileNameInput, params.fileName, 'Invalid backup file.'))

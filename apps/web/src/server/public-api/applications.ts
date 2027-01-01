@@ -42,6 +42,7 @@ import { listEgressGatewayOptionsAction } from '@/server/orchestrator/egress-gat
 import { hasText, listPageOf, listPageQuery, pageOfList, searchFilter } from './list-page'
 import { linesToRead, logLinesQuery, newestText } from './log-lines'
 import { actionData, besidesDeviceContent, besidesPlatform, resource, type OperationContext } from './operation'
+import { deviceIsGone, deviceStops, newDeviceRuns, sameDeviceRuns } from './steps/follows'
 
 const configuration = {
   name: z.string().trim().min(1).max(120),
@@ -97,7 +98,12 @@ const appView = z.object({
   ownerUserId: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  status: z.object({ currentStatus: z.string(), lifecycleStage: z.string(), recreateRequired: z.boolean() }),
+  status: z.object({
+    currentStatus: z.string(),
+    lifecycleStage: z.string(),
+    message: z.string().nullable().optional().describe('What it is doing, or why it failed.'),
+    recreateRequired: z.boolean()
+  }),
   runtime: z.object({
     image: z.string(),
     inactivityTimeoutSeconds: z.number(),
@@ -239,7 +245,12 @@ export const applicationOperations = [
     '/app-egress-gateways',
     'List egress gateways for apps',
     {
-      assistant: { rule: 'android.network', name: 'android.listEgressGateways', short: ['id', 'name', 'state'] },
+      assistant: {
+        rule: 'android.network',
+        name: 'android.listEgressGateways',
+        workflow: { lists: { items: 'egress-gateway' } },
+        short: ['id', 'name', 'state']
+      },
       description: 'Empty while the feature Egress gateways is off.',
       besides: besidesPlatform,
       response: z.array(z.object({ id: z.string(), name: z.string(), state: z.string() }))
@@ -279,6 +290,10 @@ export const applicationOperations = [
       assistant: {
         rule: 'android.create',
         name: 'android.create',
+        workflow: {
+          done: newDeviceRuns,
+          creates: { output: 'machine', undo: { uses: 'rebroid.android.delete', field: 'machine', with: {} } }
+        },
         description:
           'Assistants also need the rule `android.power`, because the device starts, and `android.network` to send a network policy.'
       },
@@ -302,7 +317,12 @@ export const applicationOperations = [
     '/apps/{id}/start',
     'Start an app',
     {
-      assistant: { rule: 'android.power', name: 'android.start', permissions: ['applications:start'] },
+      assistant: {
+        rule: 'android.power',
+        name: 'android.start',
+        workflow: { done: sameDeviceRuns, heldMachine: 'again' },
+        permissions: ['applications:start']
+      },
       response: power,
       body: profile,
       status: 202
@@ -313,7 +333,12 @@ export const applicationOperations = [
     '/apps/{id}/stop',
     'Stop an app',
     {
-      assistant: { rule: 'android.power', name: 'android.stop', permissions: ['applications:stop'] },
+      assistant: {
+        rule: 'android.power',
+        name: 'android.stop',
+        workflow: { done: deviceStops, heldMachine: 'ends' },
+        permissions: ['applications:stop']
+      },
       response: power,
       status: 202
     },
@@ -323,7 +348,11 @@ export const applicationOperations = [
     '/apps/{id}/restart',
     'Restart an app',
     {
-      assistant: { rule: 'android.power', name: 'android.restart' },
+      assistant: {
+        rule: 'android.power',
+        name: 'android.restart',
+        workflow: { done: sameDeviceRuns, heldMachine: 'again' }
+      },
       description: 'Waits up to 40 seconds for the device to stop, then starts it with the same profile.',
       response: power,
       status: 202
@@ -343,6 +372,7 @@ export const applicationOperations = [
       assistant: {
         rule: 'android.delete',
         name: 'android.recreate',
+        workflow: { done: sameDeviceRuns, heldMachine: 'again' },
         losesData: true,
         description: 'Assistants also need the rule `android.power`, because the device starts.'
       },
@@ -362,6 +392,10 @@ export const applicationOperations = [
       assistant: {
         rule: 'android.create',
         name: 'android.clone',
+        workflow: {
+          done: newDeviceRuns,
+          creates: { output: 'machine', undo: { uses: 'rebroid.android.delete', field: 'machine', with: {} } }
+        },
         description: 'Assistants also need the rule `android.power`, because the copy starts.'
       },
       description: 'The copy has the settings and the APK of the device, but not its data, and it starts.',
@@ -377,7 +411,12 @@ export const applicationOperations = [
     '/apps/{id}',
     'Remove an app',
     {
-      assistant: { rule: 'android.delete', name: 'android.delete', losesData: true },
+      assistant: {
+        rule: 'android.delete',
+        name: 'android.delete',
+        workflow: { done: deviceIsGone, heldMachine: 'ends' },
+        losesData: true
+      },
       response: z.object({
         id: z.string(),
         deleted: z.boolean(),
@@ -410,14 +449,21 @@ export const applicationOperations = [
   apps.post(
     '/apps/{id}/network-policy/apply',
     'Apply app network policy',
-    { assistant: { rule: 'android.network', name: 'android.applyNetworkPolicy' }, response: appView },
+    {
+      assistant: { rule: 'android.network', name: 'android.applyNetworkPolicy', workflow: { rare: true } },
+      response: appView
+    },
     async ({ params }) => actionData(applyNetworkPolicyAction(params.id))
   ),
   apps.patch(
     '/apps/{id}/egress-gateway',
     'Route an app through an egress gateway',
     {
-      assistant: { rule: 'android.network', name: 'android.setEgressGateway' },
+      assistant: {
+        rule: 'android.network',
+        name: 'android.setEgressGateway',
+        workflow: { twin: 'android.network.setEgressGateway' }
+      },
       description: 'A running device switches at once, which ends its open connections.',
       besides: besidesPlatform,
       response: appView,
@@ -429,7 +475,7 @@ export const applicationOperations = [
     '/apps/{id}/apk',
     'Install a saved APK',
     {
-      assistant: { rule: 'android.apps', name: 'android.installApk' },
+      assistant: { rule: 'android.apps', name: 'android.installApk', workflow: { twin: 'android.installApk' } },
       response: appView,
       body: z.strictObject({ uploadedApkId: z.uuid() })
     },
@@ -439,7 +485,12 @@ export const applicationOperations = [
     '/apps/{id}/log',
     'Read the log of an app',
     {
-      assistant: { rule: 'android.readLog', name: 'android.getLog', short: ['output'] },
+      assistant: {
+        rule: 'android.readLog',
+        name: 'android.getLog',
+        workflow: { twin: 'android.readLog' },
+        short: ['output']
+      },
       query: logQuery,
       besides: besidesDeviceContent,
       response: z.object(runtimeLogSchema.shape)
@@ -464,6 +515,7 @@ export const applicationOperations = [
       assistant: {
         rule: 'android.files',
         name: 'android.listFiles',
+        workflow: { twin: 'android.listFiles' },
         short: ['path', 'type', 'sizeBytes'],
         permissions: ['applications:transfer-files']
       },
@@ -487,7 +539,12 @@ export const applicationOperations = [
     '/apps/{id}/folders',
     'Make a folder in an app',
     {
-      assistant: { rule: 'android.files', name: 'android.createFolder', permissions: ['applications:manage-files'] },
+      assistant: {
+        rule: 'android.files',
+        name: 'android.createFolder',
+        workflow: { done: 'at-once', creates: null, rare: true },
+        permissions: ['applications:manage-files']
+      },
       besides: besidesDeviceContent,
       response: file,
       body: z.strictObject({ parentPath: folder, name: runtimeFileNameField }),
@@ -511,7 +568,12 @@ export const applicationOperations = [
     '/apps/{id}/files',
     'Delete a file or folder of an app',
     {
-      assistant: { rule: 'android.deleteFiles', name: 'android.deleteFile', losesData: true },
+      assistant: {
+        rule: 'android.deleteFiles',
+        name: 'android.deleteFile',
+        workflow: { twin: 'android.deleteFile' },
+        losesData: true
+      },
       description: 'A folder goes with everything in it.',
       besides: besidesDeviceContent,
       response: z.object({ deleted: z.boolean(), path: z.string(), type: z.string() }),
@@ -527,6 +589,7 @@ export const applicationOperations = [
         {
           rule: 'android.files',
           name: 'android.createFileUpload',
+          workflow: { not: 'answers-a-secret' },
           secret: true,
           permissions: ['applications:transfer-files'],
           when: { overwrite: false }
@@ -534,6 +597,7 @@ export const applicationOperations = [
         {
           rule: 'android.deleteFiles',
           name: 'android.createFileReplacement',
+          workflow: { not: 'answers-a-secret' },
           secret: true,
           when: { overwrite: true },
           losesData: true,
@@ -565,6 +629,7 @@ export const applicationOperations = [
       assistant: {
         rule: 'android.files',
         name: 'android.createFileDownload',
+        workflow: { not: 'answers-a-secret' },
         secret: true,
         permissions: ['applications:transfer-files']
       },

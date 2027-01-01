@@ -67,6 +67,7 @@ import { hasText, searchFilter } from './list-page'
 import { linesToRead, logLinesQuery, newestLines } from './log-lines'
 import { oneResult } from './one-result'
 import { actionData, scopedMethod } from './operation'
+import { containerJob } from './steps/follows'
 import type {
   DockerResourceRef,
   OnDockerHost,
@@ -231,6 +232,7 @@ export const dockerContainerOperations = [
       assistant: {
         rule: 'docker.read',
         name: 'docker.listContainers',
+        workflow: { lists: { items: 'container' } },
         short: ['hostId', 'name', 'image', 'status', 'project', 'update', 'belongsToRebroid']
       },
       query: listQuery,
@@ -285,7 +287,12 @@ export const dockerContainerOperations = [
     `${path}/logs`,
     'Read the last log lines of a container',
     {
-      assistant: { rule: 'docker.read', name: 'docker.getContainerLogs', short: ['entries.text'] },
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.getContainerLogs',
+        workflow: { twin: 'container.readLogs' },
+        short: ['entries.text']
+      },
       description: masked,
       query: logsQuery,
       response: z.object(dockerContainerLogSchema.pick({ collectedAt: true, entries: true }).shape)
@@ -399,7 +406,7 @@ export const dockerContainerOperations = [
     `${path}/start`,
     'Start a container',
     {
-      assistant: { rule: 'docker.power', name: 'docker.startContainer' },
+      assistant: { rule: 'docker.power', name: 'docker.startContainer', workflow: { twin: 'machine.start' } },
       response: z.object(dockerContainerStartSchema.shape)
     },
     ({ params }) => actionData(startPlatformContainerAction(refOf(params)))
@@ -408,7 +415,12 @@ export const dockerContainerOperations = [
     `${path}/stop`,
     'Stop a container',
     {
-      assistant: { rule: 'docker.power', name: 'docker.stopContainer', losesData: true },
+      assistant: {
+        rule: 'docker.power',
+        name: 'docker.stopContainer',
+        workflow: { twin: 'machine.shutdown' },
+        losesData: true
+      },
       description: 'A container that removes itself when it stops is gone with its files.',
       response: z.object(dockerContainerStopSchema.shape)
     },
@@ -418,7 +430,7 @@ export const dockerContainerOperations = [
     `${path}/restart`,
     'Restart a container',
     {
-      assistant: { rule: 'docker.power', name: 'docker.restartContainer' },
+      assistant: { rule: 'docker.power', name: 'docker.restartContainer', workflow: { twin: 'machine.restart' } },
       response: z.object(dockerContainerChangeSchema.shape)
     },
     ({ params }) => actionData(restartPlatformContainerAction(refOf(params)))
@@ -455,7 +467,7 @@ export const dockerContainerOperations = [
     `${path}/name`,
     'Rename a container',
     {
-      assistant: { rule: 'docker.write', name: 'docker.renameContainer' },
+      assistant: { rule: 'docker.write', name: 'docker.renameContainer', workflow: { heldMachine: 'ends' } },
       body: z.strictObject(renameDockerContainerSchema.shape),
       response: z.object(dockerContainerChangeSchema.shape)
     },
@@ -465,7 +477,12 @@ export const dockerContainerOperations = [
     `${path}/edits`,
     'Edit a container',
     {
-      assistant: { rule: 'docker.write', name: 'docker.editContainer', losesData: true },
+      assistant: {
+        rule: 'docker.write',
+        name: 'docker.editContainer',
+        workflow: { done: containerJob, heldMachine: 'again' },
+        losesData: true
+      },
       description: `Replaces the container by a new one with the same name, or puts the old one back when that does not start. ${losesFiles} ${changeNotes} Answers at once with the id of a job. Read the job to follow it.`,
       body: z.strictObject({
         changes,
@@ -480,7 +497,18 @@ export const dockerContainerOperations = [
     `${path}/copies`,
     'Make a second container with the settings of another',
     {
-      assistant: { rule: 'docker.write', name: 'docker.copyContainer', also: { start: 'docker.power' } },
+      assistant: {
+        rule: 'docker.write',
+        name: 'docker.copyContainer',
+        workflow: {
+          done: 'at-once',
+          creates: {
+            output: 'container',
+            undo: { uses: 'rebroid.docker.removeContainer', field: 'container', with: { force: true } }
+          }
+        },
+        also: { start: 'docker.power' }
+      },
       description: `Both use the same named volumes and folders of the host, which can damage the data of a program such as a database. Give the copy other ports. ${changeNotes}`,
       body: z.strictObject({
         name: copyContainerSchema.shape.name,
@@ -509,7 +537,12 @@ export const dockerContainerOperations = [
     `${path}/updates`,
     'Update a container to the newest image of the same name',
     {
-      assistant: { rule: 'docker.update', name: 'docker.updateContainer', losesData: true },
+      assistant: {
+        rule: 'docker.update',
+        name: 'docker.updateContainer',
+        workflow: { done: containerJob, heldMachine: 'again' },
+        losesData: true
+      },
       description: `Downloads the image and replaces the container, with the same settings, networks and volumes, or puts the old one back when the new one does not work. ${losesFiles} Answers at once with the id of a job. Read the job to follow it.`,
       response: z.object(startedContainerUpdateSchema.shape),
       status: 202
@@ -520,7 +553,12 @@ export const dockerContainerOperations = [
     '/docker/hosts/{hostId}/container-jobs/{jobId}',
     'Read how an update or an edit of a container goes',
     {
-      assistant: { rule: 'docker.read', name: 'docker.getContainerJob', short: ['name', 'image', 'phase', 'message'] },
+      assistant: {
+        rule: 'docker.read',
+        name: 'docker.getContainerJob',
+        workflow: { rare: true },
+        short: ['name', 'image', 'phase', 'message']
+      },
       response: z.object(containerUpdateSchema.shape)
     },
     ({ params: { hostId, jobId }, request }) => readContainerUpdate({ hostId, jobId }, request.signal)
@@ -529,7 +567,12 @@ export const dockerContainerOperations = [
     path,
     'Remove a container',
     {
-      assistant: { rule: 'docker.remove', name: 'docker.removeContainer', losesData: true },
+      assistant: {
+        rule: 'docker.remove',
+        name: 'docker.removeContainer',
+        workflow: { heldMachine: 'ends' },
+        losesData: true
+      },
       description: 'Files written inside it, outside its volumes, are gone for good. Its volumes stay.',
       body: z.strictObject({ force: z.boolean().default(false).describe('Also while it runs.') }).optional(),
       response: z.object(dockerRemovalSchema.shape)

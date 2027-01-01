@@ -1,14 +1,16 @@
 import 'server-only'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import type { authenticateApiToken } from '@/server/auth/api-tokens'
+import type { OperationActor } from '@/server/auth/operation-actor'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
 import type { AssistantRuleId } from '@/shared/model/settings/assistant-rules'
 import type { PermissionId } from '@/shared/permissions/permissions'
+import type { ManagedKind, ManagementAction } from '@rebroid/core/automation/management/action'
 
 export type OperationContext = {
-  actor: Awaited<ReturnType<typeof authenticateApiToken>>
+  /** With a token for a request of its own, and perhaps without one for a step of a workflow. */
+  actor: OperationActor
   params: Record<string, string>
   requestId: string
   request: Request
@@ -46,7 +48,50 @@ export type AssistantAction = {
    * path reaches into an object (`engine.version`), and into each item of a list (`networks.name`).
    */
   short?: readonly string[]
+  /** What a workflow has to know to do it as a step. Most actions need nothing here. */
+  workflow?: WorkflowFacet
 }
+
+/** How to follow work that goes on after the operation answered. */
+export type Follow = {
+  /** The name of the action that reads how it goes. */
+  read: string
+  /** Its path params, from the answer and the params of the operation. */
+  params: (answer: unknown, sent: Readonly<Record<string, string>>) => Record<string, string>
+  /** Gets `undefined` for an object that is not there any more. */
+  state: (read: unknown) => FollowState
+  /** At the end there is nothing left to read, so that a later step cannot use what the reading answers. */
+  withoutOutputs?: true
+}
+export type FollowState = {
+  done: boolean
+  /** Why the work ended without doing what it should. */
+  failed?: string
+  /** From 0 to 100. */
+  progress?: number
+}
+
+/** What a field that is called like an id names, or that it names nothing. `written` takes no values from elsewhere. */
+export type StepFieldFact = ManagedKind | 'plain' | 'secret' | 'written' | 'left-out'
+
+export type WorkflowFacet =
+  | {
+      /** Why it is no step. */
+      not: 'helps-writing' | 'needs-a-person' | 'answers-a-secret' | 'ends-the-run'
+    }
+  | {
+      /** Required for an operation that can answer before its work is done. */
+      done?: 'at-once' | Follow
+      /** Required for one that creates something. Null when no later step can name it. */
+      creates?: (NonNullable<ManagementAction['creates']> & { kind?: ManagedKind }) | null
+      heldMachine?: ManagementAction['heldMachine']
+      twin?: string
+      rare?: true
+      /** Facts about fields, by their path in the body. */
+      fields?: Readonly<Record<string, StepFieldFact>>
+      /** What the lists of the answer hold, by their path there. An answer that is a list itself is `items`. */
+      lists?: Readonly<Record<string, ManagedKind>>
+    }
 
 type Contract<B extends z.ZodType> = {
   /** One action, or the several that the body tells apart. */

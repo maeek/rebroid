@@ -67,7 +67,8 @@ export const workflowShortcutInput = z.strictObject({
     virtualMachineTargetSchema,
     containerWorkspaceTargetSchema,
     // The id says which container was picked. It is compared once, and the shortcut keeps the name.
-    containerTargetSchema
+    containerTargetSchema,
+    z.strictObject({ kind: z.literal('none') })
   ])
 }) satisfies z.ZodType<WorkflowShortcutInput>
 

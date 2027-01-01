@@ -249,6 +249,46 @@ describe('webhooks on virtual machines', () => {
     },
   );
 
+  it('does the steps at the end when the machine is away or busy, and links their run', async () => {
+    const waits = step('flow.wait', { with: { durationMs: 60_000 } });
+    const atEnd = step('debug.log', { id: 'log', with: { message: 'End.' } });
+    world.workflow.definitionJson = storedDefinitionJson({
+      spec: {
+        inputs: [{ key: 'machine', type: 'virtual-machine', required: true }],
+        steps: [waits, { id: 'end', type: 'always', steps: [atEnd] }],
+      },
+    });
+    await world.db.getRepository(Automation).save(world.workflow);
+    await world.listen({ mappings: {} });
+
+    const busy = await world.start([waits]);
+    await world.db.query(
+      `UPDATE automation_runs SET automationId = 'other' WHERE id = ?`,
+      [busy.id],
+    );
+    world.admit.mockImplementationOnce(() => {
+      throw new ConflictException(runFailures.hostAway);
+    });
+    for (const [status, error] of [
+      ['unavailable', runFailures.hostAway],
+      ['target_busy', runFailures.virtualMachineBusy],
+    ]) {
+      await world.deliver();
+      const outcome = (await world.outcomes())[0];
+      expect(outcome).toMatchObject({ status });
+      expect(await world.finished(outcome.runId!)).toMatchObject({
+        targetKind: 'none',
+        status: 'failed',
+        error,
+      });
+      expect(await world.results(outcome.runId!)).toMatchObject([
+        { stepId: 'log', status: 'success' },
+        { stepId: 'end' },
+      ]);
+    }
+    await world.runner.cancel('owner', busy.id);
+  });
+
   it('keeps the reason of a workflow for another type of machine, even when its text was reviewed', async () => {
     await world.listen();
     await world.db.query(
@@ -291,6 +331,34 @@ describe('webhooks of workflows without a machine', () => {
   afterEach(async () => {
     await world.db.destroy();
     setWorkflowKeyring(null);
+  });
+
+  it('keep the object that was picked for them, and never take it from a delivery', async () => {
+    const workflow = world.edit([step('debug.log')], null);
+    const definition = JSON.parse(workflow.definitionJson) as {
+      spec: { inputs?: unknown[] };
+    };
+    definition.spec.inputs = [
+      { key: 'template', type: 'resource', kind: 'vm-template', required: true },
+    ];
+    workflow.definitionJson = JSON.stringify(definition);
+    await world.db.getRepository(Automation).save(workflow);
+    const add = (bindings: { mappings?: object; values?: object }) =>
+      world.service.addListener('owner', world.endpoint.id, {
+        ...world.listener({ target: undefined, mappings: {} }),
+        ...bindings,
+      } as Parameters<typeof world.service.addListener>[2]);
+
+    await expect(
+      add({ mappings: { template: '/template' } }),
+    ).rejects.toThrow('must match declared');
+    await expect(add({ values: { template: 'ubuntu' } })).rejects.toThrow(
+      'name an object',
+    );
+    const values = { template: JSON.stringify({ id: 'ubuntu' }) };
+    await expect(add({ values })).resolves.toMatchObject({
+      listeners: [{ values }],
+    });
   });
 
   it('need none, name none, and say when an assistant set them up', async () => {

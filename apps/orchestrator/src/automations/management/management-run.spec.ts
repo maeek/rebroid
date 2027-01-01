@@ -301,6 +301,27 @@ it('ends the clean-up when the run is stopped once more', async () => {
   });
 });
 
+it('leaves the clean-up out when the run is stopped again before it began', async () => {
+  let release!: () => void;
+  world.state.waitFor.mockImplementation(
+    () => new Promise((resolve) => (release = resolve)),
+  );
+  const { id } = await world.start([
+    step('machine.waitForState', { with: { state: 'running' } }),
+    always(step('machine.shutdown')),
+  ]);
+  await vi.waitFor(() => expect(world.state.waitFor).toHaveBeenCalled());
+  const first = world.runner.cancel('owner', id);
+  const again = world.runner.cancel('owner', id);
+  // The second stop has arrived, and the step still holds the machine.
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(world.runner.isCleaningUp(id)).toBe(false);
+  release();
+  expect(await first).toMatchObject({ status: 'canceled' });
+  await again;
+  expect(world.power.shutdown).not.toHaveBeenCalled();
+});
+
 it('says of a change whose answer was lost after a stop that it may have been done', async () => {
   let lose!: (error: Error) => void;
   world.act.mockImplementationOnce(

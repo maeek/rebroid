@@ -72,6 +72,7 @@ export const dockerVolumeOperations = [
       assistant: {
         rule: 'docker.read',
         name: 'docker.listVolumes',
+        workflow: { lists: { items: 'volume' } },
         short: ['hostId', 'name', 'size.bytes', 'containerCount', 'project', 'machineName', 'belongsToRebroid']
       },
       query: listQuery,
@@ -93,6 +94,7 @@ export const dockerVolumeOperations = [
       assistant: {
         rule: 'docker.read',
         name: 'docker.getVolume',
+        workflow: { lists: { usedBy: 'container' } },
         short: [
           'name',
           'driver',
@@ -130,7 +132,11 @@ export const dockerVolumeOperations = [
     '/docker/volume-sizes',
     'Measure the sizes of volumes on the host Rebroid runs on',
     {
-      assistant: { rule: 'docker.write', name: 'docker.measureVolumes' },
+      assistant: {
+        rule: 'docker.write',
+        name: 'docker.measureVolumes',
+        workflow: { done: 'at-once', fields: { volumeNames: 'volume' } }
+      },
       description:
         'Answers before it is done. It reads every file, which can take long. The list of volumes shows the sizes.',
       body: z.strictObject(measureVolumeSizesSchema.shape).optional(),

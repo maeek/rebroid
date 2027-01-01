@@ -5,14 +5,14 @@ import {
   UsersDirectoryConflictError,
   writeUsersFileToDatabase
 } from '@/server/persistence/users-repository'
-import { assertAssistantDirectoryChange } from '@/server/users/assistant-directory-guard'
+import { assertAssistantDirectoryChange, assertSameAdministrators } from '@/server/users/assistant-directory-guard'
 import { createViewerRevocationJob, finishViewerRevocation } from '@/server/users/viewer-revocation-job'
 import { getWebSettings } from '@/server/web-settings/store'
 import { defaultAccentColor } from '@/shared/model/theme/accent-color'
 import { administratorsGroupId } from '@/shared/permissions/effective-access'
 import { reauthorizeApiToken } from './api-tokens'
 import { hashPassword } from './password-hashing'
-import { assertAdministratorForMutation } from './user-admin-guard'
+import { assertAdministratorForMutation, assertAdministratorOfWorkflow } from './user-admin-guard'
 import { bootstrapAdminId, defaultGroups, nowIso } from './user-model'
 import type { AccountSessionIdentity } from './session-identity'
 import type { StoredUser, UsersFile } from './user-model'
@@ -63,12 +63,38 @@ export type AdministratorMutation = {
   requestId: string
 }
 
+type DirectoryScope = 'groups:write' | 'users:write'
+
 export type DirectoryMutation =
   | AdministratorMutation
   | {
-      apiToken: { ownerUserId: string; tokenId: string; scope: 'groups:write' | 'users:write' }
+      apiToken: { ownerUserId: string; tokenId: string; scope: DirectoryScope }
       requestId: string
     }
+  | {
+      /** A step of a workflow, for its owner. With the token that started the run, both have to have the right. */
+      workflow: { ownerUserId: string; tokenId?: string; scope: DirectoryScope; assistant?: true }
+      requestId: string
+    }
+
+/** Who changes the directory without a session of their own, as the accounts are at this turn of the queue. */
+const assertInitiator = (file: UsersFile, actor: DirectoryMutation) => {
+  if ('identity' in actor) return assertAdministratorForMutation(file, actor.identity)
+  const { ownerUserId, tokenId, scope } = 'workflow' in actor ? actor.workflow : actor.apiToken
+  if ('workflow' in actor) assertAdministratorOfWorkflow(file, ownerUserId)
+  if (tokenId !== undefined) reauthorizeApiToken(ownerUserId, tokenId, scope)
+}
+
+/** What nobody but a signed-in administrator does, whatever the change was made with. */
+const assertWithinInitiator = (actor: DirectoryMutation, before: UsersFile, after: UsersFile) => {
+  if ('identity' in actor) return
+  const isOfWorkflow = 'workflow' in actor
+  const { ownerUserId, tokenId, scope } = isOfWorkflow ? actor.workflow : actor.apiToken
+  const scopes = tokenId === undefined ? undefined : reauthorizeApiToken(ownerUserId, tokenId, scope).scopes
+  if (isAssistant({ scopes, assistant: isOfWorkflow ? actor.workflow.assistant : undefined }))
+    assertAssistantDirectoryChange(ownerUserId, before, after)
+  if (isOfWorkflow) assertSameAdministrators('Workflows', before, after)
+}
 
 const enqueueUsersMutation = <Result>(mutation: (file: UsersFile, base: UsersFile) => Promise<Result>) => {
   const pending = (runtime.rebroidUsersMutationQueue ?? Promise.resolve()).then(async () => {
@@ -119,13 +145,7 @@ export const mutateAdministratorUsersFile = async <Value>(
   ) => AdministratorMutationResult<Value> | Promise<AdministratorMutationResult<Value>>
 ) => {
   const committed = await enqueueUsersMutation(async (file, base) => {
-    const recheckApiActor = () => {
-      if (!('apiToken' in actor)) return undefined
-      const { ownerUserId, tokenId, scope } = actor.apiToken
-      return reauthorizeApiToken(ownerUserId, tokenId, scope)
-    }
-    if ('identity' in actor) assertAdministratorForMutation(file, actor.identity)
-    else recheckApiActor()
+    assertInitiator(file, actor)
     const requireAdminManagement = () => {
       if ('apiToken' in actor) {
         reauthorizeApiToken(actor.apiToken.ownerUserId, actor.apiToken.tokenId, 'users:manage-admins')
@@ -138,8 +158,7 @@ export const mutateAdministratorUsersFile = async <Value>(
       ? createViewerRevocationJob([...new Set(affectedOwners)], actor.requestId, [...new Set(deletedOwners)])
       : undefined
     // Hashing passwords can yield while a token is revoked.
-    const token = recheckApiActor()
-    if (token && isAssistant(token.scopes)) assertAssistantDirectoryChange(token.ownerUserId, base, file)
+    assertWithinInitiator(actor, base, file)
     writeUsersFileToDatabase(file, revocation, base)
     return { value, revocation }
   })

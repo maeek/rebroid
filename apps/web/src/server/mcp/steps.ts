@@ -9,10 +9,15 @@ import { assertMayUseKind, kindOf } from '@/server/orchestrator/automations/targ
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { closest } from './closest'
+import { managementLines, objectLines, objectNotation, readSavedSteps } from './saved-steps'
 import { notation, signatureOf } from './signature'
 import { defineTool, namesField, text } from './tool'
 import type { ApiTokenActor } from '@/server/auth/api-tokens'
+import type { AutomationCommandOutputMetadata } from '@rebroid/core/automation/definition'
 import type { WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
+
+/** Not a machine: the steps that a saved workflow can have without one. */
+const withoutMachine = 'none'
 
 const machineTypes = [
   'device',
@@ -42,49 +47,72 @@ type Step = Awaited<ReturnType<typeof readSteps>>[number]
 /** What a step takes in `with`. */
 export const stepSignature = ({ inputSchema }: Pick<Step, 'inputSchema'>) => signatureOf(inputSchema)
 
-const describe = (step: Step) =>
+const outputLine = ({ key, description, kind }: AutomationCommandOutputMetadata) =>
+  [key, kind && ` (${kind})`, description && ` // ${description}`].filter(Boolean).join('')
+
+const describe = (step: Step, losing: string) =>
   [
-    `${step.uses}${step.losesData ? ' (act_irreversibly)' : ''}: ${step.description}`,
+    `${step.uses}${step.losesData ? ` (${losing})` : ''}: ${step.description}`,
     `with: ${stepSignature(step)}`,
-    ...(step.outputs.length > 0
-      ? [`answers: ${step.outputs.map(({ key, description }) => `${key} // ${description}`).join('\n ')}`]
-      : [])
+    ...objectLines(step.uses),
+    ...(step.outputs.length > 0 ? [`answers: ${step.outputs.map(outputLine).join('\n ')}`] : [])
   ].join('\n')
 
 const firstSentence = (words: string) => /^.+?[.!?](?=\s|$)/.exec(words)?.[0] ?? words
+
+/** A line for each step, those that can lose data last. */
+const listed = (steps: readonly Step[], losing: string) => {
+  const lines = (loses: boolean) =>
+    steps
+      .filter(({ losesData = false }) => losesData === loses)
+      .map(({ uses, description }) => `${uses}: ${firstSentence(description)}`)
+  const last = lines(true)
+  return [...lines(false), ...(last.length > 0 ? [losing, ...last] : [])]
+}
+
+const named = (steps: readonly Step[], uses: readonly string[], where: string) => {
+  const names = steps.map(step => step.uses)
+  const unknown = uses.filter(name => !names.includes(name))
+  if (unknown.length > 0) {
+    const likely = unknown.flatMap(name => closest(names, name, 3))
+    throw new PublicActionError(
+      `Not available ${where}: ${unknown.join(', ')}.${likely.length > 0 ? ` The closest: ${likely.join(', ')}.` : ''}`,
+      { code: 'validation' }
+    )
+  }
+  return steps.filter(step => uses.includes(step.uses))
+}
+
+const answerSavedSteps = async (actor: ApiTokenActor, uses: readonly string[] | undefined) => {
+  const steps = await readSavedSteps(actor)
+  if (!uses)
+    return [
+      ...listed(
+        steps.filter(({ management }) => !management),
+        'These can lose data:'
+      ),
+      ...managementLines(steps)
+    ].join('\n')
+  const described = named(steps, uses, 'without a machine').map(step => describe(step, 'can lose data'))
+  return [notation, objectNotation, ...described].join('\n\n')
+}
 
 export const listSteps = defineTool({
   name: 'list_steps',
   title: 'List steps',
   description:
-    'The steps that act can run on a type of machine. Name steps in `uses` for what they take in `with` and what they answer.',
+    'The steps that act can run on a type of machine. The type none has those that only save_workflow takes, which need no machine. Name steps in `uses` for what they take in `with` and what they answer.',
   input: z.strictObject({
-    type: z.enum(machineTypes).describe('From list_machines.'),
+    type: z.enum([...machineTypes, withoutMachine]).describe('From list_machines, or none.'),
     uses: namesField.optional()
   }),
   hints: { readOnly: true },
   audit: ({ type }) => ({ type }),
   run: async ({ type, uses }, { actor }) => {
+    if (type === withoutMachine) return text(await answerSavedSteps(actor, uses))
     const steps = await readSteps(actor, type)
-    if (!uses) {
-      const lines = (losing: boolean) =>
-        steps
-          .filter(({ losesData = false }) => losesData === losing)
-          .map(({ uses: name, description }) => `${name}: ${firstSentence(description)}`)
-      const losing = lines(true)
-      return text(
-        [...lines(false), ...(losing.length > 0 ? ['Only with act_irreversibly:', ...losing] : [])].join('\n')
-      )
-    }
-    const names = steps.map(step => step.uses)
-    const unknown = uses.filter(name => !names.includes(name))
-    if (unknown.length > 0) {
-      const likely = unknown.flatMap(name => closest(names, name, 3))
-      throw new PublicActionError(
-        `Not available on this type of machine: ${unknown.join(', ')}.${likely.length > 0 ? ` The closest: ${likely.join(', ')}.` : ''}`,
-        { code: 'validation' }
-      )
-    }
-    return text([notation, ...steps.filter(step => uses.includes(step.uses)).map(describe)].join('\n\n'))
+    if (!uses) return text(listed(steps, 'Only with act_irreversibly:').join('\n'))
+    const described = named(steps, uses, 'on this type of machine').map(step => describe(step, 'act_irreversibly'))
+    return text([notation, ...described].join('\n\n'))
   }
 })

@@ -116,7 +116,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
   findActiveOn({ targetHostId, targetDeviceId }: MachineColumns) {
     return this.runs
       .createQueryBuilder('run')
-      .select('run.id')
+      .select(['run.id', 'run.automationId'])
       .where({ targetHostId, targetDeviceId })
       .andWhere(activeRun)
       .getOne();
@@ -149,13 +149,18 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
 
   /** The runs that the steps of a run started, in the order they started. Of very many, as in a long loop, the last. */
   async listChildren(ownerUserId: string, parentRunId: string) {
-    const newest = await this.runs
-      .createQueryBuilder('run')
+    const { entities, raw } = await this.runsWithWorkflow()
       .where({ ownerUserId, parentRunId })
+      .addSelect('workflow.name', 'automationName')
       .orderBy('run.rowid', 'DESC')
       .limit(500)
-      .getMany();
-    return newest.reverse();
+      .getRawAndEntities<{ automationName: string | null }>();
+    return entities
+      .map((run, index) => ({
+        run,
+        automationName: raw[index]?.automationName ?? null,
+      }))
+      .reverse();
   }
 
   listHistoryForAutomation(
@@ -386,6 +391,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
           'run.status',
           'run.trigger',
           'run.draft',
+          'run.parentRunId',
           'run.createdAt',
           'run.startedAt',
           'run.completedAt',

@@ -148,9 +148,13 @@ export const orchestratorAutomationsClient = {
     return withoutStepImages(run)
   },
 
-  /** The newest picture that a step of the run took, small enough for an AI model. */
-  async getRunPicture(ownerUserId: string, runId: string, signal?: AbortSignal) {
-    const path = `/automations/runs/${encodePathSegment(runId)}/picture?${ownerQuery(ownerUserId)}`
+  /**
+   * The newest picture that a step of the run took, small enough for an AI model. `maxSide` makes the longer side
+   * shorter still, such as 960 for the screen of a phone.
+   */
+  async getRunPicture(ownerUserId: string, runId: string, signal?: AbortSignal, maxSide?: number) {
+    const query = new URLSearchParams({ ownerUserId, ...(maxSide !== undefined && { maxSide: String(maxSide) }) })
+    const path = `/automations/runs/${encodePathSegment(runId)}/picture?${query}`
     return (await emptyRequest(path, automationRunPictureSchema, { signal })).picture
   },
 

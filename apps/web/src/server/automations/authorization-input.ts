@@ -8,7 +8,10 @@ import { z } from 'zod'
 import { internalOwnerUserId } from '@/server/http/internal-route'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
-/** What the orchestrator asks before a run and before its steps: a device by its id, or another machine as its target. */
+/**
+ * What the orchestrator asks before a run and before its steps: a device by its id, or another machine as its target.
+ * A run without a machine names neither.
+ */
 export const executionAuthorizationInput = z
   .object({
     ownerUserId: internalOwnerUserId,
@@ -28,4 +31,4 @@ export const executionAuthorizationInput = z
     operation: z.enum(['attach', 'start', 'connect'])
   })
   .strict()
-  .refine(({ targetDeviceId, target }) => (targetDeviceId === undefined) !== (target === undefined))
+  .refine(({ targetDeviceId, target }) => targetDeviceId === undefined || target === undefined)

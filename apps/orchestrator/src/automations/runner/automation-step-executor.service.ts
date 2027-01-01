@@ -55,6 +55,7 @@ import {
 } from './automation-runner-recorder.service';
 import { automationPublicFailure } from './automation-public-failure';
 import { joinReasons } from './automation-runner-results';
+import { NoMachineError } from './held-target';
 import { ChildRunStepsService } from './child-run-steps.service';
 import {
   AutomationExecutionState,
@@ -160,7 +161,7 @@ const usesSecretInput = (
 
 /** Hides the error of a step with a secret, but not that the step may have been done or had no value to begin with. */
 const privateError = (error: unknown) => {
-  if (error instanceof MissingFieldValueError) return error;
+  if (isMissing(error)) return error;
   return targetFailureOf(error)?.outcome === 'uncertain'
     ? new TargetOperationError(privateStepTexts.uncertain, 'uncertain')
     : new Error(privateStepTexts.failed);
@@ -188,11 +189,12 @@ const namesCreated = (
   return names(step.with);
 };
 
-/** A step refers to a value that no earlier step gave, such as an object that was never created. */
-const lacksValue = (
-  outcome: object,
-): outcome is { error: MissingFieldValueError } =>
-  'error' in outcome && outcome.error instanceof MissingFieldValueError;
+/** What a step is about never came to be: an object that was not created, or the machine of the run. */
+const isMissing = (error: unknown): error is Error =>
+  error instanceof MissingFieldValueError || error instanceof NoMachineError;
+
+const lacksSubject = (outcome: object): outcome is { error: Error } =>
+  'error' in outcome && isMissing(outcome.error);
 
 /**
  * What a step at the end works on, one round after another. A step that names
@@ -423,7 +425,7 @@ export class AutomationStepExecutorService {
     if (options.abortSignal.aborted) return stoppedExecution;
     await ocrExchanges?.flush();
     if (options.abortSignal.aborted) return stoppedExecution;
-    if (options.cleanUpFailures && lacksValue(outcome))
+    if (options.cleanUpFailures && lacksSubject(outcome))
       return this.skipStep(state, run, occurrence, outcome);
     const recorded = await this.recordActionOutcome(
       run,
@@ -566,7 +568,7 @@ export class AutomationStepExecutorService {
       return stoppedExecution;
     }
     await progress.flush();
-    if (options.cleanUpFailures && lacksValue(outcome))
+    if (options.cleanUpFailures && lacksSubject(outcome))
       return this.skipStep(state, run, occurrence, outcome);
     const recorded = await this.recordActionOutcome(
       run,
@@ -1036,7 +1038,7 @@ export class AutomationStepExecutorService {
     { cleanUpFailures }: AutomationStepExecutionOptions,
     error: unknown,
   ): Promise<AutomationStepExecutionResult> {
-    if (cleanUpFailures && error instanceof MissingFieldValueError)
+    if (cleanUpFailures && isMissing(error))
       return this.skipStep(state, run, occurrence, { error });
     const recorded = await this.recorder.recordStepFailed(
       run,

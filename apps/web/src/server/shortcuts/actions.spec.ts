@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { GET as optionsRoute } from '@/app/api/bff/shortcuts/options/route'
 import { GET as listRoute } from '@/app/api/bff/shortcuts/route'
+import { currentOperationActor } from '@/server/auth/operation-actor'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
 import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { executeShortcut, validateShortcutExecution } from '@/server/orchestrator/automations/shortcut-execution'
@@ -156,4 +157,21 @@ it('serves slim machine picker options without consulting workflow permissions o
   expect(requireAutomationUser).not.toHaveBeenCalled()
   const invalid = await optionsRoute(new Request('https://test/api/bff/shortcuts/options?kind=unknown'))
   expect(invalid.status).toBe(400)
+})
+
+it('runs a shortcut that an assistant changed under the rules for assistants', async () => {
+  const run = (shortcut: WorkflowShortcut) => {
+    vi.mocked(getShortcut).mockReturnValue(shortcut)
+    let source = currentOperationActor()
+    vi.mocked(executeShortcut).mockImplementation(user => {
+      source = currentOperationActor()
+      return Promise.resolve({ runId: String((user as { assistant?: true }).assistant), viewerHref: null })
+    })
+    return runShortcutAction(saved.id, 1, '00000000-0000-4000-8000-000000000009').then(result => ({ result, source }))
+  }
+  await expect(run({ ...saved, changedByAssistant: true })).resolves.toMatchObject({
+    result: { ok: true, data: { runId: 'true' } },
+    source: { assistant: true }
+  })
+  await expect(run(saved)).resolves.toMatchObject({ result: { data: { runId: 'undefined' } }, source: undefined })
 })

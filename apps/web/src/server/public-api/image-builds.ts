@@ -16,6 +16,7 @@ import {
 } from '@/server/platform/image-build-service'
 import { logLinesQuery, newestText } from './log-lines'
 import { resource } from './operation'
+import { imageBuild } from './steps/follows'
 
 const longestLog = 20_000
 
@@ -64,7 +65,7 @@ export const imageBuildOperations = [
     '/image-builds/google-play',
     'Build a device image with Google Play',
     {
-      assistant: { rule: 'docker.write', name: 'imageBuild.startGooglePlay' },
+      assistant: { rule: 'docker.write', name: 'imageBuild.startGooglePlay', workflow: { done: imageBuild } },
       body: z.strictObject(startGappsBuildSchema.shape),
       response: jobView,
       status: 202
@@ -75,7 +76,7 @@ export const imageBuildOperations = [
     '/image-builds/google-play/cache/{androidVersion}',
     'Clear the build cache of images with Google Play',
     {
-      assistant: { rule: 'docker.write', name: 'imageBuild.clearGooglePlayCache' },
+      assistant: { rule: 'docker.write', name: 'imageBuild.clearGooglePlayCache', workflow: { rare: true } },
       description: 'The next build for this Android version downloads everything again.',
       response: z.object(gappsCacheClearSchema.shape)
     },

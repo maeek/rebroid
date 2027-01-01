@@ -1,14 +1,16 @@
 import { workflowMachineTypes } from '@rebroid/core/automation/machine-types'
 import { workflowTargetSchema } from '@rebroid/core/automation/targets'
-import { workflowInputKeyPatternField, workflowSecretChangeField } from '@rebroid/core/contracts/automations'
+import {
+  workflowInputKeyPatternField,
+  workflowResourceInputSchema,
+  workflowSecretChangeField
+} from '@rebroid/core/contracts/automations'
 import { z } from 'zod'
+import { requireToken } from '@/server/auth/operation-actor'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteQuery } from '@/server/http/route-input'
 import { cronExpressionSchema, displayNameSchema } from '@/server/input-schemas'
-import {
-  assertAutomationPermission,
-  validatePermittedWorkflowYaml
-} from '@/server/orchestrator/automations/action-helpers'
+import { assertAutomationPermission } from '@/server/orchestrator/automations/action-helpers'
 import {
   saveAutomationAction,
   deleteAutomationAction
@@ -19,6 +21,7 @@ import {
   deleteAutomationTriggerAction
 } from '@/server/orchestrator/automations/automation-trigger-actions'
 import { orchestratorAutomationsClient as client } from '@/server/orchestrator/automations/client'
+import { validatePermittedWorkflowYaml } from '@/server/orchestrator/automations/definition-permissions'
 import { searchWorkflowRunHistory } from '@/server/orchestrator/automations/run-history-search'
 import { listPageOf, listPageQuery, searchFilter } from './list-page'
 import { actionData, scopedMethod, resource } from './operation'
@@ -29,13 +32,7 @@ import {
   workflowInputs as inputs,
   workflowRevision as revision
 } from './start-run'
-import {
-  assertNoDeviceOptions,
-  namesAtMostOneMachine,
-  namesOneMachine,
-  oneMachineInput,
-  machineScopeNote
-} from './target-input'
+import { assertNoDeviceOptions, namesAtMostOneMachine, oneMachineInput, machineScopeNote } from './target-input'
 import type { AutomationRun } from '@/shared/contracts/automation'
 
 const runStatus = z.enum(['queued', 'running', 'success', 'failed', 'canceled'])
@@ -109,7 +106,9 @@ const schedule = z.strictObject({
 const workflowOption = z.object({
   id: z.string(),
   name: z.string(),
-  machineInputs: z.array(z.object({ key: z.string(), type: z.enum(workflowMachineTypes) })),
+  machineInputs: z
+    .array(z.object({ key: z.string(), type: z.enum(workflowMachineTypes) }))
+    .describe('What the workflow runs on. Empty when it runs without a machine.'),
   inputRevision: z.int().nonnegative(),
   configuredSecrets: z.array(z.string()).optional(),
   inputs: z
@@ -121,16 +120,24 @@ const workflowOption = z.object({
         default: z.string().optional()
       })
     )
+    .optional(),
+  resourceInputs: z
+    .array(workflowResourceInputSchema)
     .optional()
+    .describe('The objects to pick for each run. Each goes in `inputs`, as the JSON text of what names the object.')
 })
 const scheduleView = z.object({
   id: z.string(),
   name: z.string(),
   automationId: z.string(),
-  target: workflowTargetSchema.meta({
-    description: 'The machine of the schedule. A virtual machine is its host and its UUID, a container its name.'
+  target: workflowTargetSchema.optional().meta({
+    description:
+      'The machine of the schedule. A virtual machine is its host and its UUID, a container its name. Left out when the workflow runs without a machine.'
   }),
-  targetDeviceId: z.string().meta({ description: 'The id of the machine, without its kind and host.' }),
+  targetDeviceId: z
+    .string()
+    .optional()
+    .meta({ description: 'The id of the machine, without its kind and host. Left out without a machine.' }),
   enabled: z.boolean(),
   triggerConfig: schedule.shape.triggerConfig,
   profileName: z.string().nullable(),
@@ -277,7 +284,7 @@ export const workflowOperations = [
     'Start a saved workflow',
     {
       assistant: { rule: 'workflow.run' },
-      body: runInput.refine(namesOneMachine),
+      body: runInput.refine(namesAtMostOneMachine),
       response: receipt,
       status: 202,
       scopeNote: machineScopeNote
@@ -289,7 +296,12 @@ export const workflowOperations = [
           code: 'validation',
           status: 400
         })
-      return startSavedWorkflow(actor, params.id, body, key === null ? null : { key, credential: bearerOf(request) })
+      return startSavedWorkflow(
+        requireToken(actor),
+        params.id,
+        body,
+        key === null ? null : { key, credential: bearerOf(request) }
+      )
     }
   ),
   runsRead(
@@ -354,9 +366,16 @@ export const workflowOperations = [
     '/schedules',
     'Schedule a workflow',
     {
-      assistant: { rule: 'workflow.triggers', name: 'schedule.create' },
+      assistant: {
+        rule: 'workflow.triggers',
+        name: 'schedule.create',
+        workflow: {
+          done: 'at-once',
+          creates: { output: 'schedule', undo: { uses: 'rebroid.schedule.delete', field: 'schedule', with: {} } }
+        }
+      },
       response: scheduleView,
-      body: schedule.refine(namesOneMachine),
+      body: schedule.refine(namesAtMostOneMachine),
       status: 201,
       scopeNote: machineScopeNote
     },

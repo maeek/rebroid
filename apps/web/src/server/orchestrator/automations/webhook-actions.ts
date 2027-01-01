@@ -20,7 +20,7 @@ import { requireAutomationUser, assertAutomationPermission, recordAutomationAudi
 import { automationId } from './action-input'
 import { isAssistant } from './assistant-rules'
 import { machineRefusalError } from './run-refusal'
-import { requireTarget, scheduleTarget } from './schedule-target'
+import { scheduleTarget } from './schedule-target'
 import { admitStart } from './start-admission'
 import { targetAuditDetails } from './target-audit'
 import { assertMayUseKind } from './target-permissions'
@@ -29,51 +29,52 @@ import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
 type AutomationUser = Awaited<ReturnType<typeof requireAutomationUser>>
 
-/** Checks the machine that somebody picks for a listener as for a schedule. A webhook never starts one on a container. */
+/** Checks a listener as a schedule, with the machine that somebody picks for it. A webhook never starts one on a container. */
 const assertPickedMachine = async (
   user: AutomationUser,
   workflowId: string,
-  target: WorkflowTargetRef,
-  { profileMode, profileName, startPolicy }: WebhookMachine
+  target: WorkflowTargetRef | null,
+  { profileMode, profileName, startPolicy }: WebhookMachine,
+  mappings: WebhookListener['mappings']
 ) => {
-  if (target.kind === 'container') {
+  if (target?.kind === 'container') {
     throw new PublicActionError('Webhooks cannot start workflows for Docker containers.', {
       code: 'validation',
       status: 400
     })
   }
   assertAutomationPermission(user, 'automations:run')
-  await admitStart(user, { workflowId, target, device: { profileMode, profileName, startPolicy }, by: 'plan' })
+  const device = { profileMode, profileName, startPolicy }
+  const delivered = Object.keys(mappings)
+  await admitStart(user, { workflowId, target, device, by: 'plan', trigger: 'webhook', delivered })
 }
 
 const refuseMachine = (error: unknown) => {
   throw machineRefusalError(error)
 }
 
-const listenerAuditDetails = async (user: AutomationUser, target: WorkflowTargetRef) =>
-  target.kind === 'device' ? { targetDeviceId: target.id } : targetAuditDetails(user, target)
+const listenerAuditDetails = async (user: AutomationUser, target: WorkflowTargetRef | undefined) =>
+  target?.kind === 'device' ? { targetDeviceId: target.id } : targetAuditDetails(user, target)
 
-/**
- * Checks what a listener already runs, for a change that lets it run again. A delivery runs for the owner and asks no
- * rule for assistants, so an assistant needs every step of the workflow here, as for a schedule.
- */
-const assertMayRunListener = async (user: AutomationUser, listener: WebhookListener) => {
+/** Checks the workflow of a listener as it is now, on the machine that the listener already has. */
+const assertStoredListener = async (user: AutomationUser, listener: WebhookListener, mappings = listener.mappings) => {
   const { workflowId, profileMode, profileName, startPolicy } = listener
-  const target = requireTarget(listener.target)
-  assertMayUseKind(user, target.kind)
-  if (!isAssistant(user.scopes)) return
+  const target = listener.target ?? null
+  if (target) assertMayUseKind(user, target.kind)
   const device = { profileMode, profileName, startPolicy }
-  await admitStart(user, { workflowId, target, device, by: 'plan', stored: true })
+  const delivered = Object.keys(mappings)
+  await admitStart(user, { workflowId, target, device, by: 'plan', trigger: 'webhook', delivered, stored: true })
 }
 
 /**
- * A new URL, a longer life or another method can make a webhook start its workflows again, so a token needs what each
- * of their machines asks for. A person who is signed in needs no more than for the webhook itself.
+ * A new URL, a longer life or another method can make a webhook start its workflows again. A delivery runs for the
+ * owner and asks for no scope and no rule for assistants, so a token and an assistant need every step of the workflows
+ * here, as for a schedule. A person who is signed in needs no more than for the webhook itself.
  */
 const assertTokenMayOpenWebhook = async (user: AutomationUser, id: string) => {
-  if (user.tokenId === undefined) return
+  if (user.tokenId === undefined && !isAssistant(user)) return
   const { listeners } = await webhookClient.get(user.ownerUserId, id)
-  for (const listener of listeners) await assertMayRunListener(user, listener)
+  for (const listener of listeners) await assertStoredListener(user, listener)
 }
 
 const requireWebhookManager = () => requireAutomationUser('automations:manage')
@@ -200,8 +201,8 @@ export const addWebhookListenerAction = serverAction({
   input: z.strictObject({ id: automationId, listener: createWebhookListenerSchema }),
   failure: 'Could not add the webhook listener.',
   run: async ({ id, listener }, user) => {
-    const target = requireTarget(scheduleTarget(listener))
-    await assertPickedMachine(user, listener.workflowId, target, listener)
+    const target = scheduleTarget(listener)
+    await assertPickedMachine(user, listener.workflowId, target ?? null, listener, listener.mappings)
     const added = await webhookClient.addListener(user.ownerUserId, id, listener).catch(refuseMachine)
     webhookChanged(user, 'listener.add', id, {
       workflowId: listener.workflowId,
@@ -232,11 +233,11 @@ export const updateWebhookListenerAction = serverAction({
     if (!current) throw new PublicActionError('Listener not found.', { code: 'not_found', status: 404 })
     const target = scheduleTarget(listener)
     if (target) {
-      assertMayUseKind(user, requireTarget(current.target).kind)
-      await assertPickedMachine(user, current.workflowId, target, listener)
+      if (current.target) assertMayUseKind(user, current.target.kind)
+      await assertPickedMachine(user, current.workflowId, target, listener, listener.mappings ?? current.mappings)
     } else {
       // Saving also approves the workflow as it is now for the machine it already has.
-      await assertMayRunListener(user, current)
+      await assertStoredListener(user, current, listener.mappings)
     }
     const saved = await webhookClient.updateListener(user.ownerUserId, id, listenerId, listener).catch(refuseMachine)
     webhookChanged(user, 'listener.update', id, target && (await listenerAuditDetails(user, target)))

@@ -97,6 +97,8 @@ export interface ManagementAction {
   heldMachine?: "ends" | "again";
   /** The native step that does the same on the workflow's own machine. */
   twin?: string;
+  /** Hardly anybody looks for it, so the editor shows it last. */
+  rare?: true;
 }
 
 const managementPrefix = "rebroid.";

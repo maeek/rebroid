@@ -1,5 +1,6 @@
 import { runtimeSettingsSchema } from '@rebroid/core/contracts/settings-forms'
 import { z } from 'zod'
+import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { reauthorizeApiToken } from '@/server/auth/api-tokens'
 import { assertPlatformAdmin as assertAdmin, forbiddenError } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -116,27 +117,30 @@ const businessTask = (task: ScheduledTask) => {
     throw new PublicActionError('Maintenance schedule not found.', { code: 'not_found', status: 404 })
   return maintenanceView.parse(task)
 }
-const requireWrite = (actor: { ownerUserId: string; tokenId: string }) =>
-  assertAdmin(reauthorizeApiToken(actor.ownerUserId, actor.tokenId, 'platform:write'))
+/** Reads the account again, because a change can take long enough for it to lose the right. */
+const requireWrite = async ({ ownerUserId, tokenId }: Actor) => {
+  if (tokenId !== undefined) assertAdmin(reauthorizeApiToken(ownerUserId, tokenId, 'platform:write'))
+  else await requireActingAdmin('api')
+}
 
-type Actor = Pick<OperationContext['actor'], 'scopes'>
+type Actor = OperationContext['actor']
 
 /** An assistant that an administrator turned off must not turn itself on again through the public API. */
 const assertAssistantMayChangeFeatures = (
-  { scopes }: Actor,
+  actor: Actor,
   { features }: FeatureFlagManifest,
   changes: readonly { key: FeatureFlagKey; enabled: boolean }[]
 ) => {
   const assistants = features.find(({ key }) => key === 'feature.mcp')
-  if (!isAssistant(scopes) || !assistants || assistants.effective) return
+  if (!isAssistant(actor) || !assistants || assistants.effective) return
   const needed = [assistants.key, ...assistants.dependencies]
   if (changes.some(({ key, enabled }) => enabled && needed.includes(key)))
     throw forbiddenError('AI assistants are off. An administrator turns them on in the console.')
 }
 
 /** Keeping the audit log for a shorter time deletes what it says about the assistant, and passwords are not its matter. */
-const assertAssistantMayChangeSettings = async ({ scopes }: Actor, body: Partial<WebSettingsResponse>) => {
-  if (!isAssistant(scopes)) return
+const assertAssistantMayChangeSettings = async (actor: Actor, body: Partial<WebSettingsResponse>) => {
+  if (!isAssistant(actor)) return
   const now = await getWebSettings()
   if ((body.auditRetentionDays ?? now.auditRetentionDays) < now.auditRetentionDays)
     throw forbiddenError('AI assistants cannot shorten how long the audit log is kept.')
@@ -166,7 +170,11 @@ export const platformOperations = [
   platform.patch(
     '/platform/features',
     'Change enabled platform features',
-    { assistant: { rule: 'admin.features', name: 'platform.setFeatures' }, response: featureView, body: flagChange },
+    {
+      assistant: { rule: 'admin.features', name: 'platform.setFeatures', workflow: { not: 'ends-the-run' } },
+      response: featureView,
+      body: flagChange
+    },
     async ({ actor }, body) => {
       assertAdmin(actor)
       const manifest = await orchestratorSettingsClient.getFeatures()
@@ -177,7 +185,7 @@ export const platformOperations = [
         return { key, enabled: change.enabled }
       })
       assertAssistantMayChangeFeatures(actor, manifest, changes)
-      requireWrite(actor)
+      await requireWrite(actor)
       return publicFeatures(await orchestratorSettingsClient.updateFeatures({ revision: body.revision, changes }))
     }
   ),
@@ -212,12 +220,16 @@ export const platformOperations = [
     '/platform/settings',
     'Update console, viewer and account defaults',
     {
-      assistant: { rule: 'admin.settings', name: 'platform.updateSettings' },
+      assistant: {
+        rule: 'admin.settings',
+        name: 'platform.updateSettings',
+        workflow: { fields: { passwordMinimumLength: 'plain' } }
+      },
       body: webSettingsSchema.strict().partial(),
       response: webSettingsSchema
     },
     async ({ actor }, body) => {
-      requireWrite(actor)
+      await requireWrite(actor)
       await assertAssistantMayChangeSettings(actor, body)
       return saveWebSettings(body)
     }
@@ -247,7 +259,7 @@ export const platformOperations = [
       response: runtimeSettingsSchema
     },
     async ({ actor }, body) => {
-      requireWrite(actor)
+      await requireWrite(actor)
       return orchestratorSettingsClient.updateSettings(body)
     }
   ),
@@ -276,7 +288,7 @@ export const platformOperations = [
       response: providerView
     },
     async ({ actor, params }, body) => {
-      requireWrite(actor)
+      await requireWrite(actor)
       return orchestratorSettingsClient.updateAiProvider(params.id, body)
     }
   ),
@@ -318,13 +330,21 @@ export const platformOperations = [
     '/platform/maintenance',
     'Create a business maintenance schedule',
     {
-      assistant: { rule: 'admin.maintenance', name: 'maintenance.create', losesData: true },
+      assistant: {
+        rule: 'admin.maintenance',
+        name: 'maintenance.create',
+        workflow: {
+          done: 'at-once',
+          creates: { output: 'task', undo: { uses: 'rebroid.maintenance.delete', field: 'task', with: {} } }
+        },
+        losesData: true
+      },
       body: maintenanceInput,
       response: maintenanceView,
       status: 201
     },
     async ({ actor }, body) => {
-      requireWrite(actor)
+      await requireWrite(actor)
       return businessTask(await orchestratorScheduledTasksClient.create(body))
     }
   ),
@@ -339,7 +359,7 @@ export const platformOperations = [
     async ({ actor, params }, body) => {
       assertAdmin(actor)
       const task = businessTask(await orchestratorScheduledTasksClient.get(params.id))
-      requireWrite(actor)
+      await requireWrite(actor)
       return businessTask(await orchestratorScheduledTasksClient.update(params.id, body, task.actionType))
     }
   ),
@@ -350,7 +370,7 @@ export const platformOperations = [
     async ({ actor, params }) => {
       assertAdmin(actor)
       const task = businessTask(await orchestratorScheduledTasksClient.get(params.id))
-      requireWrite(actor)
+      await requireWrite(actor)
       return businessTask(await orchestratorScheduledTasksClient.runNow(params.id, actor.ownerUserId, task.actionType))
     }
   ),
@@ -361,7 +381,7 @@ export const platformOperations = [
     async ({ actor, params }) => {
       assertAdmin(actor)
       const task = businessTask(await orchestratorScheduledTasksClient.get(params.id))
-      requireWrite(actor)
+      await requireWrite(actor)
       return businessTask(await orchestratorScheduledTasksClient.remove(params.id, task.actionType))
     }
   ),

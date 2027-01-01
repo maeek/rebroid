@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { userService } from '@/server/auth/user'
 import { orchestratorAppCatalogClient as apps } from '@/server/orchestrator/applications/catalog-client'
 import {
-  assertDefinitionPermissions,
   listCommandsFor,
   listEditorSteps,
   listPermittedAutomationCommands,
   listPermittedDefaultAiCapabilities
 } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient as workflows } from '@/server/orchestrator/automations/client'
+import { assertDefinitionPermissions } from '@/server/orchestrator/automations/definition-permissions'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { readAccessRules } from '@/server/persistence/access-rules-repository'
 import { readOwnAssistantLimits } from '@/server/persistence/own-assistant-limits-repository'
@@ -625,6 +625,20 @@ describe('execution authorization', () => {
       expect(executionAuthorizationInput.safeParse(request).success).toBe(valid)
       expect(executionAuthorizationInput.safeParse({ ...request, targetDeviceId: 'app' }).success).toBe(false)
     })
+  })
+  it('lets a workflow run without a machine, and leaves what it manages to the request of each step', async () => {
+    const steps = [
+      { id: 'wait', uses: 'flow.wait', with: {} },
+      { id: 'backup', uses: 'rebroid.backup.create', with: {} }
+    ]
+    const request = { ownerUserId: 'user', operation: 'attach' as const, definition: { spec: { steps } } as never }
+    expect(executionAuthorizationInput.safeParse(request).success).toBe(true)
+    await expect(authorizeAutomationExecution(request)).resolves.toMatchObject({ canUseInternet: false })
+    expect(apps.getApplication).not.toHaveBeenCalled()
+    await expect(authorizeAutomationExecution({ ...request, operation: 'start' })).rejects.toThrow('without a machine')
+    await expect(authorizeAutomationExecution({ ...request, definition: input.definition })).rejects.toThrow(
+      'choose one'
+    )
   })
   it('checks permission when the profile was explicitly selected', async () => {
     await expect(authorizeAutomationExecution({ ...input, profileMode: 'persistent' })).rejects.toThrow('profiles')

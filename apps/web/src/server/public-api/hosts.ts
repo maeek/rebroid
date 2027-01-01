@@ -119,7 +119,7 @@ export const hostOperations = [
     '/hosts',
     'Add a host with an agent',
     {
-      assistant: { rule: 'host.write', name: 'host.create', secret: true },
+      assistant: { rule: 'host.write', name: 'host.create', workflow: { not: 'answers-a-secret' }, secret: true },
       description:
         'Answers with the command that starts the agent, which somebody has to run on the host. Hosts over SSH are added in the console only.',
       body: z.strictObject(createAgentHostSchema.omit({ kind: true }).shape),
@@ -132,7 +132,12 @@ export const hostOperations = [
     '/hosts/{hostId}/enrolment',
     'Create a new command for the agent of a host',
     {
-      assistant: { rule: 'host.write', name: 'host.createEnrolment', secret: true },
+      assistant: {
+        rule: 'host.write',
+        name: 'host.createEnrolment',
+        workflow: { not: 'answers-a-secret' },
+        secret: true
+      },
       description:
         'The command before it stops working. The connection that the host has now stays until the new agent takes over.',
       body: z.strictObject(enrolHostSchema.shape),

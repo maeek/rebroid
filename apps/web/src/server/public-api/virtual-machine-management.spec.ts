@@ -92,7 +92,7 @@ describe('managing virtual machines through the public API', () => {
     expect((await send(reader, 'POST', `${path}/power`, { action: 'start' })).status).toBe(403)
     expect((await send(older, 'POST', `${path}/power`, { action: 'start' })).status).toBe(403)
     expect((await send(reader, 'GET', '/virtual-machines?owner=all')).status).toBe(403)
-    expect((await send(user, 'DELETE', path, { volumes: [] })).status).toBe(403)
+    expect((await send(user, 'DELETE', path, { disks: 'own' })).status).toBe(403)
     expect(api.changes).toEqual([])
     expect(await send(user, 'POST', `${path}/power`, { action: 'force-off' })).toMatchObject({
       status: 200,
@@ -134,14 +134,14 @@ describe('managing virtual machines through the public API', () => {
     expect((await send(credential, 'POST', '/virtual-machines', { ...create, hostPath: '/' })).status).toBe(400)
   })
 
-  it('deletes no disk that is not named', async () => {
+  it('deletes no disk that is not asked for', async () => {
     const credential = tokenFor(['virtual-machines:write'])
     expect((await send(credential, 'DELETE', path)).status).toBe(400)
-    expect(await send(credential, 'DELETE', path, { volumes: [] })).toMatchObject({
+    expect(await send(credential, 'DELETE', path, { disks: 'own' })).toMatchObject({
       status: 200,
       body: { deleted: [], failed: [] }
     })
-    expect(api.changes).toEqual([{ path: `POST ${upstream}/delete`, body: { volumes: [], forceOff: false } }])
+    expect(api.changes).toEqual([{ path: `POST ${upstream}/delete`, body: { volumes: 'own', forceOff: false } }])
   })
 
   it('says which parts of a hardware change were refused', async () => {

@@ -152,6 +152,39 @@ const webMigrations: readonly WebMigration[] = [
         );
       `)
     }
+  },
+  {
+    // A shortcut can also start a workflow that runs without a machine, so the table is made again as in version 12. It
+    // remembers whether an AI assistant changed it last, because its runs then keep to the rules for assistants.
+    version: 17,
+    up: db => {
+      db.exec(`
+        ALTER TABLE workflow_shortcuts RENAME TO workflow_shortcuts_16;
+        CREATE TABLE workflow_shortcuts (
+          id TEXT PRIMARY KEY NOT NULL,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          schema_version INTEGER NOT NULL DEFAULT 1 CHECK (schema_version = 1),
+          revision INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
+          settings TEXT NOT NULL CHECK (json_valid(settings)),
+          target_kind TEXT GENERATED ALWAYS AS (json_extract(settings, '$.target.kind')) STORED NOT NULL
+            CHECK (target_kind IN (
+              'managed', 'external', 'virtual-machine', 'container', 'container-workspace', 'remote-desktop', 'none'
+            )),
+          target_name TEXT NOT NULL,
+          workflow_name TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          changed_by_assistant INTEGER NOT NULL DEFAULT 0 CHECK (changed_by_assistant IN (0, 1))
+        );
+        INSERT INTO workflow_shortcuts
+          (id, user_id, schema_version, revision, settings, target_name, workflow_name, created_at, updated_at)
+          SELECT id, user_id, schema_version, revision, settings, target_name, workflow_name, created_at, updated_at
+          FROM workflow_shortcuts_16;
+        DROP TABLE workflow_shortcuts_16;
+        CREATE INDEX workflow_shortcuts_owner ON workflow_shortcuts(user_id, created_at, id);
+        CREATE INDEX workflow_shortcuts_owner_kind ON workflow_shortcuts(user_id, target_kind, created_at, id);
+      `)
+    }
   }
 ]
 

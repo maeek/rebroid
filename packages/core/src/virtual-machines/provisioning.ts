@@ -139,14 +139,21 @@ export type SaveMachineTemplate = z.output<typeof saveMachineTemplateSchema>;
 
 export const deleteMachineSchema = request("DeleteMachineDto", {
   volumes: z
-    .array(
-      request("VolumeRefInputDto", {
-        poolUuid: z.guid(),
-        volume: z.string().min(1).max(255),
-      }),
-    )
-    .max(64)
-    .meta({ description: "Volumes to delete once the machine is gone." }),
+    .union([
+      z.literal("own"),
+      z
+        .array(
+          request("VolumeRefInputDto", {
+            poolUuid: z.guid(),
+            volume: z.string().min(1).max(255),
+          }),
+        )
+        .max(64),
+    ])
+    .meta({
+      description:
+        "Volumes to delete once the machine is gone. `own` are its disks that no other machine and no template uses at that time.",
+    }),
   forceOff: z.boolean().meta({
     description: "Turn a running machine off first instead of refusing.",
   }),

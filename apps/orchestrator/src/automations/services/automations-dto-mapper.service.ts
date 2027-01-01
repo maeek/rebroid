@@ -74,7 +74,8 @@ export class AutomationsDtoMapper {
     };
   }
 
-  run(run: AutomationRun): AutomationRunAnswer {
+  /** `parentAutomationId` is the workflow of the run that started this one. */
+  run(run: AutomationRun, parentAutomationId?: string): AutomationRunAnswer {
     const created = createdInRun(run);
     return {
       ...this.runFields(run),
@@ -85,8 +86,13 @@ export class AutomationsDtoMapper {
       ...(run.apiTokenId && { apiTokenId: run.apiTokenId }),
       ownerUserId: run.ownerUserId,
       ...(run.parentRunId &&
-        run.parentStepId && {
-          parent: { runId: run.parentRunId, stepId: run.parentStepId },
+        run.parentStepId &&
+        parentAutomationId && {
+          parent: {
+            runId: run.parentRunId,
+            stepId: run.parentStepId,
+            automationId: parentAutomationId,
+          },
         }),
       ...(created.length > 0 && { created }),
       stepResults: JSON.parse(
@@ -96,8 +102,12 @@ export class AutomationsDtoMapper {
     };
   }
 
-  childRun(run: AutomationRun): ChildRun {
-    return { ...this.runFields(run), stepId: run.parentStepId ?? '' };
+  childRun(run: AutomationRun, automationName: string | null): ChildRun {
+    return {
+      ...this.runFields(run),
+      stepId: run.parentStepId ?? '',
+      automationName,
+    };
   }
 
   runHistoryRow(

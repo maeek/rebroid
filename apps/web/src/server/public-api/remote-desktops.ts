@@ -128,7 +128,17 @@ export const remoteDesktopOperations = [
     '/remote-desktops',
     'Save a remote desktop',
     {
-      assistant: { rule: 'remote.write', name: 'remote.create' },
+      assistant: {
+        rule: 'remote.write',
+        name: 'remote.create',
+        workflow: {
+          done: 'at-once',
+          creates: {
+            output: 'remoteDesktop',
+            undo: { uses: 'rebroid.remote.delete', field: 'remoteDesktop', with: {} }
+          }
+        }
+      },
       description: 'Nothing connects to it yet. A password or key for it is saved in the console only.',
       body: z.strictObject({
         ...changes,

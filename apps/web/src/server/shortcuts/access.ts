@@ -39,7 +39,8 @@ function shortcutAccess(
     external: externalAllowed,
     'virtual-machine': reaches('virtual-machine', 'feature.virtual-machines'),
     'container-workspace': reaches('container-workspace', 'feature.container-workspaces'),
-    container: reaches('container', 'feature.docker')
+    container: reaches('container', 'feature.docker'),
+    none: true
   }
   return {
     externalAllowed,

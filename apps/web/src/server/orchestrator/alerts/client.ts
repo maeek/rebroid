@@ -8,7 +8,7 @@ import {
 } from '@rebroid/core/contracts/alerts'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, request, requestVoid } from '../request'
-import type { SaveAlertDestination } from '@/shared/contracts/alerts'
+import type { RequestAlertMessage, SaveAlertDestination } from '@/shared/contracts/alerts'
 
 const root = '/platform/alerts'
 const destination = (id: string) => `${root}/destinations/${encodePathSegment(id)}`
@@ -24,5 +24,7 @@ export const orchestratorAlertsClient = {
   updateDestination: (id: string, input: SaveAlertDestination) =>
     jsonRequest(destination(id), 'PUT', input, alertDestinationSchema),
   removeDestination: (id: string) => requestVoid(destination(id), { method: 'DELETE' }),
-  testDestination: (id: string) => emptyRequest(`${destination(id)}/test`, alertDestinationSchema, { method: 'POST' })
+  testDestination: (id: string) => emptyRequest(`${destination(id)}/test`, alertDestinationSchema, { method: 'POST' }),
+  sendMessage: (id: string, input: RequestAlertMessage) =>
+    jsonRequest(`${destination(id)}/messages`, 'POST', input, alertDestinationSchema)
 }

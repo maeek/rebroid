@@ -127,7 +127,7 @@ export const runAutomationFromEditorAction = serverAction({
 })
 
 /**
- * Runs a workflow on a machine that is not a device, or the editor's unsaved YAML in its place. The orchestrator
+ * Runs a workflow on a machine that is not a device, or one that needs no machine, or the editor's unsaved YAML in its place. The orchestrator
  * decides whether the machine is there for the account and whether its feature is on; here the account and the steps
  * are checked for this kind of machine.
  */
@@ -139,7 +139,7 @@ export const runOnMachineAction = serverAction({
     const definition = yaml === undefined ? undefined : await readDraftDefinition(user, yaml)
     const { workflow: automation } = await admitStart(user, {
       workflowId: id,
-      target: input.target,
+      target: input.target ?? null,
       by: 'person',
       draft: definition
     })

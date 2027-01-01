@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import { namedActions } from '@/server/public-api/named-actions'
 import { actionAreas } from './action-areas'
-import { namedActions } from './actions'
 import { answerFields } from './run-action'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), revalidateTag: vi.fn() }))

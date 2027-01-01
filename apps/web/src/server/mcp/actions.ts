@@ -1,29 +1,25 @@
 import 'server-only'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { assistantMay } from '@/server/orchestrator/automations/assistant-rules'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
-import { assistantActionsOf, hasScopesBesides } from '@/server/public-api/assistant-rule'
-import { publicOperations } from '@/server/public-api/registry'
+import { whyUnavailable } from '@/server/public-api/action-access'
+import { hasScopesBesides } from '@/server/public-api/assistant-rule'
+import {
+  bodyOf,
+  namedActions,
+  paramsOf,
+  schemaOf,
+  without,
+  type NamedAction,
+  type Operation
+} from '@/server/public-api/named-actions'
 import { personalTokenScopeOptions } from '@/shared/contracts/api-token'
-import { isFeatureEffective } from '@/shared/model/features/feature-availability'
-import { assistantRule, featureOfRule } from '@/shared/model/settings/assistant-rules'
-import { hasPermission, type PermissionId } from '@/shared/permissions/permissions'
 import { actionAreas } from './action-areas'
 import { closest } from './closest'
 import { notation, signatureOf } from './signature'
 import { defineTool, namesField, text, textField } from './tool'
 import type { ApiTokenActor } from '@/server/auth/api-tokens'
-import type { AssistantAction } from '@/server/public-api/operation'
 import type { WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
-
-export type Operation = (typeof publicOperations)[number]
-export type NamedAction = AssistantAction & { name: string; op: Operation }
-
-/** What the public API can do, under the names that assistants use. */
-export const namedActions: readonly NamedAction[] = publicOperations.flatMap((op: Operation) =>
-  assistantActionsOf(op).flatMap(action => (action.name ? [{ ...action, name: action.name, op }] : []))
-)
 
 const actionTools = ['read', 'manage', 'manage_irreversibly'] as const
 
@@ -33,59 +29,18 @@ export const toolOf = ({ op, losesData }: NamedAction): (typeof actionTools)[num
   return losesData ? 'manage_irreversibly' : 'manage'
 }
 
-/** Whether the token, its owner and the administrator allow the action. */
-const mayUse = (actor: ApiTokenActor, action: NamedAction) => {
-  const { scopes, isPlatformAdmin, permissions } = actor
-  const { op, rule } = action
-  const needs = assistantRule(rule)
-  const has = (permission: PermissionId) => hasPermission(permissions, permission)
-  const anyOf = action.permissions ?? needs.anyPermission
-  return (
-    scopes.includes(op.scope) &&
-    hasScopesBesides(scopes, op) &&
-    personalTokenScopeOptions(isPlatformAdmin).includes(op.scope) &&
-    (isPlatformAdmin ||
-      (!needs.administrator &&
-        !action.administrator &&
-        (!needs.permissions || needs.permissions.every(has)) &&
-        (!anyOf || anyOf.some(has)))) &&
-    assistantMay(actor, rule)
-  )
-}
-
 /** The actions that the token can use now. */
 export const offeredActions = async (actor: ApiTokenActor) => {
   const features = await loadFeatureFlags()
-  return namedActions.filter(action => {
-    const feature = featureOfRule(action.rule)
-    return (!feature || isFeatureEffective(features, feature)) && mayUse(actor, action)
-  })
-}
-
-export type JsonSchema = z.core.JSONSchema.BaseSchema
-
-const schemaOf = (schema: z.ZodType): JsonSchema => z.toJSONSchema(schema, { target: 'draft-2020-12', io: 'input' })
-
-const accepts = (schema: z.core.JSONSchema._JSONSchema | undefined, value: unknown) =>
-  typeof schema === 'object' && (schema.const === value || Boolean(schema.enum?.includes(value as string)))
-
-const without = (schema: JsonSchema, hides: (field: string) => boolean): JsonSchema => ({
-  ...schema,
-  properties: Object.fromEntries(Object.entries(schema.properties ?? {}).filter(([field]) => !hides(field))),
-  required: schema.required?.filter(field => !hides(field))
-})
-
-/** The body without what the name of the action already says. */
-export const bodyOf = ({ op, when = {} }: NamedAction) => {
-  if (!op.body) return undefined
-  const fixed = Object.entries(when)
-  let schema = schemaOf(op.body)
-  const branches = (schema.oneOf ?? schema.anyOf)?.filter(
-    (branch): branch is JsonSchema =>
-      typeof branch === 'object' && fixed.every(([field, value]) => accepts(branch.properties?.[field], value))
+  const { scopes, isPlatformAdmin } = actor
+  const given = personalTokenScopeOptions(isPlatformAdmin)
+  return namedActions.filter(
+    action =>
+      scopes.includes(action.op.scope) &&
+      hasScopesBesides(scopes, action.op) &&
+      given.includes(action.op.scope) &&
+      !whyUnavailable(actor, action, features)
   )
-  if (fixed.length > 0 && branches?.length === 1) schema = { ...branches[0], $defs: schema.$defs }
-  return schema.properties ? without(schema, field => field in when) : schema
 }
 
 /** What `read` has its own words for, so that they are the same for every list and log. */
@@ -101,8 +56,6 @@ export const queryOf = ({ op }: NamedAction) => {
     own: whole.properties ?? {}
   }
 }
-
-export const paramsOf = ({ path }: Operation) => Array.from(path.matchAll(/\{(\w+)\}/g), ([, name]) => name)
 
 const machinePaths: readonly { path: string; type: WorkflowTargetOffer; params: readonly string[] }[] = [
   { path: '/virtual-machines/{hostId}/{uuid}', type: 'virtual-machine', params: ['hostId', 'uuid'] },

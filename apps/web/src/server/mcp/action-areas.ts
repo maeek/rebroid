@@ -26,6 +26,7 @@ export const actionAreas: Readonly<Record<string, string>> = {
   backup: 'backups of Rebroid',
   alert: 'alerts and their rules',
   alertDestination: 'where alerts are sent',
+  notification: 'messages to those destinations',
   egressGateway: 'VPN gateways for devices',
   imageBuild: 'Android images with Google Play'
 }

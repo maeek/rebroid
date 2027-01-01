@@ -17,6 +17,8 @@ import {
   type OpenAlerts,
   type SaveAlertDestination,
   saveAlertDestinationSchema,
+  type RequestAlertMessage,
+  requestAlertMessageSchema,
   type SaveAlertRules,
   saveAlertRulesSchema,
 } from '@rebroid/core/contracts/alerts';
@@ -98,5 +100,19 @@ export class AlertsController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<AlertDestination> {
     return this.destinations.test(id);
+  }
+
+  /**
+   * Sends a message of an account. `problem` in the answer says how it went.
+   * 404 for a destination that the account may not use, 409 for one that is
+   * turned off.
+   */
+  @Post('destinations/:id/messages')
+  @HttpCode(200)
+  sendMessage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body({ schema: requestAlertMessageSchema }) dto: RequestAlertMessage,
+  ): Promise<AlertDestination> {
+    return this.destinations.send(id, dto);
   }
 }

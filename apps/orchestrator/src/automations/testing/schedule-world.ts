@@ -16,6 +16,7 @@ import { AutomationTriggerSchedulerService } from '../services/automation-trigge
 import { AutomationTriggersService } from '../services/automation-triggers.service';
 import { AutomationsDtoMapper } from '../services/automations-dto-mapper.service';
 import { AutomationsQueryService } from '../services/automations-query.service';
+import { commandRegistry } from './command-registry';
 import {
   machine,
   openVirtualMachineRunWorld,
@@ -32,7 +33,12 @@ export const openScheduleWorld = async () => {
     world.db.getRepository(Automation),
   );
   const mapper = new AutomationsDtoMapper({ toYaml: () => '' } as never);
-  const queries = new AutomationsQueryService(automations, world.runs, mapper);
+  const queries = new AutomationsQueryService(
+    automations,
+    world.runs,
+    mapper,
+    commandRegistry(),
+  );
   const recorded = vi.spyOn(triggers, 'updateSchedule');
   const open = () => {
     const timers = new SchedulerRegistry();

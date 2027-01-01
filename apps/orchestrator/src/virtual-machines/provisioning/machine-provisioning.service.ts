@@ -75,6 +75,9 @@ import { NetworkConfigService } from '../networks/network-config.service';
 import { MachineTemplatesService } from './machine-templates.service';
 import { osPresets, type OsPreset } from './os-presets';
 
+/** The volumes that go with a machine. `own` are those that `removalPlan` suggests at that time. */
+type VolumesToDelete = readonly BlueprintVolumeRef[] | 'own';
+
 /** A disk of a machine about to be deleted, and whether its volume may go with it. */
 export interface RemovalPlanDisk extends RemovalDisk {
   /** Other machines on the host that use the same volume, as far as the caller sees them. A shared volume is never deleted. */
@@ -567,7 +570,7 @@ export class MachineProvisioningService
   async remove(
     context: MachineActionContext,
     ref: MachineRef,
-    input: { volumes: BlueprintVolumeRef[]; forceOff: boolean },
+    input: { volumes: VolumesToDelete; forceOff: boolean },
   ): Promise<{ host: HostReadStatus; report: RemovalReport }> {
     // A transient machine is gone once it is off, so its deletion turns it off.
     if (
@@ -581,10 +584,14 @@ export class MachineProvisioningService
       ref,
       { action: 'delete' },
       async (machine, signal) => {
-        await this.assertDeletable(context, machine, input.volumes);
+        const volumes = await this.deletableVolumes(
+          context,
+          machine,
+          input.volumes,
+        );
         const report = await this.provisioning.remove(
           machine,
-          { volumes: input.volumes, forceOff: input.forceOff },
+          { volumes, forceOff: input.forceOff },
           signal,
         );
         await this.store.update([machine], () => null);
@@ -604,11 +611,11 @@ export class MachineProvisioningService
   private async assertPersistentDeletable(
     context: MachineActionContext,
     ref: MachineRef,
-    volumes: readonly BlueprintVolumeRef[],
+    volumes: VolumesToDelete,
   ): Promise<boolean> {
     const { caller, signal } = context;
     try {
-      await this.assertDeletable(context, ref, volumes);
+      await this.deletableVolumes(context, ref, volumes);
       const { machine } = await this.model.getMachine(caller, ref, signal);
       return machine.persistent;
     } catch (error) {
@@ -635,17 +642,22 @@ export class MachineProvisioningService
     }
   }
 
-  private async assertDeletable(
+  /** The volumes to delete. Refuses one that the caller may not delete with the machine. */
+  private async deletableVolumes(
     { caller, signal }: MachineActionContext,
     ref: MachineRef,
-    volumes: readonly BlueprintVolumeRef[],
-  ) {
+    volumes: VolumesToDelete,
+  ): Promise<BlueprintVolumeRef[]> {
     const plan = await this.removalPlan(caller, ref, signal);
+    const volumesOf = (disks: RemovalPlanDisk[]) =>
+      disks.flatMap(({ volume }) =>
+        volume ? [{ poolUuid: volume.poolUuid, volume: volume.name }] : [],
+      );
+    if (volumes === 'own')
+      return volumesOf(plan.filter(({ suggested }) => suggested));
     const allowed = new Set(
-      plan.flatMap((disk) =>
-        disk.deletable && disk.volume
-          ? [`${disk.volume.poolUuid}/${disk.volume.name}`]
-          : [],
+      volumesOf(plan.filter(({ deletable }) => deletable)).map(
+        ({ poolUuid, volume }) => `${poolUuid}/${volume}`,
       ),
     );
     const refused = volumes.find(
@@ -660,6 +672,7 @@ export class MachineProvisioningService
         ),
       );
     }
+    return [...volumes];
   }
 
   /**

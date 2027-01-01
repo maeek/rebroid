@@ -165,6 +165,20 @@ const stepResultSchema = named("AutomationStepResultDto", {
 });
 export type AutomationStepResult = z.output<typeof stepResultSchema>;
 
+/** Text on a desktop stays readable at this size, and a picture stays small enough for the answer of an AI's tool. */
+export const runPictureMaxSide = 1_280;
+
+export const automationRunPictureQuerySchema = z.strictObject({
+  ownerUserId: automationOwnerIdField,
+  maxSide: queryInt(320, runPictureMaxSide).optional().meta({
+    description:
+      "The most pixels on the longer side. A smaller picture stays as it is.",
+  }),
+});
+export type AutomationRunPictureQuery = z.output<
+  typeof automationRunPictureQuerySchema
+>;
+
 export const automationRunPictureSchema = named("AutomationRunPictureDto", {
   picture: z
     .object({
@@ -216,6 +230,9 @@ const childRunSchema = named("ChildRunDto", {
   ...runRowFields,
   ...runTargetFields,
   stepId: z.string().meta({ description: "The step that started it." }),
+  automationName: z.string().nullable().meta({
+    description: "Null for a workflow that was deleted since.",
+  }),
   error: z.string().nullable(),
 });
 export type ChildRun = z.output<typeof childRunSchema>;
@@ -231,7 +248,11 @@ const runFields = {
   targetAttachmentId: z.string().nullable().optional(),
   stepResults: z.array(stepResultSchema),
   parent: z
-    .object({ runId: z.string(), stepId: z.string() })
+    .object({
+      runId: z.string(),
+      stepId: z.string(),
+      automationId: z.string(),
+    })
     .optional()
     .meta({ description: "The run and the step that started this one." }),
   children: z.array(childRunSchema).optional(),
@@ -286,6 +307,9 @@ export const applicationWorkflowRunPageSchema = named(
       named("ApplicationWorkflowRunRowDto", {
         ...runRowFields,
         automationName: z.string().nullable(),
+        parentRunId: z.string().optional().meta({
+          description: "The run that started this one.",
+        }),
       }),
     ),
     total: z.number(),

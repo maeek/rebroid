@@ -12,24 +12,31 @@ import { accessRulesSchema, type AccessRules } from '@/shared/model/settings/acc
 import { assistantRuleIds } from '@/shared/model/settings/assistant-rules'
 import { turnedRules } from '../turned-rules'
 
+const someRules = z.partialRecord(z.enum(assistantRuleIds), z.boolean()).optional()
 const changeSchema = accessRulesSchema.partial().extend({
-  assistantRules: z.partialRecord(z.enum(assistantRuleIds), z.boolean()).optional()
+  assistantRules: someRules,
+  scheduleRules: someRules,
+  webhookRules: someRules
 })
 
 /** What is different now. */
 const changesBetween = (before: AccessRules, after: AccessRules) => {
-  const { assistantRules, ...fields } = after
+  const { assistantRules, scheduleRules, webhookRules, ...fields } = after
+  const schedules = turnedRules(before.scheduleRules, scheduleRules)
+  const webhooks = turnedRules(before.webhookRules, webhookRules)
   return {
     ...Object.fromEntries(
       Object.entries(fields).filter(([key, value]) => !isDeepStrictEqual(value, before[key as keyof AccessRules]))
     ),
-    ...turnedRules(before.assistantRules, assistantRules)
+    ...turnedRules(before.assistantRules, assistantRules),
+    ...(Object.keys(schedules).length > 0 && { schedules }),
+    ...(Object.keys(webhooks).length > 0 && { webhooks })
   }
 }
 
 /**
- * Saves the given fields, and of the rules for assistants only those that are given. What stays out is kept: two pages
- * and a dialog change these separately, and so do several administrators.
+ * Saves the given fields, and of the rules for assistants, schedules and webhooks only those that are given. What stays
+ * out is kept: several pages and a dialog change these separately, and so do several administrators.
  */
 export const saveAccessRulesAction = async (input: AccessRulesChange) =>
   runSafeAction(

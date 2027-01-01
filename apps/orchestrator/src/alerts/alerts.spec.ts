@@ -11,6 +11,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { AlertTarget } from '@rebroid/core/contracts/alerts';
 import { AddAlerts1800000038000 } from '../database/migrations/1800000038000-add-alerts';
+import { AddAlertDestinationOpenToAll1800000049000 } from '../database/migrations/1800000049000-add-alert-destination-open-to-all';
 import { SerializedSqliteDataSource } from '../database/serialized-sqlite-data-source';
 import { AlertDestinationsService } from './alert-destinations.service';
 import { AlertRulesService } from './alert-rules.service';
@@ -132,6 +133,7 @@ describe('Alerts', () => {
     }).initialize();
     const runner = db.createQueryRunner();
     await new AddAlerts1800000038000().up(runner);
+    await new AddAlertDestinationOpenToAll1800000049000().up(runner);
     await runner.release();
     build();
   });
@@ -274,6 +276,35 @@ describe('Alerts', () => {
     await destinations.update(saved.id, { name: 'Other', enabled: false });
     await destinations.test(saved.id);
     expect(received).toMatchObject([{ path: '/secret-path' }]);
+  });
+
+  it('takes messages of other accounts only where an administrator allows them', async () => {
+    const { id, openToAll } = await add({
+      type: 'webhook',
+      url,
+      authorization: '',
+    });
+    expect(openToAll).toBe(false);
+    const text = 'The workflow failed: no space';
+    const send = (administrator: boolean) =>
+      destinations.send(id, { administrator, title: 'Backup', text });
+    await expect(send(false)).rejects.toMatchObject({ status: 404 });
+    await expect(send(true)).resolves.toMatchObject({ problem: null });
+
+    await destinations.update(id, {
+      name: 'Phone',
+      enabled: true,
+      openToAll: true,
+    });
+    await send(false);
+    // Turned off by somebody who does not know of the setting.
+    await destinations.update(id, { name: 'Phone', enabled: false });
+    await expect(destinations.list()).resolves.toMatchObject({
+      destinations: [{ openToAll: true }],
+    });
+    await expect(send(false)).rejects.toMatchObject({ status: 409 });
+    const message = { event: 'message', text: `Backup\n${text}`, alerts: [] };
+    expect(received.map(({ body }) => body)).toEqual([message, message]);
   });
 
   it('drops what was still to be sent with its destination', async () => {

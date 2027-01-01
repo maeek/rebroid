@@ -38,6 +38,7 @@ import { AddMachineMetricSamples1800000045000 } from './1800000045000-add-machin
 import { AddCreatedInWorkflowRun1800000046000 } from './1800000046000-add-created-in-workflow-run';
 import { AddChangedByAssistant1800000047000 } from './1800000047000-add-changed-by-assistant';
 import { AddParentOfWorkflowRun1800000048000 } from './1800000048000-add-parent-of-workflow-run';
+import { AddAlertDestinationOpenToAll1800000049000 } from './1800000049000-add-alert-destination-open-to-all';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -84,6 +85,7 @@ export const orchestratorMigrations = [
   AddCreatedInWorkflowRun1800000046000,
   AddChangedByAssistant1800000047000,
   AddParentOfWorkflowRun1800000048000,
+  AddAlertDestinationOpenToAll1800000049000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

@@ -168,7 +168,18 @@ export const workspaceTemplateOperations = [
     '/container-workspaces/templates',
     'Create a workspace that accounts can start containers from',
     {
-      assistant: { rule: 'workspace.templates', name: 'workspace.createTemplate' },
+      assistant: {
+        rule: 'workspace.templates',
+        name: 'workspace.createTemplate',
+        workflow: {
+          done: 'at-once',
+          creates: {
+            output: 'template',
+            undo: { uses: 'rebroid.workspace.deleteTemplate', field: 'template', with: {} }
+          },
+          fields: { 'image.id': 'plain' }
+        }
+      },
       description: `${administrators} By default everyone can use it, with internet access, a saved home folder and the size that suits the image.`,
       body: z.strictObject({ ...changes, name: saveWorkspaceTemplateSchema.shape.name }),
       response: templateDetails,
@@ -181,7 +192,11 @@ export const workspaceTemplateOperations = [
     '/container-workspaces/templates/{id}',
     'Change a workspace, or offer it or stop offering it with `enabled`',
     {
-      assistant: { rule: 'workspace.templates', name: 'workspace.updateTemplate' },
+      assistant: {
+        rule: 'workspace.templates',
+        name: 'workspace.updateTemplate',
+        workflow: { fields: { 'image.id': 'plain' } }
+      },
       description: `${administrators} What is left out stays. Its containers get the change at their next start.`,
       body: z.strictObject({ ...changes, image: changes.image.optional() }),
       response: templateDetails
@@ -260,7 +275,17 @@ export const workspaceTemplateOperations = [
     '/container-workspaces/registries',
     'Add a registry of workspace images',
     {
-      assistant: { rule: 'workspace.templates', name: 'workspace.addRegistry' },
+      assistant: {
+        rule: 'workspace.templates',
+        name: 'workspace.addRegistry',
+        workflow: {
+          done: 'at-once',
+          creates: {
+            output: 'registry',
+            undo: { uses: 'rebroid.workspace.deleteRegistry', field: 'registry', with: {} }
+          }
+        }
+      },
       description: `${administrators} Reads the JSON file behind the link once and offers the images in it.`,
       body: z.strictObject(saveWorkspaceRegistrySchema.shape),
       response: registry,

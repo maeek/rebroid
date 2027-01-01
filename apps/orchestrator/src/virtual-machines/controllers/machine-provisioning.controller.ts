@@ -215,10 +215,13 @@ export class MachineProvisioningController {
       userContext(caller),
       ref,
       {
-        volumes: dto.volumes.map(({ poolUuid, volume }) => ({
-          poolUuid: poolUuid.toLowerCase(),
-          volume,
-        })),
+        volumes:
+          dto.volumes === 'own'
+            ? 'own'
+            : dto.volumes.map(({ poolUuid, volume }) => ({
+                poolUuid: poolUuid.toLowerCase(),
+                volume,
+              })),
         forceOff: dto.forceOff,
       },
     );

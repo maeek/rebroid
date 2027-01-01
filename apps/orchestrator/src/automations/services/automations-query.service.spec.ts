@@ -23,6 +23,7 @@ import { AutomationsRepository } from '../persistence/automations.repository';
 import { AutomationTriggersService } from './automation-triggers.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
+import { commandRegistry } from '../testing/command-registry';
 import { openTestDatabase } from '../../database/testing/open-test-database';
 
 const androidMachine = { key: 'machine', type: 'android' };
@@ -44,6 +45,7 @@ describe('workflow run summaries', () => {
       new AutomationsRepository(db.getRepository(Automation)),
       runs,
       new AutomationsDtoMapper(definitions),
+      commandRegistry(),
     );
     await db.getRepository(Automation).insert({
       id: 'workflow',

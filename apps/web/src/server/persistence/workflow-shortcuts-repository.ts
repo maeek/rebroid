@@ -22,6 +22,7 @@ interface ShortcutRow {
   workflow_name: string
   created_at: string
   updated_at: string
+  changed_by_assistant: 0 | 1
 }
 
 function decode(row: ShortcutRow): SavedShortcut {
@@ -37,7 +38,12 @@ function decode(row: ShortcutRow): SavedShortcut {
   }
   if (input && typeof input === 'object' && 'kind' in input && input.kind === 'device')
     return { ...machineShortcutInput.parse(input), ...metadata }
-  return { ...workflowShortcutInput.parse(input), ...metadata, workflowName: row.workflow_name }
+  return {
+    ...workflowShortcutInput.parse(input),
+    ...metadata,
+    workflowName: row.workflow_name,
+    ...(row.changed_by_assistant === 1 && { changedByAssistant: true as const })
+  }
 }
 
 const lists = new WeakMap<
@@ -83,10 +89,17 @@ export function getShortcut(owner: string, { id, revision }: ShortcutIdentity) {
 export function saveShortcut(
   owner: string,
   input: WorkflowShortcutInput,
-  labels: Pick<WorkflowShortcut, 'targetName' | 'workflowName'>,
+  {
+    targetName,
+    workflowName,
+    byAssistant
+  }: Pick<WorkflowShortcut, 'targetName' | 'workflowName'> & {
+    /** Whether an AI assistant saves it. Undefined keeps what is known, for a token of another kind. */
+    byAssistant?: boolean
+  },
   existing?: ShortcutIdentity
 ) {
-  const saved = writeShortcut(owner, input, labels.targetName, labels.workflowName, existing)
+  const saved = writeShortcut(owner, input, { targetName, workflowName, byAssistant }, existing)
   if (saved.kind === 'device') throw changed()
   return saved
 }
@@ -98,7 +111,7 @@ export function saveMachineShortcut(
   existing?: ShortcutIdentity
 ) {
   // Existing web databases require a non-null workflow_name even for a shortcut that only opens a machine.
-  const saved = writeShortcut(owner, input, targetName, '', existing)
+  const saved = writeShortcut(owner, input, { targetName, workflowName: '' }, existing)
   if (saved.kind !== 'device') throw changed()
   return saved
 }
@@ -106,18 +119,19 @@ export function saveMachineShortcut(
 function writeShortcut(
   owner: string,
   input: WorkflowShortcutInput | MachineShortcutInput,
-  targetName: string,
-  workflowName: string,
+  { targetName, workflowName, byAssistant }: { targetName: string; workflowName: string; byAssistant?: boolean },
   existing?: ShortcutIdentity
 ) {
   const db = getDatabase()
+  const mark = byAssistant === undefined ? null : Number(byAssistant)
   const settings = JSON.stringify(input)
   const now = new Date().toISOString()
   if (existing) {
     const row = db
       .prepare<unknown[], ShortcutRow>(
         `UPDATE workflow_shortcuts
-      SET settings = ?, target_name = ?, workflow_name = ?, updated_at = ?, revision = revision + 1
+      SET settings = ?, target_name = ?, workflow_name = ?, updated_at = ?, revision = revision + 1,
+        changed_by_assistant = COALESCE(?, changed_by_assistant)
       WHERE user_id = ? AND id = ? AND revision = ?
         AND COALESCE(json_extract(settings, '$.kind'), 'workflow') = ?
       RETURNING *`
@@ -127,6 +141,7 @@ function writeShortcut(
         targetName,
         workflowName,
         now,
+        mark,
         owner,
         existing.id,
         existing.revision,
@@ -138,10 +153,10 @@ function writeShortcut(
   const row = db
     .prepare<unknown[], ShortcutRow>(
       `INSERT INTO workflow_shortcuts
-    (id, user_id, settings, target_name, workflow_name, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`
+    (id, user_id, settings, target_name, workflow_name, created_at, updated_at, changed_by_assistant)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`
     )
-    .get(randomUUID(), owner, settings, targetName, workflowName, now, now)
+    .get(randomUUID(), owner, settings, targetName, workflowName, now, now, mark ?? 0)
   if (!row) throw new Error('Shortcut insert did not return a row')
   return decode(row)
 }

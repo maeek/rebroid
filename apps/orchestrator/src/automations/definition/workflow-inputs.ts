@@ -234,7 +234,7 @@ export function textInputOverrides(
         ))
     )
       throw new BadRequestException(
-        'Saved text overrides must reference a text input.',
+        'Saved values must be for a text input, or name an object for an input that picks one.',
       );
     result[key] = v;
   }

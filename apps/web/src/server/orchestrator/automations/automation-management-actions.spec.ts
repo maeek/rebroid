@@ -16,10 +16,11 @@ describe('workflow update input', () => {
   it('checks command permissions for both YAML preview and persistence', async () => {
     vi.mocked(orchestratorAutomationsClient.validateYaml).mockResolvedValue({
       valid: true,
+      errors: [],
       definition: {
         spec: {
           inputs: [{ key: 'machine', type: 'android', required: true }],
-          steps: [{ uses: 'flow.wait', with: {} }]
+          steps: [{ id: 'wait', uses: 'flow.wait', with: {} }]
         }
       }
     } as never)
@@ -33,7 +34,12 @@ describe('workflow update input', () => {
         body: JSON.stringify(input)
       })
     )
-    expect(preview.status).toBe(403)
+    await expect(preview.json()).resolves.toMatchObject({
+      data: {
+        valid: false,
+        problems: [{ stepId: 'wait', field: null, message: expect.stringContaining('applications:control-viewer') }]
+      }
+    })
     await expect(saveAutomationAction({ id: 'workflow', ...input })).resolves.toMatchObject({
       ok: false,
       error: { code: 'forbidden' }

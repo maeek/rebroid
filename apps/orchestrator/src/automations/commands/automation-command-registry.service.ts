@@ -27,7 +27,11 @@ import { ContainerNetworkAutomationCommandsService } from './container-network-a
 import { GenericAutomationCommandsService } from './generic-automation-commands.service';
 import { RedroidRuntimeConfigService } from '../../config/redroid-runtime-config.service';
 import type { PermissionId } from '@rebroid/core/access/permissions';
-import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
+import { stepOn } from '@rebroid/core/automation/step-on';
+import type {
+  TargetCapability,
+  WorkflowTargetKind,
+} from '@rebroid/core/automation/target-capabilities';
 import { createDesktopInputAutomationCommands } from './desktop-input-automation-commands';
 import { createMachineAutomationCommands } from './machine-automation-commands';
 
@@ -155,6 +159,12 @@ export class AutomationCommandRegistryService implements OnModuleInit {
     isManagementStep(uses) || uses === workflowRunUses
       ? []
       : (this.commands.get(uses)?.needs ?? unknownCommandNeeds);
+
+  /** Whether what the command changes on a target can be gone for good. */
+  readonly losesDataOn = (uses: string, kind: WorkflowTargetKind): boolean => {
+    const command = this.commands.get(uses);
+    return Boolean(command && stepOn(command, kind).losesData);
+  };
 
   outputsFor(uses: string) {
     return normalizeCommandOutputs(this.get(uses).outputs);

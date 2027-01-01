@@ -1,5 +1,7 @@
 import { AUTOMATION_API_VERSION, AUTOMATION_KIND, type AutomationDefinition } from '@rebroid/core/automation/definition'
 import { targetMachineTypes } from '@rebroid/core/automation/machine-types'
+import { isManagementStep } from '@rebroid/core/automation/management/action'
+import { workflowRunUses } from '@rebroid/core/automation/workflow-run-step'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { orchestratorAutomationsClient } from './client'
@@ -22,6 +24,12 @@ export const startSteps = async (
 ) => {
   if (steps.some(({ uses }) => uses === 'ai.run'))
     throw new PublicActionError('Try AI steps from the device agent instead.', { code: 'validation' })
+  // They name their object themselves, and an assistant has the actions for them.
+  const managing = steps.find(({ uses }) => isManagementStep(uses) || uses === workflowRunUses)
+  if (managing)
+    throw new PublicActionError(`"${managing.uses}" only runs in a workflow, not as a single step on a machine.`, {
+      code: 'validation'
+    })
   const target = machine.target ?? { kind: 'device' as const, id: machine.targetDeviceId ?? '' }
   const definition: AutomationDefinition = {
     apiVersion: AUTOMATION_API_VERSION,

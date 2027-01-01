@@ -8,6 +8,7 @@ import type {
   AutomationFieldRef,
   AutomationValueRef,
 } from '@rebroid/core/automation/definition';
+import { runTargetOutput } from '@rebroid/core/automation/metadata';
 import {
   renderText,
   textPlaceholders,
@@ -77,6 +78,13 @@ export const checkText = (text: string, scope: ValueScope, path: string) => {
 export const refName = (ref: AutomationFieldRef) =>
   ref.source === 'runContext' ? ref.key : `${ref.stepId}.${ref.outputKey}`;
 
+const whyMissing = (ref: AutomationFieldRef) => {
+  if (ref.source === 'stepOutput') return 'the step returned no value';
+  return ref.key === runTargetOutput.key
+    ? 'the run did not get its machine'
+    : 'the run has no such value';
+};
+
 /** The value of a field now. Undefined only for an optional input that was left out. */
 export const boundValue = (
   binding: FieldBinding,
@@ -89,6 +97,6 @@ export const boundValue = (
   const value = read(binding.ref);
   if (value !== undefined && value !== null) return value;
   throw new MissingFieldValueError(
-    `Input "${field}" requires "${refName(binding.ref)}", but ${binding.ref.source === 'stepOutput' ? 'the step returned no value' : 'the run has no such value'}.`,
+    `Input "${field}" requires "${refName(binding.ref)}", but ${whyMissing(binding.ref)}.`,
   );
 };

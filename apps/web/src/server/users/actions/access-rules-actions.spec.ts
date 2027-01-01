@@ -69,6 +69,24 @@ describe('saving the access rules', () => {
     ).toEqual([])
   })
 
+  it('saves single limits for schedules and webhooks, but never what no webhook can do', async () => {
+    await expect(
+      saveAccessRulesAction({
+        scheduleRules: { 'docker.update': true },
+        webhookRules: { 'vm.delete': false, 'admin.users': true }
+      })
+    ).resolves.toMatchObject({ ok: true })
+    const { assistantRules, scheduleRules, webhookRules } = readAccessRules()
+    expect(assistantRules).toEqual(stored.assistantRules)
+    expect(scheduleRules).toEqual({ ...stored.scheduleRules, 'docker.update': true })
+    expect(webhookRules).toEqual({ ...stored.webhookRules, 'vm.delete': false })
+    expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        details: { schedules: { allowed: ['docker.update'] }, webhooks: { blocked: ['vm.delete'] } }
+      })
+    )
+  })
+
   it('takes no rule that it does not know', async () => {
     await expect(saveAccessRulesAction({ assistantRules: { 'vm.fly': true } } as never)).resolves.toMatchObject({
       ok: false

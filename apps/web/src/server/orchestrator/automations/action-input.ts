@@ -42,11 +42,11 @@ export const automationId = automationIdField
 const withoutOwner = { ownerUserId: true } as const
 
 type TriggerTarget = Pick<SaveAutomationTriggerInput, 'target' | 'targetDeviceId'>
-const oneTarget = { path: ['target'], message: 'Name one machine, as target or as targetDeviceId.' }
+const oneTarget = { path: ['target'], message: 'Name only one machine, as target or as targetDeviceId.' }
 
 export const createTriggerInput = createAutomationTriggerSchema
   .omit(withoutOwner)
-  .refine(({ target, targetDeviceId }: TriggerTarget) => Boolean(target) !== Boolean(targetDeviceId), oneTarget)
+  .refine(({ target, targetDeviceId }: TriggerTarget) => !target || !targetDeviceId, oneTarget)
 
 /** Omitted fields, including omitted schedule settings, keep their saved values. */
 export const updateTriggerInput = updateAutomationTriggerSchema
@@ -69,11 +69,9 @@ export const runWorkflowInput = runAutomationSchema.omit({ ...withoutOwner, targ
 
 /** Every field of a device run is unknown here, so a profile or a start option is refused by name. */
 export const runOnMachineInput = z.strictObject({
-  target: z.discriminatedUnion('kind', [
-    virtualMachineTargetSchema,
-    containerWorkspaceTargetSchema,
-    containerTargetSchema
-  ]),
+  target: z
+    .discriminatedUnion('kind', [virtualMachineTargetSchema, containerWorkspaceTargetSchema, containerTargetSchema])
+    .optional(),
   inputRevision: workflowRevision.optional(),
   inputs: workflowInputValuesField.optional()
 }) satisfies z.ZodType<RunOnMachineInput>
