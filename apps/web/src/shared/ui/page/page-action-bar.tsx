@@ -5,10 +5,10 @@ import { IconChevronLeft, IconLoader2 } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
+import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { cn } from '@/lib/utils'
 import { appPage, pagesToReturnTo, type AppPath } from '@/shared/navigation/pages'
 import { destinationClassName, MobileNavigationLabel } from './mobile-navigation-label'
-import { useMobileChromeTakeover } from './use-mobile-chrome-takeover'
 import { VisiblePages } from './visible-pages'
 import type { Route } from 'next'
 import takeover from './mobile-chrome-takeover.module.css'
@@ -85,8 +85,8 @@ const ReturnLink = ({ page }: { page: AppPath }) => {
  */
 export const PageActionBar = ({ page, label, children }: { page: AppPath; label?: string; children: ReactNode }) => {
   const t = useTranslations('sharedUi.pageActionBar')
-  const active = useMobileChromeTakeover()
-  if (!active) return null
+  // What hands its actions over asks the same, so that no action is ever in neither place.
+  if (useDesktopViewport() !== false) return null
   return createPortal(
     <div
       role='toolbar'

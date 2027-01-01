@@ -166,9 +166,9 @@ test('connected device actions are visible in the notice and header', async ({ p
   const setup = page.getByRole('region', { name: 'Device connection setup' })
   await expect(setup.getByRole('button', { name: 'Check connection' })).toBeVisible()
   await expect(setup.getByRole('button', { name: 'Disconnect' })).toBeVisible()
-  const header = page.locator('.app-device-layout').getByRole('button', { name: 'Disconnect', exact: true })
-  await expect(header).toHaveCount(2)
-  await header.first().click()
+  const disconnect = page.getByRole('button', { name: 'Disconnect', exact: true })
+  await expect(disconnect).toHaveCount(2)
+  await disconnect.first().click()
   try {
     await expect.poll(() => disconnects).toBe(1)
     await expect(setup.getByRole('button', { name: 'Disconnecting…' })).toBeDisabled()
