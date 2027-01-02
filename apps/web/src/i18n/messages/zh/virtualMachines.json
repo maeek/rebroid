@@ -3390,6 +3390,7 @@
     "createMachine": "创建机器",
     "browseEmpty": "没有可用的模板",
     "browseEmptyDescription": "管理员可以添加供你创建机器的模板。",
+    "browseAllHidden": "所有模板均已隐藏。请将模板设为可用，以便在此处用它创建机器。",
     "loadFailureTitle": "无法加载模板"
   },
   "newMachine": {

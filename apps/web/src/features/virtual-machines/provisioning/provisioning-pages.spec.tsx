@@ -13,10 +13,11 @@ import {
 import { actionError } from '@/shared/actions/action-result'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { GridViewsProvider } from '@/shared/model/settings/grid-views-context'
+import { ShellUserProvider } from '@/shared/model/shell-user-context'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { NewMachinePage } from './new-machine-page'
 import { initialDraft, recipeOf } from './recipe-draft'
-import { RegistryTemplatesLoading } from './registry-templates-page'
+import { RegistryTemplatesLoading, RegistryTemplatesPage } from './registry-templates-page'
 import { TemplateEditorPage } from './template-editor-page'
 import { useCreationOptions } from './use-creation-options'
 import { machineTemplatesQueryKey, type MachineTemplatesRead } from './use-machine-templates'
@@ -317,4 +318,25 @@ it('remembers the cards of the templates, also while the page loads', () => {
   )
   expect(screen.getByRole('radio', { name: 'Cards' })).toBeChecked()
   measured.mockRestore()
+})
+
+it.each([
+  { account: 'an administrator', isPlatformAdmin: true, buttons: 1 },
+  { account: 'another account', isPlatformAdmin: false, buttons: 0 }
+])('offers $account the right way to a first template in the registry', ({ isPlatformAdmin, buttons }) => {
+  render(
+    <ShellUserProvider user={{ id: 'ada', name: 'Ada', avatarDataUrl: null, isPlatformAdmin }}>
+      <FeatureFlagsProvider>
+        <RegistryTemplatesPage
+          source={{ value: { ok: true, data: { templates: [] } } }}
+          mayStart
+        />
+      </FeatureFlagsProvider>
+    </ShellUserProvider>,
+    { wrapper: QueryClientWrapper }
+  )
+  expect(screen.queryAllByRole('button', { name: 'New template' })).toHaveLength(buttons)
+  expect(
+    screen.getByRole('heading', { name: isPlatformAdmin ? 'No templates yet' : 'No templates to use' })
+  ).toBeVisible()
 })

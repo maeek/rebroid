@@ -3390,6 +3390,7 @@
     "createMachine": "Utwórz maszynę",
     "browseEmpty": "Brak szablonów do użycia",
     "browseEmptyDescription": "Administrator może dodać szablony, z których utworzysz maszyny.",
+    "browseAllHidden": "Wszystkie szablony są ukryte. Udostępnij szablon, aby tworzyć z niego maszyny na tej stronie.",
     "loadFailureTitle": "Nie udało się wczytać szablonów"
   },
   "newMachine": {

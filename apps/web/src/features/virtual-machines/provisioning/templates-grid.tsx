@@ -22,6 +22,7 @@ import { CreateFromTemplateDialog } from './create-from-template-dialog'
 import { useTemplateSpec } from './use-template-spec'
 import type { VirtualMachineTemplate } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import type { StateViewAction } from '@/shared/ui/state-view'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const templateEditHref = (template: Pick<VirtualMachineTemplate, 'id'>) =>
@@ -38,6 +39,7 @@ export const TemplatesGrid = ({
   templates,
   mode,
   mayStart = false,
+  emptyState,
   hostNames = {},
   loading = false,
   onDelete
@@ -47,6 +49,8 @@ export const TemplatesGrid = ({
   mode: 'manage' | 'browse'
   /** Whether the account may start the machine it creates. Administrators always may. */
   mayStart?: boolean
+  /** What to say and offer while there are no templates. */
+  emptyState: { title: string; description: string; actions?: StateViewAction[] }
   hostNames?: Record<string, string>
   loading?: boolean
   onDelete?: (template: VirtualMachineTemplate) => void
@@ -271,8 +275,7 @@ export const TemplatesGrid = ({
             <DataGridEmptyState
               artwork='inventory'
               artworkSize='page'
-              title={manage ? t('empty') : t('browseEmpty')}
-              description={manage ? t('emptyDescription') : t('browseEmptyDescription')}
+              {...emptyState}
             />
           }
         />

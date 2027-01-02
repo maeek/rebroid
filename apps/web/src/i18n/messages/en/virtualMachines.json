@@ -3390,6 +3390,7 @@
     "createMachine": "Create machine",
     "browseEmpty": "No templates to use",
     "browseEmptyDescription": "An administrator can add templates for you to create machines from.",
+    "browseAllHidden": "Every template is hidden. Make one available to create machines from it here.",
     "loadFailureTitle": "Could not load the templates"
   },
   "newMachine": {
