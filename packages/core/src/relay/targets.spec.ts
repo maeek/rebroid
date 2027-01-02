@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { RelayTargets } from "./targets";
-import { interfacesOf } from "./testing/relay";
+import { interfacesOf } from "./testing";
 
 const targets = new RelayTargets([{ network: "10.213.0.0", prefix: 16 }], () =>
   interfacesOf({

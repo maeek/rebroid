@@ -872,6 +872,10 @@
         "name": "列出远程桌面",
         "about": "已保存的 RDP、VNC 和 SSH 连接。"
       },
+      "listHosts": {
+        "name": "列出可用于远程桌面的代理",
+        "about": "远程桌面可以从中发起连接的代理。"
+      },
       "get": {
         "name": "获取远程桌面详情",
         "about": "单个连接的地址和选项。"
@@ -882,7 +886,7 @@
       },
       "update": {
         "name": "更改远程桌面",
-        "about": "更改地址或协议会结束已打开的会话，并停用已保存的登录信息。"
+        "about": "更改地址、协议或代理会结束已打开的会话，并停用已保存的登录信息。"
       },
       "delete": {
         "name": "删除远程桌面",
@@ -1697,6 +1701,7 @@
     "displayName": "显示名称",
     "dns": "DNS",
     "docker": "使用其 Docker",
+    "remoteDesktops": "用于远程桌面",
     "domain": "域",
     "domain_name": "域名",
     "domainXml": "域 XML",
@@ -1741,6 +1746,7 @@
     "home": "文件",
     "host": "主机",
     "remote_host": "主机名或 IP 地址",
+    "remote_agent": "连接来源",
     "hostIp": "主机地址",
     "hostPort": "主机端口",
     "containerPort": "容器端口",
@@ -2195,6 +2201,7 @@
     "workspace_updateTemplate_enabled": "管理员仍可使用已关闭的模板启动容器。",
     "environment_value": "留空则保留已保存的值。",
     "remote_host": "主机名或 IP 地址。",
+    "remote_agent": "留空时，新连接由此服务器发起，已保存的连接保持不变。",
     "ports_hostIp": "主机上监听的地址。",
     "ports_hostPort": "主机上的端口。",
     "images_scope": "无名称的镜像，或所有没有容器和设备需要的镜像。",
@@ -2221,7 +2228,8 @@
     "setIdleLimit_minutes": "无人观看达到此时长后停止容器。",
     "android_getLog_source": "Android 日志、容器输出，或 Rebroid 的操作记录。",
     "recipe_disk": "新磁盘、映像的副本，或已有的磁盘。",
-    "zone_everyone": "启用后，所有账户都可以使用这些代理，无论其他选择如何。"
+    "zone_everyone": "启用后，所有账户都可以使用这些代理，无论其他选择如何。",
+    "host_remoteDesktops": "允许远程桌面从此代理所在的网络发起连接。"
   },
   "option": {
     "accentColor": {

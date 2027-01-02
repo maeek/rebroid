@@ -28,6 +28,7 @@ const EditForm = ({ desktop, onSaved }: { desktop: RemoteDesktop; onSaved: (desk
     >
       <RemoteDesktopFields
         draft={form.draft}
+        hosts={form.hosts}
         onChange={form.change}
         invalid={form.invalid}
         access={form.access}

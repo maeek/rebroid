@@ -10,9 +10,15 @@ import type { Duplex } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { streamRelaySecretHeader } from "@rebroid/core/access/headers";
 import { workspaceInputSchema } from "@rebroid/core/contracts/workspace-input";
+import { dial as dialDirectly, type Dial } from "@rebroid/core/relay/dial";
+import {
+  dialRemote,
+  lookup,
+  type Lookup,
+} from "@rebroid/core/relay/remote-target";
+import type { RelayTargets } from "@rebroid/core/relay/targets";
 import { WebSocketServer, type WebSocket } from "ws";
 import { z } from "zod";
-import { dial as dialDirectly, type Dial } from "./dial";
 import type { RelayLog } from "./log";
 import { relayBytes } from "./relay-bytes";
 import {
@@ -22,8 +28,6 @@ import {
   type Reply,
 } from "./relay-error";
 import { relayMessages } from "./relay-messages";
-import { dialRemote, lookup, type Lookup } from "./remote-target";
-import type { RelayTargets } from "./targets";
 import {
   MAX_UPLOAD_BYTES,
   sendUploadBody,

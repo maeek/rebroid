@@ -175,6 +175,7 @@ describe('HostAgentsService', () => {
       name: 'far',
       enabled: true,
       docker: true,
+      remoteDesktops: false,
       services: null,
     };
     expect(service.hosts()).toEqual([far]);

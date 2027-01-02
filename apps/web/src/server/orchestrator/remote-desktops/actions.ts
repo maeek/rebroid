@@ -1,5 +1,6 @@
 'use server'
 
+import { localHostId } from '@rebroid/core/contracts/host-values'
 import { createRemoteDesktopSchema, updateRemoteDesktopSchema } from '@rebroid/core/contracts/remote-desktops'
 import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
@@ -11,7 +12,13 @@ import type { RemoteDesktop } from '@/shared/contracts/remote-desktops'
 
 const desktopId = z.uuid()
 
-const endpointOf = ({ protocol, host, port }: RemoteDesktop) => ({ protocol, host, port })
+/** The same address is another computer from another agent, so the log says which one. */
+const endpointOf = ({ protocol, host, port, connectsFrom }: RemoteDesktop) => ({
+  protocol,
+  host,
+  port,
+  ...(connectsFrom.hostId !== localHostId && { agent: connectsFrom.name ?? connectsFrom.hostId })
+})
 
 /** Saves a remote desktop of the account's own. Nothing connects to it yet. */
 export const createRemoteDesktopAction = serverAction({
@@ -25,7 +32,7 @@ export const createRemoteDesktopAction = serverAction({
   }
 })
 
-/** Another protocol, address or port ends its sessions and forgets the trusted certificate or host key. */
+/** Another protocol, address, port or agent ends its sessions and forgets the trusted certificate or host key. */
 export const updateRemoteDesktopAction = serverAction({
   access: () => authorizeRemoteDesktops('create'),
   input: z.strictObject({ id: desktopId, desktop: updateRemoteDesktopSchema }),

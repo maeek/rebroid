@@ -5,6 +5,8 @@
 export interface Caller {
   userId: string;
   scope: 'all' | 'owner';
+  /** They decide which hosts the account may connect from. */
+  groupIds?: readonly string[];
 }
 
 export const canSeeDesktop = (

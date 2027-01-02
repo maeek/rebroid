@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { requireFeature } from '@/server/orchestrator/features'
-import { readRemoteDesktop, readRemoteDesktops } from '@/server/orchestrator/remote-desktops/reads'
+import { readRemoteDesktop } from '@/server/orchestrator/remote-desktops/reads'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { PageTop } from '@/shared/ui/page/page-top'
@@ -24,10 +24,7 @@ vi.mock('@/server/observability/request-id', () => ({
 vi.mock('@/server/orchestrator/diagnostics/client', () => ({ orchestratorDiagnosticsClient: {} }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/features', () => ({ requireFeature: vi.fn() }))
-vi.mock('@/server/orchestrator/remote-desktops/reads', () => ({
-  readRemoteDesktop: vi.fn(),
-  readRemoteDesktops: vi.fn()
-}))
+vi.mock('@/server/orchestrator/remote-desktops/reads', () => ({ readRemoteDesktop: vi.fn() }))
 vi.mock('@/server/users/owner-display-names', () => ({
   getVisibleOwnerDisplayNames: vi.fn(),
   getOwnerDisplayName: (names: Map<string, string>, id: string) => names.get(id)
@@ -51,7 +48,6 @@ beforeEach(() => {
   vi.resetAllMocks()
   account(true)
   vi.mocked(readRemoteDesktop).mockResolvedValue({ ...previewRemoteDesktop, ownerUserId: 'jan' })
-  vi.mocked(readRemoteDesktops).mockResolvedValue({ remoteDesktops: [], available: false })
   vi.mocked(getVisibleOwnerDisplayNames).mockReturnValue(new Map([['jan', 'Jan']]))
 })
 
@@ -67,9 +63,8 @@ it('does not exist while the feature is off, without access or without the entry
   await expect(open()).rejects.toThrow('not found')
 })
 
-it('lets the screen say itself what is missing when the list could not be read', async () => {
-  vi.mocked(readRemoteDesktops).mockRejectedValue(unavailable())
-  expect(await open()).toMatchObject({ type: RemoteDesktopFrame, props: { available: { value: true } } })
+it('says that the entry could not be read', async () => {
+  expect(await open()).toMatchObject({ type: RemoteDesktopFrame })
   vi.mocked(readRemoteDesktop).mockRejectedValue(unavailable())
   expect(await open()).toMatchObject({ type: RemoteDesktopPageFailure })
 })

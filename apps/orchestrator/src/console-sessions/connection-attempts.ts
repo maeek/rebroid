@@ -1,7 +1,10 @@
+import { localHostId } from '@rebroid/core/contracts/host-values';
 import type { ConsoleCloseReason } from './console-close-reasons';
 
 /** Where a session goes. A computer without a fixed address has another name that stays the same. */
 export interface AttemptedComputer {
+  /** The host that connects, when it is not Rebroid's own. */
+  hostId?: string;
   host: string;
   port: number;
 }
@@ -48,8 +51,8 @@ class RecentCounts {
 /** By address, so that saving the same one again does not start anew. */
 export const computerKeyOf = (
   userId: string,
-  { host, port }: AttemptedComputer,
-) => JSON.stringify([userId, host.toLowerCase(), port]);
+  { hostId = localHostId, host, port }: AttemptedComputer,
+) => JSON.stringify([userId, hostId, host.toLowerCase(), port]);
 
 /**
  * How often accounts connect, so that remote desktops are neither a port

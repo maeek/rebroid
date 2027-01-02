@@ -197,6 +197,7 @@ type Draft = {
   enabled: boolean
   virtualMachines: boolean
   docker: boolean
+  remoteDesktops: boolean
   address: string
   port: string
   username: string
@@ -208,6 +209,7 @@ const draftOf = (host: VirtualMachineHost): Draft => ({
   enabled: host.enabled,
   virtualMachines: host.virtualMachines,
   docker: host.docker,
+  remoteDesktops: host.remoteDesktops,
   address: host.ssh?.address ?? '',
   port: String(host.ssh?.port ?? ''),
   username: host.ssh?.username ?? ''
@@ -215,7 +217,13 @@ const draftOf = (host: VirtualMachineHost): Draft => ({
 
 /** Deployment configuration decides everything else about the local host. */
 const localFields = ['name', 'color'] as const satisfies (keyof Draft)[]
-const agentFields = [...localFields, 'enabled', 'virtualMachines', 'docker'] as const satisfies (keyof Draft)[]
+const agentFields = [
+  ...localFields,
+  'enabled',
+  'virtualMachines',
+  'docker',
+  'remoteDesktops'
+] as const satisfies (keyof Draft)[]
 const sshFields = [...localFields, 'enabled', 'address', 'port', 'username'] as const satisfies (keyof Draft)[]
 
 const fieldsOf: Record<VirtualMachineHost['kind'], readonly (keyof Draft)[]> = {
@@ -231,6 +239,7 @@ const changesOf = (draft: Draft, fields: readonly (keyof Draft)[]): UpdateVirtua
   ...(fields.includes('enabled') && { enabled: draft.enabled }),
   ...(fields.includes('virtualMachines') && { virtualMachines: draft.virtualMachines }),
   ...(fields.includes('docker') && { docker: draft.docker }),
+  ...(fields.includes('remoteDesktops') && { remoteDesktops: draft.remoteDesktops }),
   ...(fields.includes('address') && { address: draft.address.trim() }),
   ...(fields.includes('port') && { port: Number(draft.port) }),
   ...(fields.includes('username') && { username: draft.username.trim() })
@@ -241,6 +250,8 @@ const changedFields = (draft: Draft, host: VirtualMachineHost) => {
   return fieldsOf[host.kind].filter(key => draft[key] !== saved[key])
 }
 
+type AgentFeatures = Pick<Draft, 'virtualMachines' | 'docker' | 'remoteDesktops'>
+
 const formId = 'host-connection-form'
 
 const descriptionKeys = { local: 'localDescription', agent: 'description', ssh: 'sshDescription' } as const
@@ -250,6 +261,7 @@ const HostFeaturesSection = ({
   host,
   virtualMachinesEnabled,
   dockerEnabled,
+  remoteDesktopsEnabled,
   value,
   disabled,
   onChange
@@ -257,14 +269,15 @@ const HostFeaturesSection = ({
   host: VirtualMachineHost
   virtualMachinesEnabled: boolean
   dockerEnabled: boolean
-  value: Pick<Draft, 'virtualMachines' | 'docker'>
+  remoteDesktopsEnabled: boolean
+  value: AgentFeatures
   disabled: boolean
-  onChange: (patch: Partial<Pick<Draft, 'virtualMachines' | 'docker'>>) => void
+  onChange: (patch: Partial<AgentFeatures>) => void
 }) => {
   const t = useTranslations('virtualMachines.hosts.features')
   // Unknown while the agent is away.
   const withoutDocker = host.agent !== null && !agentServesDocker(host)
-  if (!virtualMachinesEnabled && !dockerEnabled) return null
+  if (!virtualMachinesEnabled && !dockerEnabled && !remoteDesktopsEnabled) return null
   return (
     <SettingsSection
       title={t('title')}
@@ -302,6 +315,23 @@ const HostFeaturesSection = ({
           />
         </SettingsField>
       ) : null}
+      {remoteDesktopsEnabled ? (
+        <SettingsField
+          label={t('remoteDesktops')}
+          description={t(
+            host.remoteDesktops && !value.remoteDesktops ? 'remoteDesktopsTurnOff' : 'remoteDesktopsDescription'
+          )}
+          controlId='host-remote-desktops'
+          field='remoteDesktops'
+        >
+          <Switch
+            id='host-remote-desktops'
+            disabled={disabled}
+            checked={value.remoteDesktops}
+            onCheckedChange={remoteDesktops => onChange({ remoteDesktops })}
+          />
+        </SettingsField>
+      ) : null}
     </SettingsSection>
   )
 }
@@ -311,6 +341,7 @@ export const HostConnectionSection = ({
   host,
   virtualMachinesEnabled,
   dockerEnabled,
+  remoteDesktopsEnabled,
   lead,
   access,
   children
@@ -318,6 +349,7 @@ export const HostConnectionSection = ({
   host: VirtualMachineHost
   virtualMachinesEnabled: boolean
   dockerEnabled: boolean
+  remoteDesktopsEnabled: boolean
   /** Notices that lead the page, above the form. */
   lead?: ReactNode
   /** Rows that belong to Connection but sit outside the form, such as the access key. */
@@ -499,6 +531,7 @@ export const HostConnectionSection = ({
             host={host}
             virtualMachinesEnabled={virtualMachinesEnabled}
             dockerEnabled={dockerEnabled}
+            remoteDesktopsEnabled={remoteDesktopsEnabled}
             value={draft}
             disabled={pending}
             onChange={set}

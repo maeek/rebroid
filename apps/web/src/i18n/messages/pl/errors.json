@@ -184,6 +184,7 @@
     "remote_desktop_limit_reached": "Masz już tyle pulpitów zdalnych, ile może mieć Twoje konto.",
     "remote_desktop_session_limit": "Otwartych jest zbyt wiele pulpitów zdalnych. Zamknij jeden i spróbuj ponownie.",
     "remote_desktop_unavailable": "Pulpity zdalne wymagają usługi stream-relay, która jest niedostępna.",
+    "remote_desktop_agent_unavailable": "Agent nie może teraz otwierać pulpitów zdalnych. Sprawdź, czy jest połączony i aktualny oraz czy pulpity zdalne są na nim włączone.",
     "remote_identity_not_offered": "Komputer nie przedstawił tego klucza ani certyfikatu w ciągu ostatnich 10 minut. Połącz się ponownie.",
     "remote_session_not_open": "Połączenie nie jest otwarte. Połącz się ponownie.",
     "remote_files_unsupported": "Serwer SSH nie oferuje przesyłania plików (SFTP).",
@@ -198,7 +199,7 @@
     "saved_sign_in_certificate_invalid": "To nie jest certyfikat użytkownika SSH dla tego klucza prywatnego.",
     "saved_sign_in_certificate_expired": "Ten certyfikat SSH wygasł.",
     "saved_sign_in_unavailable": "Nie udało się zapisać logowania, bo pęk kluczy szyfrowania jest niedostępny.",
-    "agent_not_allowed": "To konto nie może uruchamiać maszyn na tym agencie. Poproś administratora o dostęp.",
+    "agent_not_allowed": "To konto nie może używać tego agenta. Poproś administratora o dostęp.",
     "zone_not_found": "Ta strefa już nie istnieje. Odśwież stronę i spróbuj ponownie.",
     "zone_name_taken": "Inna strefa ma już tę nazwę. Wpisz inną.",
     "zone_limit_reached": "Osiągnięto maksymalną liczbę stref. Najpierw usuń jedną z nich.",
@@ -225,7 +226,7 @@
   "remoteDesktops": {
     "accessUpdating": "Dostęp do pulpitów zdalnych jest aktualizowany. Spróbuj ponownie za chwilę.",
     "sessionUnavailable": "Sesja pulpitu zdalnego jest niedostępna.",
-    "targetChanged": "Zmieniono adres, protokół lub polecenie startowe tego pulpitu zdalnego. Odśwież stronę, aby się połączyć."
+    "targetChanged": "Zmieniono adres, protokół, agenta lub polecenie startowe tego pulpitu zdalnego. Odśwież stronę, aby się połączyć."
   },
   "containerWorkspaces": {
     "streamNeedsHttps": "Ekrany kontenerów wymagają HTTPS, a ten adres go nie używa.",

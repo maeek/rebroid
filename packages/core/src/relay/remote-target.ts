@@ -1,9 +1,9 @@
 import { lookup as lookupName } from "node:dns/promises";
 import { isIP, type Socket } from "node:net";
-import { isRemoteDesktopHost } from "@rebroid/core/contracts/remote-desktop-values";
+import { isRemoteDesktopHost } from "../contracts/remote-desktop-values";
 import type { Dial } from "./dial";
-import { RelayError } from "./relay-error";
-import type { RelayTargets } from "./targets";
+import { TargetError } from "./target-error";
+import { isOneOf, type RelayTargets } from "./targets";
 
 const LOOKUP_TIMEOUT_MS = 3_000;
 /** With the lookup, less than the orchestrator waits for the relay's answer. */
@@ -19,7 +19,10 @@ export const lookup: Lookup = async (name) =>
   (await lookupName(name, { all: true })).map(({ address }) => address);
 
 /** What a host stands for: itself when it is an address. A name without an answer in time has none. */
-const addressesOf = async (host: string, lookUp: Lookup): Promise<string[]> => {
+export const addressesOf = async (
+  host: string,
+  lookUp: Lookup,
+): Promise<string[]> => {
   if (isIP(host)) return [host];
   let timer: NodeJS.Timeout | undefined;
   const late = new Promise<string[]>((resolve) => {
@@ -44,6 +47,8 @@ interface RemoteDialOptions {
   targets: RelayTargets;
   lookUp: Lookup;
   dial: Dial;
+  /** Other addresses that Rebroid's own server has, as an agent on another host knows it. */
+  rebroidAddresses?: readonly string[];
 }
 
 /**
@@ -56,15 +61,17 @@ interface RemoteDialOptions {
 export const dialRemote = async (
   { host, port, serverPort }: RemoteTarget,
   signal: AbortSignal,
-  { targets, lookUp, dial }: RemoteDialOptions,
+  { targets, lookUp, dial, rebroidAddresses = [] }: RemoteDialOptions,
 ): Promise<{ address: string; socket: Socket }> => {
-  if (!isRemoteDesktopHost(host)) throw new RelayError("target_refused");
-  let failure = new RelayError("target_refused", "name_unknown");
+  if (!isRemoteDesktopHost(host)) throw new TargetError("target_refused");
+  let failure = new TargetError("target_refused", "name_unknown");
   const isServerAllowed = port === serverPort;
   const allowed: string[] = [];
   for (const address of await addressesOf(host, lookUp)) {
-    const problem = targets.refusalOf(address, { isServerAllowed });
-    if (problem) failure = new RelayError("target_refused", problem);
+    const problem = isOneOf(address, rebroidAddresses)
+      ? "own_address"
+      : targets.refusalOf(address, { isServerAllowed });
+    if (problem) failure = new TargetError("target_refused", problem);
     else allowed.push(address);
   }
   const within = AbortSignal.any([
@@ -73,7 +80,7 @@ export const dialRemote = async (
   ]);
   for (const address of allowed.slice(0, MAX_DIALLED)) {
     if (within.aborted) {
-      failure = new RelayError("target_unreachable", "timed_out");
+      failure = new TargetError("target_unreachable", "timed_out");
       break;
     }
     try {
@@ -83,12 +90,12 @@ export const dialRemote = async (
         socket: await dial(address, port, within, isServer),
       };
     } catch (error) {
-      if (!(error instanceof RelayError)) throw error;
+      if (!(error instanceof TargetError)) throw error;
       // Dialling can still find out that an address is the host's own.
       failure =
         error.code === "target_refused"
           ? error
-          : new RelayError("target_unreachable", error.problem);
+          : new TargetError("target_unreachable", error.problem);
     }
   }
   throw failure;

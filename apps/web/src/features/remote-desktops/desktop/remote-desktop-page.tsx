@@ -12,15 +12,10 @@ import type { RemoteDesktopView } from '@/shared/model/machines/remote-desktop'
 /** A remote desktop's whole page in one piece, for previews and tests: the frame with one section. */
 export const RemoteDesktopPage = ({
   view = 'overview',
-  available,
   ...frame
-}: Omit<RemoteDesktopFrameProps, 'children' | 'view' | 'available'> & {
-  view?: RemoteDesktopView
-  available: boolean
-}) => (
+}: Omit<RemoteDesktopFrameProps, 'children' | 'view'> & { view?: RemoteDesktopView }) => (
   <RemoteDesktopFrame
     {...frame}
-    available={{ value: available }}
     view={view}
   >
     <RemoteDesktopSection view={view} />

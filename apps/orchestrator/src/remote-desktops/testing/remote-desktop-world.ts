@@ -9,6 +9,7 @@ import {
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import type { AgentSession, AgentStatus } from '@rebroid/agent-protocol';
 import type {
   CreateRemoteDesktop,
   RemoteDesktop as RemoteDesktopView,
@@ -27,6 +28,10 @@ import {
   FeatureDisabledException,
   FeatureFlagsService,
 } from '../../feature-flags/feature-flags.service';
+import {
+  type AgentHostRecord,
+  HOST_AGENTS,
+} from '../../host-agents/contracts/host-agents.port';
 import { MetricsService } from '../../metrics/metrics.service';
 import { SAVED_SIGN_INS } from '../../saved-sign-ins/contracts/saved-sign-ins.port';
 import {
@@ -40,11 +45,14 @@ import {
   StreamRelayError,
   type StreamRelayErrorCode,
 } from '../../stream-relay/contracts/stream-relay.port';
+import { ZONES } from '../../zones/contracts/zones.port';
+import { openZones } from '../../zones/testing/open-zones';
 import { RemoteDesktopAccountsController } from '../controllers/remote-desktop-accounts.controller';
 import { RemoteDesktopFilesController } from '../controllers/remote-desktop-files.controller';
 import { RemoteDesktopsController } from '../controllers/remote-desktops.controller';
 import { RemoteDesktopIdentities } from '../desktops/remote-desktop-identities';
 import { RemoteDesktopsService } from '../desktops/remote-desktops.service';
+import { RemoteHostsService } from '../hosts/remote-hosts.service';
 import { RemoteDesktop } from '../persistence/remote-desktop.entity';
 import { RemoteDesktopsRepository } from '../persistence/remote-desktops.repository';
 import { RemoteDesktopFeatureShutdownService } from '../platform/remote-desktop-feature-shutdown.service';
@@ -154,11 +162,75 @@ class FakeRelay {
   }
 }
 
+/** The agents of two other servers. Remote desktops may connect through the first. */
+export const agentIds = {
+  lab: '6b3f0d2a-4c1e-4f7a-9a51-0c2d7e1f8a01',
+  closed: '6b3f0d2a-4c1e-4f7a-9a51-0c2d7e1f8a02',
+};
+
+class FakeAgents {
+  private records = [
+    { id: agentIds.lab, name: 'Lab', remoteDesktops: true },
+    { id: agentIds.closed, name: 'Closed', remoteDesktops: false },
+  ].map((host): AgentHostRecord => ({
+    ...host,
+    enabled: true,
+    docker: true,
+    services: null,
+  }));
+  private readonly followers = new Map<string, (status: AgentStatus) => void>();
+  private readonly listeners = new Set<() => void>();
+  /** The services of the agents that connect from now on. */
+  services = ['remote'];
+  /** Opens a stream on the agent, or fails as it does. */
+  readonly open = vi.fn<AgentSession['openDuplex']>();
+
+  hosts = () => this.records;
+  localHostName = () => null;
+
+  subscribeHosts = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  consumer = () => ({
+    accept: (hostId: string, listener: (status: AgentStatus) => void) => {
+      this.followers.set(hostId, listener);
+      this.say(hostId, { status: 'connecting' });
+      return () => this.followers.delete(hostId);
+    },
+  });
+
+  private say(hostId: string, status: AgentStatus) {
+    this.followers.get(hostId)?.(status);
+  }
+
+  connect(hostId: string) {
+    const session = {
+      services: this.services,
+      openDuplex: this.open,
+    } as Partial<AgentSession> as AgentSession;
+    this.say(hostId, { status: 'connected', session, duplicate: null });
+  }
+
+  disconnect(hostId: string) {
+    this.say(hostId, { status: 'disconnected' });
+  }
+
+  /** As an administrator does on the page of the agent. */
+  allow(hostId: string, remoteDesktops: boolean) {
+    this.records = this.records.map((host) =>
+      host.id === hostId ? { ...host, remoteDesktops } : host,
+    );
+    for (const listener of this.listeners) listener();
+  }
+}
+
 /**
  * The module as the API and a browser see it: real controllers, services and
  * database, with the relay and web's authorize route (as `fetch`) made up.
  */
-export const openRemoteDesktopWorld = async () => {
+export const openRemoteDesktopWorld = async (zones = openZones()) => {
   // Closing waits in steps for the sessions to end.
   shortenDelays();
   const db = await openTestDatabase([
@@ -185,6 +257,7 @@ export const openRemoteDesktopWorld = async () => {
     },
   };
   const relay = new FakeRelay();
+  const agents = new FakeAgents();
   const web = {
     /** Replaces fields of the answer, which grants by default. */
     access: {} as Partial<RemoteDesktopAccess>,
@@ -222,6 +295,7 @@ export const openRemoteDesktopWorld = async () => {
     providers: [
       RemoteDesktopsRepository,
       RemoteDesktopIdentities,
+      RemoteHostsService,
       RemoteDesktopsService,
       RemoteDesktopAccessClient,
       RemoteDesktopMetrics,
@@ -240,6 +314,8 @@ export const openRemoteDesktopWorld = async () => {
       })),
       { provide: MetricsService, useValue: metrics },
       { provide: STREAM_RELAY, useValue: relay },
+      { provide: HOST_AGENTS, useValue: agents },
+      { provide: ZONES, useValue: zones },
       { provide: FeatureFlagsService, useValue: features },
       {
         provide: ConfigService,
@@ -356,6 +432,7 @@ export const openRemoteDesktopWorld = async () => {
     metric,
     features,
     relay,
+    agents,
     web,
     sessions,
     signIns: module.get(SavedSignInsService),

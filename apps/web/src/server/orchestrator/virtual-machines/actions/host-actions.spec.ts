@@ -33,6 +33,7 @@ const host = {
   enabled: true,
   virtualMachines: true,
   docker: true,
+  remoteDesktops: false,
   agent: null,
   openEnrolment: { refusal: null },
   color: 'teal',

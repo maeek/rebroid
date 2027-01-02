@@ -21,6 +21,7 @@ const host = {
   enabled: true,
   virtualMachines: true,
   docker: true,
+  remoteDesktops: false,
   agent: null,
   openEnrolment: null,
   ssh: {

@@ -5,8 +5,8 @@ import {
   type OutgoingHttpHeaders,
 } from "node:http";
 import type { WorkspaceInput } from "@rebroid/core/contracts/workspace-input";
+import type { Dial } from "@rebroid/core/relay/dial";
 import { WebSocket } from "ws";
-import type { Dial } from "./dial";
 import { RelayError, type RelayErrorCode } from "./relay-error";
 import { selkiesActionOf } from "./workspace-input";
 

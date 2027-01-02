@@ -24,6 +24,7 @@ const account = (isPlatformAdmin: boolean, view = true) =>
   ({
     ownerUserId: 'anna',
     isPlatformAdmin,
+    groupIds: ['lab'],
     permissions: { 'remote-desktops:view': view }
   }) as unknown as SearchUser
 const desktop = {
@@ -45,9 +46,9 @@ beforeEach(() => {
 
 it('reads every one for an administrator and only the owned ones for anyone else', async () => {
   await read(account(true))
-  expect(list).toHaveBeenLastCalledWith({ userId: 'anna', scope: 'all' })
+  expect(list).toHaveBeenLastCalledWith({ userId: 'anna', scope: 'all', groupIds: ['lab'] })
   await read(account(false))
-  expect(list).toHaveBeenLastCalledWith({ userId: 'anna', scope: 'owner' })
+  expect(list).toHaveBeenLastCalledWith({ userId: 'anna', scope: 'owner', groupIds: ['lab'] })
 })
 
 it('needs the permission to see them, and reads nothing while the feature is off', async () => {

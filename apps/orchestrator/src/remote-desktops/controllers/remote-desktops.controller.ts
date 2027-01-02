@@ -17,6 +17,7 @@ import {
   type RemoteDesktop,
   type RemoteDesktopAttempts,
   type RemoteDesktopCheck,
+  type RemoteDesktopHosts,
   type RemoteDesktopIdentity,
   type RemoteDesktops,
   type RemoteDesktopSession,
@@ -47,10 +48,21 @@ export class RemoteDesktopsController {
   }
 
   /**
+   * Where the caller’s remote desktops can connect from: the server that Rebroid
+   * runs on, and the hosts of the agents where an administrator turned it on.
+   */
+  @Get('hosts')
+  hosts(@CallerParam() caller: Caller): RemoteDesktopHosts {
+    return this.desktops.connectingHosts(caller);
+  }
+
+  /**
    * Saves a remote desktop for the caller. Nothing connects to it, so an
    * address that Rebroid refuses is only found out when a session opens. 409
    * `remote_desktop_limit_reached` at 50 for one account, and
-   * `saved_sign_in_missing` for a sign-in that is not the caller’s.
+   * `saved_sign_in_missing` for a sign-in that is not the caller’s. 403
+   * `agent_not_allowed` for a host that no zone of the caller has, and 503
+   * `remote_desktop_agent_unavailable` where remote desktops are off.
    */
   @Post()
   create(
@@ -73,7 +85,7 @@ export class RemoteDesktopsController {
   }
 
   /**
-   * Changes a remote desktop. Another protocol, host or port ends its sessions,
+   * Changes a remote desktop. Another protocol, host or port, or another host to connect from, ends its sessions,
    * forgets the trusted certificate or host key, and no account’s saved sign-in
    * is used there until it is chosen again.
    */
@@ -126,7 +138,8 @@ export class RemoteDesktopsController {
    * Connects to the computer up to where a sign-in would start, and says how far
    * that got. It trusts no certificate or host key. It counts as a session: 429
    * `rate_limited` after too many in 5 minutes. 503 `remote_desktop_unavailable`
-   * without the stream relay.
+   * without the stream relay, and `remote_desktop_agent_unavailable` when its
+   * agent cannot connect.
    */
   @Post(':id/check')
   @HttpCode(200)
@@ -140,7 +153,9 @@ export class RemoteDesktopsController {
   /**
    * Gives a single-use session on a remote desktop, valid for 60 seconds.
    * Rebroid signs in with the caller’s saved sign-in, which for RDP is in the
-   * answer. 503 `remote_desktop_unavailable` without the stream relay; 429
+   * answer. 403 `agent_not_allowed` when no zone of the caller has the host it connects
+   * from. 503 `remote_desktop_unavailable` without the stream relay, and
+   * `remote_desktop_agent_unavailable` when its agent cannot connect; 429
    * `remote_desktop_session_limit` over a limit, and `rate_limited` after too
    * many attempts in 5 minutes.
    */

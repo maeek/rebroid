@@ -1,10 +1,10 @@
 import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import type { Socket } from "node:net";
-import { RelayError, type RelayErrorCode } from "./relay-error";
 import { dialRemote } from "./remote-target";
+import { TargetError, type TargetErrorCode } from "./target-error";
 import { RelayTargets } from "./targets";
-import { interfacesOf } from "./testing/relay";
+import { interfacesOf } from "./testing";
 
 const targets = new RelayTargets([], () => ({}));
 const socket = {} as Socket;
@@ -12,13 +12,13 @@ const { signal } = new AbortController();
 const ssh = (host: string) => ({ host, port: 22, serverPort: null });
 
 /** Dials with the outcome each address has; any other connects. */
-const dialling = (outcomes: Record<string, RelayErrorCode> = {}) => {
+const dialling = (outcomes: Record<string, TargetErrorCode> = {}) => {
   const dialled: string[] = [];
   return {
     dialled,
     dial: async (address: string) => {
       dialled.push(address);
-      if (address in outcomes) throw new RelayError(outcomes[address]);
+      if (address in outcomes) throw new TargetError(outcomes[address]);
       return socket;
     },
   };

@@ -35,11 +35,13 @@ const minted = {
   expiresAt: '2026-12-24T10:01:00.000Z',
   signIn: null
 }
-const target = { protocol: 'ssh', host: 'nas.example.com', port: 22 }
+const endpoint = { protocol: 'ssh', host: 'nas.example.com', port: 22 }
+const target = { ...endpoint, hostId: 'local' }
 const saved = {
   id,
   name: 'NAS',
-  ...target,
+  ...endpoint,
+  connectsFrom: { hostId: 'local', name: 'rebroid', state: 'ready' },
   ...plainConnectionAccess,
   ownerUserId: 'user-1',
   identity: { pinned: null, offered: null },
@@ -61,6 +63,7 @@ const account = {
   name: 'Alex',
   sessionVersion: 3,
   isPlatformAdmin: false,
+  groupIds: [] as readonly string[],
   disabled: false,
   passwordChangeRequired: false,
   effectivePermissions: permissions('view', 'open')
@@ -174,7 +177,8 @@ describe('POST remote desktop sessions', () => {
   it.each([
     ['address', { host: 'other.example.com' }],
     ['port', { port: 2222 }],
-    ['protocol', { protocol: 'vnc' }]
+    ['protocol', { protocol: 'vnc' }],
+    ['agent', { connectsFrom: { hostId: 'lab', name: 'Lab', state: 'ready' } }]
   ])('withholds the session when the %s is another one than the browser means', async (_name, change) => {
     orchestrator.mockImplementation(answers(minted, { ...saved, ...change }))
     const response = await mint()

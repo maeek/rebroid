@@ -17,6 +17,7 @@
     },
     "address": "Address",
     "addressDescription": "A host name or IP address that the Rebroid server can reach.",
+    "addressDescriptionAgent": "A host name or IP address that {agent} can reach.",
     "addressInvalid": "Enter a host name or an IP address, without a port.",
     "port": "Port",
     "portInvalid": "Enter a port from 1 to 65535.",
@@ -33,6 +34,25 @@
       "ownRdp": "The machine’s Console tab already offers RDP on port 3389 at the address the host finds."
     }
   },
+  "connectsFrom": {
+    "label": "Connect from",
+    "description": "This server looks up the address and opens the connection. The same address can be another computer when it is opened from elsewhere.",
+    "detail": "Connects from",
+    "removedAgent": "Removed agent",
+    "short": {
+      "off": "Turned off",
+      "outdated": "Needs an update",
+      "not-allowed": "No access"
+    },
+    "problem": {
+      "relayMissing": "The stream relay is not installed on this server.",
+      "agentRemoved": "The agent it connects through was removed. Edit it to choose another one.",
+      "notAllowed": "Your account does not have access to {agent}.",
+      "away": "{agent} is not connected to Rebroid.",
+      "off": "Remote desktops are turned off on {agent}.",
+      "outdated": "The agent on {agent} is too old to open remote desktops and needs an update."
+    }
+  },
   "new": {
     "description": "Connect to a computer that already accepts {protocol}, and use it in your browser.",
     "title": "Computer",
@@ -47,6 +67,10 @@
       "hint": "The connection becomes a tab beside the machine’s console, for everyone who can control the console.",
       "missing": "Choose the machine to link to.",
       "remove": "Remove link"
+    },
+    "noHosts": {
+      "title": "There is no server to connect from",
+      "description": "Your account does not have access to an agent that opens remote desktops. An administrator can give it access through a zone."
     }
   },
   "edit": {
@@ -57,7 +81,7 @@
     "pending": "Saving…",
     "failed": "The changes were not saved",
     "saved": "{name} was saved",
-    "forgets": "Changing the protocol, address or port closes open connections and forgets the remembered certificate or host key."
+    "forgets": "Changing the protocol, address, port or agent closes open connections and forgets the remembered certificate or host key."
   },
   "delete": {
     "action": "Delete",
@@ -74,8 +98,8 @@
     "failed": "Some remote desktops could not be deleted"
   },
   "relayMissing": {
-    "title": "Remote desktops cannot be opened",
-    "description": "The stream relay is not installed on this server. You can still add, edit and delete remote desktops."
+    "title": "Remote desktops cannot be opened from this server",
+    "description": "The stream relay is not installed here. You can still add, edit and delete remote desktops."
   },
   "page": {
     "screen": "Screen of {name}",
@@ -86,9 +110,8 @@
       "description": "The orchestrator did not return its details."
     },
     "stage": {
-      "relayMissing": {
-        "title": "This remote desktop cannot be opened",
-        "description": "The stream relay is not installed on this server."
+      "notConnectable": {
+        "title": "This remote desktop cannot be opened"
       },
       "noAccess": {
         "title": "You cannot open this remote desktop",

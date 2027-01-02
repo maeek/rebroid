@@ -4,6 +4,7 @@ import {
   remoteDesktopAttemptsSchema,
   remoteDesktopCheckSchema,
   remoteDesktopFields,
+  remoteDesktopHostsSchema,
   remoteDesktopSchema,
   updateRemoteDesktopSchema
 } from '@rebroid/core/contracts/remote-desktops'
@@ -16,7 +17,11 @@ import {
   updateRemoteDesktopAction
 } from '@/server/orchestrator/remote-desktops/actions'
 import { checkRemoteDesktop, readRemoteDesktopAttempts } from '@/server/orchestrator/remote-desktops/diagnostics'
-import { readRemoteDesktop, readRemoteDesktops } from '@/server/orchestrator/remote-desktops/reads'
+import {
+  readRemoteDesktop,
+  readRemoteDesktopHosts,
+  readRemoteDesktops
+} from '@/server/orchestrator/remote-desktops/reads'
 import { hasText, listPageOf, listPageQuery, pageOfList, searchFilter } from './list-page'
 import { actionData, resource } from './operation'
 import type { RemoteDesktop } from '@/shared/contracts/remote-desktops'
@@ -24,20 +29,23 @@ import type { RemoteDesktop } from '@/shared/contracts/remote-desktops'
 const listQuery = listPageQuery.extend({ search: searchFilter('Part of the name or the address.') })
 
 // The core schemas carry names of components that this API's document does not have, so take their fields only.
-const { options, identity, ...fields } = remoteDesktopSchema.omit({ signInId: true }).shape
+const { options, identity, connectsFrom, ...fields } = remoteDesktopSchema.omit({ signInId: true }).shape
 
+const connecting = z.object(connectsFrom.shape).describe('The host that connects to it.')
 const listed = z.object({
   id: fields.id,
   name: fields.name,
   protocol: fields.protocol,
   host: fields.host,
   port: fields.port,
+  connectsFrom: connecting,
   username: fields.username,
   ownerUserId: fields.ownerUserId,
   lastOpenedAt: fields.lastOpenedAt
 })
 const details = z.object({
   ...fields,
+  connectsFrom: connecting,
   options: z.object(options.shape),
   usesSavedSignIn: z
     .boolean()
@@ -55,6 +63,8 @@ const kept = <Field extends z.ZodType>(field: z.ZodDefault<Field>) =>
 
 const optionFields = remoteDesktopFields.options.unwrap().shape
 const changes = {
+  // `hostId` would be the same word as `host` in a step.
+  agentId: createRemoteDesktopSchema.shape.hostId,
   username: kept(remoteDesktopFields.username),
   options: z
     .strictObject({
@@ -71,13 +81,17 @@ const changes = {
 }
 
 /**
- * The saved sign-in of the caller stays only where it was chosen for: at the same address and with the same SSH
- * command. A new one would otherwise get a password that a person never meant for it.
+ * The saved sign-in of the caller stays only where it was chosen for: at the same address from the same host, and with
+ * the same SSH command. A new one would otherwise get a password that a person never meant for it.
  */
-const signInFor = (before: RemoteDesktop, after: Pick<RemoteDesktop, 'protocol' | 'host' | 'port' | 'options'>) =>
+const signInFor = (
+  before: RemoteDesktop,
+  after: Pick<RemoteDesktop, 'protocol' | 'host' | 'port' | 'options'> & { hostId: string }
+) =>
   before.protocol === after.protocol &&
   before.host === after.host &&
   before.port === after.port &&
+  before.connectsFrom.hostId === after.hostId &&
   before.options.command === after.options.command
     ? before.signInId
     : null
@@ -92,13 +106,16 @@ export const remoteDesktopOperations = [
       assistant: {
         rule: 'remote.read',
         name: 'remote.list',
-        short: ['id', 'name', 'protocol', 'host', 'port', 'username']
+        short: ['id', 'name', 'protocol', 'host', 'port', 'connectsFrom', 'username']
       },
       description: 'Administrators get those of every account.',
       query: listQuery,
       response: z.object({
         ...listPageOf(listed),
-        available: z.boolean().meta({ description: 'False while this deployment cannot connect to any of them.' })
+        available: z.boolean().meta({
+          description:
+            'False while the server that Rebroid runs on cannot connect to any of them. Those behind an agent do not need it.'
+        })
       })
     },
     async ({ url }) => {
@@ -112,13 +129,34 @@ export const remoteDesktopOperations = [
     }
   ),
   desktops.get(
+    '/remote-desktops/hosts',
+    'List where remote desktops can connect from',
+    {
+      assistant: { rule: 'remote.read', name: 'remote.listHosts', short: ['id', 'name', 'state'] },
+      description:
+        'The server that Rebroid runs on, and the agents that an administrator turned remote desktops on for and that your account may use. Needs the permission to add remote desktops.',
+      response: z.array(z.object(remoteDesktopHostsSchema.shape.hosts.element.shape))
+    },
+    async () => (await readRemoteDesktopHosts()).hosts
+  ),
+  desktops.get(
     '/remote-desktops/{id}',
     'Read a saved remote desktop',
     {
       assistant: {
         rule: 'remote.read',
         name: 'remote.get',
-        short: ['name', 'protocol', 'host', 'port', 'username', 'options', 'usesSavedSignIn', 'identity.offered']
+        short: [
+          'name',
+          'protocol',
+          'host',
+          'port',
+          'connectsFrom',
+          'username',
+          'options',
+          'usesSavedSignIn',
+          'identity.offered'
+        ]
       },
       response: details
     },
@@ -150,9 +188,15 @@ export const remoteDesktopOperations = [
       response: details,
       status: 201
     },
-    async (_ctx, { port, ...body }) =>
+    async (_ctx, { port, agentId, ...body }) =>
       detailsOf(
-        await actionData(createRemoteDesktopAction({ ...body, port: port ?? remoteDesktopPorts[body.protocol] }))
+        await actionData(
+          createRemoteDesktopAction({
+            ...body,
+            port: port ?? remoteDesktopPorts[body.protocol],
+            ...(agentId && { hostId: agentId })
+          })
+        )
       )
   ),
   desktops.patch(
@@ -161,7 +205,7 @@ export const remoteDesktopOperations = [
     {
       assistant: { rule: 'remote.write', name: 'remote.update' },
       description:
-        'What is left out stays. Another protocol, host or port ends open sessions and forgets the trusted certificate or host key. These, and another SSH command, also end the use of the saved sign-in.',
+        'What is left out stays. Another protocol, host, port or agent ends open sessions and forgets the trusted certificate or host key. These, and another SSH command, also end the use of the saved sign-in.',
       body: z.strictObject({
         ...changes,
         name: updateRemoteDesktopSchema.shape.name.optional(),
@@ -179,6 +223,7 @@ export const remoteDesktopOperations = [
         protocol,
         host: body.host ?? before.host,
         port: body.port ?? (protocol === before.protocol ? before.port : remoteDesktopPorts[protocol]),
+        hostId: body.agentId ?? before.connectsFrom.hostId,
         username: body.username ?? before.username,
         options: { ...before.options, ...body.options },
         ...(body.color !== undefined && { color: body.color })

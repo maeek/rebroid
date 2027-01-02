@@ -6,11 +6,17 @@ import { requireFeature } from '@/server/orchestrator/features'
 import { remoteDesktopAbilities, type RemoteDesktopAbilities } from '@/shared/permissions/remote-desktops'
 
 /** Who an orchestrator request is for: the account, and whether it sees every remote desktop or only its own. */
-export type RemoteDesktopCaller = { userId: string; scope: 'all' | 'owner' }
+export type RemoteDesktopCaller = {
+  userId: string
+  scope: 'all' | 'owner'
+  /** Its groups, which decide the agents it may connect through. */
+  groupIds: readonly string[]
+}
 
-export const remoteDesktopCallerHeaders = ({ userId, scope }: RemoteDesktopCaller) => ({
+export const remoteDesktopCallerHeaders = ({ userId, scope, groupIds }: RemoteDesktopCaller) => ({
   [names.user]: userId,
-  [names.scope]: scope
+  [names.scope]: scope,
+  ...(groupIds.length > 0 && { [names.groups]: groupIds.join(',') })
 })
 
 /**
@@ -21,7 +27,11 @@ export const authorizeRemoteDesktopAccount = async (requirement: keyof RemoteDes
   const user = await getActingUser()
   const abilities = remoteDesktopAbilities(user.effectivePermissions, user.isPlatformAdmin)
   if (!abilities[requirement]) throw forbiddenError('You do not have permission to do that.', 'errors.forbidden')
-  const caller: RemoteDesktopCaller = { userId: user.id, scope: user.isPlatformAdmin ? 'all' : 'owner' }
+  const caller: RemoteDesktopCaller = {
+    userId: user.id,
+    scope: user.isPlatformAdmin ? 'all' : 'owner',
+    groupIds: user.groupIds
+  }
   return { user, caller }
 }
 

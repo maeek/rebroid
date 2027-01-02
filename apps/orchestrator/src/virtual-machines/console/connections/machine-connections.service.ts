@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { localHostId } from '@rebroid/core/contracts/host-values';
 import { remoteDesktopLimits } from '@rebroid/core/contracts/remote-desktop-values';
 import {
   readRemoteDesktopOptions,
@@ -78,9 +79,11 @@ type Route = Pick<ConnectionTarget, 'protocol' | 'host' | 'port'>;
 
 /** The connection as the saved sign-ins know it. Rows from before the options have none. */
 export const signInConnectionOf = (
-  connection: StoredConnection,
+  connection: ConnectionTarget & Pick<StoredConnection, 'options'>,
 ): SignInConnection => ({
   ...connection,
+  // A typed address goes out from Rebroid's own host, and without one it is the machine.
+  hostId: localHostId,
   options: connection.options ?? null,
 });
 

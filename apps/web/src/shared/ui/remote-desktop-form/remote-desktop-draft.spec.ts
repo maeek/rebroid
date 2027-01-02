@@ -7,7 +7,8 @@ const saved = {
   protocol: 'rdp',
   host: 'office.example.com',
   port: 3389,
-  color: null
+  color: null,
+  connectsFrom: { hostId: 'local', name: null, state: 'ready' }
 } as RemoteDesktop
 
 const typed = { ...newRemoteDesktopDraft, host: ' office.example.com ' }
@@ -23,7 +24,12 @@ it('names the fields that cannot be saved', () => {
 it('tells a change of the computer from a change of the name or color', () => {
   const draft = draftOf(saved)
   expect(changesEndpoint(saved, { ...draft, name: 'Desk', color: 'teal' })).toBe(false)
-  for (const change of [{ protocol: 'ssh' }, { host: 'other.example.com' }, { port: '3390' }] as const)
+  for (const change of [
+    { protocol: 'ssh' },
+    { host: 'other.example.com' },
+    { port: '3390' },
+    { hostId: 'lab' }
+  ] as const)
     expect(changesEndpoint(saved, { ...draft, ...change })).toBe(true)
 })
 

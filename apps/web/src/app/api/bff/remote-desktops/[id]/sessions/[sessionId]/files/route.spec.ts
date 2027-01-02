@@ -11,7 +11,13 @@ const mocks = vi.hoisted(() => ({ audit: vi.fn(), requireFeature: vi.fn(), permi
 vi.mock('@/server/orchestrator/features', () => ({ requireFeature: mocks.requireFeature }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: mocks.audit }))
 vi.mock('@/server/auth/authorization', () => ({
-  getCurrentUser: async () => ({ id: 'alice', name: 'Alice', isPlatformAdmin: false, effectivePermissions: {} })
+  getCurrentUser: async () => ({
+    id: 'alice',
+    name: 'Alice',
+    isPlatformAdmin: false,
+    groupIds: [],
+    effectivePermissions: {}
+  })
 }))
 vi.mock('@/shared/permissions/remote-desktops', () => ({
   remoteDesktopAbilities: () => ({ open: mocks.permissions.length > 0 })
@@ -25,6 +31,7 @@ const desktop = {
   protocol: 'ssh',
   host: 'pc.test',
   port: 22,
+  connectsFrom: { hostId: 'local', name: 'rebroid', state: 'ready' },
   ...plainConnectionAccess,
   identity: { pinned: null, offered: null },
   createdAt: '2026-12-01T10:00:00.000Z',

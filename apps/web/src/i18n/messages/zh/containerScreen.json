@@ -79,6 +79,7 @@
     "denied": "Rebroid 拒绝打开此屏幕。",
     "unverified": "Rebroid 无法检查你对此屏幕的访问权限。",
     "upstream_failed": "Rebroid 无法连接到容器的屏幕。",
+    "agent_unavailable": "此连接所经过的代理不可用。",
     "slow_client": "屏幕已关闭，因为浏览器处理速度跟不上。",
     "limit": "打开的容器屏幕过多。请关闭一个，然后重试。",
     "client_failed": "无法加载屏幕播放器。",

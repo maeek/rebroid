@@ -238,6 +238,7 @@ export class LibvirtHostsService
       enabled,
       virtualMachines,
       docker,
+      remoteDesktops,
       hostKeyFingerprint,
       ...connection
     }: HostUpdate,
@@ -247,7 +248,9 @@ export class LibvirtHostsService
     const isRefused =
       record.kind === 'local' &&
       (enabled !== undefined || !this.localHostConfigured());
-    const isForAgent = virtualMachines !== undefined || docker !== undefined;
+    const isForAgent = [virtualMachines, docker, remoteDesktops].some(
+      (value) => value !== undefined,
+    );
     if (isRefused || (isForAgent && record.kind !== 'agent'))
       throw new LibvirtAdapterError('Unsupported');
     if (record.kind === 'ssh') {
@@ -271,6 +274,7 @@ export class LibvirtHostsService
         enabled,
         virtualMachines,
         docker,
+        remoteDesktops,
       });
     }
     await this.refresh();
@@ -423,7 +427,8 @@ export class LibvirtHostsService
   }
 
   private summaryOf(record: HostRecord): HostSummary {
-    const { id, name, color, kind, enabled, virtualMachines, docker } = record;
+    const { id, name, color, kind, enabled } = record;
+    const { virtualMachines, docker, remoteDesktops } = record;
     const state = this.hosts.get(id)?.state() ?? { state: 'disabled' };
     return {
       id,
@@ -433,6 +438,7 @@ export class LibvirtHostsService
       enabled,
       virtualMachines,
       docker,
+      remoteDesktops,
       agent: kind === 'agent' ? this.agents.connectedAgent(id) : null,
       openEnrolment: this.agents.openEnrolment(id),
       ssh: kind === 'ssh' ? this.sshSummaryOf(record, state) : null,

@@ -79,6 +79,7 @@
     "denied": "Rebroid refused to open this screen.",
     "unverified": "Rebroid could not check your access to this screen.",
     "upstream_failed": "Rebroid could not connect to the container's screen.",
+    "agent_unavailable": "The agent that this connection goes through is not available.",
     "slow_client": "The screen was closed because the browser could not keep up.",
     "limit": "Too many container screens are open. Close one and try again.",
     "client_failed": "The screen player could not be loaded.",

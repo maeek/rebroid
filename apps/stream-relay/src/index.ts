@@ -1,9 +1,9 @@
 import { chmodSync, mkdirSync, rmSync } from "node:fs";
 import { dirname } from "node:path";
+import { RelayTargets } from "@rebroid/core/relay/targets";
 import { createStreamRelayConfig } from "./config";
 import { createLog } from "./log";
 import { createStreamRelayServer } from "./server";
-import { RelayTargets } from "./targets";
 
 const { version, logLevel, socketPath, workspaceSubnets, getSecret } =
   createStreamRelayConfig();

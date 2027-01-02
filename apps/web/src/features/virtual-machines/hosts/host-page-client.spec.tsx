@@ -63,6 +63,7 @@ const renderHost = (
       initialHosts={served}
       featureEnabled={featureEnabled}
       dockerEnabled={dockerEnabled}
+      remoteDesktopsEnabled
       view={view}
       inventory={{ value: inventory }}
     />,

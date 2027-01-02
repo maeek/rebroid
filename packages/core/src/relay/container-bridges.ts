@@ -5,7 +5,7 @@ import type { NetworkInterfaceInfo } from "node:os";
  * default, Swarm and user-defined networks, Rebroid's egress networks and
  * podman. A bridge an administrator made, such as `br0`, has none of them.
  * `packages/libvirt-adapter/src/guest/container-bridges.ts` holds the same
- * rule for host agents, because no package may be used by both.
+ * rule for the guests of virtual machines, because adapters do not use core.
  */
 const containerBridge =
   /^(?:docker0|docker_gwbridge|br-[0-9a-f]{12}|rbeg\d+|(?:cni-)?podman\d+)$/;

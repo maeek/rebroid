@@ -93,6 +93,8 @@ type HostPageProps = {
   featureEnabled: boolean
   /** Whether Docker is on, so that a new agent can be given the engine of its host. */
   dockerEnabled: boolean
+  /** Whether remote desktops are on, so that the agent can let them connect from its network. */
+  remoteDesktopsEnabled: boolean
   /** Opens with a key just generated, or with a switch to an agent begun, for previews. */
   initialRekeyed?: RekeyedKey
   initialSwitch?: VirtualMachineHostEnrolment
@@ -107,6 +109,7 @@ export const HostPageClient = ({
   initialConsoles,
   featureEnabled,
   dockerEnabled,
+  remoteDesktopsEnabled,
   initialRekeyed,
   initialSwitch,
   view = 'overview',
@@ -216,6 +219,7 @@ export const HostPageClient = ({
       host={host}
       virtualMachinesEnabled={featureEnabled}
       dockerEnabled={dockerEnabled}
+      remoteDesktopsEnabled={remoteDesktopsEnabled}
     >
       {zones}
     </HostConnectionSection>
@@ -225,6 +229,7 @@ export const HostPageClient = ({
       host={host}
       virtualMachinesEnabled={featureEnabled}
       dockerEnabled={dockerEnabled}
+      remoteDesktopsEnabled={remoteDesktopsEnabled}
       lead={ssh ? stateNotice : <AgentDuplicateNotice host={host} />}
       access={
         ssh && featureEnabled ? (

@@ -12,6 +12,12 @@ export const readRemoteDesktops = async (): Promise<RemoteDesktops> => {
   return readWhileOn('feature.remote-desktops', () => client.list(caller), { remoteDesktops: [], available: true })
 }
 
+/** Where the account may connect from: Rebroid's own server and the agents that an administrator opened for it. */
+export const readRemoteDesktopHosts = async () => {
+  const { caller } = await authorizeRemoteDesktops('create')
+  return client.hosts(caller)
+}
+
 export const readRemoteDesktop = async (id: string) => {
   const { caller } = await authorizeRemoteDesktops('view')
   return client.get(caller, parseRouteInput(z.uuid(), id, 'Invalid remote desktop.'))

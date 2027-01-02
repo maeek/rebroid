@@ -39,6 +39,10 @@ export class LibvirtHost {
   @Column({ type: 'boolean', default: true })
   docker!: boolean;
 
+  /** Whether remote desktops may connect from the host of an agent. Rebroid's own needs no switch. */
+  @Column({ type: 'boolean', default: false })
+  remoteDesktops!: boolean;
+
   /** Where Rebroid connects over SSH. */
   @Column({ type: 'text', nullable: true })
   address!: string | null;

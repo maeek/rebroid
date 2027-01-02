@@ -207,6 +207,7 @@ const userDesktopErrorCodes = [
   "remote_desktop_limit_reached",
   "remote_desktop_session_limit",
   "remote_desktop_unavailable",
+  "remote_desktop_agent_unavailable",
   "remote_identity_not_offered",
   "remote_session_not_open",
   "remote_files_unsupported",

@@ -57,22 +57,25 @@ export const remoteDesktopPreviews = {
   'remote-desktop': () => (
     <RemoteDesktopPage
       initial={office}
-      available
       abilities={everything}
     />
   ),
   'remote-desktop-long': () => (
     <RemoteDesktopPage
       initial={long}
-      available
       abilities={everything}
       owner={{ name: 'Alexandra Kowalska-Wiśniewska' }}
     />
   ),
   'remote-desktop-relay-missing': () => (
     <RemoteDesktopPage
-      initial={office}
-      available={false}
+      initial={{ ...office, connectsFrom: { ...office.connectsFrom, state: 'off' } }}
+      abilities={everything}
+    />
+  ),
+  'remote-desktop-agent-away': () => (
+    <RemoteDesktopPage
+      initial={{ ...office, connectsFrom: { hostId: 'lab', name: 'Lab', state: 'away' } }}
       abilities={everything}
     />
   ),

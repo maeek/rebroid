@@ -184,6 +184,7 @@
     "remote_desktop_limit_reached": "你的远程桌面数量已达到账户上限。",
     "remote_desktop_session_limit": "打开的远程桌面过多。请关闭一个后重试。",
     "remote_desktop_unavailable": "远程桌面需要 stream-relay 服务，而该服务不可用。",
+    "remote_desktop_agent_unavailable": "该代理目前无法打开远程桌面。请检查它是否已连接且为最新版本，以及是否已为其开启远程桌面。",
     "remote_identity_not_offered": "计算机在过去 10 分钟内没有出示过此密钥或证书。请重新连接。",
     "remote_session_not_open": "连接未打开。请重新连接。",
     "remote_files_unsupported": "SSH 服务器不提供文件传输（SFTP）。",
@@ -198,7 +199,7 @@
     "saved_sign_in_certificate_invalid": "这不是该私钥的 SSH 用户证书。",
     "saved_sign_in_certificate_expired": "此 SSH 证书已过期。",
     "saved_sign_in_unavailable": "加密密钥环不可用，因此无法保存登录信息。",
-    "agent_not_allowed": "此账户无权在此代理上运行机器。请联系管理员获取权限。",
+    "agent_not_allowed": "此账户无权使用此代理。请联系管理员获取权限。",
     "zone_not_found": "此区域已不存在。请重新加载后再试。",
     "zone_name_taken": "已有其他区域使用此名称。请输入其他名称。",
     "zone_limit_reached": "区域数量已达上限。请先删除一个。",
@@ -225,7 +226,7 @@
   "remoteDesktops": {
     "accessUpdating": "正在更新远程桌面的访问权限。请稍后重试。",
     "sessionUnavailable": "远程桌面上的会话不可用。",
-    "targetChanged": "此远程桌面的地址、协议或启动命令已更改。请重新加载页面以连接。"
+    "targetChanged": "此远程桌面的地址、协议、代理或启动命令已更改。请重新加载页面以连接。"
   },
   "containerWorkspaces": {
     "streamNeedsHttps": "容器屏幕需要 HTTPS，而此地址未使用 HTTPS。",

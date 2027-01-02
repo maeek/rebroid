@@ -1,3 +1,4 @@
+import { localHostId } from '@rebroid/core/contracts/host-values'
 import {
   isRemoteDesktopHost,
   remoteDesktopPorts,
@@ -10,11 +11,16 @@ import type { RemoteDesktop, RemoteDesktopEndpointInput } from '@/shared/contrac
 import type { HostReadStatus } from '@/shared/contracts/virtual-machines'
 import type { MachineConnection, MachineConnections } from '@rebroid/core/virtual-machines/connections'
 
-/** What the form holds. A port or name of null was not typed, so it follows the protocol or the address. */
+/**
+ * What the form holds. A port or name of null was not typed, so it follows the protocol or the address, and a host id
+ * of null was not chosen.
+ */
 export type RemoteDesktopDraft = {
   protocol: RemoteDesktopProtocol
   host: string
   port: string | null
+  /** The server that connects to the address. One that is linked to a virtual machine has none. */
+  hostId: string | null
   name: string | null
   /** Null for the colour of the name's first letter. */
   color: MachineColorKey | null
@@ -25,6 +31,7 @@ export const newRemoteDesktopDraft: RemoteDesktopDraft = {
   protocol: 'rdp',
   host: '',
   port: null,
+  hostId: null,
   name: null,
   color: null
 }
@@ -46,9 +53,11 @@ export const draftOf = ({
   host,
   port,
   name,
+  connectsFrom,
   color = null
 }: Pick<RemoteDesktop, 'protocol' | 'port' | 'name'> & {
   host: string | null
+  connectsFrom?: RemoteDesktop['connectsFrom']
   color?: RemoteDesktop['color']
 }): RemoteDesktopDraft => {
   const known = isRemoteDesktopProtocol(protocol) ? protocol : 'rdp'
@@ -56,6 +65,7 @@ export const draftOf = ({
     protocol: known,
     host: host ?? '',
     port: port === remoteDesktopPorts[known] ? null : String(port),
+    hostId: connectsFrom?.hostId ?? null,
     name,
     color: machineColorOf(color)
   }
@@ -96,7 +106,9 @@ export const readDraft = (
     host: values.host.trim(),
     port: /^\d{1,5}$/.test(values.port) ? Number(values.port) : 0,
     name: values.name.trim(),
-    color: draft.color
+    color: draft.color,
+    // A connection of a virtual machine says itself where it connects from.
+    ...(!link && { hostId: draft.hostId ?? localHostId })
   }
   const kept = link !== undefined && keepsTarget(link, input)
   const ownRdp = link !== undefined && !kept && isOwnRdp(input)
@@ -111,6 +123,11 @@ export const readDraft = (
 
 /** Whether saving forgets the certificate or host key and closes the open connections. */
 export const changesEndpoint = (desktop: RemoteDesktop, draft: RemoteDesktopDraft) => {
-  const { protocol, host, port } = readDraft(draft).input
-  return protocol !== desktop.protocol || host !== desktop.host || port !== desktop.port
+  const { protocol, host, port, hostId } = readDraft(draft).input
+  return (
+    protocol !== desktop.protocol ||
+    host !== desktop.host ||
+    port !== desktop.port ||
+    hostId !== desktop.connectsFrom.hostId
+  )
 }

@@ -872,6 +872,10 @@
         "name": "List remote desktops",
         "about": "Saved RDP, VNC and SSH connections."
       },
+      "listHosts": {
+        "name": "List agents for remote desktops",
+        "about": "The agents that remote desktops can connect from."
+      },
       "get": {
         "name": "Get remote desktop details",
         "about": "Address and options of one connection."
@@ -882,7 +886,7 @@
       },
       "update": {
         "name": "Change remote desktop",
-        "about": "Another address or protocol ends open sessions and the use of the saved sign-in."
+        "about": "Another address, protocol or agent ends open sessions and the use of the saved sign-in."
       },
       "delete": {
         "name": "Delete remote desktop",
@@ -1697,6 +1701,7 @@
     "displayName": "Display name",
     "dns": "DNS",
     "docker": "Use its Docker",
+    "remoteDesktops": "Use it for remote desktops",
     "domain": "Domain",
     "domain_name": "Domain name",
     "domainXml": "Domain XML",
@@ -1741,6 +1746,7 @@
     "home": "Files",
     "host": "Host",
     "remote_host": "Host name or IP address",
+    "remote_agent": "Connects from",
     "hostIp": "Host address",
     "hostPort": "Host port",
     "containerPort": "Container port",
@@ -2195,6 +2201,7 @@
     "workspace_updateTemplate_enabled": "Administrators can start containers from a template that is off.",
     "environment_value": "Without a value, a saved one is kept.",
     "remote_host": "A host name or an IP address.",
+    "remote_agent": "Left empty, a new connection is opened by this server, and a saved one stays as it is.",
     "ports_hostIp": "The address of the host to listen on.",
     "ports_hostPort": "The port on the host.",
     "images_scope": "Images without a name, or every image that no container and no machine needs.",
@@ -2221,7 +2228,8 @@
     "setIdleLimit_minutes": "The container stops after this long without a viewer.",
     "android_getLog_source": "The Android log, the output of the container, or what Rebroid did.",
     "recipe_disk": "A new disk, a copy of an image, or a disk that exists already.",
-    "zone_everyone": "Every account can then use these agents, whatever else is chosen."
+    "zone_everyone": "Every account can then use these agents, whatever else is chosen.",
+    "host_remoteDesktops": "Lets remote desktops connect from the network of this agent."
   },
   "option": {
     "accentColor": {

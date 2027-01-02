@@ -1,9 +1,9 @@
 import { BlockList, isIP, isIPv4, isIPv6 } from "node:net";
 import { networkInterfaces } from "node:os";
-import type { RemoteDesktopProblem } from "@rebroid/core/contracts/remote-desktop-values";
-import { normalizeIpv4Cidr } from "@rebroid/core/firewall/policy";
+import type { RemoteDesktopProblem } from "../contracts/remote-desktop-values";
+import { normalizeIpv4Cidr } from "../firewall/policy";
 import { containerNetworks } from "./container-bridges";
-import { RelayError } from "./relay-error";
+import { TargetError } from "./target-error";
 
 interface Subnet {
   network: string;
@@ -80,7 +80,20 @@ export const parseWorkspaceSubnets = (value: string): Subnet[] | null => {
 
 const familyOf = (address: string) => (isIPv4(address) ? "ipv4" : "ipv6");
 
-/** Decides which addresses the relay may connect to. */
+/** Whether the address is one of these, however it is written. */
+export const isOneOf = (address: string, known: readonly string[]): boolean => {
+  const family = familyOf(address);
+  const list = new BlockList();
+  for (const one of known)
+    if (isIP(one) !== 0 && familyOf(one) === family)
+      list.addAddress(one, family);
+  return list.check(address, family);
+};
+
+/**
+ * Decides which addresses the stream relay, or an agent on its own host, may
+ * connect to.
+ */
 export class RelayTargets {
   private readonly workspaces: BlockList;
 
@@ -94,7 +107,7 @@ export class RelayTargets {
 
   /** A virtual machine: any unicast address that is neither the host's nor a workspace's. */
   guest(address: string): string {
-    if (!this.allowsGuest(address)) throw new RelayError("target_refused");
+    if (!this.allowsGuest(address)) throw new TargetError("target_refused");
     return address;
   }
 
@@ -145,9 +158,9 @@ export class RelayTargets {
       : 0;
     // The network's own address, its gateway and its broadcast address.
     if (place <= 1 || place === WORKSPACE_BLOCK_SIZE - 1)
-      throw new RelayError("target_refused");
+      throw new TargetError("target_refused");
     if (!this.workspaces.check(address, "ipv4") || this.isHost(address))
-      throw new RelayError("target_refused");
+      throw new TargetError("target_refused");
     return address;
   }
 
@@ -174,12 +187,9 @@ export class RelayTargets {
   }
 
   private isHost(address: string) {
-    const family = familyOf(address);
-    const own = new BlockList();
-    for (const addresses of Object.values(this.interfaces()))
-      for (const { address: hostAddress } of addresses ?? [])
-        if (familyOf(hostAddress) === family)
-          own.addAddress(hostAddress, family);
-    return own.check(address, family);
+    const own = Object.values(this.interfaces()).flatMap((addresses) =>
+      (addresses ?? []).map((one) => one.address),
+    );
+    return isOneOf(address, own);
   }
 }

@@ -35,6 +35,8 @@ export type HostUpdate = Partial<SshHostInput> & {
   virtualMachines?: boolean;
   /** Agent hosts only. */
   docker?: boolean;
+  /** Agent hosts only. */
+  remoteDesktops?: boolean;
 };
 
 /**

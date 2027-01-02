@@ -44,15 +44,11 @@ vi.mock('@/shared/ui/remote-screen/remote-screen', async () => {
 })
 
 const administrator = remoteDesktopAbilities({}, true)
-type Shown = Partial<Pick<ComponentProps<typeof RemoteDesktopPage>, 'abilities' | 'available' | 'owner' | 'view'>>
-const page = (
-  changes: Partial<RemoteDesktop> = {},
-  { abilities = administrator, available = true, owner, view }: Shown = {}
-) => (
+type Shown = Partial<Pick<ComponentProps<typeof RemoteDesktopPage>, 'abilities' | 'owner' | 'view'>>
+const page = (changes: Partial<RemoteDesktop> = {}, { abilities = administrator, owner, view }: Shown = {}) => (
   <TooltipProvider>
     <RemoteDesktopPage
       initial={{ ...previewRemoteDesktop, ...changes }}
-      available={available}
       abilities={abilities}
       owner={owner}
       view={view}
@@ -69,6 +65,12 @@ beforeEach(() => {
   stubViewport('desktop')
   stubScrolling()
   vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
+})
+
+it('says why nothing opens while the agent that connects is away, and offers no screen', () => {
+  show({ connectsFrom: { hostId: 'lab', name: 'Lab', state: 'away' } })
+  expect(screen.queryByTestId('screen')).toBeNull()
+  expect(screen.getByText('Lab is not connected to Rebroid.')).toBeInTheDocument()
 })
 
 describe('on a phone', () => {

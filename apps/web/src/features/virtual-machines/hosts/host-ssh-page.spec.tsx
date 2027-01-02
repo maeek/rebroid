@@ -52,6 +52,7 @@ const page = (host: VirtualMachineHost, view: HostView, consoles: HostConsoleSta
       initialConsoles={consoles}
       featureEnabled
       dockerEnabled={dockerEnabled}
+      remoteDesktopsEnabled
       view={view}
     />
   )

@@ -15,6 +15,7 @@ export const remoteDesktopTargetSchema = z.strictObject({
 /** What a browser sends to open a remote desktop of its own. */
 export const remoteDesktopSessionInput = z.strictObject({
   ...remoteDesktopTargetSchema.shape,
+  hostId: z.string().min(1).max(64),
   askSignIn: askSignInField
 })
 
@@ -25,7 +26,13 @@ export const remoteDesktopSessionInput = z.strictObject({
  * Call it with an entry read after the mint. A change before that read shows here, and a later one ends the session.
  */
 export const assertSameTarget = (meant: RemoteDesktopTarget, current: RemoteDesktopTarget) => {
-  if (meant.protocol === current.protocol && meant.host === current.host && meant.port === current.port) return
+  if (
+    meant.protocol === current.protocol &&
+    meant.host === current.host &&
+    meant.port === current.port &&
+    meant.hostId === current.hostId
+  )
+    return
   throw new PublicActionError('The remote desktop leads to another address or uses another protocol now.', {
     code: 'conflict',
     status: 409,

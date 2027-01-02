@@ -1,4 +1,5 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { localHostId } from '@rebroid/core/contracts/host-values';
 import type {
   ChooseRdpSignIn,
   MachineRdpCertificate,
@@ -191,6 +192,7 @@ export class RdpAccessService {
   private signInConnectionOf(ref: MachineRef): SignInConnection {
     return {
       id: rdpSignInIdOf(ref),
+      hostId: localHostId,
       protocol: 'rdp',
       host: this.storedAddressOf(ref),
       port: rdpPort,

@@ -10,6 +10,7 @@ import { localEngineOf } from "./engine";
 import { hostMetrics, readMetricSettings } from "./host-metrics";
 import { obtainIdentity } from "./identity";
 import { createLog } from "./log";
+import { remoteDesktopsService } from "./remote-desktops";
 
 /** Docker kills after 10 s, unless it is told to wait, as when updating. */
 const STOP_GRACE_MS = 25_000;
@@ -77,6 +78,7 @@ const main = async (): Promise<void> => {
     services: [
       metrics.service,
       libvirtAgentService(host),
+      remoteDesktopsService({ hostId, rebroid: identity.address, log }),
       ...(engine ? [engine.service] : []),
     ],
     log,

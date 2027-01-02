@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { hostServiceOperations } from "@rebroid/core/host-metrics/agent-operations";
+import { remoteServiceOperations } from "@rebroid/core/relay/agent-operations";
 import { ENGINE_FEED, engineOperations } from "@rebroid/engine-adapter";
 import { INVENTORY_FEED, libvirtOperations } from "@rebroid/libvirt-adapter";
 
@@ -38,6 +39,9 @@ const served = [
   ENGINE_FEED,
   ...entriesOf("engine", engineOperations),
   ...Object.entries<Spec>(hostServiceOperations).map(([name, spec]) =>
+    entry(name, spec),
+  ),
+  ...Object.entries<Spec>(remoteServiceOperations).map(([name, spec]) =>
     entry(name, spec),
   ),
 ];

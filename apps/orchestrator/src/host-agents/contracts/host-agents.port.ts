@@ -32,6 +32,8 @@ export interface AgentHostRecord {
   enabled: boolean;
   /** Whether Rebroid uses the container engine that its agent may serve. */
   docker: boolean;
+  /** Whether remote desktops may connect from it. */
+  remoteDesktops: boolean;
   /** The names of what its agent served when it last connected. Null when none has said so yet. */
   services: readonly string[] | null;
 }

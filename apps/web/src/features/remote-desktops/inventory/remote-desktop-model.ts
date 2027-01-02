@@ -9,7 +9,7 @@ export const remoteDesktopModel: InventoryModel<RemoteDesktopListItem> = {
   running: () => false,
   matchesStatus: () => false,
   matchesSearch: ({ name, ownerDisplayName, desktop }, search) =>
-    [name, desktop.protocol, remoteDesktopAddress(desktop), ownerDisplayName].some(text =>
+    [name, desktop.protocol, remoteDesktopAddress(desktop), desktop.connectsFrom.name, ownerDisplayName].some(text =>
       text?.toLocaleLowerCase().includes(search)
     ),
   artwork: ({ desktop }) => virtualMachineSearchArtwork(null, desktop.color),

@@ -1,6 +1,7 @@
 import {
   remoteDesktopAttemptsSchema,
   remoteDesktopCheckSchema,
+  remoteDesktopHostsSchema,
   remoteDesktopIdentitySchema,
   remoteDesktopSchema,
   remoteDesktopSessionSchema,
@@ -19,6 +20,11 @@ const desktopPath = (id: string) => `${root}/${encodePathSegment(id)}`
 export const remoteDesktopsClient = {
   list(caller: RemoteDesktopCaller) {
     return emptyRequest(root, remoteDesktopsSchema, { headers: remoteDesktopCallerHeaders(caller) })
+  },
+
+  /** Where the caller's remote desktops may connect from. */
+  hosts(caller: RemoteDesktopCaller) {
+    return emptyRequest(`${root}/hosts`, remoteDesktopHostsSchema, { headers: remoteDesktopCallerHeaders(caller) })
   },
 
   get(caller: RemoteDesktopCaller, id: string) {

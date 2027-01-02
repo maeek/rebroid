@@ -35,6 +35,7 @@ export const hostDto = (host: HostSummary): Host => {
     enabled: host.enabled,
     virtualMachines: host.virtualMachines ?? true,
     docker: host.docker ?? true,
+    remoteDesktops: host.remoteDesktops ?? false,
     agent: host.agent && {
       version: host.agent.version,
       address: host.agent.address,

@@ -4,6 +4,8 @@ import type { CreateRemoteDesktop, RemoteDesktopSession } from '@rebroid/core/co
 export type {
   CreateRemoteDesktop as CreateRemoteDesktopInput,
   RemoteDesktop,
+  RemoteDesktopHost,
+  RemoteDesktopHosts,
   RemoteDesktopIdentity,
   RemoteDesktopOptions,
   RemoteDesktops,
@@ -11,10 +13,20 @@ export type {
 } from '@rebroid/core/contracts/remote-desktops'
 
 /** What the form of a remote desktop holds beside the sign-in and the settings. */
-export type RemoteDesktopEndpointInput = Pick<CreateRemoteDesktop, 'protocol' | 'host' | 'port' | 'name' | 'color'>
+export type RemoteDesktopEndpointInput = Pick<
+  CreateRemoteDesktop,
+  'protocol' | 'host' | 'port' | 'hostId' | 'name' | 'color'
+>
 
-/** The computer that a remote desktop or a connection leads to. `host` is null for an address that is found. */
-export type RemoteDesktopTarget = { protocol: RemoteDesktopProtocol; host: string | null; port: number }
+/** The computer that a remote desktop or a connection leads to. */
+export type RemoteDesktopTarget = {
+  protocol: RemoteDesktopProtocol
+  /** Null for an address that is found. */
+  host: string | null
+  port: number
+  /** Where a remote desktop connects from. A connection of a virtual machine has none. */
+  hostId?: string
+}
 
 /**
  * Where the browser opens a session. It works once, for a minute. `signIn` is the account's own saved one, for RDP

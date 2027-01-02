@@ -3,8 +3,7 @@ import { notFound } from 'next/navigation'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
-import { readRemoteDesktop, readRemoteDesktops } from '@/server/orchestrator/remote-desktops/reads'
-import { streamed } from '@/server/streamed'
+import { readRemoteDesktop } from '@/server/orchestrator/remote-desktops/reads'
 import { getOwnerDisplayName, getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { remoteDesktopAbilities } from '@/shared/permissions/remote-desktops'
 import { PageTop } from '@/shared/ui/page/page-top'
@@ -34,11 +33,7 @@ export const RemoteDesktopFrameContent = async ({
   const [{ id }, user] = await Promise.all([params, getCurrentUserContext()])
   const abilities = remoteDesktopAbilities(user.permissions, user.isPlatformAdmin)
   if (!abilities.view) notFound()
-  const [read, available] = await Promise.all([
-    readRemoteDesktopPage(id),
-    // Only the list says whether the stream relay is there. Without the answer the screen says so itself.
-    streamed(readOrchestratorPage(readRemoteDesktops).then(answer => !answer.ok || answer.data.available))
-  ])
+  const read = await readRemoteDesktopPage(id)
   if (!read.ok && read.failure.kind === 'missing') notFound()
   if (!read.ok) return <RemoteDesktopPageFailure requestId={read.failure.requestId} />
 
@@ -48,7 +43,6 @@ export const RemoteDesktopFrameContent = async ({
     <RemoteDesktopFrame
       key={id}
       initial={read.data}
-      available={available}
       abilities={abilities}
       owner={user.isPlatformAdmin ? { name: getOwnerDisplayName(ownerNames, ownerUserId) } : undefined}
     >

@@ -83,6 +83,7 @@ export const deviceCallerHeaders = {
 export const remoteDesktopCallerHeaders = {
   user: "x-rebroid-remote-desktop-caller",
   scope: "x-rebroid-remote-desktop-scope",
+  groups: accountGroupsHeader,
 } as const;
 
 /**

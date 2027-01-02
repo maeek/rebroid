@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { DiffuseTransition } from '@/components/ui/diffuse-transition'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useStreamed } from '@/hooks/use-streamed'
@@ -153,6 +154,9 @@ export const NewRemoteDesktopPage = ({
       router.push(href)
     }
   })
+  // An agent can connect also without the stream relay.
+  const withoutRelay = available === false ? 'relay' : 'hosts'
+  const missing = form.withoutHosts ? withoutRelay : null
   const machineError = () => {
     if (error) return failure.message(error)
     return form.submitted && !machine ? t('link.missing') : undefined
@@ -163,10 +167,17 @@ export const NewRemoteDesktopPage = ({
         <Header protocol={protocol} />
         <PageContent>
           <DiffuseTransition
-            state={available === false ? 'missing' : null}
+            state={missing}
             gap='1.5rem'
           >
-            {available === false ? <RelayMissingNotice /> : null}
+            {missing === 'relay' ? <RelayMissingNotice /> : null}
+            {missing === 'hosts' ? (
+              <Notice
+                tone='warning'
+                title={t('noHosts.title')}
+                description={t('noHosts.description')}
+              />
+            ) : null}
           </DiffuseTransition>
           <form
             id={formId}
@@ -176,6 +187,7 @@ export const NewRemoteDesktopPage = ({
             <Panel
               form={formId}
               draft={form.draft}
+              hosts={form.hosts}
               onChange={form.change}
               invalid={form.invalid}
               access={form.access}

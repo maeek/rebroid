@@ -124,6 +124,8 @@ export interface HostSummary {
   virtualMachines?: boolean;
   /** False when an administrator turned the Docker of an agent off. */
   docker?: boolean;
+  /** True when an administrator lets remote desktops connect from the host of an agent. */
+  remoteDesktops?: boolean;
   /** Null while no agent is linked, and always for a host of another kind. */
   agent: HostAgentSummary | null;
   /** Null while no command waits for its agent. */

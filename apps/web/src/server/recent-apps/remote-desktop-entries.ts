@@ -29,9 +29,14 @@ export const listRecentRemoteDesktops = async (
   const abilities = remoteDesktopAbilities(user.permissions, user.isPlatformAdmin)
   if (targets.length === 0 || !abilities.view) return []
   try {
-    const { remoteDesktops, available } = await readWhileOn(
+    const { remoteDesktops } = await readWhileOn(
       'feature.remote-desktops',
-      () => remoteDesktopsClient.list({ userId: user.ownerUserId, scope: user.isPlatformAdmin ? 'all' : 'owner' }),
+      () =>
+        remoteDesktopsClient.list({
+          userId: user.ownerUserId,
+          scope: user.isPlatformAdmin ? 'all' : 'owner',
+          groupIds: user.groupIds
+        }),
       noDesktops
     )
     return targets.flatMap(({ id, openedAt, desktopId }): RecentApp[] => {
@@ -45,7 +50,7 @@ export const listRecentRemoteDesktops = async (
           href: remoteDesktopHref(desktopId),
           displaySize: virtualMachineTileSize,
           remote: { protocol: desktop.protocol, address: remoteDesktopAddress(desktop), color: desktop.color },
-          machine: { kind: 'remote', target: desktop, abilities, available }
+          machine: { kind: 'remote', target: desktop, abilities }
         }
       ]
     })

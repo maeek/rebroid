@@ -12,8 +12,7 @@ import type { Route } from 'next'
 type RecentMachineTarget =
   | { kind: 'vm'; target: VirtualMachineActionTarget; abilities: VirtualMachineAbilities }
   | { kind: 'container'; target: ContainerActionTarget; abilities: ContainerWorkspaceAbilities }
-  /** `available` says whether the deployment has the relay that connections go through. */
-  | { kind: 'remote'; target: RemoteDesktop; abilities: RemoteDesktopAbilities; available: boolean }
+  | { kind: 'remote'; target: RemoteDesktop; abilities: RemoteDesktopAbilities }
 
 export type RecentApp = {
   id: string

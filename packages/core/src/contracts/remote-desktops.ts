@@ -11,9 +11,11 @@ import {
   isRemoteDesktopHost,
   remoteDesktopCheckSteps,
   remoteDesktopEffects,
+  remoteDesktopHostStates,
   remoteDesktopLimits,
   remoteDesktopProtocols,
 } from "./remote-desktop-values";
+import { localHostId } from "./host-values";
 import { named, openEnum, request } from "./schema";
 
 /**
@@ -29,6 +31,15 @@ export const remoteDesktopHostField = z
   .meta({
     description: "A host name or an IP address.",
     example: "192.168.1.20",
+  });
+
+const connectingHostField = z
+  .union([z.literal(localHostId), z.uuid()])
+  .optional()
+  .meta({
+    description:
+      "The host that connects: `local` is the server that Rebroid runs on, and any other is the host of an agent where an administrator turned remote desktops on. The same address seen from another host is another computer. Left out, a new one connects from `local` and a saved one stays as it is.",
+    example: "local",
   });
 
 const settingsShape = {
@@ -158,6 +169,7 @@ export const createRemoteDesktopSchema = request("CreateRemoteDesktopDto", {
   ...remoteDesktopFields,
   color: machineColorField,
   host: remoteDesktopHostField,
+  hostId: connectingHostField,
 });
 export type CreateRemoteDesktop = z.output<typeof createRemoteDesktopSchema>;
 
@@ -165,6 +177,7 @@ export const updateRemoteDesktopSchema = request("UpdateRemoteDesktopDto", {
   ...remoteDesktopFields,
   color: machineColorInputField,
   host: remoteDesktopHostField,
+  hostId: connectingHostField,
 });
 export type UpdateRemoteDesktop = z.output<typeof updateRemoteDesktopSchema>;
 
@@ -231,6 +244,34 @@ export type RemoteDesktopIdentity = z.output<
   typeof remoteDesktopIdentitySchema
 >;
 
+/** A host that remote desktops connect from. */
+const connectingHostFields = {
+  name: z.string().nullable().meta({
+    description:
+      "Null for the server that Rebroid runs on while it has no name of its own, and for a host that is gone.",
+  }),
+  state: openEnum(remoteDesktopHostStates).meta({
+    description:
+      "Whether the caller can connect from it now. `away`: its agent is not connected. `off`: an administrator turned remote desktops off there, or the host is gone. `outdated`: its agent needs an update. `not-allowed`: no zone of the caller has it.",
+  }),
+};
+
+export const remoteDesktopHostsSchema = named("RemoteDesktopHostsDto", {
+  hosts: z
+    .array(
+      named("RemoteDesktopHostDto", {
+        id: z.string(),
+        ...connectingHostFields,
+      }),
+    )
+    .meta({
+      description:
+        "Where the caller can connect from. The server that Rebroid runs on comes first.",
+    }),
+});
+export type RemoteDesktopHosts = z.output<typeof remoteDesktopHostsSchema>;
+export type RemoteDesktopHost = RemoteDesktopHosts["hosts"][number];
+
 export const remoteDesktopSchema = named("RemoteDesktopDto", {
   id: z.string(),
   name: z.string(),
@@ -238,6 +279,10 @@ export const remoteDesktopSchema = named("RemoteDesktopDto", {
   protocol: openEnum(remoteDesktopProtocols),
   host: z.string(),
   port: z.number(),
+  connectsFrom: named("RemoteDesktopConnectsFromDto", {
+    hostId: z.string().meta({ example: "local" }),
+    ...connectingHostFields,
+  }),
   ownerUserId: z.string(),
   ...remoteDesktopViewFields,
   identity: remoteDesktopIdentitySchema,
@@ -251,7 +296,7 @@ export const remoteDesktopsSchema = named("RemoteDesktopsDto", {
   remoteDesktops: z.array(remoteDesktopSchema),
   available: z.boolean().meta({
     description:
-      "False without the stream relay, through which Rebroid reaches them.",
+      "False without the stream relay, through which the server that Rebroid runs on reaches them. Those behind an agent do not need it.",
   }),
 });
 export type RemoteDesktops = z.output<typeof remoteDesktopsSchema>;

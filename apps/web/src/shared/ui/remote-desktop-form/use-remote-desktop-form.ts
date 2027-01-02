@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useAction } from '@/hooks/use-action'
 import { useConnectionAccess, type ConnectionAccess } from '@/shared/ui/connection-access/use-connection-access'
+import { connectingHosts, defaultConnectingHost, remoteDesktopHostsQuery } from './connects-from'
 import {
   draftOf,
   newRemoteDesktopDraft,
@@ -39,7 +41,10 @@ export const useRemoteDesktopForm = <Saved>({
   failed?: string
   onSaved: (saved: Saved) => void
 }) => {
-  const [draft, setDraft] = useState<RemoteDesktopDraft>(() => (desktop ? draftOf(desktop) : initial))
+  const [typed, setDraft] = useState<RemoteDesktopDraft>(() => (desktop ? draftOf(desktop) : initial))
+  const offered = useQuery({ ...remoteDesktopHostsQuery, enabled: link === undefined })
+  const hosts = link ? undefined : connectingHosts(offered.data?.hosts, desktop?.connectsFrom)
+  const draft = { ...typed, hostId: typed.hostId ?? defaultConnectingHost(hosts ?? []) }
   const [submitted, setSubmitted] = useState(false)
   const { run, pending, failure, clearFailure } = useAction()
   const { input, invalid } = readDraft(draft, link)
@@ -56,6 +61,9 @@ export const useRemoteDesktopForm = <Saved>({
 
   return {
     draft,
+    hosts,
+    /** There is no server that the account may connect from. */
+    withoutHosts: !link && offered.data?.hosts.length === 0,
     change: (part: Partial<RemoteDesktopDraft>) => setDraft(current => ({ ...current, ...part })),
     invalid: submitted ? invalid : [],
     access,

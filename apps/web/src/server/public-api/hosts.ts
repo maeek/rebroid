@@ -104,6 +104,7 @@ export const hostOperations = [
           'state.reason.message',
           'virtualMachines',
           'docker',
+          'remoteDesktops',
           'agent.version',
           'capacity'
         ]

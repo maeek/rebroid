@@ -872,6 +872,10 @@
         "name": "Wyświetl listę pulpitów zdalnych",
         "about": "Zapisane połączenia RDP, VNC i SSH."
       },
+      "listHosts": {
+        "name": "Wyświetl listę agentów dla pulpitów zdalnych",
+        "about": "Agenty, z których mogą się łączyć pulpity zdalne."
+      },
       "get": {
         "name": "Pobierz szczegóły pulpitu zdalnego",
         "about": "Adres i opcje jednego połączenia."
@@ -882,7 +886,7 @@
       },
       "update": {
         "name": "Zmień pulpit zdalny",
-        "about": "Inny adres lub protokół kończy otwarte sesje i użycie zapisanego logowania."
+        "about": "Inny adres, protokół lub agent kończy otwarte sesje i użycie zapisanego logowania."
       },
       "delete": {
         "name": "Usuń pulpit zdalny",
@@ -1697,6 +1701,7 @@
     "displayName": "Nazwa wyświetlana",
     "dns": "DNS",
     "docker": "Używaj jego Dockera",
+    "remoteDesktops": "Używaj go do pulpitów zdalnych",
     "domain": "Domena",
     "domain_name": "Nazwa domeny",
     "domainXml": "XML domeny",
@@ -1741,6 +1746,7 @@
     "home": "Pliki",
     "host": "Host",
     "remote_host": "Nazwa hosta lub adres IP",
+    "remote_agent": "Łączy się z serwera",
     "hostIp": "Adres hosta",
     "hostPort": "Port hosta",
     "containerPort": "Port kontenera",
@@ -2195,6 +2201,7 @@
     "workspace_updateTemplate_enabled": "Administratorzy mogą uruchamiać kontenery z wyłączonego szablonu.",
     "environment_value": "Bez wartości zostaje zapisana wcześniej.",
     "remote_host": "Nazwa hosta lub adres IP.",
+    "remote_agent": "Puste pole: nowe połączenie otwiera ten serwer, a zapisane pozostaje bez zmian.",
     "ports_hostIp": "Adres hosta, na którym port nasłuchuje.",
     "ports_hostPort": "Port na hoście.",
     "images_scope": "Obrazy bez nazwy albo wszystkie, których nie potrzebuje żaden kontener ani maszyna.",
@@ -2221,7 +2228,8 @@
     "setIdleLimit_minutes": "Kontener zatrzymuje się po takim czasie bez oglądającego.",
     "android_getLog_source": "Log Androida, dane wyjściowe kontenera albo działania Rebroid.",
     "recipe_disk": "Nowy dysk, kopia obrazu albo istniejący dysk.",
-    "zone_everyone": "Każde konto może wtedy używać tych agentów, niezależnie od pozostałych wyborów."
+    "zone_everyone": "Każde konto może wtedy używać tych agentów, niezależnie od pozostałych wyborów.",
+    "host_remoteDesktops": "Pozwala pulpitom zdalnym łączyć się z sieci tego agenta."
   },
   "option": {
     "accentColor": {

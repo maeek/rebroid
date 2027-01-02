@@ -38,6 +38,7 @@ it('saves, shows, changes and deletes one, and connects to nothing', async () =>
     ...request,
     color: null,
     id: expect.any(String),
+    connectsFrom: { hostId: 'local', name: null, state: 'ready' },
     ownerUserId: 'alice',
     username: '',
     options: {

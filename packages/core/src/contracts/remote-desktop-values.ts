@@ -40,6 +40,20 @@ export const remoteDesktopLimits = {
   terminalRows: { min: 1, max: 300 },
 } as const;
 
+/** Whether remote desktops can connect from a host, for the account that asks. */
+export const remoteDesktopHostStates = [
+  "ready",
+  /** Its agent is not connected. */
+  "away",
+  /** An administrator turned it off there, the host is gone, or Rebroid's own has no stream relay. */
+  "off",
+  /** Its agent is from before remote desktops could connect through one. */
+  "outdated",
+  /** The account has no zone with the host. */
+  "not-allowed",
+] as const;
+export type RemoteDesktopHostState = (typeof remoteDesktopHostStates)[number];
+
 const hostName =
   /^(?=.{1,253}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,62})(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,62}))*\.?$/;
 const ipv6Address = /^[0-9A-Fa-f:.]{2,45}$/;

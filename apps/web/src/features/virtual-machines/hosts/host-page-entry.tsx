@@ -52,6 +52,7 @@ export const HostPageEntry = async ({ hostId, children }: { hostId: string; chil
       initialHosts={result.data}
       featureEnabled={featureEnabled}
       dockerEnabled={isFeatureEffective(features, 'feature.docker')}
+      remoteDesktopsEnabled={isFeatureEffective(features, 'feature.remote-desktops')}
       inventory={inventory}
     >
       {children}

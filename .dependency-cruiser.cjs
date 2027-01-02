@@ -125,6 +125,7 @@ const standsBesideTheDomains = [
       ["remote-desktops"],
       [
         "console-sessions",
+        "host-agents",
         "saved-sign-ins",
         "settings",
         "stream-relay",
@@ -199,12 +200,12 @@ const standsBesideTheDomains = [
 const sharedModuleConsumers = [
   {
     // A virtual machine reaches its host's agent through libvirt, and
-    // host-metrics asks each agent what its host uses. The application's own
-    // spec checks the whole graph.
+    // host-metrics asks each agent what its host uses. Remote desktops connect
+    // through one. The application's own spec checks the whole graph.
     name: "orchestrator-host-agents-consumers",
     severity: "error",
     from: {
-      path: "^apps/orchestrator/src/(?!(?:docker|host-agents|host-metrics|libvirt)/|app\\.module\\.spec\\.ts$)",
+      path: "^apps/orchestrator/src/(?!(?:docker|host-agents|host-metrics|libvirt|remote-desktops)/|app\\.module\\.spec\\.ts$)",
     },
     to: { path: orchestratorDomainPath(["host-agents"]) },
   },
@@ -501,7 +502,7 @@ module.exports = {
       name: "agent-protocol-consumers",
       severity: "error",
       from: {
-        path: "^(?:apps/(?!orchestrator/(?:src/(?:docker|host-agents|host-metrics|libvirt)|benchmarks)/|host-agent/src/)|packages/(?!agent-protocol/|engine-adapter/|libvirt-adapter/))",
+        path: "^(?:apps/(?!orchestrator/(?:src/(?:docker|host-agents|host-metrics|libvirt|remote-desktops)|benchmarks)/|host-agent/src/)|packages/(?!agent-protocol/|engine-adapter/|libvirt-adapter/))",
       },
       to: {
         path: "^(?:packages/agent-protocol/|@rebroid/agent-protocol(?:/|$))",
@@ -532,7 +533,7 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/web/src/(?!server/|app/api/)" },
       to: {
-        path: "^packages/core/src/(?:contracts/(?!(?:alert-values|settings-forms|backup-files|container-workspace-values|docker-values|machine-file-values|metric-values|remote-desktop-values|storage-values|zone-values|error-codes)\\.ts$)|automation/targets\\.ts$)",
+        path: "^packages/core/src/(?:contracts/(?!(?:alert-values|settings-forms|backup-files|container-workspace-values|docker-values|machine-file-values|metric-values|remote-desktop-values|storage-values|host-values|zone-values|error-codes)\\.ts$)|automation/targets\\.ts$)",
       },
     },
     {

@@ -15,6 +15,7 @@ const account = (view = true) =>
   ({
     ownerUserId: 'anna',
     isPlatformAdmin: false,
+    groupIds: ['lab'],
     permissions: { 'remote-desktops:view': view }
   }) as unknown as User
 const visits = [
@@ -30,7 +31,7 @@ beforeEach(() => {
     remoteDesktops: [
       { id: 'desktop-1', name: 'Office PC', protocol: 'rdp', host: 'office.example.com', port: 3389 } as RemoteDesktop
     ],
-    available: false
+    available: true
   })
 })
 
@@ -47,12 +48,11 @@ it('lists the visited ones that are still there, without a status that would cou
       machine: {
         kind: 'remote',
         target: expect.objectContaining({ id: 'desktop-1' }),
-        abilities: { view: true, create: false, open: false },
-        available: false
+        abilities: { view: true, create: false, open: false }
       }
     }
   ])
-  expect(list).toHaveBeenCalledWith({ userId: 'anna', scope: 'owner' })
+  expect(list).toHaveBeenCalledWith({ userId: 'anna', scope: 'owner', groupIds: ['lab'] })
 })
 
 it('asks nothing without a visit or the permission', async () => {

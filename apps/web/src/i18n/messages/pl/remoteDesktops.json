@@ -17,6 +17,7 @@
     },
     "address": "Adres",
     "addressDescription": "Nazwa hosta lub adres IP, z którym może się połączyć serwer Rebroid.",
+    "addressDescriptionAgent": "Nazwa hosta lub adres IP, z którym może się połączyć {agent}.",
     "addressInvalid": "Wpisz nazwę hosta lub adres IP, bez portu.",
     "port": "Port",
     "portInvalid": "Wpisz port od 1 do 65535.",
@@ -33,6 +34,25 @@
       "ownRdp": "Karta Konsola tej maszyny oferuje już RDP na porcie 3389 pod adresem, który znajduje host."
     }
   },
+  "connectsFrom": {
+    "label": "Połącz z serwera",
+    "description": "Ten serwer odnajduje adres i otwiera połączenie. Ten sam adres otwarty z innego miejsca może prowadzić do innego komputera.",
+    "detail": "Łączy się z serwera",
+    "removedAgent": "Usunięty agent",
+    "short": {
+      "off": "Wyłączone",
+      "outdated": "Wymaga aktualizacji",
+      "not-allowed": "Brak dostępu"
+    },
+    "problem": {
+      "relayMissing": "Na tym serwerze nie zainstalowano przekaźnika strumieni.",
+      "agentRemoved": "Agent, przez którego się łączy, został usunięty. Edytuj pulpit, aby wybrać innego.",
+      "notAllowed": "Twoje konto nie ma dostępu do: {agent}.",
+      "away": "{agent} nie ma połączenia z Rebroid.",
+      "off": "Pulpity zdalne są wyłączone na: {agent}.",
+      "outdated": "Agent na {agent} jest za stary, aby otwierać pulpity zdalne, i wymaga aktualizacji."
+    }
+  },
   "new": {
     "description": "Połącz się z komputerem, który przyjmuje już połączenia {protocol}, i używaj go w przeglądarce.",
     "title": "Komputer",
@@ -47,6 +67,10 @@
       "hint": "Połączenie będzie kartą obok konsoli maszyny, dla każdego, kto może sterować konsolą.",
       "missing": "Wybierz maszynę, z którą chcesz powiązać połączenie.",
       "remove": "Usuń powiązanie"
+    },
+    "noHosts": {
+      "title": "Nie ma serwera, z którego można się połączyć",
+      "description": "Twoje konto nie ma dostępu do agenta, który otwiera pulpity zdalne. Administrator może dać dostęp przez strefę."
     }
   },
   "edit": {
@@ -57,7 +81,7 @@
     "pending": "Zapisywanie…",
     "failed": "Nie zapisano zmian",
     "saved": "Zapisano: {name}",
-    "forgets": "Zmiana protokołu, adresu lub portu zamyka otwarte połączenia i usuwa zapamiętany certyfikat lub klucz hosta."
+    "forgets": "Zmiana protokołu, adresu, portu lub agenta zamyka otwarte połączenia i usuwa zapamiętany certyfikat lub klucz hosta."
   },
   "delete": {
     "action": "Usuń",
@@ -74,8 +98,8 @@
     "failed": "Nie udało się usunąć niektórych pulpitów zdalnych"
   },
   "relayMissing": {
-    "title": "Nie można otwierać pulpitów zdalnych",
-    "description": "Na tym serwerze nie zainstalowano przekaźnika strumieni. Pulpity zdalne nadal można dodawać, edytować i usuwać."
+    "title": "Z tego serwera nie można otwierać pulpitów zdalnych",
+    "description": "Nie zainstalowano na nim przekaźnika strumieni. Pulpity zdalne nadal można dodawać, edytować i usuwać."
   },
   "page": {
     "screen": "Ekran: {name}",
@@ -86,9 +110,8 @@
       "description": "Orkiestrator nie zwrócił jego szczegółów."
     },
     "stage": {
-      "relayMissing": {
-        "title": "Nie można otworzyć tego pulpitu zdalnego",
-        "description": "Na tym serwerze nie zainstalowano przekaźnika strumieni."
+      "notConnectable": {
+        "title": "Nie można otworzyć tego pulpitu zdalnego"
       },
       "noAccess": {
         "title": "Nie możesz otworzyć tego pulpitu zdalnego",

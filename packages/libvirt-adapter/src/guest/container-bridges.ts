@@ -5,8 +5,8 @@ import type { NetworkInterfaceInfo } from 'node:os';
  * The names a container engine and Rebroid give their bridges: Docker's
  * default, Swarm and user-defined networks, Rebroid's egress networks and
  * podman. A bridge an administrator made, such as `br0`, has none of them.
- * `apps/stream-relay/src/container-bridges.ts` holds the same rule for
- * Rebroid's own host, because no package may be used by both.
+ * `packages/core/src/relay/container-bridges.ts` holds the same rule for
+ * addresses that people type, because adapters do not use core.
  */
 const containerBridge =
   /^(?:docker0|docker_gwbridge|br-[0-9a-f]{12}|rbeg\d+|(?:cni-)?podman\d+)$/;

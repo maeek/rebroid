@@ -1186,6 +1186,7 @@ const seedContainerWorkspaces = async (db: DataSource) => {
 const linkedShell: SignInConnection = {
   id: 'c0b42fd7-9bac-4dfe-8abb-3c4d5e6f7a19',
   protocol: 'ssh',
+  hostId: 'local',
   host: null,
   port: 22,
   options: { command: 'tmux new -A -s main' },
@@ -1195,6 +1196,7 @@ const seedRemoteDesktops = async (db: DataSource) => {
   const office: SignInConnection = {
     id: 'd1c53ae8-acbd-4eaf-9bcc-4d5e6f7a8b20',
     protocol: 'rdp',
+    hostId: 'local',
     host: 'office-pc.example.com',
     port: 3389,
     options: { keyboardLayout: 'de', effects: 'full' },

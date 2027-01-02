@@ -1,3 +1,4 @@
+import { localHostId } from '@rebroid/core/contracts/host-values';
 import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values';
 import {
   readRemoteDesktopOptions,
@@ -9,6 +10,8 @@ export const SAVED_SIGN_INS = Symbol('SAVED_SIGN_INS');
 /** A remote connection and the computer it leads to. */
 export interface SignInConnection {
   id: string;
+  /** The host that connects: the same address behind another one is another computer. */
+  hostId: string;
   protocol: RemoteDesktopProtocol;
   /** Null for the address that a machine's host finds. */
   host: string | null;
@@ -19,9 +22,11 @@ export interface SignInConnection {
 
 /**
  * What a sign-in is chosen for: the computer, and with SSH the command that
- * runs there. Without a command it is what was stored before commands counted.
+ * runs there. From Rebroid's own host and without a command it is what was
+ * stored before those counted.
  */
 export const signInEndpointOf = ({
+  hostId,
   protocol,
   host,
   port,
@@ -29,7 +34,14 @@ export const signInEndpointOf = ({
 }: SignInConnection): string => {
   const command =
     protocol === 'ssh' ? readRemoteDesktopOptions(options).command : '';
-  return JSON.stringify([protocol, host, port, ...(command ? [command] : [])]);
+  return JSON.stringify([
+    protocol,
+    host,
+    port,
+    ...(command ? [command] : []),
+    // An object, so that no command looks like it.
+    ...(hostId === localHostId ? [] : [{ hostId }]),
+  ]);
 };
 
 /** A saved sign-in in plain form. Never log it or put it into an error. */

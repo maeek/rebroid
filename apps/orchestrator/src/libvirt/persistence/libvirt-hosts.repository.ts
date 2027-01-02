@@ -83,7 +83,12 @@ export class LibvirtHostsRepository {
     changes: Partial<
       Pick<
         LibvirtHost,
-        'name' | 'color' | 'enabled' | 'virtualMachines' | 'docker'
+        | 'name'
+        | 'color'
+        | 'enabled'
+        | 'virtualMachines'
+        | 'docker'
+        | 'remoteDesktops'
       >
     >,
   ) {

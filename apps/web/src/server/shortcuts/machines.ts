@@ -44,7 +44,8 @@ const describe = (name: string, facts: readonly (string | null | undefined)[]) =
 /** An administrator sees the machines of every account. */
 const callerFor = (user: ShortcutAccount) => ({
   userId: user.ownerUserId,
-  scope: user.isPlatformAdmin ? ('all' as const) : ('owner' as const)
+  scope: user.isPlatformAdmin ? ('all' as const) : ('owner' as const),
+  groupIds: user.groupIds
 })
 
 /** Names the other accounts that own machines, which only an administrator sees. */

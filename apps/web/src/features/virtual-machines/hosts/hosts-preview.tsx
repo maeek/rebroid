@@ -322,6 +322,7 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
           inventory={{ value: { networks: null, pools: null } }}
           featureEnabled
           dockerEnabled
+          remoteDesktopsEnabled
           view={variant.endsWith('-settings') || variant === 'host-ssh-rekeyed' ? 'settings' : 'overview'}
           initialRekeyed={variant === 'host-ssh-rekeyed' ? { ...hostKey, pending: true } : undefined}
           initialSwitch={variant === 'host-ssh-switch' ? hostEnrolment() : undefined}

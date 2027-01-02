@@ -23,6 +23,7 @@ const input = {
 } as const
 const desktop: RemoteDesktop = {
   ...input,
+  connectsFrom: { hostId: 'local', name: 'rebroid', state: 'ready' },
   id,
   ownerUserId: 'user-1',
   identity: { pinned: null, offered: null },
@@ -42,6 +43,7 @@ const signIn = (names: string[], isPlatformAdmin = false) =>
     name: 'Alex',
     username: 'alex',
     isPlatformAdmin,
+    groupIds: ['lab'],
     effectivePermissions: Object.fromEntries(names.map(name => [`remote-desktops:${name}`, true]))
   } as unknown as PublicUser)
 
@@ -69,6 +71,7 @@ describe('remote desktop actions', () => {
     const headers = new Headers((fetchMock.mock.calls[0] as [string, RequestInit])[1].headers)
     expect(headers.get('x-rebroid-remote-desktop-caller')).toBe('user-1')
     expect(headers.get('x-rebroid-remote-desktop-scope')).toBe('owner')
+    expect(headers.get('x-rebroid-account-groups')).toBe('lab')
     expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         actorUserId: 'user-1',
@@ -78,6 +81,16 @@ describe('remote desktop actions', () => {
         resourceLabel: 'Office PC',
         details: { protocol: 'rdp', host: 'office.example.com', port: 3389 }
       })
+    )
+  })
+
+  it('names the agent that the address is reached from', async () => {
+    fetchMock.mockImplementation(async () =>
+      Response.json({ ...desktop, connectsFrom: { hostId: 'agent', name: 'Lab', state: 'ready' } })
+    )
+    await createRemoteDesktopAction(input)
+    expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ details: expect.objectContaining({ agent: 'Lab' }) })
     )
   })
 

@@ -16,6 +16,7 @@ const localRecord = (overrides: Partial<LibvirtHost> = {}): LibvirtHost => ({
   enabled: true,
   virtualMachines: true,
   docker: true,
+  remoteDesktops: false,
   address: null,
   port: null,
   username: null,

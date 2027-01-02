@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parseLogLevel } from "@rebroid/core/logging/log-level";
+import { parseWorkspaceSubnets } from "@rebroid/core/relay/targets";
 import { z } from "zod";
-import { parseWorkspaceSubnets } from "./targets";
 
 const environmentSchema = z.object({
   REBROID_VERSION: z.string().min(1).default("dev"),

@@ -112,9 +112,16 @@ describe('HostAgentsRepository', () => {
       name: 'Away',
       enabled: false,
       docker: true,
+      remoteDesktops: false,
       services: null,
     };
-    const far = { id: 'far', name: 'Far', enabled: true, docker: true };
+    const far = {
+      id: 'far',
+      name: 'Far',
+      enabled: true,
+      docker: true,
+      remoteDesktops: false,
+    };
     expect(await repository.hosts()).toEqual([
       away,
       { ...far, services: null },

@@ -11,6 +11,8 @@ export type HostChoice = {
   name: string
   /** False while the agent does not answer: it is shown, but nothing new can go to it. */
   connected?: boolean
+  /** Why nothing can go to it, when it is something else than that. */
+  unavailable?: string | undefined
 }
 
 type HostSelectProps = {
@@ -18,17 +20,19 @@ type HostSelectProps = {
   chosen: HostChoice
   onHostChange: (hostId: string) => void
   className: string
+  disabled?: boolean
   /** Given by the field around it. */
   id?: string
 }
 
 /** The control of `HostField` alone, for a place that has a field of its own around it. */
-export const HostSelect = ({ hosts, chosen, onHostChange, className, id }: HostSelectProps) => {
+export const HostSelect = ({ hosts, chosen, onHostChange, className, disabled = false, id }: HostSelectProps) => {
   const t = useTranslations('platform.hosts')
   return (
     <Select
       id={id}
       value={chosen.id}
+      disabled={disabled}
       onValueChange={onHostChange}
     >
       <SelectTrigger
@@ -43,7 +47,7 @@ export const HostSelect = ({ hosts, chosen, onHostChange, className, id }: HostS
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
-        {hosts.map(({ id: hostId, name, connected = true }) => (
+        {hosts.map(({ id: hostId, name, connected = true, unavailable }) => (
           <SelectItem
             key={hostId}
             value={hostId}
@@ -55,7 +59,7 @@ export const HostSelect = ({ hosts, chosen, onHostChange, className, id }: HostS
                 hostId={hostId}
                 name={name}
               />
-              {connected ? null : <span className='text-foreground-muted'>{t('away')}</span>}
+              {connected ? null : <span className='text-foreground-muted'>{unavailable ?? t('away')}</span>}
             </span>
           </SelectItem>
         ))}

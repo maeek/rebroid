@@ -149,6 +149,10 @@ export const updateHostSchema = request("UpdateHostDto", {
     description:
       "Agent hosts only. Whether Rebroid shows and controls its Docker.",
   }),
+  remoteDesktops: z.boolean().optional().meta({
+    description:
+      "Agent hosts only. Whether remote desktops may connect from it, which opens its network to whoever may add one and has a zone with the agent.",
+  }),
   address: sshAddress.optional().meta({ description: "SSH hosts only." }),
   port: sshPort.optional().meta({ description: "SSH hosts only." }),
   username: sshUser.optional().meta({ description: "SSH hosts only." }),
@@ -280,6 +284,10 @@ export const hostSchema = named("HostDto", {
   docker: z.boolean().meta({
     description:
       "Whether Rebroid uses the Docker engine that its agent may serve. Always true for a host that is not an agent.",
+  }),
+  remoteDesktops: z.boolean().meta({
+    description:
+      "Whether remote desktops may connect from it. Always false for a host that is not an agent: Rebroid's own needs no switch, and SSH cannot.",
   }),
   agent: hostAgentSchema.nullable().meta({
     description:

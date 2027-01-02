@@ -74,6 +74,12 @@
       "types": "./dist/metric-history/*.d.ts",
       "default": "./dist/metric-history/*.js"
     },
+    "./relay/*.spec": null,
+    "./relay/*": {
+      "@rebroid/source": "./src/relay/*.ts",
+      "types": "./dist/relay/*.d.ts",
+      "default": "./dist/relay/*.js"
+    },
     "./firewall/policy": {
       "@rebroid/source": "./src/firewall/policy.ts",
       "types": "./dist/firewall/policy.d.ts",

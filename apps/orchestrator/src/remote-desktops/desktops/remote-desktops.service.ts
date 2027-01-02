@@ -1,9 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { localHostId } from '@rebroid/core/contracts/host-values';
 import { remoteDesktopLimits } from '@rebroid/core/contracts/remote-desktop-values';
 import {
   type CreateRemoteDesktop,
   readRemoteDesktopOptions,
   type RemoteDesktop as RemoteDesktopView,
+  type RemoteDesktopHosts,
   type RemoteDesktopIdentity,
   type RemoteDesktops,
   type UpdateRemoteDesktop,
@@ -14,10 +16,7 @@ import {
   SAVED_SIGN_INS,
   type SavedSignInsPort,
 } from '../../saved-sign-ins/contracts/saved-sign-ins.port';
-import {
-  STREAM_RELAY,
-  type StreamRelayPort,
-} from '../../stream-relay/contracts/stream-relay.port';
+import { RemoteHostsService } from '../hosts/remote-hosts.service';
 import {
   isSameEndpoint,
   type RemoteDesktop,
@@ -39,8 +38,7 @@ export class RemoteDesktopsService {
     private readonly rows: RemoteDesktopsRepository,
     private readonly identities: RemoteDesktopIdentities,
     private readonly sessions: RemoteDesktopSessionsService,
-    @Inject(STREAM_RELAY)
-    private readonly relay: Pick<StreamRelayPort, 'installed'>,
+    private readonly hosts: RemoteHostsService,
     @Inject(SAVED_SIGN_INS) private readonly signIns: SavedSignInsPort,
   ) {}
 
@@ -48,9 +46,14 @@ export class RemoteDesktopsService {
     const rows = await this.rows.list(caller);
     const used = await this.signIns.usedAt(caller.userId, rows);
     return {
-      remoteDesktops: rows.map((row) => this.viewOf(row, used)),
-      available: this.relay.installed,
+      remoteDesktops: rows.map((row) => this.viewOf(caller, row, used)),
+      available: this.hosts.hasRelay,
     };
+  }
+
+  /** Where the caller can connect from. */
+  connectingHosts(caller: Caller): RemoteDesktopHosts {
+    return { hosts: this.hosts.list(caller) };
   }
 
   async get(caller: Caller, id: string): Promise<RemoteDesktopView> {
@@ -59,14 +62,21 @@ export class RemoteDesktopsService {
 
   async create(
     caller: Caller,
-    { signInId, color = null, ...request }: CreateRemoteDesktop,
+    {
+      signInId,
+      color = null,
+      hostId = localHostId,
+      ...request
+    }: CreateRemoteDesktop,
   ): Promise<RemoteDesktopView> {
     const { userId } = caller;
+    this.hosts.assertOffered(caller, hostId);
     await this.signIns.assertOwned(userId, signInId);
     const now = new Date();
     const row: RemoteDesktop = {
       ...request,
       color,
+      hostId,
       id: randomUUID(),
       ownerUserId: userId,
       identity: null,
@@ -80,13 +90,18 @@ export class RemoteDesktopsService {
     return this.viewFor(caller, row);
   }
 
-  /** With another protocol, host or port it is another computer: its sessions end, and so does the trust in it. No sign-in is used there but the one that this caller chose now. */
+  /** With another protocol, host or port, or from another host, it is another computer: its sessions end, and so does the trust in it. No sign-in is used there but the one that this caller chose now. */
   async update(
     caller: Caller,
     id: string,
     { signInId, ...request }: UpdateRemoteDesktop,
   ): Promise<RemoteDesktopView> {
     await this.signIns.assertOwned(caller.userId, signInId);
+    const row = await this.find(caller, id);
+    const { hostId = row.hostId } = request;
+    // A new name needs nothing of the host.
+    if (!isSameEndpoint(row, { ...request, hostId }))
+      this.hosts.assertOffered(caller, hostId);
     const changed = await this.rows.update(caller, id, request);
     if (!changed) throw remoteDesktopNotFound();
     const { before, after } = changed;
@@ -136,13 +151,15 @@ export class RemoteDesktopsService {
   }
 
   private async viewFor(
-    { userId }: Caller,
+    caller: Caller,
     row: RemoteDesktop,
   ): Promise<RemoteDesktopView> {
-    return this.viewOf(row, await this.signIns.usedAt(userId, [row]));
+    const used = await this.signIns.usedAt(caller.userId, [row]);
+    return this.viewOf(caller, row, used);
   }
 
   private viewOf(
+    caller: Caller,
     row: RemoteDesktop,
     usedSignIns: ReadonlyMap<string, string>,
   ): RemoteDesktopView {
@@ -153,6 +170,7 @@ export class RemoteDesktopsService {
       protocol: row.protocol,
       host: row.host,
       port: row.port,
+      connectsFrom: this.hosts.viewOf(caller, row.hostId),
       ownerUserId: row.ownerUserId,
       username: row.username,
       options: readRemoteDesktopOptions(row.options),

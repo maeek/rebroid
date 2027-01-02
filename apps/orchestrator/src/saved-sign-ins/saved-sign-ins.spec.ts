@@ -26,6 +26,7 @@ import { openTestDatabase } from '../database/testing/open-test-database';
 const pc: SignInConnection = {
   id: 'pc',
   protocol: 'ssh',
+  hostId: 'local',
   host: 'pc.test',
   port: 22,
   options: {},
@@ -164,6 +165,7 @@ describe('saved sign-ins', () => {
       { ...pc, host: 'other.test' },
       { ...pc, port: 2222 },
       { ...pc, host: null },
+      { ...pc, hostId: '6b3f0d2a-4c1e-4f7a-9a51-0c2d7e1f8a01' },
       { ...pc, protocol: 'vnc' as const },
     ]) {
       expect(await service.open('alice', other)).toBeNull();

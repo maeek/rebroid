@@ -1,6 +1,6 @@
 import { connect, type Socket } from "node:net";
-import type { RemoteDesktopProblem } from "@rebroid/core/contracts/remote-desktop-values";
-import { RelayError } from "./relay-error";
+import type { RemoteDesktopProblem } from "../contracts/remote-desktop-values";
+import { TargetError } from "./target-error";
 
 const CONNECT_TIMEOUT_MS = 5_000;
 const KEEP_ALIVE_MS = 30_000;
@@ -36,14 +36,14 @@ export const dial: Dial = (address, port, signal, isServer = false) =>
       keepAlive: true,
       keepAliveInitialDelay: KEEP_ALIVE_MS,
     });
-    const fail = (error: RelayError) => {
+    const fail = (error: TargetError) => {
       stopWaiting();
       socket.destroy();
       reject(error);
     };
-    const aborted = () => fail(new RelayError("target_unreachable"));
+    const aborted = () => fail(new TargetError("target_unreachable"));
     const timer = setTimeout(
-      () => fail(new RelayError("timeout", "timed_out")),
+      () => fail(new TargetError("timeout", "timed_out")),
       CONNECT_TIMEOUT_MS,
     );
     const stopWaiting = () => {
@@ -52,13 +52,13 @@ export const dial: Dial = (address, port, signal, isServer = false) =>
     };
     // Stays after the connection is open, so that a late error is never unhandled.
     socket.on("error", ({ code = "" }: NodeJS.ErrnoException) =>
-      fail(new RelayError("target_unreachable", problems[code])),
+      fail(new TargetError("target_unreachable", problems[code])),
     );
     socket.once("connect", () => {
       // The interface list leaves out bridges without a carrier. A connection
       // to such an address of the host comes from that same address.
       if (!isServer && socket.localAddress === socket.remoteAddress) {
-        fail(new RelayError("target_refused", "own_address"));
+        fail(new TargetError("target_refused", "own_address"));
         return;
       }
       stopWaiting();

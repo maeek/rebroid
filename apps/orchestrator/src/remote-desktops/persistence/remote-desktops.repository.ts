@@ -13,8 +13,9 @@ export type DesktopChanges = Pick<
   RemoteDesktop,
   'host' | 'name' | 'options' | 'port' | 'protocol' | 'username'
 > & {
-  /** Left out, it stays. */
+  /** Left out, they stay. */
   color?: RemoteDesktop['color'];
+  hostId?: RemoteDesktop['hostId'];
 };
 
 /** A row as it was before a change and as it is now. */
@@ -25,8 +26,9 @@ export interface ChangedDesktop {
 
 type EndpointOfRow = RemoteEndpoint & Pick<RemoteDesktop, 'id'>;
 
-const endpointOf = ({ id, protocol, host, port }: EndpointOfRow) => ({
+const endpointOf = ({ id, hostId, protocol, host, port }: EndpointOfRow) => ({
   id,
+  hostId,
   protocol,
   host,
   port,
@@ -82,12 +84,12 @@ export class RemoteDesktopsRepository {
       const rows = manager.getRepository(RemoteDesktop);
       const before = await rows.findOneBy({ id });
       if (!before || !canSeeDesktop(caller, before.ownerUserId)) return null;
-      const { color = before.color, ...rest } = changes;
+      const { color = before.color, hostId = before.hostId, ...rest } = changes;
+      const next = { ...rest, color, hostId };
       const changed = {
-        ...rest,
-        color,
+        ...next,
         updatedAt: new Date(),
-        ...(!isSameEndpoint(before, changes) && { identity: null }),
+        ...(!isSameEndpoint(before, next) && { identity: null }),
       };
       await rows.update({ id }, changed);
       return { before, after: { ...before, ...changed } };

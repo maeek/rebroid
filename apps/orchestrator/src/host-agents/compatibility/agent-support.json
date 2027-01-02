@@ -144,7 +144,8 @@
       "libvirt.inventory.listMachineStats",
       "libvirt.machineProvisioning.importMachine",
       "libvirt.machineProvisioning.planImport",
-      "libvirt.machineStorage.setMedia"
+      "libvirt.machineStorage.setMedia",
+      "remote.connect"
     ]
   }
 }

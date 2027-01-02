@@ -32,7 +32,6 @@ import {
   type RemoteExchange,
   startRemoteExchange,
 } from '../../console-sessions/remote-exchange';
-import { remoteFailureOf } from '../../console-sessions/remote-failure';
 import type { RefusedSession } from '../../console-sessions/session-websocket';
 import type { SshFiles } from '../../console-sessions/ssh/ssh-files';
 import { consolePolicyOf } from '../../console-sessions/vnc/console-session-policy';
@@ -42,17 +41,13 @@ import {
   SAVED_SIGN_INS,
   type SavedSignInsPort,
 } from '../../saved-sign-ins/contracts/saved-sign-ins.port';
-import {
-  STREAM_RELAY,
-  isRelayDown,
-  StreamRelayError,
-  type StreamRelayPort,
-} from '../../stream-relay/contracts/stream-relay.port';
+import { isRelayDown } from '../../stream-relay/contracts/stream-relay.port';
 import {
   remoteDesktopNotFound,
   remoteDesktopUnavailable,
   tooManyAttempts,
 } from '../desktops/remote-desktop-errors';
+import { RemoteHostsService } from '../hosts/remote-hosts.service';
 import { RemoteDesktopIdentities } from '../desktops/remote-desktop-identities';
 import {
   isSameEndpoint,
@@ -78,13 +73,9 @@ const limits = {
   lifetimeMs: 12 * 3_600_000,
 };
 
-/** What a failed connection tells the browser: why, and never which address a name has. */
-const failureOf = (error: unknown): unknown =>
-  (error instanceof StreamRelayError ? remoteFailureOf(error) : null) ?? error;
-
 /**
  * The sessions of remote desktops: a mint for each, the admission of the
- * browser's WebSocket, the connection through the stream relay and every way
+ * browser's WebSocket, the connection through the host it connects from and every way
  * a session ends. They live in memory only.
  */
 @Injectable()
@@ -110,7 +101,7 @@ export class RemoteDesktopSessionsService
   private readonly computers = new RemoteComputers<RemoteDesktopSession>(
     isRelayDown,
   );
-  private unsubscribe: (() => void) | undefined;
+  private stops: (() => void)[] = [];
 
   constructor(
     private readonly features: FeatureFlagsService,
@@ -118,20 +109,27 @@ export class RemoteDesktopSessionsService
     private readonly identities: RemoteDesktopIdentities,
     private readonly access: RemoteDesktopAccessClient,
     private readonly metrics: RemoteDesktopMetrics,
-    @Inject(STREAM_RELAY)
-    private readonly relay: Pick<StreamRelayPort, 'installed' | 'openRemote'>,
+    private readonly hosts: RemoteHostsService,
     @Inject(SAVED_SIGN_INS)
     private readonly signIns: Pick<SavedSignInsPort, 'open'>,
   ) {}
 
   onModuleInit() {
-    this.unsubscribe = this.features.subscribe(() => {
-      if (!this.isEnabled) this.sessions.closeAll('revoked');
-    });
+    this.stops = [
+      this.features.subscribe(() => {
+        if (!this.isEnabled) this.sessions.closeAll('revoked');
+      }),
+      this.hosts.onClosed((hostId) =>
+        this.sessions.closeWhere(
+          (session) => session.hostId === hostId,
+          'revoked',
+        ),
+      ),
+    ];
   }
 
   onModuleDestroy() {
-    this.unsubscribe?.();
+    for (const stop of this.stops) stop();
   }
 
   async beforeApplicationShutdown() {
@@ -162,16 +160,18 @@ export class RemoteDesktopSessionsService
       const row = await this.rows.findVisible(caller, desktopId);
       // The sign-in is for the computer that was asked for. From here on nothing waits, so whatever changes later ends the stored session.
       if (!row || !isSameEndpoint(asked, row)) throw remoteDesktopNotFound();
-      if (!this.relay.installed) {
+      try {
+        this.hosts.assertReady(caller, row.hostId);
+      } catch (error) {
         this.metrics.mint('unavailable');
-        throw remoteDesktopUnavailable();
+        throw error;
       }
       attempt.assertAllowed();
       if (!this.computers.allows(userId, row)) {
         this.metrics.mint('rate_limited');
         throw tooManyAttempts();
       }
-      const { ownerUserId, protocol } = row;
+      const { hostId, ownerUserId, protocol } = row;
       const { id, admitBy } = attempt.store({
         id: randomUUID(),
         targetKey: targetKeyOf(userId, desktopId),
@@ -179,6 +179,7 @@ export class RemoteDesktopSessionsService
         accountSessionId,
         desktopId,
         ownerUserId,
+        hostId,
         protocol,
         askSignIn,
       });
@@ -210,29 +211,17 @@ export class RemoteDesktopSessionsService
     const { userId } = caller;
     const row = await this.rows.findVisible(caller, desktopId);
     if (!row) throw remoteDesktopNotFound();
-    if (!this.relay.installed) throw remoteDesktopUnavailable();
+    this.hosts.assertReady(caller, row.hostId);
     if (!this.computers.allows(userId, row)) throw tooManyAttempts();
     try {
       return await this.computers.check(userId, row, {
         protocol: row.protocol,
         host: row.host,
-        open: (within) => this.openComputer(row, within),
+        open: (within) => this.hosts.open(row, within),
         identity: this.identities.of(row),
       });
     } catch (error) {
       throw isRelayDown(error) ? remoteDesktopUnavailable() : error;
-    }
-  }
-
-  /** Connects through the relay. Fails with a `ConsoleFailure` when it is known why. */
-  private async openComputer(
-    { protocol, host, port }: RemoteDesktop,
-    signal: AbortSignal,
-  ) {
-    try {
-      return await this.relay.openRemote(host, port, signal, protocol);
-    } catch (error) {
-      throw failureOf(error);
     }
   }
 
@@ -259,7 +248,7 @@ export class RemoteDesktopSessionsService
     admitted: AdmittedConsole<RemoteDesktopSessionData>,
   ): Promise<void> {
     const { session } = admitted;
-    const { userId, desktopId, protocol } = session;
+    const { userId, desktopId, hostId, protocol } = session;
     const exchange = startRemoteExchange(
       protocol,
       socket,
@@ -272,7 +261,12 @@ export class RemoteDesktopSessionsService
       prepare: async () => {
         const row = await this.rows.find(desktopId);
         // Changed or deleted since the mint.
-        if (!this.isEnabled || row?.protocol !== protocol) return 'revoked';
+        if (
+          !this.isEnabled ||
+          row?.protocol !== protocol ||
+          row.hostId !== hostId
+        )
+          return 'revoked';
         return (console) => {
           this.metrics.opened(protocol);
           return this.serve(row, session, exchange, {
@@ -318,7 +312,7 @@ export class RemoteDesktopSessionsService
     const settings = readRemoteDesktopOptions(row.options);
     const isInteractive = !settings.viewOnly;
     return this.computers.serve(session, row, exchange, {
-      open: (within) => this.openComputer(row, within),
+      open: (within) => this.hosts.open(row, within),
       identity: this.identities.of(row),
       settings,
       signIn: () => this.signIns.open(session.userId, row),

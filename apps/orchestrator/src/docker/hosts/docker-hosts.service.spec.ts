@@ -36,6 +36,7 @@ const host = (
   name: id,
   enabled: true,
   docker: true,
+  remoteDesktops: false,
   services: ['libvirt', 'engine'],
   ...overrides,
 });

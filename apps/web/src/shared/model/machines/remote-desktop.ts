@@ -1,14 +1,17 @@
 import { remoteDesktopProtocols, type RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values'
 import { pagePath } from '@/shared/navigation/path'
-import type { RemoteDesktop } from '@/shared/contracts/remote-desktops'
+import type { RemoteDesktop, RemoteDesktopTarget } from '@/shared/contracts/remote-desktops'
 
 /** Every read of remote desktops is under this key. */
 const remoteDesktopsQueryKey = ['remote-desktops'] as const
 export const remoteDesktopListQueryKey = [...remoteDesktopsQueryKey, 'list'] as const
 
+export const remoteDesktopHostsQueryKey = [...remoteDesktopsQueryKey, 'hosts'] as const
+
 export const remoteDesktopQueryKey = (id: string) => [...remoteDesktopsQueryKey, 'one', id] as const
 
 const remoteDesktopsBffPath = '/api/bff/remote-desktops'
+export const remoteDesktopHostsBffPath = `${remoteDesktopsBffPath}/hosts`
 export const remoteDesktopBffPath = (id: string) => `${remoteDesktopsBffPath}/${encodeURIComponent(id)}`
 
 /** The sections of a remote desktop's page, in tab order. */
@@ -40,6 +43,19 @@ export const isRemoteDesktopProtocol = (protocol: string): protocol is RemoteDes
 
 /** The names of the protocols are the same in every language. */
 export const remoteDesktopProtocolNames: Record<RemoteDesktopProtocol, string> = { rdp: 'RDP', vnc: 'VNC', ssh: 'SSH' }
+
+/** What a person types is for this computer. The same address from another agent is another one. */
+export const remoteDesktopTarget = ({
+  protocol,
+  host,
+  port,
+  connectsFrom
+}: Pick<RemoteDesktop, 'protocol' | 'host' | 'port' | 'connectsFrom'>): RemoteDesktopTarget => ({
+  protocol,
+  host,
+  port,
+  hostId: connectsFrom.hostId
+})
 
 /** Host and port as one text. An IPv6 address needs brackets, or its end reads as the port. */
 export const remoteDesktopAddress = ({ host, port }: Pick<RemoteDesktop, 'host' | 'port'>) =>

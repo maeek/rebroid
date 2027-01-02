@@ -30,6 +30,8 @@ const consoleCloseReasons = [
   'revoked',
   'denied',
   'upstream_failed',
+  // The agent that connects to a remote desktop is away, or cannot do it.
+  'agent_unavailable',
   'console_auth_unsupported',
   'protocol_error',
   'limit',
@@ -95,6 +97,7 @@ const passingClosures: readonly ConsoleClosure[] = [
   'lost',
   'closed',
   'upstream_failed',
+  'agent_unavailable',
   'remote_target_unreachable',
   'remote_connection_refused',
   'remote_no_route',

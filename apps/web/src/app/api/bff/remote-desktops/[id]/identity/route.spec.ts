@@ -30,6 +30,7 @@ const answers = (change: () => Response) => async (_url: string, init?: RequestI
         protocol: 'ssh',
         host: 'nas.example.com',
         port: 22,
+        connectsFrom: { hostId: 'local', name: 'rebroid', state: 'ready' },
         ...plainConnectionAccess,
         ownerUserId: 'user-1',
         identity: { pinned: previous, offered: fingerprint },
@@ -43,6 +44,7 @@ const signIn = (...names: string[]) =>
     id: 'user-1',
     name: 'Alex',
     isPlatformAdmin: false,
+    groupIds: [],
     effectivePermissions: Object.fromEntries(names.map(name => [`remote-desktops:${name}`, true]))
   } as unknown as PublicUser)
 const trust = (body: unknown = { fingerprint }) =>

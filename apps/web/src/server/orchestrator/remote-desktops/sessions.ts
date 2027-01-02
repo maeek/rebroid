@@ -5,6 +5,7 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteInput } from '@/server/http/route-input'
 import { mintForBrowserSession } from '@/server/orchestrator/browser-session-mint'
 import { browserOriginSocketUrl } from '@/server/orchestrator/browser-stream-url'
+import { remoteDesktopTarget } from '@/shared/model/machines/remote-desktop'
 import { remoteDesktopAbilities } from '@/shared/permissions/remote-desktops'
 import { recordRemoteDesktopEvent } from './audit'
 import { authorizeRemoteDesktops } from './caller'
@@ -52,7 +53,7 @@ export const mintRemoteDesktopSession = async (
     })
   }
   const desktop = await client.get(caller, id)
-  assertSameTarget(meant, desktop)
+  assertSameTarget(meant, remoteDesktopTarget(desktop))
   const url = await browserOriginSocketUrl(minted.path)
   recordRemoteDesktopEvent(user, 'open', desktop, { protocol: minted.protocol })
   return { url, expiresAt: minted.expiresAt, signIn: minted.signIn }

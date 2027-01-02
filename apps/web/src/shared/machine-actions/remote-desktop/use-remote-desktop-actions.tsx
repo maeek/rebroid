@@ -23,11 +23,6 @@ import { EditRemoteDesktopDialog } from './edit-remote-desktop-dialog'
 import type { RemoteDesktop } from '@/shared/contracts/remote-desktops'
 import type { RemoteDesktopAbilities } from '@/shared/permissions/remote-desktops'
 
-type RemoteDesktopActionOptions = MachineActionOptions & {
-  /** Whether the deployment has the stream relay that every connection goes through. */
-  available?: boolean
-}
-
 /** What an account can do with a remote desktop: connect, edit and delete. It has no state, so no primary action. */
 export const useRemoteDesktopActions = ({
   onChanged,
@@ -35,7 +30,7 @@ export const useRemoteDesktopActions = ({
 }: {
   onChanged?: (desktop: RemoteDesktop) => void
   onDeleted?: (desktop: RemoteDesktop) => void
-} = {}): MachineActions<RemoteDesktop, RemoteDesktopAbilities, RemoteDesktopActionOptions> => {
+} = {}): MachineActions<RemoteDesktop, RemoteDesktopAbilities, MachineActionOptions> => {
   const t = useTranslations('remoteDesktops')
   const tActions = useTranslations('sharedUi.machineActions')
   const queries = useQueryClient()
@@ -55,8 +50,9 @@ export const useRemoteDesktopActions = ({
   const about = { open, onOpenChange: setOpen }
   return {
     primaryFor: () => null,
-    groupsFor: (machine, abilities, { page = false, available = true } = {}) => {
-      const connects = abilities.open && available && isRemoteDesktopProtocol(machine.protocol)
+    groupsFor: (machine, abilities, { page = false } = {}) => {
+      const connects =
+        abilities.open && machine.connectsFrom.state === 'ready' && isRemoteDesktopProtocol(machine.protocol)
       return machineActionGroups({
         open: page
           ? []

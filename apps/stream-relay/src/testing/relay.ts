@@ -3,33 +3,20 @@ import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
 import { type IncomingMessage, request as httpRequest } from "node:http";
 import { connect } from "node:net";
-import { type NetworkInterfaceInfo, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
 import { streamRelaySecretHeader } from "@rebroid/core/access/headers";
+import type { Dial } from "@rebroid/core/relay/dial";
+import type { Lookup } from "@rebroid/core/relay/remote-target";
+import { RelayTargets } from "@rebroid/core/relay/targets";
+import { interfacesOf } from "@rebroid/core/relay/testing";
 import { WebSocket } from "ws";
-import type { Dial } from "../dial";
-import type { Lookup } from "../remote-target";
 import { createStreamRelayServer } from "../server";
-import { RelayTargets } from "../targets";
 
 const SECRET = "test-relay-secret";
 export const GUEST = "192.168.122.50";
 export const WORKSPACE = "10.213.4.18";
-
-/** The interfaces of a host, from the addresses with their prefix. */
-export const interfacesOf = (
-  named: Record<string, string[]>,
-): NodeJS.Dict<NetworkInterfaceInfo[]> =>
-  Object.fromEntries(
-    Object.entries(named).map(([name, cidrs]) => [
-      name,
-      cidrs.map(
-        (cidr) =>
-          ({ address: cidr.split("/")[0], cidr }) as NetworkInterfaceInfo,
-      ),
-    ]),
-  );
 
 /** Connects to this port of the machine the tests run on, whatever the target. */
 export const dialLocally =

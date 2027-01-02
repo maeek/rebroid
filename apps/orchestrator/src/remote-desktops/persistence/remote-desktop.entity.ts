@@ -1,3 +1,4 @@
+import { localHostId } from '@rebroid/core/contracts/host-values';
 import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values';
 import type { RemoteDesktopOptions } from '@rebroid/core/contracts/remote-desktops';
 import { Column, Entity, PrimaryColumn } from 'typeorm';
@@ -17,6 +18,10 @@ export class RemoteDesktop {
   /** A key of the machine colours. Null means the colour of the first letter of its name. */
   @Column({ type: 'varchar', nullable: true })
   color!: string | null;
+
+  /** The host that connects: Rebroid's own, or that of an agent. */
+  @Column({ type: 'varchar', default: localHostId })
+  hostId!: string;
 
   @Column({ type: 'varchar' })
   protocol!: RemoteDesktopProtocol;
@@ -52,7 +57,13 @@ export class RemoteDesktop {
 }
 
 /** Which computer it is. With another one of these, it is another computer. */
-export type RemoteEndpoint = Pick<RemoteDesktop, 'host' | 'port' | 'protocol'>;
+export type RemoteEndpoint = Pick<
+  RemoteDesktop,
+  'host' | 'hostId' | 'port' | 'protocol'
+>;
 
 export const isSameEndpoint = (a: RemoteEndpoint, b: RemoteEndpoint) =>
-  a.protocol === b.protocol && a.host === b.host && a.port === b.port;
+  a.hostId === b.hostId &&
+  a.protocol === b.protocol &&
+  a.host === b.host &&
+  a.port === b.port;

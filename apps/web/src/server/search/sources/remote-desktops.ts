@@ -17,7 +17,12 @@ export const remoteDesktopsSource: WorkspaceSearchSource = {
   read: async (user, text) => {
     const { remoteDesktops } = await readWhileOn(
       'feature.remote-desktops',
-      () => remoteDesktopsClient.list({ userId: user.ownerUserId, scope: user.isPlatformAdmin ? 'all' : 'owner' }),
+      () =>
+        remoteDesktopsClient.list({
+          userId: user.ownerUserId,
+          scope: user.isPlatformAdmin ? 'all' : 'owner',
+          groupIds: user.groupIds
+        }),
       noDesktops
     )
     const owners = getVisibleOwnerDisplayNames(user, [...new Set(remoteDesktops.map(({ ownerUserId }) => ownerUserId))])

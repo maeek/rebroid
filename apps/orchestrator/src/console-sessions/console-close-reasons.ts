@@ -32,6 +32,8 @@ const consoleCloseReasons = [
   'remote_target_not_allowed',
   /** There is no connection to the computer, and nothing says why. */
   'remote_target_unreachable',
+  /** The agent that connects to the computer is away, too old, or not on its host's network. */
+  'agent_unavailable',
   // What `RemoteDesktopProblem` says about it.
   'remote_name_unknown',
   'remote_own_address',
@@ -70,6 +72,7 @@ const closeCodes: Readonly<Record<ConsoleCloseReason, number>> = {
   sign_in_refused: 1008,
   remote_target_not_allowed: 1008,
   remote_target_unreachable: 1011,
+  agent_unavailable: 1011,
   remote_name_unknown: 1011,
   remote_own_address: 1008,
   remote_container_address: 1008,

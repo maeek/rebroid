@@ -30,6 +30,7 @@ export const HostPageLoading = () => {
         view={view}
         featureEnabled={isFeatureEnabled('feature.virtual-machines')}
         dockerEnabled={isFeatureEnabled('feature.docker')}
+        remoteDesktopsEnabled={isFeatureEnabled('feature.remote-desktops')}
       />
     )
   return (

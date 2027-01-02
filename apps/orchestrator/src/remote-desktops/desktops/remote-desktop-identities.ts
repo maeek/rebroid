@@ -9,8 +9,8 @@ import { RemoteDesktopsRepository } from '../persistence/remote-desktops.reposit
 import { remoteIdentityNotOffered } from './remote-desktop-errors';
 
 /** Names the computer and not only the entry, so that a session which outlives a change of the address offers nothing for the new one. */
-const keyOf = ({ id, protocol, host, port }: RemoteDesktop) =>
-  JSON.stringify([id, protocol, host, port]);
+const keyOf = ({ id, hostId, protocol, host, port }: RemoteDesktop) =>
+  JSON.stringify([id, hostId, protocol, host, port]);
 
 /** Which certificate or host key each remote desktop is trusted with. */
 @Injectable()

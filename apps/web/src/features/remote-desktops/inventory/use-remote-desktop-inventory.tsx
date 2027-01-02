@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { localHostId } from '@rebroid/core/contracts/host-values'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -21,6 +22,7 @@ import { InventoryRow } from '@/shared/ui/inventory-row'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { machineTileRatio } from '@/shared/ui/machine-tile/machine-tile'
 import { RelayMissingNotice } from '../relay-missing-notice'
+import { useConnectionProblem } from '../use-connection-problem'
 import { useProtocolName } from '../use-protocol-name'
 import {
   toRemoteDesktopListItems,
@@ -29,8 +31,14 @@ import {
 } from './remote-desktop-inventory'
 import { remoteDesktopModel } from './remote-desktop-model'
 import { RemoteDesktopTile } from './remote-desktop-tile'
+import type { RemoteDesktop } from '@/shared/contracts/remote-desktops'
 
 const noItems: RemoteDesktopListItem[] = []
+
+/** Rebroid's own server connects, through the stream relay, and no agent. */
+const fromThisServer = ({ connectsFrom }: RemoteDesktop) => connectsFrom.hostId === localHostId
+
+const withoutRelay = (desktop: RemoteDesktop) => fromThisServer(desktop) && desktop.connectsFrom.state === 'off'
 
 /**
  * Remote desktops, as the machine list shows them. Rebroid only knows what was saved, so they have no state and no
@@ -72,12 +80,23 @@ export function useRemoteDesktopInventory({
   )
 
   const detailOf = ({ desktop, ownerDisplayName }: RemoteDesktopListItem) =>
-    [protocolName(desktop.protocol), remoteDesktopAddress(desktop), showOwner ? ownerDisplayName : null]
+    [
+      protocolName(desktop.protocol),
+      remoteDesktopAddress(desktop),
+      fromThisServer(desktop) ? null : desktop.connectsFrom.name,
+      showOwner ? ownerDisplayName : null
+    ]
       .filter(Boolean)
       .join(' · ')
   const captionOf = (item: RemoteDesktopListItem) => `${tMachines('source.remote')} · ${detailOf(item)}`
-  const openedText = ({ desktop: { lastOpenedAt } }: RemoteDesktopListItem) =>
-    lastOpenedAt ? t('opened', { when: formatters.dateTime(lastOpenedAt) }) : t('neverOpened')
+  const connectionProblem = useConnectionProblem()
+  const noteOf = ({ desktop }: RemoteDesktopListItem) => {
+    const { lastOpenedAt, connectsFrom } = desktop
+    // The notice above the list says it once for everything that this server cannot reach.
+    const problem = withoutRelay(desktop) ? null : connectionProblem(connectsFrom)
+    if (problem) return problem
+    return lastOpenedAt ? t('opened', { when: formatters.dateTime(lastOpenedAt) }) : t('neverOpened')
+  }
 
   const selected = rows.filter(({ id }) => selection.ids.has(id))
   const part = machineSelectionPart({
@@ -107,7 +126,7 @@ export function useRemoteDesktopInventory({
     }
   })
   const cardProps = (item: RemoteDesktopListItem) => {
-    const groups = ready ? actions.groupsFor(item.desktop, ready.abilities, { available: ready.list.available }) : []
+    const groups = ready ? actions.groupsFor(item.desktop, ready.abilities) : []
     return {
       groups,
       quickAction: groups.flatMap(group => group.actions).find(({ id }) => id === 'connect'),
@@ -142,7 +161,7 @@ export function useRemoteDesktopInventory({
         device={item}
         href={remoteDesktopModel.href(item)}
         facts={captionOf(item)}
-        status={openedText(item)}
+        status={noteOf(item)}
         selectionDisabled={working}
         {...cardProps(item)}
       />
@@ -152,14 +171,14 @@ export function useRemoteDesktopInventory({
         key={item.id}
         item={item}
         caption={captionOf(item)}
-        note={openedText(item)}
+        note={noteOf(item)}
         identifier={identifier}
         onSelect={part && (() => selection.start([item.id]))}
         {...cardProps(item)}
       />
     ),
-    // Without any saved there is nothing it would explain.
-    notices: list && !list.available && all.length > 0 ? <RelayMissingNotice /> : undefined,
+    // Without any that it concerns there is nothing it would explain.
+    notices: all.some(({ desktop }) => withoutRelay(desktop)) ? <RelayMissingNotice /> : undefined,
     dialogs: actions.dialogs
   }
 }

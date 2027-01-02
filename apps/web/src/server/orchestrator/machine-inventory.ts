@@ -20,7 +20,7 @@ export const loadMachineInventory = async <Abilities extends { view: boolean }, 
   }: {
     abilities: Abilities
     feature: Parameters<typeof isFeatureEffective>[1]
-    read: (caller: { userId: string; scope: 'all' | 'owner' }) => Promise<List>
+    read: (caller: { userId: string; scope: 'all' | 'owner'; groupIds: readonly string[] }) => Promise<List>
     ownersOf: (list: List) => (string | null)[]
   }
 ): Promise<MachineInventoryRead<Abilities, List>> => {
@@ -29,7 +29,11 @@ export const loadMachineInventory = async <Abilities extends { view: boolean }, 
   if (!flags) return { status: 'unavailable', abilities }
   if (!isFeatureEffective(flags, feature)) return { status: 'hidden' }
   try {
-    const list = await read({ userId: user.ownerUserId, scope: user.isPlatformAdmin ? 'all' : 'owner' })
+    const list = await read({
+      userId: user.ownerUserId,
+      scope: user.isPlatformAdmin ? 'all' : 'owner',
+      groupIds: user.groupIds
+    })
     const owners = new Set(ownersOf(list).flatMap(owner => owner ?? []))
     owners.delete(user.ownerUserId)
     return {

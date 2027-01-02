@@ -17,6 +17,7 @@
     },
     "address": "地址",
     "addressDescription": "Rebroid 服务器可以访问的主机名或 IP 地址。",
+    "addressDescriptionAgent": "{agent} 可以访问的主机名或 IP 地址。",
     "addressInvalid": "请输入主机名或 IP 地址，不含端口。",
     "port": "端口",
     "portInvalid": "请输入 1 到 65535 之间的端口。",
@@ -33,6 +34,25 @@
       "ownRdp": "该虚拟机的“控制台”标签页已提供 RDP，使用主机找到的地址和端口 3389。"
     }
   },
+  "connectsFrom": {
+    "label": "连接来源",
+    "description": "由此服务器解析地址并建立连接。从其他位置打开时，同一地址可能是另一台计算机。",
+    "detail": "连接来源",
+    "removedAgent": "已移除的代理",
+    "short": {
+      "off": "已关闭",
+      "outdated": "需要更新",
+      "not-allowed": "无权访问"
+    },
+    "problem": {
+      "relayMissing": "此服务器上未安装流中继。",
+      "agentRemoved": "它所使用的代理已被移除。请编辑并选择其他代理。",
+      "notAllowed": "你的账户无权访问 {agent}。",
+      "away": "{agent} 未连接到 Rebroid。",
+      "off": "{agent} 上的远程桌面已关闭。",
+      "outdated": "{agent} 上的代理版本过旧，无法打开远程桌面，需要更新。"
+    }
+  },
   "new": {
     "description": "连接到已接受 {protocol} 的计算机，并在浏览器中使用它。",
     "title": "计算机",
@@ -47,6 +67,10 @@
       "hint": "此连接会成为虚拟机控制台旁的一个标签页，供所有可以控制该控制台的人使用。",
       "missing": "请选择要关联的虚拟机。",
       "remove": "取消关联"
+    },
+    "noHosts": {
+      "title": "没有可用于连接的服务器",
+      "description": "你的账户无权访问可打开远程桌面的代理。管理员可以通过区域授予访问权限。"
     }
   },
   "edit": {
@@ -57,7 +81,7 @@
     "pending": "正在保存…",
     "failed": "无法保存更改",
     "saved": "已保存 {name}",
-    "forgets": "更改协议、地址或端口会关闭已打开的连接，并忘记已记住的证书或主机密钥。"
+    "forgets": "更改协议、地址、端口或代理会关闭已打开的连接，并忘记已记住的证书或主机密钥。"
   },
   "delete": {
     "action": "删除",
@@ -74,8 +98,8 @@
     "failed": "部分远程桌面无法删除"
   },
   "relayMissing": {
-    "title": "无法打开远程桌面",
-    "description": "此服务器上未安装流中继。你仍然可以添加、编辑和删除远程桌面。"
+    "title": "无法从此服务器打开远程桌面",
+    "description": "此处未安装流中继。你仍然可以添加、编辑和删除远程桌面。"
   },
   "page": {
     "screen": "{name} 的屏幕",
@@ -86,9 +110,8 @@
       "description": "编排器未返回其详情。"
     },
     "stage": {
-      "relayMissing": {
-        "title": "无法打开此远程桌面",
-        "description": "此服务器上未安装流中继。"
+      "notConnectable": {
+        "title": "无法打开此远程桌面"
       },
       "noAccess": {
         "title": "你无法打开此远程桌面",

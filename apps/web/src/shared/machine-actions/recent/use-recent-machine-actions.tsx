@@ -133,7 +133,7 @@ export const useRecentMachineActions = ({
         case 'container':
           return containers.groupsFor(machine.target, machine.abilities)
         case 'remote':
-          return remoteDesktops.groupsFor(machine.target, machine.abilities, { available: machine.available })
+          return remoteDesktops.groupsFor(machine.target, machine.abilities)
       }
     }
     const open = { id: 'open', label: t('open'), icon: IconAppWindow, href: app.href ?? appResourceHref(app.id) }

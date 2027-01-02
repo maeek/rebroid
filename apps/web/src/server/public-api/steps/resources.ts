@@ -90,6 +90,7 @@ type NamedField = { fact: StepFieldFact; field?: string }
 /** What a field of a body or a query names, wherever it is. A step calls it what the object is, and not its id. */
 export const namedFields: Readonly<Record<string, NamedField>> = {
   hostId: { fact: 'host', field: 'host' },
+  agentId: { fact: 'host', field: 'agent' },
   ownerUserId: { fact: 'user', field: 'owner' },
   uploadedApkId: { fact: 'apk', field: 'apk' },
   gatewayId: { fact: 'egress-gateway', field: 'gateway' },

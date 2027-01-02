@@ -79,6 +79,7 @@
     "denied": "Rebroid odmówił otwarcia tego ekranu.",
     "unverified": "Rebroid nie mógł sprawdzić Twojego dostępu do tego ekranu.",
     "upstream_failed": "Rebroid nie mógł połączyć się z ekranem kontenera.",
+    "agent_unavailable": "Agent, przez którego idzie to połączenie, jest niedostępny.",
     "slow_client": "Ekran został zamknięty, bo przeglądarka nie nadążała.",
     "limit": "Otwartych jest zbyt wiele ekranów kontenerów. Zamknij jeden i spróbuj ponownie.",
     "client_failed": "Nie udało się wczytać odtwarzacza ekranu.",

@@ -10,11 +10,12 @@ vi.mock('../features', () => ({ readWhileOn: vi.fn(), requireFeature: vi.fn() })
 vi.mock('./client', () => ({ remoteDesktopsClient: { list: vi.fn(), get: vi.fn() } }))
 
 const id = '5b1d7c40-3f2a-4e6b-9c8d-1a2b3c4d5e01'
-const caller = { userId: 'user-1', scope: 'owner' }
+const caller = { userId: 'user-1', scope: 'owner', groupIds: ['lab'] }
 const signIn = (view: boolean) =>
   vi.mocked(getCurrentUser).mockResolvedValue({
     id: 'user-1',
     isPlatformAdmin: false,
+    groupIds: ['lab'],
     effectivePermissions: { 'remote-desktops:view': view }
   } as unknown as PublicUser)
 

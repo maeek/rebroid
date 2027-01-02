@@ -863,7 +863,7 @@ export class ConsoleSessionService
           // With the options that this session runs with, whatever is saved by now.
           signIn: () =>
             this.signIns.open(session.userId, {
-              ...connection,
+              ...signInConnectionOf(connection),
               options: settings,
             }),
         },

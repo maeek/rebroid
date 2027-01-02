@@ -184,6 +184,7 @@
     "remote_desktop_limit_reached": "Your account has reached its remote desktop limit.",
     "remote_desktop_session_limit": "Too many remote desktops are open. Close one and try again.",
     "remote_desktop_unavailable": "Remote desktops need the stream-relay service, which is not available.",
+    "remote_desktop_agent_unavailable": "The agent cannot open remote desktops now. Check that it is connected and up to date, and that remote desktops are turned on for it.",
     "remote_identity_not_offered": "The computer did not offer this key or certificate in the last 10 minutes. Connect again.",
     "remote_session_not_open": "The connection is not open. Connect again.",
     "remote_files_unsupported": "The SSH server does not offer file transfer (SFTP).",
@@ -198,7 +199,7 @@
     "saved_sign_in_certificate_invalid": "This is not an SSH user certificate for the private key.",
     "saved_sign_in_certificate_expired": "This SSH certificate has expired.",
     "saved_sign_in_unavailable": "The sign-in could not be saved because the encryption keyring is unavailable.",
-    "agent_not_allowed": "This account is not allowed to run machines on this agent. Ask an administrator for access.",
+    "agent_not_allowed": "This account is not allowed to use this agent. Ask an administrator for access.",
     "zone_not_found": "This zone no longer exists. Reload and try again.",
     "zone_name_taken": "Another zone has this name. Enter a different name.",
     "zone_limit_reached": "The maximum number of zones is reached. Delete one first.",
@@ -225,7 +226,7 @@
   "remoteDesktops": {
     "accessUpdating": "Access to remote desktops is being updated. Try again shortly.",
     "sessionUnavailable": "The session on the remote desktop is not available.",
-    "targetChanged": "The address, the protocol or the start command of this remote desktop was changed. Reload the page to connect."
+    "targetChanged": "The address, the protocol, the agent or the start command of this remote desktop was changed. Reload the page to connect."
   },
   "containerWorkspaces": {
     "streamNeedsHttps": "Container screens need HTTPS, and this address does not use it.",

@@ -145,19 +145,21 @@ export class HostAgentsRepository implements AgentDirectory {
         name: string;
         enabled: number;
         docker: number;
+        remoteDesktops: number;
         services: string | null;
       }>
     >(
-      `SELECT host.id, host.name, host.enabled, host.docker, agent.services
+      `SELECT host.id, host.name, host.enabled, host.docker, host.remoteDesktops, agent.services
        FROM libvirt_hosts host LEFT JOIN host_agents agent ON agent.hostId = host.id
        WHERE host.kind = 'agent'
        ORDER BY host.name, host.id`,
     );
-    return rows.map(({ id, name, enabled, docker, services }) => ({
-      id,
-      name,
-      enabled: Boolean(enabled),
+    return rows.map(({ docker, remoteDesktops, services, ...host }) => ({
+      id: host.id,
+      name: host.name,
+      enabled: Boolean(host.enabled),
       docker: Boolean(docker),
+      remoteDesktops: Boolean(remoteDesktops),
       services: services === null ? null : (JSON.parse(services) as string[]),
     }));
   }

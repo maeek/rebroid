@@ -10,6 +10,7 @@ vi.mock('next/server', async importOriginal => ({
 
 const id = '5b1d7c40-3f2a-4e6b-9c8d-1a2b3c4d5e01'
 const signInId = '5b1d7c40-3f2a-4e6b-9c8d-1a2b3c4d5e02'
+const lab = '5b1d7c40-3f2a-4e6b-9c8d-1a2b3c4d5e03'
 const options = { command: 'top', viewOnly: false, exclusive: false, keyboardLayout: null, effects: 'standard' }
 const desktop = {
   id,
@@ -17,6 +18,7 @@ const desktop = {
   protocol: 'ssh',
   host: '192.168.1.20',
   port: 22,
+  connectsFrom: { hostId: 'local', name: 'rebroid', state: 'ready' },
   ownerUserId: 'admin',
   username: 'build',
   options,
@@ -55,6 +57,12 @@ describe('remote desktops through the public API', () => {
     expect(JSON.stringify(body)).not.toContain(signInId)
   })
 
+  it('lists where they can connect from', async () => {
+    const hosts = [{ id: lab, name: 'Lab', state: 'away' }]
+    api.answers['GET /remote-desktops/hosts'] = { hosts }
+    expect(await send(writer(), 'GET', '/remote-desktops/hosts')).toMatchObject({ status: 200, body: hosts })
+  })
+
   it('takes no changes with the scope to read, and no saved sign-in at all', async () => {
     expect((await send(reader(), 'PATCH', path, { name: 'Other' })).status).toBe(403)
     expect((await send(writer(), 'PATCH', path, { signInId })).status).toBe(400)
@@ -82,17 +90,20 @@ describe('remote desktops through the public API', () => {
     ['name', { name: 'Other' }, signInId],
     ['host', { host: 'elsewhere.example.com' }, null],
     ['port', { port: 2222 }, null],
+    ['agent', { agentId: lab }, null],
     ['command', { options: { command: 'sh' } }, null]
   ])('changes the %s alone, and keeps the saved sign-in only where it was chosen for', async (_, changes, kept) => {
     expect((await send(writer(), 'PATCH', path, changes)).status).toBe(200)
     const { name, protocol, host, port, username } = desktop
+    const { agentId = 'local', ...others } = changes
     expect(api.changes[0].body).toEqual({
       name,
       protocol,
       host,
       port,
       username,
-      ...changes,
+      hostId: agentId,
+      ...others,
       options: { ...options, ...changes.options },
       signInId: kept
     })
