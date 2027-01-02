@@ -21,7 +21,7 @@ Remote hosts have 64 places of their own; everything else shares 128.
 
 ## What it connects to
 
-These checks are the only thing between a caller and the host's network ([targets.ts](src/targets.ts)).
+These checks are the only thing between a caller and the host's network ([targets.ts](../../packages/core/src/relay/targets.ts)).
 They read the host's interfaces for every request.
 
 - **A workspace** must be a container's address in `WORKSPACE_SUBNETS`.
@@ -37,7 +37,7 @@ The relay looks it up itself, for at most 3 seconds, drops the refused addresses
 It dials the address it checked, never the name.
 The caller learns only `target_refused`, also for a name that does not exist, or `target_unreachable`.
 
-**Container networks are recognised by the name of their bridge:** `docker0`, `docker_gwbridge`, `br-` with 12 hexadecimal digits, `rbeg<n>`, `podman<n>` and `cni-podman<n>` ([container-bridges.ts](src/container-bridges.ts)).
+**Container networks are recognised by the name of their bridge:** `docker0`, `docker_gwbridge`, `br-` with 12 hexadecimal digits, `rbeg<n>`, `podman<n>` and `cni-podman<n>` ([container-bridges.ts](../../packages/core/src/relay/container-bridges.ts)).
 A network with a bridge name of its own (`com.docker.network.bridge.name`) is not recognised, so its containers can be reached as remote hosts.
 Bridges of the LAN, such as `br0`, and libvirt's networks stay reachable, except for the host's own addresses on them.
 

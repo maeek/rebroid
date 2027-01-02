@@ -33,10 +33,25 @@ It comes in two forms:
   The orchestrator is on the networks of Android devices and of Rebroid's services, and Docker's DNS gives it their names.
   The relay is on the host's network, holds no secret and can do nothing else.
   It resolves a name itself, once for each connection, and dials an address that it has checked, so an answer that changes later leads nowhere new.
+- **An agent connects where an administrator allows it** (added 2027-01-02, the user decided this).
+  A standalone one says which host it connects from: Rebroid's own server at first, or the host of an **Agent**.
+  That reaches a network that only the other server is on.
+  Each agent has a switch for it, which is off at first, because it opens the network of that server to everyone who may use the agent and add remote desktops.
+  - The agent is part of the address.
+    The same address seen from another host is another computer, so Rebroid never tries one from elsewhere, and a saved sign-in, a trusted certificate and a trusted host key count for that agent only.
+  - The agent refuses what the relay refuses, with the same code (`@rebroid/core/relay`), and its own server too.
+    It looks at the networks and the container engine of its own host.
+    SSH to the server of an agent isn't offered: the setting for it names Rebroid's own server only, and who wants a terminal there can connect to it from another host.
+  - The orchestrator still signs in to VNC and SSH, and the browser to RDP.
+    The agent passes bytes on, and gets no sign-in and no account.
+  - Every new connection asks the **Zones** (ADR-0018), also one of a saved remote desktop, because each is a new way into the network of that host.
+    Somebody who loses the agent keeps an open session.
+    Turning the switch off ends all sessions through that agent.
+  - An agent carries 32 connections at a time, half of its streams, so that its machines and containers keep the rest.
 - **A linked one without an address** uses the one that the machine's host finds, and connects from that host.
-  A typed address always goes out from Rebroid's own server.
+  A typed address of a linked one always goes out from Rebroid's own server.
   An address that only the guest's agent names counts once the host sees the machine there on its own network, because an agent can name any.
-  So nobody can make another host connect to an address of their choice.
+  So nobody can make another host connect to an address of their choice, unless an administrator turned remote desktops on there.
   A host reached over SSH offers only typed ones: Rebroid can't tell there that a guest claims an address of the host itself.
 - **The page says why a connection fails:** the name is unknown, the address is one of those that are refused, nothing listens on the port, there is no route, nothing answered, or something else answered.
   It never says which address a name led to.
@@ -93,7 +108,7 @@ The page says so.
 
 The first RDP certificate or SSH host key is remembered without a question and shown in the details.
 Afterwards another one opens nothing until a person accepts it.
-Changing the protocol, address or port of a standalone one forgets it, because that is another computer.
+Changing the protocol, address, port or agent of a standalone one forgets it, because that is another computer.
 VNC has nothing to remember.
 
 ## Considered Options
@@ -103,6 +118,9 @@ VNC has nothing to remember.
   But nothing works until an administrator has filled it, and the user wants to add a PC without asking.
 - **A drive that Rebroid's server holds,** so that it outlives the page.
   The files would pass through the server and stay on its disk, which RDP does not need: the browser speaks it itself.
+- **Choosing the agent by the address.** Rebroid could try each agent until one answers.
+  But two networks can have the same addresses, and a saved password would then reach the wrong computer.
+- **The agent for every zone without a switch.** Less to set up, but an agent that was added for its virtual machines would open its network with an update.
 - **Connecting from the orchestrator.** It probably reaches the local network through Docker.
   It would need a list of its own networks to refuse, in the process that holds the engine socket.
 - **Asking at the first connection to an SSH server.** `ssh` does it, and most people answer yes without comparing.
@@ -110,7 +128,7 @@ VNC has nothing to remember.
 
 ## Consequences
 
-- Whoever may add a remote desktop can reach everything on the server's network that speaks RDP, VNC or SSH, and learn whether it does.
+- Whoever may add a remote desktop can reach everything on the networks of the server, and of the agents that they may use for it, that speaks RDP, VNC or SSH, and learn whether it does.
   The permission is as strong as a place on that network.
 - The relay recognises the engine's networks by the names that Docker and Podman give their bridges.
   A network with a bridge name of its own is not recognised.
@@ -118,4 +136,6 @@ VNC has nothing to remember.
   A public address that a cloud provider translates to the server isn't recognised as the server either, because no interface has it.
 - VNC servers that insist on encryption or on an account, such as RealVNC with its defaults and macOS without a VNC password, can't be used yet.
 - SSH servers that offer only a key exchange with a prime of their own (`diffie-hellman-group-exchange`), such as OpenSSH 5, can't be used: testing the prime would hold up the orchestrator for seconds.
-- Without the stream relay there are no standalone remote desktops.
+- An agent needs the network of its host, or it refuses: inside a container network it cannot tell which addresses are its server's.
+- Without the stream relay Rebroid's own server opens no standalone remote desktops.
+  Agents still do.

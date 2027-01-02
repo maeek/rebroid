@@ -631,6 +631,8 @@ Rebroid always refuses its containers, cloud metadata addresses and special rang
 It refuses this host itself too, except for [SSH if you allow it](#ssh-to-the-rebroid-server).
 Containers on a network whose bridge you named yourself (`com.docker.network.bridge.name`) are not recognised.
 
+Computers in the network of another server can be reached [through its agent](operations.md#remote-desktops-through-an-agent).
+
 [Connections of a virtual machine](user-guide.md#more-ways-to-connect) use the same feature.
 
 ### SSH to the Rebroid server

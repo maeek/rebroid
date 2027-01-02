@@ -193,11 +193,11 @@ If RDP is the slow one, see [RDP](deployment.md#rdp): it depends on the guest.
 Open the **Diagnostics** tab of the remote desktop and choose **Run check**.
 It shows at which step the connection fails:
 
-- **Look up the host name**: the Rebroid server cannot resolve the name.
-- **Check that Rebroid is allowed to connect**: the address belongs to the Rebroid server, its containers or a special range.
-  For the server itself, an administrator can [allow SSH](deployment.md#ssh-to-the-rebroid-server).
+- **Look up the host name**: the server that connects cannot resolve the name.
+- **Check that Rebroid is allowed to connect**: the address belongs to the Rebroid server, the server of the agent, their containers or a special range.
+  For the Rebroid server itself, an administrator can [allow SSH](deployment.md#ssh-to-the-rebroid-server).
   The others are always refused.
-- **Connect to the port**: check that the computer is on, that its RDP, VNC or SSH server runs, and that its firewall allows the port from the Rebroid server, not from your browser.
+- **Connect to the port**: check that the computer is on, that its RDP, VNC or SSH server runs, and that its firewall allows the port from the server that connects, not from your browser.
 - **Get an answer over** the protocol: something else listens on this port, or an SSH server offers only encryption that Rebroid does not support.
 
 If the check passes and the connection still does not open:
@@ -612,7 +612,7 @@ Run the commands on that host.
 
 ### Zones
 
-A zone says which accounts can create and start machines on which agents.
+A zone says which accounts can create and start machines on which agents, and open [remote desktops](#remote-desktops-through-an-agent) from there.
 At first there is one, **Default**, with every agent and every account, so nothing is limited.
 Administrators can use every agent and need no zone.
 
@@ -630,6 +630,23 @@ Rebroid stops nothing by itself, and tells you who loses what before you save.
 What an account may do at all stays a matter of its [permissions](user-guide.md).
 
 Zones limit nothing while **Agents** is turned off.
+
+### Remote desktops through an agent
+
+[Remote desktops](deployment.md#remote-desktops) connect from the server that Rebroid runs on.
+An agent can open them too, for computers that only its own server can reach.
+
+1. Open **Administration → Agents**, choose the agent and open **Settings**.
+2. Turn on **Remote desktops** under **Features**, and save.
+   It is off at first.
+
+Everybody who can [use this agent](#zones) and has the permission **Remote desktops: Add and change** can then reach every computer in the network of that server, on any port.
+The server of the agent itself and its containers stay refused, also for SSH.
+To open a terminal on it, connect to it from another server.
+
+The agent needs the host's network, `--network host`, as the command in the console sets it.
+Turning the switch off closes the open connections through the agent.
+Losing a zone closes none, but no new one opens.
 
 ### Turn agents off
 

@@ -70,6 +70,7 @@ _Avoid_: **Registry** (alone, that is the one of APKs and machine templates), co
 **Remote desktop**:
 A computer that Rebroid doesn't manage, saved by a user and shown in the browser over RDP, VNC or SSH (ADR-0012).
 Rebroid is only the client.
+It connects from the server Rebroid runs on, or from an **Agent** that an admin turned this on for.
 One that is linked to a **Virtual machine** is another way to see that machine, and the console lists it among the machine's connections.
 _Avoid_: Remote Desktop for the RDP server in a guest (say RDP), external desktop
 
@@ -111,7 +112,7 @@ In code and docs that also mention AI, say host agent.
 _Avoid_: Daemon, worker, connector
 
 **Zone**:
-A set of **Agents** and the accounts that may create and start machines on them.
+A set of **Agents** and the accounts that may create and start machines on them, and connect to **Remote desktops** from them.
 The server Rebroid runs on can be in one like any other.
 It says where somebody may run machines, and permissions say what they may do.
 _Avoid_: Region, cluster, location, pool

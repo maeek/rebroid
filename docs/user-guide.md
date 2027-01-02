@@ -512,6 +512,9 @@ It appears on **Machines** for you and for administrators.
 - **Address.** A host name or an IP address that the Rebroid server can reach, also on its local network.
   Some are always refused, such as the containers on the server.
   The server itself is refused too, unless an administrator [allows SSH to it](deployment.md#ssh-to-the-rebroid-server).
+- **Connect from.** The server that opens the connection, when an administrator [turned this on for an agent](operations.md#remote-desktops-through-an-agent).
+  Choose the agent in whose network the computer is.
+  While the agent is not connected, the remote desktop does not open.
 - **Sign-in.** Choose **Ask each time**, or save a new one: for SSH **New password** or **New key or certificate**, otherwise **New sign-in**.
   You can also turn on **Save this sign-in** when you are asked while connecting: it is saved once the computer accepts it.
   Answers to further questions, such as a one-time code, are never saved.
@@ -521,7 +524,7 @@ It appears on **Machines** for you and for administrators.
   If the key has a passphrase, leave it out when you save the sign-in: Rebroid then asks for it each time you connect.
   You can use a saved sign-in for several computers, and change or delete it under **Account → Security**.
   It is stored encrypted with the [keyring](configuration.md#keyring), and no other account can use or see it.
-  After the protocol, the address, the port or the SSH command changes, choose it again.
+  After the protocol, the address, the port, the agent or the SSH command changes, choose it again.
 - **More settings.** SSH can run a command instead of a shell.
   When you are asked to sign in, the form shows that command.
   VNC can be view only, or disconnect everybody else who shares the screen.
@@ -540,7 +543,7 @@ It appears on **Machines** for you and for administrators.
   If the computer shows another one later, nothing opens until you compare the two and choose **Trust and connect**.
 - **VNC.** Works with servers that ask for a VNC password or for nothing.
   Servers that require encryption or a user account, such as RealVNC as installed, do not work yet.
-  Everything between the Rebroid server and the VNC server is unencrypted.
+  Everything between the server that connects and the VNC server is unencrypted.
   The clipboard is shared by itself only after you turn on **Sync clipboards** under **Clipboard**.
 - **Keys.** In a terminal, **Ctrl+Shift+Esc** moves the keyboard back to the toolbar.
 

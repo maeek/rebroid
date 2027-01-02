@@ -23,11 +23,14 @@ This holds for the workflows, tokens and assistants of an administrator too.
 It can be renamed, changed and disabled, but not deleted, so that a new agent always has a place.
 While it is the only zone, no other page mentions zones.
 
-**Creating and starting need the zone, and nothing else does.** Somebody who loses an agent can still open, stop and delete what they have there.
+**Creating and starting need the zone, and nothing else of a machine does.** Somebody who loses an agent can still open, stop and delete what they have there.
 Rebroid stops nothing because of a zone.
 Before a change of a zone takes an agent from somebody, the console says from whom.
 
-**The orchestrator decides.** It keeps the zones, and web sends the groups of the account with each request that can start a machine.
+**A remote desktop asks at every connection.** It has no start, and each connection is a new way into the network of the agent that it goes through (ADR-0012).
+Somebody who loses that agent can still see, rename and delete the entry, and point it elsewhere.
+
+**The orchestrator decides.** It keeps the zones, and web sends the groups of the account with each request that can start a machine or open a remote desktop.
 Each kind asks the zones right before it admits the machine.
 A zone is no counted resource like the open-machine limit, so the question needs no place in the transaction: a change of a zone at the same moment ends as if it came just before or just after the start.
 

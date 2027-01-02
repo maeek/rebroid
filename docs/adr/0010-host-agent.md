@@ -99,7 +99,7 @@ The agent therefore keeps calls that can wait for QEMU, a guest or storage on co
 A machine that hangs doesn't hold up the others.
 
 **Streams.** Consoles use a second connection of the same agent, and volume uploads a third, so a large transfer can't hold up calls or live screens.
-Remote Desktop shares the connection for consoles, and so do the logs of containers.
+Remote Desktop shares the connection for consoles, and so do the logs of containers and the remote desktops that connect from the agent's host (ADR-0012).
 The rest is planned: each video session gets a connection of its own, once a measurement shows that sharing hurts.
 Android video goes directly to the host over WebRTC when the browser can reach its UDP port and is relayed otherwise.
 VNC and RDP are always relayed, and so will be the streams of container workspaces.
@@ -112,6 +112,7 @@ While it is disconnected, unknown means blocked: a restricted device doesn't sta
 **The host's network.** The agent's container uses the network of its host.
 Only the host itself reaches the guests of a libvirt NAT network, and Remote Desktop needs them (ADR-0007).
 The agent listens on nothing there.
+It connects to other computers there only after an administrator turned remote desktops on for it.
 
 **Privileges stay split.** The agent is a single process with the libvirt sockets and, if wanted, the engine's.
 It reads nothing of the pictures a guest sends.

@@ -92,7 +92,7 @@ The test stack reads the same file.
 
 ### Shared code
 
-`packages/core` (`@rebroid/core`) holds framework-neutral code shared by the apps, in the groups `access`, `android`, `automation`, `capabilities`, `contracts`, `firewall`, `host-metrics`, `logging`, `machines`, `text` and `virtual-machines`.
+`packages/core` (`@rebroid/core`) holds framework-neutral code shared by the apps, in the groups `access`, `android`, `automation`, `capabilities`, `contracts`, `firewall`, `host-metrics`, `logging`, `machines`, `relay`, `text` and `virtual-machines`.
 Import it through public subpaths such as `@rebroid/core/automation/definition`.
 The `exports` map blocks internal modules, and a group has no entry of its own (`@rebroid/core/capabilities/index`, not `@rebroid/core/capabilities`).
 
@@ -346,7 +346,7 @@ A host is `local` (the socket of the machine Rebroid runs on), `agent` (recommen
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/libvirt-adapter` | Everything that touches `@rebroid/libvirt-rpc`, libvirt XML and error numbers. Its `/contracts` speak of hosts, machines, networks and storage, never of domains, and load no adapter code.                           |
 | `libvirt`                  | The host records and one adapter host per record. It routes every call to the host it names.                                                                                                                          |
-| `host-agents`              | The agents' certificate authority, identities, WebSocket and connections. `libvirt`, `docker` and `host-metrics` follow the agents through `HOST_AGENTS.consumer(name)`.                                              |
+| `host-agents`              | The agents' certificate authority, identities, WebSocket and connections. `libvirt`, `docker`, `host-metrics` and `remote-desktops` follow the agents through `HOST_AGENTS.consumer(name)`.                                              |
 | `zones`                    | Which accounts may run machines on which hosts. Each kind asks `ZONES` before it creates or starts a machine.                                                                                                         |
 | `virtual-machines`         | The domain. It depends only on contracts.                                                                                                                                                                             |
 | `apps/host-agent`          | The process on another host: configuration, its identity file, and the adapters behind `@rebroid/agent-protocol`.                                                                                                     |
@@ -786,11 +786,12 @@ A workspace must be a container address in the configured ranges.
 A guest must be a unicast address that is neither the host's nor in those ranges, and only port 3389 is dialled.
 A remote desktop ([ADR-0012](docs/adr/0012-remote-desktops.md)) is the one target that a user chooses freely, name and port included.
 The relay resolves the name itself, dials only addresses it has checked, and also refuses the networks of the container engine, cloud metadata addresses and IPv6 forms that hold an IPv4 address.
+These checks are in `@rebroid/core/relay`, because host agents run them too.
 These connections have 64 places of their own.
 Keep the refused ranges and bridge names equal to those in `packages/libvirt-adapter/src/guest`, which agents use.
 Don't add another such target.
 The orchestrator's `stream-relay` module is its client.
-Without `STREAM_RELAY_SOCKET` container screens, remote desktops with a typed address and RDP to local guests are unavailable, and nothing else is.
+Without `STREAM_RELAY_SOCKET` container screens, typed addresses that connect from this server and RDP to local guests are unavailable, and nothing else is.
 
 #### Remote desktops
 
@@ -828,6 +829,12 @@ Rebroid knows nothing of the computer behind one, so there is no state, no pictu
   `remote_target_not_allowed` and `remote_target_unreachable` are for when nobody can say more.
 - **Rebroid's own server.** Callers of `openRemote` pass the protocol of an address that a person typed, and for SSH `StreamRelayService` sends the relay the port that an administrator allows.
   An address that a guest reported comes without a protocol, so no guest can lead to the server.
+- **Agents.** `RemoteHostsService` knows where the standalone ones can connect from, and opens every connection: through the relay for `local`, and through `remote.connect` of an agent for any other host.
+  It follows only the agents with `remoteDesktops` on, and ends the sessions of one that is turned off.
+  The host is in the endpoint of attempts, saved sign-ins and trusted keys, and left out for `local`, so that what was saved before agents still counts.
+  The agent's side is `apps/host-agent/src/remote-desktops.ts`.
+  It refuses without the network of its host, because it cannot know the addresses of its server then.
+  `connectsFrom` in the answers has the state, for the account that asks.
 - **Diagnostics.** `checkRemoteComputer` goes as far as a sign-in would start, with the code that sessions use, and says at which step it stopped.
   It counts as an attempt.
   `RecentAttempts` keeps the last ten of each account and computer in memory only, with the ways to sign in that an SSH server offered.

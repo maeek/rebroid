@@ -97,7 +97,7 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
   Container workspaces are `container-workspaces`.
   Remote desktops are `remote-desktops`, and those linked to a virtual machine are in `virtual-machines`.
   The kinds of machine never import each other.
-  `docker`, `libvirt` and `host-metrics` use `host-agents/contracts`; `host-agents` imports none of them.
+  `docker`, `libvirt`, `host-metrics` and `remote-desktops` use `host-agents/contracts`; `host-agents` imports none of them.
   `docker-maintenance` and `virtual-machines` take their resource history from `host-metrics/contracts`; `host-metrics` imports no kind.
 - `zones` says which accounts may run machines on which hosts ([ADR-0018](docs/adr/0018-zones-say-who-runs-machines-where.md)) and imports no kind.
   Ask `ZONES` before every create and start on behalf of an account, and never before an open, a stop or a delete.
@@ -106,7 +106,7 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
   `remote-desktops` and `virtual-machines` use them through its contract.
 - Consoles and container screens share the bookkeeping of sessions in `console-sessions`, which also holds the VNC, RDP and SSH protocol code and imports only `common`.
   Docker terminals use its monitor, which decides when a session may go on, and never a copy of it.
-  Container screens, remote desktops with a typed address, and guests on Rebroid's own host go through `stream-relay`, never through a connection of the orchestrator's own.
+  Container screens, guests on Rebroid's own host and typed addresses that connect from it go through `stream-relay`, never through a connection of the orchestrator's own.
   Neither module imports a kind.
 - Platform code does not name a machine kind.
   A module adds itself to the list the platform module owns: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS`, `ALERT_SOURCES`, `OPEN_MACHINE_LEDGER`, `NETWORK_POLICY_TARGETS`, `MANAGED_RUNTIMES`, `SETUP_STATE`, `RESTORE_MACHINES`, `MACHINE_DEFINITIONS` or `WORKFLOW_TARGETS`.
@@ -209,13 +209,16 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
 
 ### Remote desktops
 
-- A user may enter any address (ADR-0012), so the relay's refusals are the boundary.
-  Resolve and check a name in the relay, for each connection.
+- A user may enter any address (ADR-0012), so the refusals of the relay and the agents are the boundary.
+  Both use `@rebroid/core/relay`: never write them twice.
+  Resolve and check a name where the connection starts, for each connection.
   Tell the browser why there is no connection, but never the address that a name led to.
 - Rebroid's own server is refused, except for SSH at the one port that an administrator allows (`serverSshPort`).
   Never widen that to VNC, RDP, loopback or the networks of containers.
-- A typed address goes out only from Rebroid's own host.
-  An agent or an SSH host connects only to an address it found for that guest.
+- A typed address goes out from Rebroid's own host, or for a standalone one from the agent it was saved with, where an administrator turned that on.
+  The agent is part of the address: never try one from another host.
+  Ask `ZONES` for every new connection, not only when it is saved.
+  For a guest, an agent or an SSH host connects only to an address it found for that guest.
 - What a person types to sign in travels on the session's WebSocket and is never stored, logged or sent through web.
   A sign-in that they save goes through web to the orchestrator once and is sealed there.
   Only its owner uses it, and only at the address and for the SSH command it was chosen for.
