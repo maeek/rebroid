@@ -75,6 +75,23 @@ interface RemoteDesktopsOptions {
 
 class NotOnHostNetworkError extends Error {}
 
+/**
+ * The addresses of Rebroid's server. When a lookup gives none, the last ones
+ * still count, and before any is known it fails: nothing could be told from
+ * Rebroid's server then.
+ */
+const rebroidAddressesOf = (origin: string, lookUp: Lookup) => {
+  const host = hostOf(origin);
+  let known: string[] = [];
+  return async (): Promise<string[]> => {
+    const found = host ? await addressesOf(host, lookUp) : [];
+    if (found.length > 0) known = found;
+    if (known.length === 0)
+      throw new Error("The addresses of Rebroid's server are not known.");
+    return known;
+  };
+};
+
 const failureOf = (error: unknown): RemoteTargetFailure => {
   const type = REMOTE_TARGET_ERROR;
   if (error instanceof TargetError)
@@ -104,7 +121,7 @@ export const remoteDesktopsService = ({
   dial: connect = dial,
   isIsolated = hasContainerNetwork,
 }: RemoteDesktopsOptions): AgentService => {
-  const rebroidHost = hostOf(rebroid);
+  const rebroidAddresses = rebroidAddressesOf(rebroid, lookUp);
   const open = async (
     _host: string,
     host: string,
@@ -120,9 +137,7 @@ export const remoteDesktopsService = ({
         targets,
         lookUp,
         dial: connect,
-        rebroidAddresses: rebroidHost
-          ? await addressesOf(rebroidHost, lookUp)
-          : [],
+        rebroidAddresses: await rebroidAddresses(),
       },
     );
     return { stream: socket };

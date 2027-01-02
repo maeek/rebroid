@@ -18,6 +18,8 @@ const names: Record<string, string[]> = {
 const dialled = vi.fn<Dial>();
 const { log, lines } = memoryLog();
 
+const lookUp = vi.fn(async (name: string) => names[name] ?? []);
+
 const serviceOn = (isIsolated = () => false) =>
   remoteDesktopsService({
     hostId,
@@ -29,7 +31,7 @@ const serviceOn = (isIsolated = () => false) =>
         docker0: ["172.17.0.1/16"],
       }),
     ),
-    lookUp: async (name) => names[name] ?? [],
+    lookUp,
     dial: dialled,
     isIsolated,
   });
@@ -80,6 +82,34 @@ test.each([
   expect(dialled).not.toHaveBeenCalled();
   // The log of a host is not for what people open.
   expect(lines.join("\n")).not.toContain(host);
+});
+
+test("connects to nothing while it does not know where Rebroid is", async () => {
+  const service = serviceOn();
+  const stream = new PassThrough();
+  dialled.mockResolvedValue(stream as never);
+  const failOnce = () =>
+    lookUp.mockRejectedValueOnce(new Error("getaddrinfo EAI_AGAIN"));
+
+  failOnce();
+  expect(await connect("192.0.2.10", service)).toMatchObject({
+    code: "target_unreachable",
+  });
+  failOnce();
+  expect(await connect("pc.lan", service)).toMatchObject({
+    code: "target_unreachable",
+  });
+  expect(dialled).not.toHaveBeenCalled();
+
+  expect(await connect("pc.lan", service)).toBe(stream);
+  // From then on a failing lookup changes nothing.
+  failOnce();
+  expect(await connect("192.0.2.10", service)).toMatchObject({
+    code: "target_refused",
+    problem: "own_address",
+  });
+  failOnce();
+  expect(await connect("pc.lan", service)).toBe(stream);
 });
 
 test("takes only its own host", () => {

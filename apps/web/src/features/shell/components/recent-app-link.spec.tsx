@@ -151,9 +151,13 @@ const remoteEntry: RecentApp = {
   remote: { protocol: 'rdp', address: 'office.example.com:3389' },
   machine: {
     kind: 'remote',
-    target: { id: 'desktop-1', name: 'Office PC', protocol: 'rdp' } as RemoteDesktop,
-    abilities: remoteDesktopAbilities({}, true),
-    available: true
+    target: {
+      id: 'desktop-1',
+      name: 'Office PC',
+      protocol: 'rdp',
+      connectsFrom: { hostId: 'local', name: null, state: 'ready' }
+    } as RemoteDesktop,
+    abilities: remoteDesktopAbilities({}, true)
   }
 }
 
