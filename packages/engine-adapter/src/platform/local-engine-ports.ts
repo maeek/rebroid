@@ -21,6 +21,7 @@ import { platformContainerFromInspect } from '../mapping/platform-container';
 import { platformImageFromInspect } from '../mapping/platform-image';
 import { platformNetworkOf } from '../mapping/platform-network';
 import { inventoryVolumesFromSummary } from '../mapping/platform-volume';
+import { id as resourceId, imageReference } from '../operations/args';
 import { logDuplex } from './container-log';
 import { ContainerEdits } from './container-edits';
 import { containerNameOf } from './container-recreation';
@@ -80,6 +81,8 @@ const processesOf = (answer: unknown): ContainerProcesses => {
 const isPaused = 'This container is paused. Resume it first.';
 const isNotRunning = 'This container is not running.';
 const missingImage = 'This image no longer exists.';
+const missingFromRegistry =
+  'The registry does not have this image, or it did not allow access to it.';
 const missingNetwork = 'This network no longer exists.';
 const missingVolume = 'This volume no longer exists.';
 const missingHost = 'This host does not exist.';
@@ -99,6 +102,18 @@ export interface LocalEnginePortsOptions {
   /** How a new container is watched after an update. */
   updateChecks?: UpdateChecks;
 }
+
+/**
+ * Dockerode puts an id into the path of its request as it is, so `../images/x`
+ * would ask for something else. Nothing has such an id.
+ */
+const assertId = (
+  id: string,
+  missing: string,
+  known: typeof resourceId | typeof imageReference = resourceId,
+) => {
+  if (!known.safeParse(id).success) throw new EngineError('not-found', missing);
+};
 
 const asInspect = (inspect: object) => inspect as EngineInspect;
 
@@ -209,50 +224,54 @@ export const localEnginePorts = ({
     { hostId, id }: EngineRef,
     signal: AbortSignal | undefined,
   ) =>
-    read(hostId, missingContainer, signal, () =>
-      engine.read(
+    read(hostId, missingContainer, signal, () => {
+      assertId(id, missingContainer);
+      return engine.read(
         (abortSignal) =>
           engine.docker.getContainer(id).inspect({ abortSignal }),
         `Inspect container ${id}`,
         { signal },
-      ),
-    );
+      );
+    });
 
   const inspectImage = (
     { hostId, id }: EngineRef,
     signal: AbortSignal | undefined,
   ) =>
-    read(hostId, missingImage, signal, () =>
-      engine.read(
+    read(hostId, missingImage, signal, () => {
+      assertId(id, missingImage, imageReference);
+      return engine.read(
         () => engine.docker.getImage(id).inspect(),
         `Inspect image ${id}`,
         { signal },
-      ),
-    );
+      );
+    });
 
   const inspectNetwork = (
     { hostId, id }: EngineRef,
     signal: AbortSignal | undefined,
   ): Promise<Dockerode.NetworkInspectInfo> =>
-    read(hostId, missingNetwork, signal, () =>
-      engine.read(
+    read(hostId, missingNetwork, signal, () => {
+      assertId(id, missingNetwork);
+      return engine.read(
         () => engine.docker.getNetwork(id).inspect(),
         `Inspect network ${id}`,
         { signal },
-      ),
-    );
+      );
+    });
 
   const inspectVolume = (
     { hostId, id }: EngineRef,
     signal: AbortSignal | undefined,
   ) =>
-    read(hostId, missingVolume, signal, () =>
-      engine.read(
+    read(hostId, missingVolume, signal, () => {
+      assertId(id, missingVolume);
+      return engine.read(
         (abortSignal) => engine.docker.getVolume(id).inspect({ abortSignal }),
         `Inspect volume ${id}`,
         { signal },
-      ),
-    );
+      );
+    });
 
   const containerRefusal = (inspect: Dockerode.ContainerInspectInfo) =>
     guard.container(inspect) ?? guard.labelled(inspect.Config?.Labels ?? {});
@@ -365,6 +384,7 @@ export const localEnginePorts = ({
 
       stats: ({ hostId, id }, signal) =>
         read(hostId, missingContainer, signal, async () => {
+          assertId(id, missingContainer);
           const {
             blockReadBytes: _read,
             blockWrittenBytes: _written,
@@ -419,6 +439,7 @@ export const localEnginePorts = ({
 
       openLogs: ({ hostId, id }, { tail, sinceSeconds }, signal) =>
         read(hostId, missingContainer, signal, async () => {
+          assertId(id, missingContainer);
           const since =
             sinceSeconds === null
               ? undefined
@@ -625,27 +646,23 @@ export const localEnginePorts = ({
       },
 
       registryDigest: (hostId, reference, signal) =>
-        read(
-          hostId,
-          'The registry does not have this image, or it did not allow access to it.',
-          signal,
-          async () => {
-            try {
-              const { Descriptor } = (await engine.read(
-                () =>
-                  engine.docker
-                    .getImage(taggedReference(reference))
-                    .distribution(),
-                `Read the registry digest of ${reference}`,
-                { signal },
-              )) as { Descriptor: { digest: string } };
-              return Descriptor.digest;
-            } catch (error) {
-              if (!lacksRegistryReads(error)) throw error;
-              return readRegistryDigest(reference, { signal });
-            }
-          },
-        ),
+        read(hostId, missingFromRegistry, signal, async () => {
+          assertId(reference, missingFromRegistry, imageReference);
+          try {
+            const { Descriptor } = (await engine.read(
+              () =>
+                engine.docker
+                  .getImage(taggedReference(reference))
+                  .distribution(),
+              `Read the registry digest of ${reference}`,
+              { signal },
+            )) as { Descriptor: { digest: string } };
+            return Descriptor.digest;
+          } catch (error) {
+            if (!lacksRegistryReads(error)) throw error;
+            return readRegistryDigest(reference, { signal });
+          }
+        }),
 
       async remove(ref, { force }, signal) {
         const inspect = await inspectImage(ref, signal);

@@ -19,6 +19,7 @@ import type {
 // What an agent accepts from the orchestrator. Dockerode puts ids and image
 // names into the paths of its requests without encoding them. These patterns
 // are all that keeps a caller from reaching other parts of the engine's API.
+// The ports of the local engine check ids with them too.
 
 /** Of a container, network, volume or pull: its id or its name. */
 export const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$/);

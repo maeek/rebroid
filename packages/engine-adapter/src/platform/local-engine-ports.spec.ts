@@ -78,6 +78,25 @@ describe(localEnginePorts.name, () => {
     expect(fake.calls).toEqual([]);
   });
 
+  it('asks the engine nothing about an id that would lead to another path', async () => {
+    const ports = portsOf(fake);
+    const path = ref('../images/x');
+    for (const action of [
+      () => ports.containers.inspect(path),
+      () => ports.containers.stats(path),
+      () => ports.containers.processes(path),
+      () => ports.containers.openLogs(path, { tail: 1, sinceSeconds: null }),
+      () => ports.containers.start(path),
+      () => ports.images.inspect(path),
+      () => ports.images.registryDigest(hostId, path.id),
+      () => ports.networks.inspect(path),
+      () => ports.networks.connect(ref('lab'), path.id, anywhere),
+      () => ports.volumes.remove(path),
+    ])
+      await expect(action()).rejects.toMatchObject({ kind: 'not-found' });
+    expect(fake.calls.filter((call) => call.includes('..'))).toEqual([]);
+  });
+
   it('lists processes with the plain columns of a host with a small ps', async () => {
     const asked: (string | null)[] = [];
     fake.on(/\/top$/, ({ url }, response) => {
