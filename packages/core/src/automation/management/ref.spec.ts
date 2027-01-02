@@ -53,8 +53,11 @@ it("finds the machine that a ref names, and the same object however it is writte
     kind: "container",
     name: "web",
   });
-  // No workflow runs on a container of another host.
-  expect(targetOfRef("container", { id: "web", hostId: "attic" })).toBeNull();
+  expect(targetOfRef("container", { id: "web", hostId: "attic" })).toEqual({
+    kind: "container",
+    name: "web",
+    hostId: "attic",
+  });
   expect(targetOfRef("backup", { id: "b1" })).toBeNull();
 
   expect(

@@ -9,6 +9,8 @@ export interface ContainerActivity {
   action: WorkloadContainerAction | 'exec';
   outcome: 'succeeded' | 'failed' | 'uncertain';
   exitCode?: number;
+  /** The Docker host behind an agent. Without one it is Rebroid's own. */
+  hostId?: string;
   containerId: string;
   containerName: string;
   /** Who the workflow belongs to, and so who did it. */

@@ -58,7 +58,7 @@ const scheduledTargets = ({
   ...targetDeviceIds.map(id => ({ kind: 'device' as const, id })),
   ...targetVirtualMachines.map(({ hostId, uuid }) => ({ kind: 'virtual-machine' as const, hostId, uuid })),
   ...targetContainerWorkspaces.map(({ id }) => ({ kind: 'container-workspace' as const, id })),
-  ...targetContainers.map(({ name }) => ({ kind: 'container' as const, name }))
+  ...targetContainers.map(container => ({ kind: 'container' as const, ...container }))
 ]
 
 export function AutomationsTable({

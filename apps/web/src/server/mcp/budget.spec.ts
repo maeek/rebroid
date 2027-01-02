@@ -44,7 +44,7 @@ describe('the tokens of an assistant', () => {
     }
     api.answers['GET /devices/gallery'] = []
     api.answers['GET /container-workspaces'] = { workspaces: [] }
-    api.answers['GET /platform/docker/workflow-containers'] = []
+    api.answers['GET /platform/docker/workflow-containers'] = { containers: [], failure: null }
     api.answers['GET /automations/runs/busy-machines'] = []
     api.answers['GET /automations/commands'] = Array.from({ length: 60 }, (_, number) => ({
       uses: `android.stepNumber${number}`,

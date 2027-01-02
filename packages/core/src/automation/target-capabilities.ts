@@ -16,7 +16,7 @@ export const machineTypeTargets: Readonly<
   "container-workspace": "container-workspace",
 };
 
-/** The host stored for a container. Rebroid drives one engine. Never empty, which means a device. */
+/** The host stored for a container on Rebroid's own host. One of an agent follows it after a slash. Never empty, which means a device. */
 export const containerEngineHostId = "container-engine";
 
 /** The host stored for a container workspace, which only runs on Rebroid's own. Never empty, as above. */

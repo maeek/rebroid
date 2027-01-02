@@ -60,7 +60,7 @@ const kindViews: {
     )
   },
   container: {
-    href: ({ id, containerId }) => containerResourceHref({ hostId: localDockerHostId, id: containerId ?? id }),
+    href: ({ hostId = localDockerHostId, id, containerId }) => containerResourceHref({ hostId, id: containerId ?? id }),
     artwork: null
   }
 }

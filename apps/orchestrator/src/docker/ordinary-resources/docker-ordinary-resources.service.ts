@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ContainerMountInput } from '@rebroid/core/contracts/docker';
+import { commandRefusalOf, withVolumeHostPaths } from '@rebroid/engine-adapter';
 import {
   EngineError,
   LOCAL_ENGINE_HOST,
@@ -23,22 +24,22 @@ import {
   MANAGED_RUNTIMES,
   type ManagedRuntimeOwner,
 } from '../contracts/managed-runtimes.port';
-import { isRebroidServiceImage } from '../egress/utils/egress-resources';
 import { DockerEngineService } from '../engine/services/docker-engine.service';
 import { engineRejection, localEngineFailure } from '../hosts/engine-errors';
 import { LOCAL_ENGINE_PORTS } from '../hosts/local-engine-ports';
 import { isRebroidResource } from '../prune/utils/rebroid-resource';
 import {
-  commandRefusalOf,
   composeProjectOf,
   factsOfInspect,
-  ownNameOf,
+  factsOfRow,
   protectionOf,
-  type ContainerFacts,
   type RebroidIdentity,
 } from '../utils/protected-container';
+import {
+  rebroidElsewhere,
+  rebroidProjectsOf,
+} from '../utils/rebroid-elsewhere';
 import { isServiceImageName, neededImages } from '../utils/rebroid-images';
-import { withVolumeHostPaths } from '../utils/volume-host-paths';
 
 const identityTimeoutMs = 10_000;
 
@@ -49,15 +50,6 @@ type Inspect = Dockerode.ContainerInspectInfo;
 const asContainer = (inspect: EngineInspect) => inspect as unknown as Inspect;
 const asVolume = (inspect: EngineInspect) =>
   inspect as unknown as Dockerode.VolumeInspectInfo;
-
-const factsOfRow = (row: PlatformContainer): ContainerFacts => ({
-  id: row.id,
-  name: ownNameOf(row.names) ?? '',
-  hostname: null,
-  labels: row.labels,
-  image: row.image,
-  namespaceModes: [],
-});
 
 /** One host, with what belongs to a Rebroid there. */
 interface Host {
@@ -203,7 +195,7 @@ export class DockerOrdinaryResourcesService implements DockerOrdinaryResourcesPo
             return found ? asVolume(found.inspect) : null;
           },
         ),
-        host.rebroid,
+        host.rebroid.container,
         host.id === LOCAL_ENGINE_HOST ? this.engine.localSocketPath : null,
       );
       if (refusal !== null)
@@ -240,35 +232,23 @@ export class DockerOrdinaryResourcesService implements DockerOrdinaryResourcesPo
         ? await this.identity.read({
             deadline: new OperationDeadline(identityTimeoutMs),
           })
-        : this.rebroidElsewhere();
+        : rebroidElsewhere(this.config);
       if (!rebroid)
         throw refused(
           'Rebroid cannot tell which containers are its own, so API tokens can change none.',
         );
       const containers = await ports.containers.list(hostId);
-      const projects = containers
-        .filter(({ image }) => isRebroidServiceImage(image))
-        .map(composeProjectOf)
-        .filter((project) => project !== null);
       return await answer({
         id: hostId,
         ports,
         rebroid,
         containers,
-        projects: new Set(projects),
+        projects: rebroidProjectsOf(containers),
       });
     } catch (error) {
       if (isLocal) throw localEngineFailure(error);
       throw error instanceof EngineError ? engineRejection(error) : error;
     }
-  }
-
-  /** On another host there is no container of this orchestrator. Labels and images tell the rest. */
-  private rebroidElsewhere(): RebroidIdentity {
-    const name = this.config.getOrThrow<string>(
-      'app.displaySidecar.containerName',
-    );
-    return { container: null, displaySidecar: { name } };
   }
 
   private isInProject({ projects }: Host, labels: Record<string, string>) {

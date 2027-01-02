@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { hostIdSchema } from "../../virtual-machines/common";
-import { isSameTarget } from "../stored-target";
+import { isSameTarget, ownEngineHostId } from "../stored-target";
 import { workflowTargetKinds } from "../target-capabilities";
 import {
   containerTargetSchema,
@@ -48,9 +48,6 @@ export const managedRefSchema: z.ZodType<ManagedRef> = z.union([
   containerRef,
 ]);
 
-/** What the Docker pages call the engine of Rebroid's own server. */
-const ownEngineHostId = "local";
-
 const refFields = ["kind", "id", "hostId", "uuid", "name"] as const;
 
 /**
@@ -94,7 +91,7 @@ export const readManagedRef = (
   return machine.success ? machine.data : null;
 };
 
-/** The machine that a ref names. Null for anything that no workflow runs on, such as a container of another host. */
+/** The machine that a ref names. Null for anything that no workflow runs on. */
 export const targetOfRef = (
   kind: ManagedKind,
   managed: ManagedRef,
@@ -109,9 +106,11 @@ export const targetOfRef = (
     case "container-workspace":
       return { kind: "container-workspace", id };
     case "container":
-      return hostId === undefined || hostId === ownEngineHostId
-        ? { kind: "container", name: id }
-        : null;
+      return {
+        kind: "container",
+        name: id,
+        ...(hostId !== undefined && hostId !== ownEngineHostId && { hostId }),
+      };
     default:
       return null;
   }

@@ -2,6 +2,7 @@ import type {
   AutomationRunEvent as AutomationRunEventAnswer,
   AutomationRunEventType,
 } from '@rebroid/core/contracts/automation-runs';
+import { containerHostOf } from '@rebroid/core/automation/stored-target';
 import { isRecord } from '../../common/object-record';
 import {
   assertNewApiRun,
@@ -140,6 +141,7 @@ const targetData = ({
     return {
       targetKind,
       targetDeviceId,
+      targetHostId: containerHostOf(targetHostId).hostId,
       targetContainerId: targetAttachmentId,
     };
   return {};

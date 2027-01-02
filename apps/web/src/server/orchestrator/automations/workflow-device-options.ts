@@ -2,6 +2,7 @@ import { runFailureOf } from '@rebroid/core/automation/run-failures'
 import { unstable_rethrow } from 'next/navigation'
 import 'server-only'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
@@ -90,37 +91,54 @@ const toWorkflowWorkspaces = (workspaces: ContainerWorkspaceList) => {
 type MissingReason = NonNullable<MissingMachines['docker']>
 
 /** Names the failures of the container list that the console can explain. */
-const containersUnread = (error: unknown): MissingReason => {
-  const reason = error instanceof Error && runFailureOf(error.message)?.reason
+const containersUnread = (message: string | undefined): MissingReason => {
+  const reason = message !== undefined && runFailureOf(message)?.reason
   return reason === 'containersUnidentified' || reason === 'containerEngineAway' ? reason : 'failed'
 }
 
-/** The containers that do not belong to Rebroid, for an administrator, or why there are none to choose from. */
-const readContainers = async (
-  user: WorkflowUser,
-  timeoutMs?: number
-): Promise<WorkflowRunMachine[] | MissingReason> => {
-  if (!mayUseTargetKind(user, 'container')) return 'notAllowed'
-  let containers: Awaited<ReturnType<typeof orchestratorPlatformClient.listWorkflowContainers>> | null
+type ContainerRead = { containers: WorkflowRunMachine[]; missing?: MissingReason }
+
+/**
+ * The containers that do not belong to Rebroid, for an administrator, and why there are none to choose from or why
+ * those of Rebroid's own host are not among them.
+ */
+const readContainers = async (user: WorkflowUser, timeoutMs?: number): Promise<ContainerRead> => {
+  if (!mayUseTargetKind(user, 'container')) return { containers: [], missing: 'notAllowed' }
+  let listed: Awaited<ReturnType<typeof orchestratorPlatformClient.listWorkflowContainers>> | null
   try {
-    containers = await readWhileOn(
+    listed = await readWhileOn(
       'feature.docker',
       () => orchestratorPlatformClient.listWorkflowContainers(timeoutMs),
       null
     )
   } catch (error) {
     unstable_rethrow(error)
-    return containersUnread(error)
+    return { containers: [], missing: containersUnread(error instanceof Error ? error.message : undefined) }
   }
-  if (!containers) return 'dockerOff'
+  if (!listed) return { containers: [], missing: 'dockerOff' }
+  return {
+    containers: toWorkflowContainers(listed.containers),
+    ...(listed.failure !== null && { missing: containersUnread(listed.failure) })
+  }
+}
+
+const noContainers: ContainerRead = { containers: [] }
+
+type ListedContainers = Awaited<ReturnType<typeof orchestratorPlatformClient.listWorkflowContainers>>['containers']
+
+/** Containers on two hosts can share a name, which then takes the host of an agent with it. */
+const toWorkflowContainers = (containers: ListedContainers) => {
+  const byName = Map.groupBy(containers, ({ name }) => name)
   return containers
     .toSorted((left, right) => left.name.localeCompare(right.name))
-    .map(({ id, name, image, composeProject }) => ({
-      kind: 'container',
+    .map(({ id, name, image, composeProject, hostId, hostName }) => ({
+      kind: 'container' as const,
+      ...(!isLocalDockerHost(hostId) && { hostId }),
+      ...(hostName !== null && { hostName }),
       id: name,
       containerId: id,
-      name,
-      description: [image, composeProject].filter(Boolean).join(' · ')
+      name: hostName !== null && (byName.get(name)?.length ?? 0) > 1 ? `${name} (${hostName})` : name,
+      description: [hostName, image, composeProject].filter(Boolean).join(' · ')
     }))
 }
 
@@ -193,12 +211,11 @@ export const readHostedMachines = async (
   const [virtualMachines, containerWorkspaces, containers] = await Promise.all([
     readVisibleVirtualMachines(user),
     readVisibleContainerWorkspaces(user),
-    withContainers ? readContainers(user, patient ? undefined : pageReadTimeoutMs) : []
+    withContainers ? readContainers(user, patient ? undefined : pageReadTimeoutMs) : noContainers
   ])
   const machines = toWorkflowMachines(virtualMachines ?? noMachines)
   const workspaces = toWorkflowWorkspaces(containerWorkspaces ?? [])
-  const isMissing = typeof containers === 'string'
-  const named = isMissing ? [] : containers
+  const { containers: named, missing } = containers
   return {
     named: [...[...machines, ...workspaces].map(({ machine }) => machine), ...named],
     choices: [
@@ -211,7 +228,7 @@ export const readHostedMachines = async (
     missing: {
       ...(!virtualMachines && { 'virtual-machine': 'failed' }),
       ...(!containerWorkspaces && { 'container-workspace': 'failed' }),
-      ...(isMissing && { docker: containers })
+      ...(missing && { docker: missing })
     }
   }
 }

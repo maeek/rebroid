@@ -39,7 +39,7 @@ const ownPages: Partial<Record<CreatedInRun['kind'], (id: string, hostId: string
 const addressOf = ({ kind, ref }: CreatedInRun) => {
   const target = targetOfRef(kind, ref)
   if (target?.kind === 'virtual-machine') return { id: target.uuid, hostId: target.hostId }
-  if (target?.kind === 'container') return { id: target.name, hostId: '' }
+  if (target?.kind === 'container') return { id: target.name, hostId: target.hostId ?? '' }
   if (target) return { id: target.id, hostId: '' }
   return 'id' in ref ? { id: ref.id ?? '', hostId: 'hostId' in ref ? (ref.hostId ?? '') : '' } : { id: '', hostId: '' }
 }

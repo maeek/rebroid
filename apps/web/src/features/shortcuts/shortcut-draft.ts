@@ -38,7 +38,8 @@ export type ShortcutDraftAction =
 const savedMachine = (target: WorkflowShortcutInput['target']): WorkflowMachineRef | undefined => {
   if (target.kind === 'none') return undefined
   if (isDeviceShortcutTarget(target)) return { kind: target.kind, id: target.targetDeviceId }
-  if (target.kind === 'container') return { kind: target.kind, id: target.name }
+  if (target.kind === 'container')
+    return { kind: target.kind, ...(target.hostId !== undefined && { hostId: target.hostId }), id: target.name }
   return target.kind === 'container-workspace' ? target : { kind: target.kind, hostId: target.hostId, id: target.uuid }
 }
 

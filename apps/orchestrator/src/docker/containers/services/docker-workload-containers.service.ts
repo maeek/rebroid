@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type Dockerode from 'dockerode';
-import { openEngineLogs, readNewestLogs } from '@rebroid/engine-adapter';
+import {
+  commandRefusalOf,
+  openEngineLogs,
+  readNewestLogs,
+  withVolumeHostPaths,
+} from '@rebroid/engine-adapter';
 import { connectionNeverMade } from '../../../common/errors/connection-never-made';
 import { isEngineUnavailable } from '../../../common/errors/engine-unavailable';
 import {
@@ -14,19 +19,17 @@ import {
   type WorkloadContainerAction,
   type WorkloadContainerChangeOptions,
   type WorkloadContainerRef,
-  type WorkloadContainerState,
 } from '../../contracts/docker-workload-containers.port';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import {
-  commandRefusalOf,
   factsOfInspect,
   factsOfListed,
   protectionOf,
   type RebroidIdentity,
 } from '../../utils/protected-container';
-import { withVolumeHostPaths } from '../../utils/volume-host-paths';
 import {
+  actionIsDone,
   answerLimitMs,
   listedWorkloadContainer,
   stateOfInspect,
@@ -61,26 +64,6 @@ const requests: Record<
 
 const maxCommands = 16;
 const maxLogBytes = 64 * 1024;
-
-/** Whether the container is as the action would leave it. Throws when the action does not fit its state. */
-const isDone = (
-  action: WorkloadContainerAction,
-  state: WorkloadContainerState,
-) => {
-  switch (action) {
-    case 'start':
-    case 'restart':
-      if (state === 'paused') throw new WorkloadContainerError('paused');
-      return action === 'start' && state === 'running';
-    case 'stop':
-    case 'kill':
-      return state === 'off';
-    case 'pause':
-    case 'unpause':
-      if (state === 'off') throw new WorkloadContainerError('not-running');
-      return state === (action === 'pause' ? 'paused' : 'running');
-  }
-};
 
 @Injectable()
 export class DockerWorkloadContainersService implements DockerWorkloadContainersPort {
@@ -169,7 +152,7 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
         await assertAllowed(signal);
         const inspect = await this.checked(ref, signal);
         const state = stateOfInspect(inspect);
-        if (isDone(action, state)) return { changed: false, restarting };
+        if (actionIsDone(action, state)) return { changed: false, restarting };
         onSent?.();
         if (action === 'restart') this.restarting.add(ref.id);
         try {
@@ -245,7 +228,7 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
             this.lifecycle.findVolume(name, options),
           ),
         ),
-        await this.identity(signal),
+        (await this.identity(signal)).container,
         this.engine.localSocketPath,
       );
       if (refusal) throw new WorkloadContainerError('host-access');

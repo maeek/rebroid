@@ -6,13 +6,15 @@ import {
   containerChangeUnanswered,
   runFailures,
 } from '@rebroid/core/automation/run-failures';
-import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities';
+import { containerHostColumn } from '@rebroid/core/automation/stored-target';
+import { LOCAL_ENGINE_HOST } from '@rebroid/engine-adapter/contracts';
 import type { ContainerCommandsPort } from '../../docker/contracts/container-commands.port';
 import {
   DOCKER_WORKLOAD_CONTAINERS,
   WorkloadContainerError,
   type DockerWorkloadContainersPort,
   type WorkloadContainerAction,
+  type WorkloadContainerHostsPort,
   type WorkloadContainerRef,
 } from '../../docker/contracts/docker-workload-containers.port';
 import { DOCKER_FEATURE } from '../../feature-flags/feature-flag.registry';
@@ -55,6 +57,9 @@ const maxReportedNameLength = 200;
 
 /** One run's hold on a container, and as whose work it is reported. */
 interface HeldContainer {
+  /** The containers of its host. */
+  containers: DockerWorkloadContainersPort;
+  hostId: string | undefined;
   ref: WorkloadContainerRef;
   removedWhenOff: boolean;
   work: Pick<ContainerActivity, 'userId' | 'workflowName' | 'runId'>;
@@ -83,7 +88,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
   constructor(
     @Inject(WORKFLOW_TARGETS) registry: WorkflowTargetsPort,
     @Inject(DOCKER_WORKLOAD_CONTAINERS)
-    private readonly containers: DockerWorkloadContainersPort,
+    private readonly containers: WorkloadContainerHostsPort,
     private readonly features: FeatureFlagsService,
     private readonly activity: ContainerActivityService,
   ) {
@@ -91,22 +96,23 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
   }
 
   async admit({
-    target: { name, id: pickedId },
+    target: { name, id: pickedId, hostId },
   }: AdmitTarget<ContainerTarget>): Promise<AdmittedTarget> {
     this.assertFeatureOn();
-    const { id } = await this.containers.find(name).catch(rethrowRefusal);
+    const { id } = await this.on(hostId).find(name).catch(rethrowRefusal);
     if (pickedId && pickedId !== id)
       throw new ConflictException(runFailures.containerReplaced);
     return {
       targetKind: this.kind,
-      targetHostId: containerEngineHostId,
+      targetHostId: containerHostColumn(hostId),
       targetAttachmentId: id,
     };
   }
 
   prepare(request: PrepareTarget<ContainerTarget>): Promise<PreparedTarget> {
     const { ownerUserId, runId, workflowName, signal } = request;
-    const { name, id } = request.target;
+    const { name, id, hostId } = request.target;
+    const containers = this.on(hostId);
     return holdHostedTarget(request, {
       phase: {
         phase: 'checking-container',
@@ -115,7 +121,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
       assertHeld: () => this.assertFeatureOn(),
       open: async (authorize) => {
         if (!id) throw new ConflictException(runFailures.containerReplaced);
-        const { removedWhenOff } = await this.containers
+        const { removedWhenOff } = await containers
           .read({ id, name }, signal)
           .catch(rethrowRefusal);
         const work = {
@@ -124,7 +130,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
           runId,
         };
         return this.adaptersFor(
-          { ref: { id, name }, removedWhenOff, work },
+          { containers, hostId, ref: { id, name }, removedWhenOff, work },
           authorize,
         );
       },
@@ -134,6 +140,10 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
       },
       authorizesEveryStep: true,
     });
+  }
+
+  private on(hostId: string | undefined) {
+    return this.containers.on(hostId ?? LOCAL_ENGINE_HOST);
   }
 
   private adaptersFor(
@@ -172,7 +182,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
           container,
           'exec',
           (onSent) =>
-            this.containers
+            container.containers
               .run(container.ref, command, {
                 timeoutMs,
                 signal,
@@ -213,7 +223,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
       commands,
       logs: {
         read: (options) =>
-          this.containers
+          container.containers
             .readLogs(container.ref, options)
             .catch((error: unknown) => {
               throw containerOperationFailure('Reading the log', error);
@@ -221,7 +231,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
       },
       state: {
         read: async (signal) => {
-          const { state, health } = await this.containers
+          const { state, health } = await container.containers
             .read(container.ref, signal)
             .catch((error: unknown) => {
               throw containerOperationFailure('Reading the state', error);
@@ -230,7 +240,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
         },
         waitFor: async (state, options) =>
           waitForContainerState({
-            containers: this.containers,
+            containers: container.containers,
             ref: container.ref,
             removedWhenOff: container.removedWhenOff,
             state: requireAwaitedState(this.kind, state),
@@ -253,7 +263,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
       container,
       action,
       (onSent) =>
-        this.containers
+        container.containers
           .change(container.ref, action, {
             signal,
             // The change can wait for its turn longer than the account keeps its rights.
@@ -279,7 +289,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
    * engine. A step whose time limit passes after that says what it left.
    */
   private reported<T>(
-    { ref, work }: HeldContainer,
+    { hostId, ref, work }: HeldContainer,
     action: ContainerActivity['action'],
     operation: (onSent: () => void) => Promise<T>,
     {
@@ -298,6 +308,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
       this.activity.report({
         action,
         ...end,
+        ...(hostId !== undefined && { hostId }),
         containerId: ref.id,
         containerName: ref.name,
         ...work,

@@ -19,7 +19,6 @@ import { DOCKER_CONTAINER_TERMINAL } from '../contracts/docker-container-termina
 import { DOCKER_CONTAINER_LIFECYCLE } from '../contracts/docker-container-lifecycle.port';
 import { DOCKER_CONTAINER_PROVISIONING } from '../contracts/docker-container-provisioning.port';
 import { DOCKER_PLATFORM_CONTAINERS } from '../contracts/docker-platform-containers.port';
-import { DOCKER_WORKLOAD_CONTAINERS } from '../contracts/docker-workload-containers.port';
 import { MANAGED_CONTAINERS } from '../contracts/managed-containers.port';
 import { ManagedRuntimesModule } from '../contracts/managed-runtimes.module';
 
@@ -90,10 +89,6 @@ import { DEVICE_RUNTIME_LIFECYCLE } from '../../device-runtime/contracts/device-
       provide: DOCKER_PLATFORM_CONTAINERS,
       useExisting: DockerPlatformContainersService,
     },
-    {
-      provide: DOCKER_WORKLOAD_CONTAINERS,
-      useExisting: DockerWorkloadContainersService,
-    },
     { provide: MANAGED_CONTAINERS, useExisting: DockerManagedContainerService },
   ],
   exports: [
@@ -113,7 +108,7 @@ import { DEVICE_RUNTIME_LIFECYCLE } from '../../device-runtime/contracts/device-
     DOCKER_CONTAINER_LIFECYCLE,
     DOCKER_CONTAINER_PROVISIONING,
     DOCKER_PLATFORM_CONTAINERS,
-    DOCKER_WORKLOAD_CONTAINERS,
+    DockerWorkloadContainersService,
     MANAGED_CONTAINERS,
   ],
 })

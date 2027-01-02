@@ -34,6 +34,19 @@ describe("the stored form of a machine", () => {
     }
   });
 
+  it("keeps the host of a container behind an agent", () => {
+    const far: WorkflowTargetRef = {
+      ...targets.container,
+      hostId: id,
+    } as never;
+    const columns = storedTargetColumns(far);
+    assert.equal(targetKindOnHost(columns.targetHostId), "container");
+    assert.deepEqual(storedTargetOf(columns), far);
+    assert.equal(isSameTarget(far, targets.container), false);
+    const own = { ...targets.container, hostId: "local" } as WorkflowTargetRef;
+    assert.ok(isSameTarget(own, targets.container));
+  });
+
   it("takes no machine for none of the kinds", () => {
     assert.equal(targetKindOnHost(noMachineHostId), undefined);
     assert.equal(storedMachineOf(noMachineColumns("workflow")), null);

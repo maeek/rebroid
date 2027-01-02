@@ -40,6 +40,16 @@ export { engineOperations } from './operations/engine-operations';
 export { pruneBuildCache, unusedBuildCache } from './platform/build-cache';
 export { ContainerUsageSampler } from './platform/container-usage-sampler';
 export {
+  ContainerCommandError,
+  runContainerCommand,
+} from './platform/container-command';
+export {
+  commandRefusalOf,
+  ownMountsOf,
+  withVolumeHostPaths,
+  type OwnMounts,
+} from './platform/container-host-access';
+export {
   ContainerRunChangedError,
   openContainerShell,
   type ContainerShell,

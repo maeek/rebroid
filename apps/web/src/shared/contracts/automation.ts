@@ -49,13 +49,13 @@ type WithoutOwner<T> = Omit<T, 'ownerUserId'>
 
 /**
  * A machine that workflows run on. The id of a virtual machine is its UUID on `hostId`. A Docker container is known by
- * its name, and `containerId` is the one that a run was bound to.
+ * its name on its host, which is Rebroid's own without `hostId`, and `containerId` is the one that a run was bound to.
  */
 export type WorkflowMachineRef =
   | { kind: 'managed' | 'external'; id: string }
   | { kind: 'virtual-machine'; hostId: string; id: string }
   | { kind: 'container-workspace'; id: string }
-  | { kind: 'container'; id: string; containerId?: string }
+  | { kind: 'container'; hostId?: string; id: string; containerId?: string }
 
 export type WorkflowMachine =
   | { kind: 'managed' | 'external'; id: string; name: string }
@@ -69,7 +69,7 @@ export type WorkflowMachine =
       color?: string | null
     }
   | { kind: 'container-workspace'; id: string; name: string; imageId?: string; color?: string | null }
-  | { kind: 'container'; id: string; containerId?: string; name: string }
+  | { kind: 'container'; hostId?: string; hostName?: string; id: string; containerId?: string; name: string }
 
 export type AutomationsGridQuery = WithoutOwner<GridQuery>
 export type AutomationTriggersGridQuery = WithoutOwner<TriggersQuery>

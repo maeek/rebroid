@@ -31,8 +31,8 @@ export const recentMachineRef = ({
 }
 
 /**
- * A Docker container as workflows name it: the machine it belongs to, or itself by its name. They reach only the
- * containers of Rebroid's own host.
+ * A Docker container as workflows name it: the machine it belongs to, or itself by its name. The machines behind the
+ * containers of an agent belong to another Rebroid.
  */
 export const containerRef = ({
   hostId,
@@ -40,9 +40,10 @@ export const containerRef = ({
   applicationId,
   labels
 }: Pick<PlatformContainer, 'names' | 'applicationId' | 'labels'> & { hostId: string }): WorkflowMachineRef | null => {
-  if (!isLocalDockerHost(hostId)) return null
+  const isLocal = isLocalDockerHost(hostId)
+  if (applicationId && !isLocal) return null
   if (applicationId) return { kind: isWorkspaceResource(labels) ? 'container-workspace' : 'managed', id: applicationId }
-  return names[0] ? { kind: 'container', id: names[0] } : null
+  return names[0] ? { kind: 'container', ...(!isLocal && { hostId }), id: names[0] } : null
 }
 
 /** The Android device of a page, which has it as an external device or as one that Rebroid runs. */

@@ -59,11 +59,16 @@ const refusalOf = (status: number | undefined) => {
   return 'the container engine refused it.';
 };
 
+/** The agent of another host explains its refusals in words that are safe to show. */
+const explanationOf = ({ reason, cause }: WorkloadContainerError) =>
+  reason === 'explained' && cause instanceof Error ? cause.message : undefined;
+
 /** What a request about a container is answered before anything runs on it. */
 export const containerRefusal = (error: unknown): unknown => {
   if (!(error instanceof WorkloadContainerError)) return error;
   const text =
     fixed[error.reason]?.text ??
+    explanationOf(error) ??
     `Reading the container failed: ${refusalOf(error.status)}`;
   return error.reason === 'not-found'
     ? new NotFoundException(text, { cause: error })
@@ -86,7 +91,9 @@ export const containerOperationFailure = (
     );
   const known = fixed[error.reason];
   return new TargetOperationError(
-    known?.text ?? `${subject} failed: ${refusalOf(error.status)}`,
+    known?.text ??
+      explanationOf(error) ??
+      `${subject} failed: ${refusalOf(error.status)}`,
     known?.outcome ?? 'failed',
     { cause: error },
   );

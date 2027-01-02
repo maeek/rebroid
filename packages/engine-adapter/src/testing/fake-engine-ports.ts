@@ -228,6 +228,17 @@ export const fakeEnginePorts = ({
         shellOf(shellId).destroy();
         return { exitCode: 0 };
       }),
+      runCommand: method('containers.runCommand', ({ id }, { command }) => {
+        changeableContainer(id);
+        // It prints its own arguments.
+        return {
+          exitCode: 0,
+          stdout: command.join(' '),
+          stderr: '',
+          outputTruncated: false,
+          outputIsText: true,
+        };
+      }),
       start: method('containers.start', ({ id }) =>
         state.start(changeableContainer(id)),
       ),

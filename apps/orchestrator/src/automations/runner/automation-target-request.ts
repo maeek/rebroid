@@ -5,7 +5,10 @@ import type {
   TargetAuthorization,
   WorkflowTarget,
 } from '../../workflow-targets/contracts/workflow-targets.port';
-import { storedTargetColumns } from '@rebroid/core/automation/stored-target';
+import {
+  containerHostOf,
+  storedTargetColumns,
+} from '@rebroid/core/automation/stored-target';
 import type { Automation } from '../entities/automation.entity';
 import type { AutomationRunAuthorizationService } from './automation-run-authorization.service';
 import {
@@ -32,6 +35,7 @@ export const workflowTargetOf = (
     return {
       kind: 'container',
       name: targetDeviceId,
+      ...containerHostOf(options.targetHostId),
       ...(options.targetAttachmentId && { id: options.targetAttachmentId }),
     };
   return {

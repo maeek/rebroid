@@ -123,9 +123,19 @@ describe('the tools of an assistant', () => {
       picture: { stepId: 'step-2', mimeType: 'image/jpeg', data: 'cGljdHVyZQ==' }
     }
     api.answers['GET /automations/runs/busy-machines'] = []
-    api.answers['GET /platform/docker/workflow-containers'] = [
-      { id: 'a'.repeat(64), name: 'web', image: 'nginx', composeProject: null }
-    ]
+    api.answers['GET /platform/docker/workflow-containers'] = {
+      containers: [
+        {
+          id: 'a'.repeat(64),
+          name: 'web',
+          image: 'nginx',
+          composeProject: null,
+          hostId: 'local',
+          hostName: null
+        }
+      ],
+      failure: null
+    }
   })
 
   it('neither offers nor uses steps whose feature is off', async () => {

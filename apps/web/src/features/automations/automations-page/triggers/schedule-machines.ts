@@ -31,7 +31,10 @@ export const withStoredContainer = (
   stored: TriggerFormState['target'] | undefined
 ): readonly ScheduleMachine[] => {
   if (stored?.kind !== 'container') return machines
-  const { name } = stored
-  if (machines.some(({ kind, id }) => kind === 'container' && id === name)) return machines
-  return [...machines, { kind: 'container', id: name, name }]
+  const { name, hostId } = stored
+  const isListed = machines.some(
+    machine => machine.kind === 'container' && machine.id === name && machine.hostId === hostId
+  )
+  if (isListed) return machines
+  return [...machines, { kind: 'container', ...(hostId !== undefined && { hostId }), id: name, name }]
 }

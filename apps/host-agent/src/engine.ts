@@ -119,6 +119,7 @@ export const localEngineOf = async (
       if (isLost) return unknownRefusal;
       return id === ownId ? ownRefusal : null;
     }),
+    ownContainerId: ownId,
     volumeSizeHelper: {
       image: async () => {
         if (ownId === null) return null;

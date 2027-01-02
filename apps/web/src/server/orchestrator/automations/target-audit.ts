@@ -9,7 +9,7 @@ type Reader = Parameters<typeof readVisibleVirtualMachines>[0]
 /** How an entry of the activity log names a machine. The log links a machine by these fields. */
 export const auditedTarget = (target: WorkflowTargetRef) => ({
   targetKind: target.kind,
-  ...(target.kind === 'virtual-machine' && { targetHostId: target.hostId }),
+  ...('hostId' in target && target.hostId !== undefined && { targetHostId: target.hostId }),
   targetDeviceId: targetIdOf(target)
 })
 

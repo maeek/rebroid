@@ -15,6 +15,7 @@ import { z } from 'zod';
 import {
   maxMeasuredVolumes,
   type BuildCacheAge,
+  type CommandRequest,
   type ContainerEdit,
   type ContainerLogRequest,
   type EngineRef,
@@ -48,16 +49,40 @@ export const imageRef = schemaOf<EngineRef>()(
 
 export const measuredVolumes = z.array(id).max(maxMeasuredVolumes);
 
+const containerUser = z
+  .string()
+  .max(maxContainerUserLength)
+  .regex(containerUserPattern);
+
+const maxCommandBytes = 16 * 1024;
+const withoutNul = z
+  .string()
+  .max(4_096)
+  .refine((text) => !text.includes('\0'));
+
+export const maxCommandMs = 3_600_000;
+export const commandRequest = schemaOf<CommandRequest>()(
+  z.strictObject({
+    command: z
+      .array(withoutNul)
+      .min(1)
+      .max(64)
+      .refine(([program]) => program !== '')
+      .refine((parts) => Buffer.byteLength(parts.join('')) <= maxCommandBytes),
+    user: containerUser.nullable(),
+    workingDirectory: withoutNul
+      .refine((path) => path.startsWith('/'))
+      .nullable(),
+    timeoutMs: z.int().min(1).max(maxCommandMs),
+  }),
+);
+
 export const shellId = z.uuid();
 export const shellRequest = schemaOf<ShellRequest>()(
   z.strictObject({
     shellId,
     startedAt: z.iso.datetime({ offset: true }),
-    user: z
-      .string()
-      .max(maxContainerUserLength)
-      .regex(containerUserPattern)
-      .nullable(),
+    user: containerUser.nullable(),
   }),
 );
 export const shellSize = schemaOf<ShellSize>()(

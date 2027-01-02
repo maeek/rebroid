@@ -31,7 +31,10 @@ import type {
 /** A container is kept by its name, so the shortcut follows it when Compose creates it again. */
 const withoutContainerId = ({ target, ...settings }: WorkflowShortcutInput): WorkflowShortcutInput => ({
   ...settings,
-  target: target.kind === 'container' ? { kind: target.kind, name: target.name } : target
+  target:
+    target.kind === 'container'
+      ? { kind: target.kind, name: target.name, ...(target.hostId !== undefined && { hostId: target.hostId }) }
+      : target
 })
 
 /** Only a person who saves it in the console lifts the mark of an assistant. Another token leaves it as it is. */

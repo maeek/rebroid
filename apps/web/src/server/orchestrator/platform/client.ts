@@ -36,7 +36,7 @@ import {
   dockerVolumeSizeRefreshSchema,
   imageUpdateCheckSchema,
   startedContainerUpdateSchema,
-  workflowContainerSchema
+  workflowContainersSchema
 } from '@rebroid/core/contracts/docker'
 import { containerMetricsSchema, hostMetricsSchema } from '@rebroid/core/contracts/metrics'
 import { z } from 'zod'
@@ -121,9 +121,9 @@ export const orchestratorPlatformClient = {
     return dockerHostRequest(hostId, 'containers', z.array(dockerContainerRowSchema), { signal })
   },
 
-  /** The containers that workflows can run on, without those of Rebroid. */
+  /** The containers of every host that workflows can run on, without those of Rebroid. */
   listWorkflowContainers(timeoutMs?: number) {
-    return emptyRequest('/platform/docker/workflow-containers', z.array(workflowContainerSchema), {
+    return emptyRequest('/platform/docker/workflow-containers', workflowContainersSchema, {
       ...(timeoutMs !== undefined && { timeoutMs })
     })
   },

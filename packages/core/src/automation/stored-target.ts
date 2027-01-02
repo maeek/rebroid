@@ -17,7 +17,7 @@ type HostedKind = Exclude<WorkflowTargetKind, "device">;
 export interface StoredTarget {
   /** Null for a device: whether it is managed or external is read when it is used. */
   targetKind: HostedKind | null;
-  /** The libvirt host of a virtual machine, `containerWorkspaceHostId` or `containerEngineHostId`. Empty for a device. */
+  /** The libvirt host of a virtual machine, `containerWorkspaceHostId` or what `containerHostColumn` answers. Empty for a device. */
   targetHostId: string;
   targetDeviceId: string;
 }
@@ -28,6 +28,23 @@ export const targetIdOf = (target: WorkflowTargetRef) => {
   return target.kind === "container" ? target.name : target.id;
 };
 
+/** What the Docker pages call the engine of Rebroid's own server. */
+export const ownEngineHostId = "local";
+
+/** The host stored for a container of this Docker host. */
+export const containerHostColumn = (hostId: string | undefined) =>
+  hostId === undefined || hostId === ownEngineHostId
+    ? containerEngineHostId
+    : `${containerEngineHostId}/${hostId}`;
+
+/** The Docker host in such a column. Nothing for Rebroid's own. */
+export const containerHostOf = (
+  targetHostId: string | null | undefined,
+): { hostId?: string } =>
+  targetHostId?.startsWith(`${containerEngineHostId}/`)
+    ? { hostId: targetHostId.slice(containerEngineHostId.length + 1) }
+    : {};
+
 const hostIdOf = (target: WorkflowTargetRef) => {
   switch (target.kind) {
     case "virtual-machine":
@@ -35,7 +52,7 @@ const hostIdOf = (target: WorkflowTargetRef) => {
     case "container-workspace":
       return containerWorkspaceHostId;
     case "container":
-      return containerEngineHostId;
+      return containerHostColumn(target.hostId);
     case "device":
       return deviceHostId;
   }
@@ -62,7 +79,11 @@ export const storedTargetOf = ({
     case "container-workspace":
       return { kind: targetKind, id: targetDeviceId };
     case "container":
-      return { kind: targetKind, name: targetDeviceId };
+      return {
+        kind: targetKind,
+        name: targetDeviceId,
+        ...containerHostOf(targetHostId),
+      };
     case null:
       return { kind: "device", id: targetDeviceId };
   }
@@ -88,12 +109,13 @@ export const targetKindOnHost = (
   if (targetHostId === noMachineHostId) return undefined;
   if (targetHostId === deviceHostId) return null;
   if (targetHostId === containerWorkspaceHostId) return "container-workspace";
-  return targetHostId === containerEngineHostId
+  return targetHostId === containerEngineHostId ||
+    containerHostOf(targetHostId).hostId !== undefined
     ? "container"
     : "virtual-machine";
 };
 
-/** The same UUID on two hosts is two machines. */
+/** The same UUID, or the same name of a container, on two hosts is two machines. */
 export const isSameTarget = (a: WorkflowTargetRef, b: WorkflowTargetRef) =>
   a.kind === b.kind &&
   hostIdOf(a) === hostIdOf(b) &&

@@ -21,6 +21,11 @@ export const containerWorkspaceTargetSchema = z.strictObject({
 export const containerTargetSchema = z.strictObject({
   kind: z.literal("container" satisfies WorkflowTargetKind),
   name: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,254}$/),
+  /** The Docker host behind an agent. Without one, or with `local`, it is Rebroid's own. */
+  hostId: z
+    .string()
+    .regex(/^[a-zA-Z0-9-]{1,128}$/)
+    .optional(),
   /** The container a person picked. Refused when the name belongs to another one by now. */
   id: z
     .string()

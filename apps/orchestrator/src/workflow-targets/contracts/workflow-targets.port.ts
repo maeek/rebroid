@@ -55,6 +55,8 @@ export interface ContainerWorkspaceTarget {
 export interface ContainerTarget {
   kind: 'container';
   name: string;
+  /** The Docker host behind an agent. Without one it is Rebroid's own. */
+  hostId?: string;
   id?: string;
 }
 

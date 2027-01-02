@@ -130,6 +130,30 @@ export interface ShellRequest {
 /** The message of the refusal when the container has no such user. */
 export const unknownShellUser = 'That user does not exist in this container.';
 
+export interface CommandRequest {
+  /** The program and its arguments, passed on as they are. No shell is added. */
+  command: string[];
+  /** Null for the user that the container runs as. */
+  user: string | null;
+  /** Null for the folder of the container. */
+  workingDirectory: string | null;
+  /** How long somebody waits. The command itself may go on. */
+  timeoutMs: number;
+}
+
+export interface ContainerCommandOutput {
+  exitCode: number;
+  /** The newest part of what the command printed. Empty when it is not text. */
+  stdout: string;
+  stderr: string;
+  outputTruncated: boolean;
+  outputIsText: boolean;
+}
+
+/** The message of the refusal when a command could reach the host from the container. */
+export const commandReachesHost =
+  'Commands cannot run in this container because it has access to the host or to the data of its agent.';
+
 /** A container that was attached to a network, or detached from it. */
 export interface NetworkMembership {
   /** The full ids. */
@@ -253,6 +277,16 @@ export interface EnginePorts {
       shellId: string,
       signal?: AbortSignal,
     ): Promise<{ exitCode: number | null }>;
+    /**
+     * Runs a command to its end, whatever its exit code. Refused in a container
+     * that leads to the host. The signal and the time limit only end the
+     * waiting: an engine cannot stop a command that it started.
+     */
+    runCommand(
+      ref: EngineRef,
+      request: CommandRequest,
+      signal?: AbortSignal,
+    ): Promise<ContainerCommandOutput>;
     start(ref: EngineRef, signal?: AbortSignal): Promise<void>;
     /**
      * Gives an ordinary container its own time to stop, up to a minute. One

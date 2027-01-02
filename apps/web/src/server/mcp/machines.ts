@@ -14,6 +14,7 @@ import { externalDeviceClient } from '@/server/orchestrator/external-devices/cli
 import { readWhileOn } from '@/server/orchestrator/features'
 import { orchestratorPlatformClient } from '@/server/orchestrator/platform/client'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { machineTarget, runMachine, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
 import { mayUseTargetKind } from '@/shared/permissions/workflows'
 import { machineIdOf, machineOfId } from './machine-id'
@@ -102,10 +103,20 @@ const readContainerWorkspaces = async (actor: ApiTokenActor): Promise<Machine[]>
       app: image.name
     }))
 
-const readContainers = async (): Promise<Machine[]> =>
-  (await readWhileOn('feature.docker', () => orchestratorPlatformClient.listWorkflowContainers(), [])).map(
-    ({ name }) => ({ name, type: 'container', target: { kind: 'container', name } })
+const readContainers = async (unread: string[]): Promise<Machine[]> => {
+  const { containers, failure } = await readWhileOn(
+    'feature.docker',
+    () => orchestratorPlatformClient.listWorkflowContainers(),
+    { containers: [], failure: null }
   )
+  if (failure !== null) unread.push('container')
+  return containers.map(({ name, hostId, hostName }) => ({
+    name,
+    type: 'container',
+    target: { kind: 'container', name, ...(!isLocalDockerHost(hostId) && { hostId }) },
+    ...(hostName !== null && { host: hostName })
+  }))
+}
 
 /** The machines that the token may use, and those that could not be read. */
 const readMachines = async (actor: ApiTokenActor) => {
@@ -115,7 +126,7 @@ const readMachines = async (actor: ApiTokenActor) => {
     ['external-device', () => readExternalDevices(actor)],
     ['virtual-machine', () => readVirtualMachines(actor, unread)],
     ['container-workspace', () => readContainerWorkspaces(actor)],
-    ['container', readContainers]
+    ['container', () => readContainers(unread)]
   ]
   const machines = await Promise.all(
     reads.map(async ([type, read]) => {

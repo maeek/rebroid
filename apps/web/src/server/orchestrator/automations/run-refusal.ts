@@ -48,3 +48,7 @@ export const machineRefusalError = (error: unknown) => {
 /** The name that somebody picked belongs to no container, or to another one by now. */
 export const pickedContainerError = (reason: 'containerLost' | 'containerReplaced') =>
   refusal(runFailures[reason], reason === 'containerLost' ? 404 : 409, { reason, value: 0 })
+
+/** The containers of a host could not be read. Without a reason its engine, or the agent in front of it, is away. */
+export const unreadContainersError = (message: string = runFailures.containerEngineAway) =>
+  refusal(message, 409, runFailureOf(message) ?? { reason: 'containerEngineAway', value: 0 })

@@ -43,6 +43,8 @@ const read = operation('read', 30_000);
 const change = operation('change', 90_000);
 /** Two runs of ten minutes, and what it takes to start and remove them. */
 const lastingRead = operation('read', 1_500_000);
+/** A command and what comes before it. It ends when nobody waits for it, and changes nothing that a list shows. */
+const command = operation('read', args.maxCommandMs + 60_000);
 /** As long as an engine may take for the work that it does in one go. */
 const lastingChange = operation('change', 600_000);
 
@@ -78,6 +80,7 @@ export const engineOperations = {
     // No change that a list shows.
     resizeShell: read([ref, args.shellId, args.shellSize], nothing),
     closeShell: read([ref, args.shellId], results.closedShell),
+    runCommand: command([ref, args.commandRequest], results.commandOutput),
     start: change([ref], nothing),
     stop: change([ref], nothing),
     restart: change([ref], nothing),

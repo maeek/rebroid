@@ -10,6 +10,7 @@ import {
   containerUpdatePhases,
   imagePullPhases,
   type ContainerChangeTarget,
+  type ContainerCommandOutput,
   type EngineContainerUpdate,
   type EngineImagePull,
   type EngineInfo,
@@ -192,6 +193,15 @@ export const volume = schemaOf<InventoryVolume>()(
   }),
 );
 export const volumeDetails = z.object({ volume, inspect });
+export const commandOutput = schemaOf<ContainerCommandOutput>()(
+  z.object({
+    exitCode: z.number(),
+    stdout: text,
+    stderr: text,
+    outputTruncated: flag,
+    outputIsText: flag,
+  }),
+);
 export const closedShell = z.object({ exitCode: z.number().nullable() });
 export const volumeSize = schemaOf<VolumeSizeResult>()(
   z.object({

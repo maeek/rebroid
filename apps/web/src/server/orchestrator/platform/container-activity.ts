@@ -12,6 +12,8 @@ const containerActivity = z.strictObject({
   action: z.enum(['start', 'stop', 'restart', 'kill', 'pause', 'unpause', 'exec']),
   outcome: z.enum(['succeeded', 'failed', 'uncertain']),
   exitCode: z.int().optional(),
+  /** The Docker host behind an agent. Left out for Rebroid's own. */
+  hostId: text(128).optional(),
   containerId: z.string().regex(/^[a-f0-9]{64}$/),
   containerName: text(255),
   userId: internalOwnerUserId,
@@ -41,6 +43,7 @@ export const recordContainerActivity = (activity: ContainerActivity) => {
     details: {
       workflowName: activity.workflowName,
       workflowRunId: activity.runId,
+      ...(activity.hostId !== undefined && { hostId: activity.hostId }),
       ...(exitCode === undefined ? {} : { exitCode }),
       ...(outcome === 'uncertain' ? { failure: 'uncertain' } : {})
     }

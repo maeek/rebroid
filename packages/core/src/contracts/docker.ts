@@ -590,7 +590,19 @@ export const workflowContainerSchema = named("WorkflowContainerDto", {
   name: z.string(),
   image: z.string(),
   composeProject: z.string().nullable(),
+  hostId: z.string(),
+  hostName: z.string().nullable().meta({
+    description: "Null on Rebroid's own host.",
+  }),
 });
+export const workflowContainersSchema = named("WorkflowContainersDto", {
+  containers: z.array(workflowContainerSchema),
+  failure: z.string().nullable().meta({
+    description:
+      "Why the containers of Rebroid's own host are missing. Null when they are not.",
+  }),
+});
+export type WorkflowContainers = z.output<typeof workflowContainersSchema>;
 export type WorkflowContainer = z.output<typeof workflowContainerSchema>;
 
 // Images

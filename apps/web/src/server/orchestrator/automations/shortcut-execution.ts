@@ -5,6 +5,7 @@ import { externalDeviceViewerHref } from '@/shared/model/applications/external-d
 import { containerWorkspaceViewerHref } from '@/shared/model/machines/container-workspace'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { virtualMachineFullPageHref } from '@/shared/model/machines/virtual-machine-links'
+import { isLocalDockerHost, localDockerHostId } from '@/shared/model/platform/docker-host'
 import { missingShortcutInputs } from '@/shared/model/shortcut-inputs'
 import { isDeviceShortcutTarget } from '@/shared/model/shortcut-target'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
@@ -19,7 +20,7 @@ import { orchestratorPlatformClient } from '../platform/client'
 import { orchestratorVirtualMachinesClient } from '../virtual-machines/client'
 import { assertAutomationPermission, recordAutomationAudit, type requireAutomationUser } from './action-helpers'
 import { orchestratorAutomationsClient } from './client'
-import { machineRefusalError, pickedContainerError } from './run-refusal'
+import { machineRefusalError, pickedContainerError, unreadContainersError } from './run-refusal'
 import { admitStart } from './start-admission'
 import { targetAuditDetails } from './target-audit'
 import type { AutomationRun, RunAutomationInput, RunnableAutomationOption } from '@/shared/contracts/automation'
@@ -72,12 +73,13 @@ const hostedTargetName = (user: ShortcutUser, target: HostedTarget) => {
 }
 
 /** The container that a shortcut is saved for. It has to be the one that was picked. */
-async function workflowContainerName({ name, id }: Extract<Target, { kind: 'container' }>) {
+async function workflowContainerName({ name, id, hostId = localDockerHostId }: Extract<Target, { kind: 'container' }>) {
   await requireFeature('feature.docker', 'api')
-  const containers = await orchestratorPlatformClient.listWorkflowContainers().catch((error: unknown) => {
-    throw machineRefusalError(error)
-  })
-  const container = containers.find(item => item.name === name)
+  const { containers, failure } = await orchestratorPlatformClient.listWorkflowContainers()
+  const container = containers.find(item => item.hostId === hostId && item.name === name)
+  if (!container && isLocalDockerHost(hostId) && failure !== null) throw unreadContainersError(failure)
+  // An agent without any container is rare, and one that is away has none to show.
+  if (!isLocalDockerHost(hostId) && !containers.some(item => item.hostId === hostId)) throw unreadContainersError()
   if (!container) throw pickedContainerError('containerLost')
   if (id && container.id !== id) throw pickedContainerError('containerReplaced')
   return name

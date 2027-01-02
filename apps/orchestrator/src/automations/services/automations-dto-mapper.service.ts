@@ -29,7 +29,10 @@ import { AutomationTrigger } from '../entities/automation-trigger.entity';
 import { readStoredCreated } from '../management/run-management';
 import { AutomationStepResult } from '../runner/automation-runner.types';
 import { parseAutomationTagsJson } from '../tags/automation-tags';
-import { storedMachineOf } from '@rebroid/core/automation/stored-target';
+import {
+  containerHostOf,
+  storedMachineOf,
+} from '@rebroid/core/automation/stored-target';
 
 @Injectable()
 export class AutomationsDtoMapper {
@@ -221,9 +224,16 @@ const machineFieldsOf = (
   targetDeviceId,
   targetKind,
   ...(targetKind === 'virtual-machine' && { targetHostId }),
+  ...(targetKind === 'container' && dockerHostFieldOf(targetHostId)),
   ...(targetKind === 'container' &&
     targetAttachmentId && { targetContainerId: targetAttachmentId }),
 });
+
+/** The Docker host of a container behind an agent. Nothing on Rebroid's own. */
+const dockerHostFieldOf = (column: string | null | undefined) => {
+  const { hostId } = containerHostOf(column);
+  return hostId === undefined ? {} : { targetHostId: hostId };
+};
 
 const toIso = (value: Date | string | null | undefined) =>
   value ? new Date(value).toISOString() : null;

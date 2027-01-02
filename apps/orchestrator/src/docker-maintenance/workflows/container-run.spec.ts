@@ -136,6 +136,35 @@ describe('a workflow run on a container', () => {
     expect(engine.changes()).toEqual([expect.stringContaining(updated)]);
   });
 
+  it('stays on the host of its agent, also after an update', async () => {
+    let updated = '';
+    world.act.mockImplementation(async () => {
+      engine.containers.splice(0);
+      updated = engine.put({ name: 'db' }).Id;
+      return { state: 'done', outputs: {}, text: 'Updated.' };
+    });
+    const { id } = await start(
+      [
+        step('rebroid.docker.updateContainer', {
+          id: 'update',
+          with: { container: { id: 'db', hostId: 'far' } },
+        }),
+        step('machine.shutdown'),
+      ],
+      onContainer('db', undefined, 'far'),
+    );
+    const run = await world.finished(id);
+    expect(run).toMatchObject({
+      status: 'success',
+      targetHostId: 'container-engine/far',
+      targetAttachmentId: updated,
+    });
+    expect(new Set(engine.onHost.mock.calls.flat())).toEqual(new Set(['far']));
+    expect(engine.activity).toHaveBeenLastCalledWith(
+      expect.objectContaining({ hostId: 'far', containerId: updated }),
+    );
+  });
+
   it('asks web about the account first, before every step and after a command', async () => {
     await finish([condition, step('machine.start'), command()]);
     const asked = world.authorization.assertAllowed.mock.calls as unknown as [

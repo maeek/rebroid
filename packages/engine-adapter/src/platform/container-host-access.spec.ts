@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { containerInspect } from '../testing/fake-container-engine';
-import { commandRefusalOf } from './protected-container';
-import { withVolumeHostPaths } from './volume-host-paths';
+import type Dockerode from 'dockerode';
+import { commandRefusalOf, withVolumeHostPaths } from './container-host-access';
 
 const refusalOf = async (
   Options: Record<string, string> | null,
@@ -9,8 +8,8 @@ const refusalOf = async (
 ) =>
   commandRefusalOf(
     await withVolumeHostPaths(
-      containerInspect({
-        mounts: [
+      {
+        Mounts: [
           {
             Type: 'volume',
             Name: 'data',
@@ -18,10 +17,10 @@ const refusalOf = async (
             RW,
           },
         ],
-      }),
+      } as Dockerode.ContainerInspectInfo,
       async () => ({ Driver, Options }),
     ),
-    { container: null, displaySidecar: { name: 'rebroid-display-sidecar' } },
+    null,
     '/run/docker.sock',
   );
 

@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { commandRefusalOf } from '@rebroid/engine-adapter';
 import type Dockerode from 'dockerode';
 import { parse } from 'yaml';
 import { containerInspect } from '../testing/fake-container-engine';
 import {
-  commandRefusalOf,
   factsOfInspect,
   factsOfListed,
   ownNameOf,
@@ -141,7 +141,7 @@ describe('commands in containers', () => {
   const refusal = (fields: Parameters<typeof containerInspect>[0]) =>
     commandRefusalOf(
       containerInspect(fields),
-      rebroid,
+      rebroid.container,
       '/run/engine/custom.sock',
     );
   const bind = (Source: string, RW = true) => ({
@@ -370,7 +370,7 @@ describe('commands in containers', () => {
 
   it.each(['/', '/run', '/var/run'])('refuses them with %s', (path) => {
     expect(refusal(bind(path))).not.toBeNull();
-    expect(commandRefusalOf(containerInspect(bind(path)), outside, null)).toBe(
+    expect(commandRefusalOf(containerInspect(bind(path)), null, null)).toBe(
       'host-path',
     );
   });

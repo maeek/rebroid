@@ -24,6 +24,7 @@ import { inventoryVolumesFromSummary } from '../mapping/platform-volume';
 import { id as resourceId, imageReference } from '../operations/args';
 import { logDuplex } from './container-log';
 import { pruneBuildCache, unusedBuildCache } from './build-cache';
+import { ContainerCommands } from './container-commands';
 import { ContainerEdits } from './container-edits';
 import { containerNameOf } from './container-recreation';
 import { ContainerShells } from './container-shells';
@@ -104,6 +105,8 @@ export interface LocalEnginePortsOptions {
   retryRemoval?: boolean;
   /** What measures volumes. Without it they cannot be measured. */
   volumeSizeHelper?: VolumeSizeHelper;
+  /** The container that this process runs in. No command runs where its data is mounted. */
+  ownContainerId?: string | null;
   /** How a new container is watched after an update. */
   updateChecks?: UpdateChecks;
 }
@@ -158,6 +161,7 @@ export const localEnginePorts = ({
   inventory,
   retryRemoval = false,
   volumeSizeHelper,
+  ownContainerId = null,
   updateChecks,
 }: LocalEnginePortsOptions): EnginePorts => {
   // The engine's changes are not followed here, so nothing may be kept.
@@ -173,6 +177,7 @@ export const localEnginePorts = ({
   const updates = new ContainerUpdates(engine, pulls, edits, updateChecks);
   const usage = new ContainerUsageSampler(engine);
   const shells = new ContainerShells(engine, guard);
+  const commands = new ContainerCommands(engine, guard, ownContainerId);
   const volumeSizes = new VolumeSizes(engine, volumeSizeHelper);
 
   const own = (hostId: string) => {
@@ -494,6 +499,12 @@ export const localEnginePorts = ({
             transport: 'local',
           };
         }),
+
+      async runCommand(ref, request, signal) {
+        own(ref.hostId);
+        assertId(ref.id, missingContainer);
+        return commands.run(ref, request, signal);
+      },
 
       async start(ref, signal) {
         const { Id } = await changeableContainer(ref, signal);

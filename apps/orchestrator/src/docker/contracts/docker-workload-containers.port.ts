@@ -1,3 +1,7 @@
+import type { ContainerCommandOutput } from '@rebroid/engine-adapter/contracts';
+
+export type { ContainerCommandOutput };
+
 export const DOCKER_WORKLOAD_CONTAINERS = Symbol('DOCKER_WORKLOAD_CONTAINERS');
 
 /** A container as a workflow is bound to it: the id decides, and the name must still be the same. */
@@ -47,7 +51,9 @@ export type WorkloadContainerFailure =
   /** The request was sent and its answer was lost, so it may have been carried out. */
   | 'uncertain'
   /** The time limit of a command ended. The command itself may go on. */
-  | 'timeout';
+  | 'timeout'
+  /** The agent of the host said why. The message of the cause is safe to show. */
+  | 'explained';
 
 /** Why the engine or Rebroid did not do it. It holds no text for people. */
 export class WorkloadContainerError extends Error {
@@ -80,17 +86,26 @@ export interface ContainerCommand {
   workingDirectory?: string;
 }
 
-export interface ContainerCommandOutput {
-  exitCode: number;
-  /** The newest part of what the command printed. Empty when it is not text. */
-  stdout: string;
-  stderr: string;
-  outputTruncated: boolean;
-  outputIsText: boolean;
+/** A container with its host. */
+export interface HostWorkloadContainer extends WorkloadContainerListing {
+  hostId: string;
+  /** Null on Rebroid's own host. */
+  hostName: string | null;
+}
+
+/** The containers workflows may use, by the host that they run on. */
+export interface WorkloadContainerHostsPort {
+  /** Of a host that is unknown or away as well: every method then fails as `engine-away`. */
+  on(hostId: string): DockerWorkloadContainersPort;
+  /**
+   * The containers of every host that answers. `failure` says why those of
+   * Rebroid's own host are missing, and is null when they are not.
+   */
+  list(): Promise<{ containers: HostWorkloadContainer[]; failure: unknown }>;
 }
 
 /**
- * The containers workflows may use. Every method refuses a container that
+ * The containers of one host that workflows may use. Every method refuses a container that
  * belongs to Rebroid, and checks it itself, so a caller cannot leave it out.
  */
 export interface DockerWorkloadContainersPort {

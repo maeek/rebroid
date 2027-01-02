@@ -145,14 +145,15 @@ export function AutomationTriggersTable({
 }) {
   const t = useTranslations('automationTriggers.table')
   const columns = useMemo<DataGridColumnDef<AutomationTrigger>[]>(() => {
-    /** The host of a virtual machine, the kind of a container, or how a device is used. Nothing without a machine. */
+    /** The host of a virtual machine or of a container behind an agent, the kind of another container, or how a device is used. Nothing without a machine. */
     const targetDetail = ({ target, profileName, profileMode }: AutomationTrigger) => {
       if (!target) return null
       const machine = machineByTarget.get(workflowTargetKey(target))
       if (machine?.kind === 'virtual-machine') return machine.hostName ?? machine.hostId
       if (target.kind === 'virtual-machine') return target.hostId
       if (target.kind === 'container-workspace') return t('containerWorkspace')
-      if (target.kind === 'container') return t('container')
+      if (machine?.kind === 'container' && machine.hostName) return machine.hostName
+      if (target.kind === 'container') return target.hostId ?? t('container')
       if (machine?.kind === 'external') return t('verifiedAttachmentRequired')
       return t('profile', { name: profileName ?? 'default', mode: profileMode ?? 'persistent' })
     }

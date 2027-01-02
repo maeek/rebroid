@@ -616,7 +616,8 @@ describe('execution authorization', () => {
       [{ kind: 'container', name: 'db' }, true],
       [{ kind: 'container', name: 'db', id: 'c'.repeat(64) }, true],
       [{ kind: 'container', name: '../db' }, false],
-      [{ kind: 'container', name: 'db', hostId: 'lab' }, false],
+      [{ kind: 'container', name: 'db', hostId: 'lab' }, true],
+      [{ kind: 'container', name: 'db', hostId: '../lab' }, false],
       [{ kind: 'device', id: 'app' }, false]
     ])('takes the target %o: %s', (target, valid) => {
       const request = {

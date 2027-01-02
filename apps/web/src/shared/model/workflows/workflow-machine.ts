@@ -40,15 +40,20 @@ export function runMachine(run: RunTarget): WorkflowMachineRef | null {
   const { targetKind: kind, targetDeviceId: id, targetHostId, targetContainerId } = run
   if (!kind || id === undefined) return null
   if (kind === 'virtual-machine') return { kind, hostId: targetHostId ?? '', id }
-  if (kind === 'container') return { kind, id, containerId: targetContainerId }
+  if (kind === 'container') return { kind, ...dockerHost(targetHostId), id, containerId: targetContainerId }
   return { kind, id }
 }
 
-/** One text per machine. A UUID is only unique on its host, so a virtual machine's names both. */
+/** Left out for a container on Rebroid's own host. */
+const dockerHost = (hostId: string | undefined) => (hostId === undefined ? {} : { hostId })
+
+/** A UUID and the name of a container are only unique on their host. */
+const keyOf = (kind: string, hostId: string | undefined, id: string) =>
+  hostId === undefined ? `${kind}:${id}` : `${kind}:${hostId}:${id}`
+
+/** One text per machine, with its host where it has one of its own. */
 export const workflowMachineKey = (machine: WorkflowMachineRef) =>
-  machine.kind === 'virtual-machine'
-    ? `${machine.kind}:${machine.hostId}:${machine.id}`
-    : `${machine.kind}:${machine.id}`
+  keyOf(machine.kind, 'hostId' in machine ? machine.hostId : undefined, machine.id)
 
 type DeviceKind = { kind: 'managed' | 'external' }
 
@@ -66,15 +71,19 @@ export function machineTarget(machine: WorkflowMachineRef): WorkflowTargetRef {
   const { kind, id } = machine
   if (kind === 'virtual-machine') return { kind, hostId: machine.hostId, uuid: id }
   if (kind === 'container-workspace') return { kind, id }
-  if (kind === 'container') return { kind, name: id, ...(machine.containerId && { id: machine.containerId }) }
+  if (kind === 'container')
+    return {
+      kind,
+      ...dockerHost(machine.hostId),
+      name: id,
+      ...(machine.containerId && { id: machine.containerId })
+    }
   return { kind: 'device', id }
 }
 
 /** One text per target. A schedule does not say whether its device is managed or external. */
 export const workflowTargetKey = (target: WorkflowTargetRef) =>
-  target.kind === 'virtual-machine'
-    ? `${target.kind}:${target.hostId}:${target.uuid}`
-    : `${target.kind}:${targetIdOf(target)}`
+  keyOf(target.kind, 'hostId' in target ? target.hostId : undefined, targetIdOf(target))
 
 /** The machines by the target that a schedule names them with. */
 export const machinesByTarget = <Machine extends WorkflowMachineRef>(machines: readonly Machine[]) =>

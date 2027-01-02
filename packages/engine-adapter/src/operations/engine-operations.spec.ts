@@ -43,6 +43,15 @@ const samples: {
     openShell: [db, { shellId, startedAt: '2026-12-13T12:00:00Z', user: '0' }],
     resizeShell: [db, shellId, { cols: 80, rows: 24 }],
     closeShell: [db, shellId],
+    runCommand: [
+      db,
+      {
+        command: ['backup', '--all'],
+        user: null,
+        workingDirectory: '/data',
+        timeoutMs: 1_000,
+      },
+    ],
     start: [db],
     stop: [db],
     restart: [db],

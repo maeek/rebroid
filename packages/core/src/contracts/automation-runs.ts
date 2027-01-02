@@ -98,7 +98,7 @@ const targetFields = {
   ]),
   targetHostId: z.string().optional().meta({
     description:
-      "The libvirt host of a virtual machine, whose UUID is in targetDeviceId.",
+      "The libvirt host of a virtual machine, whose UUID is in targetDeviceId, or the Docker host of a container behind an agent. Left out for a container on Rebroid's own host.",
   }),
   targetContainerId: z.string().optional().meta({
     description:

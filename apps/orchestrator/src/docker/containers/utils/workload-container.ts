@@ -1,8 +1,10 @@
 import type Dockerode from 'dockerode';
-import type {
-  WorkloadContainer,
-  WorkloadContainerListing,
-  WorkloadContainerState,
+import {
+  WorkloadContainerError,
+  type WorkloadContainer,
+  type WorkloadContainerAction,
+  type WorkloadContainerListing,
+  type WorkloadContainerState,
 } from '../../contracts/docker-workload-containers.port';
 import {
   composeProjectOf,
@@ -76,4 +78,24 @@ export const answerLimitMs = (
   const seconds = StopTimeout ?? engineStopSeconds;
   if (seconds < 0) return maxStopAnswerMs;
   return Math.min(seconds * 1_000 + stopAnswerMarginMs, maxStopAnswerMs);
+};
+
+/** Whether the container is as the action would leave it. Throws when the action does not fit its state. */
+export const actionIsDone = (
+  action: WorkloadContainerAction,
+  state: WorkloadContainerState,
+) => {
+  switch (action) {
+    case 'start':
+    case 'restart':
+      if (state === 'paused') throw new WorkloadContainerError('paused');
+      return action === 'start' && state === 'running';
+    case 'stop':
+    case 'kill':
+      return state === 'off';
+    case 'pause':
+    case 'unpause':
+      if (state === 'off') throw new WorkloadContainerError('not-running');
+      return state === (action === 'pause' ? 'paused' : 'running');
+  }
 };

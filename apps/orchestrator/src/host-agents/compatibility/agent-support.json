@@ -127,6 +127,7 @@
       "engine.containers.rename",
       "engine.containers.resizeShell",
       "engine.containers.restart",
+      "engine.containers.runCommand",
       "engine.containers.settings",
       "engine.containers.startEdit",
       "engine.containers.startUpdate",

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { DockerContainerAccess } from '@rebroid/core/contracts/docker';
+import { commandRefusalOf, withVolumeHostPaths } from '@rebroid/engine-adapter';
 import type Dockerode from 'dockerode';
 import { OperationDeadline } from '../../../common/operation-deadline';
 import type {
@@ -10,13 +11,11 @@ import type { DockerOperationOptions } from '../../contracts/docker-operation-op
 import { managedOwnerOf, platformKind } from '../../contracts/resource-labels';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
-  commandRefusalOf,
   factsOfInspect,
   ownNameOf,
   protectionOf,
   type RebroidIdentity,
 } from '../../utils/protected-container';
-import { withVolumeHostPaths } from '../../utils/volume-host-paths';
 import { DockerContainerLifecycleService } from './docker-container-lifecycle.service';
 import { DockerRebroidIdentityService } from './docker-rebroid-identity.service';
 
@@ -66,7 +65,7 @@ export class DockerContainerAccessService implements DockerContainerAccessPort {
       ownService,
       hostAccess: commandRefusalOf(
         mounted,
-        identity,
+        identity.container,
         this.engine.localSocketPath,
       ),
     };

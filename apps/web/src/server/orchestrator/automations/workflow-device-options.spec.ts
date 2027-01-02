@@ -25,7 +25,7 @@ beforeEach(() => {
     hosts: [],
     machines: []
   })
-  vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockResolvedValue([])
+  vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockResolvedValue({ containers: [], failure: null })
 })
 
 it('names the managed devices first, then the external devices the account owns', async () => {
@@ -48,11 +48,24 @@ const account = (isPlatformAdmin: boolean, view = true) =>
   >[0]
 
 it('names containers for administrators only, and does not hold a page up for a silent engine', async () => {
-  vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockResolvedValue([
-    { id: 'c1', name: 'db', image: 'postgres:18', composeProject: null }
-  ])
+  vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockResolvedValue({
+    containers: [
+      { id: 'c1', name: 'db', image: 'postgres:18', composeProject: null, hostId: 'local', hostName: null },
+      { id: 'c2', name: 'db', image: 'postgres:18', composeProject: null, hostId: 'far', hostName: 'Attic' }
+    ],
+    failure: null
+  })
   expect(await listWorkflowMachines(account(true))).toEqual([
-    { kind: 'container', id: 'db', containerId: 'c1', name: 'db', description: 'postgres:18' }
+    { kind: 'container', id: 'db', containerId: 'c1', name: 'db', description: 'postgres:18' },
+    {
+      kind: 'container',
+      hostId: 'far',
+      hostName: 'Attic',
+      id: 'db',
+      containerId: 'c2',
+      name: 'db (Attic)',
+      description: 'Attic · postgres:18'
+    }
   ])
   expect(orchestratorPlatformClient.listWorkflowContainers).toHaveBeenLastCalledWith(3_000)
   expect(await listWorkflowMachines(account(false))).toEqual([])

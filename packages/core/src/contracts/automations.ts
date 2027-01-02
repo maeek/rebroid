@@ -221,7 +221,15 @@ const automationGridRowSchema = named("AutomationGridRowDto", {
       description: "The container workspaces that a schedule runs on.",
     }),
   targetContainers: z
-    .array(named("ScheduledContainerDto", { name: z.string() }))
+    .array(
+      named("ScheduledContainerDto", {
+        name: z.string(),
+        hostId: z.string().optional().meta({
+          description:
+            "The Docker host behind an agent. Left out on Rebroid's own.",
+        }),
+      }),
+    )
     .meta({ description: "The containers that a schedule runs on." }),
 });
 export type AutomationGridRow = z.output<typeof automationGridRowSchema>;

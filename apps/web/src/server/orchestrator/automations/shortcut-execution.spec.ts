@@ -191,7 +191,10 @@ describe('on a virtual machine or a container', () => {
         { hostId: 'lab', uuid, name: 'debian', displayName: 'Build server', ownerUserId: 'owner' }
       ]
     } as never)
-    vi.mocked(platform.listWorkflowContainers).mockResolvedValue([{ id: containerId, name: 'web' }] as never)
+    vi.mocked(platform.listWorkflowContainers).mockResolvedValue({
+      containers: [{ id: containerId, name: 'web', hostId: 'local' }],
+      failure: null
+    } as never)
   })
   const workflowFor = (type: string) =>
     ({
@@ -273,7 +276,7 @@ describe('on a virtual machine or a container', () => {
       code: 'conflict',
       messageValues: { reason: 'containerReplaced' }
     })
-    vi.mocked(platform.listWorkflowContainers).mockResolvedValue([])
+    vi.mocked(platform.listWorkflowContainers).mockResolvedValue({ containers: [], failure: null })
     await expect(validateShortcutExecution(administrator, onContainer)).rejects.toMatchObject({
       code: 'not_found',
       messageValues: { reason: 'containerLost' }

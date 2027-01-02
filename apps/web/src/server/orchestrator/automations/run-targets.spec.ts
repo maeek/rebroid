@@ -33,10 +33,13 @@ beforeEach(() => {
   vi.clearAllMocks()
   offFeatures.clear()
   offFeatures.add('feature.docker')
-  vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockResolvedValue([
-    { id: 'c2', name: 'web', image: 'nginx:1', composeProject: 'shop' },
-    { id: 'c1', name: 'db', image: 'postgres:18', composeProject: null }
-  ])
+  vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockResolvedValue({
+    containers: [
+      { id: 'c2', name: 'web', image: 'nginx:1', composeProject: 'shop', hostId: 'local', hostName: null },
+      { id: 'c1', name: 'db', image: 'postgres:18', composeProject: null, hostId: 'local', hostName: null }
+    ],
+    failure: null
+  })
   vi.mocked(shortcutOptionsFor).mockResolvedValue({ workflows: [], targets: [device] })
   vi.mocked(containerWorkspacesClient.list).mockResolvedValue({ workspaces: [] })
   const machine = { hostId: 'lab', displayName: null, icon: null, osIcon: null }
@@ -138,9 +141,10 @@ describe('containers', () => {
     'say that they are missing because of %s',
     async reason => {
       signIn(true)
-      vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockRejectedValue(
-        new OrchestratorRequestError(runFailures[reason], 409)
-      )
+      vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockResolvedValue({
+        containers: [],
+        failure: runFailures[reason]
+      })
       expect((await readWorkflowRunTargets()).missing).toEqual({ docker: reason })
     }
   )

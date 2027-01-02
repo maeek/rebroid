@@ -1,4 +1,5 @@
 import {
+  containerHostOf,
   deviceHostId,
   noMachineHostId,
 } from '@rebroid/core/automation/stored-target';
@@ -75,7 +76,7 @@ export const gridTargets = (rows: readonly GridTargetRow[]) => ({
     .map(({ id }) => ({ id })),
   targetContainers: rows
     .filter(({ kind }) => kind === 'container')
-    .map(({ id }) => ({ name: id })),
+    .map(({ hostId, id }) => ({ name: id, ...containerHostOf(hostId) })),
 });
 
 export const readAutomationGridPage = async <T extends GridResource>(

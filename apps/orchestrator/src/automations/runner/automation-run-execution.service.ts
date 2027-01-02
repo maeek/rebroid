@@ -608,7 +608,11 @@ const runOrigin = (
 /** The machine by what names it, without what was true of it before a step replaced it. */
 const sameMachine = (target: WorkflowTarget): WorkflowTarget => {
   if (target.kind === 'container')
-    return { kind: target.kind, name: target.name };
+    return {
+      kind: target.kind,
+      name: target.name,
+      ...(target.hostId !== undefined && { hostId: target.hostId }),
+    };
   return target.kind === 'device'
     ? {
         kind: target.kind,
