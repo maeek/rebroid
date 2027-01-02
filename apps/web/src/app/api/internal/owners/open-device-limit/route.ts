@@ -1,3 +1,4 @@
+import { accountGroupsHeader } from '@rebroid/core/access/headers'
 import { runtimeQuotaHeaderValues, runtimeQuotaHeaders } from '@rebroid/core/machines/runtime-quota'
 import { userService } from '@/server/auth/user'
 import {
@@ -8,7 +9,7 @@ import {
 } from '@/server/http/internal-route'
 
 /**
- * The orchestrator asks here for an owner's open-device limit before it starts a device on its own, for example
+ * The orchestrator asks here for an owner's open-device limit and groups before it starts a device on its own, for example
  * after a backup stopped it. The limit comes back in the same header workflow authorization uses.
  */
 export const GET = (request: Request) =>
@@ -21,6 +22,7 @@ export const GET = (request: Request) =>
         status: 204,
         headers: {
           ...internalRouteHeaders,
+          [accountGroupsHeader]: account.groupIds.join(','),
           [runtimeQuotaHeaders.maxOpenApps]: 'unlimited',
           ...runtimeQuotaHeaderValues({ maxOpenApps: account.effectiveQuotas.maxOpenApps })
         }

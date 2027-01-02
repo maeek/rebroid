@@ -14,6 +14,7 @@ import { GroupMembershipPicker } from '@/shared/ui/group-membership-picker'
 import { SettingsBlock, SettingsField, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
+import { ZonePlacementSection } from '@/shared/ui/zones/zone-placement-section'
 import { EffectivePermissions } from '../../../components/effective-permissions'
 import { LimitResults } from '../../../components/limit-results'
 import { useRefusedFields } from '../../../components/use-refused-fields'
@@ -107,6 +108,13 @@ export const UserAccessSection = ({
           </SettingsBlock>
         ) : null}
       </SettingsSection>
+      {user && !user.isPlatformAdmin ? (
+        <ZonePlacementSection
+          kind='users'
+          memberId={user.id}
+          name={user.name || user.username}
+        />
+      ) : null}
       <SettingsSection
         title={t('limits.title')}
         description={user ? limitSource(access) : undefined}

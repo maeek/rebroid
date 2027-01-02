@@ -421,6 +421,12 @@
         "update": "更新 Webhook 监听器",
         "remove": "移除 Webhook 监听器"
       }
+    },
+    "zone": {
+      "create": "添加区域",
+      "update": "更新区域",
+      "delete": "删除区域",
+      "assign": "更改区域成员"
     }
   },
   "value": {
@@ -481,6 +487,7 @@
     "docker_clean_up_settings": "Docker 清理设置",
     "access_rules": "API 令牌和 AI 助手的规则",
     "own_assistant_limits": "自己 AI 助手的限制",
-    "assistant": "AI 助手"
+    "assistant": "AI 助手",
+    "zone": "区域"
   }
 }

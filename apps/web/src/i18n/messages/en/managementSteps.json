@@ -234,6 +234,7 @@
     "shortcut": "button",
     "user": "account person",
     "group": "permissions role team",
+    "zone": "access agents permissions",
     "audit": "history log events",
     "platform": "rebroid settings server",
     "maintenance": "clean up task cron",
@@ -371,6 +372,11 @@
       "name": "Group",
       "choose": "Choose a group",
       "none": "No groups"
+    },
+    "zone": {
+      "name": "Zone",
+      "choose": "Choose a zone",
+      "none": "No zones"
     },
     "backup": {
       "name": "Backup",
@@ -1319,6 +1325,28 @@
         "about": "Its members lose the permissions of the group."
       }
     },
+    "zone": {
+      "list": {
+        "name": "List zones",
+        "about": "Zones with their hosts and accounts."
+      },
+      "get": {
+        "name": "Get zone details",
+        "about": "The hosts and accounts of one zone."
+      },
+      "create": {
+        "name": "Create zone",
+        "about": "Its accounts can create and start machines on its hosts."
+      },
+      "update": {
+        "name": "Change zone",
+        "about": "A list that is filled in replaces the one the zone has."
+      },
+      "delete": {
+        "name": "Delete zone",
+        "about": "Its hosts and accounts stay."
+      }
+    },
     "audit": {
       "list": {
         "name": "List audit events",
@@ -1987,7 +2015,11 @@
     "totalIopsSecMaxLength": "Burst of all operations",
     "readIopsSecMaxLength": "Burst of read operations",
     "writeIopsSecMaxLength": "Burst of write operations",
-    "sizeIopsSec": "Size of one operation"
+    "sizeIopsSec": "Size of one operation",
+    "everyone": "For everyone",
+    "users": "Accounts",
+    "zone_hosts": "Hosts",
+    "zones": "Zones"
   },
   "help": {
     "backup_create_label": "Becomes part of the file name, such as nightly or before-update.",

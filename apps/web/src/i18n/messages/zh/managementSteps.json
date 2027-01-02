@@ -234,6 +234,7 @@
     "shortcut": "按钮",
     "user": "账户 人员",
     "group": "权限 角色",
+    "zone": "访问 代理 权限",
     "audit": "历史 日志",
     "platform": "rebroid 设置 服务器",
     "maintenance": "清理 定时",
@@ -371,6 +372,11 @@
       "name": "组",
       "choose": "选择组",
       "none": "没有组"
+    },
+    "zone": {
+      "name": "区域",
+      "choose": "选择区域",
+      "none": "没有区域"
     },
     "backup": {
       "name": "备份",
@@ -1319,6 +1325,28 @@
         "about": "其成员会失去该组的权限。"
       }
     },
+    "zone": {
+      "list": {
+        "name": "列出区域",
+        "about": "区域及其主机和账户。"
+      },
+      "get": {
+        "name": "获取区域详情",
+        "about": "单个区域的主机和账户。"
+      },
+      "create": {
+        "name": "创建区域",
+        "about": "其账户可以在其主机上创建和启动机器。"
+      },
+      "update": {
+        "name": "更改区域",
+        "about": "填写的列表会替换区域现有的列表。"
+      },
+      "delete": {
+        "name": "删除区域",
+        "about": "其主机和账户会保留。"
+      }
+    },
     "audit": {
       "list": {
         "name": "列出审计事件",
@@ -1987,7 +2015,11 @@
     "totalIopsSecMaxLength": "总操作数突发时长",
     "readIopsSecMaxLength": "读取操作突发时长",
     "writeIopsSecMaxLength": "写入操作突发时长",
-    "sizeIopsSec": "单次操作大小"
+    "sizeIopsSec": "单次操作大小",
+    "everyone": "面向所有人",
+    "users": "账户",
+    "zone_hosts": "主机",
+    "zones": "区域"
   },
   "help": {
     "backup_create_label": "会成为文件名的一部分，例如 nightly 或 before-update。",

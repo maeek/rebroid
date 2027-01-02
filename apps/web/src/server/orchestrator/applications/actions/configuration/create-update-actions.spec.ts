@@ -156,7 +156,6 @@ describe('internet route on creation', () => {
     expect(orchestratorAppCatalogClient.createApplication).toHaveBeenCalledWith(
       expect.objectContaining({ egressGatewayId: 'gw-se' }),
       expect.anything(),
-      null,
       expect.anything()
     )
   })

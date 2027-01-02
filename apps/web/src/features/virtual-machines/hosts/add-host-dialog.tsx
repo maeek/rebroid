@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { defaultZoneId } from '@rebroid/core/contracts/zone-values'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -25,7 +26,10 @@ import { toast } from '@/hooks/use-toast'
 import { createHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
+import { hasOwnZones } from '@/shared/model/zones/zone-access'
 import { pagePath } from '@/shared/navigation/path'
+import { useZoneDirectory } from '@/shared/ui/zones/use-zone-directory'
+import { ZonesSelect } from '@/shared/ui/zones/zones-select'
 import { AddHostStepper, type AddedHostKind } from './add-host-stepper'
 import { AddSshHostSteps, type SshStep } from './add-ssh-host-steps'
 import { AgentCommandBlock, type AgentCommandFormat, type AgentCommands } from './agent-command'
@@ -42,6 +46,7 @@ import type {
 type Draft = {
   kind: AddedHostKind
   name: string
+  zoneIds: string[]
   /** Null until the admin edits it, so the field starts with this page's own host name. */
   agentAddress: string | null
   services: AgentServices
@@ -54,6 +59,7 @@ type Draft = {
 const emptyDraft: Draft = {
   kind: 'agent',
   name: '',
+  zoneIds: [defaultZoneId],
   agentAddress: null,
   services: { virtualMachines: true, docker: false },
   address: '',
@@ -74,7 +80,8 @@ const toInput = (draft: Draft, services: AgentServices): CreateVirtualMachineHos
         kind: 'agent',
         name: draft.name.trim(),
         address: (draft.agentAddress ?? defaultAgentAddress()).trim(),
-        ...services
+        ...services,
+        zoneIds: draft.zoneIds
       }
     : {
         kind: 'ssh',
@@ -83,7 +90,8 @@ const toInput = (draft: Draft, services: AgentServices): CreateVirtualMachineHos
         // The request has a default for a port that is left out.
         ...(draft.port.trim() ? { port: Number(draft.port) } : {}),
         username: draft.username.trim(),
-        ...(draft.fingerprint.trim() ? { hostKeyFingerprint: draft.fingerprint.trim() } : {})
+        ...(draft.fingerprint.trim() ? { hostKeyFingerprint: draft.fingerprint.trim() } : {}),
+        zoneIds: draft.zoneIds
       }
 
 /** The clipboard can refuse, as on a page without HTTPS. The next step shows the command either way. */
@@ -213,6 +221,8 @@ export const AddHostDialog = ({
   const t = useTranslations('virtualMachines.hosts.addDialog')
   const agent = useTranslations('virtualMachines.hosts.agent')
   const kinds = useTranslations('virtualMachines.hosts.kind')
+  const tZones = useTranslations('zones')
+  const zones = useZoneDirectory()?.zones
   const queryClient = useQueryClient()
   const router = useRouter()
   const [draft, setDraft] = useState<Draft>({ ...emptyDraft, kind: initial?.kind ?? emptyDraft.kind })
@@ -329,6 +339,22 @@ export const AddHostDialog = ({
               onChange={event => change({ name: event.target.value })}
             />
           </FormField>
+          {zones && hasOwnZones(zones) ? (
+            <FormField
+              layout='vertical'
+              label={tZones('title')}
+              description={
+                draft.zoneIds.length === 0 ? tZones('placement.none.hosts') : tZones('placement.about.hosts')
+              }
+            >
+              <ZonesSelect
+                zones={zones}
+                value={draft.zoneIds}
+                disabled={pending}
+                onChange={zoneIds => change({ zoneIds })}
+              />
+            </FormField>
+          ) : null}
           {draft.kind === 'agent' ? (
             <>
               <AgentAddressField

@@ -10,6 +10,7 @@ import { platformOperations } from './platform'
 import { remoteDesktopOperations } from './remote-desktops'
 import { virtualMachineOperations } from './virtual-machines'
 import { workflowOperations } from './workflows'
+import { zoneOperations } from './zones'
 
 export const publicOperations = [
   ...applicationOperations,
@@ -22,5 +23,6 @@ export const publicOperations = [
   ...workflowOperations,
   ...integrationOperations,
   ...directoryOperations,
+  ...zoneOperations,
   ...platformOperations
 ]

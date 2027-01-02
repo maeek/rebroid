@@ -583,7 +583,8 @@
       "users": "Users",
       "volumes": "Volumes",
       "webhooks": "Webhooks",
-      "workflows": "Workflows"
+      "workflows": "Workflows",
+      "zones": "Zones"
     }
   },
   "machinePulse": {

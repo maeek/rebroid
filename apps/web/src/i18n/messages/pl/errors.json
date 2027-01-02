@@ -197,7 +197,12 @@
     "saved_sign_in_key_passphrase": "To hasło nie otwiera tego klucza prywatnego.",
     "saved_sign_in_certificate_invalid": "To nie jest certyfikat użytkownika SSH dla tego klucza prywatnego.",
     "saved_sign_in_certificate_expired": "Ten certyfikat SSH wygasł.",
-    "saved_sign_in_unavailable": "Nie udało się zapisać logowania, bo pęk kluczy szyfrowania jest niedostępny."
+    "saved_sign_in_unavailable": "Nie udało się zapisać logowania, bo pęk kluczy szyfrowania jest niedostępny.",
+    "agent_not_allowed": "To konto nie może uruchamiać maszyn na tym agencie. Poproś administratora o dostęp.",
+    "zone_not_found": "Ta strefa już nie istnieje. Odśwież stronę i spróbuj ponownie.",
+    "zone_name_taken": "Inna strefa ma już tę nazwę. Wpisz inną.",
+    "zone_limit_reached": "Osiągnięto maksymalną liczbę stref. Najpierw usuń jedną z nich.",
+    "zone_is_default": "Nie można usunąć domyślnej strefy. Możesz ją wyłączyć."
   },
   "external": {
     "quotaReached": "Osiągnięto limit otwartych urządzeń. Najpierw rozłącz albo zatrzymaj urządzenie.",
@@ -228,5 +233,8 @@
     "streamUnavailable": "Ekran kontenera jest niedostępny.",
     "groupMissing": "Wybrana grupa już nie istnieje. Odśwież stronę i spróbuj ponownie.",
     "settingsUnreadable": "Nie można odczytać zapisanych ustawień tego środowiska. Najpierw otwórz je i zapisz ponownie."
+  },
+  "zones": {
+    "memberMissing": "Wybrany agent, konto lub grupa już nie istnieje. Odśwież stronę i spróbuj ponownie."
   }
 }

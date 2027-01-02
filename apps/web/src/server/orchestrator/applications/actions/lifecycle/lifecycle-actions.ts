@@ -62,7 +62,7 @@ export const requestApplicationStartAction = async (
         }
       })
       await enforceRuntimeQuotas(currentApp.runtime, user.quotas)
-      const command = await orchestratorAppLifecycleClient.startApplication(id, input, user.quotas.maxOpenApps)
+      const command = await orchestratorAppLifecycleClient.startApplication(id, input, user)
       recordApplicationAudit(
         user.ownerUserId,
         'application.start',
@@ -92,7 +92,7 @@ export const requestApplicationStopAction = async (applicationId: string, option
         ownedRuntimeControlMessage,
         requireApplicationPermissions('You do not have permission to stop applications.', 'applications:stop')
       )
-      const command = await orchestratorAppLifecycleClient.stopApplication(id, { restart })
+      const command = await orchestratorAppLifecycleClient.stopApplication(id, { restart }, user)
       recordApplicationAudit(user.ownerUserId, 'application.stop', { id, name: command.name })
       revalidateApplicationList()
       revalidateApplicationDetail(id)
@@ -125,7 +125,7 @@ export const recreateApplicationAction = async (applicationId: string) =>
         )
       )
       await enforceRuntimeQuotas(app.runtime, user.quotas)
-      const command = await orchestratorAppLifecycleClient.recreateApplication(id, user.quotas.maxOpenApps)
+      const command = await orchestratorAppLifecycleClient.recreateApplication(id, user)
       recordApplicationAudit(user.ownerUserId, 'application.recreate', { id, name: command.name })
       revalidateApplicationList()
       revalidateApplicationDetail(id)

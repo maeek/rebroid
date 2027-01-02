@@ -8,11 +8,17 @@ import { hostFeatures } from '@/shared/model/features/host-features'
 import { virtualMachineAbilities, type VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 
 /** Who an orchestrator request is for: the account, and whether it sees every machine or only its own. */
-export type VirtualMachineCaller = { userId: string; scope: 'all' | 'owner' }
+export type VirtualMachineCaller = {
+  userId: string
+  scope: 'all' | 'owner'
+  /** Its groups, which decide the agents it may start machines on. */
+  groupIds?: readonly string[]
+}
 
-const virtualMachineCallerHeaders = ({ userId, scope }: VirtualMachineCaller) => ({
+const virtualMachineCallerHeaders = ({ userId, scope, groupIds }: VirtualMachineCaller) => ({
   [vmCallerHeaders.user]: userId,
-  [vmCallerHeaders.scope]: scope
+  [vmCallerHeaders.scope]: scope,
+  ...(groupIds?.length && { [vmCallerHeaders.groups]: groupIds.join(',') })
 })
 
 /** The request options that say who a call is for. */
@@ -47,7 +53,7 @@ export const authorizeVirtualMachines = async (
   if (requirement === 'admin') assertPlatformAdmin(user)
   else if (!abilities[requirement]) throw forbiddenError('You do not have permission to do that.', 'errors.forbidden')
   return {
-    caller: { userId: user.ownerUserId, scope: user.isPlatformAdmin ? 'all' : 'owner' },
+    caller: { userId: user.ownerUserId, scope: user.isPlatformAdmin ? 'all' : 'owner', groupIds: user.groupIds },
     abilities,
     maxOpenMachines: user.quotas.maxOpenApps
   }

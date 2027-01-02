@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   toastFailure: vi.fn(),
   preparePhoto: vi.fn()
 }))
+vi.mock('@/server/orchestrator/zones/actions', () => ({ placeInZonesAction: vi.fn() }))
+vi.mock('@/shared/ui/zones/use-zone-directory', () => ({ useZoneDirectory: () => undefined }))
 vi.mock('next/navigation', () => ({
   unstable_rethrow: vi.fn(),
   usePathname: () => '/',

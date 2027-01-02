@@ -22,7 +22,7 @@ interface ExecutionGrant {
   maxSessionSeconds?: number | null
   canUseInternet: boolean
   defaultAiCapabilities?: string[]
-  /** For a start of a container workspace: the groups of the account, which decide its templates. */
+  /** For a start: the groups of the account, which decide its templates and the agents it may use. */
   groupIds?: readonly string[]
 }
 
@@ -55,6 +55,7 @@ export const authorizeAutomationExecution = async (input: {
   }
   const user = {
     ownerUserId: account.id,
+    groupIds: account.groupIds,
     isPlatformAdmin: account.isPlatformAdmin,
     permissions: account.effectivePermissions,
     quotas: account.effectiveQuotas,
@@ -64,8 +65,7 @@ export const authorizeAutomationExecution = async (input: {
   if (input.webhook) assertAutomationPermission(user, 'automations:manage')
   assertAutomationPermission(user, 'automations:run')
   if (input.target?.kind === 'container') return authorizeOnContainer(input, user)
-  if (input.target?.kind === 'container-workspace')
-    return authorizeOnContainerWorkspace(input, { ...user, groupIds: account.groupIds })
+  if (input.target?.kind === 'container-workspace') return authorizeOnContainerWorkspace(input, user)
   if (input.target) return authorizeOnVirtualMachine(input, user)
   const { targetDeviceId } = input
   if (targetDeviceId === undefined) return authorizeWithoutMachine(input, user)
@@ -108,7 +108,8 @@ export const authorizeAutomationExecution = async (input: {
   return {
     maxOpenApps: user.quotas.maxOpenApps,
     canUseInternet: hasPermission(user.permissions, 'applications:use-internet'),
-    ...(defaultAiCapabilities === undefined ? {} : { defaultAiCapabilities })
+    ...(defaultAiCapabilities === undefined ? {} : { defaultAiCapabilities }),
+    ...(input.operation === 'start' && { groupIds: user.groupIds })
   }
 }
 

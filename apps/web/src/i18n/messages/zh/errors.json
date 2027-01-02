@@ -197,7 +197,12 @@
     "saved_sign_in_key_passphrase": "该口令无法解锁此私钥。",
     "saved_sign_in_certificate_invalid": "这不是该私钥的 SSH 用户证书。",
     "saved_sign_in_certificate_expired": "此 SSH 证书已过期。",
-    "saved_sign_in_unavailable": "加密密钥环不可用，因此无法保存登录信息。"
+    "saved_sign_in_unavailable": "加密密钥环不可用，因此无法保存登录信息。",
+    "agent_not_allowed": "此账户无权在此代理上运行机器。请联系管理员获取权限。",
+    "zone_not_found": "此区域已不存在。请重新加载后再试。",
+    "zone_name_taken": "已有其他区域使用此名称。请输入其他名称。",
+    "zone_limit_reached": "区域数量已达上限。请先删除一个。",
+    "zone_is_default": "默认区域无法删除，可以将其停用。"
   },
   "external": {
     "quotaReached": "已达到打开设备的上限。请先断开或停止一个设备。",
@@ -228,5 +233,8 @@
     "streamUnavailable": "容器的屏幕不可用。",
     "groupMissing": "所选的某个组已不存在。请重新加载后重试。",
     "settingsUnreadable": "无法读取此工作区已保存的设置。请先打开它并重新保存。"
+  },
+  "zones": {
+    "memberMissing": "所选的代理、账户或组已不存在。请重新加载后再试。"
   }
 }

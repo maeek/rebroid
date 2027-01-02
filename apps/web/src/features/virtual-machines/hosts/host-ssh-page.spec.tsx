@@ -10,6 +10,8 @@ import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const refresh = vi.fn()
+vi.mock('@/server/orchestrator/zones/actions', () => ({ placeInZonesAction: vi.fn() }))
+vi.mock('@/shared/ui/zones/use-zone-directory', () => ({ useZoneDirectory: () => undefined }))
 vi.mock('next/navigation', () => ({
   unstable_rethrow: vi.fn(),
   usePathname: () => '/',

@@ -583,7 +583,8 @@
       "users": "Użytkownicy",
       "volumes": "Woluminy",
       "webhooks": "Webhooki",
-      "workflows": "Przepływy pracy"
+      "workflows": "Przepływy pracy",
+      "zones": "Strefy"
     }
   },
   "machinePulse": {

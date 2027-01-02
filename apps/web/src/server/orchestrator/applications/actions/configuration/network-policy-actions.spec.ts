@@ -213,7 +213,6 @@ describe('network policy actions', () => {
     expect(orchestratorAppCatalogClient.createApplication).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Test app' }),
       result.requestId,
-      0,
       actor
     )
   })
@@ -248,7 +247,6 @@ describe('network policy actions', () => {
     expect(orchestratorAppCatalogClient.createApplication).toHaveBeenCalledWith(
       expect.anything(),
       result.requestId,
-      null,
       expect.objectContaining({ isPlatformAdmin: true })
     )
   })

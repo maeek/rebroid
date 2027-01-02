@@ -25,6 +25,7 @@ const ownPages: Partial<Record<CreatedInRun['kind'], (id: string, hostId: string
     pagePath('/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]', { hostId, poolUuid: id }),
   user: id => pagePath('/admin/security/users/[id]', { id }),
   group: id => pagePath('/admin/security/groups/[id]', { id }),
+  zone: id => pagePath('/admin/hosts/zones/[zoneId]', { zoneId: id }),
   // These have no page of their own, so the link opens their list.
   'image-registry': () => pagePath('/admin/workspaces/registries'),
   'storage-volume': () => pagePath('/admin/virtual-machines/storage-pools'),

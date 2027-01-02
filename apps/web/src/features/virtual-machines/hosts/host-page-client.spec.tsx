@@ -14,6 +14,8 @@ vi.mock('@/hooks/use-toast', async importOriginal => ({
   ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
   toast: vi.fn()
 }))
+vi.mock('@/server/orchestrator/zones/actions', () => ({ placeInZonesAction: vi.fn() }))
+vi.mock('@/shared/ui/zones/use-zone-directory', () => ({ useZoneDirectory: () => undefined }))
 vi.mock('next/navigation', () => ({
   unstable_rethrow: vi.fn(),
   usePathname: () => '/',

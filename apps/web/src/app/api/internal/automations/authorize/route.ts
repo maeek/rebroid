@@ -1,5 +1,5 @@
 import { joinAssistantMarks } from '@rebroid/core/access/assistant-mark'
-import { allowBroadEgressHeader, workspaceCallerHeaders } from '@rebroid/core/access/headers'
+import { accountGroupsHeader, allowBroadEgressHeader } from '@rebroid/core/access/headers'
 import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/core/automation/ai-run'
 import { runtimeQuotaHeaderValues, runtimeQuotaHeaders } from '@rebroid/core/machines/runtime-quota'
 import { reauthorizeApiToken } from '@/server/auth/api-tokens'
@@ -43,7 +43,7 @@ export const POST = async (request: Request) => {
         [runtimeQuotaHeaders.maxOpenApps]: 'unlimited',
         ...runtimeQuotaHeaderValues({ maxOpenApps, maxSessionSeconds }),
         [allowBroadEgressHeader]: String(canUseInternet),
-        ...(groupIds && { [workspaceCallerHeaders.groups]: groupIds.join(',') }),
+        ...(groupIds && { [accountGroupsHeader]: groupIds.join(',') }),
         ...(defaultAiCapabilities === undefined
           ? {}
           : { [AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER]: defaultAiCapabilities.join(',') })

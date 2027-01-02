@@ -228,7 +228,11 @@ describe('application lifecycle acknowledgements', () => {
       message: null
     })
     await expect(requestApplicationStartAction(id, {})).resolves.toMatchObject({ ok: true })
-    expect(orchestratorAppLifecycleClient.startApplication).toHaveBeenCalledWith(id, undefined, null)
+    expect(orchestratorAppLifecycleClient.startApplication).toHaveBeenCalledWith(
+      id,
+      undefined,
+      expect.objectContaining({ ownerUserId: 'owner', groupIds: [] })
+    )
     await expect(requestApplicationStartAction(id, { profileName: 'work' })).resolves.toMatchObject({
       ok: false,
       error: { code: 'forbidden' }

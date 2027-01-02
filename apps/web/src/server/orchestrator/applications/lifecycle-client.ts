@@ -1,8 +1,8 @@
 import { androidDeviceCommandResultSchema } from '@rebroid/core/contracts/android-devices'
-import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest } from '../request'
 import { applicationPath } from './application-path'
+import { deviceCallerHeaders, startHeaders, type DeviceCaller, type DeviceStarter } from './caller'
 import { throwOpenAppQuotaError } from './open-app-quota'
 import type { SwitchApplicationProfileInput } from '@/shared/contracts/application'
 import type { StopAndroidDevice } from '@rebroid/core/contracts/android-devices'
@@ -18,26 +18,27 @@ export const orchestratorAppLifecycleClient = {
     )
   },
 
-  startApplication(id: string, input: SwitchApplicationProfileInput | undefined, maxOpenApps: number | null) {
+  startApplication(id: string, input: SwitchApplicationProfileInput | undefined, starter: DeviceStarter) {
     return jsonRequest(
       `${applicationPath(id)}/lifecycle/start`,
       'POST',
       input ?? {},
       androidDeviceCommandResultSchema,
-      {
-        headers: runtimeQuotaHeaderValues({ maxOpenApps })
-      }
+      { headers: startHeaders(starter) }
     ).catch(throwOpenAppQuotaError)
   },
 
-  stopApplication(id: string, input: StopAndroidDevice = {}) {
-    return jsonRequest(`${applicationPath(id)}/lifecycle/stop`, 'POST', input, androidDeviceCommandResultSchema)
+  /** With `restart`, the account also has to be one that may start the device again. */
+  stopApplication(id: string, input: StopAndroidDevice, caller: DeviceCaller) {
+    return jsonRequest(`${applicationPath(id)}/lifecycle/stop`, 'POST', input, androidDeviceCommandResultSchema, {
+      headers: deviceCallerHeaders(caller)
+    })
   },
 
-  recreateApplication(id: string, maxOpenApps: number | null) {
+  recreateApplication(id: string, starter: DeviceStarter) {
     return emptyRequest(`${applicationPath(id)}/lifecycle/recreate`, androidDeviceCommandResultSchema, {
       method: 'POST',
-      headers: runtimeQuotaHeaderValues({ maxOpenApps })
+      headers: startHeaders(starter)
     }).catch(throwOpenAppQuotaError)
   },
 

@@ -76,7 +76,8 @@ const searchScopes = {
   users: 'users',
   volumes: 'volumes',
   webhooks: undefined,
-  workflows: 'workflows'
+  workflows: 'workflows',
+  zones: undefined
 } as const satisfies Record<string, SearchCategory | undefined>
 type DataGridSearchScope = keyof typeof searchScopes
 

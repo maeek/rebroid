@@ -53,12 +53,12 @@ it('names the account and its scope in the caller headers', async () => {
   expect(lastCall().headers.get('x-rebroid-workspace-caller')).toBe('user-1')
   expect(lastCall().headers.get('x-rebroid-workspace-scope')).toBe('owner')
 
-  expect(lastCall().headers.has('x-rebroid-workspace-groups')).toBe(false)
+  expect(lastCall().headers.has('x-rebroid-account-groups')).toBe(false)
 
   await client.list({ ...owner, groupIds: ['readers', 'staff'] })
-  expect(lastCall().headers.get('x-rebroid-workspace-groups')).toBe('readers,staff')
+  expect(lastCall().headers.get('x-rebroid-account-groups')).toBe('readers,staff')
   await client.list({ ...owner, groupIds: [] })
-  expect(lastCall().headers.has('x-rebroid-workspace-groups')).toBe(false)
+  expect(lastCall().headers.has('x-rebroid-account-groups')).toBe(false)
 
   await client.list({ userId: 'admin-1', scope: 'all' })
   expect(lastCall().headers.get('x-rebroid-workspace-caller')).toBe('admin-1')

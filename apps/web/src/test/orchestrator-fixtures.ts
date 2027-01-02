@@ -12,6 +12,7 @@ export const accountContext = ({
   ...overrides
 }: Partial<Omit<AccountContext, 'quotas'>> & { quotas?: Partial<AccountContext['quotas']> } = {}): AccountContext => ({
   ownerUserId: 'user-1',
+  groupIds: [],
   isPlatformAdmin: false,
   permissions: fullPermissions,
   quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null, ...quotas },

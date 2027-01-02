@@ -421,6 +421,12 @@
         "update": "Update webhook listener",
         "remove": "Remove webhook listener"
       }
+    },
+    "zone": {
+      "create": "Add zone",
+      "update": "Update zone",
+      "delete": "Delete zone",
+      "assign": "Change zone membership"
     }
   },
   "value": {
@@ -481,6 +487,7 @@
     "docker_clean_up_settings": "Docker clean-up settings",
     "access_rules": "Rules for API tokens and AI assistants",
     "own_assistant_limits": "Own AI assistant limits",
-    "assistant": "AI assistant"
+    "assistant": "AI assistant",
+    "zone": "Zone"
   }
 }

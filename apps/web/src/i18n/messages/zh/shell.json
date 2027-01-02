@@ -72,6 +72,8 @@
       "dockerCleanUp": "清理",
       "hosts": "代理",
       "host": "代理",
+      "zones": "区域",
+      "zone": "区域",
       "settings": "设置",
       "configuration": "配置",
       "leases": "租约",

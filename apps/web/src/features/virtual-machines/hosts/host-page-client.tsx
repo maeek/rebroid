@@ -15,6 +15,7 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
+import { ZonePlacementSection } from '@/shared/ui/zones/zone-placement-section'
 import { SettingsSkeleton } from '../loading/vm-skeletons'
 import { HostDockerSection } from './host-docker-section'
 import { HostHeaderActions } from './host-header-actions'
@@ -200,13 +201,22 @@ export const HostPageClient = ({
       host={host}
     />
   )
+  const zones = (
+    <ZonePlacementSection
+      kind='hosts'
+      memberId={host.id}
+      name={host.name}
+    />
+  )
   const form = local ? (
     <HostConnectionSection
       key={host.id}
       host={host}
       virtualMachinesEnabled={featureEnabled}
       dockerEnabled={dockerEnabled}
-    />
+    >
+      {zones}
+    </HostConnectionSection>
   ) : (
     <HostConnectionSection
       key={host.id}
@@ -224,6 +234,7 @@ export const HostPageClient = ({
         ) : undefined
       }
     >
+      {zones}
       {ssh && featureEnabled ? (
         <SshFeaturesSection
           dockerEnabled={dockerEnabled}

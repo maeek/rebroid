@@ -1,0 +1,111 @@
+{
+  "title": "Zones",
+  "description": "Which accounts can create and start machines on which agents.",
+  "search": "Search zones",
+  "noneFound": "No zones found",
+  "choose": "Choose zones",
+  "chooseAgents": "Choose agents",
+  "chooseUsers": "Choose accounts",
+  "back": "Back to zones",
+  "save": "Save",
+  "saving": "Saving…",
+  "everyone": "Everyone",
+  "nobody": "Nobody except administrators",
+  "noAgents": "No agents. This zone gives nobody anything yet.",
+  "columns": {
+    "zone": "Zone",
+    "state": "State",
+    "agents": "Agents",
+    "people": "People"
+  },
+  "state": {
+    "enabled": "Enabled",
+    "disabled": "Disabled"
+  },
+  "actions": {
+    "open": "Open",
+    "enable": "Enable zone",
+    "disable": "Disable zone",
+    "delete": "Delete zone"
+  },
+  "add": {
+    "open": "Add zone",
+    "title": "Add zone",
+    "description": "You choose its agents and people next.",
+    "action": "Add zone",
+    "pending": "Adding…"
+  },
+  "sections": {
+    "zone": "Zone",
+    "agentsDescription": "People in this zone can create and start machines on these agents. An agent can be in several zones.",
+    "peopleDescription": "Administrators can use every agent and need no zone."
+  },
+  "fields": {
+    "name": "Name",
+    "enabled": "Enabled",
+    "enabledDescription": "A disabled zone keeps its agents and people but gives no access.",
+    "groups": "Groups",
+    "users": "Accounts"
+  },
+  "audience": {
+    "everyone": {
+      "title": "Everyone",
+      "detail": "Every account, including new ones."
+    },
+    "chosen": {
+      "title": "Chosen people",
+      "detail": "Only the groups and accounts you choose."
+    }
+  },
+  "delete": {
+    "section": "Delete zone",
+    "description": "Its agents and accounts stay in Rebroid."
+  },
+  "confirm": {
+    "disable": {
+      "title": "Disable {name}?",
+      "action": "Disable",
+      "pending": "Disabling…"
+    },
+    "delete": {
+      "title": "Delete {name}?",
+      "action": "Delete",
+      "pending": "Deleting…"
+    },
+    "save": {
+      "title": "Change {name}?",
+      "action": "Save changes"
+    }
+  },
+  "losses": {
+    "label": "Lost access",
+    "title": "Some accounts lose access",
+    "description": "They can no longer create or start machines on these agents. Running machines keep running, and their owners can still open and stop them.",
+    "before": "These accounts can no longer create or start machines on these agents. Running machines keep running, and their owners can still open and stop them.",
+    "nobody": "No account loses access to an agent.",
+    "more": "{names} and {count, plural, one {# more} other {# more}}"
+  },
+  "placement": {
+    "title": "Zones of {name}",
+    "change": "Change",
+    "saved": "Zones saved",
+    "inherited": "Also through a group or a zone for everyone: {zones}",
+    "about": {
+      "hosts": "The people in these zones can create and start machines on this agent.",
+      "users": "The agents in these zones are where this account can create and start machines.",
+      "groups": "The agents in these zones are where members can create and start machines."
+    },
+    "none": {
+      "hosts": "No zone: only administrators can use this agent",
+      "users": "No zone of its own",
+      "groups": "No zone of its own"
+    }
+  },
+  "toasts": {
+    "enabled": "{name} enabled",
+    "disabled": "{name} disabled",
+    "deleted": "{name} deleted",
+    "saveFailed": "Could not save the zone",
+    "deleteFailed": "Could not delete the zone"
+  }
+}

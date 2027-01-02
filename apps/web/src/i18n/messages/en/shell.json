@@ -72,6 +72,8 @@
       "dockerCleanUp": "Clean-up",
       "hosts": "Agents",
       "host": "Agent",
+      "zones": "Zones",
+      "zone": "Zone",
       "settings": "Settings",
       "configuration": "Configuration",
       "leases": "Leases",

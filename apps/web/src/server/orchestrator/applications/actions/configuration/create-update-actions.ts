@@ -198,7 +198,6 @@ export const submitCreateApplicationAction = async (requested: CreateApplication
               : input.containerArgs
           },
           requestId,
-          user.quotas.maxOpenApps,
           user
         )
         .catch((error: unknown) => {

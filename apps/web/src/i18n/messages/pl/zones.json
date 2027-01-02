@@ -1,0 +1,111 @@
+{
+  "title": "Strefy",
+  "description": "Które konta mogą tworzyć i uruchamiać maszyny na których agentach.",
+  "search": "Szukaj stref",
+  "noneFound": "Nie znaleziono stref",
+  "choose": "Wybierz strefy",
+  "chooseAgents": "Wybierz agentów",
+  "chooseUsers": "Wybierz konta",
+  "back": "Wróć do stref",
+  "save": "Zapisz",
+  "saving": "Zapisywanie…",
+  "everyone": "Wszyscy",
+  "nobody": "Nikt poza administratorami",
+  "noAgents": "Brak agentów. Ta strefa nikomu jeszcze nic nie daje.",
+  "columns": {
+    "zone": "Strefa",
+    "state": "Stan",
+    "agents": "Agenci",
+    "people": "Użytkownicy"
+  },
+  "state": {
+    "enabled": "Włączona",
+    "disabled": "Wyłączona"
+  },
+  "actions": {
+    "open": "Otwórz",
+    "enable": "Włącz strefę",
+    "disable": "Wyłącz strefę",
+    "delete": "Usuń strefę"
+  },
+  "add": {
+    "open": "Dodaj strefę",
+    "title": "Dodaj strefę",
+    "description": "Agentów i użytkowników wybierzesz w następnym kroku.",
+    "action": "Dodaj strefę",
+    "pending": "Dodawanie…"
+  },
+  "sections": {
+    "zone": "Strefa",
+    "agentsDescription": "Osoby w tej strefie mogą tworzyć i uruchamiać maszyny na tych agentach. Agent może należeć do kilku stref.",
+    "peopleDescription": "Administratorzy mogą korzystać z każdego agenta i nie potrzebują strefy."
+  },
+  "fields": {
+    "name": "Nazwa",
+    "enabled": "Włączona",
+    "enabledDescription": "Wyłączona strefa zachowuje agentów i użytkowników, ale nie daje dostępu.",
+    "groups": "Grupy",
+    "users": "Konta"
+  },
+  "audience": {
+    "everyone": {
+      "title": "Wszyscy",
+      "detail": "Każde konto, także nowe."
+    },
+    "chosen": {
+      "title": "Wybrane osoby",
+      "detail": "Tylko wskazane grupy i konta."
+    }
+  },
+  "delete": {
+    "section": "Usuwanie strefy",
+    "description": "Jej agenci i konta pozostaną w Rebroid."
+  },
+  "confirm": {
+    "disable": {
+      "title": "Wyłączyć strefę {name}?",
+      "action": "Wyłącz",
+      "pending": "Wyłączanie…"
+    },
+    "delete": {
+      "title": "Usunąć strefę {name}?",
+      "action": "Usuń",
+      "pending": "Usuwanie…"
+    },
+    "save": {
+      "title": "Zmienić strefę {name}?",
+      "action": "Zapisz zmiany"
+    }
+  },
+  "losses": {
+    "label": "Utrata dostępu",
+    "title": "Niektóre konta stracą dostęp",
+    "description": "Nie będą mogły tworzyć ani uruchamiać maszyn na tych agentach. Działające maszyny będą działać dalej, a ich właściciele nadal będą mogli je otwierać i zatrzymywać.",
+    "before": "Te konta nie będą mogły tworzyć ani uruchamiać maszyn na tych agentach. Działające maszyny będą działać dalej, a ich właściciele nadal będą mogli je otwierać i zatrzymywać.",
+    "nobody": "Żadne konto nie straci dostępu do agenta.",
+    "more": "{names} i jeszcze {count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}"
+  },
+  "placement": {
+    "title": "Strefy: {name}",
+    "change": "Zmień",
+    "saved": "Zapisano strefy",
+    "inherited": "Także przez grupę lub strefę dla wszystkich: {zones}",
+    "about": {
+      "hosts": "Osoby w tych strefach mogą tworzyć i uruchamiać maszyny na tym agencie.",
+      "users": "Na agentach z tych stref to konto może tworzyć i uruchamiać maszyny.",
+      "groups": "Na agentach z tych stref członkowie grupy mogą tworzyć i uruchamiać maszyny."
+    },
+    "none": {
+      "hosts": "Brak strefy: z tego agenta mogą korzystać tylko administratorzy",
+      "users": "Brak własnych stref",
+      "groups": "Brak własnych stref"
+    }
+  },
+  "toasts": {
+    "enabled": "Włączono strefę {name}",
+    "disabled": "Wyłączono strefę {name}",
+    "deleted": "Usunięto strefę {name}",
+    "saveFailed": "Nie udało się zapisać strefy",
+    "deleteFailed": "Nie udało się usunąć strefy"
+  }
+}

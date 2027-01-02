@@ -1,0 +1,111 @@
+{
+  "title": "区域",
+  "description": "哪些账户可以在哪些代理上创建和启动机器。",
+  "search": "搜索区域",
+  "noneFound": "未找到区域",
+  "choose": "选择区域",
+  "chooseAgents": "选择代理",
+  "chooseUsers": "选择账户",
+  "back": "返回区域",
+  "save": "保存",
+  "saving": "正在保存…",
+  "everyone": "所有人",
+  "nobody": "仅管理员",
+  "noAgents": "没有代理。此区域目前不提供任何访问权限。",
+  "columns": {
+    "zone": "区域",
+    "state": "状态",
+    "agents": "代理",
+    "people": "成员"
+  },
+  "state": {
+    "enabled": "已启用",
+    "disabled": "已停用"
+  },
+  "actions": {
+    "open": "打开",
+    "enable": "启用区域",
+    "disable": "停用区域",
+    "delete": "删除区域"
+  },
+  "add": {
+    "open": "添加区域",
+    "title": "添加区域",
+    "description": "接下来可以选择它的代理和成员。",
+    "action": "添加区域",
+    "pending": "正在添加…"
+  },
+  "sections": {
+    "zone": "区域",
+    "agentsDescription": "此区域的成员可以在这些代理上创建和启动机器。一个代理可以属于多个区域。",
+    "peopleDescription": "管理员可以使用所有代理，无需加入区域。"
+  },
+  "fields": {
+    "name": "名称",
+    "enabled": "启用",
+    "enabledDescription": "停用的区域会保留代理和成员，但不提供访问权限。",
+    "groups": "组",
+    "users": "账户"
+  },
+  "audience": {
+    "everyone": {
+      "title": "所有人",
+      "detail": "所有账户，包括新账户。"
+    },
+    "chosen": {
+      "title": "指定成员",
+      "detail": "仅限所选的组和账户。"
+    }
+  },
+  "delete": {
+    "section": "删除区域",
+    "description": "其中的代理和账户仍保留在 Rebroid 中。"
+  },
+  "confirm": {
+    "disable": {
+      "title": "停用 {name}？",
+      "action": "停用",
+      "pending": "正在停用…"
+    },
+    "delete": {
+      "title": "删除 {name}？",
+      "action": "删除",
+      "pending": "正在删除…"
+    },
+    "save": {
+      "title": "更改 {name}？",
+      "action": "保存更改"
+    }
+  },
+  "losses": {
+    "label": "失去访问权限",
+    "title": "部分账户将失去访问权限",
+    "description": "它们将无法再在这些代理上创建或启动机器。正在运行的机器会继续运行，所有者仍可打开和停止它们。",
+    "before": "以下账户将无法再在这些代理上创建或启动机器。正在运行的机器会继续运行，所有者仍可打开和停止它们。",
+    "nobody": "没有账户会失去对代理的访问权限。",
+    "more": "{names} 等，另有 {count, plural, other {# 个}}"
+  },
+  "placement": {
+    "title": "{name} 的区域",
+    "change": "更改",
+    "saved": "区域已保存",
+    "inherited": "另外通过组或面向所有人的区域：{zones}",
+    "about": {
+      "hosts": "这些区域的成员可以在此代理上创建和启动机器。",
+      "users": "此账户可以在这些区域的代理上创建和启动机器。",
+      "groups": "组成员可以在这些区域的代理上创建和启动机器。"
+    },
+    "none": {
+      "hosts": "不属于任何区域：仅管理员可以使用此代理",
+      "users": "没有单独分配的区域",
+      "groups": "没有单独分配的区域"
+    }
+  },
+  "toasts": {
+    "enabled": "已启用 {name}",
+    "disabled": "已停用 {name}",
+    "deleted": "已删除 {name}",
+    "saveFailed": "无法保存区域",
+    "deleteFailed": "无法删除区域"
+  }
+}

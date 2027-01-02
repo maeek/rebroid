@@ -52,6 +52,7 @@ export type ApiTokenActor = {
   scopes: ApiTokenScope[]
   assistant?: AssistantMark
   ownerUserId: string
+  groupIds: readonly string[]
   isPlatformAdmin: boolean
   permissions: PermissionMap
   quotas: ResourceQuota
@@ -65,6 +66,7 @@ export const actorOfToken = (
   tokenId,
   scopes,
   ownerUserId: owner.id,
+  groupIds: owner.groupIds,
   isPlatformAdmin: owner.isPlatformAdmin,
   permissions: owner.effectivePermissions,
   quotas: owner.effectiveQuotas

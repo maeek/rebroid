@@ -11,11 +11,11 @@ import {
   hostGraphicsSchema
 } from '@rebroid/core/contracts/android-devices'
 import { androidDeviceViewerTargetSchema } from '@rebroid/core/contracts/android-runtime'
-import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { emptyRequest, jsonRequest, OrchestratorRequestError } from '../request'
 import { applicationPath } from './application-path'
+import { startHeaders, type DeviceStarter } from './caller'
 import { applicationImageAccessHeaders, type ApplicationImageActor } from './image-access'
 import { throwOpenAppQuotaError } from './open-app-quota'
 import type {
@@ -55,8 +55,7 @@ export const orchestratorAppCatalogClient = {
   createApplication(
     input: CreateAndroidApplicationInput,
     requestId: string,
-    maxOpenApps: number | null,
-    actor: ApplicationImageActor
+    actor: ApplicationImageActor & DeviceStarter
   ) {
     return jsonRequest(
       '/devices',
@@ -65,7 +64,7 @@ export const orchestratorAppCatalogClient = {
       androidDeviceCommandResultSchema,
       {
         headers: {
-          ...runtimeQuotaHeaderValues({ maxOpenApps }),
+          ...startHeaders(actor),
           ...applicationImageAccessHeaders(actor),
           'x-request-id': requestId
         }
@@ -124,9 +123,9 @@ export const orchestratorAppCatalogClient = {
     return emptyRequest(`${applicationPath(id)}/viewer-runtime`, androidDeviceViewerTargetSchema, { signal })
   },
 
-  cloneApplication(id: string, input: CloneApplicationInput, maxOpenApps: number | null, actor: ApplicationImageActor) {
+  cloneApplication(id: string, input: CloneApplicationInput, actor: ApplicationImageActor & DeviceStarter) {
     return jsonRequest(`${applicationPath(id)}/clone`, 'POST', input, androidDeviceCommandResultSchema, {
-      headers: { ...runtimeQuotaHeaderValues({ maxOpenApps }), ...applicationImageAccessHeaders(actor) }
+      headers: { ...startHeaders(actor), ...applicationImageAccessHeaders(actor) }
     }).catch(throwAppCreateError)
   },
 

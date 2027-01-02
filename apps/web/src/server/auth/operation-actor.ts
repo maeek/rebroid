@@ -13,6 +13,8 @@ import type { RunOrigin } from '@rebroid/core/automation/management/act-contract
  */
 export type OperationActor = {
   ownerUserId: string
+  /** The groups of the account, which decide its zones. */
+  groupIds: readonly string[]
   isPlatformAdmin: boolean
   permissions: PermissionMap
   quotas: ResourceQuota

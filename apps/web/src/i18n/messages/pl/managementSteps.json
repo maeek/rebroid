@@ -234,6 +234,7 @@
     "shortcut": "przycisk",
     "user": "konto osoba",
     "group": "uprawnienia rola zespół",
+    "zone": "dostęp agenci uprawnienia",
     "audit": "historia log",
     "platform": "rebroid ustawienia serwer",
     "maintenance": "czyszczenie cron",
@@ -371,6 +372,11 @@
       "name": "Grupa",
       "choose": "Wybierz grupę",
       "none": "Brak grup"
+    },
+    "zone": {
+      "name": "Strefa",
+      "choose": "Wybierz strefę",
+      "none": "Brak stref"
     },
     "backup": {
       "name": "Kopia zapasowa",
@@ -1319,6 +1325,28 @@
         "about": "Jej członkowie tracą uprawnienia grupy."
       }
     },
+    "zone": {
+      "list": {
+        "name": "Wyświetl listę stref",
+        "about": "Strefy, ich hosty i konta."
+      },
+      "get": {
+        "name": "Pobierz szczegóły strefy",
+        "about": "Hosty i konta jednej strefy."
+      },
+      "create": {
+        "name": "Utwórz strefę",
+        "about": "Jej konta mogą tworzyć i uruchamiać maszyny na jej hostach."
+      },
+      "update": {
+        "name": "Zmień strefę",
+        "about": "Wypełniona lista zastępuje dotychczasową listę strefy."
+      },
+      "delete": {
+        "name": "Usuń strefę",
+        "about": "Jej hosty i konta pozostają."
+      }
+    },
     "audit": {
       "list": {
         "name": "Wyświetl zdarzenia audytu",
@@ -1987,7 +2015,11 @@
     "totalIopsSecMaxLength": "Czas serii wszystkich operacji",
     "readIopsSecMaxLength": "Czas serii operacji odczytu",
     "writeIopsSecMaxLength": "Czas serii operacji zapisu",
-    "sizeIopsSec": "Rozmiar jednej operacji"
+    "sizeIopsSec": "Rozmiar jednej operacji",
+    "everyone": "Dla wszystkich",
+    "users": "Konta",
+    "zone_hosts": "Hosty",
+    "zones": "Strefy"
   },
   "help": {
     "backup_create_label": "Staje się częścią nazwy pliku, na przykład nightly lub before-update.",

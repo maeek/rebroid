@@ -421,6 +421,12 @@
         "update": "Aktualizacja odbiornika webhooka",
         "remove": "Usunięcie odbiornika webhooka"
       }
+    },
+    "zone": {
+      "create": "Dodanie strefy",
+      "update": "Aktualizacja strefy",
+      "delete": "Usunięcie strefy",
+      "assign": "Zmiana przynależności do stref"
     }
   },
   "value": {
@@ -481,6 +487,7 @@
     "docker_clean_up_settings": "Ustawienia czyszczenia Dockera",
     "access_rules": "Zasady dla tokenów API i asystentów AI",
     "own_assistant_limits": "Limity własnych asystentów AI",
-    "assistant": "Asystent AI"
+    "assistant": "Asystent AI",
+    "zone": "Strefa"
   }
 }

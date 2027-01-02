@@ -13,6 +13,7 @@ import { defaultUserQuota } from '@/shared/permissions/permissions'
 import { SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
+import { ZonePlacementSection } from '@/shared/ui/zones/zone-placement-section'
 import { GroupDetailFields } from '../../../components/group-detail-fields'
 import { LimitFields, useLimitErrors } from '../../../components/limit-fields'
 import { useRefusedFields } from '../../../components/use-refused-fields'
@@ -117,6 +118,13 @@ export const GroupDetailsSection = ({ group, actions }: { group?: UserGroup; act
           )}
         </fieldset>
       </form>
+      {group && !administrators ? (
+        <ZonePlacementSection
+          kind='groups'
+          memberId={group.id}
+          name={group.name}
+        />
+      ) : null}
       {group && !isBuiltInGroup(group.id) ? (
         <SettingsSection
           title={t('delete.section')}

@@ -15,6 +15,7 @@ import {
   IconPackages,
   IconSchema,
   IconServer2,
+  IconSitemap,
   IconStack2,
   IconTemplate,
   IconUser,
@@ -53,7 +54,8 @@ export const resourceIcons = {
   volume: IconDatabase,
   webhook: IconWebhook,
   workflow: IconSchema,
-  workspace: IconAppWindow
+  workspace: IconAppWindow,
+  zone: IconSitemap
 } as const satisfies Record<string, NavigationIcon>
 
 export type ResourceType = keyof typeof resourceIcons

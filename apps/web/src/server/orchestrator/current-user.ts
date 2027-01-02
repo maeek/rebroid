@@ -9,6 +9,7 @@ const getBrowserUserContext = cache(async (response?: 'api') => {
 
   return {
     ownerUserId: user.id,
+    groupIds: user.groupIds,
     isPlatformAdmin: user.isPlatformAdmin,
     permissions: user.effectivePermissions,
     quotas: user.effectiveQuotas

@@ -29,6 +29,7 @@ export const actorOfStep = async (request: ActRequest): Promise<OperationActor> 
   const assistant = joinAssistantMarks(token?.assistant, origin.assistant)
   const actor: OperationActor = {
     ownerUserId,
+    groupIds: account.groupIds,
     isPlatformAdmin: account.isPlatformAdmin,
     permissions: account.effectivePermissions,
     quotas: account.effectiveQuotas,

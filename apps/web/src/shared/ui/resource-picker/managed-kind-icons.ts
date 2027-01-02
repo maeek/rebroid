@@ -30,6 +30,7 @@ export const managedKindIcons: Readonly<Record<ManagedKind, NavigationIcon>> = {
   shortcut: IconLayoutGrid,
   user: resourceIcons.user,
   group: resourceIcons.group,
+  zone: resourceIcons.zone,
   backup: resourceIcons.backup,
   'maintenance-task': resourceIcons.maintenanceTask,
   'alert-destination': IconSend,

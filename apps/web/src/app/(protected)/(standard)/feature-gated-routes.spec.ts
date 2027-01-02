@@ -6,6 +6,7 @@ import ExternalAdbPage from '@/app/(protected)/(standard)/admin/(area)/android/e
 import ViewerDefaultsPage from '@/app/(protected)/(standard)/admin/(area)/android/viewer/page'
 import HostLayout from '@/app/(protected)/(standard)/admin/(area)/hosts/[hostId]/(host)/layout'
 import HostsPage from '@/app/(protected)/(standard)/admin/(area)/hosts/page'
+import ZonesPage from '@/app/(protected)/(standard)/admin/(area)/hosts/zones/page'
 import OcrPage from '@/app/(protected)/(standard)/admin/(area)/integrations/ocr/page'
 import FirewallPage from '@/app/(protected)/(standard)/admin/(area)/networking/firewall/page'
 import RemoteDesktopSettingsPage from '@/app/(protected)/(standard)/admin/(area)/networking/remote-desktops/page'
@@ -36,6 +37,7 @@ import { StoragePoolsPageEntry } from '@/features/virtual-machines/admin/storage
 import { VolumesPageEntry } from '@/features/virtual-machines/admin/volumes-page-entry'
 import { HostPageEntry } from '@/features/virtual-machines/hosts/host-page-entry'
 import { HostsPageEntry } from '@/features/virtual-machines/hosts/hosts-page-entry'
+import { ZonesPageEntry } from '@/features/virtual-machines/zones/zones-page-entry'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import { clearFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { previewFeature } from '@/shared/testing/preview-features'
@@ -50,6 +52,7 @@ vi.mock('@/server/orchestrator/settings/client', () => ({ orchestratorSettingsCl
 vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn(), requireAdmin: vi.fn() }))
 vi.mock('next/server', () => ({ connection: vi.fn() }))
 vi.mock('@/features/virtual-machines/hosts/hosts-page-entry', () => ({ HostsPageEntry: () => null }))
+vi.mock('@/features/virtual-machines/zones/zones-page-entry', () => ({ ZonesPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/hosts/host-page-entry', () => ({ HostPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/admin/raw-machines-page-entry', () => ({ RawMachinesPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/admin/networks-page-entry', () => ({ NetworksPageEntry: () => null }))
@@ -137,6 +140,7 @@ describe('feature-gated routes', () => {
 
   it.each([
     ['Agents', HostsPage, HostsPageEntry],
+    ['Zones', ZonesPage, ZonesPageEntry],
     ['Agent', () => HostLayout({ children: null, params: Promise.resolve({ hostId: 'lab-1' }) }), HostPageEntry]
   ] as const)('only serves %s while agents are on and something uses them', async (_name, page, entry) => {
     const agents = { ...gatedFeature('feature.agents', 'host-agents'), enabled: true, effective: true }

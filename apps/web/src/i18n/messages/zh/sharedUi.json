@@ -583,7 +583,8 @@
       "users": "用户",
       "volumes": "卷",
       "webhooks": "Webhook",
-      "workflows": "工作流"
+      "workflows": "工作流",
+      "zones": "区域"
     }
   },
   "machinePulse": {

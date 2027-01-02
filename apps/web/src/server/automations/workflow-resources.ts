@@ -130,6 +130,7 @@ const sources: Record<Exclude<ManagedKind, OnHosts | 'guest-tools' | 'workflow'>
     detail: entry => text(entry, 'username')
   },
   group: { lists: ['group.list'], detail: entry => text(entry, 'description') },
+  zone: { lists: ['zone.list'] },
   backup: {
     lists: ['backup.list'],
     key: 'files',

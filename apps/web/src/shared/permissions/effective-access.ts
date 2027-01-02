@@ -1,3 +1,4 @@
+import { administratorsGroupId } from '@rebroid/core/access/account-groups'
 import {
   allPermissionIds,
   defaultUserQuota,
@@ -7,7 +8,7 @@ import {
 } from './permissions'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 
-export const administratorsGroupId = 'admins'
+export { administratorsGroupId }
 export const defaultUserGroupId = 'users'
 
 export const isBuiltInGroup = (id: string) => id === administratorsGroupId || id === defaultUserGroupId

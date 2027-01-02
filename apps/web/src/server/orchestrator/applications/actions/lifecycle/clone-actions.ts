@@ -31,7 +31,6 @@ export const requestApplicationCloneAction = async (applicationId: string) =>
         {
           ownerUserId: user.ownerUserId
         },
-        user.quotas.maxOpenApps,
         user
       )
       if (!isApplicationId(command.id)) throw new Error('The orchestrator returned an invalid application ID.')
