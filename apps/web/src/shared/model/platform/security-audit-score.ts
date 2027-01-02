@@ -1,8 +1,22 @@
 import type { BadgeTone } from '@/components/ui/badge'
-import type { SecurityAuditCheck, SecurityAuditStatus } from '@/shared/contracts/security-audit'
+import type { SecurityAudit, SecurityAuditCheck, SecurityAuditStatus } from '@/shared/contracts/security-audit'
 
 /** The summary order, most urgent first. */
 export const securityAuditStatusOrder: readonly SecurityAuditStatus[] = ['attention', 'review', 'unknown', 'in_place']
+
+/**
+ * Every check once, by its worst result on any host, so that the number of servers does not change the score. A host
+ * that is away adds nothing.
+ */
+export const worstSecurityAuditChecks = ({ checks, hosts }: Pick<SecurityAudit, 'checks' | 'hosts'>) => {
+  const worst = new Map<SecurityAuditCheck['id'], SecurityAuditCheck>()
+  const rank = ({ status }: SecurityAuditCheck) => securityAuditStatusOrder.indexOf(status)
+  for (const check of [...checks, ...hosts.flatMap(host => host.checks ?? [])]) {
+    const known = worst.get(check.id)
+    if (!known || rank(check) < rank(known)) worst.set(check.id, check)
+  }
+  return [...worst.values()]
+}
 
 /** How many checks ended with each status. */
 export const countSecurityAuditStatuses = (checks: readonly Pick<SecurityAuditCheck, 'status'>[]) => {

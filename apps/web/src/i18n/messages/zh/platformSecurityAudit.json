@@ -1,6 +1,6 @@
 {
   "page": {
-    "description": "Android 容器、容器引擎和主机的设置情况，以及可以更改的内容。"
+    "description": "Android 容器、各容器引擎及其主机的设置情况，以及可以更改的内容。"
   },
   "unavailable": {
     "title": "无法运行审计",
@@ -14,7 +14,7 @@
     "in_place": "{count, plural, other {# 项已落实}}",
     "checkedAt": "检查于 {time}",
     "title": "总体风险",
-    "description": "每项检查都会按其结果增加分数。需要处理的问题增加的分数最多。",
+    "description": "每项检查都会按其结果增加分数。需要处理的问题增加的分数最多。在多台服务器上进行的检查只按最差的结果计算一次。",
     "score": "风险评分",
     "outOf": "满分 100",
     "barLabel": "风险评分 {score}，满分 100，{level}",
@@ -43,11 +43,11 @@
     },
     "engine": {
       "title": "容器引擎",
-      "description": "容器引擎报告的保护措施。"
+      "description": "此服务器的容器引擎报告的保护措施。"
     },
     "host": {
       "title": "主机内核",
-      "description": "从运行编排器的主机读取的内核设置。"
+      "description": "运行 Rebroid 的服务器的内核设置。"
     },
     "virtualMachines": {
       "title": "虚拟机",
@@ -97,41 +97,41 @@
     "engine_seccomp": {
       "title": "Seccomp",
       "attention": "引擎报告不支持 seccomp，或其默认配置档为 unconfined。容器可以调用内核提供的所有系统调用。",
-      "unknown": "无法连接容器引擎。",
+      "unknown": "容器引擎没有响应，或其代理版本过旧，无法提供此信息。",
       "in_place": "引擎使用 seccomp 配置档过滤系统调用。特权容器运行时不使用它。",
       "change": "请使用构建时启用了 seccomp 的内核，并从引擎的配置中移除任何 unconfined 的默认 seccomp 配置档。"
     },
     "user_namespaces": {
       "title": "用户命名空间重映射",
       "review": "引擎不会重映射容器用户，因此容器中的 root 就是主机上的 root。",
-      "unknown": "无法连接容器引擎。",
+      "unknown": "容器引擎没有响应，或其代理版本过旧，无法提供此信息。",
       "in_place": "引擎将容器用户重映射为主机上的非特权用户。",
       "change": "重映射会应用于引擎上的所有容器，包括 Rebroid 自身的服务。它尚未在 Rebroid 或 ReDroid 上测试过，因此请先在单独的主机上尝试。"
     },
     "cgroup_version": {
       "title": "Cgroup 版本",
       "attention": "主机使用 cgroup v1。拥有 SYS_ADMIN 的容器可以利用 v1 的 release_agent 在主机上运行命令。",
-      "unknown": "容器引擎未报告其 cgroup 版本。",
+      "unknown": "容器引擎没有响应，或其代理版本过旧，无法提供此信息。",
       "in_place": "主机使用 cgroup v2，其中没有 release_agent。",
       "change": "使用 cgroup v2 启动主机，例如在内核命令行中加入 systemd.unified_cgroup_hierarchy=1。生效后，下面的命令会输出 cgroup2fs。"
     },
     "unprivileged_bpf": {
       "title": "非特权 BPF",
       "attention": "主机上的任何进程都可以加载 BPF 程序，这是内核漏洞利用的常见途径。",
-      "unknown": "无法读取该设置，因为编排器没有运行在容器引擎的内核上。请在主机上使用 sysctl kernel.unprivileged_bpf_disabled 检查。",
+      "unknown": "无法从容器引擎的内核读取该设置。请在主机上使用 sysctl kernel.unprivileged_bpf_disabled 检查。",
       "in_place": "只有特权进程可以加载 BPF 程序。",
       "change": "将 kernel.unprivileged_bpf_disabled 设置为 2。设置为 1 也有效，但在下次重启之前无法撤销。"
     },
     "host_virtualization": {
       "title": "主机隔离",
       "review": "主机似乎是物理机。容器逃逸会直接触及这台机器本身。",
-      "unknown": "无法判断主机是否为虚拟机，因为编排器没有运行在容器引擎的内核上。",
+      "unknown": "无法从容器引擎的内核判断主机是否为虚拟机。",
       "in_place": "主机运行在虚拟机中，因此容器逃逸触及的是该虚拟机，而不是物理机。",
       "change": "在虚拟机中运行容器引擎。如需使用主机 GPU 渲染，请将 GPU 或其一部分直通给该虚拟机。"
     },
     "kernel_updates": {
       "title": "内核更新",
-      "review": "所有 Android 容器都共享上面显示的主机内核。Rebroid 无法判断它是否包含最新的安全修复。",
+      "review": "所有容器都共享下面显示的主机内核。Rebroid 无法判断它是否包含最新的安全修复。",
       "change": "安装发行版提供的内核更新，然后重启主机。"
     },
     "vm_host_key_pinning": {
@@ -175,5 +175,9 @@
     "android": "打开 Android 默认值",
     "hosts": "打开主机"
   },
-  "scope": "这些检查仅涵盖已知弱点。Android 容器共享主机内核，有些风险（例如未修补的内核或驱动程序漏洞）无法在此检查。"
+  "scope": "这些检查仅涵盖已知弱点。Android 容器共享主机内核，有些风险（例如未修补的内核或驱动程序漏洞）无法在此检查。",
+  "otherHost": {
+    "description": "此服务器的容器引擎和内核，由其代理读取。",
+    "away": "未检查，因为此服务器的代理或容器引擎没有响应。"
+  }
 }

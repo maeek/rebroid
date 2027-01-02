@@ -26,7 +26,10 @@ import {
   plannedEdit,
 } from '../platform/container-recreation';
 import type { ContainerReplacement } from '../platform/container-replacement';
-import { engineDetailsOf } from '../platform/engine-details';
+import {
+  engineDetailsOf,
+  engineProtectionsOf,
+} from '../platform/engine-details';
 import type { EngineGuard } from '../platform/engine-guard';
 import {
   connectionRefusal,
@@ -448,6 +451,14 @@ export const fakeEnginePorts = ({
         dataRoot: state.info.DockerRootDir as string,
         storageDriver: state.info.Driver as string,
         details: engineDetailsOf(state.info),
+      })),
+      security: method('system.security', () => ({
+        ...engineProtectionsOf(state.info),
+        kernel: {
+          release: state.info.KernelVersion as string,
+          unprivilegedBpfDisabled: 2,
+          hypervisor: true,
+        },
       })),
       unusedBuildCache: method('system.unusedBuildCache', () => {
         const unused = state.buildCache?.filter(({ InUse }) => !InUse);

@@ -1,5 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { SecurityAuditHost } from '@rebroid/core/contracts/security-audit';
 import { getErrorMessage } from '../common/error-message';
+import {
+  DOCKER_ENGINE_SECURITY,
+  type DockerEngineSecurityPort,
+  type HostKernel,
+} from '../docker/contracts/docker-engine-security.port';
 import {
   DOCKER_RESOURCE_RUNTIME,
   type DockerResourceRuntimePort,
@@ -14,11 +20,37 @@ import {
   SECURITY_AUDIT_CONTRIBUTIONS,
   type SecurityAuditContribution,
 } from './contracts/security-audit-contribution.port';
-import { HostKernelProbe } from './host-kernel-probe';
 import {
   engineAndHostChecks,
+  type SecurityAuditInput,
   sortSecurityAuditChecks,
 } from './security-audit-checks';
+
+const inputOf = (
+  engine:
+    | {
+        securityOptions: string[];
+        cgroupVersion?: string | null;
+        kernelVersion?: string | null;
+      }
+    | null
+    | undefined,
+  kernel: HostKernel | null,
+): SecurityAuditInput => {
+  const kernelVersion = engine?.kernelVersion?.trim() || null;
+  return {
+    engine: engine && {
+      securityOptions: engine.securityOptions,
+      cgroupVersion: engine.cgroupVersion?.trim() || null,
+      kernelVersion,
+    },
+    host: {
+      sameKernel: kernelVersion !== null && kernelVersion === kernel?.release,
+      unprivilegedBpfDisabled: kernel?.unprivilegedBpfDisabled ?? null,
+      hypervisor: kernel?.hypervisor ?? null,
+    },
+  };
+};
 
 @Injectable()
 export class SecurityAuditService {
@@ -27,7 +59,8 @@ export class SecurityAuditService {
   constructor(
     @Inject(DOCKER_RESOURCE_RUNTIME)
     private readonly docker: DockerResourceRuntimePort,
-    private readonly hostKernel: HostKernelProbe,
+    @Inject(DOCKER_ENGINE_SECURITY)
+    private readonly engines: DockerEngineSecurityPort,
     @Inject(LOCAL_ENGINE) private readonly localEngine: LocalEnginePort,
     private readonly features: FeatureFlagsService,
     @Inject(SECURITY_AUDIT_CONTRIBUTIONS)
@@ -35,7 +68,8 @@ export class SecurityAuditService {
   ) {}
 
   async run() {
-    const [engineAndHost, ...contributed] = await Promise.all([
+    const [hosts, engineAndHost, ...contributed] = await Promise.all([
+      this.otherHosts(),
       this.engineAndHost(),
       ...this.contributions
         .filter(({ feature }) => this.features.isEnabled(feature))
@@ -47,6 +81,7 @@ export class SecurityAuditService {
         ...engineAndHost,
         ...contributed.flat(),
       ]),
+      hosts,
     };
   }
 
@@ -60,25 +95,28 @@ export class SecurityAuditService {
           return null;
         }),
       ),
-      this.hostKernel.read(),
+      this.engines.ownKernel(),
     ]);
-    const engine =
-      read.unavailable === 'feature_unsupported'
-        ? undefined
-        : (read.data ?? null);
-    const kernelVersion = engine?.kernelVersion?.trim() || null;
-    return engineAndHostChecks({
-      engine: engine && {
-        securityOptions: engine.securityOptions,
-        cgroupVersion: engine.cgroupVersion?.trim() || null,
-        kernelVersion,
-      },
-      host: {
-        sameKernel:
-          kernelVersion !== null && kernelVersion === host.kernelRelease,
-        unprivilegedBpfDisabled: host.unprivilegedBpfDisabled,
-        hypervisor: host.hypervisor,
-      },
-    });
+    return engineAndHostChecks(
+      inputOf(
+        read.unavailable === 'feature_unsupported'
+          ? undefined
+          : (read.data ?? null),
+        host,
+      ),
+    );
+  }
+
+  private async otherHosts(): Promise<SecurityAuditHost[]> {
+    const hosts = await this.engines.otherHosts();
+    return hosts.map(({ id, name, answers, security }) => ({
+      id,
+      name,
+      checks: answers
+        ? sortSecurityAuditChecks(
+            engineAndHostChecks(inputOf(security, security?.kernel ?? null)),
+          )
+        : null,
+    }));
   }
 }

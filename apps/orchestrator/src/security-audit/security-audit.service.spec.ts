@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
+import type { HostEngineSecurity } from '../docker/contracts/docker-engine-security.port';
 import type { FeatureFlagKey } from '../feature-flags/feature-flag.registry';
 import {
   check,
@@ -15,6 +16,7 @@ const createAudit = ({
     cgroupVersion: '2',
     kernelVersion: '6.8.0',
   }),
+  hosts = [] as HostEngineSecurity[],
 } = {}) => {
   const contribution = (
     feature: FeatureFlagKey,
@@ -32,11 +34,12 @@ const createAudit = ({
   const service = new SecurityAuditService(
     { engineSummary } as never,
     {
-      read: vi.fn().mockResolvedValue({
-        kernelRelease: '6.8.0',
+      ownKernel: vi.fn().mockResolvedValue({
+        release: '6.8.0',
         unprivilegedBpfDisabled: 2,
         hypervisor: true,
       }),
+      otherHosts: vi.fn().mockResolvedValue(hosts),
     } as never,
     { isInstalled: () => installed } as never,
     {
@@ -97,5 +100,38 @@ describe('SecurityAuditService', () => {
       { id: 'unprivileged_bpf', status: 'unknown', observed: null },
       { id: 'host_virtualization', status: 'unknown', observed: null },
     ]);
+  });
+
+  it('reports the engine and the kernel of each host with an agent', async () => {
+    const reading = {
+      securityOptions: ['name=seccomp,profile=unconfined'],
+      cgroupVersion: '2',
+      kernelVersion: '7.0.0',
+      kernel: {
+        release: '7.0.0',
+        unprivilegedBpfDisabled: 2,
+        hypervisor: false,
+      },
+    };
+    const { service } = createAudit({
+      hosts: [
+        { id: 'a', name: 'rack-2', answers: true, security: reading },
+        { id: 'b', name: 'old', answers: true, security: null },
+        { id: 'c', name: 'away', answers: false, security: null },
+      ],
+    });
+    const [connected, old, away] = (await service.run()).hosts;
+    expect(connected.checks!.map(({ id, status }) => [id, status])).toEqual([
+      ['engine_seccomp', 'attention'],
+      ['user_namespaces', 'review'],
+      ['host_virtualization', 'review'],
+      ['kernel_updates', 'review'],
+      ['cgroup_version', 'in_place'],
+      ['unprivileged_bpf', 'in_place'],
+    ]);
+    expect(new Set(old.checks!.map(({ status }) => status))).toEqual(
+      new Set(['review', 'unknown']),
+    );
+    expect(away.checks).toBeNull();
   });
 });

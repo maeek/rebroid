@@ -20,7 +20,7 @@ export const helperRunTimeoutMs = 10 * 60_000;
 /** Time to stop the helper, read its output and remove it. */
 const helperCleanupTimeoutMs = 30_000;
 /** Volumes one helper run mounts; the caller measures the rest in later runs. */
-export const volumeSizeBatchLimit = maxMeasuredVolumes;
+const volumeSizeBatchLimit = maxMeasuredVolumes;
 const helperOutputLine = /^(\d+)\s+\/v\/(\d+)$/;
 
 type Outcome = VolumeSizeResult['outcome'];

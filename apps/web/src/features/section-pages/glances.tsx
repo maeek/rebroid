@@ -20,6 +20,7 @@ import { readHosts, readMachines, readNetworks, readStoragePools } from '@/serve
 import { listAuditEvents } from '@/server/persistence/audit-repository'
 import { readStorage } from '@/server/platform/storage'
 import { failingServices } from '@/shared/model/diagnostics/service-health'
+import { worstSecurityAuditChecks } from '@/shared/model/platform/security-audit-score'
 import { virtualMachineRef } from '@/shared/model/workflows/machine-refs'
 import { runMachine, workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
 import {
@@ -160,7 +161,7 @@ const glances: Partial<Record<AppPath, () => Promise<ReactNode>>> = {
     )
   },
   '/admin/security/security-audit': async () => {
-    const { checks } = await orchestratorSecurityAuditClient.run()
+    const checks = worstSecurityAuditChecks(await orchestratorSecurityAuditClient.run())
     return <SecurityAuditGlance checks={checks.map(({ status }) => ({ status }))} />
   },
   '/admin/virtual-machines/machines': async () => {

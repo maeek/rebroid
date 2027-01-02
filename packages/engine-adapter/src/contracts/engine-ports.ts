@@ -70,6 +70,25 @@ export interface EngineDetails {
   warnings: string[];
 }
 
+/** What the process beside the engine reads from its own kernel. Null is what could not be read. */
+export interface HostKernel {
+  release: string;
+  /** `kernel.unprivileged_bpf_disabled`. */
+  unprivilegedBpfDisabled: number | null;
+  /** Whether the kernel runs in a virtual machine. */
+  hypervisor: boolean | null;
+}
+
+/** What the security audit reads of a host. */
+export interface EngineSecurity {
+  /** As the engine sends them, such as `name=seccomp,profile=builtin`. */
+  securityOptions: string[];
+  cgroupVersion: string | null;
+  kernelVersion: string | null;
+  /** The kernel beside the engine. It is the engine's own only when its release is `kernelVersion`. */
+  kernel: HostKernel;
+}
+
 /** Volumes that one measurement takes at most. */
 export const maxMeasuredVolumes = 8;
 
@@ -408,6 +427,7 @@ export interface EnginePorts {
   };
   system: {
     info(hostId: string, signal?: AbortSignal): Promise<EngineInfo>;
+    security(hostId: string, signal?: AbortSignal): Promise<EngineSecurity>;
     /** What a clean-up of the build cache would remove. Null for an engine without one, as Podman. */
     unusedBuildCache(
       hostId: string,

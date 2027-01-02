@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { useStreamedPage } from '@/hooks/use-streamed'
 import { useFormatters } from '@/lib/use-formatters'
+import { worstSecurityAuditChecks } from '@/shared/model/platform/security-audit-score'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -108,7 +109,7 @@ export const SecurityAuditPageClient = ({
               description={<SummaryDescription />}
             >
               <SecurityAuditSummary
-                checks={audit.checks}
+                checks={worstSecurityAuditChecks(audit)}
                 checkedAt={format.dateTime(audit.checkedAt, '-')}
               />
             </SettingsSection>
@@ -128,6 +129,24 @@ export const SecurityAuditPageClient = ({
                 </SettingsSection>
               ) : null
             )}
+            {audit.hosts.map(host => (
+              <SettingsSection
+                key={host.id}
+                title={host.name}
+                description={t('otherHost.description')}
+              >
+                {host.checks ? (
+                  host.checks.map(check => (
+                    <SecurityAuditCheckRow
+                      key={check.id}
+                      check={check}
+                    />
+                  ))
+                ) : (
+                  <SettingsBlock className='text-sm text-foreground-muted'>{t('otherHost.away')}</SettingsBlock>
+                )}
+              </SettingsSection>
+            ))}
           </SettingsSections>
         ) : null}
         {audit || failure ? null : <WaitingSections />}

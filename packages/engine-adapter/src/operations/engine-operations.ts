@@ -124,6 +124,7 @@ export const engineOperations = {
   },
   system: {
     info: read([hostId], results.engineInfo),
+    security: read([hostId], results.engineSecurity),
     unusedBuildCache: read([hostId, args.buildCacheAge], results.buildCache),
     pruneBuildCache: lastingChange(
       [hostId, args.buildCacheAge],

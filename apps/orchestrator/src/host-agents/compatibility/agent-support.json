@@ -137,6 +137,7 @@
       "engine.images.registryDigest",
       "engine.networks.connect",
       "engine.system.pruneBuildCache",
+      "engine.system.security",
       "engine.system.unusedBuildCache",
       "engine.volumes.measureSizes",
       "host.configureMetrics",

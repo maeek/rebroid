@@ -9,7 +9,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { LOCAL_ENGINE_HOST } from '@rebroid/engine-adapter/contracts';
+import { LOCAL_ENGINE_HOST } from '../../../docker/contracts/docker-ordinary-resources.port';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';

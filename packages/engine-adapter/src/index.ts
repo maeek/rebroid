@@ -55,6 +55,7 @@ export {
   type ContainerShell,
 } from './platform/container-shell';
 export type { EngineGuard } from './platform/engine-guard';
+export { readHostKernel } from './platform/host-kernel';
 export {
   localEnginePorts,
   type LocalEnginePortsOptions,

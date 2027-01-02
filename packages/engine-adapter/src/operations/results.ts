@@ -14,6 +14,7 @@ import {
   type EngineContainerUpdate,
   type EngineImagePull,
   type EngineInfo,
+  type EngineSecurity,
   type EngineInspect,
   type NetworkMembership,
   type VolumeSizeResult,
@@ -247,6 +248,19 @@ export const engineInfo = schemaOf<EngineInfo>()(
         warnings: texts,
       })
       .optional(),
+  }),
+);
+
+export const engineSecurity = schemaOf<EngineSecurity>()(
+  z.object({
+    securityOptions: texts,
+    cgroupVersion: maybeText,
+    kernelVersion: maybeText,
+    kernel: z.object({
+      release: text,
+      unprivilegedBpfDisabled: maybeNumber,
+      hypervisor: flag.nullable(),
+    }),
   }),
 );
 

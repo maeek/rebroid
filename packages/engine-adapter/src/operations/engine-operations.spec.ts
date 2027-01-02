@@ -93,6 +93,7 @@ const samples: {
   },
   system: {
     info: [hostId],
+    security: [hostId],
     unusedBuildCache: [hostId, { days: 7 }],
     pruneBuildCache: [hostId, { days: 7 }],
   },

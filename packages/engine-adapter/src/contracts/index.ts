@@ -24,6 +24,8 @@ export {
   type EngineContainerUpdate,
   type EngineImagePull,
   type EngineInfo,
+  type EngineSecurity,
+  type HostKernel,
   type EngineInspect,
   type EnginePorts,
   type EngineRef,

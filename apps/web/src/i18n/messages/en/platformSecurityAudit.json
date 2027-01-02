@@ -1,6 +1,6 @@
 {
   "page": {
-    "description": "How Android containers, the container engine and the host are set up, and what can be changed."
+    "description": "How Android containers, the container engines and their hosts are set up, and what can be changed."
   },
   "unavailable": {
     "title": "Could not run the audit",
@@ -14,7 +14,7 @@
     "in_place": "{count, plural, other {# in place}}",
     "checkedAt": "Checked {time}",
     "title": "Overall risk",
-    "description": "Each check adds to the score by its result. A problem that needs attention adds the most.",
+    "description": "Each check adds to the score by its result. A problem that needs attention adds the most. A check of several servers counts once, by its worst result.",
     "score": "Risk score",
     "outOf": "out of 100",
     "barLabel": "Risk score {score} out of 100, {level}",
@@ -43,11 +43,11 @@
     },
     "engine": {
       "title": "Container engine",
-      "description": "Protections the container engine reports."
+      "description": "Protections that the container engine of this server reports."
     },
     "host": {
       "title": "Host kernel",
-      "description": "Kernel settings read from the host the orchestrator runs on."
+      "description": "Kernel settings of the server Rebroid runs on."
     },
     "virtualMachines": {
       "title": "Virtual machines",
@@ -97,41 +97,41 @@
     "engine_seccomp": {
       "title": "Seccomp",
       "attention": "The engine reports no seccomp support, or its default profile is unconfined. Containers can call every system call the kernel offers.",
-      "unknown": "The container engine could not be reached.",
+      "unknown": "The container engine did not answer, or its agent is too old to say.",
       "in_place": "The engine filters system calls with a seccomp profile. Privileged containers run without it.",
       "change": "Use a kernel built with seccomp, and remove any unconfined default seccomp profile from the engine's configuration."
     },
     "user_namespaces": {
       "title": "User namespace remapping",
       "review": "The engine does not remap container users, so root in a container is root on the host.",
-      "unknown": "The container engine could not be reached.",
+      "unknown": "The container engine did not answer, or its agent is too old to say.",
       "in_place": "The engine remaps container users to unprivileged users on the host.",
       "change": "Remapping applies to every container on the engine, including Rebroid's own services. It has not been tested with Rebroid or ReDroid, so try it on a separate host first."
     },
     "cgroup_version": {
       "title": "Cgroup version",
       "attention": "The host uses cgroup v1. A container with SYS_ADMIN can use the v1 release_agent to run commands on the host.",
-      "unknown": "The container engine did not report its cgroup version.",
+      "unknown": "The container engine did not answer, or its agent is too old to say.",
       "in_place": "The host uses cgroup v2, which has no release_agent.",
       "change": "Boot the host with cgroup v2, for example with systemd.unified_cgroup_hierarchy=1 on the kernel command line. The command below prints cgroup2fs once it is active."
     },
     "unprivileged_bpf": {
       "title": "Unprivileged BPF",
       "attention": "Any process on the host can load BPF programs, a common route for kernel exploits.",
-      "unknown": "The setting could not be read, because the orchestrator does not run on the container engine's kernel. Check it on the host with sysctl kernel.unprivileged_bpf_disabled.",
+      "unknown": "The setting could not be read from the container engine's kernel. Check it on the host with sysctl kernel.unprivileged_bpf_disabled.",
       "in_place": "Only privileged processes can load BPF programs.",
       "change": "Set kernel.unprivileged_bpf_disabled to 2. A value of 1 also works, but cannot be undone until the next reboot."
     },
     "host_virtualization": {
       "title": "Host isolation",
       "review": "The host appears to be a physical machine. A container escape reaches the machine itself.",
-      "unknown": "Could not tell whether the host is a virtual machine, because the orchestrator does not run on the container engine's kernel.",
+      "unknown": "Could not read from the container engine's kernel whether the host is a virtual machine.",
       "in_place": "The host runs inside a virtual machine, so a container escape reaches that virtual machine rather than the physical machine.",
       "change": "Run the container engine in a virtual machine. For host GPU rendering, pass the GPU or a slice of it through to that virtual machine."
     },
     "kernel_updates": {
       "title": "Kernel updates",
-      "review": "Every Android container shares the host kernel shown above. Rebroid cannot tell whether it has the latest security fixes.",
+      "review": "Every container shares the host kernel shown below. Rebroid cannot tell whether it has the latest security fixes.",
       "change": "Install your distribution's kernel updates and reboot the host."
     },
     "vm_host_key_pinning": {
@@ -175,5 +175,9 @@
     "android": "Open Android defaults",
     "hosts": "Open hosts"
   },
-  "scope": "These checks cover known weaknesses only. Android containers share the host kernel, and some risks, such as unpatched kernel or driver bugs, cannot be checked here."
+  "scope": "These checks cover known weaknesses only. Android containers share the host kernel, and some risks, such as unpatched kernel or driver bugs, cannot be checked here.",
+  "otherHost": {
+    "description": "Container engine and kernel of this server, read by its agent.",
+    "away": "Not checked, because the agent or the container engine of this server does not answer."
+  }
 }

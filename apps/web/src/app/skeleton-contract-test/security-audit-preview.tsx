@@ -21,6 +21,18 @@ const audit: SecurityAudit = {
     { id: 'vm_ssh_access', status: 'review', observed: 'rebroid, root' },
     { id: 'vm_console_limits', status: 'in_place', observed: '60 min idle, 8 h, 4 per user' },
     { id: 'workspace_lan_access', status: 'in_place', observed: 'blocked' }
+  ],
+  hosts: [
+    {
+      id: '6c0f3cb4-3c43-4b4f-9a43-58e0ad7b4f10',
+      name: 'rack-2',
+      checks: [
+        { id: 'cgroup_version', status: 'attention', observed: '1' },
+        { id: 'kernel_updates', status: 'review', observed: '6.1.0-31-amd64' },
+        { id: 'engine_seccomp', status: 'in_place', observed: 'seccomp' }
+      ]
+    },
+    { id: '0b8f8c1e-54c5-4d0f-8a35-1f3f3c1f7a11', name: 'rack-3', checks: null }
   ]
 }
 

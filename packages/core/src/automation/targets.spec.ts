@@ -18,7 +18,7 @@ describe("workflowTargetSchema", () => {
       { kind: "container", name: "d".repeat(256) },
       { kind: "container", name: "db", id: id.slice(1) },
       { kind: "container", name: "db", id: id.toUpperCase() },
-      { kind: "container", name: "db", hostId: "local" },
+      { kind: "container", name: "db", hostId: "../lab" },
     ])
       assert.equal(workflowTargetSchema.safeParse(target).success, false);
   });

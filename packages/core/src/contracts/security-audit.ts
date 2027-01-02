@@ -21,8 +21,21 @@ export const securityAuditCheckSchema = named("SecurityAuditCheckDto", {
 });
 export type SecurityAuditCheck = z.output<typeof securityAuditCheckSchema>;
 
+const securityAuditHostSchema = named("SecurityAuditHostDto", {
+  id: z.string(),
+  name: z.string(),
+  checks: z.array(securityAuditCheckSchema).nullable().meta({
+    description:
+      "The checks of the host's container engine and kernel. Null while its agent or its engine does not answer.",
+  }),
+});
+export type SecurityAuditHost = z.output<typeof securityAuditHostSchema>;
+
 export const securityAuditSchema = named("SecurityAuditDto", {
   checkedAt: isoDateTimeField,
   checks: z.array(securityAuditCheckSchema),
+  hosts: z.array(securityAuditHostSchema).meta({
+    description: "The other hosts whose agent serves a container engine.",
+  }),
 });
 export type SecurityAudit = z.output<typeof securityAuditSchema>;

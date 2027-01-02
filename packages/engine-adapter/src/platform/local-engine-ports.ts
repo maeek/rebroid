@@ -35,9 +35,10 @@ import {
 } from './container-usage-sampler';
 import { getErrorMessage } from '../engine/error-message';
 import { readRegistryDigest } from './registry-digest';
-import { engineDetailsOf } from './engine-details';
+import { engineDetailsOf, engineProtectionsOf } from './engine-details';
 import { engineFailure } from './engine-failure';
 import type { EngineGuard } from './engine-guard';
+import { readHostKernel } from './host-kernel';
 import { ImagePulls } from './image-pulls';
 import {
   alreadyAttached,
@@ -924,6 +925,15 @@ export const localEnginePorts = ({
             storageDriver: textOrNull(info.Driver),
             details: engineDetailsOf(info),
           };
+        }),
+
+      security: (hostId, signal) =>
+        read(hostId, missingHost, signal, async () => {
+          const [info, kernel] = await Promise.all([
+            engine.info({ signal }) as Promise<Record<string, unknown>>,
+            readHostKernel(),
+          ]);
+          return { ...engineProtectionsOf(info), kernel };
         }),
 
       unusedBuildCache: (hostId, age, signal) =>

@@ -24,6 +24,12 @@ const securityOptionOf = (option: string) =>
     .find((part) => part.startsWith('name='))
     ?.slice('name='.length) ?? option;
 
+export const engineProtectionsOf = (info: Record<string, unknown>) => ({
+  securityOptions: textsOf(info.SecurityOptions),
+  cgroupVersion: textOf(info.CgroupVersion),
+  kernelVersion: textOf(info.KernelVersion),
+});
+
 /** An address without the name and password that it may carry. */
 const withoutUserInfo = (address: string) =>
   address.replace(/^([a-z][a-z\d+.-]*:\/\/)?[^/@]*@/i, '$1');

@@ -1,6 +1,6 @@
 {
   "page": {
-    "description": "Jak skonfigurowano kontenery Androida, silnik kontenerów i hosta oraz co można zmienić."
+    "description": "Jak skonfigurowano kontenery Androida, silniki kontenerów i ich hosty oraz co można zmienić."
   },
   "unavailable": {
     "title": "Nie udało się przeprowadzić audytu",
@@ -14,7 +14,7 @@
     "in_place": "{count, plural, one {# wdrożony} few {# wdrożone} many {# wdrożonych} other {# wdrożonego}}",
     "checkedAt": "Sprawdzono {time}",
     "title": "Ogólne ryzyko",
-    "description": "Każdy test dodaje do wyniku zależnie od rezultatu. Najwięcej dodaje problem wymagający uwagi.",
+    "description": "Każdy test dodaje do wyniku zależnie od rezultatu. Najwięcej dodaje problem wymagający uwagi. Test wykonany na kilku serwerach liczy się raz, według najgorszego rezultatu.",
     "score": "Wynik ryzyka",
     "outOf": "na 100",
     "barLabel": "Wynik ryzyka {score} na 100, {level}",
@@ -43,11 +43,11 @@
     },
     "engine": {
       "title": "Silnik kontenerów",
-      "description": "Zabezpieczenia zgłaszane przez silnik kontenerów."
+      "description": "Zabezpieczenia zgłaszane przez silnik kontenerów tego serwera."
     },
     "host": {
       "title": "Jądro hosta",
-      "description": "Ustawienia jądra odczytane z hosta, na którym działa orkiestrator."
+      "description": "Ustawienia jądra serwera, na którym działa Rebroid."
     },
     "virtualMachines": {
       "title": "Maszyny wirtualne",
@@ -97,41 +97,41 @@
     "engine_seccomp": {
       "title": "Seccomp",
       "attention": "Silnik nie zgłasza obsługi seccomp albo jego domyślny profil jest nieograniczony. Kontenery mogą wywołać każde wywołanie systemowe jądra.",
-      "unknown": "Nie udało się połączyć z silnikiem kontenerów.",
+      "unknown": "Silnik kontenerów nie odpowiedział albo jego agent jest zbyt stary, aby to podać.",
       "in_place": "Silnik filtruje wywołania systemowe profilem seccomp. Kontenery uprzywilejowane działają bez niego.",
       "change": "Użyj jądra zbudowanego z obsługą seccomp i usuń z konfiguracji silnika nieograniczony domyślny profil seccomp."
     },
     "user_namespaces": {
       "title": "Mapowanie przestrzeni nazw użytkowników",
       "review": "Silnik nie mapuje użytkowników kontenerów, więc root w kontenerze jest rootem na hoście.",
-      "unknown": "Nie udało się połączyć z silnikiem kontenerów.",
+      "unknown": "Silnik kontenerów nie odpowiedział albo jego agent jest zbyt stary, aby to podać.",
       "in_place": "Silnik mapuje użytkowników kontenerów na nieuprzywilejowanych użytkowników hosta.",
       "change": "Mapowanie dotyczy każdego kontenera w silniku, także usług samego Rebroida. Nie zostało przetestowane z Rebroidem ani ReDroidem, więc najpierw wypróbuj je na osobnym hoście."
     },
     "cgroup_version": {
       "title": "Wersja cgroup",
       "attention": "Host używa cgroup v1. Kontener z SYS_ADMIN może użyć mechanizmu release_agent z v1, aby uruchamiać polecenia na hoście.",
-      "unknown": "Silnik kontenerów nie zgłosił wersji cgroup.",
+      "unknown": "Silnik kontenerów nie odpowiedział albo jego agent jest zbyt stary, aby to podać.",
       "in_place": "Host używa cgroup v2, które nie ma mechanizmu release_agent.",
       "change": "Uruchom hosta z cgroup v2, na przykład z systemd.unified_cgroup_hierarchy=1 w wierszu poleceń jądra. Polecenie poniżej wypisze cgroup2fs, gdy będzie aktywne."
     },
     "unprivileged_bpf": {
       "title": "Nieuprzywilejowany BPF",
       "attention": "Każdy proces na hoście może ładować programy BPF, co jest częstą drogą ataków na jądro.",
-      "unknown": "Nie udało się odczytać ustawienia, ponieważ orkiestrator nie działa na jądrze silnika kontenerów. Sprawdź je na hoście poleceniem sysctl kernel.unprivileged_bpf_disabled.",
+      "unknown": "Nie udało się odczytać ustawienia z jądra silnika kontenerów. Sprawdź je na hoście poleceniem sysctl kernel.unprivileged_bpf_disabled.",
       "in_place": "Tylko procesy uprzywilejowane mogą ładować programy BPF.",
       "change": "Ustaw kernel.unprivileged_bpf_disabled na 2. Wartość 1 też działa, ale nie da się jej cofnąć do następnego restartu."
     },
     "host_virtualization": {
       "title": "Izolacja hosta",
       "review": "Host wygląda na fizyczną maszynę. Ucieczka z kontenera dociera do samej maszyny.",
-      "unknown": "Nie udało się ustalić, czy host jest maszyną wirtualną, ponieważ orkiestrator nie działa na jądrze silnika kontenerów.",
+      "unknown": "Nie udało się odczytać z jądra silnika kontenerów, czy host jest maszyną wirtualną.",
       "in_place": "Host działa w maszynie wirtualnej, więc ucieczka z kontenera dociera do tej maszyny wirtualnej, a nie do fizycznej maszyny.",
       "change": "Uruchom silnik kontenerów w maszynie wirtualnej. Do renderowania na GPU hosta przekaż do niej GPU lub jego część."
     },
     "kernel_updates": {
       "title": "Aktualizacje jądra",
-      "review": "Każdy kontener Androida współdzieli jądro hosta wymienione wyżej. Rebroid nie może sprawdzić, czy ma ono najnowsze poprawki bezpieczeństwa.",
+      "review": "Każdy kontener współdzieli jądro hosta wymienione niżej. Rebroid nie może sprawdzić, czy ma ono najnowsze poprawki bezpieczeństwa.",
       "change": "Zainstaluj aktualizacje jądra z dystrybucji i uruchom hosta ponownie."
     },
     "vm_host_key_pinning": {
@@ -175,5 +175,9 @@
     "android": "Otwórz ustawienia domyślne Androida",
     "hosts": "Otwórz hosty"
   },
-  "scope": "Te testy obejmują tylko znane słabości. Kontenery Androida współdzielą jądro hosta, a niektórych zagrożeń, takich jak nienaprawione błędy jądra lub sterowników, nie można tu sprawdzić."
+  "scope": "Te testy obejmują tylko znane słabości. Kontenery Androida współdzielą jądro hosta, a niektórych zagrożeń, takich jak nienaprawione błędy jądra lub sterowników, nie można tu sprawdzić.",
+  "otherHost": {
+    "description": "Silnik kontenerów i jądro tego serwera, odczytane przez jego agenta.",
+    "away": "Nie sprawdzono, ponieważ agent lub silnik kontenerów tego serwera nie odpowiada."
+  }
 }
