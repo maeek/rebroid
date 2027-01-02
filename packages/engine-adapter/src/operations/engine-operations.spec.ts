@@ -24,6 +24,7 @@ const changes = {
   restartPolicy: { name: 'on-failure', maximumRetries: 3 },
 };
 
+const shellId = '8d1d4f7e-3c1a-4c55-9a57-1f0f3f1c2b01';
 const samples: {
   [Port in keyof typeof engineOperations]: Record<
     keyof (typeof engineOperations)[Port],
@@ -39,6 +40,9 @@ const samples: {
     usage: [hostId],
     processes: [db],
     openLogs: [db, { tail: 100, sinceSeconds: 60 }],
+    openShell: [db, { shellId, startedAt: '2026-12-13T12:00:00Z', user: '0' }],
+    resizeShell: [db, shellId, { cols: 80, rows: 24 }],
+    closeShell: [db, shellId],
     start: [db],
     stop: [db],
     restart: [db],
@@ -122,6 +126,12 @@ describe.each(table)('$name', ({ port, method, spec, args }) => {
       const { id } = await ports.images.startPull(hostId, 'redis:8');
       args = [{ hostId, id }];
     }
+    if (method.endsWith('Shell'))
+      await ports.containers.openShell(db, {
+        shellId,
+        startedAt: '2026-12-13T12:00:00Z',
+        user: null,
+      });
     if (method === 'updateProgress') {
       const { id } = await ports.containers.startUpdate(db);
       args = [{ hostId, id }];
@@ -305,4 +315,16 @@ it('builds every port method from the table and finds its host', async () => {
   await expect(ports.volumes.remove({ hostId: 'h2', id: 'old' })).resolves.toBe(
     'engine.volumes.remove on h2',
   );
+});
+
+it('opens a shell as a user by name or id, and passes on nothing else', () => {
+  const takes = (user: string) =>
+    accepts(containers.openShell, [
+      db,
+      { shellId, startedAt: '2026-12-13T12:00:00Z', user },
+    ]);
+  for (const user of ['0', 'www-data', '1000:1000', 'app:staff'])
+    expect(takes(user)).toBe(true);
+  for (const user of ['', '-u', 'a b', 'a:b:c', 'a\n', 'x'.repeat(129)])
+    expect(takes(user)).toBe(false);
 });

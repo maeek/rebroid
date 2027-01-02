@@ -44,6 +44,8 @@ const failures: ReadonlySet<z.infer<typeof endReason>> = new Set([
 const terminal = {
   terminalId: z.uuid(),
   userId: internalOwnerUserId,
+  /** Only for a container of an agent's host. */
+  hostId: z.uuid().optional(),
   containerId: terminalContainerId,
   containerName: z.string().trim().min(1).max(255).optional(),
   containerUser: z
@@ -75,7 +77,7 @@ const hasFailed = (activity: TerminalActivity) => {
  * orchestrator opens no shell without its entry.
  */
 export const recordTerminalActivity = (activity: TerminalActivity) => {
-  const { action, userId, terminalId, containerId, containerName, containerUser } = activity
+  const { action, userId, terminalId, hostId, containerId, containerName, containerUser } = activity
   return recordAuditEventNow({
     actorUserId: userId,
     actorLabel: readUserDisplayNames([userId]).get(userId) ?? userId,
@@ -88,6 +90,7 @@ export const recordTerminalActivity = (activity: TerminalActivity) => {
     outcome: hasFailed(activity) ? 'failure' : 'success',
     details: {
       terminalId,
+      ...(hostId === undefined ? {} : { hostId }),
       ...(containerUser === undefined ? {} : { containerUser }),
       ...(action === 'opened' ? {} : { reason: activity.reason }),
       ...(action === 'closed' ? { durationMs: activity.durationMs } : {})

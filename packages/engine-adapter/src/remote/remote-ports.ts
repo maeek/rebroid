@@ -5,6 +5,7 @@ import {
   OperationFailedError,
   type OperationSpec,
 } from '@rebroid/agent-protocol';
+import type { Duplex } from 'node:stream';
 import { EngineError, type EngineErrorKind } from '../contracts/engine-error';
 import type { EnginePorts } from '../contracts/engine-ports';
 import { engineOperations } from '../operations/engine-operations';
@@ -34,6 +35,18 @@ const engineErrorOf = (error: unknown, spec: OperationSpec): EngineError => {
       ? 'connection-lost'
       : kindsOfLinkErrors[problem];
   return new EngineError(kind, undefined, { cause: error });
+};
+
+/** Ends a stream with the caller's signal, and throws when that is over already. */
+const endWith = (stream: Duplex, signal: AbortSignal | undefined): void => {
+  if (!signal) return;
+  if (signal.aborted) {
+    stream.destroy();
+    throw signal.reason;
+  }
+  const end = () => stream.destroy(signal.reason as Error);
+  signal.addEventListener('abort', end, { once: true });
+  stream.once('close', () => signal.removeEventListener('abort', end));
 };
 
 export interface RemoteEnginePortsOptions {
@@ -78,16 +91,15 @@ export const remoteEnginePorts = ({
         const stream = logDuplex(opened.stream, (error) =>
           engineErrorOf(error, engineOperations.containers.openLogs),
         );
-        if (signal?.aborted) {
-          stream.destroy();
-          throw signal.reason;
-        }
-        if (signal) {
-          const end = () => stream.destroy(signal.reason as Error);
-          signal.addEventListener('abort', end, { once: true });
-          stream.once('close', () => signal.removeEventListener('abort', end));
-        }
+        endWith(stream, signal);
         return { ...opened, stream };
+      },
+      async openShell(ref, request, signal) {
+        const opened = await ports.containers.openShell(ref, request, signal);
+        // The reader attaches later, and an error before that must not throw.
+        opened.stream.on('error', () => undefined);
+        endWith(opened.stream, signal);
+        return opened;
       },
     },
   };

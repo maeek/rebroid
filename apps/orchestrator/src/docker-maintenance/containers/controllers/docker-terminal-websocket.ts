@@ -1,5 +1,11 @@
+import {
+  containerUserPattern,
+  maxContainerUserLength,
+} from '@rebroid/core/contracts/docker-values';
+import { LOCAL_ENGINE_HOST } from '@rebroid/engine-adapter/contracts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { dockerHostId } from '../../hosts/docker-host-id';
 import {
   DockerTerminalAuthorizationService,
   terminalBrowserCredentials,
@@ -8,13 +14,13 @@ import {
 import { DockerTerminalSessionService } from '../services/docker-terminal-session.service';
 
 const containerId = z.string().regex(/^[a-f0-9]{64}$/);
-const accountPart = '[a-zA-Z0-9_][a-zA-Z0-9_.-]*';
 const targetQuery = z.strictObject({
+  hostId: dockerHostId.default(LOCAL_ENGINE_HOST),
   startedAt: z.iso.datetime({ offset: true }),
   user: z
     .string()
-    .max(128)
-    .regex(new RegExp(`^${accountPart}(?::${accountPart})?$`))
+    .max(maxContainerUserLength)
+    .regex(containerUserPattern)
     .optional(),
 });
 

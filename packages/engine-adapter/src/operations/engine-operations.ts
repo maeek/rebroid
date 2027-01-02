@@ -70,6 +70,14 @@ export const engineOperations = {
       args: [ref, args.logRequest],
       deadlineMs: 30_000,
     },
+    openShell: {
+      kind: 'duplex',
+      args: [ref, args.shellRequest],
+      deadlineMs: 15_000,
+    },
+    // No change that a list shows.
+    resizeShell: read([ref, args.shellId, args.shellSize], nothing),
+    closeShell: read([ref, args.shellId], results.closedShell),
     start: change([ref], nothing),
     stop: change([ref], nothing),
     restart: change([ref], nothing),

@@ -1,5 +1,5 @@
 import type Dockerode from 'dockerode';
-import { Duplex, Readable } from 'node:stream';
+import { Duplex, PassThrough, Readable } from 'node:stream';
 import { EngineError } from '../contracts/engine-error';
 import {
   LOCAL_ENGINE_HOST,
@@ -104,6 +104,13 @@ export const fakeEnginePorts = ({
       }
     };
 
+  const shells = new Map<string, Duplex>();
+  const shellOf = (shellId: string) => {
+    const shell = shells.get(shellId);
+    if (!shell) throw new EngineError('not-found');
+    return shell;
+  };
+
   const refusalOf = (labels: Record<string, string> | undefined) =>
     guard.labelled(labels ?? {});
   const refuse = (labels: Record<string, string> | undefined) => {
@@ -206,6 +213,20 @@ export const fakeEnginePorts = ({
           stream: Duplex.from(Readable.from(frames, { objectMode: false })),
           transport: 'local',
         };
+      }),
+      openShell: method('containers.openShell', ({ id }, { shellId }) => {
+        changeableContainer(id);
+        // It says back what is typed.
+        const stream = new PassThrough();
+        shells.set(shellId, stream);
+        return { stream, transport: 'local' };
+      }),
+      resizeShell: method('containers.resizeShell', (_ref, shellId) => {
+        shellOf(shellId);
+      }),
+      closeShell: method('containers.closeShell', (_ref, shellId) => {
+        shellOf(shellId).destroy();
+        return { exitCode: 0 };
       }),
       start: method('containers.start', ({ id }) =>
         state.start(changeableContainer(id)),

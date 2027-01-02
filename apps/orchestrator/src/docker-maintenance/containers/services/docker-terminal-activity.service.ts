@@ -8,6 +8,8 @@ export interface RecordedTerminal {
   /** The same in the entries of one terminal. */
   terminalId: string;
   userId: string;
+  /** The host of an agent. Left out for a container of Rebroid's own host. */
+  hostId?: string;
   containerId: string;
   /** Unknown until the container was found. */
   containerName?: string;

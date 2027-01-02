@@ -647,7 +647,8 @@
       "notRunning": "Container must be running to open a terminal.",
       "ownService": "This is one of Rebroid’s own services, which have no terminal.",
       "workspace": "Open a container workspace from its own page. Its settings can hold secrets that a terminal would show.",
-      "unknownIdentity": "Rebroid cannot tell whether this container is its own, so it opens no terminal."
+      "unknownIdentity": "Rebroid cannot tell whether this container is its own, so it opens no terminal.",
+      "managedThere": "A Rebroid manages this container, so it has no terminal here."
     },
     "status": {
       "idle": "Not connected",

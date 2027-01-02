@@ -3,16 +3,26 @@ import type { WebSocket } from '@fastify/websocket';
 import { ConflictException } from '@nestjs/common';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
+import {
+  EngineError,
+  unknownShellUser,
+} from '@rebroid/engine-adapter/contracts';
+import { farHostId, openRemoteHost } from '../../hosts/testing/remote-host';
 import type { AndroidAppsFacadeService } from '../../../android-apps/services/android-apps-facade.service';
 import type { DockerContainerLifecyclePort } from '../../../docker/contracts/docker-container-lifecycle.port';
+import type { DockerHostsPort } from '../../../docker/contracts/docker-hosts.port';
 import type { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import type { DockerTerminalActivityService } from './docker-terminal-activity.service';
 import { DockerTerminalSessionService } from './docker-terminal-session.service';
 
 const identity = { userId: 'user-1', accountSessionId: 'session-1' };
-const target = { containerId: 'container-1', startedAt: 'started' };
+const target = {
+  hostId: 'local',
+  containerId: 'container-1',
+  startedAt: 'started',
+};
 
-function setup() {
+function setup({ hosts = {} as DockerHostsPort, hostId = 'local' } = {}) {
   let markReady!: () => void;
   const ready = new Promise<void>((resolve) => {
     markReady = resolve;
@@ -67,6 +77,7 @@ function setup() {
     { isEnabled } as unknown as FeatureFlagsService,
     activity as unknown as DockerTerminalActivityService,
     { read: readAccess, markOwnServices: vi.fn() },
+    hosts,
   );
   const reauthorize = vi.fn().mockResolvedValue({ state: 'granted', identity });
   return {
@@ -84,7 +95,7 @@ function setup() {
     connect: (user?: string) =>
       service.connect(
         socket as unknown as WebSocket,
-        { ...target, ...(user ? { user } : {}) },
+        { ...target, hostId, ...(user ? { user } : {}) },
         identity,
         reauthorize,
       ),
@@ -330,5 +341,83 @@ describe('DockerTerminalSessionService', () => {
     ]);
     expect(session.socket.eventNames()).toEqual([]);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  describe('of a container behind an agent', () => {
+    const hostId = farHostId;
+    const openFar = async (state: { managed?: boolean } = {}) => {
+      const far = openRemoteHost();
+      const stream = new PassThrough();
+      const containers = {
+        summary: vi.fn().mockResolvedValue({
+          container: {
+            id: target.containerId,
+            names: ['db'],
+            state: 'running',
+            managed: state.managed ?? false,
+          },
+          startedAt: target.startedAt,
+        }),
+        openShell: vi.fn().mockResolvedValue({ stream, transport: 'agent' }),
+        closeShell: vi.fn().mockResolvedValue({ exitCode: 3 }),
+      };
+      Object.assign(far.engine.ports.containers, containers);
+      return { ...setup({ hosts: far.hosts, hostId }), containers, stream };
+    };
+
+    it('opens the shell there, records its host and ends it there', async () => {
+      const session = await openFar();
+      const connected = session.connect('app');
+      await session.ready;
+      expect(session.open).not.toHaveBeenCalled();
+      expect(session.inspectContainer).not.toHaveBeenCalled();
+      const [ref, { shellId, ...request }] =
+        session.containers.openShell.mock.calls[0];
+      expect(ref).toEqual({ hostId, id: target.containerId });
+      expect(request).toEqual({ startedAt: target.startedAt, user: 'app' });
+      expect(session.activity.opened).toHaveBeenCalledWith(
+        expect.objectContaining({ hostId, containerName: 'db' }),
+      );
+
+      session.stream.end();
+      await connected;
+      expect(session.containers.closeShell).toHaveBeenCalledWith(ref, shellId);
+      expect(session.socket.send).toHaveBeenLastCalledWith(
+        JSON.stringify({ type: 'exit', code: 3 }),
+      );
+    });
+
+    it('opens none in what a Rebroid manages there', async () => {
+      const session = await openFar({ managed: true });
+      await session.connect();
+      expect(session.containers.openShell).not.toHaveBeenCalled();
+      expect(session.socket.close).toHaveBeenCalledWith(
+        1008,
+        'A Rebroid manages this container, so it has no terminal.',
+      );
+    });
+
+    it.each([
+      [new EngineError('refused', unknownShellUser), 'user', unknownShellUser],
+      [
+        new EngineError('unsupported'),
+        'unavailable',
+        'The agent of this host is too old for this. Update it first.',
+      ],
+      [new EngineError('failed'), 'shell', expect.stringContaining('shell')],
+    ] as const)(
+      'says why the agent opened none: %s',
+      async (error, reason, text) => {
+        const session = await openFar();
+        session.containers.openShell.mockRejectedValue(error);
+        await session.connect('ghost');
+        expect(session.socket.close).toHaveBeenCalledWith(1011, text);
+        expect(session.activity.closed).toHaveBeenCalledWith(
+          expect.objectContaining({ hostId }),
+          reason,
+          expect.any(Number),
+        );
+      },
+    );
   });
 });

@@ -647,7 +647,8 @@
       "notRunning": "Aby otworzyć terminal, kontener musi działać.",
       "ownService": "To jedna z własnych usług Rebroid, które nie mają terminala.",
       "workspace": "Otwórz kontenerowy obszar roboczy na jego stronie. Jego ustawienia mogą zawierać sekrety, które terminal by pokazał.",
-      "unknownIdentity": "Rebroid nie może ustalić, które kontenery są jego własne, więc nie otwiera terminala w tym kontenerze."
+      "unknownIdentity": "Rebroid nie może ustalić, które kontenery są jego własne, więc nie otwiera terminala w tym kontenerze.",
+      "managedThere": "Tym kontenerem zarządza Rebroid, więc nie ma on tu terminala."
     },
     "status": {
       "idle": "Niepołączony",

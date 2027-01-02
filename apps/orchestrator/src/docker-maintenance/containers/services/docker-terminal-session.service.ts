@@ -41,8 +41,20 @@ import {
 } from './docker-terminal-session-monitor';
 import type { ReauthorizeConsole } from '../../../console-sessions/console-session-monitor';
 import { streamTerminal } from '../../../common/terminal/terminal-stream';
+import {
+  DOCKER_HOSTS,
+  type DockerHostsPort,
+} from '../../../docker/contracts/docker-hosts.port';
+import { isLocalHost } from '../../hosts/docker-host-id';
+import {
+  agentContainer,
+  agentRefusalOf,
+  type TerminalAdmission,
+  type TerminalContainer,
+} from './agent-terminal';
 
 type DockerTerminalTarget = {
+  hostId: string;
   containerId: string;
   startedAt: string;
   user?: string;
@@ -63,12 +75,31 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
     private readonly activity: DockerTerminalActivityService,
     @Inject(DOCKER_CONTAINER_ACCESS)
     private readonly access: DockerContainerAccessPort,
+    @Inject(DOCKER_HOSTS) private readonly hosts: DockerHostsPort,
   ) {}
 
   async beforeApplicationShutdown() {
     for (const controller of this.sessions.keys()) controller.abort('shutdown');
     const deadline = performance.now() + 10_000;
     while (this.sessions.size && performance.now() < deadline) await delay(50);
+  }
+
+  /** A container of Rebroid's own host. */
+  private ownContainer(target: DockerTerminalTarget): TerminalContainer {
+    const { containerId, startedAt, user } = target;
+    return {
+      find: async (signal) => {
+        const container = await this.containers.inspectContainer(containerId, {
+          signal,
+        });
+        return {
+          name: container.Name.replace(/^\//, ''),
+          ...(await this.admission(container, target, signal)),
+        };
+      },
+      open: (kind, signal) =>
+        this.terminals.open(containerId, startedAt, user, signal, kind),
+    };
   }
 
   /** Decides whether a container has a terminal, and whether it is a device's. */
@@ -120,16 +151,19 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
     identity: DockerTerminalIdentity,
     reauthorize: ReauthorizeConsole,
   ) {
-    const { containerId, startedAt, user } = target;
+    const { hostId, containerId, user } = target;
+    const isLocal = isLocalHost(hostId);
     const terminal: RecordedTerminal = {
       terminalId: randomUUID(),
       userId: identity.userId,
+      ...(isLocal ? {} : { hostId }),
       containerId,
       ...(user ? { containerUser: user } : {}),
     };
     const metadata = {
       terminalId: terminal.terminalId,
       actorUserId: identity.userId,
+      hostId,
       containerId,
       containerUser: user,
     };
@@ -165,15 +199,12 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
     let cleanupFailed = false;
     let ended: TerminalEndReason | undefined;
     try {
-      const container = await this.containers.inspectContainer(containerId, {
-        signal,
-      });
-      terminal.containerName = container.Name.replace(/^\//, '');
-      const { kind, applicationId, refusal } = await this.admission(
-        container,
-        target,
-        signal,
-      );
+      const container = isLocal
+        ? this.ownContainer(target)
+        : agentContainer(this.hosts, target);
+      const { name, kind, applicationId, refusal } =
+        await container.find(signal);
+      terminal.containerName = name;
       if (refusal !== null) {
         ended = 'unavailable';
         socket.close(1008, refusal);
@@ -190,13 +221,7 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
         }
         recordedAt = performance.now();
         signal.throwIfAborted();
-        const shell = await this.terminals.open(
-          containerId,
-          startedAt,
-          user,
-          signal,
-          kind,
-        );
+        const shell = await container.open(kind, signal);
         opened = true;
         this.logger.log({
           event: 'docker.container.terminal.open',
@@ -226,13 +251,18 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
         }
       });
     } catch (error) {
+      const aborted = terminalAbortReason(signal);
+      const refusal = aborted || opened ? null : agentRefusalOf(error);
       ended ??=
-        terminalAbortReason(signal) ??
+        aborted ??
+        refusal?.reason ??
         (opened ? 'failed' : classifyOpenFailure(error, Boolean(user)));
       if (socket.readyState === 1) {
         socket.close(
           1011,
-          openFailureReasons[ended] ?? 'Terminal session failed.',
+          openFailureReasons[ended] ??
+            refusal?.message ??
+            'Terminal session failed.',
         );
       }
     } finally {
@@ -263,14 +293,6 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
 type InspectedContainer = Awaited<
   ReturnType<DockerContainerLifecyclePort['inspectContainer']>
 >;
-
-type TerminalAdmission = {
-  kind: 'device' | 'ordinary';
-  /** The device of an Android runtime. */
-  applicationId: string | null;
-  /** Why there is no terminal, as the browser shows it. */
-  refusal: string | null;
-};
 
 const isCurrentRun = (
   { Id, State }: InspectedContainer,

@@ -26,6 +26,7 @@ import { logDuplex } from './container-log';
 import { pruneBuildCache, unusedBuildCache } from './build-cache';
 import { ContainerEdits } from './container-edits';
 import { containerNameOf } from './container-recreation';
+import { ContainerShells } from './container-shells';
 import { ContainerUpdates, type UpdateChecks } from './container-updates';
 import {
   ContainerUsageSampler,
@@ -171,6 +172,7 @@ export const localEnginePorts = ({
   const edits = new ContainerEdits(engine, guard);
   const updates = new ContainerUpdates(engine, pulls, edits, updateChecks);
   const usage = new ContainerUsageSampler(engine);
+  const shells = new ContainerShells(engine, guard);
   const volumeSizes = new VolumeSizes(engine, volumeSizeHelper);
 
   const own = (hostId: string) => {
@@ -442,6 +444,23 @@ export const localEnginePorts = ({
           ),
         );
       },
+
+      openShell: (ref, request, signal) =>
+        read(ref.hostId, missingContainer, signal, async () => {
+          assertId(ref.id, missingContainer);
+          const stream = await shells.open(ref, request, signal);
+          return { stream, transport: 'local' as const };
+        }),
+
+      resizeShell: (ref, shellId, size, signal) =>
+        read(ref.hostId, missingContainer, signal, () =>
+          shells.resize(ref, shellId, size),
+        ),
+
+      closeShell: (ref, shellId, signal) =>
+        read(ref.hostId, missingContainer, signal, () =>
+          shells.close(ref, shellId),
+        ),
 
       openLogs: ({ hostId, id }, { tail, sinceSeconds }, signal) =>
         read(hostId, missingContainer, signal, async () => {

@@ -5,6 +5,11 @@ import type { DockerCleanUpSettings } from "./docker-clean-up";
 /** What Docker allows as a name of a container. */
 export const containerNamePattern = /^[A-Za-z0-9][A-Za-z0-9_.-]{1,127}$/;
 
+const account = "[a-zA-Z0-9_][a-zA-Z0-9_.-]*";
+/** A user of a container by its name or id, with a group or without one. */
+export const containerUserPattern = new RegExp(`^${account}(?::${account})?$`);
+export const maxContainerUserLength = 128;
+
 /** Another name of a container on one network, as other containers may ask for it. */
 export const networkAliasPattern = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,252}$/;
 export const maxNetworkAliases = 32;

@@ -32,6 +32,7 @@ import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { isWorkspaceResource, resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { PageBarAction, useInPageBar } from '@/shared/ui/page/page-action-bar'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
@@ -39,7 +40,7 @@ import { StateView } from '@/shared/ui/state-view'
 import { terminalFontSizes } from '@/shared/ui/terminal/terminal-font-size'
 import { isOrdinaryContainer } from '../container-detail-utils'
 import { useContainerTerminal } from './use-container-terminal'
-import type { PlatformContainerDetails } from '@/shared/contracts/platform'
+import type { DockerResourceRef, PlatformContainerDetails } from '@/shared/contracts/platform'
 import type { TerminalStatus } from '@/shared/ui/terminal/use-terminal'
 import type { Route } from 'next'
 
@@ -99,24 +100,27 @@ const useTerminalProfile = (android: boolean): TerminalProfile => {
 }
 
 /** Why a container has no terminal, or null when it has one. The orchestrator decides again when it opens. */
-const terminalRefusal = ({ container, access, startedAt }: TerminalSubject) => {
+const terminalRefusal = ({ hostId, container, access, startedAt }: TerminalSubject) => {
+  const settled = isContainerRunning(container) && startedAt ? null : ('notRunning' as const)
+  // Only its agent knows what runs there, and it opens none in its own container.
+  if (!isLocalDockerHost(hostId)) return container.managed ? ('managedThere' as const) : settled
   if (isWorkspaceResource(container.labels)) return 'workspace' as const
   const android = container.managed && container.component === 'runtime' && !container.orphaned
   if (!android && !isOrdinaryContainer(container)) return 'notRuntime' as const
   if (!android && !access) return 'unknownIdentity' as const
   if (access?.ownService) return 'ownService' as const
-  if (!isContainerRunning(container) || !startedAt) return 'notRunning' as const
-  return null
+  return settled
 }
 
 type TerminalSubject = {
+  hostId: string
   container: PlatformContainerDetails['container']
   access: PlatformContainerDetails['access']
   startedAt: string | null
 }
 
 export const ContainerTerminalSection = (subject: TerminalSubject) => {
-  const { container, access, startedAt } = subject
+  const { hostId, container, access, startedAt } = subject
   const t = useTranslations('platformDetails.terminal')
   const refusal = terminalRefusal(subject)
   const android = !isOrdinaryContainer(container)
@@ -132,7 +136,7 @@ export const ContainerTerminalSection = (subject: TerminalSubject) => {
       <ContainerTerminalContent
         key={`${container.id}:${startedAt ?? ''}`}
         android={android}
-        containerId={container.id}
+        source={{ hostId, id: container.id }}
         containerName={container.names[0]}
         startedAt={startedAt ?? undefined}
         unavailable={refusal ? t(`unavailable.${refusal}`) : undefined}
@@ -219,7 +223,7 @@ const useApplePlatform = () =>
 
 export const ContainerTerminalContent = ({
   android = false,
-  containerId,
+  source,
   containerName,
   startedAt,
   unavailable,
@@ -228,7 +232,7 @@ export const ContainerTerminalContent = ({
 }: {
   /** Whether the container runs Android, which has its own shell and users. */
   android?: boolean
-  containerId?: string
+  source?: DockerResourceRef
   containerName?: string
   startedAt?: string
   unavailable?: string
@@ -254,7 +258,7 @@ export const ContainerTerminalContent = ({
     insert,
     clear,
     selection
-  } = useContainerTerminal(containerId, startedAt)
+  } = useContainerTerminal(source, startedAt)
   const { target: fullscreenTarget, fullscreen, toggle: toggleFullscreen } = useFullscreen()
   // In full screen only the terminal itself is on the screen.
   const inBar = useInPageBar('section') && !fullscreen

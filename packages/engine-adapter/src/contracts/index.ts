@@ -15,6 +15,7 @@ export {
   LOCAL_ENGINE_HOST,
   containerUpdatePhases,
   maxMeasuredVolumes,
+  unknownShellUser,
   type BuildCacheAge,
   type ContainerChangeTarget,
   type ContainerEdit,
@@ -28,6 +29,8 @@ export {
   type NetworkConnection,
   type NetworkMembership,
   type OpenedContainerLogs,
+  type ShellRequest,
+  type ShellSize,
   type VolumeSizeResult,
 } from './engine-ports';
 export {

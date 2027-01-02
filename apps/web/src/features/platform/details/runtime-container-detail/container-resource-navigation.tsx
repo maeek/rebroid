@@ -10,7 +10,6 @@ import {
 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { containerResourceHref, type ContainerResourceView } from '@/shared/model/container-resource-href'
-import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 
 const sections = [
@@ -33,14 +32,11 @@ export const ContainerResourceNavigation = ({
   hostId?: string
   id?: string
   view?: ContainerResourceView
-  /** Whether the container's host and the account allow a terminal. */
+  /** Whether the account may open a terminal. */
   terminal?: boolean
 }) => {
   const t = useTranslations('platformDetails.navigation')
-  // Only containers of Rebroid's own host have a terminal.
-  const shown = sections.filter(
-    section => section.id !== 'terminal' || (terminal && (!hostId || isLocalDockerHost(hostId)))
-  )
+  const shown = sections.filter(section => section.id !== 'terminal' || terminal)
 
   return (
     <ResourceNavigation

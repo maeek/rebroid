@@ -113,6 +113,23 @@ export interface OpenedContainerLogs {
   transport: 'local' | 'agent';
 }
 
+export interface ShellSize {
+  cols: number;
+  rows: number;
+}
+
+export interface ShellRequest {
+  /** Whoever opens the shell names it, with a UUID. */
+  shellId: string;
+  /** Of the run that was looked at. A container that started again since has no shell. */
+  startedAt: string;
+  /** Null for the user that the container runs as. */
+  user: string | null;
+}
+
+/** The message of the refusal when the container has no such user. */
+export const unknownShellUser = 'That user does not exist in this container.';
+
 /** A container that was attached to a network, or detached from it. */
 export interface NetworkMembership {
   /** The full ids. */
@@ -214,6 +231,28 @@ export interface EnginePorts {
       request: ContainerLogRequest,
       signal?: AbortSignal,
     ): Promise<OpenedContainerLogs>;
+    /**
+     * An interactive shell, by the full id of its container. The signal ends
+     * the opening, and destroying the stream ends the shell with what it
+     * started.
+     */
+    openShell(
+      ref: EngineRef,
+      request: ShellRequest,
+      signal?: AbortSignal,
+    ): Promise<{ stream: Duplex; transport: 'local' | 'agent' }>;
+    resizeShell(
+      ref: EngineRef,
+      shellId: string,
+      size: ShellSize,
+      signal?: AbortSignal,
+    ): Promise<void>;
+    /** Ends a shell, if it did not end by itself, and answers once it is gone. */
+    closeShell(
+      ref: EngineRef,
+      shellId: string,
+      signal?: AbortSignal,
+    ): Promise<{ exitCode: number | null }>;
     start(ref: EngineRef, signal?: AbortSignal): Promise<void>;
     /**
      * Gives an ordinary container its own time to stop, up to a minute. One

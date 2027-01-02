@@ -95,7 +95,7 @@ export const RuntimeContainerDetail = ({
   /** For the other containers in the diagram of its networks. */
   networks?: Streamed<PlatformNetworkDetails[]>
   egress?: Streamed<FirewallPolicyApplication | null>
-  /** Whether the account may open terminals and the container is on Rebroid's own host. */
+  /** Whether the account may open terminals. */
   canOpenTerminal?: boolean
   /** What the route itself shows: nothing, or that the section does not exist. */
   children?: ReactNode
@@ -145,6 +145,7 @@ export const RuntimeContainerDetail = ({
         ) : null}
         {view === 'terminal' && canOpenTerminal ? (
           <ContainerTerminalSection
+            hostId={hostId}
             container={container}
             access={details.access}
             startedAt={startedAt}

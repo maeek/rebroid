@@ -118,11 +118,14 @@
       "libvirt.storagePools.uploadVolume"
     ],
     "next": [
+      "engine.containers.closeShell",
       "engine.containers.copy",
       "engine.containers.kill",
+      "engine.containers.openShell",
       "engine.containers.pause",
       "engine.containers.processes",
       "engine.containers.rename",
+      "engine.containers.resizeShell",
       "engine.containers.restart",
       "engine.containers.settings",
       "engine.containers.startEdit",

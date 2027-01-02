@@ -7,6 +7,8 @@ import {
 import {
   maxCleanUpDays,
   maxNetworkAliases,
+  containerUserPattern,
+  maxContainerUserLength,
   networkAliasPattern,
 } from '@rebroid/core/contracts/docker-values';
 import { z } from 'zod';
@@ -17,6 +19,8 @@ import {
   type ContainerLogRequest,
   type EngineRef,
   type NetworkConnection,
+  type ShellRequest,
+  type ShellSize,
 } from '../contracts/engine-ports';
 
 // What an agent accepts from the orchestrator. Dockerode puts ids and image
@@ -43,6 +47,25 @@ export const imageRef = schemaOf<EngineRef>()(
 );
 
 export const measuredVolumes = z.array(id).max(maxMeasuredVolumes);
+
+export const shellId = z.uuid();
+export const shellRequest = schemaOf<ShellRequest>()(
+  z.strictObject({
+    shellId,
+    startedAt: z.iso.datetime({ offset: true }),
+    user: z
+      .string()
+      .max(maxContainerUserLength)
+      .regex(containerUserPattern)
+      .nullable(),
+  }),
+);
+export const shellSize = schemaOf<ShellSize>()(
+  z.strictObject({
+    cols: z.int().min(2).max(500),
+    rows: z.int().min(1).max(300),
+  }),
+);
 
 export const removal = schemaOf<{ force: boolean }>()(
   z.strictObject({ force: z.boolean() }),

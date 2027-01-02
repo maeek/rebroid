@@ -192,6 +192,7 @@ export const volume = schemaOf<InventoryVolume>()(
   }),
 );
 export const volumeDetails = z.object({ volume, inspect });
+export const closedShell = z.object({ exitCode: z.number().nullable() });
 export const volumeSize = schemaOf<VolumeSizeResult>()(
   z.object({
     name: text,

@@ -22,6 +22,8 @@ vi.mock('./use-container-terminal', () => ({
   })
 }))
 
+const agentId = '6c0f3cb4-3c43-4b4f-9a43-58e0ad7b4f10'
+
 describe('ContainerTerminalSection', () => {
   const web = {
     id: 'web-id',
@@ -45,6 +47,7 @@ describe('ContainerTerminalSection', () => {
   const section = (subject: Partial<Parameters<typeof ContainerTerminalSection>[0]> = {}) =>
     render(
       <ContainerTerminalSection
+        hostId='local'
         container={web}
         access={access}
         startedAt='2026-12-10T13:00:00Z'
@@ -60,6 +63,11 @@ describe('ContainerTerminalSection', () => {
     expect(connect).toHaveBeenCalledWith('')
   })
 
+  it('opens one on the host of an agent, which knows no more about it', () => {
+    section({ hostId: agentId, access: null })
+    expect(screen.getByRole('button', { name: 'Connect' })).toBeEnabled()
+  })
+
   it.each([
     ['one of Rebroid’s own services', { access: { ownService: true, hostAccess: null } }],
     ['cannot tell whether this container is its own', { access: null }],
@@ -67,7 +75,8 @@ describe('ContainerTerminalSection', () => {
       'Open a container workspace from its own page',
       { container: { ...web, managed: true, labels: { 'com.rebroid.kind': 'container-workspace' } } }
     ],
-    ['must be running', { container: { ...web, state: 'exited' } }]
+    ['must be running', { container: { ...web, state: 'exited' } }],
+    ['Rebroid manages this container', { hostId: agentId, access: null, container: { ...web, managed: true } }]
   ])('has no terminal when it is refused: %s', (reason, subject) => {
     section(subject)
     expect(screen.getByText(new RegExp(reason))).toBeVisible()

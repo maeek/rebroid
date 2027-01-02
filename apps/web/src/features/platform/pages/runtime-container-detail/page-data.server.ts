@@ -10,9 +10,8 @@ import { dockerOpenTerminal, hasDockerTerminalPrivilege } from '@/shared/permiss
 import { readDockerHostName } from '../docker-host-name.server'
 import type { DockerResourceRef, PlatformContainerDetails, PlatformNetworkDetails } from '@/shared/contracts/platform'
 
-/** Only containers of Rebroid's own host have a terminal, and only for an account with the right to open one. */
-export const canOpenContainerTerminal = async (hostId: string) =>
-  isLocalDockerHost(hostId) && hasDockerTerminalPrivilege(await getCurrentUser(), dockerOpenTerminal)
+export const canOpenContainerTerminal = async () =>
+  hasDockerTerminalPrivilege(await getCurrentUser(), dockerOpenTerminal)
 
 /**
  * The details of each network the container is attached to, for the other containers on them. A network that cannot
@@ -46,7 +45,7 @@ export const loadRuntimeContainerDetailPageData = async (container: DockerResour
   const [data, hostName, canOpenTerminal] = await Promise.all([
     loadContainer(container),
     streamed(readDockerHostName(container.hostId)),
-    canOpenContainerTerminal(container.hostId)
+    canOpenContainerTerminal()
   ])
   return { ...data, hostId: container.hostId, hostName, canOpenTerminal }
 }

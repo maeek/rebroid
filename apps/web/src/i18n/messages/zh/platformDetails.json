@@ -647,7 +647,8 @@
       "notRunning": "容器必须正在运行才能打开终端。",
       "ownService": "这是 Rebroid 自身的服务，没有终端。",
       "workspace": "请从容器工作区自己的页面打开。其设置可能包含终端会显示的机密。",
-      "unknownIdentity": "Rebroid 无法确定哪些容器属于自身，因此不会在此容器中打开终端。"
+      "unknownIdentity": "Rebroid 无法确定哪些容器属于自身，因此不会在此容器中打开终端。",
+      "managedThere": "此容器由某个 Rebroid 管理，因此在这里没有终端。"
     },
     "status": {
       "idle": "未连接",
