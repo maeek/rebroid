@@ -27,8 +27,11 @@ const obtainSecret = async (path: string): Promise<string> => {
     return made;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-    return (await readFile(path, "utf8")).trim();
   }
+  const kept = (await readFile(path, "utf8")).trim();
+  // Another agent, which this one replaces, may be writing it now.
+  if (!kept) throw new Error("The secret of the firewall service is empty.");
+  return kept;
 };
 
 /**
@@ -36,7 +39,7 @@ const obtainSecret = async (path: string): Promise<string> => {
  * rights to change the host's rules, which shares `directory` with the agent.
  */
 export class HostFirewall {
-  private sharedSecret: string | null = null;
+  private sharedSecret: Promise<string> | null = null;
 
   constructor(private readonly directory: string) {}
 
@@ -77,14 +80,26 @@ export class HostFirewall {
   }
 
   private async ask(request: FirewallRequest) {
-    this.sharedSecret ??= await obtainSecret(join(this.directory, "secret"));
     return askFirewall(
       {
         endpoint: join(this.directory, "agent.sock"),
         timeoutMs: TIMEOUT_MS,
-        sharedSecret: this.sharedSecret,
+        sharedSecret: await this.secret(),
       },
       request,
     );
+  }
+
+  /** Obtained once for all that ask at the same time, and again after a failure. */
+  private async secret(): Promise<string> {
+    const obtaining = (this.sharedSecret ??= obtainSecret(
+      join(this.directory, "secret"),
+    ));
+    try {
+      return await obtaining;
+    } catch (error) {
+      if (this.sharedSecret === obtaining) this.sharedSecret = null;
+      throw error;
+    }
   }
 }

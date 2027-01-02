@@ -836,6 +836,9 @@ docker rm -f rebroid-host-firewall
 docker volume rm rebroid-host-firewall
 ```
 
+The rules of the firewall stay on the host until it restarts.
+They only ever block, but restart the host before you add an agent there again, so that new containers are not under old rules too.
+
 ### If the keyring is lost or a backup leaks
 
 The keys Rebroid uses to prove itself to agents are encrypted with the [keyring](#keyring).
