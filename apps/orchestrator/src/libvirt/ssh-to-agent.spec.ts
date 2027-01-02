@@ -77,6 +77,7 @@ describe('from SSH to an agent', () => {
               app: {
                 hostAgents: {
                   image: 'registry.example/host-agent:v1.2.3',
+                  firewallImage: 'registry.example/app:v1.2.3',
                 },
               },
             }),
@@ -213,6 +214,7 @@ describe('from SSH to an agent', () => {
 
     const { command } = await service.enrol(id, rebroid.address, {
       docker: false,
+      containerWorkspaces: false,
     });
     const { seed } = await startAgent(id, tokenOf(command));
     await until(

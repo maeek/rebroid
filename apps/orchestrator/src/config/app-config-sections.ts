@@ -208,6 +208,8 @@ const egressAdapterSection = (env: Environment) => ({
 
 const hostAgentsSection = (env: Environment) => ({
   image: publishedImage(env, 'host-agent'),
+  // The firewall beside an agent is a role of the image that Rebroid runs from.
+  firewallImage: publishedImage(env, 'app'),
 });
 
 const defaultLibvirtSocketDir = '/var/run/libvirt';

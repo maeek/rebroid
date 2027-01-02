@@ -119,12 +119,13 @@ export class HostsController {
       await this.zones.addHost(host.id, zoneIds);
       return { host: hostDto(host), enrolment: null, publicKey };
     }
-    const { name, address, virtualMachines, docker } = dto;
+    const { name, address, virtualMachines, docker, containerWorkspaces } = dto;
     const { host, enrolment } = await this.hosts.createAgentHost({
       name,
       address,
       virtualMachines,
       docker,
+      containerWorkspaces,
     });
     await this.zones.addHost(host.id, zoneIds);
     return {
@@ -144,11 +145,9 @@ export class HostsController {
   @HttpCode(200)
   async enrol(
     @Param('hostId') hostId: string,
-    @Body({ schema: enrolHostSchema }) { address, docker }: EnrolHost,
+    @Body({ schema: enrolHostSchema }) { address, ...options }: EnrolHost,
   ): Promise<HostEnrolment> {
-    return hostEnrolmentDto(
-      await this.hosts.enrol(hostId, address, { docker }),
-    );
+    return hostEnrolmentDto(await this.hosts.enrol(hostId, address, options));
   }
 
   @Patch(':hostId')

@@ -224,10 +224,10 @@ export class LibvirtHostsService
   async enrol(
     hostId: HostId,
     address: string,
-    { docker }: Pick<AgentCommandOptions, 'docker'>,
+    options: Omit<AgentCommandOptions, 'virtualMachines'>,
   ): Promise<HostEnrolment> {
     const { virtualMachines } = await this.managedRecord(hostId);
-    return this.issueCommand(hostId, address, { virtualMachines, docker });
+    return this.issueCommand(hostId, address, { ...options, virtualMachines });
   }
 
   async update(
@@ -422,8 +422,9 @@ export class LibvirtHostsService
     token: string,
     options: AgentCommandOptions,
   ): AgentCommand {
-    const image = this.config.getOrThrow<string>('app.hostAgents.image');
-    return enrolmentCommand(image, token, options);
+    const agent = this.config.getOrThrow<string>('app.hostAgents.image');
+    const app = this.config.getOrThrow<string>('app.hostAgents.firewallImage');
+    return enrolmentCommand({ agent, app }, token, options);
   }
 
   private summaryOf(record: HostRecord): HostSummary {

@@ -20,6 +20,8 @@ export interface AgentCommandOptions {
   virtualMachines: boolean;
   /** Whether the agent also serves the Docker engine of the host. Not stored: the connected agent says what it serves. */
   docker: boolean;
+  /** Whether a firewall for container workspaces starts beside it. It takes Docker too. Not stored either. */
+  containerWorkspaces: boolean;
 }
 
 /** What an administrator runs on a host to start its agent. It works once, until it expires. */
@@ -85,7 +87,7 @@ export interface LibvirtHostsPort {
   enrol(
     hostId: HostId,
     address: string,
-    options: Pick<AgentCommandOptions, 'docker'>,
+    options: Omit<AgentCommandOptions, 'virtualMachines'>,
   ): Promise<HostEnrolment>;
   update(hostId: HostId, input: HostUpdate): Promise<HostSummary>;
   /** Closes the host's connections and deletes its record. */

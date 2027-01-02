@@ -16,6 +16,7 @@ import {
   composePartIds,
   composeSnippet,
 } from "../apps/web/src/shared/model/deployment/compose-parts.ts";
+import { enrolmentCommand } from "../apps/orchestrator/src/libvirt/hosts/enrolment-command.ts";
 import { resolveContainerEngine } from "./container-engine.mjs";
 
 const engine = resolveContainerEngine();
@@ -1495,6 +1496,42 @@ for (const line of [
         ? ["bind /var/run/docker.sock /var/run/docker.sock false"]
         : []),
     ]);
+  }
+
+  // With containers, a firewall set up as in compose.yaml runs beside the agent
+  // and shares nothing with it but the volume where they meet.
+  {
+    const { compose } = enrolmentCommand(
+      {
+        agent: "ghcr.io/maeek/rebroid/host-agent:latest",
+        app: "ghcr.io/maeek/rebroid/app:latest",
+      },
+      "<token>",
+      { virtualMachines: true, docker: false, containerWorkspaces: true },
+    );
+    const { services } = loadCompose(["-"], {}, compose);
+    const agent = services["rebroid-host-agent"];
+    const firewall = services["rebroid-host-firewall"];
+    const meeting = "volume rebroid-host-firewall /run/rebroid-firewall false";
+    assert.deepEqual(mountsOf(agent), [
+      "volume rebroid-host-agent /var/lib/rebroid-agent false",
+      ...libvirtMounts,
+      gpuMount,
+      "bind /var/run/docker.sock /var/run/docker.sock false",
+      meeting,
+    ]);
+    checkGpus(agent, "enrolment-command.ts");
+    assert.deepEqual(mountsOf(firewall), [meeting]);
+    assert.deepEqual(firewall.command, ["host-firewall"]);
+    for (const key of [
+      "image",
+      "restart",
+      "network_mode",
+      "security_opt",
+      "cap_drop",
+      "cap_add",
+    ])
+      assert.deepEqual(firewall[key], production.services["firewall-agent"][key]);
   }
 
   // The parts that the console shows for compose.override.yaml. Each is merged

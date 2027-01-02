@@ -262,28 +262,38 @@ describe('LibvirtHostsService', () => {
     await service.onModuleDestroy();
   });
 
-  it('gives an agent libvirt and the Docker socket only where that was asked for', async () => {
+  it('gives an agent libvirt, the Docker socket and a firewall only where that was asked for', async () => {
     const { service, boot } = setup({ featureOn: true });
     await boot();
     const far = { name: 'Far', address: 'rebroid.example.com' };
 
-    for (const [virtualMachines, docker] of [
-      [true, true],
-      [true, false],
-      [false, true],
+    for (const [virtualMachines, docker, containerWorkspaces] of [
+      [true, true, false],
+      [true, false, false],
+      [false, true, false],
+      [false, false, true],
     ]) {
-      const options = { virtualMachines, docker };
+      const options = { virtualMachines, docker, containerWorkspaces };
       const added = await service.createAgentHost({ ...far, ...options });
       expect(added.host.virtualMachines).toBe(virtualMachines);
       const commands = [
         service.agentCommand(options),
         added.enrolment,
         // What the host is for decides about libvirt in a later command.
-        await service.enrol('new', far.address, { docker }),
+        await service.enrol('new', far.address, {
+          docker,
+          containerWorkspaces,
+        }),
       ];
       for (const { command, compose } of commands) {
         for (const text of [command, compose]) {
-          expect(text.includes('docker.sock')).toBe(docker);
+          // Containers run on the Docker of the host.
+          expect(text.includes('docker.sock')).toBe(
+            docker || containerWorkspaces,
+          );
+          expect(text.includes('rebroid-host-firewall')).toBe(
+            containerWorkspaces,
+          );
           expect(text.includes('/var/run/libvirt')).toBe(virtualMachines);
         }
       }
@@ -303,6 +313,7 @@ describe('LibvirtHostsService', () => {
         address: 'rebroid.example.com',
         virtualMachines: true,
         docker: false,
+        containerWorkspaces: false,
       }),
     ).rejects.toThrow('no keyring');
 
@@ -338,7 +349,10 @@ describe('LibvirtHostsService', () => {
       (id: string) => service.update(id, { docker: false }),
       (id: string) => service.remove(id),
       (id: string) =>
-        service.enrol(id, 'rebroid.example.com', { docker: false }),
+        service.enrol(id, 'rebroid.example.com', {
+          docker: false,
+          containerWorkspaces: false,
+        }),
       (id: string) => service.acceptHostKey(id, 'SHA256:x'),
       (id: string) => service.reconnect(id),
       (id: string) => service.getPublicKey(id),

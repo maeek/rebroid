@@ -141,10 +141,15 @@ describe('HostsController', () => {
     });
 
     const url = '/virtual-machines/hosts/agent-command';
-    for (const [query, virtualMachines, docker] of [
-      ['', true, false],
-      ['?docker=true', true, true],
-      ['?virtualMachines=false&docker=true', false, true],
+    for (const [query, virtualMachines, docker, containerWorkspaces] of [
+      ['', true, false, false],
+      ['?docker=true', true, true, false],
+      [
+        '?virtualMachines=false&docker=true&containerWorkspaces=true',
+        false,
+        true,
+        true,
+      ],
     ]) {
       const response = await server.inject({
         method: 'GET',
@@ -158,6 +163,7 @@ describe('HostsController', () => {
       expect(hosts.agentCommand).toHaveBeenLastCalledWith({
         virtualMachines,
         docker,
+        containerWorkspaces,
       });
     }
 
@@ -190,6 +196,7 @@ describe('HostsController', () => {
       address: 'rebroid.example.com',
       virtualMachines: true,
       docker: false,
+      containerWorkspaces: false,
     });
   });
 

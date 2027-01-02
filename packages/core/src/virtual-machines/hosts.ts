@@ -52,6 +52,15 @@ const dockerMeta = {
 };
 const servesDocker = z.boolean().default(false).meta(dockerMeta);
 
+const containerWorkspacesMeta = {
+  description:
+    "Whether the command also starts the firewall that container workspaces need on the host. It gives the agent Docker too.",
+};
+const servesContainerWorkspaces = z
+  .boolean()
+  .default(false)
+  .meta(containerWorkspacesMeta);
+
 const virtualMachinesMeta = {
   description:
     "Whether the command gives the agent the libvirt of the host. Without it the host is there for its Docker alone.",
@@ -82,6 +91,7 @@ export const createAgentHostSchema = request("CreateAgentHostDto", {
   address: agentAddress,
   virtualMachines: z.boolean().default(true).meta(virtualMachinesMeta),
   docker: servesDocker,
+  containerWorkspaces: servesContainerWorkspaces,
   zoneIds,
 });
 
@@ -118,6 +128,7 @@ export type CreateHost = z.output<typeof createHostSchema>;
 export const enrolHostSchema = request("EnrolHostDto", {
   address: agentAddress,
   docker: servesDocker,
+  containerWorkspaces: servesContainerWorkspaces,
 });
 export type EnrolHost = z.output<typeof enrolHostSchema>;
 
@@ -133,6 +144,11 @@ export const agentCommandQuerySchema = z.strictObject({
     .default("false")
     .transform((value) => value === "true")
     .meta(dockerMeta),
+  containerWorkspaces: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true")
+    .meta(containerWorkspacesMeta),
 });
 export type AgentCommandQuery = z.output<typeof agentCommandQuerySchema>;
 
