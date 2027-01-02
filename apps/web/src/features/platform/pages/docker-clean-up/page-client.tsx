@@ -7,9 +7,13 @@ import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { useAction } from '@/hooks/use-action'
 import { sendBff } from '@/lib/http/bff'
 import { pagePath } from '@/shared/navigation/path'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
+import { useAddressValues } from '@/shared/ui/data-grid/use-address-filters'
+import { HostSelect, useSeveralHosts, type HostChoice } from '@/shared/ui/host-field'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { RelatedSettingsSection } from '@/shared/ui/platform/related-settings-section'
+import { SettingsField } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 import { CleanUpDialog } from './clean-up-dialog'
@@ -20,14 +24,24 @@ import { useCleanUp } from './use-clean-up'
 import { useCleanUpOutcome } from './use-clean-up-outcome'
 import type { DockerCleanUpPreview, DockerCleanUpSettings } from '@rebroid/core/contracts/docker-clean-up'
 
+const addressNames = ['host']
+const noHosts: readonly HostChoice[] = []
+
 export const DockerCleanUpPageClient = ({
   initialSettings,
+  hosts = noHosts,
   loading = false
 }: {
   initialSettings: DockerCleanUpSettings
+  hosts?: readonly HostChoice[]
   loading?: boolean
 }) => {
   const t = useTranslations('platformCleanUp')
+  const tHosts = useTranslations('platform.hosts')
+  const [address, setAddress] = useAddressValues(addressNames)
+  const severalHosts = useSeveralHosts(hosts)
+  const host = hosts.find(({ id }) => id === address.host) ?? hosts.find(({ id }) => id === localDockerHostId)
+  const hostId = host?.id ?? localDockerHostId
   const form = useSavedDraft({
     saved: initialSettings,
     toDraft: draftOf,
@@ -37,13 +51,18 @@ export const DockerCleanUpPageClient = ({
     loading
   })
   const { run: runStart, pending: starting } = useAction()
-  const cleanUp = useCleanUp(form.saved, !loading)
-  useCleanUpOutcome(cleanUp.run)
-  const [confirming, setConfirming] = useState<DockerCleanUpPreview | null>(null)
+  const cleanUp = useCleanUp(hostId, form.saved, !loading)
+  useCleanUpOutcome(hostId, cleanUp.run)
+  const [confirming, setConfirming] = useState<{
+    hostId: string
+    hostName?: string
+    preview: DockerCleanUpPreview
+  } | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
-  const start = async (confirmed: DockerCleanUpPreview) => {
-    if (await runStart(() => cleanUp.start(confirmed), { failed: t('run.startFailed') })) setDialogOpen(false)
+  const start = async (confirmed: NonNullable<typeof confirming>) => {
+    if (await runStart(() => cleanUp.start(confirmed.hostId, confirmed.preview), { failed: t('run.startFailed') }))
+      setDialogOpen(false)
   }
 
   return (
@@ -55,6 +74,18 @@ export const DockerCleanUpPageClient = ({
         />
         <PageContent>
           <UnusedNow
+            agent={
+              severalHosts && host ? (
+                <SettingsField label={tHosts('column')}>
+                  <HostSelect
+                    hosts={hosts}
+                    chosen={host}
+                    className='w-full sm:w-64'
+                    onHostChange={id => setAddress({ host: id === localDockerHostId ? '' : id })}
+                  />
+                </SettingsField>
+              ) : undefined
+            }
             included={new Set(cleanUpKinds.filter(kind => form.saved[kind].include))}
             preview={cleanUp.preview}
             failed={cleanUp.previewFailed}
@@ -63,7 +94,8 @@ export const DockerCleanUpPageClient = ({
             progress={cleanUp.running && cleanUp.run ? <CleanUpProgress run={cleanUp.run} /> : undefined}
             onRetry={cleanUp.retryPreview}
             onCleanUp={() => {
-              setConfirming(cleanUp.preview)
+              if (!cleanUp.preview) return
+              setConfirming({ hostId, hostName: severalHosts ? host?.name : undefined, preview: cleanUp.preview })
               setDialogOpen(true)
             }}
           />
@@ -100,7 +132,8 @@ export const DockerCleanUpPageClient = ({
       </StandardPage>
       {confirming ? (
         <CleanUpDialog
-          preview={confirming}
+          hostName={confirming.hostName}
+          preview={confirming.preview}
           open={dialogOpen}
           pending={starting}
           onOpenChange={setDialogOpen}

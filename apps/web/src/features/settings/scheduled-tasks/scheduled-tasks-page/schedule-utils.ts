@@ -1,6 +1,7 @@
 import { featurePresentations } from '@/shared/capabilities'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
 import { cronToSchedule, defaultSchedule } from '@/shared/model/automation-schedule'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import type { FormState } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/types'
 import type { ScheduledTask, ScheduledTaskAction, ScheduledTaskActionType } from '@/shared/contracts/scheduled-task'
 
@@ -30,6 +31,15 @@ export type MachineRef = { hostId: string; uuid: string }
 export const machineRefOf = (payload: ScheduledTask['payload'] | undefined): MachineRef | undefined =>
   payload?.hostId && payload.uuid ? { hostId: payload.hostId, uuid: payload.uuid } : undefined
 
+/** The agents that a Docker task works on: every one that is connected, or these. */
+export type TaskHosts = 'all' | string[]
+
+/** What a payload says, or else where the action starts. */
+export const taskHostsOf = (
+  payload: ScheduledTask['payload'] | undefined,
+  action: Pick<ScheduledTaskAction, 'defaultHosts'>
+): TaskHosts => payload?.hosts ?? (action.defaultHosts === 'all' ? 'all' : [localDockerHostId])
+
 export const defaultForm = (actionType: ScheduledTaskActionType): FormState => ({
   name: '',
   enabled: true,
@@ -56,7 +66,7 @@ export const normalizePayload = (form: FormState) => {
     return { retentionDays: Number(form.payload?.retentionDays ?? defaultRetentionDaysFor(form.actionType)) }
   }
 
-  return null
+  return form.payload?.hosts ? { hosts: form.payload.hosts } : null
 }
 
 type TaskCapability = NonNullable<ScheduledTaskAction['capability']>

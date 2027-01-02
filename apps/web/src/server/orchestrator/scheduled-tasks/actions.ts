@@ -27,7 +27,9 @@ const { retentionDays } = scheduledTaskPayloadSchema.required().shape
 const machineActionTypes = ['start_virtual_machine', 'shut_down_virtual_machine'] as const
 const isMachineAction = (type: string) => machineActionTypes.some(machineType => machineType === type)
 const machinePayload = scheduledTaskPayloadSchema.pick({ hostId: true, uuid: true }).required()
-const cleanupPayload = scheduledTaskPayloadSchema.pick({ danglingOnly: true, retentionDays: true }).nullish()
+const cleanupPayload = scheduledTaskPayloadSchema
+  .pick({ danglingOnly: true, retentionDays: true, hosts: true })
+  .nullish()
 
 /** The two machine actions need the machine and no other action takes one. */
 const checkMachinePayload = ({ actionType, payload }: Partial<SaveScheduledTaskInput>, context: z.RefinementCtx) => {
@@ -69,7 +71,10 @@ export const createScheduledTaskAction = serverAction({
   failure: 'Could not create the maintenance task.',
   run: async (input, admin) => {
     const task = await client.create(input)
-    return auditTask(admin, 'create', task, { cronExpression: task.cronExpression })
+    return auditTask(admin, 'create', task, {
+      cronExpression: task.cronExpression,
+      ...(task.payload?.hosts && { hosts: task.payload.hosts })
+    })
   }
 })
 
@@ -78,6 +83,7 @@ async function updateTask(admin: Admin, id: string, input: Partial<SaveScheduled
   const workflowHistoryTask = isWorkflowHistoryRetentionTask(task)
   auditTask(admin, 'update', task, {
     fields: Object.keys(input),
+    ...(input.payload?.hosts && { hosts: input.payload.hosts }),
     ...(workflowHistoryTask &&
       input.payload?.retentionDays !== undefined && { retentionDays: task.payload?.retentionDays })
   })

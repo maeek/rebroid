@@ -82,6 +82,7 @@ const KindRow = ({ kind, preview }: { kind: CleanUpKind; preview: DockerCleanUpP
   if (preview && kind === 'buildCache') {
     const { count, sizeBytes } = preview.buildCache ?? { count: 0, sizeBytes: 0 }
     amount = count === 0 ? t('unused.none') : `${t('unused.cacheCount', { count })}, ${size(sizeBytes)}`
+    if (!preview.buildCache) amount = t('unused.notAvailable')
   }
   const items = preview && kind !== 'buildCache' ? preview[kind] : []
   if (preview && kind !== 'buildCache') {
@@ -135,6 +136,7 @@ const KindRow = ({ kind, preview }: { kind: CleanUpKind; preview: DockerCleanUpP
 
 /** What the saved settings would remove now, and the button that does it. */
 export const UnusedNow = ({
+  agent,
   included,
   preview,
   failed,
@@ -144,6 +146,8 @@ export const UnusedNow = ({
   onRetry,
   onCleanUp
 }: {
+  /** Chooses the agent whose unused things these are. */
+  agent?: ReactNode
   included: ReadonlySet<CleanUpKind>
   /** Null while it loads. */
   preview: DockerCleanUpPreview | null
@@ -202,6 +206,7 @@ export const UnusedNow = ({
         </Button>
       }
     >
+      {agent}
       {content}
     </SettingsSection>
   )

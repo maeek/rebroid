@@ -8,12 +8,15 @@ import type { DockerCleanUpPreview } from '@rebroid/core/contracts/docker-clean-
 
 /** Names every kind that goes, and what is lost with it. */
 export const CleanUpDialog = ({
+  hostName,
   preview,
   open,
   pending,
   onConfirm,
   onOpenChange
 }: {
+  /** Left out while there is only one host. */
+  hostName?: string
   preview: DockerCleanUpPreview
   open: boolean
   pending: boolean
@@ -28,7 +31,7 @@ export const CleanUpDialog = ({
     <ConfirmMutationDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={t('title')}
+      title={hostName === undefined ? t('title') : t('titleOn', { host: hostName })}
       description={t('description')}
       confirmLabel={t('submit', { count: countOf(choiceOf(preview)) })}
       pending={pending}

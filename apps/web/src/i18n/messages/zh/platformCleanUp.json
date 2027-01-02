@@ -1,6 +1,6 @@
 {
   "page": {
-    "description": "在 Rebroid 所在的机器上清理 Docker 时移除什么，手动或按计划均适用。属于 Rebroid 及其机器的内容永远不会被移除。",
+    "description": "在本机和每个代理上清理 Docker 时移除什么，手动或按计划均适用。属于 Rebroid 及其机器的内容永远不会被移除。",
     "unavailableTitle": "清理不可用",
     "unavailableDescription": "Rebroid 无法加载清理设置。",
     "saveFailed": "无法保存清理设置。"
@@ -19,6 +19,7 @@
     "nothing": "没有可清理的内容。",
     "noKinds": "请在下方至少开启一种。",
     "none": "无",
+    "notAvailable": "不可用",
     "cacheCount": "{count, plural, other {# 条}}",
     "upTo": "最多 {size}",
     "unnamedImage": "无标签镜像",
@@ -44,6 +45,7 @@
   },
   "confirm": {
     "title": "清理 Docker？",
+    "titleOn": "清理 {host} 上的 Docker？",
     "description": "此操作无法撤销。Rebroid 会再次检查每一项，并保留期间重新被使用的内容。",
     "containers": "{count, plural, other {# 个已停止的容器}}及其中写入的数据",
     "networks": "{count, plural, other {# 个网络}}",
@@ -69,12 +71,12 @@
     "untagged": "无标签",
     "all": "全部未使用",
     "volumes": "不在任何容器中。它们仍可能保存应用数据，这些数据会丢失。已命名的卷始终保留。",
-    "buildCache": "至少这么久没有被构建使用。之后的构建会更慢。Podman 没有此缓存。"
+    "buildCache": "至少这么久没有被构建使用。之后的构建会更慢。Podman 没有此缓存，较旧的代理需要先更新。"
   },
   "related": {
     "title": "相关页面",
     "tasks": "维护任务",
-    "tasksHelp": "清理何时自动运行。初始仅开启镜像清理。",
+    "tasksHelp": "清理何时自动运行，以及在哪些代理上运行。初始仅开启镜像清理。",
     "storage": "存储",
     "storageHelp": "此服务器的磁盘有多满。"
   }

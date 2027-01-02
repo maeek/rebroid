@@ -16,10 +16,15 @@ import {
   defaultRetentionDaysFor,
   groupByCapability,
   machineRefOf,
-  retentionActionFor
+  retentionActionFor,
+  taskHostsOf
 } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/schedule-utils'
+import { ScheduledTaskHostsField } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-task-hosts-field'
 import { ScheduledTaskMachineField } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-task-machine-field'
-import { ScheduledTaskPlaceNote } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-task-place'
+import {
+  ScheduledTaskPlaceNote,
+  useTellsPlaces
+} from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-task-place'
 import { useScheduledTasksControllerContext } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-context'
 import { featurePresentations } from '@/shared/capabilities'
 import { pagePath } from '@/shared/navigation/path'
@@ -30,14 +35,29 @@ export const ScheduledTaskFormDialog = () => {
   const t = useTranslations('settingsScheduledTasks.form')
   const tFeatures = useTranslations('platformFeatures.names')
   const tTable = useTranslations('settingsScheduledTasks.table')
-  const { actionByType, closeForm, form, baselineForm, isFormOpen, isSaving, setForm, submitForm, updateSchedule } =
-    useScheduledTasksControllerContext()
+  const {
+    actionByType,
+    closeForm,
+    dockerHosts,
+    form,
+    baselineForm,
+    isFormOpen,
+    isSaving,
+    setForm,
+    submitForm,
+    updateSchedule
+  } = useScheduledTasksControllerContext()
   const isEditing = Boolean(form.id)
   const isEditingPredefined = form.kind === 'predefined'
   const retentionAction = retentionActionFor(form.actionType)
   const needsMachine = actionNeedsMachine(form.actionType)
   const machine = machineRefOf(form.payload)
   const baselineMachine = machineRefOf(baselineForm.payload)
+  const action = actionByType.get(form.actionType)
+  const hosts = action?.runsOn === 'docker-hosts' ? taskHostsOf(form.payload, action) : undefined
+  const tellsPlaces = useTellsPlaces()
+  // A choice from when there were more agents can still be changed.
+  const choosesHosts = hosts !== undefined && (tellsPlaces || form.payload?.hosts !== undefined)
 
   return (
     <FieldChangesProvider
@@ -61,7 +81,7 @@ export const ScheduledTaskFormDialog = () => {
             </>
           }
           pendingLabel={isEditing ? t('saving') : t('creating')}
-          submitDisabled={form.name.trim().length < 2 || (needsMachine && !machine)}
+          submitDisabled={form.name.trim().length < 2 || (needsMachine && !machine) || hosts?.length === 0}
           pending={isSaving}
           onSubmit={() => void submitForm()}
         >
@@ -91,7 +111,7 @@ export const ScheduledTaskFormDialog = () => {
                   field='actionType'
                   layout='vertical'
                   controlId='scheduled-task-action'
-                  description={actionByType.get(form.actionType)?.description}
+                  description={action?.description}
                 >
                   <SingleSelectCombobox
                     value={form.actionType}
@@ -107,7 +127,23 @@ export const ScheduledTaskFormDialog = () => {
                     onValueChange={actionType => setForm(current => ({ ...current, actionType, payload: {} }))}
                   />
                 </FormField>
-                <ScheduledTaskPlaceNote runsOn={actionByType.get(form.actionType)?.runsOn} />
+                {choosesHosts ? (
+                  <ScheduledTaskHostsField
+                    hosts={dockerHosts}
+                    value={hosts}
+                    modified={
+                      Boolean(form.id) &&
+                      JSON.stringify(hosts) !== JSON.stringify(taskHostsOf(baselineForm.payload, action ?? {}))
+                    }
+                    onChange={chosen => setForm(current => ({ ...current, payload: { hosts: chosen } }))}
+                  />
+                ) : (
+                  <ScheduledTaskPlaceNote
+                    action={action}
+                    payload={form.payload}
+                    hosts={dockerHosts}
+                  />
+                )}
                 {needsMachine ? (
                   <ScheduledTaskMachineField
                     value={machine}

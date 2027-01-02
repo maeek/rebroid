@@ -455,10 +455,20 @@ Add your own with **New task**.
 
 With [agents](deployment.md#add-a-host-with-an-agent), **Runs on** says where each task works:
 
-- **Check for image updates** looks at the Docker of this server and of every agent.
-- Every other built-in task, also each Docker clean-up, works on this server only.
-  It removes nothing on your agents.
-- A task for a virtual machine works on the host of that machine.
+- **Check for image updates** and the Docker clean-ups work on the agents that you choose.
+  The check starts with all agents, and each clean-up with this server only, so it removes nothing elsewhere until you say so.
+- Every other built-in task works on this server only.
+- A task for a virtual machine works on the agent of that machine.
+
+To choose the agents of a Docker task, edit it and set **Agents**:
+
+- **All agents** includes the ones that you add later.
+  An agent that is not connected when the task runs is skipped.
+- **Chosen agents** are only those you select.
+  If one of them is not connected, the others still do their part, and the task fails and names the one that is missing.
+
+For another schedule on some agents, add the same task again with **New task**.
+What a clean-up removes is set once for all agents, on the [**Clean-up**](user-guide.md#clean-up-docker) page.
 
 To start or shut down a virtual machine on a schedule, add a task with that action and choose the machine.
 No built-in task removes the saved files of a container, takes a snapshot or changes a virtual machine host.

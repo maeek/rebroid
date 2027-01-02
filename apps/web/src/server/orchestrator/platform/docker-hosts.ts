@@ -8,6 +8,7 @@ import { OrchestratorRequestError } from '../request'
 import { orchestratorPlatformClient } from './client'
 import type { OperationErrorCode } from '@/shared/actions/action-result'
 import type { DockerHost, DockerHostsRead, DockerHostUnavailable, OnDockerHost } from '@/shared/contracts/platform'
+import type { HostChoice } from '@/shared/ui/host-field'
 
 const hostReadTimeoutMs = 8_000
 
@@ -26,6 +27,10 @@ export const readDockerHostList = async (response?: 'api'): Promise<DockerHost[]
   await requireFeature('feature.docker', response)
   return listDockerHosts()
 }
+
+/** The same for a form that chooses among them. */
+export const readDockerHostChoices = async (): Promise<HostChoice[]> =>
+  (await readDockerHostList()).map(({ id, name, state }) => ({ id, name, connected: state === 'connected' }))
 
 const unavailable = ({ id, name }: DockerHost, reason: string | null): DockerHostUnavailable => ({ id, name, reason })
 

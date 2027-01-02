@@ -91,7 +91,7 @@ The price is one round trip for the first page after a change.
 **What the agent refuses on Docker.** Changes to its own container, and to anything that a Rebroid manages.
 If it runs in a container and can't find out which one, it changes no containers and networks at all.
 It hides the values of the environment of managed containers before they leave the host.
-Image builds, terminals, volume sizes and clean-up stay on Rebroid's own host.
+Image builds, terminals and volume sizes stay on Rebroid's own host.
 A build would need its files sent to the host, and a terminal another kind of session.
 
 **libvirt's limits.** libvirtd runs five calls per client, then stops reading that connection, and can't cancel a call.

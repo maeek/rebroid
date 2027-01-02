@@ -30,9 +30,15 @@ import type { FormState, ScheduledTasksPageProps } from '@/features/settings/sch
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 
+const noHosts: NonNullable<ScheduledTasksPageProps['dockerHosts']> = []
+
 type BulkTitles = { successTitle: string; failureTitle: string }
 
-export const useScheduledTasksController = ({ initialActions, initialTasks }: ScheduledTasksPageProps) => {
+export const useScheduledTasksController = ({
+  initialActions,
+  initialTasks,
+  dockerHosts = noHosts
+}: ScheduledTasksPageProps) => {
   const t = useTranslations('settingsScheduledTasks.controller')
   const label = useCatalogLabel()
   const failureText = useFailureText()
@@ -259,6 +265,7 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
     baselineForm,
     actionByType,
     busyTaskId: busyTaskId ?? runningTaskId,
+    dockerHosts,
     runningTaskId,
     enabledCount,
     failedCount,

@@ -47,7 +47,7 @@ rebroid.docker.connectNetwork >connected >containerId >networkId aliases contain
 rebroid.docker.copyContainer >container >id >leftOut acceptNewImage changes changes.env changes.env.remove changes.env.set changes.limits changes.limits.memoryBytes changes.limits.nanoCpus changes.mounts changes.ports changes.restartPolicy changes.restartPolicy.maximumRetries changes.restartPolicy.name container name start
 rebroid.docker.detachNetwork >containerId >detached >networkId container network
 rebroid.docker.editContainer >containerId >id >image >message >name >phase acceptNewImage changes changes.env changes.env.remove changes.env.set changes.limits changes.limits.memoryBytes changes.limits.nanoCpus changes.mounts changes.ports changes.restartPolicy changes.restartPolicy.maximumRetries changes.restartPolicy.name container
-rebroid.docker.getCleanUp >chosen >finishedAt >removed.buildCacheBytes >removed.containers >removed.images >removed.networks >removed.volumes >state
+rebroid.docker.getCleanUp >chosen >finishedAt >removed.buildCacheBytes >removed.containers >removed.images >removed.networks >removed.volumes >state host
 rebroid.docker.getCleanUpSettings >buildCache.days >buildCache.include >containers.days >containers.include >images.days >images.include >images.scope >networks.days >networks.include >volumes.include
 rebroid.docker.getContainer >belongsToRebroid >capabilitiesAdded >command >cpuLimit >createdAt >devices >entrypoint >env >error >exitCode >finishedAt >health.failingStreak >health.lastOutput >health.status >health.test >hostId >hostNamespaces >id >image >imageId >labels >machineName >memoryLimitBytes >mounts >name >networkMode >networks >outOfMemory >ports >privileged >project >readOnlyRootfs >restartCount >restartPolicy.maximumRetries >restartPolicy.name >startedAt >state >status >user >workingDir container
 rebroid.docker.getContainerJob >containerId >id >image >message >name >phase job
@@ -69,7 +69,7 @@ rebroid.docker.listNetworks >items >total >unavailableHosts host search
 rebroid.docker.listVolumes >items >total >unavailableHosts host search used
 rebroid.docker.measureVolumes >queued >volumeCount volumes
 rebroid.docker.pauseContainer >changed >id container
-rebroid.docker.previewCleanUp >buildCache.count >buildCache.sizeBytes >counts.containers >counts.images >counts.networks >counts.volumes >items >total kind search
+rebroid.docker.previewCleanUp >buildCache.count >buildCache.sizeBytes >counts.containers >counts.images >counts.networks >counts.volumes >items >total host kind search
 rebroid.docker.pullImage >hostId >id >image >phase >replaced.containers >replaced.newer >replacesId host image
 rebroid.docker.removeContainer >id >removed container force
 rebroid.docker.removeImage >id >removed force image
@@ -77,7 +77,7 @@ rebroid.docker.removeNetwork >id >removed network
 rebroid.docker.removeVolume >id >removed volume
 rebroid.docker.renameContainer >changed >id container name
 rebroid.docker.restartContainer >changed >id container
-rebroid.docker.runCleanUp >chosen >finishedAt >removed.buildCacheBytes >removed.containers >removed.images >removed.networks >removed.volumes >state buildCache containers images networks volumes
+rebroid.docker.runCleanUp >chosen >finishedAt >removed.buildCacheBytes >removed.containers >removed.images >removed.networks >removed.volumes >state buildCache containers host images networks volumes
 rebroid.docker.startContainer >id >started container
 rebroid.docker.stopContainer >id >stopped container
 rebroid.docker.unpauseContainer >changed >id container

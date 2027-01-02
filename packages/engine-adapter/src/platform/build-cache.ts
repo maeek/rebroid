@@ -16,13 +16,16 @@ const dial = <T>(
   docker: Dockerode,
   method: 'GET' | 'POST',
   path: string,
+  query: Readonly<Record<string, string>>,
   abortSignal?: AbortSignal,
 ) =>
   new Promise<T>((resolve, reject) => {
     docker.modem.dial(
       {
-        path,
+        // The query goes in the options: without them, the last character of a path with a `?` is cut off.
+        path: `${path}?`,
         method,
+        options: { _query: query, _body: {} },
         abortSignal,
         statusCodes: { 200: true, 404: 'not found', 500: 'server error' },
       },
@@ -49,7 +52,8 @@ export const unusedBuildCache = async (
     dial<{ BuildCache?: BuildCacheRecord[] | null }>(
       docker,
       'GET',
-      '/system/df?type=build-cache',
+      '/system/df',
+      { type: 'build-cache' },
       signal,
     ),
   );
@@ -76,15 +80,12 @@ export const pruneBuildCache = async (
   signal?: AbortSignal,
 ) => {
   const filters = days > 0 ? { until: [`${days * 24}h`] } : {};
-  const query = new URLSearchParams({
-    all: 'true',
-    filters: JSON.stringify(filters),
-  });
   const answer = await orNone(
     dial<{ SpaceReclaimed?: number }>(
       docker,
       'POST',
-      `/build/prune?${query}`,
+      '/build/prune',
+      { all: 'true', filters: JSON.stringify(filters) },
       signal,
     ),
   );

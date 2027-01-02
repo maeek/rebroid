@@ -34,6 +34,8 @@ describe('scheduled task actions', () => {
     vi.mocked(orchestratorScheduledTasksClient.get).mockResolvedValue({ ...task, actionType: 'prune_images' } as never)
     expect((await updateScheduledTaskAction({ id: 't1', input: { payload: machine } })).ok).toBe(false)
     expect((await updateScheduledTaskAction({ id: 't1', input: { payload: { retentionDays: 5 } } })).ok).toBe(true)
+    expect((await updateScheduledTaskAction({ id: 't1', input: { payload: { hosts: ['local'] } } })).ok).toBe(true)
+    expect((await updateScheduledTaskAction({ id: 't1', input: { payload: { hosts: [] } } })).ok).toBe(false)
     vi.mocked(orchestratorScheduledTasksClient.get).mockResolvedValue({
       ...task,
       actionType: 'shut_down_virtual_machine'

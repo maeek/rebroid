@@ -123,7 +123,7 @@ export const imagePull: Follow = {
 
 export const dockerCleanUp: Follow = {
   read: 'docker.getCleanUp',
-  params: () => ({}),
+  params: ownParams,
   state: value => {
     const { state } = fieldsOf(value)
     if (state === 'running') return working()

@@ -16,9 +16,13 @@
     "runNow": "Uruchom teraz"
   },
   "place": {
-    "everyDocker": "Wszędzie, gdzie jest Docker",
+    "all": "Wszyscy agenci",
+    "several": "{count, plural, one {# agent} few {# agentów} many {# agentów} other {# agenta}}",
+    "gone": "Tego agenta już nie ma",
     "ownNote": "Działa tylko na: <host></host>.",
-    "everyDockerNote": "Działa na tej maszynie i na każdym agencie z Dockerem."
+    "allNote": "Działa na tej maszynie i na każdym połączonym agencie z Dockerem.",
+    "chosenNote": "Działa na: <hosts></hosts>.",
+    "goneNote": "Agentów wybranych dla tego zadania już nie ma."
   },
   "row": {
     "builtIn": "Wbudowane",
@@ -130,6 +134,15 @@
       "notFound": "Nie znaleziono maszyny",
       "missing": "Tej maszyny nie ma już na liście jej hosta. Wybierz inną.",
       "loadFailed": "Nie udało się wczytać maszyn."
+    },
+    "hosts": {
+      "label": "Agenci",
+      "all": "Wszyscy agenci",
+      "chosen": "Wybrani agenci",
+      "allDescription": "Także agenci, których dodasz później. Agent, który nie jest połączony w chwili uruchomienia zadania, jest pomijany.",
+      "chosenDescription": "Jeśli któryś z nich nie jest połączony w chwili uruchomienia zadania, pozostali wykonają swoją część, a zadanie zostanie oznaczone jako nieudane.",
+      "none": "Wybierz co najmniej jednego agenta.",
+      "gone": "Tego agenta już nie ma"
     }
   },
   "controller": {

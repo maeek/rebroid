@@ -987,9 +987,10 @@ On another host you can:
 - start, stop, restart, pause, rename, edit, duplicate, update, force off and remove containers, see their processes, and connect them to networks or detach them;
 - remove images, networks and volumes;
 - pull an image: choose the host in **Pull image**.
-  That host downloads the image itself, only from registries that need no sign-in.
+  That host downloads the image itself, only from registries that need no sign-in;
+- [clean up](#clean-up-docker) what is unused, by hand or with a maintenance task.
 
-Everything else works only on the machine Rebroid runs on: the container terminal, the image builders, volume sizes, clean-up tasks, Docker diagnostics and limits, workflows on Docker containers, Android devices and [containers with a screen](#containers).
+Everything else works only on the machine Rebroid runs on: the container terminal, the image builders, volume sizes, Docker diagnostics and limits, workflows on Docker containers, Android devices and [containers with a screen](#containers).
 
 A container's page has the tabs **Overview**, **Logs**, **Processes**, **Terminal**, **Networks**, **Storage**, **Configuration** and **Inspect**:
 
@@ -1065,7 +1066,9 @@ Use the deployment's Compose file to stop, change or remove them.
 
 ### Clean up Docker
 
-**Administration → Docker → Clean-up** lists what is unused on the machine Rebroid runs on, and decides what counts as unused:
+**Administration → Docker → Clean-up** lists what is unused, and decides what counts as unused.
+With agents, choose under **Agent** whose Docker to look at and clean up.
+The rules are the same for all of them:
 
 - Choose the kinds that a full clean-up removes: stopped containers, networks, images, volumes without a name and the build cache.
   Volumes and the build cache are off at first.
@@ -1080,9 +1083,15 @@ Use the deployment's Compose file to stop, change or remove them.
 It removes only what you confirmed and what is still unused at that moment, and goes on when you leave the page.
 The same rules apply to the clean-up tasks under **Administration → System → Maintenance tasks**.
 A task for one kind runs also when that kind is off for full clean-ups.
-At first, only the task for images is on.
+At first, only the task for images is on, and only for the machine Rebroid runs on.
+[Choose the agents](operations.md#maintenance-tasks) of each task there.
 
-Clean-up works only on Rebroid's own machine.
+On an agent, these things differ:
+
+- An image with several names stays.
+- If another Rebroid runs on that host, everything that belongs to it stays, and so do all images.
+- An agent of v1.0.0 cannot clean the build cache until you [update it](operations.md#update-an-agent).
+
 Podman has no build cache to remove.
 
 ## Container terminal

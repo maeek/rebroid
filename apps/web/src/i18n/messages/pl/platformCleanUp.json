@@ -1,6 +1,6 @@
 {
   "page": {
-    "description": "Co usuwa czyszczenie Dockera na maszynie, na której działa Rebroid, ręcznie lub według harmonogramu. Nic, co należy do Rebroid i jego maszyn, nigdy nie jest usuwane.",
+    "description": "Co usuwa czyszczenie Dockera na tej maszynie i na każdym agencie, ręcznie lub według harmonogramu. Nic, co należy do Rebroid i jego maszyn, nigdy nie jest usuwane.",
     "unavailableTitle": "Czyszczenie niedostępne",
     "unavailableDescription": "Rebroid nie mógł wczytać, co usuwa czyszczenie.",
     "saveFailed": "Nie udało się zapisać ustawień czyszczenia."
@@ -19,6 +19,7 @@
     "nothing": "Nie ma nic do usunięcia.",
     "noKinds": "Włącz poniżej co najmniej jeden rodzaj.",
     "none": "Brak",
+    "notAvailable": "Niedostępna",
     "cacheCount": "{count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
     "upTo": "do {size}",
     "unnamedImage": "Obraz bez tagu",
@@ -44,6 +45,7 @@
   },
   "confirm": {
     "title": "Wyczyścić Dockera?",
+    "titleOn": "Wyczyścić Dockera na: {host}?",
     "description": "Tego nie można cofnąć. Rebroid sprawdza każdy element jeszcze raz i zostawia to, co jest już znów używane.",
     "containers": "{count, plural, one {# zatrzymany kontener} few {# zatrzymane kontenery} many {# zatrzymanych kontenerów} other {# zatrzymanego kontenera}} z zapisanymi w środku danymi",
     "networks": "{count, plural, one {# sieć} few {# sieci} many {# sieci} other {# sieci}}",
@@ -69,12 +71,12 @@
     "untagged": "Bez tagu",
     "all": "Wszystkie nieużywane",
     "volumes": "Bez kontenera. Mogą nadal zawierać dane aplikacji, które przepadną. Woluminy z nazwą zawsze zostają.",
-    "buildCache": "Nieużywana przy budowaniu co najmniej tak długo. Następne budowania potrwają dłużej. Podman jej nie ma."
+    "buildCache": "Nieużywana przy budowaniu co najmniej tak długo. Następne budowania potrwają dłużej. Podman jej nie ma, a starszego agenta trzeba najpierw zaktualizować."
   },
   "related": {
     "title": "Powiązane strony",
     "tasks": "Zadania konserwacyjne",
-    "tasksHelp": "Kiedy czyszczenie uruchamia się samo. Na początku włączone jest tylko to dla obrazów.",
+    "tasksHelp": "Kiedy czyszczenie uruchamia się samo i na których agentach. Na początku włączone jest tylko to dla obrazów.",
     "storage": "Miejsce na dysku",
     "storageHelp": "Jak pełny jest dysk tego serwera."
   }

@@ -1,6 +1,6 @@
 {
   "page": {
-    "description": "What a Docker clean-up on Rebroid's own machine removes, whether you run it manually or on a schedule. Nothing that belongs to Rebroid or its machines is ever removed.",
+    "description": "What a Docker clean-up removes on this machine and on every agent, whether you run it manually or on a schedule. Nothing that belongs to Rebroid or its machines is ever removed.",
     "unavailableTitle": "Clean-up unavailable",
     "unavailableDescription": "Rebroid could not load what a clean-up removes.",
     "saveFailed": "Could not save the clean-up settings."
@@ -19,6 +19,7 @@
     "nothing": "Nothing to clean up.",
     "noKinds": "Switch on at least one kind below.",
     "none": "None",
+    "notAvailable": "Not available",
     "cacheCount": "{count, plural, one {# entry} other {# entries}}",
     "upTo": "up to {size}",
     "unnamedImage": "Untagged image",
@@ -44,6 +45,7 @@
   },
   "confirm": {
     "title": "Clean up Docker?",
+    "titleOn": "Clean up Docker on {host}?",
     "description": "This cannot be undone. Rebroid checks each item again before removing it and keeps anything that has come into use since.",
     "containers": "{count, plural, one {# stopped container} other {# stopped containers}}, with the data written inside",
     "networks": "{count, plural, one {# network} other {# networks}}",
@@ -69,12 +71,12 @@
     "untagged": "Untagged",
     "all": "All unused",
     "volumes": "Not used by any container. They can still hold data from an app, which is lost when they are removed. Named volumes always stay.",
-    "buildCache": "Not used by a build for at least this long. The next builds take longer. Podman has none."
+    "buildCache": "Not used by a build for at least this long. The next builds take longer. Podman has none, and an older agent has to be updated first."
   },
   "related": {
     "title": "Related pages",
     "tasks": "Maintenance tasks",
-    "tasksHelp": "When clean-ups run automatically. Only the one for images is on by default.",
+    "tasksHelp": "When clean-ups run automatically, and on which agents. Only the one for images is on by default.",
     "storage": "Storage",
     "storageHelp": "How full this server's disk is."
   }

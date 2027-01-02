@@ -18,13 +18,14 @@ vi.mock('@/server/orchestrator/features', () => ({ requireFeature: vi.fn() }))
 vi.mock('@/server/orchestrator/shared', () => ({ revalidateOrchestratorPages: vi.fn() }))
 vi.mock('@/server/orchestrator/request', () => ({ request: vi.fn() }))
 
+const agent = '6c0f3cb4-3c43-4b4f-9a43-58e0ad7b4f10'
 const choice = { containers: ['a'], networks: [], images: ['b', 'c'], volumes: [], buildCache: true }
 const everything = [
   readCleanUpSettings,
   () => saveCleanUpSettings(settings),
-  () => previewCleanUp(),
-  readCleanUpRun,
-  () => startCleanUp(choice)
+  () => previewCleanUp('local'),
+  () => readCleanUpRun('local'),
+  () => startCleanUp('local', choice)
 ]
 
 beforeEach(() => {
@@ -49,9 +50,9 @@ it('records who changed the settings, and who removed how much', async () => {
   expect(recordAuditEvent).toHaveBeenLastCalledWith(
     expect.objectContaining({ action: 'settings.docker_clean_up.update', details: settings })
   )
-  await startCleanUp(choice)
+  await startCleanUp(agent, choice)
   expect(request).toHaveBeenLastCalledWith(
-    '/platform/docker/clean-up/run',
+    `/platform/docker/hosts/${agent}/clean-up/run`,
     { method: 'POST', body: JSON.stringify(choice), headers: { 'x-rebroid-started-by': expect.any(String) } },
     expect.anything()
   )
@@ -59,7 +60,13 @@ it('records who changed the settings, and who removed how much', async () => {
     expect.objectContaining({
       category: 'docker',
       action: 'docker.clean_up',
-      details: { containers: 1, networks: 0, images: 2, volumes: 0, buildCache: true }
+      details: { hostId: agent, containers: 1, networks: 0, images: 2, volumes: 0, buildCache: true }
     })
   )
+})
+
+it('asks nothing of a host that has no proper id', async () => {
+  await expect(startCleanUp('../settings', choice)).rejects.toThrow()
+  await expect(previewCleanUp('everywhere')).rejects.toThrow()
+  expect(request).not.toHaveBeenCalled()
 })

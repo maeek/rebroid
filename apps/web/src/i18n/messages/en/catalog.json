@@ -309,7 +309,7 @@
     "shut_down_virtual_machine": "Ask a chosen virtual machine to shut down. The run fails when the machine is missing or its host is not connected.",
     "clean_workspace_images": "Remove images of the built-in apps and desktops that an earlier release of Rebroid downloaded and no container or workspace uses. Images from added registries and your own images are kept.",
     "download_workspace_images": "Download the images of available workspaces that this server does not have yet, so that the first start does not wait for them. Each can take a few GB of disk space. Images already on this server are not updated.",
-    "check_image_updates": "Ask the registries of every image on every Docker host whether there is a newer version. Nothing is downloaded, and no container is stopped, restarted or updated.",
+    "check_image_updates": "Ask the registries of every image whether there is a newer version. Nothing is downloaded, and no container is stopped, restarted or updated.",
     "check_rebroid_release": "Ask GitHub whether there is a newer release of Rebroid, and tell administrators in the sidebar. Nothing is downloaded or updated."
   },
   "maintenanceTask": {

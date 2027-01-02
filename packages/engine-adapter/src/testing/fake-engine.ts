@@ -83,11 +83,16 @@ export const openFakeEngine = async (state = seededEngineState()) => {
         case '/system/df':
           if (!state.buildCache)
             throw new FakeEngineAnswer(404, 'page not found');
+          if (query.get('type') !== 'build-cache')
+            throw new FakeEngineAnswer(400, 'unknown object type');
           return { BuildCache: state.buildCache };
       }
     }
-    if (call === 'POST /build/prune')
+    if (call === 'POST /build/prune') {
+      // The engine reads the filters before it removes anything.
+      JSON.parse(query.get('filters') ?? '{}');
       return { SpaceReclaimed: state.pruneBuildCache() };
+    }
     const [, kind, reference, action] =
       /^\/(containers|images)\/(.+)\/(json|top|start|stop|restart|kill|pause|unpause|rename|stats|update)$/.exec(
         path,

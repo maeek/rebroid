@@ -9,15 +9,16 @@ import type {
   DockerCleanUpSettings
 } from '@rebroid/core/contracts/docker-clean-up'
 
-const url = '/api/bff/platform/docker-clean-up'
-const runKey = ['platform', 'docker-clean-up', 'run'] as const
+const urlOf = (what: 'preview' | 'run', hostId: string) =>
+  `/api/bff/platform/docker-clean-up/${what}?${new URLSearchParams({ host: hostId })}`
+const runKeyOf = (hostId: string) => ['platform', 'docker-clean-up', 'run', hostId] as const
 
-/** What is unused by the saved settings, and the clean-up that a person started, here or in another tab. */
-export const useCleanUp = (settings: DockerCleanUpSettings, enabled: boolean) => {
+/** What is unused on a host by the saved settings, and the clean-up that a person started, here or in another tab. */
+export const useCleanUp = (hostId: string, settings: DockerCleanUpSettings, enabled: boolean) => {
   const queries = useQueryClient()
   const run = useQuery({
-    queryKey: runKey,
-    queryFn: ({ signal }) => getBff<DockerCleanUpRun>(`${url}/run`, signal),
+    queryKey: runKeyOf(hostId),
+    queryFn: ({ signal }) => getBff<DockerCleanUpRun>(urlOf('run', hostId), signal),
     enabled,
     refetchInterval: query => (query.state.data?.state === 'running' ? 1_500 : false)
   })
@@ -25,8 +26,8 @@ export const useCleanUp = (settings: DockerCleanUpSettings, enabled: boolean) =>
 
   // A finished clean-up and saved settings each make another list.
   const preview = useQuery({
-    queryKey: ['platform', 'docker-clean-up', 'preview', settings, run.data?.finishedAt ?? null] as const,
-    queryFn: ({ signal }) => getBff<DockerCleanUpPreview>(`${url}/preview`, signal),
+    queryKey: ['platform', 'docker-clean-up', 'preview', hostId, settings, run.data?.finishedAt ?? null] as const,
+    queryFn: ({ signal }) => getBff<DockerCleanUpPreview>(urlOf('preview', hostId), signal),
     enabled: enabled && run.isFetched && !running,
     gcTime: 0,
     refetchOnWindowFocus: false
@@ -38,8 +39,12 @@ export const useCleanUp = (settings: DockerCleanUpSettings, enabled: boolean) =>
     retryPreview: () => void preview.refetch(),
     run: run.data,
     running,
-    start: async (confirmed: DockerCleanUpPreview) => {
-      queries.setQueryData(runKey, await sendBff<DockerCleanUpRun>(`${url}/run`, choiceOf(confirmed), 'POST'))
+    /** On the host that was confirmed with it. */
+    start: async (confirmedHostId: string, confirmed: DockerCleanUpPreview) => {
+      queries.setQueryData(
+        runKeyOf(confirmedHostId),
+        await sendBff<DockerCleanUpRun>(urlOf('run', confirmedHostId), choiceOf(confirmed), 'POST')
+      )
     }
   }
 }

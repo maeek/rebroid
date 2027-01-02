@@ -591,10 +591,10 @@ describe('a full clean-up', () => {
         keptBecause: null,
       },
     ]);
-    const { path } = docker.modem.dial.mock.calls.at(-1)![0];
-    expect(new URLSearchParams(path.split('?')[1]).get('filters')).toBe(
-      '{"until":["168h"]}',
-    );
+    expect(docker.modem.dial.mock.calls.at(-1)![0]).toMatchObject({
+      path: '/build/prune?',
+      options: { _query: { filters: '{"until":["168h"]}' } },
+    });
   });
 
   it('keeps volumes and the build cache until an administrator includes them', async () => {

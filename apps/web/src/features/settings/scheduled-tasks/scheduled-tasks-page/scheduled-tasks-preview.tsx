@@ -21,14 +21,16 @@ const schedulerPreviewActions: ScheduledTaskAction[] = [
     label: 'Prune images',
     description: 'Remove unused Docker images.',
     capability: 'feature.docker',
-    runsOn: 'own'
+    runsOn: 'docker-hosts',
+    defaultHosts: 'own'
   },
   {
     type: 'prune_all',
     label: 'Full cleanup',
     description: 'Remove unused Docker resources.',
     capability: 'feature.docker',
-    runsOn: 'own'
+    runsOn: 'docker-hosts',
+    defaultHosts: 'own'
   }
 ]
 

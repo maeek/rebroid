@@ -15,5 +15,10 @@ export default async function DockerCleanUpPageEntry() {
       />
     )
   }
-  return <DockerCleanUpPageClient initialSettings={result.data} />
+  return (
+    <DockerCleanUpPageClient
+      initialSettings={result.data.settings}
+      hosts={result.data.hosts}
+    />
+  )
 }

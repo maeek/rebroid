@@ -309,7 +309,7 @@
     "shut_down_virtual_machine": "请求选定的虚拟机关机。如果虚拟机不存在或其主机未连接，则运行失败。",
     "clean_workspace_images": "移除由 Rebroid 早期版本下载、且没有容器或工作区使用的内置应用和桌面镜像。来自已添加镜像仓库的镜像和你自己的镜像会保留。",
     "download_workspace_images": "下载已设为可用的工作区中此服务器尚没有的镜像，这样首次启动时无需等待下载。每个镜像可能占用数 GB 磁盘空间。已有的镜像不会更新。",
-    "check_image_updates": "向镜像仓库查询每台 Docker 主机上的每个镜像是否有新版本。不会下载任何内容，也不会停止、重启或更新任何容器。",
+    "check_image_updates": "向镜像仓库查询每个镜像是否有新版本。不会下载任何内容，也不会停止、重启或更新任何容器。",
     "check_rebroid_release": "向 GitHub 查询 Rebroid 是否有新版本，并在侧边栏中提示管理员。不会下载或更新任何内容。"
   },
   "maintenanceTask": {

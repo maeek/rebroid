@@ -27,12 +27,13 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - move the clipboard of a virtual machine from SPICE to the console, or insert and eject guest tools
 - give a backup the definitions of their storage
 - import a virtual machine from a file
+- clean the build cache of their Docker
 
 ### Added
 
 - The first setup has four steps: password, backup, features and settings. You can go back, and features and settings are saved together at the end. **Containers** and **Remote desktops** can be turned on there too. The last step asks only what matters for your choice: the GPU for Android, when unused devices stop, whether to download Android now, real phones, the first apps for containers and the checks over the internet. It also says when the server has another time zone than your browser.
 - **Agents** is a feature that you can turn off under **Administration → System → Features**. It is on by default. While it is off, Rebroid disconnects from every other server, also over SSH, and the console shows nothing of them. What runs there goes on. An agent that Rebroid does not use tries again every 2 minutes instead of every 30 seconds. See [Turn agents off](docs/operations.md#turn-agents-off).
-- **Maintenance tasks** say where they run when you have agents: in the **Runs on** column, when you edit a task, and before you run a clean-up. See [Maintenance tasks](docs/operations.md#maintenance-tasks).
+- **Maintenance tasks** say where they run when you have agents: in the **Runs on** column, when you edit a task, and before you run a clean-up. For **Check for image updates** and each Docker clean-up you choose the agents, all or some of them. Clean-ups stay on this server until you do. See [Maintenance tasks](docs/operations.md#maintenance-tasks).
 - The first setup and the **Features** page warn when the kernel of the server lacks `binder` or `loop`, which Android needs.
 - The check before a restore, and its result, say when the server lacks the GPU that the Android settings of the backup use.
 - The **Features** page and the first setup show what each feature needs from Docker Compose, as a `compose.override.yaml` to copy, and link to its documentation. The first setup shows its choices side by side, with a picture each.
@@ -64,7 +65,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - Workflows, schedules, webhooks and shortcuts say when an AI assistant changed them last. Until you save them yourself, their runs can do only what assistants are allowed to.
 - **Draft with AI** can change the open workflow, knows the new steps, and leaves a field empty when it does not know which object you mean.
 - **Send message**, a workflow step for the destinations of alerts. Administrators choose which destinations workflows of all accounts can use. An account can send 30 messages to a destination in 10 minutes, and 20 from one step.
-- **Clean-up** under **Administration → Docker**: choose which kinds of unused things a clean-up of Docker removes and for how many days they have to be unused, see what that is now, and remove it after a confirmation. The build cache can be cleaned too. See the [user guide](docs/user-guide.md#clean-up-docker).
+- **Clean-up** under **Administration → Docker**: choose which kinds of unused things a clean-up of Docker removes and for how many days they have to be unused, see what that is now, and remove it after a confirmation. The build cache can be cleaned too. With agents, choose whose Docker to clean up. See the [user guide](docs/user-guide.md#clean-up-docker).
 - Connect a container to a network from the page of either, with a fixed address and other names if you want them.
 - Edit a container that you started yourself or with Compose: its environment variables, ports, volumes and mounts, limits and restart policy. Rebroid replaces it, and brings the old one back when the new one does not start.
 - Duplicate a container under another name, on other ports.

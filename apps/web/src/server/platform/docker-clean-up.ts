@@ -6,16 +6,20 @@ import {
   updateDockerCleanUpSettingsSchema
 } from '@rebroid/core/contracts/docker-clean-up'
 import 'server-only'
+import { parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireActingAdmin } from '@/server/auth/acting-admin'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { requireFeature } from '@/server/orchestrator/features'
 import { startedBy } from '@/server/orchestrator/jobs/client'
+import { dockerHostId } from '@/server/orchestrator/platform/action-input'
+import { askDockerHost } from '@/server/orchestrator/platform/docker-hosts'
 import { runAuditedPlatformAction } from '@/server/orchestrator/platform/platform-audit'
 import { request } from '@/server/orchestrator/request'
 
-const path = '/platform/docker/clean-up'
+const settingsPath = '/platform/docker/clean-up/settings'
+const pathOf = (hostId: string) => `/platform/docker/hosts/${hostId}/clean-up`
 /** Every stopped container and unused image is looked at on its own. */
 const previewTimeoutMs = 45_000
 
@@ -27,7 +31,7 @@ const requireDockerAdmin = async () => {
 
 export const readCleanUpSettings = async () => {
   await requireDockerAdmin()
-  return request(`${path}/settings`, undefined, dockerCleanUpSettingsSchema)
+  return request(settingsPath, undefined, dockerCleanUpSettingsSchema)
 }
 
 export const saveCleanUpSettings = async (input: unknown) => {
@@ -36,7 +40,7 @@ export const saveCleanUpSettings = async (input: unknown) => {
   if (!parsed.success)
     throw new PublicActionError('Check what a clean-up removes.', { code: 'validation', status: 400 })
   const result = await request(
-    `${path}/settings`,
+    settingsPath,
     { method: 'PUT', body: JSON.stringify(parsed.data) },
     dockerCleanUpSettingsSchema
   )
@@ -51,19 +55,24 @@ export const saveCleanUpSettings = async (input: unknown) => {
   return result
 }
 
-export const previewCleanUp = async (signal?: AbortSignal) => {
+export const previewCleanUp = async (host: string, signal?: AbortSignal) => {
   await requireDockerAdmin()
-  return request(`${path}/preview`, { signal, timeoutMs: previewTimeoutMs }, dockerCleanUpPreviewSchema)
+  const hostId = parseActionInput(dockerHostId, host)
+  return askDockerHost(hostId, () =>
+    request(`${pathOf(hostId)}/preview`, { signal, timeoutMs: previewTimeoutMs }, dockerCleanUpPreviewSchema)
+  )
 }
 
-export const readCleanUpRun = async () => {
+/** The last one that a person started on this host. */
+export const readCleanUpRun = async (host: string) => {
   await requireDockerAdmin()
-  return request(`${path}/run`, undefined, dockerCleanUpRunSchema)
+  return request(`${pathOf(parseActionInput(dockerHostId, host))}/run`, undefined, dockerCleanUpRunSchema)
 }
 
 /** Starts it in the background. Only what the person confirmed is removed. */
-export const startCleanUp = async (input: unknown) => {
+export const startCleanUp = async (host: string, input: unknown) => {
   await requireDockerAdmin()
+  const hostId = parseActionInput(dockerHostId, host)
   const parsed = runDockerCleanUpSchema.safeParse(input)
   if (!parsed.success) throw new PublicActionError('Check what to remove.', { code: 'validation', status: 400 })
   const { containers, networks, images, volumes, buildCache } = parsed.data
@@ -73,6 +82,7 @@ export const startCleanUp = async (input: unknown) => {
     response: 'api',
     resourceType: 'docker_engine',
     details: {
+      hostId,
       containers: containers.length,
       networks: networks.length,
       images: images.length,
@@ -80,10 +90,12 @@ export const startCleanUp = async (input: unknown) => {
       buildCache
     },
     operation: adminId =>
-      request(
-        `${path}/run`,
-        { method: 'POST', body: JSON.stringify(parsed.data), headers: startedBy(adminId) },
-        dockerCleanUpRunSchema
+      askDockerHost(hostId, () =>
+        request(
+          `${pathOf(hostId)}/run`,
+          { method: 'POST', body: JSON.stringify(parsed.data), headers: startedBy(adminId) },
+          dockerCleanUpRunSchema
+        )
       )
   })
 }

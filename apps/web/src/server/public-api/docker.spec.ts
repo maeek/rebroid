@@ -220,10 +220,10 @@ describe('Docker through the public API', () => {
         'docker.remove': false
       }
     })
-    const run = '/platform/docker/clean-up/run'
+    const run = '/platform/docker/hosts/local/clean-up/run'
     const removed = { containers: 0, networks: 0, images: 0, volumes: 0, buildCacheBytes: null }
     api.answers[`POST ${run}`] = { state: 'running', chosen: 1, removed, finishedAt: null }
-    const cleanUp = (body: object) => api.ask(api.connect(), 'POST', '/docker/clean-up/run', body)
+    const cleanUp = (body: object) => api.ask(api.connect(), 'POST', '/docker/hosts/local/clean-up/run', body)
     expect((await cleanUp({ containers: ['web'] })).status).toBe(403)
     expect(api.changes).toEqual([])
     expect((await cleanUp({ volumes: ['data'] })).status).toBe(202)

@@ -6348,7 +6348,11 @@ export const managementActions: Readonly<Record<string, ManagementAction>> = {
     uses: "rebroid.docker.previewCleanUp",
     rule: "docker.read",
     reads: true,
-    fields: { kind: { type: "string" }, search: { type: "string" } },
+    fields: {
+      host: { type: "resource", kind: "host", required: true },
+      kind: { type: "string" },
+      search: { type: "string" },
+    },
     outputs: [
       output("counts.containers", "Counts: containers", "number"),
       output("counts.networks", "Counts: networks", "number"),
@@ -6387,6 +6391,7 @@ export const managementActions: Readonly<Record<string, ManagementAction>> = {
     rule: "docker.removeData",
     losesData: true,
     fields: {
+      host: { type: "resource", kind: "host", required: true },
       containers: { type: "list" },
       networks: { type: "resource", kind: "network", many: true },
       images: { type: "resource", kind: "image", many: true },
@@ -6399,7 +6404,7 @@ export const managementActions: Readonly<Record<string, ManagementAction>> = {
     uses: "rebroid.docker.getCleanUp",
     rule: "docker.read",
     reads: true,
-    fields: {},
+    fields: { host: { type: "resource", kind: "host", required: true } },
     outputs: dockerRunCleanUpOutputs,
   },
   "rebroid.host.list": {

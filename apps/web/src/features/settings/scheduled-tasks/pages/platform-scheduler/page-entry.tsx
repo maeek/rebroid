@@ -21,6 +21,7 @@ export async function PlatformSchedulerPageEntry() {
     <ScheduledTasksPage
       initialActions={result.data.actions}
       initialTasks={result.data.tasks}
+      dockerHosts={result.data.dockerHosts}
     />
   )
 }

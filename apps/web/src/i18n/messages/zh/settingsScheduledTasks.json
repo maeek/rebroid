@@ -16,9 +16,13 @@
     "runNow": "立即运行"
   },
   "place": {
-    "everyDocker": "所有有 Docker 的位置",
+    "all": "所有代理",
+    "several": "{count, plural, other {# 个代理}}",
+    "gone": "代理已不存在",
     "ownNote": "仅在 <host></host> 上运行。",
-    "everyDockerNote": "在本机和每个有 Docker 的代理上运行。"
+    "allNote": "在本机和每个已连接且有 Docker 的代理上运行。",
+    "chosenNote": "在 <hosts></hosts> 上运行。",
+    "goneNote": "为此任务选择的代理已不存在。"
   },
   "row": {
     "builtIn": "内置",
@@ -130,6 +134,15 @@
       "notFound": "未找到机器",
       "missing": "此机器已不在其主机的列表中。请选择另一台。",
       "loadFailed": "无法加载机器。"
+    },
+    "hosts": {
+      "label": "代理",
+      "all": "所有代理",
+      "chosen": "所选代理",
+      "allDescription": "包括以后添加的代理。任务运行时未连接的代理会被跳过。",
+      "chosenDescription": "如果其中某个代理在任务运行时未连接，其他代理仍会完成各自的部分，任务会标记为失败。",
+      "none": "请至少选择一个代理。",
+      "gone": "代理已不存在"
     }
   },
   "controller": {

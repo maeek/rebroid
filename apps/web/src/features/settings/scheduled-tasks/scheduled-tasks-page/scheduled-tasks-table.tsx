@@ -37,8 +37,17 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
   const tLastRun = useTranslations('settingsScheduledTasks.lastRun')
   const tRow = useTranslations('settingsScheduledTasks.row')
   const failureText = useFailureText()
-  const { actionByType, busyTaskId, deleteTask, deleteTasks, openEditForm, runNow, setTasksEnabled, tasks } =
-    useScheduledTasksControllerContext()
+  const {
+    actionByType,
+    busyTaskId,
+    dockerHosts,
+    deleteTask,
+    deleteTasks,
+    openEditForm,
+    runNow,
+    setTasksEnabled,
+    tasks
+  } = useScheduledTasksControllerContext()
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const { filters, setFilters, resetFilters } = useAddressFilters(filterChoices)
   const { feature: featureFilter, kind: kindFilter, state: enabledFilter, result: statusFilter } = filters
@@ -164,10 +173,10 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
         actionLabel,
         openEditForm,
         requestRun,
-        runsOnOf: tellsPlaces ? task => actionByType.get(task.actionType)?.runsOn : undefined,
+        places: tellsPlaces ? { actionOf: task => actionByType.get(task.actionType), hosts: dockerHosts } : undefined,
         t: tColumns
       }),
-    [actionByType, actionLabel, openEditForm, requestRun, tColumns, tellsPlaces]
+    [actionByType, actionLabel, dockerHosts, openEditForm, requestRun, tColumns, tellsPlaces]
   )
 
   return (
@@ -358,7 +367,11 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
           if (task) void runNow(task)
         }}
       >
-        <ScheduledTaskPlaceNote runsOn={pendingRun ? actionByType.get(pendingRun.actionType)?.runsOn : undefined} />
+        <ScheduledTaskPlaceNote
+          action={pendingRun ? actionByType.get(pendingRun.actionType) : undefined}
+          payload={pendingRun?.payload}
+          hosts={dockerHosts}
+        />
       </ConfirmMutationDialog>
       <ConfirmMutationDialog
         open={pendingDelete.length > 0}

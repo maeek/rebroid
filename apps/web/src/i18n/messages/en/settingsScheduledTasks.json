@@ -16,9 +16,13 @@
     "runNow": "Run now"
   },
   "place": {
-    "everyDocker": "Everywhere with Docker",
+    "all": "All agents",
+    "several": "{count, plural, one {# agent} other {# agents}}",
+    "gone": "Agent no longer there",
     "ownNote": "Runs only on <host></host>.",
-    "everyDockerNote": "Runs on this machine and on every agent with Docker."
+    "allNote": "Runs on this machine and on every connected agent with Docker.",
+    "chosenNote": "Runs on <hosts></hosts>.",
+    "goneNote": "The agents chosen for this task are no longer there."
   },
   "row": {
     "builtIn": "Built-in",
@@ -130,6 +134,15 @@
       "notFound": "Machine not found",
       "missing": "This machine is no longer listed on its host. Pick another one.",
       "loadFailed": "Could not load the machines."
+    },
+    "hosts": {
+      "label": "Agents",
+      "all": "All agents",
+      "chosen": "Chosen agents",
+      "allDescription": "Includes agents that you add later. An agent that is not connected when the task runs is skipped.",
+      "chosenDescription": "If one of them is not connected when the task runs, the others still do their part and the task is marked as failed.",
+      "none": "Choose at least one agent.",
+      "gone": "Agent no longer there"
     }
   },
   "controller": {

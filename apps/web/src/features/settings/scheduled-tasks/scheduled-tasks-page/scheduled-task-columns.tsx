@@ -15,6 +15,7 @@ import { useScheduledTasksControllerContext } from './scheduled-tasks-context'
 import { findSchedulerMachine, useSchedulerMachines } from './use-scheduler-machines'
 import type { ScheduledTask, ScheduledTaskAction } from '@/shared/contracts/scheduled-task'
 import type { DataGridCellContext, DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import type { HostChoice } from '@/shared/ui/host-field'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const ScheduledTaskEnabledCell = ({ row }: DataGridCellContext<ScheduledTask, unknown>) => {
@@ -107,7 +108,7 @@ export const scheduledTaskColumns = ({
   actionLabel,
   openEditForm,
   requestRun,
-  runsOnOf,
+  places,
   t
 }: {
   t: ColumnTranslator
@@ -115,7 +116,10 @@ export const scheduledTaskColumns = ({
   openEditForm: (task: ScheduledTask) => void
   requestRun: (task: ScheduledTask) => void
   /** Where each task runs. Left out while there is only one place. */
-  runsOnOf?: (task: ScheduledTask) => ScheduledTaskAction['runsOn'] | undefined
+  places?: {
+    actionOf: (task: ScheduledTask) => ScheduledTaskAction | undefined
+    hosts: readonly HostChoice[]
+  }
 }): DataGridColumnDef<ScheduledTask>[] => [
   {
     id: 'name',
@@ -143,11 +147,11 @@ export const scheduledTaskColumns = ({
       </ResourceNameCell>
     )
   },
-  ...(runsOnOf
+  ...(places
     ? [
         {
           id: 'runsOn',
-          accessorFn: (task: ScheduledTask) => runsOnOf(task),
+          accessorFn: (task: ScheduledTask) => places.actionOf(task)?.runsOn,
           header: t('runsOn'),
           size: 184,
           enableSorting: false,
@@ -155,7 +159,8 @@ export const scheduledTaskColumns = ({
           cell: ({ row: { original: task } }) => (
             <ScheduledTaskPlace
               task={task}
-              runsOn={runsOnOf(task)}
+              action={places.actionOf(task)}
+              hosts={places.hosts}
             />
           )
         } satisfies DataGridColumnDef<ScheduledTask>

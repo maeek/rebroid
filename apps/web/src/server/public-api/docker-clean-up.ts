@@ -30,7 +30,7 @@ const run = z.object(dockerCleanUpRunSchema.shape)
 const settings = z.object(dockerCleanUpSettingsSchema.shape)
 const chosen = runDockerCleanUpSchema.shape
 
-/** What is unused on the host Rebroid runs on. The orchestrator keeps what Rebroid and its machines need, for everybody. */
+/** What is unused on each Docker host, by the same settings. The orchestrator keeps what Rebroid and its machines need, for everybody. */
 export const dockerCleanUpOperations = [
   docker.get(
     '/docker/clean-up/settings',
@@ -62,11 +62,11 @@ export const dockerCleanUpOperations = [
     }
   ),
   docker.get(
-    '/docker/clean-up/preview',
-    'List what a Docker clean-up would remove now',
+    '/docker/hosts/{hostId}/clean-up/preview',
+    'List what a clean-up of a Docker host would remove now',
     {
       assistant: { rule: 'docker.read', name: 'docker.previewCleanUp', short: ['id', 'name', 'sizeBytes'] },
-      description: 'Only on the host Rebroid runs on. What Rebroid and its machines need is never in it.',
+      description: 'What Rebroid and its machines need is never in it.',
       query: previewQuery,
       response: z.object({
         counts: z.object(
@@ -76,9 +76,9 @@ export const dockerCleanUpOperations = [
         ...listPageOf(z.object(dockerCleanUpItemSchema.shape))
       })
     },
-    async ({ request, url }) => {
+    async ({ request, url, params }) => {
       const { kind, search, ...page } = parseRouteQuery(url, previewQuery, 'Invalid clean-up query.')
-      const preview = await previewCleanUp(request.signal)
+      const preview = await previewCleanUp(params.hostId, request.signal)
       return {
         counts: {
           containers: preview.containers.length,
@@ -95,8 +95,8 @@ export const dockerCleanUpOperations = [
     }
   ),
   docker.post(
-    '/docker/clean-up/run',
-    'Remove unused containers, networks, images, volumes and build cache',
+    '/docker/hosts/{hostId}/clean-up/run',
+    'Remove unused containers, networks, images, volumes and build cache of a Docker host',
     {
       assistant: {
         rule: 'docker.removeData',
@@ -116,15 +116,15 @@ export const dockerCleanUpOperations = [
       response: run,
       status: 202
     },
-    async ({ actor }, body) => {
+    async ({ actor, params }, body) => {
       // The rule of the action is about networks and volumes. These have one of their own.
       if (body.containers.length > 0 || body.images.length > 0) assertAssistantMay(actor, 'docker.remove')
-      return startCleanUp(body)
+      return startCleanUp(params.hostId, body)
     }
   ),
   docker.get(
-    '/docker/clean-up/run',
-    'Read how the last Docker clean-up goes',
+    '/docker/hosts/{hostId}/clean-up/run',
+    'Read how the last clean-up of a Docker host goes',
     {
       assistant: {
         rule: 'docker.read',
@@ -133,6 +133,6 @@ export const dockerCleanUpOperations = [
       },
       response: run
     },
-    readCleanUpRun
+    ({ params }) => readCleanUpRun(params.hostId)
   )
 ]
