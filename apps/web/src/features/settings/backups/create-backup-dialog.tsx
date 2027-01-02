@@ -91,7 +91,7 @@ const BackupContents = () => {
           <div>
             <dt>{t('leftOut')}</dt>
             <dd>
-              {format.list(parts.leavesOut.map(part => tBackups(`parts.leavesOut.${part}`)))}.{' '}
+              {`${format.list(parts.leavesOut.map(part => tBackups(`parts.leavesOut.${part}`)))}. `}
               <DocsLink to='operations#files-and-disks-of-machines'>{t('leftOutGuide')}</DocsLink>
             </dd>
           </div>
