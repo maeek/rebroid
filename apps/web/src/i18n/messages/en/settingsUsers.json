@@ -38,11 +38,11 @@
       "title": "Sign-in protection",
       "description": "Limits repeated failed sign-ins, and wrong passwords and codes when a signed-in user confirms a change. Blocked attempts are recorded in the audit log.",
       "lockoutAttempts": "Lock after failed attempts",
-      "lockoutAttemptsHint": "Per account and network address. A successful sign-in clears the count.",
+      "lockoutAttemptsHint": "Per account and network address. A successful sign-in clears the count. Wrong codes after the right password count for the account from every address.",
       "lockoutWindow": "Lockout window",
       "lockoutWindowHint": "Failed attempts older than this no longer count.",
       "sourceAttemptLimit": "Attempts per network address",
-      "sourceAttemptLimitHint": "Failed sign-ins from one network address across all accounts, within the window."
+      "sourceAttemptLimitHint": "Failed sign-ins from one network address across all accounts, within the window. An IPv6 /64 network counts as one address."
     },
     "mfa": {
       "title": "Multi-factor authentication",

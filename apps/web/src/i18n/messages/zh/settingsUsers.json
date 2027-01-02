@@ -38,11 +38,11 @@
       "title": "登录保护",
       "description": "限制反复登录失败，以及已登录用户确认更改时反复输错密码或验证码。被阻止的尝试会记录在审计日志中。",
       "lockoutAttempts": "登录失败后锁定（次数）",
-      "lockoutAttemptsHint": "按账户和网络地址分别统计。成功登录后会清零计数。",
+      "lockoutAttemptsHint": "按账户和网络地址分别统计。成功登录后会清零计数。密码正确后输错的验证码会按账户合并统计，不区分地址。",
       "lockoutWindow": "锁定时长",
       "lockoutWindowHint": "早于此时长的失败尝试不再计入。",
       "sourceAttemptLimit": "每个网络地址的尝试次数",
-      "sourceAttemptLimitHint": "同一网络地址在所有账户上的登录失败次数，按时间窗口统计。"
+      "sourceAttemptLimitHint": "同一网络地址在所有账户上的登录失败次数，按时间窗口统计。一个 IPv6 /64 网络视为一个地址。"
     },
     "mfa": {
       "title": "多因素身份验证",

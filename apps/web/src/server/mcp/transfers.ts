@@ -7,7 +7,7 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { reauthorizeApiToken, type ApiTokenActor } from '@/server/auth/api-tokens'
 import { requireToken, withOperationActor, type OperationActor } from '@/server/auth/operation-actor'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { clientAddressFromHeaders } from '@/server/http/client-address'
+import { clientAddressFromHeaders, clientNetwork } from '@/server/http/client-address'
 import { requestOrigin } from '@/server/http/csrf'
 import { fileDownload } from '@/server/http/file-download'
 import { getRequestId } from '@/server/observability/request-id'
@@ -162,7 +162,7 @@ const runTransfer = async (request: Request, secret: string) => {
       code: 'forbidden',
       status: 403
     })
-  if (!consumeRateLimit('transfer-use:' + clientAddressFromHeaders(request.headers), 60, 60_000))
+  if (!consumeRateLimit('transfer-use:' + clientNetwork(clientAddressFromHeaders(request.headers)), 60, 60_000))
     throw new PublicActionError('Too many requests. Wait a minute.', { code: 'rate_limited', status: 429 })
   const ticket = findTicket(secret)
   if (!ticket)

@@ -38,11 +38,11 @@
       "title": "Ochrona logowania",
       "description": "Ogranicza powtarzane nieudane logowania oraz błędne hasła i kody, gdy zalogowany użytkownik potwierdza zmianę. Zablokowane próby są zapisywane w dzienniku audytu.",
       "lockoutAttempts": "Blokada po nieudanych próbach",
-      "lockoutAttemptsHint": "Liczone osobno dla każdego konta i adresu sieciowego. Udane logowanie zeruje licznik.",
+      "lockoutAttemptsHint": "Liczone osobno dla każdego konta i adresu sieciowego. Udane logowanie zeruje licznik. Błędne kody po poprawnym haśle liczą się dla konta łącznie ze wszystkich adresów.",
       "lockoutWindow": "Okno blokady",
       "lockoutWindowHint": "Starsze nieudane próby przestają się liczyć.",
       "sourceAttemptLimit": "Próby z jednego adresu sieciowego",
-      "sourceAttemptLimitHint": "Nieudane logowania z jednego adresu sieciowego na wszystkich kontach, w obrębie okna."
+      "sourceAttemptLimitHint": "Nieudane logowania z jednego adresu sieciowego na wszystkich kontach, w obrębie okna. Sieć IPv6 /64 liczy się jako jeden adres."
     },
     "mfa": {
       "title": "Uwierzytelnianie wieloskładnikowe",

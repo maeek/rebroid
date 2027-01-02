@@ -1,17 +1,22 @@
 import { createHash } from 'node:crypto'
 import 'server-only'
+import { clientNetwork } from '@/server/http/client-address'
 import { readAccountPolicy } from '@/server/persistence/account-policy-repository'
 import { clearPersistentRateLimits, consumePersistentRateLimit } from '@/server/persistence/auth-security-repository'
 import { decryptMfaSecret, verifyTotp } from './mfa-crypto'
 
-const rateLimitKey = (kind: 'account-source' | 'confirmation' | 'source', ...values: string[]) =>
+/** Attempts that count per account and not per address, because they take a session or the right password. */
+type AccountAttempt = 'confirmation' | 'sign-in-code'
+
+const rateLimitKey = (kind: 'account-source' | 'source' | AccountAttempt, ...values: string[]) =>
   createHash('sha256')
     .update(JSON.stringify([kind, ...values.map(value => value.trim().toLowerCase())]))
     .digest('hex')
 
 export const consumeLoginAttempt = (username: string, source: string) => {
-  const accountKey = rateLimitKey('account-source', username, source)
-  const sourceKey = rateLimitKey('source', source)
+  const network = clientNetwork(source)
+  const accountKey = rateLimitKey('account-source', username, network)
+  const sourceKey = rateLimitKey('source', network)
   const { sourceAttemptLimit, lockoutAttempts, lockoutWindowMinutes } = readAccountPolicy()
   const windowMs = lockoutWindowMinutes * 60_000
   const sourceAllowed = consumePersistentRateLimit(sourceKey, sourceAttemptLimit, windowMs)
@@ -21,15 +26,13 @@ export const consumeLoginAttempt = (username: string, source: string) => {
 
 export const clearLoginAccountAttempts = (accountKey: string) => clearPersistentRateLimits([accountKey])
 
-/** Counts per account and not per address, because whoever confirms is already signed in to it. */
-export const consumeConfirmationAttempt = (userId: string) => {
+export const consumeAccountAttempt = (kind: AccountAttempt, userId: string) => {
   const { lockoutAttempts, lockoutWindowMinutes } = readAccountPolicy()
-  const windowMs = lockoutWindowMinutes * 60_000
-  return consumePersistentRateLimit(rateLimitKey('confirmation', userId), lockoutAttempts, windowMs)
+  return consumePersistentRateLimit(rateLimitKey(kind, userId), lockoutAttempts, lockoutWindowMinutes * 60_000)
 }
 
-export const clearConfirmationAttempts = (userId: string) =>
-  clearPersistentRateLimits([rateLimitKey('confirmation', userId)])
+export const clearAccountAttempts = (kind: AccountAttempt, userId: string) =>
+  clearPersistentRateLimits([rateLimitKey(kind, userId)])
 
 /** Whether an authenticator code is right and new. It is used up by this, for as long as it would stay valid. */
 export const consumeTotpCode = (userId: string, mfaSecretEncrypted: string, code: string) => {

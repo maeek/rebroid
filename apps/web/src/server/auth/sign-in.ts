@@ -62,6 +62,10 @@ export const signInWithPassword = async (input: unknown, headers: Headers): Prom
     throw invalidCredentials()
   }
   const user = await userService.authenticate(username, password, code)
+  if (user && 'codeLocked' in user) {
+    audit('auth.login.lockout', 'failure', user)
+    throw invalidCredentials()
+  }
   if (user?.codeRequired) {
     // The attempts stay counted: the right password must not allow more guesses of the code.
     audit('auth.primary_credentials.success', 'success', user)

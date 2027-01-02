@@ -38,5 +38,9 @@ describe('login throttling', () => {
     const second = consumeLoginAttempt('ACCOUNT', '192.0.2.2')
     expect(first.accountKey).not.toBe(second.accountKey)
     expect(first.accountKey).toBe(consumeLoginAttempt('ACCOUNT', '192.0.2.1').accountKey)
+    // Another address of the same IPv6 network is no new budget.
+    expect(consumeLoginAttempt('account', '2001:db8::1').accountKey).toBe(
+      consumeLoginAttempt('account', '2001:db8::2').accountKey
+    )
   })
 })

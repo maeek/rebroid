@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import 'server-only'
 import { disableInactiveAccounts, isAccountInactive } from './account-inactivity'
-import { consumeTotpCode } from './login-security'
+import { clearAccountAttempts, consumeAccountAttempt, consumeTotpCode } from './login-security'
 import { hashRecoveryCode } from './mfa-crypto'
 import { hashPassword, verifyPassword } from './password-hashing'
 import { toPublicUser } from './user-model'
 import { mutateUsersFile, readUsersFile } from './user-store'
+import type { StoredUser } from './user-model'
 
 const dummyPasswordHash = hashPassword(randomUUID())
 
@@ -41,6 +42,18 @@ export const verifyUserPassword = async (userId: string, password: string) => {
   return Boolean(user && !user.disabled && passwordMatches)
 }
 
+const consumeRecoveryCode = async (user: StoredUser, code: string) => {
+  const recoveryHash = hashRecoveryCode(user.id, code)
+  if (!user.mfaRecoveryCodeHashes.includes(recoveryHash)) return false
+  return mutateUsersFile(current => {
+    const currentUser = current.users.find(item => item.id === user.id)
+    const currentIndex = currentUser?.mfaRecoveryCodeHashes.indexOf(recoveryHash) ?? -1
+    if (!currentUser || currentIndex < 0) return false
+    currentUser.mfaRecoveryCodeHashes.splice(currentIndex, 1)
+    return true
+  })
+}
+
 /** The account that the password belongs to, once it also gave a code if it uses MFA. Null for a wrong one of either. */
 export const authenticate = async (username: string, password: string, mfaCode?: string) => {
   const user = await verifyAccountPassword(username, password)
@@ -48,18 +61,13 @@ export const authenticate = async (username: string, password: string, mfaCode?:
   if (user.mfaSecretEncrypted) {
     const code = mfaCode?.trim()
     if (!code) return { codeRequired: true, id: user.id, name: user.name } as const
-    if (!consumeTotpCode(user.id, user.mfaSecretEncrypted, code)) {
-      const recoveryHash = hashRecoveryCode(user.id, code)
-      if (!user.mfaRecoveryCodeHashes.includes(recoveryHash)) return null
-      const consumed = await mutateUsersFile(current => {
-        const currentUser = current.users.find(item => item.id === user.id)
-        const currentIndex = currentUser?.mfaRecoveryCodeHashes.indexOf(recoveryHash) ?? -1
-        if (!currentUser || currentIndex < 0) return false
-        currentUser.mfaRecoveryCodeHashes.splice(currentIndex, 1)
-        return true
-      })
-      if (!consumed) return null
-    }
+    const mayTryCode = consumeAccountAttempt('sign-in-code', user.id)
+    const codeAccepted =
+      (mayTryCode && consumeTotpCode(user.id, user.mfaSecretEncrypted, code)) ||
+      // Too long to guess, so it still lets the owner in while someone with the password uses up the attempts.
+      (await consumeRecoveryCode(user, code))
+    if (!codeAccepted) return mayTryCode ? null : ({ codeLocked: true, id: user.id, name: user.name } as const)
+    clearAccountAttempts('sign-in-code', user.id)
   }
   return {
     codeRequired: false,

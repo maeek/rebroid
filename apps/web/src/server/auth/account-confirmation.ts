@@ -2,7 +2,7 @@ import 'server-only'
 import { auditActorLabel, type AuditActor } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { clearConfirmationAttempts, consumeConfirmationAttempt } from './login-security'
+import { clearAccountAttempts, consumeAccountAttempt } from './login-security'
 
 type AccountAction = 'auth.mfa.enable' | 'auth.mfa.disable' | 'auth.password.change'
 
@@ -31,7 +31,7 @@ export const recordAccountChange = (user: AuditActor, action: AccountAction) => 
  * Call it before the check, so that requests sent at the same time count as well.
  */
 export const countConfirmationAttempt = (user: AuditActor, action: string) => {
-  if (consumeConfirmationAttempt(user.id)) return
+  if (consumeAccountAttempt('confirmation', user.id)) return
   recordEvent(user, 'auth.confirmation.lockout', 'failure', { action })
   throw new PublicActionError('Too many failed attempts. Try again later.', {
     messageKey: 'errors.auth.tooManyConfirmations',
@@ -52,7 +52,7 @@ export const withConfirmationLimit = async <Result>(
   countConfirmationAttempt(user, action)
   try {
     const result = await change()
-    clearConfirmationAttempts(user.id)
+    clearAccountAttempts('confirmation', user.id)
     return result
   } catch (error) {
     recordEvent(user, action, 'failure')

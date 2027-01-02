@@ -7,7 +7,7 @@ import { updateAccountPolicy } from '@/server/persistence/account-policy-reposit
 import { listActiveAccountSessions } from '@/server/persistence/account-sessions-repository'
 import { resetDatabaseForTests } from '@/server/persistence/database'
 import { completeTestAdministratorSetup } from '@/test/test-administrator'
-import { encryptMfaSecret } from './mfa-crypto'
+import { encryptMfaSecret, hashRecoveryCode } from './mfa-crypto'
 import { mutateUsersFile } from './user-store'
 
 const browser = vi.hoisted(() => ({
@@ -134,4 +134,32 @@ it('counts the right password without its code as an attempt, so that nobody can
     expect((await send({ username: 'admin', password })).status).toBe(200)
   expect((await send({ username: 'admin', password })).status).toBe(401)
   expect(actions().at(-1)).toBe('auth.login.lockout')
+})
+
+it('limits the codes of an account whatever address they come from, and still takes a recovery code', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(59_000)
+  const recoveryCode = '01234567-89abcdef'
+  await mutateUsersFile(file => {
+    const user = file.users.find(item => item.id === 'admin')!
+    user.mfaSecretEncrypted = encryptMfaSecret('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ')
+    user.mfaRecoveryCodeHashes = [hashRecoveryCode('admin', recoveryCode)]
+  })
+  updateAccountPolicy(policy => ({ ...policy, lockoutAttempts: 3 }))
+  let address = 0
+  const sendFromNewAddress = (body: { password: string; code?: string }) => {
+    browser.headers.set('x-forwarded-for', `192.0.2.${(address += 1)}`)
+    return send({ username: 'admin', ...body })
+  }
+
+  // Without the password nobody can use up the attempts.
+  for (let attempt = 0; attempt < 4; attempt += 1)
+    await sendFromNewAddress({ password: 'wrong-password', code: '000000' })
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await sendFromNewAddress({ password, code: '000000' })
+    expect(actions().at(-1)).toBe('auth.login.failure')
+  }
+  // RFC 6238 test vector at 59 seconds.
+  expect((await sendFromNewAddress({ password, code: '287082' })).status).toBe(401)
+  expect(actions().at(-1)).toBe('auth.login.lockout')
+  expect((await sendFromNewAddress({ password, code: recoveryCode })).status).toBe(200)
 })
