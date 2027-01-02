@@ -1,9 +1,26 @@
 #!/usr/bin/env bash
+# Usage: save-docker-images.sh [IMAGE...] [FOLDER]
+# Builds and saves every image, or only the named ones, for example
+#   save-docker-images.sh rebroid host-agent
+# A name is an image of docker-bake.hcl or a service of compose.yaml. An
+# argument with a slash is the folder to save to, such as ./images.
 
 set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-output_dir="${1:-${script_dir}/docker-images}"
+output_dir=""
+names=()
+for arg in "$@"; do
+  if [[ "${arg}" != */* ]]; then
+    names+=("${arg}")
+  elif [[ -z "${output_dir}" ]]; then
+    output_dir="${arg}"
+  else
+    echo "Give only one folder: ${output_dir} or ${arg}." >&2
+    exit 1
+  fi
+done
+output_dir="${output_dir:-${script_dir}/docker-images}"
 
 # CONTAINER_ENGINE_BIN and PODMAN_BIN are deprecated spellings.
 container_engine="${CONTAINER_ENGINE:-${CONTAINER_ENGINE_BIN:-${PODMAN_BIN:-}}}"
@@ -28,7 +45,7 @@ if [[ -n "${NO_CACHE:-}" ]]; then
 fi
 
 # docker-bake.hcl lists the images; compose.yaml defines their builds.
-builds="$(node "${script_dir}/image-builds.mjs")"
+builds="$(node "${script_dir}/image-builds.mjs" ${names[@]+"${names[@]}"})"
 images=()
 while IFS=$'\t' read -r image_name context_dir dockerfile_path arg_names; do
   echo "Building ${image_name} for ${platform}"
@@ -66,10 +83,15 @@ mv -f -- "${staging_dir}/images.txt" "${output_dir}/images.txt"
 
 # Archives from older exports, such as the per-service images before the app
 # image, are no longer listed or loaded. Leave them for the user to delete.
+# After an export of some images, the others may still be wanted.
+leftover="Not part of this export, safe to delete"
+if (( ${#names[@]} > 0 )); then
+  leftover="Not part of this export, will not be loaded"
+fi
 for archive_path in "${output_dir}"/rebroid-*.tar; do
   [[ -e "${archive_path}" ]] || continue
   if ! grep -q "^$(basename -- "${archive_path}") " "${output_dir}/images.txt"; then
-    echo "Not part of this export, safe to delete: ${archive_path}"
+    echo "${leftover}: ${archive_path}"
   fi
 done
 

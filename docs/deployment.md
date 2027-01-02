@@ -339,6 +339,8 @@ On a computer with internet access, [deploy/save-docker-images.sh](../deploy/sav
 It needs a checkout of the repository with its dependencies installed ([setup](../CONTRIBUTING.md#local-development)).
 To build with the newest base images, run [deploy/pull-base-images.sh](../deploy/pull-base-images.sh) first.
 Set `NO_CACHE=1` for the save script to also install the newest system packages, which takes longer.
+To build and save only some images, name them, for example `deploy/save-docker-images.sh rebroid host-agent`.
+The load script then loads only those, so the offline host must already have the others.
 Copy the `deploy` folder to the offline host, load the archives with [deploy/load-docker-images.sh](../deploy/load-docker-images.sh), and start without building or downloading:
 
 ```bash
@@ -347,6 +349,7 @@ docker compose up -d --no-build --pull never
 
 If you set `REBROID_IMAGE_TAG`, use the same value on both.
 The archives go to `deploy/docker-images`, or to the folder you pass to both scripts.
+The save script needs a slash in the folder, such as `./images`, to tell it from an image.
 The scripts use Docker, or Podman when Docker is missing.
 Set `CONTAINER_ENGINE` to choose.
 Archives made by older versions must be made again.

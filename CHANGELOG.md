@@ -84,6 +84,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - **Allow SSH to the Rebroid server** under **Administration → Networking → Remote desktops** lets a remote desktop open a terminal on the server that Rebroid runs on, at the one port you name. It is off at first, and everything else on the server stays refused. See [SSH to the Rebroid server](docs/deployment.md#ssh-to-the-rebroid-server).
 - SSH sign-ins can have an OpenSSH certificate beside the private key, for servers that trust a certificate authority.
 - A private key with a passphrase can be saved without the passphrase. Rebroid then asks for it each time you connect.
+- `save-docker-images.sh` can build and save only the images you name, such as `deploy/save-docker-images.sh rebroid host-agent`. A folder to save to now needs a slash, such as `./images`. See [Offline hosts](docs/deployment.md#offline-hosts).
 
 ### Changed
 
