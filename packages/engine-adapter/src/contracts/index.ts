@@ -43,6 +43,15 @@ export {
   markEngineUnavailable,
 } from './engine-unavailable';
 export {
+  SubnetInUseError,
+  type HostDeviceMapping,
+  type ManagedContainerListing,
+  type ManagedContainerNetwork,
+  type ManagedContainerSpec,
+  type ManagedContainersPort,
+  type ManagedContainerState,
+} from './managed-containers';
+export {
   OperationDeadline,
   OperationDeadlineExceededError,
 } from './operation-deadline';

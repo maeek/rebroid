@@ -34,6 +34,11 @@ export {
   readNewestLogs,
   type EngineLogOptions,
 } from './logs/engine-logs';
+export { ContainerLifecycle } from './managed/container-lifecycle';
+export {
+  ManagedContainers,
+  type ManagedContainerCreation,
+} from './managed/managed-containers';
 export { managedImageTag } from './mapping/docker-names';
 export { volumeSizeHelperComponent } from './mapping/platform-volume';
 export { engineOperations } from './operations/engine-operations';

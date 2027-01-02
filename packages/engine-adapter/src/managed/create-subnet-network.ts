@@ -1,10 +1,10 @@
-import type { DockerEngineService } from '../../engine/services/docker-engine.service';
-import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import {
   SubnetInUseError,
   type ManagedContainerNetwork,
-} from '../../contracts/managed-containers.port';
-import type { ManagedOwner } from '../../contracts/resource-labels';
+} from '../contracts/managed-containers';
+import type { ManagedOwner } from '../contracts/resource-labels';
+import { dockerResource } from '../engine/docker-mutation-queue';
+import type { LocalEngine } from '../engine/local-engine';
 
 /** Docker and Podman wording. Podman also calls a network's name "already used". */
 const subnetConflict = /overlap|subnet \S+ is already (?:used|in use)/i;
@@ -14,7 +14,7 @@ const subnetConflict = /overlap|subnet \S+ is already (?:used|in use)/i;
  * `SubnetInUseError` when another network has it, so the caller can try the next.
  */
 export const createSubnetNetwork = async (
-  engine: DockerEngineService,
+  engine: LocalEngine,
   owner: ManagedOwner,
   { name, subnet, gateway }: ManagedContainerNetwork,
 ) => {
