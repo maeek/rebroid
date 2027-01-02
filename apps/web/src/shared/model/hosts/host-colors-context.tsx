@@ -11,19 +11,25 @@ export type ShellHosts = {
   colors: HostColors
   /** The agents whose page this account may open. */
   openable: readonly string[]
+  /** What an administrator named Rebroid's own machine, or null while it has the name it came with. */
+  localName?: string | null
 }
 
 const HostColorsContext = createContext<HostColors>({})
 const OpenableHostsContext = createContext<readonly string[]>([])
+const LocalHostNameContext = createContext<string | null>(null)
 
 /** The agents are read once for the whole console, so every page draws one alike without asking for it. */
 export const HostColorsProvider = ({
   colors,
   openable = [],
+  localName = null,
   children
 }: Pick<ShellHosts, 'colors'> & Partial<ShellHosts> & { children: ReactNode }) => (
   <HostColorsContext value={colors}>
-    <OpenableHostsContext value={openable}>{children}</OpenableHostsContext>
+    <OpenableHostsContext value={openable}>
+      <LocalHostNameContext value={localName}>{children}</LocalHostNameContext>
+    </OpenableHostsContext>
   </HostColorsContext>
 )
 
@@ -42,6 +48,9 @@ export const useHostHref = () => {
     [openable]
   )
 }
+
+/** The name of Rebroid's own machine, or null while it has none of its own or this account does not see it. */
+export const useLocalHostName = () => useContext(LocalHostNameContext)
 
 /** How many agents there are, or none while that is not known. */
 export const useHostCount = () => Object.keys(useContext(HostColorsContext)).length

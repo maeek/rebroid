@@ -3,6 +3,9 @@ import type { DockerHostsRead, DockerResourceRef } from '@/shared/contracts/plat
 /** The id of the host Rebroid runs on. Every other host has a UUID. */
 export const localDockerHostId = 'local'
 
+/** What Rebroid's own host is called until somebody renames it. */
+export const defaultLocalHostName = 'This host'
+
 export const isLocalDockerHost = (hostId: string) => hostId === localDockerHostId
 
 /** Key of a list row. The same image, or a volume of the same name, can be on several hosts. */

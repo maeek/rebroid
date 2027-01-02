@@ -10,9 +10,10 @@ import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { ScheduleValue } from '@/shared/ui/schedule/schedule-value'
 import { actionKeepsHistory, actionNeedsMachine, defaultRetentionDaysFor, machineRefOf } from './schedule-utils'
 import { ScheduledTaskLastRun } from './scheduled-task-last-run'
+import { ScheduledTaskPlace } from './scheduled-task-place'
 import { useScheduledTasksControllerContext } from './scheduled-tasks-context'
 import { findSchedulerMachine, useSchedulerMachines } from './use-scheduler-machines'
-import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
+import type { ScheduledTask, ScheduledTaskAction } from '@/shared/contracts/scheduled-task'
 import type { DataGridCellContext, DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
@@ -106,12 +107,15 @@ export const scheduledTaskColumns = ({
   actionLabel,
   openEditForm,
   requestRun,
+  runsOnOf,
   t
 }: {
   t: ColumnTranslator
   actionLabel: (task: ScheduledTask) => string
   openEditForm: (task: ScheduledTask) => void
   requestRun: (task: ScheduledTask) => void
+  /** Where each task runs. Left out while there is only one place. */
+  runsOnOf?: (task: ScheduledTask) => ScheduledTaskAction['runsOn'] | undefined
 }): DataGridColumnDef<ScheduledTask>[] => [
   {
     id: 'name',
@@ -139,6 +143,24 @@ export const scheduledTaskColumns = ({
       </ResourceNameCell>
     )
   },
+  ...(runsOnOf
+    ? [
+        {
+          id: 'runsOn',
+          accessorFn: (task: ScheduledTask) => runsOnOf(task),
+          header: t('runsOn'),
+          size: 184,
+          enableSorting: false,
+          meta: { compactSlot: 'details', skeleton: { kind: 'text', width: 'w-24' } },
+          cell: ({ row: { original: task } }) => (
+            <ScheduledTaskPlace
+              task={task}
+              runsOn={runsOnOf(task)}
+            />
+          )
+        } satisfies DataGridColumnDef<ScheduledTask>
+      ]
+    : []),
   {
     id: 'enabled',
     accessorFn: task => task.enabled,

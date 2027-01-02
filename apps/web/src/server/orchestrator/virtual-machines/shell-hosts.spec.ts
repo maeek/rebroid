@@ -31,7 +31,8 @@ describe('what the shell knows about the agents', () => {
   it('has only the colours for any other account', async () => {
     expect(await readShellHosts({ isPlatformAdmin: false })).toEqual({
       colors: { local: 'teal', attic: 'orange' },
-      openable: []
+      openable: [],
+      localName: null
     })
   })
 

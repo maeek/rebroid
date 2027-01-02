@@ -80,6 +80,13 @@ export const scheduledTaskSchema = named("ScheduledTaskDto", {
 });
 export type ScheduledTask = z.output<typeof scheduledTaskSchema>;
 
+/**
+ * Where an action works: on Rebroid's own machine only, on every server whose
+ * Docker Rebroid manages, or on the host of the virtual machine in its payload.
+ */
+export const scheduledTaskPlaces = ["own", "docker-hosts", "machine"] as const;
+export type ScheduledTaskPlace = (typeof scheduledTaskPlaces)[number];
+
 export const scheduledTaskActionSchema = named("ScheduledTaskActionDto", {
   type: actionTypeField,
   label: z.string(),
@@ -88,6 +95,11 @@ export const scheduledTaskActionSchema = named("ScheduledTaskActionDto", {
     description:
       "The feature that the action belongs to, left out for one of Rebroid itself. It can be off while its tasks still clean up.",
     example: "feature.docker",
+  }),
+  runsOn: z.enum(scheduledTaskPlaces).meta({
+    description:
+      "Where it works: on Rebroid's own machine only, on every server whose Docker Rebroid manages, or on the host of the virtual machine in its payload.",
+    example: "own",
   }),
 });
 export type ScheduledTaskAction = z.output<typeof scheduledTaskActionSchema>;

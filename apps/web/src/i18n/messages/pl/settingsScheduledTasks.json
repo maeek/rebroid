@@ -8,11 +8,17 @@
   },
   "columns": {
     "task": "Zadanie",
+    "runsOn": "Działa na",
     "enabled": "Włączone",
     "schedule": "Harmonogram",
     "nextRun": "Następne uruchomienie",
     "lastRun": "Ostatnie uruchomienie",
     "runNow": "Uruchom teraz"
+  },
+  "place": {
+    "everyDocker": "Wszędzie, gdzie jest Docker",
+    "ownNote": "Działa tylko na: <host></host>.",
+    "everyDockerNote": "Działa na tej maszynie i na każdym agencie z Dockerem."
   },
   "row": {
     "builtIn": "Wbudowane",

@@ -6,25 +6,29 @@ const schedulerPreviewActions: ScheduledTaskAction[] = [
     type: 'clean_orphaned_apk_files',
     label: 'Clean orphaned APK files',
     description: 'Remove incomplete transfers and APK files without upload records.',
-    capability: 'feature.android'
+    capability: 'feature.android',
+    runsOn: 'own'
   },
   {
     type: 'clean_runtime_logs',
     label: 'Clean runtime logs',
     description: 'Remove expired runtime log files.',
-    capability: 'feature.android'
+    capability: 'feature.android',
+    runsOn: 'own'
   },
   {
     type: 'prune_images',
     label: 'Prune images',
     description: 'Remove unused Docker images.',
-    capability: 'feature.docker'
+    capability: 'feature.docker',
+    runsOn: 'own'
   },
   {
     type: 'prune_all',
     label: 'Full cleanup',
     description: 'Remove unused Docker resources.',
-    capability: 'feature.docker'
+    capability: 'feature.docker',
+    runsOn: 'own'
   }
 ]
 
@@ -87,13 +91,15 @@ export const ScheduledTasksMachinesPreview = () => (
         type: 'start_virtual_machine',
         label: 'Start virtual machine',
         description: 'Start a chosen virtual machine.',
-        capability: 'feature.virtual-machines'
+        capability: 'feature.virtual-machines',
+        runsOn: 'machine'
       },
       {
         type: 'shut_down_virtual_machine',
         label: 'Shut down virtual machine',
         description: 'Ask a chosen virtual machine to shut down.',
-        capability: 'feature.virtual-machines'
+        capability: 'feature.virtual-machines',
+        runsOn: 'machine'
       }
     ]}
     initialTasks={[

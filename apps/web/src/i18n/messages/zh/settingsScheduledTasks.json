@@ -8,11 +8,17 @@
   },
   "columns": {
     "task": "任务",
+    "runsOn": "运行位置",
     "enabled": "已启用",
     "schedule": "计划",
     "nextRun": "下次运行",
     "lastRun": "上次运行",
     "runNow": "立即运行"
+  },
+  "place": {
+    "everyDocker": "所有有 Docker 的位置",
+    "ownNote": "仅在 <host></host> 上运行。",
+    "everyDockerNote": "在本机和每个有 Docker 的代理上运行。"
   },
   "row": {
     "builtIn": "内置",

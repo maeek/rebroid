@@ -19,6 +19,7 @@ import {
   retentionActionFor
 } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/schedule-utils'
 import { ScheduledTaskMachineField } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-task-machine-field'
+import { ScheduledTaskPlaceNote } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-task-place'
 import { useScheduledTasksControllerContext } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-context'
 import { featurePresentations } from '@/shared/capabilities'
 import { pagePath } from '@/shared/navigation/path'
@@ -106,6 +107,7 @@ export const ScheduledTaskFormDialog = () => {
                     onValueChange={actionType => setForm(current => ({ ...current, actionType, payload: {} }))}
                   />
                 </FormField>
+                <ScheduledTaskPlaceNote runsOn={actionByType.get(form.actionType)?.runsOn} />
                 {needsMachine ? (
                   <ScheduledTaskMachineField
                     value={machine}

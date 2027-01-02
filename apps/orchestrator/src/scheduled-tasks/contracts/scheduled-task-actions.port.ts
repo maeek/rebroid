@@ -1,3 +1,4 @@
+import type { ScheduledTaskPlace } from '@rebroid/core/contracts/scheduled-tasks';
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
 import type { JobReporter } from '../../job-log/contracts/job-log.port';
 
@@ -33,6 +34,8 @@ export interface ScheduledTaskActionContribution {
   description: string;
   /** The feature the console lists its tasks under, or none for Rebroid itself. It gates nothing. */
   capability?: FeatureFlagKey;
+  /** Where it works. Without it, on Rebroid's own machine only. */
+  runsOn?: ScheduledTaskPlace;
   /**
    * While the flag is off the action is not listed and its runs fail as
    * "feature disabled". Saved tasks are kept.

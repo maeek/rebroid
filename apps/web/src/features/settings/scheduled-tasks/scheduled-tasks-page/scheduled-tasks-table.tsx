@@ -19,6 +19,7 @@ import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-searc
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { destructiveRunActionFor, groupByCapability } from './schedule-utils'
 import { scheduledTaskColumns } from './scheduled-task-columns'
+import { ScheduledTaskPlaceNote, useTellsPlaces } from './scheduled-task-place'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 import type { SortingState } from '@tanstack/react-table'
 
@@ -156,9 +157,17 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
     [runNow]
   )
 
+  const tellsPlaces = useTellsPlaces()
   const columns = useMemo(
-    () => scheduledTaskColumns({ actionLabel, openEditForm, requestRun, t: tColumns }),
-    [actionLabel, openEditForm, requestRun, tColumns]
+    () =>
+      scheduledTaskColumns({
+        actionLabel,
+        openEditForm,
+        requestRun,
+        runsOnOf: tellsPlaces ? task => actionByType.get(task.actionType)?.runsOn : undefined,
+        t: tColumns
+      }),
+    [actionByType, actionLabel, openEditForm, requestRun, tColumns, tellsPlaces]
   )
 
   return (
@@ -293,7 +302,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
               selectedIds,
               onSelectedIdsChange: setSelectedIds
             }}
-            minWidth='78rem'
+            minWidth={tellsPlaces ? '90rem' : '78rem'}
             loading={loading ? { rowCount: 5, selectable: true, rowMenu: true } : false}
             emptyState={
               <DataGridEmptyState
@@ -348,7 +357,9 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
           setPendingRun(null)
           if (task) void runNow(task)
         }}
-      />
+      >
+        <ScheduledTaskPlaceNote runsOn={pendingRun ? actionByType.get(pendingRun.actionType)?.runsOn : undefined} />
+      </ConfirmMutationDialog>
       <ConfirmMutationDialog
         open={pendingDelete.length > 0}
         title={

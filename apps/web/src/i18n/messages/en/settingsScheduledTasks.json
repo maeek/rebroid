@@ -8,11 +8,17 @@
   },
   "columns": {
     "task": "Task",
+    "runsOn": "Runs on",
     "enabled": "Enabled",
     "schedule": "Schedule",
     "nextRun": "Next run",
     "lastRun": "Last run",
     "runNow": "Run now"
+  },
+  "place": {
+    "everyDocker": "Everywhere with Docker",
+    "ownNote": "Runs only on <host></host>.",
+    "everyDockerNote": "Runs on this machine and on every agent with Docker."
   },
   "row": {
     "builtIn": "Built-in",

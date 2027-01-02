@@ -102,6 +102,7 @@ export class VirtualMachinePowerScheduledTaskActions {
         description: task.description,
         capability: VIRTUAL_MACHINES_FEATURE,
         featureFlag: VIRTUAL_MACHINES_FEATURE,
+        runsOn: 'machine',
         normalizePayload: (payload) => this.normalize(payload),
         run: (payload, { taskName }) => this.perform(task, payload, taskName),
       });

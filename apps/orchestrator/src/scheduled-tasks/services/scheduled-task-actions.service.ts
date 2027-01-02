@@ -59,11 +59,12 @@ export class ScheduledTaskActionsService implements ScheduledTaskActionRegistryP
   listActions(): ScheduledTaskAction[] {
     return [...this.actions.values()]
       .filter((action) => this.isAvailable(action))
-      .map(({ type, label, description, capability }) => ({
+      .map(({ type, label, description, capability, runsOn = 'own' }) => ({
         type,
         label,
         description,
         capability,
+        runsOn,
       }));
   }
 

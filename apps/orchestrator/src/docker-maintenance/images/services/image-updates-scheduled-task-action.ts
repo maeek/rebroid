@@ -23,6 +23,7 @@ export class ImageUpdatesScheduledTaskAction {
         'Ask the registries of every image on every Docker host whether there is a newer version. Nothing is downloaded, and no container is stopped, restarted or updated.',
       capability: DOCKER_FEATURE,
       featureFlag: DOCKER_FEATURE,
+      runsOn: 'docker-hosts',
       keepsOwnJobs: true,
       run: (_payload, { taskName, startedByUserId }) =>
         updates.checkEverywhere({ taskName, startedByUserId }),

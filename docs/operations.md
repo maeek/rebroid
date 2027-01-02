@@ -453,6 +453,13 @@ Add your own with **New task**.
 | Image builder    | Remove leftovers of interrupted builds and old build history.                                           |                                                                                                                                          |
 | Other            | [Check for a new Rebroid release](deployment.md#updates).                                               |                                                                                                                                          |
 
+With [agents](deployment.md#add-a-host-with-an-agent), **Runs on** says where each task works:
+
+- **Check for image updates** looks at the Docker of this server and of every agent.
+- Every other built-in task, also each Docker clean-up, works on this server only.
+  It removes nothing on your agents.
+- A task for a virtual machine works on the host of that machine.
+
 To start or shut down a virtual machine on a schedule, add a task with that action and choose the machine.
 No built-in task removes the saved files of a container, takes a snapshot or changes a virtual machine host.
 Remote desktops leave nothing behind and have no task.
