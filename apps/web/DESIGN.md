@@ -278,8 +278,12 @@ Spacing follows Tailwind's 4px scale, mostly 2, 3, 4 and 6 steps.
 A row that is not full keeps the same column width, so frames never differ in size within a list.
 On a phone the page of the server already has the order and sizes of the finished gallery, so nothing moves when the browser takes over.
 
-**The Even Tiles Rule.** Tiles that start something, such as those of a new workflow, fill the page, and lists under each other share their columns.
+**The Even Tiles Rule.** Tiles that start something, such as the common jobs of a new workflow, fill their room and are all the same size.
 Every tile has room for a name and two lines, so text is written to fit that and no tile is taller than the next.
+
+**The Steps Are The Picture Rule.** A ready workflow shows its own steps, read from its definition (`starters/starter-flow-picture`): how it starts, each step, and a soft fill around what a block repeats.
+Only the start has the accent, and a schedule that is not allowed is dashed.
+It takes the place of an icon, so the card has no other.
 
 **The Selection Rule.** While machines are selected, a tile or row is a toggle and nothing else, and a machine that no bulk action can take steps aside, dimmed and out of the tab order.
 The floating bar counts, for each action, only the chosen machines it can work for.

@@ -33,6 +33,7 @@ import { AutomationTriggersPreview } from '@/features/automations/automations-pa
 import { ActiveWorkflowRunsPage } from '@/features/automations/pages/active-workflow-runs/active-workflow-runs-page'
 import { AllRunsContent, AllRunsLoading } from '@/features/automations/pages/active-workflow-runs/all-runs-content'
 import { WebhooksPage, WebhooksPageSkeleton } from '@/features/automations/pages/webhooks/page'
+import { starterIds } from '@/features/automations/starters/workflow-starters'
 import { WorkflowStepToolsProvider } from '@/features/automations/step-trial/workflow-step-tools-provider'
 import { AddDeviceChooser } from '@/features/machines/add-device-chooser'
 import { PlatformOverviewPageClient } from '@/features/platform/components/platform-overview-page-client'
@@ -634,6 +635,7 @@ export default async function SkeletonContractPage({
     return (
       <WorkflowTypeChooser
         types={['android', 'virtual-machine', 'container-workspace', 'docker']}
+        starters={starterIds.map(id => ({ id }))}
         loading={editor === 'workflow-choose-type-loading'}
       />
     )

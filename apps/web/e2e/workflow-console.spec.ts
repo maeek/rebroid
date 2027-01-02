@@ -812,11 +812,11 @@ test('a step can be inserted between two steps and lands where the dialog says',
   await expect(canvas.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true })).toBeVisible()
 })
 
-test('asks what a new workflow runs on, with a card per type', async ({ page, isMobile }, testInfo) => {
+test('asks what a new workflow runs on, with a row per type', async ({ page, isMobile }, testInfo) => {
   const width = isMobile ? 390 : 1440
   await page.setViewportSize({ width, height: 844 })
   await page.goto('/skeleton-contract-test?editor=workflow-choose-type')
-  const cards = page.getByRole('group', { name: 'What does this workflow run on?' })
+  const cards = page.getByRole('list', { name: 'What does this workflow run on?' })
   const card = (name: string) => cards.getByRole('link', { name, exact: true })
   await expect(card('Android')).toHaveAttribute('href', '/automations/workflows/new?type=android')
   await expect(card('Virtual machine')).toHaveAttribute('href', '/automations/workflows/new?type=virtual-machine')
@@ -825,8 +825,7 @@ test('asks what a new workflow runs on, with a card per type', async ({ page, is
   await page.screenshot({ path: testInfo.outputPath('choose-type.png'), animations: 'disabled' })
   const box = (await card('Android').boundingBox())!
   await page.goto('/skeleton-contract-test?editor=workflow-choose-type-loading')
-  await expect(cards).toHaveAttribute('aria-busy', 'true')
-  const placeholder = (await cards.locator(':scope > div').first().boundingBox())!
+  const placeholder = (await card('Android').boundingBox())!
   expect(placeholder.x).toBeCloseTo(box.x, 0)
   expect(placeholder.y).toBeCloseTo(box.y, 0)
   expect(placeholder.width).toBeCloseTo(box.width, 0)

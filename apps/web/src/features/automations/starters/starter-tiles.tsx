@@ -1,28 +1,11 @@
 'use client'
 
-import {
-  IconArchive,
-  IconCamera,
-  IconDeviceMobileCheck,
-  IconPhotoX,
-  IconRefresh,
-  IconServerSpark,
-  type Icon
-} from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { JobTile, JobTiles } from './job-tile'
+import { StarterFlowPicture } from './starter-flow-picture'
 import type { StarterId } from './workflow-starters'
-
-const icons: Record<StarterId, Icon> = {
-  backup: IconArchive,
-  snapshot: IconCamera,
-  updateContainer: IconRefresh,
-  testBuild: IconDeviceMobileCheck,
-  freshMachine: IconServerSpark,
-  cleanImages: IconPhotoX
-}
 
 export type OfferedStarter = {
   id: StarterId
@@ -59,7 +42,12 @@ export const StarterTiles = ({
     <JobTiles label={t('title')}>
       {starters.map(({ id, notScheduled = false }) => {
         const shared = {
-          icon: icons[id],
+          picture: (
+            <StarterFlowPicture
+              id={id}
+              notScheduled={notScheduled}
+            />
+          ),
           title: t(`starter.${id}.title`),
           detail: t(`starter.${id}.description`),
           note: note(notScheduled)
