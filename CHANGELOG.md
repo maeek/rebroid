@@ -131,6 +131,11 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - On a phone, the bottom bar shows what you can do on the page of a machine: back to **Machines**, its screen, **Start** or **Stop**, and the main action of the open section, such as **Upload files** or a snapshot. The page of a Docker container has **Restart**, **Start** or **Stop**, and **Follow** or **Connect** for its logs, networks and terminal there. The workflow editor has **Add step**, **Fit**, **Test** or **Run**, **Save** and a way back to **Workflows** there, and **Undo** and **Redo** at its top. A workflow run has **Stop run** there, or **Failed step** and **Run** once it has ended, and the image builders and the form for a new remote desktop have their main button there. The other pages and **Shortcuts** are under **More**.
 - The page of a finished workflow run has **Run**, to run the workflow again on a machine you choose.
 - The limit on failed sign-ins also covers the password and the code that you enter to change your password, set up or disable MFA, or restore a backup. It counts for each account, and an authenticator code works only once. The audit log shows MFA that was enabled or disabled, changed passwords, and failed and blocked attempts at these.
+- The limits on failed sign-ins count an IPv6 /64 network as one address. Wrong codes that follow the right password count for the account from every address together. A recovery code still works when that limit is reached.
+- API tokens and AI assistants stop working while their account is past the deadline to set up MFA, and work again once it has done so.
+- Changing the base URL of an AI provider to another server asks for its API key again.
+- Workflow commands and API tokens treat a Docker volume that is a folder or a disk of the host as that folder or disk. They refuse it where they refuse such a mount.
+- Every download of a part of a backup is in the audit log, unless it goes on with a download that is already there.
 
 ### Fixed
 

@@ -759,6 +759,7 @@ Webhooks do not start them, and [API tokens](#api-tokens) only when an administr
 - Rebroid's own containers, and all others in its Compose project, are not offered.
   Commands are refused in containers with access to the host, such as privileged ones, those that may change the host's network, or those that mount the engine's socket, a disk, a whole home folder, or a system folder of the host or anything in it, for example `/etc/letsencrypt`.
   A few harmless paths such as `/etc/localtime` are allowed.
+  A volume that was made as a bind mount counts as the folder it leads to.
 
 ### On the machine's page
 
@@ -837,6 +838,7 @@ Accounts with the permission **API tokens: Create API tokens** create tokens wit
 They are for scripts and CI: an [AI assistant](#ai-assistants) gets a token of its own on the **MCP** page.
 Start with a preset, such as **CI pipeline**, and choose for each area what the token may do.
 It never may do more than you.
+It does not work while your account is past the deadline to set up multi-factor authentication.
 A token is shown once and expires after the time you choose.
 Send `Authorization: Bearer <token>` to `/api/public/v1`.
 **API reference** in the account menu opens an interactive explorer for your installation.
