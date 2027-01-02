@@ -15,6 +15,7 @@ import { MachineColorPicker } from '@/shared/ui/machine-icon/machine-color-picke
 import { SettingsBlock, SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { sizeLimits, sizeStep } from '../create/workspace-draft'
 import { ImageField } from './image-field'
+import { ServersSection } from './servers-section'
 import { withImage } from './template-draft'
 import type { EditorForm } from './editor-form'
 
@@ -199,6 +200,7 @@ export const BasicSections = ({ form }: { form: EditorForm }) => (
   <>
     <DetailsSection form={form} />
     <SizeSection form={form} />
+    <ServersSection form={form} />
     <ProfileSection form={form} />
     <AccessSection form={form} />
   </>

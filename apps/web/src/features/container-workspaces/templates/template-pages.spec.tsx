@@ -14,6 +14,7 @@ vi.mock('next/navigation', async original => ({
   useRouter: () => navigation,
   useSearchParams: () => new URLSearchParams(navigation.query)
 }))
+vi.mock('@/shared/ui/zones/use-zone-directory', () => ({ useZoneDirectory: () => undefined }))
 vi.mock('@/server/orchestrator/container-workspaces/template-actions', () => ({
   saveWorkspaceTemplateAction: vi.fn()
 }))

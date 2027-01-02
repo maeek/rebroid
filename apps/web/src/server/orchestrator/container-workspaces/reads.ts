@@ -41,6 +41,12 @@ export const readWorkspaceTemplate = async (id: string) => {
   return client.getTemplate(caller, parseRouteInput(z.uuid(), id, 'Invalid workspace.'))
 }
 
+/** The servers that containers can run on and how each is, for administrators. */
+export const readWorkspaceServers = async () => {
+  const { caller } = await authorizeWorkspaceTemplates()
+  return (await client.listServers(caller)).servers
+}
+
 /** The added registries, for administrators. */
 export const readWorkspaceRegistries = async () => {
   const { caller } = await authorizeWorkspaceTemplates()

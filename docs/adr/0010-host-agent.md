@@ -6,7 +6,8 @@ It adds the agent that ADR-0005 left as a possible later addition.
 It is built in parts.
 Part one covers libvirt, and part two administering Docker on the host and Remote Desktop to its guests.
 Both are built.
-The firewall, Android devices, container workspaces and media on other hosts are still open.
+The firewall and the container workspaces of other hosts came on 2027-01-02.
+Android devices and their media are still open.
 What is still to be measured is at the end.
 (Amended 2026-12-23: agents connect through nginx and reverse proxies, no longer to a port of their own.
 Amended 2026-12-24: part two for Docker.
@@ -105,7 +106,7 @@ A machine that hangs doesn't hold up the others.
 Remote Desktop shares the connection for consoles, and so do the logs of containers and the remote desktops that connect from the agent's host (ADR-0012).
 The rest is planned: each video session gets a connection of its own, once a measurement shows that sharing hurts.
 Android video goes directly to the host over WebRTC when the browser can reach its UDP port and is relayed otherwise.
-VNC and RDP are always relayed, and so will be the streams of container workspaces.
+VNC, RDP and the streams of container workspaces are always relayed.
 Session grants are still issued and revoked by the orchestrator.
 
 **Policy stays central.** Ownership, permissions, limits, audit, schedules, workflow runs and secrets stay in the orchestrator.
@@ -119,8 +120,13 @@ It connects to other computers there only after an administrator turned remote d
 
 **Privileges stay split.** The agent is a single process with the libvirt sockets and, if wanted, the engine's.
 It reads nothing of the pictures a guest sends.
-Once the agent does more, its image has separate processes: one with the engine and libvirt sockets, one with `NET_ADMIN` for the firewall, and one without privileges for ADB, media and the streams of container workspaces (ADR-0009), which handles untrusted output.
-They talk over local sockets.
+The firewall for container workspaces is a second container, `rebroid-host-firewall`, which has `NET_ADMIN` and no socket of the engine.
+It is the firewall agent of Rebroid with rule names of its own, so both can run on one host.
+The two share a volume with a socket and a secret that the agent makes.
+It is there only on hosts that were added for containers.
+What the agent still opens by itself are the streams of container workspaces, whose bytes it only copies (ADR-0009).
+Once it does more with untrusted output, such as ADB and media, that gets a process without privileges.
+(Amended 2027-01-02: the plan was one image with three processes.)
 This keeps the separation the firewall agent and display sidecar have today.
 
 **Language.** The agent is TypeScript and runs the same libvirt adapter as the orchestrator.

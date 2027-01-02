@@ -1218,7 +1218,9 @@
       "renewTitle": "Utworzyć nowe polecenie dla hosta {name}?",
       "renewDescription": "Obecny agent pozostanie aktywny do czasu uruchomienia nowego polecenia rejestracji na hoście.",
       "renewPending": "Tworzenie",
-      "renewFailed": "Nie udało się utworzyć polecenia"
+      "renewFailed": "Nie udało się utworzyć polecenia",
+      "containerWorkspaces": "Kontenery w poleceniu",
+      "containerWorkspacesDescription": "Następne polecenie rejestracji uruchomi także zaporę, której potrzebują kontenery środowisk."
     },
     "ssh": {
       "switch": "Przełącz na agenta",
@@ -1244,7 +1246,7 @@
       "confirm": "Usuń",
       "pending": "Usuwanie",
       "section": "Strefa zagrożenia",
-      "dialogDescription": "Usunięcie agenta {name} zamyka jego połączenia. Maszyny i aplikacje, które z niego korzystają, przestają działać i są widoczne tylko dla administratorów. Ich rekordy są usuwane po okresie karencji.",
+      "dialogDescription": "Usunięcie agenta {name} zamyka jego połączenia. Maszyny i aplikacje, które z niego korzystają, przestają działać i są widoczne tylko dla administratorów. Ich rekordy są usuwane po okresie karencji. Kontenery, które tam działają, będą działać, dopóki nie usuniesz ich na tym serwerze.",
       "impact": {
         "title": "{count, plural, one {# maszyna przestaje działać} few {# maszyny przestają działać} many {# maszyn przestaje działać} other {# maszyny przestają działać}}",
         "none": "Nie znaleziono maszyn na tym agencie.",
@@ -1306,9 +1308,11 @@
         "virtualMachines": "Maszyny, sieci i magazyny, przez libvirt.",
         "docker": "Kontenery, obrazy, sieci i woluminy, przez gniazdo Dockera.",
         "access": "Każde z nich daje Rebroidowi taką samą kontrolę nad hostem, jaką ma root.",
-        "choose": "Wybierz co najmniej jedno albo oba.",
+        "choose": "Wybierz co najmniej jedno.",
         "accessOne": "Daje to Rebroidowi taką samą kontrolę nad hostem, jaką ma root.",
-        "dockerOff": "Docker jest wyłączony w Rebroidzie. Aby zobaczyć zasoby tego agenta, włącz go w sekcji <link>Funkcje</link>."
+        "dockerOff": "Docker jest wyłączony w Rebroidzie. Aby zobaczyć zasoby tego agenta, włącz go w sekcji <link>Funkcje</link>.",
+        "containerWorkspaces": "Aplikacje i pulpity z Twoich środowisk. Wymaga Dockera i dodaje na hoście kontener zapory.",
+        "containersOff": "Kontenery są wyłączone w Rebroidzie. Aby uruchamiać je na tym agencie, włącz je w sekcji <link>Funkcje</link>."
       }
     },
     "connect": {
@@ -1472,7 +1476,12 @@
       "addresses": "Adresy jego maszyn",
       "addressesDescription": "Połączenia RDP, SSH i VNC same znajdują adres maszyny.",
       "available": "Dostępne",
-      "needsAgent": "Wymaga agenta"
+      "needsAgent": "Wymaga agenta",
+      "containerWorkspaces": "Kontenery",
+      "containerWorkspacesDescription": "Uruchamia aplikacje i pulpity ze środowisk. Każde środowisko określa, których serwerów może używać.",
+      "containerWorkspacesMissing": "Na tym hoście nie działa zapora, której potrzebują kontenery. Aby ją dodać, utwórz poniżej nowe polecenie rejestracji z kontenerami.",
+      "containerWorkspacesOutdated": "Ta wersja agenta nie potrafi uruchamiać kontenerów środowisk. Zaktualizuj agenta.",
+      "unavailable": "Niedostępne"
     },
     "docker": {
       "title": "Silnik",

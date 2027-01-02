@@ -90,7 +90,8 @@ const newHost = {
   name: ' Lab ',
   address: 'rebroid.example.com',
   virtualMachines: true,
-  docker: true
+  docker: true,
+  containerWorkspaces: false
 }
 const newSshHost = { kind: 'ssh' as const, name: ' Lab ', address: 'kvm.example.com', port: 22, username: 'root' }
 const audited = () => vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event)
@@ -168,7 +169,11 @@ describe('host actions', () => {
       }
     )
     expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/enrolment')
-    expect(JSON.parse(String(lastCall().init.body))).toEqual({ address: 'rebroid.example.com:7443', docker: true })
+    expect(JSON.parse(String(lastCall().init.body))).toEqual({
+      address: 'rebroid.example.com:7443',
+      docker: true,
+      containerWorkspaces: false
+    })
     expect(audited()).toEqual([expect.objectContaining({ action: 'virtual_machine_host.enrol', resourceId: 'lab-1' })])
     expect(JSON.stringify(audited())).not.toContain('example-token')
   })

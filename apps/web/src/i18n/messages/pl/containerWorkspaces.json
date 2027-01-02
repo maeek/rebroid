@@ -259,6 +259,14 @@
       "noAccess": {
         "title": "Nie możesz otworzyć tego ekranu",
         "description": "Twoje konto widzi ten kontener, ale nie może otworzyć jego ekranu."
+      },
+      "serverAway": {
+        "title": "Serwer nie jest połączony",
+        "description": "Kontener może tam nadal działać. Strona zaktualizuje się, gdy serwer znów się połączy."
+      },
+      "serverRemoved": {
+        "title": "Tego kontenera nie można już uruchomić",
+        "description": "Serwer z jego plikami został usunięty z Rebroida."
       }
     },
     "details": {
@@ -284,7 +292,10 @@
       "home": "Profil",
       "homeKept": "Trwały. Pliki, ustawienia i dane przeglądarki pozostają po zatrzymaniu kontenera i po aktualizacji jego obrazu. Zmiany w innych miejscach przepadają. Kopie zapasowe Rebroid nie obejmują profili.",
       "homeClean": "Tym razem kontener działa bez zapisanych plików. To, co teraz zapiszesz, zostanie usunięte po zatrzymaniu, a zapisane pliki wrócą przy następnym uruchomieniu.",
-      "homeDeleted": "Tymczasowy. Pliki i ustawienia są usuwane po zatrzymaniu kontenera."
+      "homeDeleted": "Tymczasowy. Pliki i ustawienia są usuwane po zatrzymaniu kontenera.",
+      "server": "Serwer",
+      "serverLocal": "Ten serwer",
+      "serverRemoved": "Usunięty z Rebroida"
     },
     "views": {
       "overview": "Przegląd",

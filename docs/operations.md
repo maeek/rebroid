@@ -136,6 +136,11 @@ Its page shows the reason:
 - **Firewall required**: Rebroid starts [containers](deployment.md#containers) only while the firewall service is available.
   Check that `firewall-agent` runs, and look at **Firewall enforcement** under **Administration → System → Features**.
   `CONTAINER_WORKSPACE_ALLOW_LAN=true` starts containers without it, and lets them reach your LAN.
+  On the server of an agent, check that `rebroid-host-firewall` runs.
+- **The server is not connected** or **The server with its files was removed**: a container with saved files starts only on the server that has them.
+  See [A host stays unreachable](#a-host-stays-unreachable) for the first.
+  For the second, delete the container and start a new one.
+- **The agent on this container's server cannot run containers now**: the **Settings** page of the agent says what is missing.
 - **Limit reached**: the account is at its limit for running containers, for their CPUs and memory, or for open machines.
   Stop another container or machine, or change the [limits](configuration.md#containers).
 - **The server does not have enough free memory to start this container**: stop something else on the host, or create the container again with less memory.
@@ -692,13 +697,35 @@ If the agent also serves Docker, add this line before `$IMAGE`:
   -v /var/run/docker.sock:/var/run/docker.sock \
 ```
 
+If it runs the [containers](deployment.md#containers) of workspaces, add this one too, and replace the firewall beside it:
+
+```bash
+  -v rebroid-host-firewall:/run/rebroid-firewall \
+```
+
+```bash
+IMAGE=ghcr.io/maeek/rebroid/app:vX.Y.Z
+docker pull $IMAGE
+docker rm -f rebroid-host-firewall
+docker run -d --name rebroid-host-firewall --restart unless-stopped \
+  --network host \
+  --cap-drop ALL \
+  --cap-add NET_ADMIN \
+  --cap-add NET_RAW \
+  --security-opt no-new-privileges \
+  -v rebroid-host-firewall:/run/rebroid-firewall \
+  $IMAGE host-firewall
+```
+
+Containers keep running meanwhile, and the rules that are in place stay.
+
 With Compose, set the tag in `compose.yaml` and run `docker compose pull && docker compose up -d -t 30`.
 
 The agent keeps its key and the history of the host's resources in the `rebroid-host-agent` volume, so it needs no new enrolment command and the graphs go on.
 Virtual machines keep running, but open consoles close.
 A stopping agent waits up to 25 seconds for running changes and then cuts them off, so update while no disk is being copied and no image is uploading.
 
-### Add virtual machines, Docker or RDP to a host
+### Add virtual machines, Docker, containers or RDP to a host
 
 They depend on how the agent's container was started, so you have to recreate it:
 
@@ -707,6 +734,9 @@ They depend on how the agent's container was started, so you have to recreate it
   For an agent added for Docker alone, also turn on **Virtual machines** under **Features** on its **Settings** page.
 - **Docker** needs the host's Docker socket, `-v /var/run/docker.sock:/var/run/docker.sock`.
   Access to it is the same as root access to the host.
+- **Containers** of workspaces need Docker and a firewall beside the agent, `rebroid-host-firewall`.
+  Add `-v rebroid-host-firewall:/run/rebroid-firewall` to the agent, and start the firewall as under [Update an agent](#update-an-agent).
+  Or create a new enrolment command on the agent's **Settings** page with **Containers in the command**, which has both.
 - **RDP** and the other connections to machines need the host's network, `--network host`.
   Agents started by an earlier version do not have it.
 
@@ -732,7 +762,7 @@ Rebroid connects again by itself.
 - **All of the host is away**: see [A host stays unreachable](#a-host-stays-unreachable).
 - **Only its Docker is away**: check that Docker runs on the host with `docker info`, and look at the agent's log.
 - **The host is not in the list**: its agent has no Docker socket.
-  [Add it](#add-virtual-machines-docker-or-rdp-to-a-host).
+  [Add it](#add-virtual-machines-docker-containers-or-rdp-to-a-host).
   A host over SSH, or one that is turned off, is not listed either.
 
 If Rebroid says that a change may have been made, look at the host before you repeat it.
@@ -794,6 +824,17 @@ docker volume rm rebroid-host-agent
 ```
 
 With Compose, run `docker compose down -v` in the folder of its `compose.yaml` instead.
+
+If it ran [containers](deployment.md#containers), they keep running there without Rebroid.
+Delete them in Rebroid before you remove the agent, or remove them on the host, with the firewall and the saved files:
+
+```bash
+docker rm -f $(docker ps -aq --filter label=com.rebroid.kind=container-workspace)
+docker network rm $(docker network ls -q --filter label=com.rebroid.kind=container-workspace)
+docker volume rm $(docker volume ls -q --filter label=com.rebroid.kind=container-workspace)
+docker rm -f rebroid-host-firewall
+docker volume rm rebroid-host-firewall
+```
 
 ### If the keyring is lost or a backup leaks
 

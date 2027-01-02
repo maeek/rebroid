@@ -73,6 +73,11 @@ const detailsOf = ({ management: managedBy, ...rest }: WorkspaceTemplate) => ({ 
 const [catalogueImage, ownImage] = saveWorkspaceTemplateSchema.shape.image.options
 const changes = {
   ...saveWorkspaceTemplateSchema.omit({ image: true, settings: true }).partial().shape,
+  servers: saveWorkspaceTemplateSchema.shape.servers.meta({
+    description:
+      'The ids of the hosts its containers may run on, and null for every one. `local` is the server Rebroid runs on. Each starts on the one with the most free memory that the account may use.',
+    example: ['local']
+  }),
   image: z.discriminatedUnion('source', [z.strictObject(catalogueImage.shape), z.strictObject(ownImage.shape)]),
   settings: z
     .strictObject({
@@ -152,6 +157,7 @@ export const workspaceTemplateOperations = [
           'idleMinutes',
           'audience',
           'groupIds',
+          'servers',
           'containers',
           'settings.memoryMb',
           'settings.cpus',
@@ -180,7 +186,7 @@ export const workspaceTemplateOperations = [
           fields: { 'image.id': 'plain' }
         }
       },
-      description: `${administrators} By default everyone can use it, with internet access, a saved home folder and the size that suits the image.`,
+      description: `${administrators} By default everyone can use it, on any server, with internet access, a saved home folder and the size that suits the image.`,
       body: z.strictObject({ ...changes, name: saveWorkspaceTemplateSchema.shape.name }),
       response: templateDetails,
       status: 201

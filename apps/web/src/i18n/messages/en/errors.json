@@ -204,7 +204,9 @@
     "zone_not_found": "This zone no longer exists. Reload and try again.",
     "zone_name_taken": "Another zone has this name. Enter a different name.",
     "zone_limit_reached": "The maximum number of zones is reached. Delete one first.",
-    "zone_is_default": "The default zone cannot be deleted. Disable it instead."
+    "zone_is_default": "The default zone cannot be deleted. Disable it instead.",
+    "workspace_agent_unavailable": "The agent on this container's server cannot run containers now. Check that it is connected, up to date and allowed to use Docker.",
+    "workspace_server_removed": "The server with this container's files was removed from Rebroid."
   },
   "external": {
     "quotaReached": "Open device limit reached. Disconnect or stop a device first.",

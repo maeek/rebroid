@@ -259,6 +259,14 @@
       "noAccess": {
         "title": "你无法打开此屏幕",
         "description": "你的账户可以查看此容器，但无法打开其屏幕。"
+      },
+      "serverAway": {
+        "title": "服务器未连接",
+        "description": "容器可能仍在那里运行。服务器重新连接后，此页面会更新。"
+      },
+      "serverRemoved": {
+        "title": "此容器无法再次启动",
+        "description": "保存其文件的服务器已从 Rebroid 中移除。"
       }
     },
     "details": {
@@ -284,7 +292,10 @@
       "home": "配置",
       "homeKept": "持久。容器停止或其镜像更新时，文件、设置和浏览器数据会保留。其他位置的更改会丢失。Rebroid 备份不包含配置。",
       "homeClean": "本次运行启动时未使用已保存的文件。你现在保存的内容会在容器停止时删除，已保存的文件会在下次启动时恢复。",
-      "homeDeleted": "临时。容器停止时会删除文件和设置。"
+      "homeDeleted": "临时。容器停止时会删除文件和设置。",
+      "server": "服务器",
+      "serverLocal": "此服务器",
+      "serverRemoved": "已从 Rebroid 中移除"
     },
     "views": {
       "overview": "概览",

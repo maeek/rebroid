@@ -29,7 +29,8 @@ import {
   HostAgentSection,
   HostConnectionSection,
   HostOverviewSection,
-  HostRemoveSection
+  HostRemoveSection,
+  type HostContainers
 } from './host-sections'
 import {
   SshAccessKey,
@@ -103,6 +104,8 @@ type HostPageProps = {
   view?: HostView
   /** The networks and storage pools of the host. Missing before the server has answered. */
   inventory?: Streamed<Omit<HostInventory, 'machines'>>
+  /** Whether containers can run there. Null when it is not known, and missing while containers are off. */
+  containers?: Streamed<HostContainers | null>
 }
 
 export const HostPageClient = ({
@@ -116,13 +119,15 @@ export const HostPageClient = ({
   initialRekeyed,
   initialSwitch,
   view = 'overview',
-  inventory: inventorySource
+  inventory: inventorySource,
+  containers: containersSource
 }: HostPageProps) => {
   const t = useTranslations('virtualMachines.hosts')
   // A new key lives only in this page: leaving it drops the key for good.
   const [rekeyed, setRekeyed] = useState<RekeyedKey | null>(initialRekeyed ?? null)
   const [switching, setSwitching] = useState(initialSwitch !== undefined)
   const { data: inventory } = useStreamed(inventorySource)
+  const { data: containers } = useStreamed(containersSource)
   const { hosts, list, outdated } = useLiveHosts(initialHosts, featureEnabled)
   const host =
     hosts?.find(candidate => candidate.id === hostId) ?? initialHosts?.find(candidate => candidate.id === hostId)
@@ -234,6 +239,7 @@ export const HostPageClient = ({
       virtualMachinesEnabled={featureEnabled}
       dockerEnabled={dockerEnabled}
       remoteDesktopsEnabled={remoteDesktopsEnabled}
+      containers={containers}
       lead={ssh ? stateNotice : <AgentDuplicateNotice host={host} />}
       access={
         ssh && featureEnabled ? (
@@ -257,6 +263,7 @@ export const HostPageClient = ({
           host={host}
           virtualMachinesEnabled={featureEnabled}
           dockerEnabled={dockerEnabled}
+          containers={containers}
         />
       )}
       <HostRemoveSection

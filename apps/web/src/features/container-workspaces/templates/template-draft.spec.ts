@@ -4,6 +4,7 @@ import { previewGroups, previewTemplates } from './preview-data'
 import {
   addLocalNetworks,
   draftOf,
+  draftProblems,
   newDraft,
   refusedFields,
   requestOf,
@@ -66,6 +67,7 @@ describe('a saved template', () => {
       containersPerUser: 1,
       audience: 'groups',
       groupIds: ['group-office', 'group-school'],
+      servers: ['local'],
       settings: template.management!.settings
     })
   })
@@ -89,6 +91,18 @@ it('puts what the server refused beside its field', () => {
       other: ['Unknown.']
     })
   ).toEqual({ memoryGib: 'Too large.', environment: 'Reserved.', localNetworks: 'Overlaps.' })
+})
+
+it.each<[string, Partial<TemplateDraft>, string | undefined]>([
+  ['no server', { servers: [] }, 'serversMissing'],
+  [
+    'a gateway, and not the server that it is on',
+    { servers: ['lab'], egressGatewayId: 'vpn' },
+    'serversWithoutGateway'
+  ],
+  ['a gateway on any server', { servers: null, egressGatewayId: 'vpn' }, undefined]
+])('checks the servers of a workspace with %s', (_, changes, problem) => {
+  expect(draftProblems(draft(changes), catalog).servers).toBe(problem)
 })
 
 describe('local addresses', () => {

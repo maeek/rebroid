@@ -11,9 +11,21 @@ const stoppedView = (code: string | null) => {
   return limitCodes.has(code ?? '') ? 'limitReached' : 'failed'
 }
 
+/** Nothing is known of a container while the agent of its server is away or turned off. */
+export const unknownView = (server: ContainerWorkspace['server']['state']) =>
+  server === 'ready' || server === 'no-engine' ? 'unknown' : 'serverAway'
+
 /** What stands where the screen goes. `screen` is the screen itself. */
 export const stageView = (
-  { state, pull, template }: Pick<ContainerWorkspace, 'state' | 'pull' | 'template'>,
+  {
+    state,
+    pull,
+    template,
+    keepsHome,
+    server
+  }: Pick<ContainerWorkspace, 'state' | 'pull' | 'template' | 'keepsHome'> & {
+    server: Pick<ContainerWorkspace['server'], 'state'>
+  },
   {
     trouble,
     withdrawn,
@@ -42,6 +54,8 @@ export const stageView = (
     case 'stopped':
       // Whatever ended it, this is why it cannot run again.
       if (!template) return 'templateDeleted'
+      // Its files were there, so it starts nowhere else.
+      if (keepsHome && server.state === 'removed') return 'serverRemoved'
       if (withdrawn) return 'withdrawn'
       if (unreadable) return 'templateUnreadable'
       if (trouble) return stoppedView(trouble.code)
@@ -51,7 +65,8 @@ export const stageView = (
       return state
     default:
       // A silent engine does not end a stream.
-      return state === 'unknown' && onScreen && mayOpen ? 'screen' : 'unknown'
+      if (state === 'unknown' && onScreen && mayOpen) return 'screen'
+      return unknownView(server.state)
   }
 }
 export type StageView = ReturnType<typeof stageView>
@@ -63,8 +78,10 @@ export const stageMoods: Record<Exclude<StageView, 'screen'>, SignalMood> = {
   stopping: 'adrift',
   removing: 'adrift',
   unknown: 'adrift',
+  serverAway: 'adrift',
   stopped: 'asleep',
   templateDeleted: 'asleep',
+  serverRemoved: 'asleep',
   withdrawn: 'asleep',
   templateUnreadable: 'asleep',
   firewallNeeded: 'lost',

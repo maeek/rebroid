@@ -15,9 +15,11 @@ import { AgentCommandBlock, type AgentCommandFormat } from './agent-command'
 import { virtualMachineHostsQueryKey } from './host-model'
 import { useHostCache } from './use-host-cache'
 import { useHostReason } from './use-host-reason'
+import type { AgentServices } from './agent-services'
 import type { VirtualMachineHost, VirtualMachineHostEnrolment } from '@/shared/contracts/virtual-machines'
 
-const removeCommand = 'docker rm -f rebroid-host-agent'
+const agentContainer = 'rebroid-host-agent'
+const firewallContainer = 'rebroid-host-firewall'
 
 /** Whether the agent of the newest command is the one connected now. Until then the host keeps what it had. */
 export const enrolledAgentConnected = (host: VirtualMachineHost) =>
@@ -38,11 +40,15 @@ export const useHostEnrolment = (initial?: VirtualMachineHostEnrolment) => {
   const [enrolment, setEnrolment] = useState(initial ?? null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<ActionError | null>(null)
-  const renew = async (host: VirtualMachineHost, address: string, docker: boolean) => {
+  const renew = async (
+    host: VirtualMachineHost,
+    address: string,
+    { docker, containerWorkspaces }: Omit<AgentServices, 'virtualMachines'>
+  ) => {
     setPending(true)
     setError(null)
     try {
-      const result = await enrolHostAction({ hostId: host.id, address, docker })
+      const result = await enrolHostAction({ hostId: host.id, address, docker, containerWorkspaces })
       if (result.ok) {
         // A read from before the command would show the agent it replaces as the new one.
         await queryClient.cancelQueries({ queryKey: virtualMachineHostsQueryKey })
@@ -90,6 +96,7 @@ export const HostEnrolment = ({
   enrolment,
   renewing,
   replaces = false,
+  hadFirewall = false,
   initialFormat = 'command',
   onRenew
 }: {
@@ -98,6 +105,8 @@ export const HostEnrolment = ({
   renewing?: boolean
   /** Whether an agent may run on the host already. Its container has the name the new one needs. */
   replaces?: boolean
+  /** Whether the firewall for containers runs beside that agent. */
+  hadFirewall?: boolean
   initialFormat?: AgentCommandFormat
   /** Offers a new command in place of an expired one. Omit it where the page has its own button. */
   onRenew?: () => void
@@ -112,6 +121,11 @@ export const HostEnrolment = ({
   const queryClient = useQueryClient()
   const timeIsUp = useExpired(enrolment.expiresAt)
   const connected = enrolledAgentConnected(host)
+  const inTheWay = [
+    agentContainer,
+    hadFirewall || enrolment.command.includes(firewallContainer) ? firewallContainer : ''
+  ]
+  const removeCommand = `docker rm -f ${inTheWay.filter(Boolean).join(' ')}`
   // The stream reports states only: not that an agent was refused, or that it replaced a connected one.
   useVisibilityAwareInterval({
     enabled: !connected,

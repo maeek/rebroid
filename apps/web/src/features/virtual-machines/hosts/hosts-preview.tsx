@@ -3,6 +3,7 @@
 import { useState, type ComponentProps } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { actionOk } from '@/shared/actions/action-result'
+import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { AddHostDialog } from './add-host-dialog'
 import { agentCommands, agentHost, connectedState, hostEnrolment, hostKey, localHost, sshHost } from './host-fixtures'
@@ -293,48 +294,52 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
   if (variant.startsWith('add-')) {
     const { added, initial } = addPreview(variant)
     return (
-      <QueryClientProvider client={client}>
-        <HostsPageClient
-          source={{ value: { ok: true, data: hosts } }}
-          commands={{ value: agentCommands }}
-          dockerEnabled
-          featureEnabled
-        />
-        <AddHostDialog
-          open
-          hosts={added ? [...hosts, added] : hosts}
-          commands={agentCommands}
-          dockerEnabled
-          onOpenChange={() => undefined}
-          initial={initial}
-        />
-      </QueryClientProvider>
+      <FeatureFlagsProvider>
+        <QueryClientProvider client={client}>
+          <HostsPageClient
+            source={{ value: { ok: true, data: hosts } }}
+            commands={{ value: agentCommands }}
+            dockerEnabled
+            featureEnabled
+          />
+          <AddHostDialog
+            open
+            hosts={added ? [...hosts, added] : hosts}
+            commands={agentCommands}
+            dockerEnabled
+            onOpenChange={() => undefined}
+            initial={initial}
+          />
+        </QueryClientProvider>
+      </FeatureFlagsProvider>
     )
   }
   const host = hostId ? hostById(hostId) : null
   return (
-    <QueryClientProvider client={client}>
-      {host ? (
-        <HostPageClient
-          hostId={host.id}
-          initialHosts={hosts}
-          initialConsoles={consoles}
-          inventory={{ value: { networks: null, pools: null } }}
-          featureEnabled
-          dockerEnabled
-          remoteDesktopsEnabled
-          view={variant.endsWith('-settings') || variant === 'host-ssh-rekeyed' ? 'settings' : 'overview'}
-          initialRekeyed={variant === 'host-ssh-rekeyed' ? { ...hostKey, pending: true } : undefined}
-          initialSwitch={variant === 'host-ssh-switch' ? hostEnrolment() : undefined}
-        />
-      ) : (
-        <HostsPageClient
-          source={{ value: { ok: true, data: hosts } }}
-          commands={{ value: agentCommands }}
-          dockerEnabled
-          featureEnabled
-        />
-      )}
-    </QueryClientProvider>
+    <FeatureFlagsProvider>
+      <QueryClientProvider client={client}>
+        {host ? (
+          <HostPageClient
+            hostId={host.id}
+            initialHosts={hosts}
+            initialConsoles={consoles}
+            inventory={{ value: { networks: null, pools: null } }}
+            featureEnabled
+            dockerEnabled
+            remoteDesktopsEnabled
+            view={variant.endsWith('-settings') || variant === 'host-ssh-rekeyed' ? 'settings' : 'overview'}
+            initialRekeyed={variant === 'host-ssh-rekeyed' ? { ...hostKey, pending: true } : undefined}
+            initialSwitch={variant === 'host-ssh-switch' ? hostEnrolment() : undefined}
+          />
+        ) : (
+          <HostsPageClient
+            source={{ value: { ok: true, data: hosts } }}
+            commands={{ value: agentCommands }}
+            dockerEnabled
+            featureEnabled
+          />
+        )}
+      </QueryClientProvider>
+    </FeatureFlagsProvider>
   )
 }

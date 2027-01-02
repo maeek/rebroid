@@ -12,6 +12,7 @@ import {
   TemplatePage
 } from '@/features/container-workspaces/templates/template-pages'
 import { TemplatesPage, TemplatesPageLoading } from '@/features/container-workspaces/templates/templates-page'
+import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 
 /** The administrator's pages for workspaces. `&image=` opens a new one at its editor. */
 export const workspaceTemplatePreviews = {
@@ -24,13 +25,19 @@ export const workspaceTemplatePreviews = {
   'workspaces-loading': () => <TemplatesPageLoading />,
   'workspace-registries': () => <RegistriesPage source={{ value: { ok: true, data: previewRegistries } }} />,
   'workspace-registries-loading': () => <RegistriesPageLoading />,
-  'workspace-new': () => <NewTemplatePage {...previewOptionReads} />,
+  'workspace-new': () => (
+    <FeatureFlagsProvider>
+      <NewTemplatePage {...previewOptionReads} />
+    </FeatureFlagsProvider>
+  ),
   'workspace-new-loading': () => <NewTemplateLoading />,
   'workspace-edit': () => (
-    <TemplatePage
-      {...previewOptionReads}
-      template={previewTemplates[1]}
-    />
+    <FeatureFlagsProvider>
+      <TemplatePage
+        {...previewOptionReads}
+        template={previewTemplates[1]}
+      />
+    </FeatureFlagsProvider>
   ),
   'workspace-edit-loading': () => <TemplateLoading />
 }

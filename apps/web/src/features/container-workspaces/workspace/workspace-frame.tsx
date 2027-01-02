@@ -18,6 +18,7 @@ import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-ref
 import { MachinePageLayout } from '@/shared/ui/device-page/machine-page-layout'
 import { ScreenOnceShown } from '@/shared/ui/device-page/screen-once-shown'
 import { MachineHeaderActions } from '@/shared/ui/machine-actions/machine-action-menus'
+import { unknownView } from './stage-view'
 import { useWorkspaceIdentity } from './use-workspace-identity'
 import { useWorkspacePageLabels } from './use-workspace-page-labels'
 import { useWorkspaceScreen } from './use-workspace-screen'
@@ -147,8 +148,8 @@ export const WorkspaceFrame = ({
         {view === 'screen' && state === 'unknown' ? (
           <Notice
             tone='warning'
-            title={t('page.stage.unknown.title')}
-            description={t('page.stage.unknown.description')}
+            title={t(`page.stage.${unknownView(workspace.server.state)}.title`)}
+            description={t(`page.stage.${unknownView(workspace.server.state)}.description`)}
           />
         ) : null}
         {state === 'running' && workspace.stopsAt ? (

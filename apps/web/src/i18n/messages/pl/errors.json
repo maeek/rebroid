@@ -204,7 +204,9 @@
     "zone_not_found": "Ta strefa już nie istnieje. Odśwież stronę i spróbuj ponownie.",
     "zone_name_taken": "Inna strefa ma już tę nazwę. Wpisz inną.",
     "zone_limit_reached": "Osiągnięto maksymalną liczbę stref. Najpierw usuń jedną z nich.",
-    "zone_is_default": "Nie można usunąć domyślnej strefy. Możesz ją wyłączyć."
+    "zone_is_default": "Nie można usunąć domyślnej strefy. Możesz ją wyłączyć.",
+    "workspace_agent_unavailable": "Agent na serwerze tego kontenera nie może teraz uruchamiać kontenerów. Sprawdź, czy jest połączony i aktualny oraz czy Docker jest na nim włączony.",
+    "workspace_server_removed": "Serwer z plikami tego kontenera został usunięty z Rebroida."
   },
   "external": {
     "quotaReached": "Osiągnięto limit otwartych urządzeń. Najpierw rozłącz albo zatrzymaj urządzenie.",

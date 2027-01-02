@@ -49,6 +49,7 @@ import type {
   VirtualMachineLifecycleAction,
   VirtualMachineMetadataInput
 } from '@/shared/contracts/virtual-machines'
+import type { AgentCommandQuery } from '@rebroid/core/virtual-machines/hosts'
 
 const networkPath = (hostId: string, uuid: string) => `${hostPath(hostId)}/networks/${encodePathSegment(uuid)}`
 
@@ -162,9 +163,9 @@ export const orchestratorVirtualMachinesClient = {
   },
 
   /** How to start an agent that serves what is asked for, without a token. */
-  getAgentCommand({ virtualMachines, docker }: { virtualMachines: boolean; docker: boolean }) {
+  getAgentCommand({ virtualMachines, docker, containerWorkspaces }: AgentCommandQuery) {
     return emptyRequest(
-      `/virtual-machines/hosts/agent-command?virtualMachines=${virtualMachines}&docker=${docker}`,
+      `/virtual-machines/hosts/agent-command?virtualMachines=${virtualMachines}&docker=${docker}&containerWorkspaces=${containerWorkspaces}`,
       hostAgentCommandSchema
     )
   },

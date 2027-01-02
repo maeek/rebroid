@@ -24,6 +24,7 @@ const workspace = (id: string, name: string) => ({
   name,
   color: null,
   ownerUserId: 'admin',
+  server: { id: 'local', name: null, state: 'ready' },
   state: 'running',
   template: { id: 't', name: 'Browser' },
   keepsHome: true,
@@ -130,7 +131,7 @@ describe('managing container workspaces through the public API', () => {
     containersPerUser: 1,
     idleMinutes: null,
     needsFirewall: false,
-    management: { audience: 'everyone', groupIds: [], imageReference: null, settings, containers: 0 },
+    management: { audience: 'everyone', groupIds: [], imageReference: null, servers: null, settings, containers: 0 },
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z'
   }
@@ -254,6 +255,7 @@ describe('managing container workspaces through the public API', () => {
           containersPerUser: 1,
           audience: 'everyone',
           groupIds: [],
+          servers: null,
           settings: {
             ...settings,
             network: { ...settings.network, internet: false },

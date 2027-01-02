@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { createHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { actionOk } from '@/shared/actions/action-result'
-import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { agentCommands, connectedState, hostKey, localHost, sshHost } from './host-fixtures'
 import { HostsPageClient } from './hosts-page-client'
+import { HostsWrapper } from './hosts-wrapper'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const push = vi.fn()
@@ -49,7 +49,7 @@ const renderPage = () =>
       dockerEnabled
       featureEnabled
     />,
-    { wrapper: QueryClientWrapper }
+    { wrapper: HostsWrapper }
   )
 
 describe('adding an SSH host', () => {

@@ -223,7 +223,29 @@
       "description": "How containers reach the internet. Addresses on the server's local networks always use a direct connection.",
       "loadFailed": "The list of gateways could not be read."
     },
-    "saveFailed": "Could not save the template"
+    "saveFailed": "Could not save the template",
+    "servers": {
+      "title": "Servers",
+      "label": "Run on",
+      "description": {
+        "kept": "A new container goes to the server with the most free memory and stays there, because its files are there.",
+        "temporary": "Each start uses the server with the most free memory."
+      },
+      "zones": "Zones can narrow this for each person.",
+      "any": "Any server",
+      "chosen": "Chosen servers",
+      "local": "This server",
+      "gone": "Removed server",
+      "memoryFree": "{memory} free",
+      "state": {
+        "away": "Not connected",
+        "outdated": "Agent too old",
+        "no-engine": "No Docker",
+        "off": "Docker turned off",
+        "firewall": "No firewall",
+        "problem": "Cannot run containers"
+      }
+    }
   },
   "problems": {
     "nameTooShort": "Enter at least {min, plural, one {# character} other {# characters}}.",
@@ -238,7 +260,9 @@
     "commandEmptyArgument": "An argument cannot be empty.",
     "commandTooLong": "Use up to {arguments, number} arguments of {length, number} characters each.",
     "imageUnknown": "The image {id} is no longer available. Choose another one.",
-    "gatewayMissing": "Choose a gateway."
+    "gatewayMissing": "Choose a gateway.",
+    "serversMissing": "Choose at least one server.",
+    "serversWithoutGateway": "The gateway works on this server only. Include this server, or connect without a gateway."
   },
   "networks": {
     "empty": "Enter a local address or CIDR range.",

@@ -223,7 +223,29 @@
       "description": "Sposób dostępu kontenerów do internetu. Adresy w sieciach lokalnych serwera zawsze korzystają z połączenia bezpośredniego.",
       "loadFailed": "Nie udało się odczytać listy bram."
     },
-    "saveFailed": "Nie udało się zapisać szablonu"
+    "saveFailed": "Nie udało się zapisać szablonu",
+    "servers": {
+      "title": "Serwery",
+      "label": "Uruchamiaj na",
+      "description": {
+        "kept": "Nowy kontener trafia na serwer z największą ilością wolnej pamięci i na nim pozostaje, bo tam są jego pliki.",
+        "temporary": "Każde uruchomienie wybiera serwer z największą ilością wolnej pamięci."
+      },
+      "zones": "Strefy mogą to zawęzić dla poszczególnych osób.",
+      "any": "Dowolny serwer",
+      "chosen": "Wybrane serwery",
+      "local": "Ten serwer",
+      "gone": "Usunięty serwer",
+      "memoryFree": "Wolne {memory}",
+      "state": {
+        "away": "Brak połączenia",
+        "outdated": "Zbyt stary agent",
+        "no-engine": "Brak Dockera",
+        "off": "Docker wyłączony",
+        "firewall": "Brak zapory",
+        "problem": "Nie może uruchamiać kontenerów"
+      }
+    }
   },
   "problems": {
     "nameTooShort": "Wpisz co najmniej {min, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}.",
@@ -238,7 +260,9 @@
     "commandEmptyArgument": "Argument nie może być pusty.",
     "commandTooLong": "Użyj najwyżej {arguments, number} argumentów po {length, number} znaków.",
     "imageUnknown": "Obraz {id} nie jest już dostępny. Wybierz inny.",
-    "gatewayMissing": "Wybierz bramę."
+    "gatewayMissing": "Wybierz bramę.",
+    "serversMissing": "Wybierz co najmniej jeden serwer.",
+    "serversWithoutGateway": "Brama działa tylko na tym serwerze. Dodaj ten serwer albo połącz bez bramy."
   },
   "networks": {
     "empty": "Wpisz adres lokalny lub zakres CIDR.",

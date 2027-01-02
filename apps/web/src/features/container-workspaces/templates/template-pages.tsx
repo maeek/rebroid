@@ -31,12 +31,17 @@ const chosenImage = (
   return image && catalogueImage(catalog, image) ? image : null
 }
 
-/** The editor may be in use before the gateways are known. */
-const useTemplateOptions = ({ options: source, gateways: gatewaysSource }: Partial<TemplateOptionReads>) => {
+/** The editor may be in use before the gateways and the servers are known. */
+const useTemplateOptions = ({
+  options: source,
+  gateways: gatewaysSource,
+  servers: serversSource
+}: Partial<TemplateOptionReads>) => {
   const { data: read } = useStreamed(source)
   const { data: gateways } = useStreamed(gatewaysSource)
+  const { data: servers } = useStreamed(serversSource)
   return {
-    options: read?.ok ? { ...read.data, gateways } : undefined,
+    options: read?.ok ? { ...read.data, gateways, servers } : undefined,
     failure: read && !read.ok ? read.failure : undefined
   }
 }

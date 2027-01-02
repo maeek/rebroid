@@ -7,7 +7,11 @@ import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-addre
 import { AgentServicesField } from './agent-services-field'
 import { AgentAddressField, HostEnrolmentStep } from './host-dialog-parts'
 import { useHostEnrolment } from './host-enrolment'
+import type { AgentServices } from './agent-services'
 import type { VirtualMachineHost, VirtualMachineHostEnrolment } from '@/shared/contracts/virtual-machines'
+
+/** What SSH reaches, which an agent keeps. */
+const sshServices: AgentServices = { virtualMachines: true, docker: false, containerWorkspaces: false }
 
 /** Makes an enrolment command for an SSH host and follows it until the agent took the host over. */
 export const SwitchToAgentDialog = ({
@@ -27,8 +31,8 @@ export const SwitchToAgentDialog = ({
   const t = useTranslations('virtualMachines.hosts')
   const enrol = useHostEnrolment(initial)
   const [edited, setEdited] = useState<string | null>(null)
-  const [chosenDocker, setChosenDocker] = useState(false)
-  const docker = dockerEnabled && chosenDocker
+  const [chosen, setChosen] = useState(sshServices)
+  const services = dockerEnabled ? chosen : sshServices
   const address = (edited ?? defaultAgentAddress()).trim()
   const close = () => onOpenChange(false)
   return (
@@ -40,7 +44,7 @@ export const SwitchToAgentDialog = ({
       }}
       onClosed={() => {
         setEdited(null)
-        setChosenDocker(false)
+        setChosen(sshServices)
         enrol.clear()
       }}
       title={t('ssh.dialogTitle', { name: host.name })}
@@ -52,7 +56,7 @@ export const SwitchToAgentDialog = ({
           host={host}
           enrol={enrol}
           address={address}
-          docker={docker}
+          services={services}
           onClose={close}
           onDone={close}
         />
@@ -65,14 +69,14 @@ export const SwitchToAgentDialog = ({
           pending={enrol.pending}
           failed={enrol.error !== null}
           onSubmit={() => {
-            if (address !== '') void enrol.renew(host, address, docker)
+            if (address !== '') void enrol.renew(host, address, services)
           }}
         >
           {dockerEnabled ? (
             <AgentServicesField
-              value={{ virtualMachines: true, docker }}
+              value={services}
               fixed='virtualMachines'
-              onChange={services => setChosenDocker(services.docker)}
+              onChange={setChosen}
             />
           ) : null}
           <AgentAddressField

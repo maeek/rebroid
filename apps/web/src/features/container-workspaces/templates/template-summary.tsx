@@ -22,6 +22,7 @@ export const TemplateSummary = ({
     image.source === 'own' ? t('ownImage') : (catalogueImage(catalog, image)?.name ?? imageIdText(image.id))
   const rows: [label: string, value: string][] = [
     [t('size'), summary.size],
+    ...(summary.servers ? [[t('servers.title'), summary.servers] satisfies [string, string]] : []),
     [t('home'), summary.home],
     [t('access'), summary.access],
     [t('network'), summary.network]

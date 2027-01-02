@@ -11,12 +11,18 @@ export const previewOptions: TemplateOptions = {
   catalog: previewCatalog,
   groups: previewGroups,
   gateways: [{ id: 'gateway-sweden', name: 'Sweden VPN', state: 'connected' }],
+  servers: [
+    { id: 'local', name: null, state: 'ready', problem: null, freeMemoryMb: 12_288 },
+    { id: 'lab-1', name: 'Lab 1', state: 'ready', problem: null, freeMemoryMb: 48_128 },
+    { id: 'lab-2', name: 'Lab 2', state: 'away', problem: null, freeMemoryMb: null }
+  ],
   egressRouting: true
 }
 
 export const previewOptionReads: TemplateOptionReads = {
   options: { value: { ok: true, data: previewOptions } },
-  gateways: { value: previewOptions.gateways ?? null }
+  gateways: { value: previewOptions.gateways ?? null },
+  servers: { value: previewOptions.servers ?? null }
 }
 
 const previewSettings: WorkspaceTemplateSettings = {
@@ -35,7 +41,14 @@ const previewSettings: WorkspaceTemplateSettings = {
 /** As an administrator reads it. */
 export const managedTemplate: WorkspaceTemplate = {
   ...previewTemplate,
-  management: { audience: 'everyone', groupIds: [], imageReference: null, settings: previewSettings, containers: 2 }
+  management: {
+    audience: 'everyone',
+    groupIds: [],
+    servers: ['local'],
+    imageReference: null,
+    settings: previewSettings,
+    containers: 2
+  }
 }
 
 /** One of each kind of row. */
@@ -80,6 +93,7 @@ export const previewTemplates: WorkspaceTemplate[] = [
       audience: 'groups',
       groupIds: [],
       imageReference: 'registry.example.com/accounting/desktop:2026.12',
+      servers: null,
       settings: null,
       containers: 1
     }

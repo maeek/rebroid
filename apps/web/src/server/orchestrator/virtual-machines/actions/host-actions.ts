@@ -90,8 +90,8 @@ export const enrolHostAction = serverAction({
   access: authorizeHostAdmin,
   input: enrolHostSchema.extend({ hostId }),
   invalid: agentAddressMessages,
-  run: async ({ hostId: id, address, docker }, admin) => {
-    const enrolment = await jsonRequest(`${hostPath(id)}/enrolment`, 'POST', { address, docker }, hostEnrolmentSchema)
+  run: async ({ hostId: id, ...input }, admin) => {
+    const enrolment = await jsonRequest(`${hostPath(id)}/enrolment`, 'POST', input, hostEnrolmentSchema)
     recordHostEvent(admin, 'enrol', { id })
     return enrolment
   },

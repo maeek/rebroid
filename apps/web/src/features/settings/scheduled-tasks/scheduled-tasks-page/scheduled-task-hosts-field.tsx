@@ -1,12 +1,10 @@
 'use client'
 
-import { useId } from 'react'
 import { useTranslations } from 'next-intl'
-import { Checkbox } from '@/components/ui/checkbox'
 import { FormField } from '@/components/ui/form-field'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
-import { HostName } from '@/shared/ui/host-name'
+import { HostChecklist } from '@/shared/ui/host-checklist'
 import type { TaskHosts } from './schedule-utils'
 import type { HostChoice } from '@/shared/ui/host-field'
 
@@ -24,7 +22,6 @@ export const ScheduledTaskHostsField = ({
 }) => {
   const t = useTranslations('settingsScheduledTasks.form.hosts')
   const tHosts = useTranslations('platform.hosts')
-  const id = useId()
   const isAll = value === 'all'
   const chosen = new Set(isAll ? [] : value)
   const gone = [...chosen].filter(hostId => !hosts.some(host => host.id === hostId))
@@ -53,41 +50,16 @@ export const ScheduledTaskHostsField = ({
         />
       </FormField>
       {isAll ? null : (
-        <ul
-          aria-label={t('chosen')}
-          className='scrollbar-thin grid max-h-60 gap-1 overflow-y-auto'
-        >
-          {choices.map(({ id: hostId, name, connected }) => (
-            <li
-              key={hostId}
-              className='flex min-h-9 min-w-0 items-center gap-3 px-1 text-sm touch:min-h-11'
-            >
-              <Checkbox
-                id={`${id}-${hostId}`}
-                aria-labelledby={`${id}-${hostId}-label`}
-                checked={chosen.has(hostId)}
-                onCheckedChange={checked =>
-                  onChange(
-                    choices
-                      .map(choice => choice.id)
-                      .filter(choiceId => (choiceId === hostId ? checked : chosen.has(choiceId)))
-                  )
-                }
-              />
-              <label
-                id={`${id}-${hostId}-label`}
-                htmlFor={`${id}-${hostId}`}
-                className='flex min-w-0 flex-1 items-center gap-2'
-              >
-                <HostName
-                  hostId={hostId}
-                  name={name}
-                />
-                {connected === false ? <span className='text-foreground-muted'>{tHosts('away')}</span> : null}
-              </label>
-            </li>
-          ))}
-        </ul>
+        <HostChecklist
+          label={t('chosen')}
+          hosts={choices.map(({ id, name, connected }) => ({
+            id,
+            name,
+            note: connected === false ? tHosts('away') : undefined
+          }))}
+          chosen={value}
+          onChange={onChange}
+        />
       )}
     </div>
   )

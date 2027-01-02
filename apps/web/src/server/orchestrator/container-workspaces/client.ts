@@ -3,6 +3,7 @@ import {
   containerWorkspaceSchema,
   containerWorkspacesSchema,
   workspaceCatalogSchema,
+  workspaceServersSchema,
   workspaceTemplateSchema,
   workspaceTemplatesSchema
 } from '@rebroid/core/contracts/container-workspaces'
@@ -55,6 +56,13 @@ export const containerWorkspacesClient = {
 
   getTemplate(caller: ContainerWorkspaceCaller, id: string) {
     return emptyRequest(templatePath(id), workspaceTemplateSchema, { headers: containerWorkspaceCallerHeaders(caller) })
+  },
+
+  /** Where a template can put its containers. An agent has five seconds to say how its server is. */
+  listServers(caller: ContainerWorkspaceCaller) {
+    return emptyRequest(`${root}/templates/servers`, workspaceServersSchema, {
+      headers: containerWorkspaceCallerHeaders(caller)
+    })
   },
 
   createTemplate(caller: ContainerWorkspaceCaller, input: SaveWorkspaceTemplateInput) {

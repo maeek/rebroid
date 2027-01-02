@@ -19,7 +19,7 @@ export const savedTemplateRequest = (
       'The saved settings of this workspace cannot be read. Open it and save it again first.',
       { code: 'conflict', status: 409, messageKey: 'errors.containerWorkspaces.settingsUnreadable' }
     )
-  const { audience, groupIds, imageReference, settings } = management
+  const { audience, groupIds, imageReference, servers, settings } = management
   return {
     name,
     description,
@@ -33,6 +33,7 @@ export const savedTemplateRequest = (
     audience,
     // Groups that were deleted since then give nobody access, and a save refuses them.
     groupIds: groupIds.filter(id => groups.some(group => group.id === id)),
+    servers,
     settings
   }
 }

@@ -1218,7 +1218,9 @@
       "renewTitle": "Create a new command for {name}?",
       "renewDescription": "The existing agent remains active until you run the new enrolment command on the host.",
       "renewPending": "Creating",
-      "renewFailed": "Could not create the command"
+      "renewFailed": "Could not create the command",
+      "containerWorkspaces": "Containers in the command",
+      "containerWorkspacesDescription": "The next enrolment command also starts the firewall that containers of workspaces need."
     },
     "ssh": {
       "switch": "Switch to an agent",
@@ -1244,7 +1246,7 @@
       "confirm": "Remove",
       "pending": "Removing",
       "section": "Danger zone",
-      "dialogDescription": "Removing {name} closes its connections. Machines and apps that use this agent become unusable and are visible to administrators only. Their records are deleted after the grace period.",
+      "dialogDescription": "Removing {name} closes its connections. Machines and apps that use this agent become unusable and are visible to administrators only. Their records are deleted after the grace period. Containers that run there keep running until you remove them on that server.",
       "impact": {
         "title": "{count, plural, one {# machine becomes unusable} other {# machines become unusable}}",
         "none": "No machines were found on this agent.",
@@ -1305,10 +1307,12 @@
         "title": "What Rebroid manages there",
         "virtualMachines": "Machines, networks and storage pools, through libvirt.",
         "docker": "Containers, images, networks and volumes, through the Docker socket.",
-        "access": "Either one gives Rebroid the same control over the host as root.",
-        "choose": "Choose at least one, or both.",
+        "access": "Any of them gives Rebroid the same control over the host as root.",
+        "choose": "Choose at least one.",
         "accessOne": "This gives Rebroid the same control over the host as root.",
-        "dockerOff": "Docker is turned off in Rebroid. To see what this agent serves, turn it on under <link>Features</link>."
+        "dockerOff": "Docker is turned off in Rebroid. To see what this agent serves, turn it on under <link>Features</link>.",
+        "containerWorkspaces": "Apps and desktops of your workspaces. Needs Docker, and adds a firewall container to the host.",
+        "containersOff": "Containers are turned off in Rebroid. To run them on this agent, turn them on under <link>Features</link>."
       }
     },
     "connect": {
@@ -1472,7 +1476,12 @@
       "addresses": "Addresses of its machines",
       "addressesDescription": "RDP, SSH and VNC connections find a machine's address by themselves.",
       "available": "Available",
-      "needsAgent": "Needs an agent"
+      "needsAgent": "Needs an agent",
+      "containerWorkspaces": "Containers",
+      "containerWorkspacesDescription": "Runs the apps and desktops of workspaces. Each workspace says which servers it may use.",
+      "containerWorkspacesMissing": "The firewall that containers need is not running on this host. To add it, create a new enrolment command below with Containers enabled.",
+      "containerWorkspacesOutdated": "This agent version cannot run containers of workspaces. Update the agent.",
+      "unavailable": "Not available"
     },
     "docker": {
       "title": "Engine",

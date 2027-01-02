@@ -415,7 +415,7 @@ In the inner one both ends show a certificate of the orchestrator's own authorit
 The agent's certificate names the host, and the host's record names the one key it accepts.
 Over that connection the orchestrator is the HTTP/2 client.
 One connection carries calls and feeds, one live streams (consoles, Remote Desktop, container logs) and one uploads.
-The agent names what it serves: `libvirt`, `engine` or both.
+The agent names what it serves: `libvirt`, `engine`, and `workspaces` beside an engine.
 [ADR-0010](docs/adr/0010-host-agent.md) has the reasons, and `packages/agent-protocol/src/limits.ts` every limit.
 
 - **A new port method** needs a row in `operations/libvirt-operations.ts` (its kind, the schemas of its arguments and result, and its deadline) and its implementation in the adapter.
@@ -625,7 +625,8 @@ The contract suites run against it, against real daemons and through real agent 
 ### Docker hosts
 
 The Docker pages administer the engine Rebroid runs on and, through [host agents](docs/adr/0010-host-agent.md), the engines of other hosts.
-Devices, container workspaces and images Rebroid builds use only the first.
+Devices and images Rebroid builds use only the first.
+[Container workspaces](#container-workspaces) reach the others through operations of their own.
 
 - **`packages/engine-adapter`** has the engine's lists, single reads and changes as `EnginePorts`.
   `local-engine-ports.ts` implements them over one engine, in the agent and in the orchestrator.
@@ -699,7 +700,7 @@ The patterns in `operations/args.ts` are a security boundary, because dockerode 
 ### Container workspaces
 
 A container workspace is a container with one app or a whole desktop that Rebroid streams ([ADR-0009](docs/adr/0009-container-workspaces.md)); the console calls it a container.
-The `container-workspaces` module of the orchestrator owns it, on the engine Rebroid runs on.
+The `container-workspaces` module of the orchestrator owns it, on the engine Rebroid runs on and on the hosts of agents.
 `feature.container-workspaces` is off by default, needs Docker and is `stop_active`.
 
 - **Images** are pinned by digest in `catalog/workspace-images.ts`.
@@ -722,6 +723,17 @@ The `container-workspaces` module of the orchestrator owns it, on the engine Reb
   The home volume stays when `keepHome` is set on the row.
   A clean run (`cleanRun`) leaves it alone and uses a temporary one.
   Without a kept home, or in a clean run, every path that ends a run removes the container and then the volume, before the row is settled as stopped, since nothing tries again after that.
+- **Hosts.** `hosts/` has one `WorkspaceHost` for each place a container can run: Rebroid's own engine, an agent, and a removed agent, which refuses everything but forgetting.
+  `WorkspacePlacement` chooses one in the transaction that admits a start, from the template's hosts, the zones and the free memory it asked for before.
+  A workspace with a kept home goes back to the host of its row, where its files are.
+  The row keeps the host of the last run, and every step after that asks this host and no other.
+  The agent's side is `apps/host-agent/src/workspaces`, and the operations with their schemas are in `@rebroid/core/container-workspaces/agent-operations`.
+  What makes the container is in `@rebroid/core/container-workspaces` for both, and the agent checks a request against it again.
+  While an agent is away, its workspaces keep their last state, and the watch settles them when it is back.
+- **Firewall of an agent's host.** `rebroid-app host-firewall` is `apps/firewall-agent` with names of its own (`FIREWALL_BESIDE_HOST_AGENT`).
+  Only the agent talks to it, over a volume that they share.
+  It is required there, whatever `CONTAINER_WORKSPACE_ALLOW_LAN` and the firewall feature say.
+  `enrolment-command.ts` starts it, and `pnpm test:compose` compares its rights with those of `firewall-agent` in `deploy/compose.yaml`.
 - **Limits.** `WorkspaceQuotaService` counts workspaces, running ones, CPU and memory per user and the memory of the host.
   It refuses and never queues.
   A running workspace also counts as an open machine.

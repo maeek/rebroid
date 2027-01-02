@@ -146,7 +146,7 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
 
 - Gate new work on the owning feature's effective state, and ask before calling its backend.
   In web, use `readWhileOn` for a read and `requireFeature` for a page.
-- A missing container engine makes Android, container workspaces and image builds unsupported, and Docker too unless an enabled agent serves one.
+- A missing container engine makes Android and image builds unsupported, and Docker and container workspaces too unless an enabled agent serves them.
   An engine that is there but silent keeps them supported and must not start a teardown.
   Shared pages still answer with what they have and name what is unavailable.
 - Turning a feature off stops its work, never revocation or cleanup.
@@ -158,7 +158,7 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
 - `com.rebroid.kind` names the kind of machine a container belongs to.
   A missing label means `android`, and no engine filter uses it.
 - Android, orphans and image builds are on Rebroid's own host only.
-  Docker can be on without an engine there, so ask `LOCAL_ENGINE.isInstalled()` before you use it.
+  Docker and container workspaces can be on without an engine there, so ask `LOCAL_ENGINE.isInstalled()` before you use it.
 - An API token never changes what is Rebroid's own.
   A route that changes a Docker resource takes its host from `DockerHostResourcesService.changes(hostId, byApiToken)`, and a request that does not say it comes from the console counts as one of a token.
 - An agent serves named engine operations and never proxies the Docker socket.
@@ -174,6 +174,10 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
 - Change the Selkies version in `deploy/app/Dockerfile` and `workspace-images.ts` together.
 - A workspace that needs the firewall stops when it is turned off, and never because the firewall agent is silent.
   Its template and the deployment decide whether it needs it.
+  On the host of an agent it always does, and the firewall there is that of the agent: the firewall feature is about Rebroid's own host.
+- An agent checks a container against what a workspace may be before it creates one (`packages/core/src/container-workspaces`), and that check is a security boundary.
+  Never give an operation of it an image option, a mount or a capability as free input.
+- Every start goes through `WorkspacePlacement`, and every step after it asks the host in the row, also for a workspace whose agent is away or gone.
 - A user starts a workspace from a template and chooses nothing but to leave out the saved files, and, with a permission of its own, when an unused one stops.
   What a template sets never reaches an account that is not an administrator.
 - An added image registry is read only when an administrator adds or updates it, never on a schedule or at a start.

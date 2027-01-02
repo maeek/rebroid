@@ -2025,7 +2025,8 @@
     "everyone": "Dla wszystkich",
     "users": "Konta",
     "zone_hosts": "Hosty",
-    "zones": "Strefy"
+    "zones": "Strefy",
+    "servers": "Serwery"
   },
   "help": {
     "backup_create_label": "Staje się częścią nazwy pliku, na przykład nightly lub before-update.",
@@ -2536,6 +2537,7 @@
     "dhcp_hosts_mac": "Brak",
     "dhcp_hosts_name": "Brak",
     "sizeBytes": "Jak obraz",
-    "never": "Nigdy"
+    "never": "Nigdy",
+    "servers": "Dowolny serwer"
   }
 }

@@ -1218,7 +1218,9 @@
       "renewTitle": "为 {name} 创建新命令？",
       "renewDescription": "在主机上运行新的注册命令之前，现有代理仍然有效。",
       "renewPending": "正在创建",
-      "renewFailed": "无法创建命令"
+      "renewFailed": "无法创建命令",
+      "containerWorkspaces": "命令中包含容器",
+      "containerWorkspacesDescription": "下一条注册命令还会启动工作区容器所需的防火墙。"
     },
     "ssh": {
       "switch": "切换到代理",
@@ -1244,7 +1246,7 @@
       "confirm": "移除",
       "pending": "正在移除",
       "section": "危险区域",
-      "dialogDescription": "移除 {name} 会关闭其连接。使用此代理的机器和应用将无法使用，且仅对管理员可见。宽限期过后，它们的记录会被删除。",
+      "dialogDescription": "移除 {name} 会关闭其连接。使用此代理的机器和应用将无法使用，且仅对管理员可见。宽限期过后，它们的记录会被删除。在那里运行的容器会继续运行，直到你在该服务器上将其移除。",
       "impact": {
         "title": "{count, plural, other {# 台机器将无法使用}}",
         "none": "在此代理上未找到机器。",
@@ -1306,9 +1308,11 @@
         "virtualMachines": "通过 libvirt 管理虚拟机、网络和存储池。",
         "docker": "通过 Docker 套接字管理容器、镜像、网络和卷。",
         "access": "任一项都会使 Rebroid 对主机拥有与 root 相同的控制权。",
-        "choose": "请至少选择一项，也可两项都选。",
+        "choose": "请至少选择一项。",
         "accessOne": "这会使 Rebroid 对主机拥有与 root 相同的控制权。",
-        "dockerOff": "Docker 在 Rebroid 中已关闭。要查看此代理提供的内容，请在<link>功能</link>中将其开启。"
+        "dockerOff": "Docker 在 Rebroid 中已关闭。要查看此代理提供的内容，请在<link>功能</link>中将其开启。",
+        "containerWorkspaces": "运行工作区中的应用和桌面。需要 Docker，并会在主机上添加一个防火墙容器。",
+        "containersOff": "容器在 Rebroid 中已关闭。要在此代理上运行容器，请在<link>功能</link>中将其开启。"
       }
     },
     "connect": {
@@ -1472,7 +1476,12 @@
       "addresses": "其虚拟机的地址",
       "addressesDescription": "RDP、SSH 和 VNC 连接会自动找到虚拟机的地址。",
       "available": "可用",
-      "needsAgent": "需要代理"
+      "needsAgent": "需要代理",
+      "containerWorkspaces": "容器",
+      "containerWorkspacesDescription": "运行工作区中的应用和桌面。每个工作区会指定可使用的服务器。",
+      "containerWorkspacesMissing": "此主机上未运行容器所需的防火墙。要添加它，请在下方新建包含容器的注册命令。",
+      "containerWorkspacesOutdated": "此代理版本无法运行工作区的容器。请更新代理。",
+      "unavailable": "不可用"
     },
     "docker": {
       "title": "引擎",

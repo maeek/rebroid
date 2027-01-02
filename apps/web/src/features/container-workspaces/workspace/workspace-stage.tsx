@@ -51,6 +51,7 @@ export const WorkspaceStage = ({
       case 'firewallNeeded':
       case 'stoppedByItself':
       case 'unknown':
+      case 'serverAway':
         return {
           kind: 'unavailable',
           title: t(`page.stage.${view}.title`),

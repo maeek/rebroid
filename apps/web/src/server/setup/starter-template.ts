@@ -4,7 +4,7 @@ import type {
   SaveWorkspaceTemplateInput
 } from '@/shared/contracts/container-workspaces'
 
-/** The workspace that the editor would save for an image without a change: for everyone, with internet and a kept home. */
+/** The workspace that the editor would save for an image without a change: for everyone, with internet, a kept home and any server. */
 export const starterTemplate = (
   { id, name, defaults }: Pick<ContainerWorkspaceCatalogImage, 'id' | 'name' | 'defaults'>,
   limits: ContainerWorkspaceCatalog['limits']
@@ -18,6 +18,7 @@ export const starterTemplate = (
   containersPerUser: 1,
   audience: 'everyone',
   groupIds: [],
+  servers: null,
   settings: {
     memoryMb: Math.min(defaults.memoryMb, limits.maxMemoryMb),
     cpus: Math.min(defaults.cpus, limits.maxCpus),

@@ -259,6 +259,14 @@
       "noAccess": {
         "title": "You cannot open this screen",
         "description": "Your account can see this container, but cannot open its screen."
+      },
+      "serverAway": {
+        "title": "The server is not connected",
+        "description": "The container may still be running there. This page updates when the server connects again."
+      },
+      "serverRemoved": {
+        "title": "This container cannot start again",
+        "description": "The server with its files was removed from Rebroid."
       }
     },
     "details": {
@@ -284,7 +292,10 @@
       "home": "Profile",
       "homeKept": "Persistent. Files, settings and browser data stay when the container stops or its image is updated. Changes anywhere else are lost. Rebroid backups do not include profiles.",
       "homeClean": "This run started without the saved files. What you save now is deleted when the container stops, and the saved files are back at the next start.",
-      "homeDeleted": "Ephemeral. Files and settings are deleted when the container stops."
+      "homeDeleted": "Ephemeral. Files and settings are deleted when the container stops.",
+      "server": "Server",
+      "serverLocal": "This server",
+      "serverRemoved": "Removed from Rebroid"
     },
     "views": {
       "overview": "Overview",

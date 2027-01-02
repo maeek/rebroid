@@ -6,7 +6,7 @@ import { sizeLimits } from '../create/workspace-draft'
 import { imageIdText } from './template-draft'
 import type { DraftProblems, TemplateDraft } from './template-draft'
 import type { UserGroupOption } from '@/shared/contracts/auth-user'
-import type { ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'
+import type { ContainerWorkspaceCatalog, WorkspaceServers } from '@/shared/contracts/container-workspaces'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 import type { PageRead, Streamed } from '@/shared/model/streamed'
 
@@ -16,14 +16,17 @@ export type TemplateOptions = {
   groups: readonly UserGroupOption[]
   /** Undefined while they are being read, and null when they could not be. */
   gateways?: readonly EgressGatewayOption[] | null
+  /** Where containers can run. Undefined while that is being read, and null when it could not be. */
+  servers?: WorkspaceServers['servers'] | null
   /** Whether internet traffic can go through a gateway in this deployment. */
   egressRouting: boolean
 }
 
-/** How a page of the editor gets them. The gateways come from the container engine, so nothing waits for them. */
+/** How a page of the editor gets them. The gateways come from the container engine and the servers from their agents, so nothing waits for them. */
 export type TemplateOptionReads = {
-  options: Streamed<PageRead<Omit<TemplateOptions, 'gateways'>>>
+  options: Streamed<PageRead<Omit<TemplateOptions, 'gateways' | 'servers'>>>
   gateways: Streamed<NonNullable<TemplateOptions['gateways']> | null>
+  servers: Streamed<NonNullable<TemplateOptions['servers']> | null>
 }
 
 export type FieldErrors = Partial<Record<keyof TemplateDraft, string>>
@@ -62,6 +65,7 @@ export const useDraftErrors = (
   if (problems.cpus) errors.cpus = outOfRange(cpus)
   if (problems.localEntry && submitted) errors.localEntry = t('localNotAdded')
   if (problems.egressGatewayId && submitted) errors.egressGatewayId = t('gatewayMissing')
+  if (problems.servers) errors.servers = t(problems.servers as 'serversMissing')
   if (problems.containersPerUser) errors.containersPerUser = outOfRange(containersPerUser)
   if (problems.idleMinutes) errors.idleMinutes = outOfRange(idleMinutes)
   if (problems.environment) errors.environment = t('variables')

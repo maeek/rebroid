@@ -74,13 +74,41 @@ ${libvirt ? '      - /var/run/libvirt:/var/run/libvirt\n      - /var/lib/libvirt
 `
 })
 
+/** With the container that is the firewall of the workspaces' containers there. */
+const withFirewall = ({ command, compose }: VirtualMachineAgentCommand): VirtualMachineAgentCommand => ({
+  command: `${command}
+docker run -d --name rebroid-host-firewall --restart unless-stopped \\
+  --network host --cap-drop ALL --cap-add NET_ADMIN --cap-add NET_RAW \\
+  -v rebroid-host-firewall:/run/rebroid-firewall \\
+  ghcr.io/maeek/rebroid/app:latest host-firewall`,
+  compose: compose.replace(
+    '\nvolumes:\n  rebroid-host-agent:',
+    `
+  rebroid-host-firewall:
+    image: ghcr.io/maeek/rebroid/app:latest
+    container_name: rebroid-host-firewall
+    command: host-firewall
+    network_mode: host
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_RAW]
+    volumes:
+      - rebroid-host-firewall:/run/rebroid-firewall
+volumes:
+  rebroid-host-firewall:
+  rebroid-host-agent:`
+  )
+})
+
 /** What the orchestrator shows before there is a token. */
 const agentCommand = agentCommandWith('<token>')
 const dockerAgentCommand = agentCommandWith('<token>', true)
+const dockerOnlyCommand = agentCommandWith('<token>', true, false)
 export const agentCommands: AgentCommands = {
-  virtualMachines: agentCommand,
-  docker: agentCommandWith('<token>', true, false),
-  both: dockerAgentCommand
+  libvirt: agentCommand,
+  docker: dockerOnlyCommand,
+  'libvirt+docker': dockerAgentCommand,
+  'docker+containers': withFirewall(dockerOnlyCommand),
+  'libvirt+docker+containers': withFirewall(dockerAgentCommand)
 }
 
 export const hostEnrolment = (

@@ -13,11 +13,12 @@ const calm = {
 }
 const template = { id: 'template', name: 'Firefox' }
 const pull = { phase: 'contacting-registry', layersDone: 0, layersTotal: 0 } as const
+const here = { template, keepsHome: true, server: { state: 'ready' } } as const
 const view = (state: State, context: Partial<Parameters<typeof stageView>[1]> = {}) =>
-  stageView({ state, pull: null, template }, { ...calm, ...context })
+  stageView({ ...here, state, pull: null }, { ...calm, ...context })
 
 it('names every state in between', () => {
-  expect(stageView({ state: 'starting', pull, template }, calm)).toBe('downloading')
+  expect(stageView({ ...here, state: 'starting', pull }, calm)).toBe('downloading')
   expect(
     (['starting', 'stopping', 'removing', 'unknown', 'hibernating' as State] as const).map(state => view(state))
   ).toEqual(['starting', 'stopping', 'removing', 'unknown', 'unknown'])
@@ -35,4 +36,13 @@ it.each([
   [null, 'failed']
 ])('says why a stopped workspace does not run after %s', (code, expected) => {
   expect(view('stopped', { trouble: { code } })).toBe(expected)
+})
+
+it('says when its server is away or gone', () => {
+  const on = (state: State, server: ContainerWorkspace['server']['state'], keepsHome = true) =>
+    stageView({ ...here, keepsHome, state, pull: null, server: { state: server } }, calm)
+  expect(on('unknown', 'away')).toBe('serverAway')
+  expect(on('stopped', 'removed')).toBe('serverRemoved')
+  // Without files it starts anywhere.
+  expect(on('stopped', 'removed', false)).toBe('stopped')
 })

@@ -1,7 +1,12 @@
+import { unstable_rethrow } from 'next/navigation'
 import 'server-only'
 import { requireAdmin } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
-import { readContainerWorkspaceCatalog, readWorkspaceTemplates } from '@/server/orchestrator/container-workspaces/reads'
+import {
+  readContainerWorkspaceCatalog,
+  readWorkspaceServers,
+  readWorkspaceTemplates
+} from '@/server/orchestrator/container-workspaces/reads'
 import { listEgressGatewayOptionsAction } from '@/server/orchestrator/egress-gateways/options-actions'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
@@ -27,12 +32,22 @@ const readOptions = async () => {
   return { catalog, groups, egressRouting: isFeatureEffective(flags, 'feature.egress-gateways') }
 }
 
-/** What the editor offers. Gateways that cannot be read leave the rest of it usable. */
+const readServers = async () => {
+  try {
+    return await readWorkspaceServers()
+  } catch (error) {
+    unstable_rethrow(error)
+    return null
+  }
+}
+
+/** What the editor offers. Gateways and servers that cannot be read leave the rest of it usable. */
 export const getTemplateOptions = async (): Promise<TemplateOptionReads> => {
   await requireAdmin()
-  const [options, gateways] = await Promise.all([
+  const [options, gateways, servers] = await Promise.all([
     streamed(readOrchestratorPage(readOptions)),
-    streamed(listEgressGatewayOptionsAction().then(result => (result.ok ? result.data : null)))
+    streamed(listEgressGatewayOptionsAction().then(result => (result.ok ? result.data : null))),
+    streamed(readServers())
   ])
-  return { options, gateways }
+  return { options, gateways, servers }
 }

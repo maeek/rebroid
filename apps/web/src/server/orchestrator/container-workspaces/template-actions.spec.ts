@@ -48,7 +48,14 @@ const template: WorkspaceTemplate = {
   image: { id: null, name: 'ghcr.io/example/kiosk:1.0', category: null, downloadMb: null },
   idleMinutes: 60,
   needsFirewall: false,
-  management: { audience, groupIds, settings, imageReference: 'ghcr.io/example/kiosk:1.0', containers: 0 },
+  management: {
+    audience,
+    groupIds,
+    servers: null,
+    settings,
+    imageReference: 'ghcr.io/example/kiosk:1.0',
+    containers: 0
+  },
   createdAt: '2026-12-24T10:00:00.000Z',
   updatedAt: '2026-12-24T10:00:00.000Z'
 }
@@ -170,7 +177,7 @@ describe('workspace template actions', () => {
     expect(await offerWorkspaceTemplateAction({ id, enabled: true })).toMatchObject({ ok: true })
     expect(calls()).toEqual([`GET ${root}/${id}`, `PUT ${root}/${id}`])
     const [, init] = fetchMock.mock.calls[1] as [string, RequestInit]
-    expect(JSON.parse(String(init.body))).toEqual(input)
+    expect(JSON.parse(String(init.body))).toEqual({ ...input, servers: null })
     expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ action: 'container_workspace_template.update' })
     )

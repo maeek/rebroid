@@ -7,6 +7,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { enrolledAgentConnected, HostEnrolment, type useHostEnrolment } from './host-enrolment'
 import type { AgentCommandFormat } from './agent-command'
+import type { AgentServices } from './agent-services'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 /** Where the agent reaches this instance. */
@@ -47,7 +48,7 @@ export const HostEnrolmentStep = ({
   host,
   enrol,
   address,
-  docker,
+  services,
   format,
   onClose,
   onDone
@@ -55,7 +56,7 @@ export const HostEnrolmentStep = ({
   host: VirtualMachineHost
   enrol: ReturnType<typeof useHostEnrolment>
   address: string
-  docker: boolean
+  services: Omit<AgentServices, 'virtualMachines'>
   /** The format chosen before this step. */
   format?: AgentCommandFormat
   onClose: () => void
@@ -70,7 +71,7 @@ export const HostEnrolmentStep = ({
         enrolment={enrol.enrolment}
         renewing={enrol.pending}
         initialFormat={format}
-        onRenew={() => void enrol.renew(host, address, docker)}
+        onRenew={() => void enrol.renew(host, address, services)}
       />
       <DialogFooter>
         {enrolledAgentConnected(host) ? (

@@ -100,6 +100,7 @@ export const namedFields: Readonly<Record<string, NamedField>> = {
   groupIds: { fact: 'group', field: 'groups' },
   userIds: { fact: 'user', field: 'users' },
   hostIds: { fact: 'host', field: 'hosts' },
+  servers: { fact: 'host' },
   zoneIds: { fact: 'zone', field: 'zones' },
   automationId: { fact: 'workflow', field: 'workflow' },
   workflowId: { fact: 'workflow', field: 'workflow' },

@@ -14,6 +14,7 @@ import { withShownState } from './host-docker-state'
 import { machineTuningStorageClient } from './machine-tuning-storage-client'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineDetailRead, VirtualMachineNetworkMachine } from '@/shared/contracts/virtual-machines'
+import type { AgentCommandQuery } from '@rebroid/core/virtual-machines/hosts'
 
 const hostIdSchema = routeResourceId
 const uuidSchema = z.uuid()
@@ -114,7 +115,7 @@ export const readHosts = async () => {
 }
 
 /** How to start the agent of a host that serves what is asked for, without a token. */
-export const readAgentCommand = async (services: { virtualMachines: boolean; docker: boolean }) => {
+export const readAgentCommand = async (services: AgentCommandQuery) => {
   await authorizeHosts()
   return client.getAgentCommand(services)
 }

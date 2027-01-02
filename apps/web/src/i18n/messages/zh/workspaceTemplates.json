@@ -223,7 +223,29 @@
       "description": "容器访问互联网的方式。服务器本地网络上的地址始终直连。",
       "loadFailed": "无法读取网关列表。"
     },
-    "saveFailed": "无法保存模板"
+    "saveFailed": "无法保存模板",
+    "servers": {
+      "title": "服务器",
+      "label": "运行于",
+      "description": {
+        "kept": "新容器会分配到可用内存最多的服务器，并一直留在那里，因为其文件保存在该服务器上。",
+        "temporary": "每次启动都会使用可用内存最多的服务器。"
+      },
+      "zones": "区域可以进一步限制每个人可用的服务器。",
+      "any": "任意服务器",
+      "chosen": "所选服务器",
+      "local": "此服务器",
+      "gone": "已移除的服务器",
+      "memoryFree": "可用 {memory}",
+      "state": {
+        "away": "未连接",
+        "outdated": "代理版本过旧",
+        "no-engine": "没有 Docker",
+        "off": "Docker 已关闭",
+        "firewall": "没有防火墙",
+        "problem": "无法运行容器"
+      }
+    }
   },
   "problems": {
     "nameTooShort": "请至少输入 {min, plural, other {# 个字符}}。",
@@ -238,7 +260,9 @@
     "commandEmptyArgument": "参数不能为空。",
     "commandTooLong": "最多使用 {arguments, number} 个参数，每个不超过 {length, number} 个字符。",
     "imageUnknown": "镜像 {id} 已不再可用。请选择其他镜像。",
-    "gatewayMissing": "请选择网关。"
+    "gatewayMissing": "请选择网关。",
+    "serversMissing": "请至少选择一台服务器。",
+    "serversWithoutGateway": "网关仅在此服务器上可用。请包含此服务器，或不使用网关连接。"
   },
   "networks": {
     "empty": "请输入本地地址或 CIDR 范围。",

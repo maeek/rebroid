@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
-import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { agentHost, connectedState, localHost } from './host-fixtures'
 import { HostPageClient, type HostView } from './host-page-client'
+import { HostsWrapper } from './hosts-wrapper'
 import type { HostInventory } from './host-inventory-summary'
 import type { DockerEngine } from '@/shared/contracts/platform'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
@@ -67,7 +67,7 @@ const renderHost = (
       view={view}
       inventory={{ value: inventory }}
     />,
-    { wrapper: QueryClientWrapper }
+    { wrapper: HostsWrapper }
   )
 }
 

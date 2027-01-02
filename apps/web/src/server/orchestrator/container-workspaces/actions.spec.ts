@@ -23,6 +23,7 @@ const workspace = {
   id,
   name: 'Research',
   ownerUserId: 'user-1',
+  server: { id: 'local', name: null, state: 'ready' },
   state: 'starting',
   template: { id: templateId, name: 'Firefox' },
   keepsHome: true,

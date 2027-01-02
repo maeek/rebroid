@@ -8,6 +8,7 @@ import {
   type WorkspaceAudience,
   type WorkspaceHomeMode
 } from '@rebroid/core/contracts/container-workspace-values'
+import { localHostId } from '@rebroid/core/contracts/host-values'
 import { isPrivateNetworkCidr, normalizeIpv4Cidr } from '@rebroid/core/firewall/policy'
 import { machineColorOf, type MachineColorKey } from '@rebroid/core/machines/colors'
 import { formatCommandLine, parseCommandLine } from '@/shared/model/command-line'
@@ -42,6 +43,8 @@ export type TemplateDraft = {
   home: WorkspaceHomeMode
   audience: WorkspaceAudience
   groupIds: string[]
+  /** Where its containers run, or null for any server. */
+  servers: string[] | null
   access: OutboundAccessMode
   /** Null for the server's own connection, and empty while a gateway is still to be chosen. */
   egressGatewayId: string | null
@@ -73,6 +76,7 @@ const serverFields: readonly [path: string, field: keyof TemplateDraft][] = [
   ['color', 'color'],
   ['image', 'image'],
   ['groupIds', 'groupIds'],
+  ['servers', 'servers'],
   ['containersPerUser', 'containersPerUser'],
   ['settings.memoryMb', 'memoryGib'],
   ['settings.cpus', 'cpus'],
@@ -116,6 +120,7 @@ export const newDraft = (catalog: ContainerWorkspaceCatalog, image: TemplateDraf
   home: 'kept',
   audience: 'everyone',
   groupIds: [],
+  servers: null,
   access: 'internet',
   egressGatewayId: null,
   localNetworks: [],
@@ -188,6 +193,7 @@ export const draftOf = (
     home: homeOf(template),
     audience: known(workspaceAudiences, management?.audience, 'groups'),
     groupIds: existing(management?.groupIds ?? [], groups),
+    servers: management?.servers ?? null,
     containersPerUser: String(template.containersPerUser),
     ...(management?.settings ? settingsDraft(management.settings) : {})
   }
@@ -252,6 +258,8 @@ type ProblemCode =
   | 'outOfRange'
   | 'localNotAdded'
   | 'gatewayMissing'
+  | 'serversMissing'
+  | 'serversWithoutGateway'
   | 'variables'
   | CommandProblem
 export type DraftProblems = Partial<Record<keyof TemplateDraft, ProblemCode>>
@@ -266,14 +274,24 @@ export const hasInternet = ({ access }: Pick<TemplateDraft, 'access'>) => access
 
 const listsNetworks = ({ access }: TemplateDraft) => access !== 'unrestricted'
 
+/** Egress gateways are on Rebroid's own server alone. */
+const serversProblem = ({ servers, ...draft }: TemplateDraft) => {
+  if (servers?.length === 0) return 'serversMissing'
+  return servers && hasInternet(draft) && draft.egressGatewayId && !servers.includes(localHostId)
+    ? 'serversWithoutGateway'
+    : null
+}
+
 /** What keeps the draft from being saved, by field. `workspaceTemplates.problems.*` words each. */
 export const draftProblems = (draft: TemplateDraft, catalog: ContainerWorkspaceCatalog): DraftProblems => {
   const limits = sizeLimits(catalog)
   const command = commandProblem(draft.commandLine)
   const image = imageProblem(draft, catalog)
+  const servers = serversProblem(draft)
   return {
     ...(draft.name.trim().length < displayNameLength.min ? { name: 'nameTooShort' } : {}),
     ...(image ? { image } : {}),
+    ...(servers ? { servers } : {}),
     ...(sizeValue(draft.memoryGib, limits.memoryGib) === null ? { memoryGib: 'outOfRange' } : {}),
     ...(sizeValue(draft.cpus, limits.cpus) === null ? { cpus: 'outOfRange' } : {}),
     ...(listsNetworks(draft) && draft.localEntry.trim() ? { localEntry: 'localNotAdded' } : {}),
@@ -309,6 +327,7 @@ export const requestOf = (draft: TemplateDraft, catalog: ContainerWorkspaceCatal
   containersPerUser: Number(draft.containersPerUser),
   audience: draft.audience,
   groupIds: draft.audience === 'groups' ? draft.groupIds : [],
+  servers: draft.servers,
   settings: {
     memoryMb: memoryMbOf(Number(draft.memoryGib)),
     cpus: Number(draft.cpus),

@@ -5,6 +5,7 @@ import { machineColorOf } from '@rebroid/core/machines/colors'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -36,10 +37,12 @@ import {
 } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
+import { useContainersOnHosts } from './agent-services-field'
 import { connectedAgent, enrolledAgentConnected, HostEnrolment, useHostEnrolment } from './host-enrolment'
 import { agentServesDocker, hostServes, hostStateTone, isLocalHost, virtualMachineHostsQueryKey } from './host-model'
 import { useHostCache } from './use-host-cache'
 import { useHostReason } from './use-host-reason'
+import type { WorkspaceServers } from '@/shared/contracts/container-workspaces'
 import type { HostConsoleState } from '@/shared/contracts/virtual-machine-host-console'
 import type {
   UpdateVirtualMachineHostInput,
@@ -253,6 +256,17 @@ const changedFields = (draft: Draft, host: VirtualMachineHost) => {
 }
 
 type AgentFeatures = Pick<Draft, 'virtualMachines' | 'docker' | 'remoteDesktops'>
+/** Whether containers can run on the host, and why not. */
+export type HostContainers = WorkspaceServers['servers'][number]
+
+/** Whether the firewall that containers need runs beside the agent. Unknown while the agent does not say. */
+const hasContainerFirewall = ({ state, problem }: HostContainers) =>
+  state === 'ready' ? problem?.code !== 'workspace_needs_firewall' : null
+
+const containersTextKey = (containers: HostContainers) => {
+  if (containers.state === 'outdated') return 'containerWorkspacesOutdated'
+  return hasContainerFirewall(containers) === false ? 'containerWorkspacesMissing' : 'containerWorkspacesDescription'
+}
 
 const formId = 'host-connection-form'
 
@@ -264,6 +278,7 @@ const HostFeaturesSection = ({
   virtualMachinesEnabled,
   dockerEnabled,
   remoteDesktopsEnabled,
+  containers,
   value,
   disabled,
   onChange
@@ -272,6 +287,7 @@ const HostFeaturesSection = ({
   virtualMachinesEnabled: boolean
   dockerEnabled: boolean
   remoteDesktopsEnabled: boolean
+  containers?: HostContainers | null
   value: AgentFeatures
   disabled: boolean
   onChange: (patch: Partial<AgentFeatures>) => void
@@ -317,6 +333,16 @@ const HostFeaturesSection = ({
           />
         </SettingsField>
       ) : null}
+      {containers ? (
+        <SettingsField
+          label={t('containerWorkspaces')}
+          description={t(containersTextKey(containers))}
+        >
+          <Badge variant={containers.state === 'ready' && !containers.problem ? 'success' : 'neutral'}>
+            {t(containers.state === 'ready' && !containers.problem ? 'available' : 'unavailable')}
+          </Badge>
+        </SettingsField>
+      ) : null}
       {remoteDesktopsEnabled ? (
         <SettingsField
           label={t('remoteDesktops')}
@@ -344,6 +370,7 @@ export const HostConnectionSection = ({
   virtualMachinesEnabled,
   dockerEnabled,
   remoteDesktopsEnabled,
+  containers,
   lead,
   access,
   children
@@ -352,6 +379,7 @@ export const HostConnectionSection = ({
   virtualMachinesEnabled: boolean
   dockerEnabled: boolean
   remoteDesktopsEnabled: boolean
+  containers?: HostContainers | null
   /** Notices that lead the page, above the form. */
   lead?: ReactNode
   /** Rows that belong to Connection but sit outside the form, such as the access key. */
@@ -534,6 +562,7 @@ export const HostConnectionSection = ({
             virtualMachinesEnabled={virtualMachinesEnabled}
             dockerEnabled={dockerEnabled}
             remoteDesktopsEnabled={remoteDesktopsEnabled}
+            containers={containers}
             value={draft}
             disabled={pending}
             onChange={set}
@@ -556,11 +585,13 @@ export const HostConnectionSection = ({
 export const HostAgentSection = ({
   host,
   virtualMachinesEnabled,
-  dockerEnabled
+  dockerEnabled,
+  containers
 }: {
   host: VirtualMachineHost
   virtualMachinesEnabled: boolean
   dockerEnabled: boolean
+  containers?: HostContainers | null
 }) => {
   const t = useTranslations('virtualMachines.hosts.agent')
   const addDialog = useTranslations('virtualMachines.hosts.addDialog')
@@ -572,6 +603,10 @@ export const HostAgentSection = ({
   // Docker is all there is to an agent while virtual machines are off, in Rebroid or for this host.
   const choosesDocker = dockerEnabled && virtualMachinesEnabled && host.virtualMachines
   const docker = choosesDocker ? (chosenDocker ?? agentServesDocker(host)) : dockerEnabled
+  const hasFirewall = containers ? hasContainerFirewall(containers) === true : false
+  const [chosenContainers, setChosenContainers] = useState<boolean | null>(null)
+  const choosesContainers = useContainersOnHosts().offered && docker
+  const containerWorkspaces = choosesContainers && (chosenContainers ?? hasFirewall)
   const [confirming, setConfirming] = useState(false)
   const connected = enrol.enrolment !== null && enrolledAgentConnected(host)
   // The command has done its work, so it leaves the panel.
@@ -585,7 +620,8 @@ export const HostAgentSection = ({
   const renew = () => {
     // The old agent goes away before the new one connects, and with it what it served.
     setChosenDocker(docker)
-    return enrol.renew(host, address.trim(), docker)
+    setChosenContainers(containerWorkspaces)
+    return enrol.renew(host, address.trim(), { docker, containerWorkspaces })
   }
   return (
     <SettingsSection
@@ -638,12 +674,26 @@ export const HostAgentSection = ({
           />
         </SettingsField>
       ) : null}
+      {choosesContainers ? (
+        <SettingsField
+          label={t('containerWorkspaces')}
+          description={t('containerWorkspacesDescription')}
+          controlId='host-agent-containers'
+        >
+          <Checkbox
+            id='host-agent-containers'
+            checked={containerWorkspaces}
+            onCheckedChange={checked => setChosenContainers(checked === true)}
+          />
+        </SettingsField>
+      ) : null}
       {enrol.enrolment && !connected ? (
         <SettingsBlock>
           <HostEnrolment
             host={host}
             enrolment={enrol.enrolment}
             replaces={host.state.state !== 'not-enrolled'}
+            hadFirewall={hasFirewall}
           />
         </SettingsBlock>
       ) : null}

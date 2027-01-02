@@ -13,6 +13,7 @@ export type {
   StartContainerWorkspace as StartContainerWorkspaceInput,
   WorkspaceCatalog as ContainerWorkspaceCatalog,
   WorkspaceCatalogImage as ContainerWorkspaceCatalogImage,
+  WorkspaceServers,
   WorkspaceTemplate,
   WorkspaceTemplates,
   WorkspaceTemplateSettings,

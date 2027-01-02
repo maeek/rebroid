@@ -448,11 +448,15 @@ The apps and desktops that come with Rebroid are images from [linuxserver.io](ht
 | **Profile**        | **Persistent profile** keeps the files, settings and browser data of each container between starts. Turned off, they are deleted at every stop                                                                                               |
 | **Access**         | Everyone who may start containers, or only the groups you select. A workspace that is not offered stays visible to administrators                                                                                                            |
 | **Network access** | Approved destinations only, the internet, or unrestricted, with addresses on your LAN that its containers may reach. Rebroid and its server stay blocked. Without internet, names don't resolve                                              |
+| **Servers**        | Any server, or the ones you choose. You see it once an agent can run containers                                                                                                                                                             |
 | **Internet route** | A direct connection or an [egress gateway](egress-gateways.md)                                                                                                                                                                               |
 | **Limits**         | Containers per account from this workspace, and when one that nobody watches stops                                                                                                                                                           |
 | **Screen**         | Clipboard, file uploads and file downloads                                                                                                                                                                                                   |
 | **Start-up**       | Arguments for the app where the image takes them, such as `--kiosk https://example.com` for Chromium, environment variables, and a command for the container. The command runs beside the app, and the container stops when the command ends |
 
+- With more than one server, Rebroid starts a container on the one with the most free memory that the workspace and the [zones](operations.md#zones) of the account allow.
+  A container with a persistent profile stays on the server that has its files.
+  An egress gateway works on the server of Rebroid only.
 - A change applies when a container starts the next time.
   **Persistent profile** applies to new containers only.
 - **Your own image** takes the full name of an image that is built on a linuxserver.io image with Selkies 2.3.1, such as `ghcr.io/example/desktop:1.0`.

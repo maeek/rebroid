@@ -2025,7 +2025,8 @@
     "everyone": "面向所有人",
     "users": "账户",
     "zone_hosts": "主机",
-    "zones": "区域"
+    "zones": "区域",
+    "servers": "服务器"
   },
   "help": {
     "backup_create_label": "会成为文件名的一部分，例如 nightly 或 before-update。",
@@ -2536,6 +2537,7 @@
     "dhcp_hosts_mac": "无",
     "dhcp_hosts_name": "无",
     "sizeBytes": "与映像相同",
-    "never": "永不"
+    "never": "永不",
+    "servers": "任意服务器"
   }
 }

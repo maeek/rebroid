@@ -111,6 +111,7 @@ export const useWorkspaceScreen = ({
   const startable =
     containerWorkspaceSwitch(workspace) === 'start' &&
     view !== 'templateDeleted' &&
+    view !== 'serverRemoved' &&
     view !== 'withdrawn' &&
     view !== 'templateUnreadable'
   const actions = useContainerActions({

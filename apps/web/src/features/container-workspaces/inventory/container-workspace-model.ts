@@ -6,6 +6,7 @@ import type { InventoryModel } from '@/shared/model/machines/machine-inventory'
 /** What the list asks of a container workspace. */
 export const containerWorkspaceModel: InventoryModel<ContainerWorkspaceListItem> = {
   href: item => containerWorkspaceHref(item.id),
+  hostId: item => item.workspace.server.id,
   running: item => item.workspace.state === 'running',
   matchesStatus: ({ workspace: { state, problem } }, status) => {
     if (status === 'running' || status === 'stopped') return state === status
@@ -14,8 +15,8 @@ export const containerWorkspaceModel: InventoryModel<ContainerWorkspaceListItem>
     return false
   },
   matchesSearch: ({ name, ownerDisplayName, workspace }, search) =>
-    [name, containerWorkspaceOrigin(workspace), workspace.image.name, ownerDisplayName].some(text =>
-      text?.toLocaleLowerCase().includes(search)
+    [name, containerWorkspaceOrigin(workspace), workspace.image.name, workspace.server.name, ownerDisplayName].some(
+      text => text?.toLocaleLowerCase().includes(search)
     ),
   artwork: ({ workspace }) => containerWorkspaceSearchArtwork(workspace.image.id, workspace.color),
   keywords: ({ workspace, ownerDisplayName }) => [

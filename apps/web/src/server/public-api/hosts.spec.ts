@@ -103,7 +103,10 @@ describe('hosts through the public API', () => {
     const agent = { name: 'Lab', address: 'https://rebroid.example.com' }
     expect(await send(credential, 'POST', '/hosts', agent)).toMatchObject({ status: 201, body: { enrolment } })
     expect(api.changes).toEqual([
-      { path: `POST ${root}`, body: { kind: 'agent', ...agent, virtualMachines: true, docker: false } }
+      {
+        path: `POST ${root}`,
+        body: { kind: 'agent', ...agent, virtualMachines: true, docker: false, containerWorkspaces: false }
+      }
     ])
   })
 

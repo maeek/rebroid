@@ -41,7 +41,7 @@ const listQuery = listPageQuery.extend({
 })
 
 // The core schemas carry names of components that this API's document does not have, so take their fields only.
-const { idleLimit, image, files, ...fields } = containerWorkspaceSchema.shape
+const { idleLimit, image, files, server, ...fields } = containerWorkspaceSchema.shape
 
 const listed = z.object({
   target: containerWorkspaceTargetSchema.meta({
@@ -53,7 +53,11 @@ const listed = z.object({
   template: z.string().nullable().meta({ description: 'The workspace it was started from, or null when it is gone.' }),
   ownerUserId: fields.ownerUserId,
   keepsHome: fields.keepsHome,
-  cleanRun: fields.cleanRun
+  cleanRun: fields.cleanRun,
+  server: z.object(server.shape).meta({
+    description:
+      'Where it ran last. Its name is null on the server of Rebroid without a name, and when the server was removed.'
+  })
 })
 
 const details = listed.extend({

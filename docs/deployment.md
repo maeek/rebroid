@@ -483,9 +483,10 @@ The host needs Docker and must reach the address you open Rebroid at, directly o
 It can be behind NAT.
 
 1. Open **Administration → Agents**, choose **Add agent** and keep **Agent** selected.
-2. Choose what Rebroid manages there: **Virtual machines**, **Docker** or both.
+2. Choose what Rebroid manages there: **Virtual machines**, **Docker** and **Containers**, which are the apps and desktops of [workspaces](user-guide.md#workspaces).
    The command gives the agent only what you choose: the libvirt directories, the Docker socket, or both.
-   You see the choice only while both features are on in Rebroid.
+   **Containers** needs Docker and starts a second container, the firewall that keeps them away from the host and its network.
+   You see only what is turned on in Rebroid.
    While Docker is off there, the agent gets libvirt alone.
    While virtual machines are off, it gets both, so that you can turn them on later.
 3. Enter a name and the **Rebroid address**, such as `https://rebroid.example.com` or `https://192.168.1.11:3443`.
@@ -497,17 +498,19 @@ It can be behind NAT.
 5. The dialog shows the name and address of the host when its agent connects.
    Check that it is the one you meant.
 
-To add virtual machines or Docker later, see [Operations](operations.md#add-virtual-machines-docker-or-rdp-to-a-host).
+To add virtual machines, Docker or containers later, see [Operations](operations.md#add-virtual-machines-docker-containers-or-rdp-to-a-host).
 
 The container is named `rebroid-host-agent`.
 It keeps its key in a volume, uses the host's network and opens no port.
+With **Containers** there is also `rebroid-host-firewall`.
+It runs the image of Rebroid itself, may change the firewall rules of the host and talks only to the agent.
 
 - **SELinux.** If the agent's log says that the libvirt socket refused access, add `--security-opt label=disable` to the `docker run` command, or `security_opt: [label=disable]` to the service.
 - **Docker socket in another place.** If it is not `/var/run/docker.sock`, change the part before the colon in that mount.
 - **Podman.** Replace `docker` with `podman` in the command.
   This is not tested yet.
   Remove the `/dev/dri` mount if the host has no GPU, because Podman does not start with a missing directory.
-- **No internet on the host.** Load the `host-agent` image from the [archives](#offline-hosts) first.
+- **No internet on the host.** Load the `host-agent` image from the [archives](#offline-hosts) first, and for **Containers** the `app` image too.
 
 [Operations](operations.md#virtual-machine-hosts) covers updating agents, moving Rebroid and hosts that stay unreachable.
 
@@ -664,9 +667,12 @@ Rebroid can run apps, such as Firefox, LibreOffice and VS Code, and Linux deskto
 4. Under **Administration → Apps and desktops → Workspaces**, add what they can start.
    Users see nothing until there is a [workspace](user-guide.md#workspaces).
 
-Containers run on this host only.
-Their images come from Docker Hub, and the first start of each downloads 0.5–1.5 GB.
+Their images come from Docker Hub, and the first start of each on a server downloads 0.5–1.5 GB.
 [Settings](configuration.md#containers) limit how many run, how much memory and CPU they use, and whether they reach your LAN.
+
+**On other servers.** Containers also run on servers with an [agent](#add-a-host-with-an-agent) that you added with **Containers**, or [changed](operations.md#add-virtual-machines-docker-containers-or-rdp-to-a-host) to run them.
+Each [workspace](user-guide.md#workspaces) says which servers it may use.
+The firewall there is always needed, even where `CONTAINER_WORKSPACE_ALLOW_LAN` is on, and egress gateways work on this host only.
 
 ## ReDroid host checks
 

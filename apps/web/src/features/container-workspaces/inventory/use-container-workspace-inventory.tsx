@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { localHostId } from '@rebroid/core/contracts/host-values'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
@@ -94,6 +95,8 @@ export function useContainerWorkspaceInventory({
     () => (list ? toContainerWorkspaceListItems(list.workspaces, ownerNames) : noItems),
     [list, ownerNames]
   )
+  /** Which server says nothing while all of them run on Rebroid's own. */
+  const onOtherServers = all.some(({ workspace }) => workspace.server.id !== localHostId)
   const rows = useMemo(
     () => all.filter(item => matchesInventory(item, containerWorkspaceModel, filters, userId)),
     [all, filters, userId]
@@ -155,7 +158,12 @@ export function useContainerWorkspaceInventory({
   /** Most containers have the name of what they were made from, which is not worth saying twice. */
   const captionOf = ({ name, workspace, ownerDisplayName }: ContainerWorkspaceListItem) => {
     const origin = containerWorkspaceOrigin(workspace)
-    return [tMachines('source.container'), origin === name ? null : origin, showOwner ? ownerDisplayName : null]
+    return [
+      tMachines('source.container'),
+      origin === name ? null : origin,
+      onOtherServers ? workspace.server.name : null,
+      showOwner ? ownerDisplayName : null
+    ]
       .filter(Boolean)
       .join(' · ')
   }

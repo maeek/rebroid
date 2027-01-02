@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { notFound, unstable_rethrow } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
+import { readWorkspaceServers } from '@/server/orchestrator/container-workspaces/reads'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { readHosts, readNetworks, readStoragePools } from '@/server/orchestrator/virtual-machines/reads'
@@ -47,6 +48,9 @@ export const HostPageEntry = async ({ hostId, children }: { hostId: string; chil
         )
       )
     : undefined
+  const containers = isFeatureEffective(features, 'feature.container-workspaces')
+    ? await streamed(settled(readWorkspaceServers).then(servers => servers?.find(({ id }) => id === hostId) ?? null))
+    : undefined
   return (
     <HostPageFrame
       hostId={hostId}
@@ -55,6 +59,7 @@ export const HostPageEntry = async ({ hostId, children }: { hostId: string; chil
       {...dockerOnHosts(features?.features.find(({ key }) => key === 'feature.docker'))}
       remoteDesktopsEnabled={isFeatureEffective(features, 'feature.remote-desktops')}
       inventory={inventory}
+      containers={containers}
     >
       {children}
     </HostPageFrame>

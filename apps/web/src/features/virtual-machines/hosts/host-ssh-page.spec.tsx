@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { acceptHostKeyAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { actionError } from '@/shared/actions/action-result'
-import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { hostKey, localHost, sshHost } from './host-fixtures'
 import { HostPageClient, type HostView } from './host-page-client'
+import { HostsWrapper } from './hosts-wrapper'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
@@ -57,9 +57,9 @@ const page = (host: VirtualMachineHost, view: HostView, consoles: HostConsoleSta
     />
   )
 }
-const renderHost = (host: VirtualMachineHost) => render(page(host, 'settings'), { wrapper: QueryClientWrapper })
+const renderHost = (host: VirtualMachineHost) => render(page(host, 'settings'), { wrapper: HostsWrapper })
 const renderOverview = (host: VirtualMachineHost, consoles?: HostConsoleStates) =>
-  render(page(host, 'overview', consoles), { wrapper: QueryClientWrapper })
+  render(page(host, 'overview', consoles), { wrapper: HostsWrapper })
 
 const connection = () => screen.getByRole('region', { name: /cannot reach|Connecting to|is turned off/ })
 

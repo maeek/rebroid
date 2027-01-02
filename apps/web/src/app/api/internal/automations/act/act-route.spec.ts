@@ -23,6 +23,7 @@ const workspace = {
   name: 'Browser',
   color: null,
   ownerUserId: 'admin',
+  server: { id: 'local', name: null, state: 'ready' },
   state: 'running',
   template: { id: 't', name: 'Browser' },
   keepsHome: true,

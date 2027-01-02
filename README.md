@@ -199,11 +199,12 @@ It adds two services and keeps your data when you put it in the same folder.
 
 ## Add another server
 
-Rebroid can manage the virtual machines and Docker of other servers.
+Rebroid can manage the virtual machines and Docker of other servers, and run containers with apps and desktops there.
 A small agent runs there and connects to Rebroid, so the server opens no port and can be behind NAT.
 
 1. Open **Administration → Agents** and choose **Add agent**.
-2. Enter the address where that server reaches Rebroid, and select **Docker** if you want to manage its containers too.
+2. Enter the address where that server reaches Rebroid, and select what Rebroid manages there.
+   **Containers** is for apps and desktops, and adds a firewall container.
 3. Copy the command or the Compose file that Rebroid shows, and run it on the server within an hour.
 
 The Compose file looks like this.

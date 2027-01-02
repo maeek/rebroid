@@ -5,7 +5,8 @@ Built for the host Rebroid runs on, and tried on a Linux host with Firefox.
 (Amended 2026-12-22: it was a proposal and showed workspaces over VNC.
 Amended 2026-12-24: built without the prototype that was planned first, and with a stream process that joins no workspace network.
 Amended 2026-12-25: administrators configure what users start.
-Amended 2026-12-26: screens come from the console's address in a sandboxed page, and no longer from a second port or host name.)
+Amended 2026-12-26: screens come from the console's address in a sandboxed page, and no longer from a second port or host name.
+Amended 2027-01-02: workspaces also run on the hosts of agents.)
 
 Rebroid runs Docker containers with a desktop or a single app, such as a browser, and streams them to the user's browser.
 These are **Container workspaces**: another kind of **Machine** (ADR-0008) with its own domain module beside Android devices and VMs (ADR-0002, ADR-0003).
@@ -60,6 +61,14 @@ They share the Docker **Backend** with **Managed devices**, but none of the devi
   All of these need the firewall.
   An operator can open the local network for all workspaces with direct internet access.
   Only those may then also start without the firewall.
+- **Other hosts.** An agent can run workspaces too, in the same way.
+  A template says which hosts its containers may use, or all of them, and zones (ADR-0018) narrow that for each account.
+  Rebroid takes the one with the most free memory at each start, and a person never chooses.
+  A workspace with saved files starts where they are: files don't move between hosts by themselves.
+  A firewall of its own runs beside the agent, in a container that alone has the right to change rules.
+  On an agent's host it is always needed, whatever the operator opened on Rebroid's own.
+  The agent checks each container against what a workspace may be before it creates one, because the orchestrator is not the only thing that could call it.
+  (Added 2027-01-02.)
 - **Life.** Every start makes a new container from the pinned image, so updates and a clean system come with it.
   Only the home volume stays, and a template can make its containers ephemeral, which deletes that at every stop too.
   A user can ask for an ephemeral container where the template keeps files, start a stopped one once without its files, or delete them.
@@ -85,6 +94,10 @@ They share the Docker **Backend** with **Managed devices**, but none of the devi
     All screens still come from one address, so the browser may keep them in one process with the console.
 - **A separate stream process.** What a container sends is untrusted.
   The process that opens the connection must not hold the engine socket, which is root on the host.
+  (Amended 2027-01-02: on the host of an agent, the agent opens it, and the agent holds that socket.
+  It copies the bytes of a screen without reading them.
+  It does read the short answers of the files and the pictures, whose size and shape it checks.
+  A process of its own there would cost every host a third container; it can come later behind the same operations.)
 - **The relay joins no workspace network.** The first plan put it on every one of them.
   A container on several networks can become a way from one to the next, and it needs the engine to attach it at each start.
   From the host's network it reaches every workspace over the bridge that is there anyway.
@@ -114,7 +127,6 @@ They share the Docker **Backend** with **Managed devices**, but none of the devi
 - **Workflows.** A workspace is a **Workflow target** (ADR-0011).
   A run uses its screen, mouse and keyboard through the image's own Computer Use interface, with a token that never leaves Rebroid.
   While it holds the screen, people see it and cannot use it or change its size.
-- **Other hosts.** The agent doesn't open streams yet (ADR-0010).
 - **Backups of home folders.** They are not part of a backup of Rebroid.
 
 ## Considered Options

@@ -36,7 +36,8 @@ import { ZonesSelect } from '@/shared/ui/zones/zones-select'
 import { AddHostStepper, type AddedHostKind } from './add-host-stepper'
 import { AddSshHostSteps, type SshStep } from './add-ssh-host-steps'
 import { AgentCommandBlock, type AgentCommandFormat, type AgentCommands } from './agent-command'
-import { AgentServicesField, type AgentServices } from './agent-services-field'
+import { agentServicesKey, type AgentServices } from './agent-services'
+import { AgentServicesField, useContainersOnHosts } from './agent-services-field'
 import { AgentAddressField, HostEnrolmentStep } from './host-dialog-parts'
 import { useHostEnrolment } from './host-enrolment'
 import { virtualMachineHostsQueryKey } from './host-model'
@@ -64,17 +65,11 @@ const emptyDraft: Draft = {
   name: '',
   zoneIds: [defaultZoneId],
   agentAddress: null,
-  services: { virtualMachines: true, docker: false },
+  services: { virtualMachines: true, docker: false, containerWorkspaces: false },
   address: '',
   port: '22',
   username: '',
   fingerprint: ''
-}
-
-/** What the command starts, before there is a token. Null when nothing is chosen. */
-const commandFor = (commands: AgentCommands, { virtualMachines, docker }: AgentServices) => {
-  if (virtualMachines) return docker ? commands.both : commands.virtualMachines
-  return docker ? commands.docker : null
 }
 
 const toInput = (draft: Draft, services: AgentServices): CreateVirtualMachineHostInput =>
@@ -96,6 +91,12 @@ const toInput = (draft: Draft, services: AgentServices): CreateVirtualMachineHos
         ...(draft.fingerprint.trim() ? { hostKeyFingerprint: draft.fingerprint.trim() } : {}),
         zoneIds: draft.zoneIds
       }
+
+/** What of the choice shows nothing in Rebroid until it is turned on there: the key of its hint, or null. */
+const turnedOffService = (services: AgentServices, off: { docker: boolean; containers: boolean }) => {
+  if (off.docker && services.docker) return 'dockerOff'
+  return off.containers && services.containerWorkspaces ? 'containersOff' : null
+}
 
 /** The clipboard can refuse, as on a page without HTTPS. The next step shows the command either way. */
 const copyCommand = async (command: string) => {
@@ -236,13 +237,19 @@ export const AddHostDialog = ({
   const { run, pending, failure, clearFailure } = useAction()
   const [created, setCreated] = useState<VirtualMachineCreatedHost | null>(initial?.created ?? null)
   const enrol = useHostEnrolment(initial?.created?.enrolment ?? undefined)
-  // With one of the two off in Rebroid there is nothing to choose. The agent keeps libvirt for when it is turned on.
-  const choosesServices = dockerEnabled && virtualMachinesEnabled
-  const services = choosesServices ? draft.services : { virtualMachines: true, docker: dockerEnabled }
+  const containers = useContainersOnHosts()
+  const choosesServices = dockerEnabled && (virtualMachinesEnabled || containers.offered)
+  // With virtual machines off, the agent keeps libvirt for when they are turned on.
+  const services: AgentServices =
+    dockerEnabled && virtualMachinesEnabled
+      ? draft.services
+      : { ...draft.services, virtualMachines: true, docker: dockerEnabled }
+  const turnedOff = turnedOffService(services, { docker: dockerTurnedOff, containers: containers.turnedOff })
   const input = toInput(draft, services)
   const complete = input.kind === 'agent' ? services.virtualMachines || services.docker : input.username !== ''
   const ready = input.name !== '' && input.address !== '' && complete
-  const command = commands ? commandFor(commands, services) : commands
+  // Nothing chosen has no command.
+  const command = commands ? (commands[agentServicesKey(services)] ?? null) : commands
 
   const change = (patch: Partial<Draft>) => setDraft(current => ({ ...current, ...patch }))
   const submit = async () => {
@@ -327,16 +334,17 @@ export const AddHostDialog = ({
           {choosesServices ? (
             <AgentServicesField
               overSsh={draft.kind === 'ssh'}
-              value={draft.kind === 'ssh' ? { virtualMachines: true, docker: false } : draft.services}
+              value={draft.kind === 'ssh' ? emptyDraft.services : services}
+              virtualMachinesEnabled={virtualMachinesEnabled}
               onChange={next => change({ services: next })}
             />
           ) : null}
-          {dockerTurnedOff && draft.kind === 'agent' && services.docker ? (
+          {turnedOff && draft.kind === 'agent' ? (
             <Hint
               live
               tone='warning'
             >
-              {t.rich('services.dockerOff', {
+              {t.rich(`services.${turnedOff}`, {
                 link: chunks => (
                   <Link
                     href={pagePath('/admin/system/features')}
@@ -449,7 +457,7 @@ export const AddHostDialog = ({
           host={host}
           enrol={enrol}
           address={input.address}
-          docker={services.docker}
+          services={services}
           format={format}
           onClose={close}
           onDone={openHost}
