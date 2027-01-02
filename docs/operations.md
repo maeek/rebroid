@@ -610,6 +610,27 @@ docker compose up -d
 These sections are about hosts connected through an [agent](deployment.md#add-a-host-with-an-agent).
 Run the commands on that host.
 
+### Zones
+
+A zone says which accounts can create and start machines on which agents.
+At first there is one, **Default**, with every agent and every account, so nothing is limited.
+Administrators can use every agent and need no zone.
+
+1. Open **Administration → Agents → Zones** and choose **Add zone**.
+2. Choose its agents.
+   The server that Rebroid runs on is one of them.
+3. Choose everyone, or the groups and accounts that can use these agents.
+4. Take the agents out of **Default** if only the people of the new zone are to use them.
+
+An agent, an account and a group can be in several zones, and an account can use the agents of all of its zones.
+With more than one zone, you can also choose them when you add an agent, on the **Settings** page of an agent, and on the pages of an account and of a group.
+
+Somebody who loses an agent can still open, stop and delete their machines there, but not start them.
+Rebroid stops nothing by itself, and tells you who loses what before you save.
+What an account may do at all stays a matter of its [permissions](user-guide.md).
+
+Zones limit nothing while **Agents** is turned off.
+
 ### Turn agents off
 
 **Agents** under **Administration → System → Features** disconnects every other server at once, also those over SSH.

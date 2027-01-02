@@ -110,6 +110,12 @@ The Rebroid program that runs on another **Host**, connects to Rebroid and drive
 In code and docs that also mention AI, say host agent.
 _Avoid_: Daemon, worker, connector
 
+**Zone**:
+A set of **Agents** and the accounts that may create and start machines on them.
+The server Rebroid runs on can be in one like any other.
+It says where somebody may run machines, and permissions say what they may do.
+_Avoid_: Region, cluster, location, pool
+
 **Enrolment**:
 Giving an **Agent** its identity: the command an admin runs on the host holds a one-time token, which the agent exchanges for its certificate.
 _Avoid_: Registration, pairing

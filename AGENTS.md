@@ -99,6 +99,9 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
   The kinds of machine never import each other.
   `docker`, `libvirt` and `host-metrics` use `host-agents/contracts`; `host-agents` imports none of them.
   `docker-maintenance` and `virtual-machines` take their resource history from `host-metrics/contracts`; `host-metrics` imports no kind.
+- `zones` says which accounts may run machines on which hosts ([ADR-0018](docs/adr/0018-zones-say-who-runs-machines-where.md)) and imports no kind.
+  Ask `ZONES` before every create and start on behalf of an account, and never before an open, a stop or a delete.
+  Such a route takes the groups of the account from web.
 - The sign-ins that accounts save for remote desktops are `saved-sign-ins`.
   `remote-desktops` and `virtual-machines` use them through its contract.
 - Consoles and container screens share the bookkeeping of sessions in `console-sessions`, which also holds the VNC, RDP and SSH protocol code and imports only `common`.
