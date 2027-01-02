@@ -8,11 +8,12 @@ const disabled = { ok: true, status: 'disabled', message: 'Disabled' } as const;
 const setup = () => {
   const flags = {
     engine: true,
+    dockerThroughAgents: false,
     enabled: new Set(['feature.docker', 'feature.android']),
   };
   let flagsChanged!: () => void;
   const features = {
-    isInstalled: () => flags.engine,
+    isInstalled: () => flags.engine || flags.dockerThroughAgents,
     isEnabled: (key: string) => flags.engine && flags.enabled.has(key),
     getManifest: () => ({
       features: ['feature.docker', 'feature.android', 'feature.ocr'].map(
@@ -46,6 +47,7 @@ const setup = () => {
     ocr as never,
     settings as never,
     features as never,
+    { isInstalled: () => flags.engine } as never,
   );
   return {
     flags,
@@ -198,8 +200,13 @@ it('checks the device runtime and display only while Android is on, and the engi
   for (const check of Object.values(docker))
     expect(check).not.toHaveBeenCalled();
 
-  flags.engine = true;
+  expect((await diagnostics.ready()).ok).toBe(false);
+  flags.dockerThroughAgents = true;
   flags.enabled.delete('feature.android');
+  expect((await diagnostics.ready()).ok).toBe(true);
+
+  flags.engine = true;
+  flags.dockerThroughAgents = false;
   expect(await diagnostics.read(false)).toMatchObject({
     ok: false,
     services: { docker: offline, runtime: notChecked, display: notChecked },

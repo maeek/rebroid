@@ -31,6 +31,10 @@ export const featureSupportSchema = named("FeatureSupportDto", {
     description:
       "Set while the feature is available, but the message names something that will probably keep it from working.",
   }),
+  throughAgents: z.literal(true).optional().meta({
+    description:
+      "Set while the feature is available only through agents, because Rebroid's own server lacks what it needs.",
+  }),
 });
 export type FeatureSupport = z.output<typeof featureSupportSchema>;
 

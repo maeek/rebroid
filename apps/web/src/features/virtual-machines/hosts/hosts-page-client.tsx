@@ -27,7 +27,9 @@ export const HostsPageClient = ({
   source,
   commands: commandsSource,
   featureEnabled,
-  dockerEnabled
+  dockerEnabled,
+  localDocker = dockerEnabled,
+  dockerTurnedOff = false
 }: {
   source?: Streamed<PageRead<VirtualMachineHost[]>>
   /** How to start an agent, without a token. Null when it could not be read, which only leaves the preview out. */
@@ -36,6 +38,10 @@ export const HostsPageClient = ({
   featureEnabled: boolean
   /** Whether Docker is on, so that a new agent can be given the engine of its host. */
   dockerEnabled: boolean
+  /** Whether Rebroid's own server serves Docker too. */
+  localDocker?: boolean
+  /** Whether Docker has to be turned on before an agent shows its own. */
+  dockerTurnedOff?: boolean
 }) => {
   const t = useTranslations('virtualMachines.hosts')
   const queryClient = useQueryClient()
@@ -93,7 +99,7 @@ export const HostsPageClient = ({
           machineCounts={machineCounts}
           machines={list?.machines}
           virtualMachinesEnabled={featureEnabled}
-          dockerEnabled={dockerEnabled}
+          localDocker={localDocker}
           loading={!live.hosts}
           onAdd={() => setAdding(true)}
         />
@@ -103,6 +109,7 @@ export const HostsPageClient = ({
         hosts={hosts}
         commands={commands}
         dockerEnabled={dockerEnabled}
+        dockerTurnedOff={dockerTurnedOff}
         virtualMachinesEnabled={featureEnabled}
         onOpenChange={setAdding}
       />

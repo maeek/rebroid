@@ -7,7 +7,7 @@ import type {
   DockerStorage,
   DockerStoragePort,
 } from '../docker/contracts/docker-storage.port';
-import type { FeatureFlagsService } from '../feature-flags/feature-flags.service';
+import type { LocalEnginePort } from '../docker/contracts/local-engine.port';
 import { folderSize } from './folder-size';
 import { StorageService } from './storage.service';
 
@@ -48,7 +48,7 @@ describe('StorageService', () => {
       {
         getOrThrow: (key: string) => ({ ...paths, ...changed })[key],
       } as unknown as ConfigService,
-      { isInstalled: () => installed } as unknown as FeatureFlagsService,
+      { isInstalled: () => installed } as LocalEnginePort,
       docker as DockerStoragePort,
       {
         current: () => settings,

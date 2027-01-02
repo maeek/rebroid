@@ -105,12 +105,14 @@ export const HostOverviewSection = ({
   host,
   virtualMachinesEnabled,
   dockerEnabled,
+  localDocker,
   machineCount,
   console: consoleState
 }: {
   host: VirtualMachineHost
   virtualMachinesEnabled: boolean
   dockerEnabled: boolean
+  localDocker: boolean
   machineCount?: number
   /** The console channel of an SSH host. */
   console?: HostConsoleState
@@ -118,7 +120,7 @@ export const HostOverviewSection = ({
   const t = useTranslations('virtualMachines.hosts')
   const reason = useHostReason(host)
   const { info, since } = host.state
-  const serves = hostServes(host, dockerEnabled)
+  const serves = hostServes(host, localDocker)
   const fields: DetailField[] = [
     ...(since ? [{ label: t('overview.since'), value: <DataGridTime value={since} /> }] : []),
     ...(serves

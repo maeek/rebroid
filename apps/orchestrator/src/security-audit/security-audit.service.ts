@@ -5,6 +5,10 @@ import {
   type DockerResourceRuntimePort,
 } from '../docker/contracts/docker-resource-runtime.port';
 import { readEngine } from '../docker/contracts/engine-read';
+import {
+  LOCAL_ENGINE,
+  type LocalEnginePort,
+} from '../docker/contracts/local-engine.port';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import {
   SECURITY_AUDIT_CONTRIBUTIONS,
@@ -24,6 +28,7 @@ export class SecurityAuditService {
     @Inject(DOCKER_RESOURCE_RUNTIME)
     private readonly docker: DockerResourceRuntimePort,
     private readonly hostKernel: HostKernelProbe,
+    @Inject(LOCAL_ENGINE) private readonly localEngine: LocalEnginePort,
     private readonly features: FeatureFlagsService,
     @Inject(SECURITY_AUDIT_CONTRIBUTIONS)
     private readonly contributions: SecurityAuditContribution[],
@@ -47,7 +52,7 @@ export class SecurityAuditService {
 
   private async engineAndHost() {
     const [read, host] = await Promise.all([
-      readEngine(this.features, () =>
+      readEngine(this.localEngine, () =>
         this.docker.engineSummary().catch((error: unknown) => {
           this.logger.warn(
             `Security audit could not read the container engine: ${getErrorMessage(error)}`,

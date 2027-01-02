@@ -22,7 +22,9 @@
     "ownNote": "Runs only on <host></host>.",
     "allNote": "Runs on this machine and on every connected agent with Docker.",
     "chosenNote": "Runs on <hosts></hosts>.",
-    "goneNote": "The agents chosen for this task are no longer there."
+    "goneNote": "The agents chosen for this task are no longer there.",
+    "noEngine": "No Docker on this server",
+    "noEngineNote": "This server has no Docker. Choose the agents that this task runs on."
   },
   "row": {
     "builtIn": "Built-in",
@@ -142,7 +144,8 @@
       "allDescription": "Includes agents that you add later. An agent that is not connected when the task runs is skipped.",
       "chosenDescription": "If one of them is not connected when the task runs, the others still do their part and the task is marked as failed.",
       "none": "Choose at least one agent.",
-      "gone": "Agent no longer there"
+      "gone": "Agent no longer there",
+      "noEngine": "This server, which has no Docker"
     }
   },
   "controller": {

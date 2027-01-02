@@ -21,9 +21,9 @@ export const agentServesDocker = (host: Pick<VirtualMachineHost, 'agent'>) =>
   host.agent?.services?.includes('engine') ?? false
 
 /** What Rebroid drives on a host. Null until an agent says so. */
-export const hostServes = (host: VirtualMachineHost, dockerEnabled: boolean) => {
+export const hostServes = (host: VirtualMachineHost, localDocker: boolean) => {
   if (host.kind === 'ssh') return { libvirt: true, docker: false }
-  if (host.kind === 'local') return { libvirt: true, docker: dockerEnabled }
+  if (host.kind === 'local') return { libvirt: true, docker: localDocker }
   if (!host.agent) return null
   return {
     libvirt: host.virtualMachines && (host.agent.services?.includes('libvirt') ?? true),

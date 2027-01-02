@@ -22,7 +22,9 @@
     "ownNote": "Działa tylko na: <host></host>.",
     "allNote": "Działa na tej maszynie i na każdym połączonym agencie z Dockerem.",
     "chosenNote": "Działa na: <hosts></hosts>.",
-    "goneNote": "Agentów wybranych dla tego zadania już nie ma."
+    "goneNote": "Agentów wybranych dla tego zadania już nie ma.",
+    "noEngine": "Brak Dockera na tym serwerze",
+    "noEngineNote": "Ten serwer nie ma Dockera. Wybierz agentów, na których działa to zadanie."
   },
   "row": {
     "builtIn": "Wbudowane",
@@ -142,7 +144,8 @@
       "allDescription": "Także agenci, których dodasz później. Agent, który nie jest połączony w chwili uruchomienia zadania, jest pomijany.",
       "chosenDescription": "Jeśli któryś z nich nie jest połączony w chwili uruchomienia zadania, pozostali wykonają swoją część, a zadanie zostanie oznaczone jako nieudane.",
       "none": "Wybierz co najmniej jednego agenta.",
-      "gone": "Tego agenta już nie ma"
+      "gone": "Tego agenta już nie ma",
+      "noEngine": "Ten serwer, który nie ma Dockera"
     }
   },
   "controller": {

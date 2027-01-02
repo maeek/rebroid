@@ -1,13 +1,17 @@
 import {
+  Inject,
   Injectable,
   OnApplicationBootstrap,
   OnModuleDestroy,
 } from '@nestjs/common';
-import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import {
+  LOCAL_ENGINE,
+  type LocalEnginePort,
+} from '../contracts/local-engine.port';
 import { DockerInventoryService } from './docker-inventory.service';
 
 /**
- * Watches the Docker events while the deployment has an engine. It does not ask
+ * Watches the Docker events while this server has an engine. It does not ask
  * whether the Docker feature is on: egress gateways use the engine without it.
  * It is not part of the inventory module, which the offline restore loads
  * without any settings.
@@ -19,12 +23,12 @@ export class DockerInventoryWatchService
   private unsubscribe?: () => void;
 
   constructor(
-    private readonly features: FeatureFlagsService,
+    @Inject(LOCAL_ENGINE) private readonly localEngine: LocalEnginePort,
     private readonly inventory: DockerInventoryService,
   ) {}
 
   onApplicationBootstrap() {
-    this.unsubscribe = this.features.subscribe(() => this.follow());
+    this.unsubscribe = this.localEngine.subscribe(() => this.follow());
     this.follow();
   }
 
@@ -34,7 +38,7 @@ export class DockerInventoryWatchService
   }
 
   private follow() {
-    if (this.features.isInstalled('feature.docker')) this.inventory.watch();
+    if (this.localEngine.isInstalled()) this.inventory.watch();
     else this.inventory.unwatch();
   }
 }

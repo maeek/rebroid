@@ -22,7 +22,9 @@
     "ownNote": "仅在 <host></host> 上运行。",
     "allNote": "在本机和每个已连接且有 Docker 的代理上运行。",
     "chosenNote": "在 <hosts></hosts> 上运行。",
-    "goneNote": "为此任务选择的代理已不存在。"
+    "goneNote": "为此任务选择的代理已不存在。",
+    "noEngine": "此服务器没有 Docker",
+    "noEngineNote": "此服务器没有 Docker。请选择运行此任务的代理。"
   },
   "row": {
     "builtIn": "内置",
@@ -142,7 +144,8 @@
       "allDescription": "包括以后添加的代理。任务运行时未连接的代理会被跳过。",
       "chosenDescription": "如果其中某个代理在任务运行时未连接，其他代理仍会完成各自的部分，任务会标记为失败。",
       "none": "请至少选择一个代理。",
-      "gone": "代理已不存在"
+      "gone": "代理已不存在",
+      "noEngine": "此服务器（没有 Docker）"
     }
   },
   "controller": {

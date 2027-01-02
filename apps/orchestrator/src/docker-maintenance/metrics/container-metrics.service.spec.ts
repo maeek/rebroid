@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { RunningContainerUsage } from '@rebroid/engine-adapter/contracts';
 import type { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import type { DockerPlatformContainersPort } from '../../docker/contracts/docker-platform-containers.port';
+import type { LocalEnginePort } from '../../docker/contracts/local-engine.port';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { openMetricDatabase } from '../../host-metrics/testing';
 import { hostEnginesOver } from '../hosts/testing/host-engines';
@@ -58,6 +59,7 @@ describe('ContainerMetricsService', () => {
         },
       }),
       { containerUsage, containerMetrics, machineMetrics: vi.fn() },
+      { isInstalled: () => true } as LocalEnginePort,
     );
   });
   afterEach(async () => {

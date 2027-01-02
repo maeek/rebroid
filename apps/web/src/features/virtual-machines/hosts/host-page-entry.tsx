@@ -6,6 +6,7 @@ import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-re
 import { readHosts, readNetworks, readStoragePools } from '@/server/orchestrator/virtual-machines/reads'
 import { streamed } from '@/server/streamed'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
+import { dockerOnHosts } from '@/shared/model/features/host-features'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { HostPageFrame } from './host-page-frame'
@@ -51,7 +52,7 @@ export const HostPageEntry = async ({ hostId, children }: { hostId: string; chil
       hostId={hostId}
       initialHosts={result.data}
       featureEnabled={featureEnabled}
-      dockerEnabled={isFeatureEffective(features, 'feature.docker')}
+      {...dockerOnHosts(features?.features.find(({ key }) => key === 'feature.docker'))}
       remoteDesktopsEnabled={isFeatureEffective(features, 'feature.remote-desktops')}
       inventory={inventory}
     >

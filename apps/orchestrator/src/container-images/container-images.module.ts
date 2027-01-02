@@ -1,5 +1,9 @@
-import { Module } from '@nestjs/common';
+import { Inject, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import {
+  LOCAL_ENGINE,
+  type LocalEnginePort,
+} from '../docker/contracts/local-engine.port';
 import { DockerModule } from '../docker/docker.module';
 import { ImageRegistryModule } from '../docker-maintenance/registry/image-registry.module';
 import { ApkModule } from '../apk/apk.module';
@@ -27,6 +31,7 @@ import { ContainerImageGappsPresetService } from './services/container-image-gap
 import { ContainerImageGappsSourceService } from './services/container-image-gapps-source.service';
 import { ContainerImageGappsWorkerService } from './services/container-image-gapps-worker.service';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { JobLogModule } from '../job-log/job-log.module';
 
 @Module({
@@ -72,4 +77,15 @@ import { JobLogModule } from '../job-log/job-log.module';
   ],
   exports: [CONTAINER_IMAGE_BUILD_MAINTENANCE, BUILD_FILE_BACKUP_SOURCE],
 })
-export class ContainerImagesModule {}
+export class ContainerImagesModule {
+  constructor(
+    features: FeatureFlagsService,
+    @Inject(LOCAL_ENGINE) localEngine: LocalEnginePort,
+  ) {
+    // Builds run on the engine of this server, so Docker through an agent is not enough.
+    features.registerSupportProbe({
+      features: ['feature.image-builder'],
+      probe: () => localEngine.requirement(),
+    });
+  }
+}

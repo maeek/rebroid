@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FormField } from '@/components/ui/form-field'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { HostName } from '@/shared/ui/host-name'
 import type { TaskHosts } from './schedule-utils'
 import type { HostChoice } from '@/shared/ui/host-field'
@@ -27,7 +28,10 @@ export const ScheduledTaskHostsField = ({
   const isAll = value === 'all'
   const chosen = new Set(isAll ? [] : value)
   const gone = [...chosen].filter(hostId => !hosts.some(host => host.id === hostId))
-  const choices: HostChoice[] = [...hosts, ...gone.map(hostId => ({ id: hostId, name: t('gone') }))]
+  const choices: HostChoice[] = [
+    ...hosts,
+    ...gone.map(hostId => ({ id: hostId, name: t(isLocalDockerHost(hostId) ? 'noEngine' : 'gone') }))
+  ]
 
   return (
     <div className='grid gap-3'>

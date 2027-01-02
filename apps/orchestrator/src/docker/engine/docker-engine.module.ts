@@ -9,8 +9,10 @@ import { DockerOperationSettingsService } from './services/docker-operation-sett
 import { DockerEngineService } from './services/docker-engine.service';
 import { DockerMetricsObserver } from './services/docker-metrics-observer.service';
 import { DOCKER_ENGINE } from './docker-engine.port';
+import { LOCAL_ENGINE } from '../contracts/local-engine.port';
 import { ENGINE_PAGE_READS } from '../contracts/engine-page-reads.port';
 import { RUNTIME_ERROR_CLASSIFIER } from '../../device-runtime/contracts/runtime-error-classifier.port';
+import { LocalEngineService } from './services/local-engine.service';
 import { DockerRuntimeErrorClassifier } from './services/docker-runtime-error-classifier.service';
 
 const engineLog: AgentLog = {
@@ -29,6 +31,8 @@ const engineLog: AgentLog = {
     DockerEngineService,
     DockerOperationSettingsService,
     DockerRuntimeErrorClassifier,
+    LocalEngineService,
+    { provide: LOCAL_ENGINE, useExisting: LocalEngineService },
     { provide: DOCKER_ENGINE, useExisting: DockerEngineService },
     { provide: ENGINE_PAGE_READS, useExisting: DockerEngineService },
     {
@@ -39,6 +43,7 @@ const engineLog: AgentLog = {
   exports: [
     DockerEngineService,
     DOCKER_ENGINE,
+    LOCAL_ENGINE,
     ENGINE_PAGE_READS,
     RUNTIME_ERROR_CLASSIFIER,
   ],

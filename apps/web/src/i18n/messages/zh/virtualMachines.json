@@ -1307,7 +1307,8 @@
         "docker": "通过 Docker 套接字管理容器、镜像、网络和卷。",
         "access": "任一项都会使 Rebroid 对主机拥有与 root 相同的控制权。",
         "choose": "请至少选择一项，也可两项都选。",
-        "accessOne": "这会使 Rebroid 对主机拥有与 root 相同的控制权。"
+        "accessOne": "这会使 Rebroid 对主机拥有与 root 相同的控制权。",
+        "dockerOff": "Docker 在 Rebroid 中已关闭。要查看此代理提供的内容，请在<link>功能</link>中将其开启。"
       }
     },
     "connect": {

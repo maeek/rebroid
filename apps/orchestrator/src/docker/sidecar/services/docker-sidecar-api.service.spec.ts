@@ -28,7 +28,7 @@ describe('DockerSidecarApiService', () => {
     global.fetch = originalFetch;
   });
 
-  const service = ({ engineInstalled = true, androidEnabled = true } = {}) =>
+  const service = ({ androidEnabled = true } = {}) =>
     new DockerSidecarApiService(
       {
         get: vi.fn((key: string) =>
@@ -62,7 +62,6 @@ describe('DockerSidecarApiService', () => {
           ],
         })),
         markSynchronization: vi.fn(),
-        isInstalled: () => engineInstalled,
         isEnabled: () => androidEnabled,
       } as never,
     );

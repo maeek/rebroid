@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { useRouteSection } from '@/hooks/use-route-section'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { dockerOnHosts } from '@/shared/model/features/host-features'
 import { DetailFields, loadingDetailFields } from '@/shared/ui/detail-fields'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -21,7 +22,7 @@ export const HostPageLoading = () => {
   const t = useTranslations('virtualMachines.hosts')
   const view = useRouteSection<'docker' | 'settings'>(['docker', 'settings'])
   const { hostId } = useParams<{ hostId?: string }>()
-  const { isFeatureEnabled } = useFeatureFlags()
+  const { getFeature, isFeatureEnabled } = useFeatureFlags()
   const hosts = useQueryClient().getQueryData<VirtualMachineHost[]>(virtualMachineHostsQueryKey)
   if (hostId && hosts?.some(({ id }) => id === hostId))
     return (
@@ -29,7 +30,7 @@ export const HostPageLoading = () => {
         hostId={hostId}
         view={view}
         featureEnabled={isFeatureEnabled('feature.virtual-machines')}
-        dockerEnabled={isFeatureEnabled('feature.docker')}
+        {...dockerOnHosts(getFeature('feature.docker'))}
         remoteDesktopsEnabled={isFeatureEnabled('feature.remote-desktops')}
       />
     )

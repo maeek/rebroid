@@ -1307,7 +1307,8 @@
         "docker": "Containers, images, networks and volumes, through the Docker socket.",
         "access": "Either one gives Rebroid the same control over the host as root.",
         "choose": "Choose at least one, or both.",
-        "accessOne": "This gives Rebroid the same control over the host as root."
+        "accessOne": "This gives Rebroid the same control over the host as root.",
+        "dockerOff": "Docker is turned off in Rebroid. To see what this agent serves, turn it on under <link>Features</link>."
       }
     },
     "connect": {

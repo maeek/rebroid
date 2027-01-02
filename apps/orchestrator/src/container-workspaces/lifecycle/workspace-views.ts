@@ -7,10 +7,13 @@ import type {
 import { machineColorOf } from '@rebroid/core/machines/colors';
 import { readEngine } from '../../docker/contracts/engine-read';
 import {
+  LOCAL_ENGINE,
+  type LocalEnginePort,
+} from '../../docker/contracts/local-engine.port';
+import {
   MANAGED_CONTAINERS,
   type ManagedContainersPort,
 } from '../../docker/contracts/managed-containers.port';
-import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { bareImageId } from '../catalog/image-ids';
 import {
   type OfferedImage,
@@ -44,7 +47,7 @@ export class WorkspaceViews {
     private readonly templates: WorkspaceTemplatesRepository,
     private readonly images: OfferedImages,
     private readonly status: WorkspaceStatus,
-    private readonly features: FeatureFlagsService,
+    @Inject(LOCAL_ENGINE) private readonly localEngine: LocalEnginePort,
     @Inject(MANAGED_CONTAINERS)
     private readonly containers: ManagedContainersPort,
   ) {
@@ -116,7 +119,7 @@ export class WorkspaceViews {
   /** Asks the engine which workspaces run. A silent engine leaves them unknown, never stopped. */
   async observeEngine() {
     const since = this.status.beginObservation();
-    const read = await readEngine(this.features, () =>
+    const read = await readEngine(this.localEngine, () =>
       this.containers.list(workspaceKind),
     );
     this.status.observed(since, read.data ?? null);

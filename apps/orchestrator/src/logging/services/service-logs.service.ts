@@ -14,8 +14,11 @@ import {
   type DockerPlatformContainersPort,
 } from '../../docker/contracts/docker-platform-containers.port';
 import { readEngine } from '../../docker/contracts/engine-read';
+import {
+  LOCAL_ENGINE,
+  type LocalEnginePort,
+} from '../../docker/contracts/local-engine.port';
 import type { ContainerLogEntry } from '../../docker/docker.types';
-import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { resolveServiceLogSources } from '../utils/service-log-sources';
 
 const defaultServiceLogTail = 500;
@@ -77,7 +80,7 @@ export class ServiceLogsService {
     private readonly containers: DockerPlatformContainersPort,
     @Inject(DOCKER_EGRESS_ADAPTER)
     private readonly egressAdapters: DockerEgressAdapterPort,
-    private readonly features: FeatureFlagsService,
+    @Inject(LOCAL_ENGINE) private readonly localEngine: LocalEnginePort,
     @Optional() @Inject(SERVICE_LOG_HOSTNAME) ownHostname?: string,
   ) {
     this.ownHostname = ownHostname ?? hostname();
@@ -88,7 +91,7 @@ export class ServiceLogsService {
     sinceSeconds?: number,
   ): Promise<ServiceLogs> {
     const lines = Math.min(tail, maxServiceLogTail);
-    const { data, unavailable } = await readEngine(this.features, () =>
+    const { data, unavailable } = await readEngine(this.localEngine, () =>
       Promise.all([
         this.containers.listPlatformContainers(),
         this.egressAdapterNames(),

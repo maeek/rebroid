@@ -36,9 +36,9 @@ describe('what the shell knows about the agents', () => {
     })
   })
 
-  it('opens none while nothing uses the agents', async () => {
+  it('opens them also while nothing uses them yet, because the first one may bring Docker', async () => {
     features(false, false)
-    expect((await readShellHosts(administrator)).openable).toEqual([])
+    expect((await readShellHosts(administrator)).openable).toEqual(['local', 'attic'])
   })
 
   it('opens none while agents are off', async () => {

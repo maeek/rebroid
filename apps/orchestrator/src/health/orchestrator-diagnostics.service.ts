@@ -26,6 +26,10 @@ import {
   ANDROID_FEATURE,
   DOCKER_FEATURE,
 } from '../feature-flags/feature-flag.registry';
+import {
+  LOCAL_ENGINE,
+  type LocalEnginePort,
+} from '../docker/contracts/local-engine.port';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { OcrSidecarHealthService } from './ocr-sidecar-health.service';
 
@@ -110,6 +114,7 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
     private readonly ocrSidecar: OcrSidecarHealthService,
     settings: SettingsService,
     private readonly features: FeatureFlagsService,
+    @Inject(LOCAL_ENGINE) private readonly localEngine: LocalEnginePort,
     // Optional so the existing diagnostics spec can construct the service without it.
     @Optional() private readonly contributions?: HealthContributionRegistry,
   ) {
@@ -145,13 +150,19 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
 
   /**
    * The stored flags decide whether the engine is needed, so a deployment that lost its engine by mistake is not ready.
+   * Docker does not need one here while an agent serves it.
    */
   async ready() {
+    const dockerIsElsewhere =
+      !this.localEngine.isInstalled() &&
+      this.features.isInstalled(DOCKER_FEATURE);
     const needsEngine = this.features
       .getManifest()
       .features.some(
         ({ key, enabled }) =>
-          enabled && (key === DOCKER_FEATURE || key === ANDROID_FEATURE),
+          enabled &&
+          (key === ANDROID_FEATURE ||
+            (key === DOCKER_FEATURE && !dockerIsElsewhere)),
       );
     const docker = needsEngine
       ? await this.docker.dockerHealth(this.dockerDeadline(false))
@@ -180,13 +191,13 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
     // of its own; it never rejects and carries its own deadline.
     const contributions = this.collectContributions(summary);
     const android = this.features.isEnabled(ANDROID_FEATURE);
-    const engine = this.features.isInstalled(DOCKER_FEATURE);
+    const engine = this.localEngine.isInstalled();
     const [docker, display, firewall, ocr] = await Promise.all([
       engine
         ? this.dockerAvailability.read(summary, () =>
             this.docker.dockerHealth(this.dockerDeadline(summary)),
           )
-        : notChecked('This deployment has no container engine.'),
+        : notChecked('This server has no container engine.'),
       android
         ? this.display.read(summary, () =>
             summary

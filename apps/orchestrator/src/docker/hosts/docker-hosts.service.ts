@@ -38,11 +38,15 @@ import {
   ENGINE_PAGE_READS,
   type EnginePageReadsPort,
 } from '../contracts/engine-page-reads.port';
+import {
+  LOCAL_ENGINE,
+  type LocalEnginePort,
+} from '../contracts/local-engine.port';
 import { engineRejection, fromLocalEngine } from './engine-errors';
 import { LOCAL_ENGINE_PORTS } from './local-engine-ports';
 
 /** What an agent calls the container engine it serves, and who follows it here. */
-const engineService = 'engine';
+export const engineService = 'engine';
 /** As long as a log of Rebroid's own host may take. */
 const logTimeoutMs = 5_000;
 
@@ -108,7 +112,9 @@ const summaryOfState = (state: RemoteEngineState): RemoteSummary => {
  * The container engines of Rebroid's own host and of the hosts with an agent.
  *
  * The Docker feature decides whether the others are followed: on, every enabled
- * host connects; off, they all stop. Rebroid's own engine is used by more than
+ * host connects; off, they all stop. It is asked whether an administrator
+ * turned it on and not whether it has an engine, because only an agent that is
+ * followed can say that it serves one. Rebroid's own engine is used by more than
  * the Docker pages and does not depend on this.
  */
 @Injectable()
@@ -123,6 +129,7 @@ export class DockerHostsService
     private readonly features: FeatureFlagsService,
     @Inject(LOCAL_ENGINE_PORTS) private readonly local: EnginePorts,
     @Inject(ENGINE_PAGE_READS) private readonly pageReads: EnginePageReadsPort,
+    @Inject(LOCAL_ENGINE) private readonly localEngine: LocalEnginePort,
   ) {}
 
   /** Runs once the feature flags and the hosts were read. */
@@ -144,7 +151,9 @@ export class DockerHostsService
   }
 
   async list(): Promise<DockerHostSummary[]> {
-    const local = await this.localSummary();
+    const local = this.localEngine.isInstalled()
+      ? [await this.localSummary()]
+      : [];
     const others = this.agents
       .hosts()
       .filter(
@@ -152,7 +161,7 @@ export class DockerHostsService
           enabled && docker && services?.includes(engineService),
       )
       .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-    return [local, ...others.map((record) => this.summaryOf(record))];
+    return [...local, ...others.map((record) => this.summaryOf(record))];
   }
 
   async engine(hostId: string): Promise<DockerEngine> {
@@ -220,7 +229,7 @@ export class DockerHostsService
   /** Starts and stops hosts to match the feature and the enabled hosts. */
   private follow() {
     const wanted = new Set(
-      this.features.isEnabled(DOCKER_FEATURE)
+      this.isTurnedOn()
         ? this.agents
             .hosts()
             .filter(({ enabled, docker }) => enabled && docker)
@@ -241,6 +250,12 @@ export class DockerHostsService
       this.hosts.set(id, host);
       host.start();
     }
+  }
+
+  private isTurnedOn() {
+    return this.features
+      .getManifest()
+      .features.some(({ key, enabled }) => key === DOCKER_FEATURE && enabled);
   }
 
   private localInfo() {

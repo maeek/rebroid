@@ -6,10 +6,7 @@ import {
 } from '@nestjs/common';
 import { connectionNeverMade } from '../../../common/errors/connection-never-made';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
-import {
-  ANDROID_FEATURE,
-  DOCKER_FEATURE,
-} from '../../../feature-flags/feature-flag.registry';
+import { ANDROID_FEATURE } from '../../../feature-flags/feature-flag.registry';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
@@ -379,8 +376,7 @@ export class DockerSidecarService
       .features.find(({ key }) => key === ANDROID_FEATURE);
     if (android?.enabled !== false) return false;
     // Without an engine nobody can look, but turning Android off ended every session once it finished.
-    if (!this.features.isInstalled(DOCKER_FEATURE))
-      return android.syncStatus === 'applied';
+    if (!android.supported) return android.syncStatus === 'applied';
     const options = {
       deadline: new OperationDeadline(CONTAINER_LOOKUP_DEADLINE_MS),
     };

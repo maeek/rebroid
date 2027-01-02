@@ -1,14 +1,15 @@
 'use client'
 
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { dockerOnHosts } from '@/shared/model/features/host-features'
 import { HostsPageClient } from './hosts-page-client'
 
 export const HostsPageLoading = () => {
-  const { isFeatureEnabled } = useFeatureFlags()
+  const { getFeature, isFeatureEnabled } = useFeatureFlags()
   return (
     <HostsPageClient
       featureEnabled={isFeatureEnabled('feature.virtual-machines')}
-      dockerEnabled={isFeatureEnabled('feature.docker')}
+      {...dockerOnHosts(getFeature('feature.docker'))}
     />
   )
 }

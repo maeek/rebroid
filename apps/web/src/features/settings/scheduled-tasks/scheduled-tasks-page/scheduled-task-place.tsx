@@ -24,6 +24,13 @@ const OwnMachine = () => {
   )
 }
 
+/** Whether a task is left on Rebroid's own server, which has no Docker. Without a list of agents that is not known. */
+const hasNoEngine = (hosts: readonly HostChoice[], chosen: readonly string[]) =>
+  hosts.length > 0 &&
+  chosen.length === 1 &&
+  chosen[0] === localDockerHostId &&
+  !hosts.some(({ id }) => id === chosen[0])
+
 /** The chosen agents that are still there, with their names. */
 const listedOf = (hosts: readonly HostChoice[], chosen: readonly string[]) =>
   hosts.filter(({ id }) => chosen.includes(id))
@@ -42,6 +49,7 @@ const DockerPlace = ({
   const chosen = taskHostsOf(task.payload, action)
   if (chosen === 'all') return <span className='truncate'>{t('all')}</span>
   const listed = listedOf(hosts, chosen)
+  if (hasNoEngine(hosts, chosen)) return <span className='truncate text-foreground-muted'>{t('noEngine')}</span>
   if (listed.length === 0) {
     // Without a list of agents, Rebroid's own machine is still known.
     if (chosen.includes(localDockerHostId)) return <OwnMachine />
@@ -118,6 +126,7 @@ export const ScheduledTaskPlaceNote = ({
   const listed = chosen === 'all' ? [] : listedOf(hosts, chosen)
   const isOwnOnly = chosen !== 'all' && chosen.length === 1 && chosen[0] === localDockerHostId
   const text = () => {
+    if (action.runsOn === 'docker-hosts' && chosen !== 'all' && hasNoEngine(hosts, chosen)) return t('noEngineNote')
     if (isOwnOnly) return t.rich('ownNote', { host: () => <OwnMachine /> })
     if (chosen === 'all') return t('allNote')
     if (listed.length === 0) return t('goneNote')

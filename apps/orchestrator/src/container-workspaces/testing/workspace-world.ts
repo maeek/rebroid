@@ -6,6 +6,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import os from 'node:os';
 import { setWorkflowKeyring } from '../../database/workflow-keyring';
 import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
+import type { LocalEnginePort } from '../../docker/contracts/local-engine.port';
 import {
   type FeatureFlagKey,
   featureFlagKeys,
@@ -277,7 +278,7 @@ export const openWorkspaceWorld = async (
       templateRows,
       offered,
       status,
-      features,
+      { isInstalled: () => !missing.has('feature.docker') } as LocalEnginePort,
       containers,
     );
     const changes = new WorkspaceChanges(rows, views);

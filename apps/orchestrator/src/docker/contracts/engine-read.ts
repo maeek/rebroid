@@ -1,7 +1,7 @@
 import type { engineUnavailableSchema } from '@rebroid/core/contracts/shared-answers';
 import type { z } from 'zod';
 import { isEngineUnavailable } from '../../common/errors/engine-unavailable';
-import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import type { LocalEnginePort } from './local-engine.port';
 
 type EngineUnavailableReason = z.output<typeof engineUnavailableSchema>;
 
@@ -13,15 +13,14 @@ type EngineRead<T> =
 const deadlineMs = 5_000;
 
 /**
- * Reads the engine for a page that also shows other things. It answers with a reason when the deployment has no engine
- * or the engine is silent, and throws every other error.
+ * Reads the engine of Rebroid's own server for a page that also shows other things. It answers with a reason when the
+ * server has no engine or the engine is silent, and throws every other error.
  */
 export async function readEngine<T>(
-  features: FeatureFlagsService,
+  localEngine: Pick<LocalEnginePort, 'isInstalled'>,
   read: () => Promise<T>,
 ): Promise<EngineRead<T>> {
-  if (!features.isInstalled('feature.docker'))
-    return { unavailable: 'feature_unsupported' };
+  if (!localEngine.isInstalled()) return { unavailable: 'feature_unsupported' };
   let timer: NodeJS.Timeout | undefined;
   const silent = new Promise<EngineRead<T>>((resolve) => {
     timer = setTimeout(

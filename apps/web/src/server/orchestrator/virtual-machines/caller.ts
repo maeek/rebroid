@@ -59,7 +59,7 @@ export const authorizeVirtualMachines = async (
   }
 }
 
-/** Authorizes an administrator for the hosts themselves, which are there for virtual machines, Docker or both. */
+/** Authorizes an administrator for the hosts themselves, which are there for virtual machines, Docker or agents. */
 export const authorizeHosts = async () => {
   const user = await getCurrentUserContext('api')
   await requireAnyFeature(hostFeatures, 'api')

@@ -12,6 +12,7 @@ import {
 import { fakeEnginePorts } from '@rebroid/engine-adapter/testing';
 import { PassThrough } from 'node:stream';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import type { LocalEnginePort } from '../contracts/local-engine.port';
 import type {
   AgentHostRecord,
   HostAgentsPort,
@@ -107,7 +108,7 @@ class FakeAgents {
   }
 }
 
-const setup = (isOn = true) => {
+const setup = (isOn = true, hasEngine = true) => {
   const agents = new FakeAgents();
   const subscribers = new Set<() => void>();
   const feature = { isOn };
@@ -115,7 +116,9 @@ const setup = (isOn = true) => {
   const service = new DockerHostsService(
     agents as unknown as HostAgentsPort,
     {
-      isEnabled: (key: string) => key === 'feature.docker' && feature.isOn,
+      getManifest: () => ({
+        features: [{ key: 'feature.docker', enabled: feature.isOn }],
+      }),
       subscribe: (listener: () => void) => {
         subscribers.add(listener);
         return () => subscribers.delete(listener);
@@ -123,6 +126,7 @@ const setup = (isOn = true) => {
     } as unknown as FeatureFlagsService,
     local.ports,
     { readForPage: (read) => read() },
+    { isInstalled: () => hasEngine } as LocalEnginePort,
   );
   const setFeature = (next: boolean) => {
     feature.isOn = next;
@@ -161,6 +165,13 @@ describe(DockerHostsService.name, () => {
     expect(() => service.remote('attic')).toThrow(
       expect.objectContaining({ rejection: 'not_found' }),
     );
+  });
+
+  it('lists only agents where this server has no engine', async () => {
+    const { service, agents } = setup(true, false);
+    agents.records = [host('attic')];
+    service.onApplicationBootstrap();
+    expect((await service.list()).map(({ id }) => id)).toEqual(['attic']);
   });
 
   it('knows a host also while it is off', () => {

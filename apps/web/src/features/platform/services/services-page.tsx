@@ -10,7 +10,6 @@ import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { useStreamed } from '@/hooks/use-streamed'
 import { dockerRuntimeHealth, serviceHealthState } from '@/shared/model/diagnostics/service-health'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
-import { areHostPagesOn } from '@/shared/model/features/host-features'
 import { useSeen } from '@/shared/model/seen-pages'
 import { vmHostHealth, vmHostsUnavailable, type VmHostHealth } from '@/shared/model/virtual-machines/vm-host-health'
 import { pagePath, withHash } from '@/shared/navigation/path'
@@ -129,7 +128,7 @@ export const PlatformServicesPage = ({
   const [hasLoaded, setHasLoaded] = useState(!loading && !unavailable)
   if (!loading && !unavailable && !hasLoaded) setHasLoaded(true)
   const { getFeature, isFeatureEnabled } = useFeatureFlags()
-  const hasHostPages = areHostPagesOn(isFeatureEnabled)
+  const hasHostPages = isFeatureEnabled('feature.agents')
   const containerLinks = useServiceContainerLinks(pendingContainers)
   const { containers } = containerLinks
 

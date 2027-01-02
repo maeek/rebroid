@@ -18,7 +18,8 @@ type PullHost = DockerHostsRead['hosts'][number]
 
 /** Where an image can be pulled. The chosen host stays, also while it is away, so a pull never moves by itself. */
 const pullHosts = ({ hosts, unavailableHosts }: DockerHostsRead, chosen: PullHost | null, localName: string) => {
-  const host = chosen ?? hosts.find(({ id }) => isLocalDockerHost(id)) ?? { id: localDockerHostId, name: localName }
+  const own = { id: localDockerHostId, name: localName }
+  const host = chosen ?? hosts.find(({ id }) => isLocalDockerHost(id)) ?? hosts[0] ?? own
   const shown = hosts.filter(({ id }) => id === host.id || !unavailableHosts.some(away => away.id === id))
   return { host, hosts: shown.some(({ id }) => id === host.id) ? shown : [...shown, host] }
 }

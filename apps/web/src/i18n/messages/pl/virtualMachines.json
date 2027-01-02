@@ -1307,7 +1307,8 @@
         "docker": "Kontenery, obrazy, sieci i woluminy, przez gniazdo Dockera.",
         "access": "Każde z nich daje Rebroidowi taką samą kontrolę nad hostem, jaką ma root.",
         "choose": "Wybierz co najmniej jedno albo oba.",
-        "accessOne": "Daje to Rebroidowi taką samą kontrolę nad hostem, jaką ma root."
+        "accessOne": "Daje to Rebroidowi taką samą kontrolę nad hostem, jaką ma root.",
+        "dockerOff": "Docker jest wyłączony w Rebroidzie. Aby zobaczyć zasoby tego agenta, włącz go w sekcji <link>Funkcje</link>."
       }
     },
     "connect": {

@@ -5,6 +5,10 @@ import {
   BROWSER_FEEDS,
   type BrowserFeed,
 } from '../browser-events/contracts/browser-feed.port';
+import {
+  LOCAL_ENGINE,
+  type LocalEnginePort,
+} from '../docker/contracts/local-engine.port';
 import { ManagedRuntimesModule } from '../docker/contracts/managed-runtimes.module';
 import {
   MANAGED_RUNTIMES,
@@ -13,6 +17,7 @@ import {
 import { DockerModule } from '../docker/docker.module';
 import { EgressGatewaysModule } from '../egress-gateways/egress-gateways.module';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { HealthContributionsModule } from '../health/health-contributions.module';
 import { MetricsModule } from '../metrics/metrics.module';
 import {
@@ -88,6 +93,7 @@ import { WorkspaceStartPlans } from './templates/workspace-start-plans.service';
 import { WorkspaceTemplateRules } from './templates/workspace-template-rules.service';
 import { WorkspaceTemplatesService } from './templates/workspace-templates.service';
 import { ContainerWorkspaceWorkflowTargetProvider } from './workflows/container-workspace-workflow-target.provider';
+import { CONTAINER_WORKSPACES_FEATURE } from './workspace-kind';
 
 /** Containers with a desktop or an app, behind `feature.container-workspaces`. */
 @Module({
@@ -180,7 +186,14 @@ export class ContainerWorkspacesModule {
     targets: WorkspacePolicyTargets,
     streams: WorkspaceStreamsService,
     restored: ContainerWorkspacesRestoreMachines,
+    features: FeatureFlagsService,
+    @Inject(LOCAL_ENGINE) localEngine: LocalEnginePort,
   ) {
+    // They run on the engine of this server, so Docker through an agent is not enough.
+    features.registerSupportProbe({
+      features: [CONTAINER_WORKSPACES_FEATURE],
+      probe: () => localEngine.requirement(),
+    });
     feeds.push(feed);
     runtimes.push({
       kind: workspaces.kind,

@@ -57,13 +57,14 @@ import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
 
 /**
  * Hosts and the admin operations on them. An agent serves the libvirt of its
- * host, its Docker engine or both, so either feature opens these routes; what
+ * host, its Docker engine or both, so either feature opens these routes. Agents
+ * alone open them too, because the first agent can be what brings Docker. What
  * only libvirt has needs virtual machines. Adding a host or connecting to one
- * needs agents too; removing one never does. The orchestrator does not check who
+ * needs agents; removing one never does. The orchestrator does not check who
  * calls: the BFF limits these routes to admins.
  */
 @Controller('virtual-machines/hosts')
-@RequiresAnyFeature(VIRTUAL_MACHINES_FEATURE, DOCKER_FEATURE)
+@RequiresAnyFeature(VIRTUAL_MACHINES_FEATURE, DOCKER_FEATURE, AGENTS_FEATURE)
 @UseInterceptors(LibvirtErrorInterceptor)
 export class HostsController {
   constructor(

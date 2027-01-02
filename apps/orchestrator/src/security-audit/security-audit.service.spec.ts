@@ -38,8 +38,8 @@ const createAudit = ({
         hypervisor: true,
       }),
     } as never,
+    { isInstalled: () => installed } as never,
     {
-      isInstalled: () => installed,
       isEnabled: (key: FeatureFlagKey) => enabled.includes(key),
     } as never,
     [machines, android],

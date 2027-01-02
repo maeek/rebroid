@@ -107,11 +107,11 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
           {
             key: 'feature.android',
             enabled: flags.android,
+            supported: flags.engine,
             syncStatus: flags.sync,
           },
         ],
       }),
-      isInstalled: () => flags.engine,
       subscribe: (listener: () => void) => {
         subscribers.add(listener);
         return () => subscribers.delete(listener);

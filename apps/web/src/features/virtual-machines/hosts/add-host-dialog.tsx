@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { defaultZoneId } from '@rebroid/core/contracts/zone-values'
 import { IconServer2, IconTerminal2 } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -12,6 +13,7 @@ import { DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { FormField } from '@/components/ui/form-field'
+import { Hint } from '@/components/ui/hint'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import {
@@ -204,6 +206,7 @@ export const AddHostDialog = ({
   hosts,
   commands,
   dockerEnabled,
+  dockerTurnedOff = false,
   virtualMachinesEnabled = true,
   onOpenChange,
   initial
@@ -213,6 +216,8 @@ export const AddHostDialog = ({
   /** How to start an agent, without a token. Undefined while it is read, null when it could not be. */
   commands: AgentCommands | null | undefined
   dockerEnabled: boolean
+  /** Whether Docker has to be turned on before the agent shows its own. */
+  dockerTurnedOff?: boolean
   /** Off, Docker is all a host is for: its agent serves it, and SSH, which reaches libvirt only, is no choice. */
   virtualMachinesEnabled?: boolean
   onOpenChange: (open: boolean) => void
@@ -325,6 +330,23 @@ export const AddHostDialog = ({
               value={draft.kind === 'ssh' ? { virtualMachines: true, docker: false } : draft.services}
               onChange={next => change({ services: next })}
             />
+          ) : null}
+          {dockerTurnedOff && draft.kind === 'agent' && services.docker ? (
+            <Hint
+              live
+              tone='warning'
+            >
+              {t.rich('services.dockerOff', {
+                link: chunks => (
+                  <Link
+                    href={pagePath('/admin/system/features')}
+                    className='text-primary underline-offset-4 hover:underline'
+                  >
+                    {chunks}
+                  </Link>
+                )
+              })}
+            </Hint>
           ) : null}
           <FormField
             layout='vertical'

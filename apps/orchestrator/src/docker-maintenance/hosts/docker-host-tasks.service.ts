@@ -70,8 +70,7 @@ export class DockerHostTasksService {
       },
       run: async (payload, { taskName, startedByUserId }) => {
         const targets = await this.targetsOf(
-          chosenHosts(payload) ??
-            (defaultHosts === 'all' ? 'all' : [LOCAL_ENGINE_HOST]),
+          chosenHosts(payload) ?? (defaultHosts === 'all' ? 'all' : null),
         );
         const failed: { name: string; error: unknown }[] = [];
         // One after the other, and one that fails does not keep the others from theirs.
@@ -98,9 +97,13 @@ export class DockerHostTasksService {
   /**
    * All means those that are there now. One that was chosen by name counts
    * while it is away too, so that its part of the task fails for all to see.
+   * Null is a task that nobody chose anything for: it works on Rebroid's own
+   * server, and there is nothing to do where that has no engine.
    */
-  private async targetsOf(chosen: DockerTaskHosts) {
+  private async targetsOf(chosen: DockerTaskHosts | null) {
     const hosts = await this.hosts.list();
+    if (chosen === null)
+      return hosts.filter(({ id }) => id === LOCAL_ENGINE_HOST);
     if (chosen === 'all')
       return hosts.filter(({ state }) => state === 'connected');
     const targets = hosts.filter(({ id }) => chosen.includes(id));

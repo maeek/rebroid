@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { PassThrough } from 'node:stream';
 import type { DockerEngineService } from '../engine/services/docker-engine.service';
-import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import type { LocalEnginePort } from '../contracts/local-engine.port';
 import { DockerInventoryService } from './docker-inventory.service';
 import { DockerInventoryWatchService } from './docker-inventory-watch.service';
 
@@ -16,13 +16,11 @@ function setup(installed: boolean) {
   const service = new DockerInventoryWatchService(
     {
       isInstalled: () => state.installed,
-      // The Docker pages are off throughout.
-      isEnabled: () => false,
       subscribe: (listener: () => void) => {
         subscribers.add(listener);
         return () => subscribers.delete(listener);
       },
-    } as unknown as FeatureFlagsService,
+    } as Partial<LocalEnginePort> as LocalEnginePort,
     new DockerInventoryService({
       streamDocker: { getEvents },
     } as unknown as DockerEngineService),

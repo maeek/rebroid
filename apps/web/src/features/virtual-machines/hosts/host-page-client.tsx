@@ -93,6 +93,8 @@ type HostPageProps = {
   featureEnabled: boolean
   /** Whether Docker is on, so that a new agent can be given the engine of its host. */
   dockerEnabled: boolean
+  /** Whether Rebroid's own server serves Docker too. */
+  localDocker?: boolean
   /** Whether remote desktops are on, so that the agent can let them connect from its network. */
   remoteDesktopsEnabled: boolean
   /** Opens with a key just generated, or with a switch to an agent begun, for previews. */
@@ -109,6 +111,7 @@ export const HostPageClient = ({
   initialConsoles,
   featureEnabled,
   dockerEnabled,
+  localDocker = dockerEnabled,
   remoteDesktopsEnabled,
   initialRekeyed,
   initialSwitch,
@@ -139,7 +142,7 @@ export const HostPageClient = ({
     router.refresh()
   }
   const local = isLocalHost(host)
-  const servesDocker = dockerEnabled && (hostServes(host, dockerEnabled)?.docker ?? false)
+  const servesDocker = dockerEnabled && (hostServes(host, localDocker)?.docker ?? false)
   // An agent can be there for its Docker alone.
   const showsMachines = featureEnabled && host.virtualMachines
   const ssh = host.kind === 'ssh'
@@ -186,6 +189,7 @@ export const HostPageClient = ({
         host={host}
         virtualMachinesEnabled={featureEnabled}
         dockerEnabled={dockerEnabled}
+        localDocker={localDocker}
         machineCount={machineCount}
         console={consoleState}
       />

@@ -40,7 +40,8 @@ export const DockerCleanUpPageClient = ({
   const tHosts = useTranslations('platform.hosts')
   const [address, setAddress] = useAddressValues(addressNames)
   const severalHosts = useSeveralHosts(hosts)
-  const host = hosts.find(({ id }) => id === address.host) ?? hosts.find(({ id }) => id === localDockerHostId)
+  // The first is Rebroid's own, where that has Docker.
+  const host = hosts.find(({ id }) => id === address.host) ?? hosts[0]
   const hostId = host?.id ?? localDockerHostId
   const form = useSavedDraft({
     saved: initialSettings,

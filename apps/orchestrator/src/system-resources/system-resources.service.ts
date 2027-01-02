@@ -6,7 +6,10 @@ import {
   type DockerResourceRuntimePort,
 } from '../docker/contracts/docker-resource-runtime.port';
 import { readEngine } from '../docker/contracts/engine-read';
-import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
+import {
+  LOCAL_ENGINE,
+  type LocalEnginePort,
+} from '../docker/contracts/local-engine.port';
 
 const unknownCapacity = {
   memoryBytes: null,
@@ -26,7 +29,7 @@ export class SystemResourcesService {
   constructor(
     @Inject(DOCKER_RESOURCE_RUNTIME)
     private readonly docker: DockerResourceRuntimePort,
-    private readonly features: FeatureFlagsService,
+    @Inject(LOCAL_ENGINE) private readonly localEngine: LocalEnginePort,
   ) {}
 
   /**
@@ -51,8 +54,8 @@ export class SystemResourcesService {
   private async collectUsage() {
     // Read apart: the capacity stays known while the engine does not answer.
     const [capacity, inventory] = await Promise.all([
-      readEngine(this.features, () => this.docker.hostCapacity()),
-      readEngine(this.features, () => this.docker.listManagedContainers()),
+      readEngine(this.localEngine, () => this.docker.hostCapacity()),
+      readEngine(this.localEngine, () => this.docker.listManagedContainers()),
     ]);
     const hostCapacity = capacity.data ?? unknownCapacity;
     const containers = inventory.data ?? [];
@@ -86,7 +89,7 @@ export class SystemResourcesService {
 
   async getCapacity() {
     const { data = unknownCapacity, unavailable } = await readEngine(
-      this.features,
+      this.localEngine,
       () => this.docker.hostCapacity(),
     );
 

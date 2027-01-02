@@ -1,7 +1,6 @@
 import 'server-only'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
-import { areHostPagesOn } from '@/shared/model/features/host-features'
 import { defaultLocalHostName, isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { orchestratorVirtualMachinesClient } from './client'
 import type { ShellHosts } from '@/shared/model/hosts/host-colors-context'
@@ -21,7 +20,7 @@ export const readShellHosts = async ({ isPlatformAdmin }: { isPlatformAdmin: boo
       orchestratorVirtualMachinesClient.listHosts(),
       isPlatformAdmin ? loadFeatureFlags() : null
     ])
-    const mayOpen = isPlatformAdmin && areHostPagesOn(key => isFeatureEffective(features, key))
+    const mayOpen = isPlatformAdmin && isFeatureEffective(features, 'feature.agents')
     return {
       // Rebroid's own is known to Docker also where no libvirt runs beside it. It has no page there.
       colors: { local: 'blue', ...Object.fromEntries(hosts.map(({ id, color }) => [id, color])) },

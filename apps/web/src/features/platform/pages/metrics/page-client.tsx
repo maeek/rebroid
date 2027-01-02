@@ -5,7 +5,6 @@ import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { Notice } from '@/components/ui/notice'
 import { sendBff } from '@/lib/http/bff'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
-import { areHostPagesOn } from '@/shared/model/features/host-features'
 import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -48,7 +47,7 @@ export const MetricsPageClient = ({
     failed: t('page.saveFailed'),
     loading
   })
-  const hasHosts = areHostPagesOn(isFeatureEnabled)
+  const hasHosts = isFeatureEnabled('feature.agents')
 
   return (
     <FieldChangesProvider {...form.fieldChanges}>

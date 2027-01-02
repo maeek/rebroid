@@ -10,11 +10,16 @@ const cellar = '6c0f3cb4-3c43-4b4f-9a43-58e0ad7b4f10';
 const attic = '7d1f4dc5-4d54-4c5a-8b54-69f1be8c5a21';
 const removed = '8e2a5ed6-5e65-4d6b-9c65-7a02cf9d6b32';
 
-const setup = (defaultHosts: DockerTaskDefaultHosts = 'own') => {
+const setup = (
+  defaultHosts: DockerTaskDefaultHosts = 'own',
+  { hasEngine = true } = {},
+) => {
   const { log, jobs } = jobLogRecorder();
   const hosts = {
     list: async () => [
-      { id: home, name: 'This machine', state: 'connected' },
+      ...(hasEngine
+        ? [{ id: home, name: 'This machine', state: 'connected' }]
+        : []),
       { id: attic, name: 'attic', state: 'unreachable' },
       { id: cellar, name: 'cellar', state: 'connected' },
     ],
@@ -50,6 +55,14 @@ it.each([null, { danglingOnly: true }, { hosts: null }])(
     expect(own.action.normalizePayload?.(payload)).toBeNull();
   },
 );
+
+it('has nothing to do on a server without an engine until agents are chosen', async () => {
+  const world = setup('own', { hasEngine: false });
+  await world.run(null);
+  expect(world.jobs).toEqual([]);
+  await world.run({ hosts: [cellar] });
+  expect(workedOn(world)).toEqual([cellar]);
+});
 
 it('works on the hosts that were chosen, each with a job of its own', async () => {
   const world = setup();

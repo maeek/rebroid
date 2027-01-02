@@ -150,12 +150,9 @@ export class DockerSidecarApiService
     await this.synchronizeFeatures().catch(() => undefined);
   }
 
-  /** Only Android uses the sidecar, and Android needs an engine. */
+  /** Only Android uses the sidecar, and it is never on without an engine on this server. */
   private isNeeded() {
-    return (
-      this.features.isInstalled('feature.docker') &&
-      this.features.isEnabled(ANDROID_FEATURE)
-    );
+    return this.features.isEnabled(ANDROID_FEATURE);
   }
 
   async listDisplaySessions() {

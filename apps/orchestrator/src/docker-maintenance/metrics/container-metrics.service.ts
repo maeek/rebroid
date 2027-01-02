@@ -34,6 +34,10 @@ import {
   type MetricSettingsPort,
 } from '../../host-metrics/contracts/metric-settings.port';
 import { isLocalHost } from '../hosts/docker-host-id';
+import {
+  LOCAL_ENGINE,
+  type LocalEnginePort,
+} from '../../docker/contracts/local-engine.port';
 import { HostEnginesService } from '../hosts/host-engines.service';
 
 interface AskedHost {
@@ -61,10 +65,13 @@ export class ContainerMetricsService
     containers: DockerPlatformContainersPort,
     private readonly engines: HostEnginesService,
     @Inject(AGENT_METRICS) private readonly agents: AgentMetricsPort,
+    @Inject(LOCAL_ENGINE) localEngine: LocalEnginePort,
   ) {
     // Old samples are still dropped while Docker is off.
     const whileOn = async <T>(read: () => Promise<T[]>) =>
-      features.isEnabled(DOCKER_FEATURE) ? read() : [];
+      features.isEnabled(DOCKER_FEATURE) && localEngine.isInstalled()
+        ? read()
+        : [];
     this.ownHost = new ContainerRecorder(dataSource, () => settings.current(), {
       list: () => whileOn(() => containers.listPlatformContainers()),
       measure: () => whileOn(() => containers.measurePlatformContainers()),

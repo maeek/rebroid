@@ -16,7 +16,10 @@ import {
   type OwnMount,
 } from '../docker/contracts/docker-storage.port';
 import { readEngine } from '../docker/contracts/engine-read';
-import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
+import {
+  LOCAL_ENGINE,
+  type LocalEnginePort,
+} from '../docker/contracts/local-engine.port';
 import {
   HOST_DISK_SETTINGS,
   type HostDiskSettingsPort,
@@ -69,7 +72,7 @@ export class StorageService {
 
   constructor(
     config: ConfigService,
-    private readonly features: FeatureFlagsService,
+    @Inject(LOCAL_ENGINE) private readonly localEngine: LocalEnginePort,
     @Inject(DOCKER_STORAGE) private readonly docker: DockerStoragePort,
     @Inject(HOST_DISK_SETTINGS) private readonly disk: HostDiskSettingsPort,
   ) {
@@ -90,7 +93,7 @@ export class StorageService {
 
   async read(): Promise<StorageState> {
     const [engine, measured] = await Promise.all([
-      readEngine(this.features, () => this.docker.read()),
+      readEngine(this.localEngine, () => this.docker.read()),
       Promise.all(
         this.folders.map(async (folder) => ({
           ...folder,
