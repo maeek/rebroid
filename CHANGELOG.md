@@ -148,6 +148,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - Changing the base URL of an AI provider to another server asks for its API key again.
 - Workflow commands and API tokens treat a Docker volume that is a folder or a disk of the host as that folder or disk. They refuse it where they refuse such a mount.
 - Every download of a part of a backup is in the audit log, unless it goes on with a download that is already there.
+- The command and the Compose file for an agent give it only the rights it needs, a read-only file system and limits for memory, processes and logs. The same goes for the firewall beside it. Agents you already have keep running as they were started. To change that, [recreate them](docs/operations.md#update-an-agent).
 
 ### Fixed
 

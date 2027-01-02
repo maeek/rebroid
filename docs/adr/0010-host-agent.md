@@ -124,6 +124,9 @@ The firewall for container workspaces is a second container, `rebroid-host-firew
 It is the firewall agent of Rebroid with rule names of its own, so both can run on one host.
 The two share a volume with a socket and a secret that the agent makes.
 It is there only on hosts that were added for containers.
+Both containers are root with few capabilities and a read-only file system.
+The agent is not another user, because the numbers of the groups that own the sockets differ between hosts, a member of those groups controls the host all the same, and only root can start the encoders of consoles as nobody.
+The firewall is not, because `iptables` refuses everyone else.
 What the agent still opens by itself are the streams of container workspaces, whose bytes it only copies (ADR-0009).
 Once it does more with untrusted output, such as ADB and media, that gets a process without privileges.
 (Amended 2027-01-02: the plan was one image with three processes.)

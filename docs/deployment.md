@@ -505,7 +505,13 @@ It keeps its key in a volume, uses the host's network and opens no port.
 With **Containers** there is also `rebroid-host-firewall`.
 It runs the image of Rebroid itself, may change the firewall rules of the host and talks only to the agent.
 
-- **SELinux.** If the agent's log says that the libvirt socket refused access, add `--security-opt label=disable` to the `docker run` command, or `security_opt: [label=disable]` to the service.
+Both run as root inside their containers, with few of root's rights, a read-only file system and limits for memory, processes and logs.
+The agent still controls the host through libvirt and Docker, so these limits are for faults and not for an attacker who has its key.
+Raise `--memory` and `--memory-swap`, or `mem_limit` and `memswap_limit`, if many people watch consoles at once without a GPU: each takes about 60 MB at 1920×1080 and 130 MB at 4K.
+The commands keep logs in Docker's `json-file` format.
+Change the `--log` options, or `logging`, if your host collects logs in another way.
+
+- **SELinux.** If the agent's log says that the libvirt socket refused access, add `--security-opt label=disable` to the `docker run` command, or `label=disable` to `security_opt` of the service.
 - **Docker socket in another place.** If it is not `/var/run/docker.sock`, change the part before the colon in that mount.
 - **Podman.** Replace `docker` with `podman` in the command.
   This is not tested yet.

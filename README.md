@@ -218,6 +218,18 @@ services:
     restart: unless-stopped
     stop_grace_period: 90s
     network_mode: host
+    # Few rights, and limits so that a fault cannot take the whole server
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE, FOWNER, SETUID, SETGID, KILL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 4096
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
     environment:
       # From "Add agent" in Rebroid
       REBROID_AGENT_TOKEN: <token>

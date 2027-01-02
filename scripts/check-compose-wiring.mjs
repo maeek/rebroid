@@ -1474,6 +1474,21 @@ for (const line of [
   }
 
   // The agent of another server, as "Add host" shows it (enrolment-command.ts).
+  const agentImages = {
+    agent: "ghcr.io/maeek/rebroid/host-agent:latest",
+    app: "ghcr.io/maeek/rebroid/app:latest",
+  };
+  const limitKeys = [
+    "read_only",
+    "tmpfs",
+    "cap_drop",
+    "cap_add",
+    "security_opt",
+    "mem_limit",
+    "memswap_limit",
+    "pids_limit",
+    "logging",
+  ];
   for (const [sample, docker] of [
     [agentSample, false],
     [withOptions(agentSample), true],
@@ -1487,6 +1502,16 @@ for (const line of [
     assert.equal(agent.stop_grace_period, "1m30s");
     assert.equal(agent.network_mode, "host");
     assert.deepEqual(Object.keys(agent.environment), ["REBROID_AGENT_TOKEN"]);
+    const { compose } = enrolmentCommand(agentImages, "<token>", {
+      virtualMachines: true,
+      docker,
+      containerWorkspaces: false,
+    });
+    const shown = loadCompose(["-"], {}, compose).services["rebroid-host-agent"];
+    for (const key of limitKeys) {
+      assert(shown[key], `enrolment-command.ts: no ${key}`);
+      assert.deepEqual(agent[key], shown[key], `README.md: agent ${key}`);
+    }
     checkGpus(agent, "README.md: agent");
     assert.deepEqual(mountsOf(agent), [
       "volume rebroid-host-agent /var/lib/rebroid-agent false",
@@ -1502,10 +1527,7 @@ for (const line of [
   // and shares nothing with it but the volume where they meet.
   {
     const { compose } = enrolmentCommand(
-      {
-        agent: "ghcr.io/maeek/rebroid/host-agent:latest",
-        app: "ghcr.io/maeek/rebroid/app:latest",
-      },
+      agentImages,
       "<token>",
       { virtualMachines: true, docker: false, containerWorkspaces: true },
     );

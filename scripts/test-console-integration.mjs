@@ -176,6 +176,13 @@ try {
       runner,
       "--network",
       `container:${daemon}`,
+      // The rights of an agent (enrolment-command.ts), so that one that the
+      // consoles need and it lacks is found here.
+      "--cap-drop=ALL",
+      ...["DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID", "KILL"].map(
+        (name) => `--cap-add=${name}`,
+      ),
+      "--security-opt=no-new-privileges:true",
       "--volume",
       `${volumes[0]}:/var/run/libvirt`,
       "--volume",

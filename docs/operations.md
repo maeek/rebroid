@@ -683,6 +683,13 @@ docker pull $IMAGE
 docker stop -t 90 rebroid-host-agent && docker rm rebroid-host-agent
 docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 90 \
   --network host \
+  --read-only --tmpfs /tmp:size=64m \
+  --cap-drop ALL \
+  --cap-add DAC_OVERRIDE --cap-add FOWNER \
+  --cap-add SETUID --cap-add SETGID --cap-add KILL \
+  --security-opt no-new-privileges:true \
+  --memory 2g --memory-swap 2g --pids-limit 4096 \
+  --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 \
   -v rebroid-host-agent:/var/lib/rebroid-agent \
   -v /var/run/libvirt:/var/run/libvirt \
   -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \
@@ -709,10 +716,13 @@ docker pull $IMAGE
 docker rm -f rebroid-host-firewall
 docker run -d --name rebroid-host-firewall --restart unless-stopped \
   --network host \
+  --read-only --tmpfs /run:size=1m --tmpfs /tmp:size=1m \
   --cap-drop ALL \
   --cap-add NET_ADMIN \
   --cap-add NET_RAW \
-  --security-opt no-new-privileges \
+  --security-opt no-new-privileges:true \
+  --memory 256m --memory-swap 256m --pids-limit 256 \
+  --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 \
   -v rebroid-host-firewall:/run/rebroid-firewall \
   $IMAGE host-firewall
 ```
@@ -731,6 +741,7 @@ They depend on how the agent's container was started, so you have to recreate it
 
 - **Virtual machines** need the libvirt directories, `-v /var/run/libvirt:/var/run/libvirt` and `-v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro`.
   Add `-v /dev/dri:/dev/dri` and `--device-cgroup-rule 'c 226:* rw'` to encode their [consoles on a GPU](deployment.md#smooth-consoles).
+  An agent with `--cap-drop ALL` also needs `--cap-add SETUID --cap-add SETGID --cap-add KILL` for the video and sound of consoles.
   For an agent added for Docker alone, also turn on **Virtual machines** under **Features** on its **Settings** page.
 - **Docker** needs the host's Docker socket, `-v /var/run/docker.sock:/var/run/docker.sock`.
   Access to it is the same as root access to the host.

@@ -620,6 +620,7 @@ The contract suites run against it, against real daemons and through real agent 
   It builds the image of `packages/libvirt-rpc` when it is missing; `--no-build` requires it, and `--remove-image` removes it afterwards.
   The TCP connection it uses has no authentication and exists only in `testing/`.
 - `pnpm test:console-integration` runs the `*.console-integration.ts` suites against libvirtd, QEMU without KVM, sshd and a tiny guest, built from `packages/libvirt-adapter/integration/console`.
+  The suites run with the capabilities that `enrolment-command.ts` gives an agent, so change the two together.
   `--no-build` requires the daemon image, `--capture-fixtures` rewrites `packages/rfb/fixtures/qemu`, and `CONSOLE_HARNESS_DAEMON_IMAGE` and `CONSOLE_HARNESS_RUNNER_IMAGE` replace the image tags.
 
 ### Docker hosts
