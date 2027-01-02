@@ -17,9 +17,12 @@ import { ThemePreview, ViewerLayoutPreview } from './appearance-previews'
 import type { Locale } from '@/i18n/locales'
 import type { AccentColor } from '@/shared/model/theme/accent-color'
 
-/** Theme and viewer pictures share one column width. */
+/** Theme and viewer pictures share one column width. In a wide panel the ten themes fill two rows. */
 const previewGridClassName =
-  'grid-cols-[repeat(2,minmax(0,15rem))] @min-[48rem]/settings-panel:grid-cols-[repeat(4,minmax(0,15rem))]'
+  'grid-cols-2 @min-[48rem]/settings-panel:grid-cols-4 @min-[64rem]/settings-panel:grid-cols-5'
+
+/** Keeps the shape of a page when the columns are wide. */
+const previewClassName = '@min-[88rem]/settings-panel:h-34'
 
 /** A labelled row whose control fills the row under its label, such as a group of preview cards. */
 const PickerBlock = ({
@@ -115,6 +118,7 @@ const ThemeField = ({ accentColor, loading }: { accentColor: AccentColor; loadin
           <ChoiceTilesPlaceholder
             options={options}
             className={previewGridClassName}
+            previewClassName={previewClassName}
           />
         ) : (
           <ChoiceTiles
@@ -125,6 +129,7 @@ const ThemeField = ({ accentColor, loading }: { accentColor: AccentColor; loadin
             onValueChange={setTheme}
             options={options}
             className={previewGridClassName}
+            previewClassName={previewClassName}
           />
         )
       }}
@@ -152,6 +157,7 @@ export const ViewerSettings = ({ loading = false }: { loading?: boolean }) => {
               <ChoiceTilesPlaceholder
                 options={options}
                 className={previewGridClassName}
+                previewClassName={previewClassName}
               />
             ) : (
               <ChoiceTiles
@@ -161,6 +167,7 @@ export const ViewerSettings = ({ loading = false }: { loading?: boolean }) => {
                 onValueChange={setPlacement}
                 options={options}
                 className={previewGridClassName}
+                previewClassName={previewClassName}
               />
             )}
             <p className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'>
