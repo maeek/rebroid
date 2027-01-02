@@ -5,7 +5,7 @@ type AppThemeTraits = {
 }
 
 /** The themes a person can choose beside System. The name is also the class that holds the theme's tokens. */
-export const appThemes = {
+const appThemes = {
   light: { scheme: 'light' },
   dark: { scheme: 'dark' },
   oled: { scheme: 'dark' },
