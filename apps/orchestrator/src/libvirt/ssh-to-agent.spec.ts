@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { Logger } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -17,6 +17,8 @@ import {
 } from '@rebroid/libvirt-adapter/testing';
 import { DataSource } from 'typeorm';
 import { orchestratorMigrations } from '../database/migrations';
+import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import {
   HOST_AGENTS,
   type HostAgentsPort,
@@ -38,6 +40,15 @@ const silent = {
   warn: () => undefined,
   error: () => undefined,
 };
+
+const features = { isEnabled: () => true, subscribe: () => () => undefined };
+
+/** Every feature is on, without the settings file that says so. */
+@Module({
+  providers: [{ provide: FeatureFlagsService, useValue: features }],
+  exports: [FeatureFlagsService],
+})
+class FeaturesOnModule {}
 
 /** An SSH host that gets an agent, over the real link on 127.0.0.1. */
 describe('from SSH to an agent', () => {
@@ -81,7 +92,10 @@ describe('from SSH to an agent', () => {
         TypeOrmModule.forFeature([LibvirtHost]),
         HostAgentsModule,
       ],
-    }).compile();
+    })
+      .overrideModule(FeatureFlagsModule)
+      .useModule(FeaturesOnModule)
+      .compile();
     await module.init();
     db = module.get(DataSource);
     const agents = module.get<HostAgentsPort>(HOST_AGENTS);
@@ -95,7 +109,7 @@ describe('from SSH to an agent', () => {
     service = new LibvirtHostsService(
       module.get(ConfigService),
       repository,
-      { isEnabled: () => true, subscribe: () => () => undefined } as never,
+      features as never,
       metrics as never,
       agents,
       (record) =>

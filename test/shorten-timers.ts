@@ -14,7 +14,8 @@ export const shortenTimers = (fromMs: number, toMs: number) => {
     );
   }
   const { timeout } = AbortSignal;
-  AbortSignal.timeout = (ms) => timeout.call(AbortSignal, ms === fromMs ? toMs : ms);
+  AbortSignal.timeout = (ms) =>
+    timeout.call(AbortSignal, ms === fromMs ? toMs : ms);
   onTestFinished(() => void (AbortSignal.timeout = timeout));
 };
 

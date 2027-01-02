@@ -34,7 +34,7 @@ describe('featureFlagSettingsCodec', () => {
     expect(codec.normalize({ revision: 1.5 }, defaults).revision).toBe(0);
   });
 
-  it('keeps every value of an earlier release, and leaves what was added since off', () => {
+  it('keeps every value of an earlier release, and leaves what was added since off, except Agents', () => {
     const codec = featureFlagSettingsCodec();
     // No value is its default, except of External devices and Containers, which need Android and Docker.
     const stored = {
@@ -60,7 +60,12 @@ describe('featureFlagSettingsCodec', () => {
     };
     expect(codec.normalize(stored, codec.defaults())).toEqual({
       ...stored,
-      values: { ...stored.values, 'feature.mcp': false },
+      // Agents were always connected before they had a switch, so an update must not cut them off.
+      values: {
+        ...stored.values,
+        'feature.mcp': false,
+        'feature.agents': true,
+      },
     });
   });
 

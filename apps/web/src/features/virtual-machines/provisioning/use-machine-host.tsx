@@ -13,7 +13,7 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import { useCreationOptions } from './use-creation-options'
 import type { PageRead, Streamed } from '@/shared/model/streamed'
 
-export type NewMachineHost = { id: string; name: string; connected: boolean }
+type NewMachineHost = { id: string; name: string; connected: boolean }
 
 export type NewMachineHosts = Streamed<PageRead<readonly NewMachineHost[]>>
 
