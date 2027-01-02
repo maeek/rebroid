@@ -4,6 +4,7 @@ import { GET } from './route'
 const mocks = vi.hoisted(() => ({
   hasInternalSecret: vi.fn(),
   getCurrentUser: vi.fn(),
+  getCurrentSessionIdentity: vi.fn(),
   getAuthenticatedUser: vi.fn(),
   readUsersFile: vi.fn(),
   recordAuditEvent: vi.fn()
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/server/auth/internal-secret', () => ({ hasInternalSecret: mocks.hasInternalSecret }))
 vi.mock('@/server/auth/authorization', () => ({
   getCurrentUser: mocks.getCurrentUser,
+  getCurrentSessionIdentity: mocks.getCurrentSessionIdentity,
   getAuthenticatedUser: mocks.getAuthenticatedUser
 }))
 vi.mock('@/server/auth/user-store', () => ({ readUsersFile: mocks.readUsersFile }))
@@ -27,6 +29,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   mocks.hasInternalSecret.mockReturnValue(true)
   mocks.getCurrentUser.mockResolvedValue(admin)
+  mocks.getCurrentSessionIdentity.mockResolvedValue({ sessionId: 'session' })
   mocks.getAuthenticatedUser.mockResolvedValue(admin)
   mocks.readUsersFile.mockResolvedValue({ users: [admin], groups: [] })
 })
@@ -56,10 +59,22 @@ describe('backup transfer authorization', () => {
     )
   })
 
-  it('authorizes every request of a download but audits only the one that starts it', async () => {
-    expect((await authorize(`operation=download&file=${fileName}&first=0`)).status).toBe(200)
-    expect(mocks.recordAuditEvent).not.toHaveBeenCalled()
-    expect((await authorize(`operation=download&file=${fileName}&first=maybe`)).status).toBe(400)
+  it('authorizes every request of a download but audits it once', async () => {
+    const resumed = 'rebroid-backup-20261214T100000Z.zip'
+    await authorize(`operation=download&file=${resumed}&first=1`)
+    expect((await authorize(`operation=download&file=${resumed}&first=0`)).status).toBe(200)
+    expect(mocks.recordAuditEvent).toHaveBeenCalledOnce()
+    expect((await authorize(`operation=download&file=${resumed}&first=maybe`)).status).toBe(400)
+  })
+
+  it('audits a download that leaves out the first byte, also of a file that another sign-in downloaded', async () => {
+    const partial = `operation=download&file=rebroid-backup-20261215T100000Z.zip&first=0`
+    await authorize(partial)
+    await authorize(partial)
+    expect(mocks.recordAuditEvent).toHaveBeenCalledOnce()
+    mocks.getCurrentSessionIdentity.mockResolvedValue({ sessionId: 'another' })
+    await authorize(partial)
+    expect(mocks.recordAuditEvent).toHaveBeenCalledTimes(2)
   })
 
   it('refuses users who are not platform administrators or not signed in', async () => {

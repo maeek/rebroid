@@ -58,8 +58,8 @@ const sendException = (reply: FastifyReply, error: unknown) => {
 };
 
 /**
- * Whether a download request starts the download: no Range, or one from the
- * first byte. Resumed requests are authorized too, but not audited again.
+ * Whether a download request asks for the file from its first byte. Web audits
+ * any other one too, unless it goes on with a download that it has audited.
  */
 const startsDownload = (range: string | undefined) =>
   !range || /^bytes=0-/.test(range.trim());

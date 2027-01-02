@@ -15,7 +15,7 @@ const identitySchema = z.object({
 
 export type BackupTransferIdentity = z.infer<typeof identitySchema>;
 
-/** A download request, and whether it starts the download rather than resuming it. */
+/** A download request, and whether it asks for the file from its first byte. */
 export interface BackupDownloadRequest {
   fileName: string;
   first: boolean;
