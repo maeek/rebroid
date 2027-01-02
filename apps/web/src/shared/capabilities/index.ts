@@ -1,3 +1,4 @@
+import { agents } from './agents'
 import { android } from './android'
 import { automations } from './automations'
 import { containerWorkspaces } from './container-workspaces'
@@ -20,7 +21,8 @@ const capabilities = [
   limits,
   virtualMachines,
   containerWorkspaces,
-  remoteDesktops
+  remoteDesktops,
+  agents
 ] as const
 
 type Capability = (typeof capabilities)[number]

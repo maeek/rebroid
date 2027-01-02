@@ -27,6 +27,8 @@ import type { Authority } from "./x509";
 
 /** An agent that was refused waits 30 s before its next attempt. */
 const CONNECTING_MS = 35_000;
+/** One whose host was not accepted waits up to 2 minutes. */
+const TURNED_AWAY_CONNECTING_MS = 125_000;
 const HELLO_TIMEOUT_MS = 10_000;
 const DUPLICATE_CHECK_MS = 5_000;
 const MISBEHAVED_MS = 60_000;
@@ -81,6 +83,8 @@ interface AcceptedHost {
   revision: number;
   /** Until then no agent of this host is let in, because it went over a limit. */
   blockedUntil: number;
+  /** How long its agent may take to connect, from when it is accepted. */
+  readonly connectingMs: number;
   connectingTimer?: NodeJS.Timeout;
 }
 
@@ -94,6 +98,8 @@ export const createAgentLink = (options: {
 }): AgentLink => {
   const { directory, log, observer, now = Date.now } = options;
   const accepted = new Map<string, AcceptedHost>();
+  /** The hosts whose agent was told that they are not accepted, until they are. */
+  const turnedAway = new Set<string>();
 
   const isAccepted = (host: AcceptedHost) => accepted.get(host.id) === host;
 
@@ -106,7 +112,7 @@ export const createAgentLink = (options: {
     if (status === "connecting") {
       host.connectingTimer = setTimeout(
         () => reportAbsence(host, "disconnected"),
-        CONNECTING_MS,
+        host.connectingMs,
       );
       host.connectingTimer.unref();
     }
@@ -398,6 +404,9 @@ export const createAgentLink = (options: {
       (refusal) => {
         if (!refusal) return;
         observer?.refused(refusal);
+        if (refusal === "not-accepted" && !accepted.has(hostId)) {
+          turnedAway.add(hostId);
+        }
         const level = refusal === "duplicate" ? "warn" : "info";
         log[level]("Refused a host's agent", {
           hostId,
@@ -430,7 +439,9 @@ export const createAgentLink = (options: {
       if (reason) refuse(session, reason);
       else session.destroy();
     }
-    if (live) lose(host, live);
+    if (!live) return;
+    if (reason === "not-accepted") turnedAway.add(host.id);
+    lose(host, live);
   };
 
   return {
@@ -450,6 +461,9 @@ export const createAgentLink = (options: {
         duplicate: null,
         revision: 0,
         blockedUntil: 0,
+        connectingMs: turnedAway.delete(id)
+          ? TURNED_AWAY_CONNECTING_MS
+          : CONNECTING_MS,
       };
       accepted.set(id, host);
       reportAbsence(host, "connecting");

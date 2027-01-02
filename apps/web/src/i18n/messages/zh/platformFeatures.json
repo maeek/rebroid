@@ -20,7 +20,8 @@
     "virtualMachines": "虚拟机",
     "containerWorkspaces": "容器",
     "remoteDesktops": "远程桌面",
-    "resourceQuota": "资源限制"
+    "resourceQuota": "资源限制",
+    "agents": "代理"
   },
   "groups": {
     "usage": {
@@ -58,7 +59,8 @@
     "imageBuilder": "打开镜像构建器",
     "docker": "打开 Docker",
     "workspaces": "管理工作区",
-    "android": "Android 默认值"
+    "android": "Android 默认值",
+    "agents": "管理代理"
   },
   "status": {
     "unavailable": {
@@ -116,11 +118,13 @@
   "impact": {
     "title": "关闭 {feature}？",
     "description": "关闭后会停止它运行的内容。配置、记录和登记信息会保留。",
+    "agentsDescription": "其他服务器上的虚拟机和容器会继续运行，但 Rebroid 不再显示或管理它们。重新打开此功能后，代理会再次连接。",
     "alsoOff": "同时关闭：{features}。",
     "managedDevices": "{count, plural, other {停止 # 台设备，并移除其容器和网络。}}",
     "externalDevices": "{count, plural, other {分离 # 台外部设备。}}",
     "containerWorkspaces": "{count, plural, other {停止 # 个容器。}}保留文件的容器会留下文件，其他容器的文件会被删除。",
     "remoteDesktops": "{count, plural, other {关闭 # 个已打开的远程桌面。}}",
+    "agents": "{count, plural, other {断开 # 个代理的连接。}}",
     "confirm": "关闭",
     "confirmPending": "正在关闭…"
   }

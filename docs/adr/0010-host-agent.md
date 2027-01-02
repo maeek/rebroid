@@ -61,6 +61,10 @@ It serves Docker only when the engine's socket is mounted.
 One connection serves all of them, and several modules of the orchestrator can follow the same agent.
 An agent from before there were services counts as `libvirt` only.
 
+**Agents can be turned off.** `feature.agents` is on by default and covers every other server, also those over SSH.
+While it is off the orchestrator accepts no agent, but still answers each with the refusal `not-accepted`, so that it knows to wait longer; an agent that finds nobody tries again within seconds.
+The records of the hosts and of their machines stay.
+
 **Operations, not sockets.** The agent serves named operations with validated input.
 It never proxies the Docker or libvirt socket.
 Nothing is retried automatically, on either side: a change whose reply was lost is reported as uncertain, and the refreshed inventory shows what happened.

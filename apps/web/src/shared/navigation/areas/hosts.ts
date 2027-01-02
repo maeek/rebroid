@@ -1,4 +1,4 @@
-import { hostFeatures } from '@/shared/model/features/host-features'
+import { areHostPagesOn } from '@/shared/model/features/host-features'
 import { defineArea } from '../area'
 import { resourceIcons } from '../resource-icons'
 
@@ -7,7 +7,7 @@ export const hostsArea = defineArea({
   group: 'hosts',
   index: '/admin/hosts',
   Icon: resourceIcons.host,
-  access: (user, enabled) => user.isPlatformAdmin && hostFeatures.some(enabled),
+  access: (user, enabled) => user.isPlatformAdmin && areHostPagesOn(enabled),
   pages: {
     '/admin/hosts': { title: 'hosts', nav: true, Icon: resourceIcons.host },
     '/admin/hosts/[hostId]': { title: 'host' },

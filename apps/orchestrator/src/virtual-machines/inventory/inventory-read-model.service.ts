@@ -162,7 +162,7 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     @Inject(LIBVIRT_HOSTS)
     private readonly hosts: Pick<
       LibvirtHostsPort,
-      'list' | 'isLoaded' | 'subscribe'
+      'list' | 'listShown' | 'isLoaded' | 'subscribe'
     >,
     @Inject(LIBVIRT_INVENTORY)
     private readonly inventory: LibvirtInventoryPort,
@@ -193,7 +193,7 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
 
   // ---- reads ----
 
-  /** The state and freshness of every host. */
+  /** The state and freshness of every host, also of one that the console does not show. */
   hostStatuses(): HostReadStatus[] {
     return this.hosts.list().map((host) => this.statusOf(host));
   }
@@ -215,9 +215,9 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  /** Every machine on every host, for a stream that scopes them itself. */
+  /** The hosts that the console shows and every machine on them, for a stream that scopes them itself. */
   snapshotAll(): { hosts: HostReadStatus[]; machines: MachineSummary[] } {
-    const hosts = this.hostStatuses();
+    const hosts = this.hosts.listShown().map((host) => this.statusOf(host));
     const machines = hosts.flatMap((host) => [
       ...(this.entries.get(host.hostId)?.machines.values() ?? []),
     ]);

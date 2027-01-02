@@ -2902,6 +2902,7 @@
     "loadFailed": "无法读取主机的存储和网络。",
     "noPools": "主机没有正在运行的存储可存放机器的磁盘。",
     "noHosts": "还没有代理。请在“代理”页面添加。",
+    "agentsOff": "此服务器无法运行虚拟机，并且“代理”功能已关闭。",
     "hostsFailed": "无法读取代理。",
     "system": {
       "title": "系统",
@@ -3117,6 +3118,7 @@
       "upload": "上传到 {pool}"
     },
     "createFailed": "无法创建机器",
+    "openFeatures": "打开“功能”",
     "openAgents": "打开“代理”"
   },
   "import": {

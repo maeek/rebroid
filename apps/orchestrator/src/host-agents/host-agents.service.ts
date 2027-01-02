@@ -20,6 +20,8 @@ import {
 } from '@rebroid/agent-protocol';
 import { getErrorMessage } from '../common/error-message';
 import { SerialQueue } from '../common/serial-queue';
+import { AGENTS_FEATURE } from '../feature-flags/feature-flag.registry';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import {
   AgentAuthorityService,
   type StoredAuthority,
@@ -76,9 +78,12 @@ const agentLog = (logger: Logger): AgentLog => {
  * Lets the agents of the accepted hosts in.
  *
  * Without an authority no agent can connect, so there is no link then: it is
- * made with the first accepted host once a host was given a token, and closed
- * when the last such host is removed. Until there is one, this service answers
- * for it.
+ * made once a host was given a token, and closed when the last such host is
+ * removed. Until there is one, this service answers for it.
+ *
+ * While the agents feature is off there are no hosts to follow, so nobody
+ * accepts one. The link stays, because it tells the agents why they are turned
+ * away: they then wait longer than one that finds nobody there.
  */
 @Injectable()
 export class HostAgentsService
@@ -107,6 +112,7 @@ export class HostAgentsService
     private readonly authorities: AgentAuthorityService,
     private readonly repository: HostAgentsRepository,
     private readonly metrics: HostAgentMetrics,
+    private readonly features: FeatureFlagsService,
     config: ConfigService,
   ) {
     this.rebroidVersion = config.get<string>('app.rebroidVersion') || 'dev';
@@ -143,6 +149,7 @@ export class HostAgentsService
   }
 
   hosts(): AgentHostRecord[] {
+    if (!this.features.isEnabled(AGENTS_FEATURE)) return [];
     return this.records.map((record) => ({
       ...record,
       services: this.services.get(record.id) ?? record.services,
@@ -250,6 +257,7 @@ export class HostAgentsService
     this.link = null;
     this.authority = authority;
     await previous?.close();
+    if (typeof authority !== 'string') this.link = this.openLink(authority);
     for (const host of this.accepted.values()) this.join(host);
   }
 
@@ -295,7 +303,8 @@ export class HostAgentsService
       });
       return;
     }
-    this.link ??= this.openLink(this.authority);
+    // While the link is replaced there is none, and the new one takes every host.
+    if (!this.link) return;
     host.leave = this.link.accept(
       host.hostId,
       (status) => this.tell(host, status),

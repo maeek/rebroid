@@ -1,3 +1,4 @@
+import { agents } from "./agents";
 import { android } from "./android";
 import { automations } from "./automations";
 import { containerWorkspaces } from "./container-workspaces";
@@ -20,6 +21,7 @@ export const capabilities = [
   virtualMachines,
   containerWorkspaces,
   remoteDesktops,
+  agents,
 ] as const;
 
 type Capability = (typeof capabilities)[number];

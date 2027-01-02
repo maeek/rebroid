@@ -5,6 +5,7 @@ import {
   handlersOpenWith,
   type FeatureGuardSweepEntry,
 } from '../../feature-flags/testing/feature-guard-sweep';
+import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
 import { VirtualMachinesModule } from '../virtual-machines.module';
 import { HostsController } from './hosts.controller';
 import { MachineOwnersController } from './machine-owners.controller';
@@ -33,17 +34,29 @@ describeFeatureGuardSweep(
     ]),
 );
 
-it('opens for Docker alone only what adds, names and removes a host', () => {
-  const open = controllers
+const openWith = (...on: FeatureFlagKey[]) =>
+  controllers
     .filter((controller) => !ungated.includes(controller))
     .flatMap((controller) =>
-      handlersOpenWith(controller, ['feature.docker']).map(
+      handlersOpenWith(controller, on).map(
         (handler) => `${controller.name}.${handler}`,
       ),
-    );
-  expect(open.sort()).toEqual(
-    ['agentCommand', 'create', 'enrol', 'list', 'remove', 'update'].map(
-      (handler) => `${HostsController.name}.${handler}`,
-    ),
+    )
+    .sort();
+const ofHosts = (handlers: string[]) =>
+  handlers.map((handler) => `${HostsController.name}.${handler}`);
+
+it('opens for Docker and agents only what adds, names and removes a host', () => {
+  expect(openWith('feature.docker', 'feature.agents')).toEqual(
+    ofHosts(['agentCommand', 'create', 'enrol', 'list', 'remove', 'update']),
   );
+});
+
+it('removes a host while agents are off, and adds or connects none', () => {
+  expect(openWith('feature.docker')).toEqual(
+    ofHosts(['list', 'remove', 'update']),
+  );
+  const openWithMachines = openWith('feature.virtual-machines');
+  for (const closed of ofHosts(['reconnect', 'rekey', 'publicKey']))
+    expect(openWithMachines).not.toContain(closed);
 });

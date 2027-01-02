@@ -22,7 +22,8 @@ describe('feature labels and links', () => {
     ['feature.external-devices', 'Open external devices', '/machines'],
     ['feature.image-builder', 'Open image builder', '/admin/docker/images/build'],
     ['feature.firewall', 'Open firewall', '/admin/networking/firewall'],
-    ['feature.egress-gateways', 'Manage egress gateways', '/admin/networking/egress-gateways']
+    ['feature.egress-gateways', 'Manage egress gateways', '/admin/networking/egress-gateways'],
+    ['feature.agents', 'Manage agents', '/admin/hosts']
   ] as const)('links %s only while it is on', (key, label, href) => {
     expect(featureDestination(feature(key), t)).toEqual({ label, href })
     expect(featureDestination(feature(key, { enabled: false }), t)).toBeNull()

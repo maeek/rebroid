@@ -18,13 +18,21 @@ export const shortenTimers = (fromMs: number, toMs: number) => {
   onTestFinished(() => void (AbortSignal.timeout = timeout));
 };
 
-/** Lets the delays of `node:timers/promises` take 5 ms at most until the test ends, for a wait between attempts. */
+/**
+ * Lets the delays of `node:timers/promises` take 5 ms at most until the test ends, for a wait between attempts.
+ * Returns how long each delay since then would have been.
+ */
 export const shortenDelays = () => {
   const { setTimeout: delay } = timers;
   const set = (replacement: typeof delay) => {
     timers.setTimeout = replacement;
     syncBuiltinESMExports();
   };
-  set((ms, ...rest) => delay(Math.min(ms ?? 0, 5), ...rest));
+  const asked: number[] = [];
+  set((ms = 0, ...rest) => {
+    asked.push(ms);
+    return delay(Math.min(ms, 5), ...rest);
+  });
   onTestFinished(() => set(delay));
+  return asked;
 };

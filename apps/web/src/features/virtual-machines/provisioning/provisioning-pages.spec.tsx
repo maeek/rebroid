@@ -11,6 +11,7 @@ import {
   saveVirtualMachineTemplateAction
 } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { actionError } from '@/shared/actions/action-result'
+import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { GridViewsProvider } from '@/shared/model/settings/grid-views-context'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { NewMachinePage } from './new-machine-page'
@@ -235,11 +236,13 @@ describe('a new virtual machine whose agent has not answered', () => {
     unmount()
 
     render(
-      <NewMachinePage
-        administrator
-        mayStart
-        hosts={{ value: { ok: true, data: [] } }}
-      />,
+      <FeatureFlagsProvider>
+        <NewMachinePage
+          administrator
+          mayStart
+          hosts={{ value: { ok: true, data: [] } }}
+        />
+      </FeatureFlagsProvider>,
       { wrapper: QueryClientWrapper }
     )
     expect(screen.getByText(/There is no agent yet/)).toBeVisible()

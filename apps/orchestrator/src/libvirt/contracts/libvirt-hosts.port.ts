@@ -47,6 +47,11 @@ export type HostUpdate = Partial<SshHostInput> & {
 export interface LibvirtHostsPort {
   /** Every host with its current state, from memory. Never touches a host. */
   list(): HostSummary[];
+  /**
+   * The hosts that the console shows: all of them, or only Rebroid's own while
+   * the agents feature is off. What decides whether a host is gone uses `list`.
+   */
+  listShown(): HostSummary[];
   /** False while the orchestrator starts and has not read its hosts: `list` is empty then. */
   isLoaded(): boolean;
   /**

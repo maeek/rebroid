@@ -6,8 +6,9 @@ import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useStreamed } from '@/hooks/use-streamed'
+import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { useShellUser } from '@/shared/model/shell-user-context'
-import { pagePath } from '@/shared/navigation/path'
+import { pagePath, withHash } from '@/shared/navigation/path'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { useCreationOptions } from './use-creation-options'
 import type { PageRead, Streamed } from '@/shared/model/streamed'
@@ -18,6 +19,26 @@ export type NewMachineHosts = Streamed<PageRead<readonly NewMachineHost[]>>
 
 const none: readonly NewMachineHost[] = []
 
+const NoHostsNotice = () => {
+  const t = useTranslations('virtualMachines.provisioning')
+  const administrator = useShellUser()?.isPlatformAdmin ?? false
+  const hasAgents = useFeatureFlags().isFeatureEnabled('feature.agents')
+  const link = hasAgents ? (
+    <ResourceLink href={pagePath('/admin/hosts')}>{t('openAgents')}</ResourceLink>
+  ) : (
+    <ResourceLink href={withHash(pagePath('/admin/system/features'), 'feature.agents')}>
+      {t('openFeatures')}
+    </ResourceLink>
+  )
+  return (
+    <Notice
+      tone='warning'
+      title={t(hasAgents ? 'noHosts' : 'agentsOff')}
+      actions={administrator ? link : undefined}
+    />
+  )
+}
+
 /**
  * The agent a machine or template is for: `stored` first, else the first one that is connected. `trouble` says why there
  * is none to choose.
@@ -25,7 +46,6 @@ const none: readonly NewMachineHost[] = []
 export const useChosenHost = (source: NewMachineHosts | undefined, stored: string | null = null) => {
   const t = useTranslations('virtualMachines.provisioning')
   const router = useRouter()
-  const administrator = useShellUser()?.isPlatformAdmin ?? false
   const { data: read } = useStreamed(source)
   const [hostId, setHostId] = useState(stored)
   const hosts = read?.ok ? read.data : none
@@ -35,16 +55,7 @@ export const useChosenHost = (source: NewMachineHosts | undefined, stored: strin
 
   const trouble = () => {
     if (hostId !== null || !read) return null
-    if (read.ok)
-      return (
-        <Notice
-          tone='warning'
-          title={t('noHosts')}
-          actions={
-            administrator ? <ResourceLink href={pagePath('/admin/hosts')}>{t('openAgents')}</ResourceLink> : undefined
-          }
-        />
-      )
+    if (read.ok) return <NoHostsNotice />
     return (
       <Notice
         tone='warning'

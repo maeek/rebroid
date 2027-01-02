@@ -373,8 +373,12 @@ The `libvirt_hosts` table holds the host records.
 The local host has the fixed id `local` and keeps its record when the configuration turns it off.
 `LibvirtHostsService` keeps one adapter host per record: `createLocalLibvirt`, `createSshLibvirt` or `createRemoteLibvirt` for an agent.
 All three have the same ports, state and events, and the same contract suites run on each.
-Turning the feature off stops every host, and calls then fail with `HostUnavailable`.
-The host records serve Docker too, so their routes and the Hosts pages are there while either feature is on (`RequiresAnyFeature`, `hostFeatures` in web); only SSH and what libvirt answers need virtual machines.
+Turning virtual machines off stops every host, and calls then fail with `HostUnavailable`.
+Turning agents off (`feature.agents`) stops every host but the local one.
+Those hosts stay in `LibvirtHostsPort.list()`, because owners, notes and claims of a host that is not in it are deleted; what the console shows comes from `listShown()`.
+`HostAgentsPort.hosts()` is empty then, so Docker and the metrics stop following agents as well.
+The host records serve Docker too, so their routes are there while either feature is on (`RequiresAnyFeature`); only SSH and what libvirt answers need virtual machines.
+Adding a host and the pages of the hosts also need agents (`areHostPagesOn` in web).
 While those are off, web shows the state of a host's agent and engine instead (`host-docker-state.ts`).
 
 libvirtd runs 5 calls per client, then stops reading that connection, and cannot cancel a call.
@@ -435,6 +439,9 @@ The agent names what it serves: `libvirt`, `engine` or both.
 - **The authority** is made with the first enrolment token, sealed with the orchestrator's keyring, and dropped with the last agent host.
 - **On shutdown** the link closes before the hosts stop.
   Otherwise the agents would be refused, and wait 30 s instead of trying again within seconds.
+- **A host that is not used** has its agent refused with `not-accepted`, because it or a feature is off.
+  The agent doubles its wait from 30 s to 2 minutes and warns only the first time.
+  `link.ts` allows for that wait before it reports such an agent as away.
 
 #### Hosts over SSH
 

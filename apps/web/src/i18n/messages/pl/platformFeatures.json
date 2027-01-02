@@ -20,7 +20,8 @@
     "virtualMachines": "Maszyny wirtualne",
     "containerWorkspaces": "Kontenery",
     "remoteDesktops": "Pulpity zdalne",
-    "resourceQuota": "Limity zasobów"
+    "resourceQuota": "Limity zasobów",
+    "agents": "Agenci"
   },
   "groups": {
     "usage": {
@@ -58,7 +59,8 @@
     "imageBuilder": "Otwórz kreator obrazów",
     "docker": "Otwórz Dockera",
     "workspaces": "Zarządzaj środowiskami",
-    "android": "Ustawienia Androida"
+    "android": "Ustawienia Androida",
+    "agents": "Zarządzaj agentami"
   },
   "status": {
     "unavailable": {
@@ -116,11 +118,13 @@
   "impact": {
     "title": "Wyłączyć funkcję {feature}?",
     "description": "Wyłączenie zatrzyma to, co funkcja uruchamia. Profile, rekordy i rejestracje zostaną zachowane.",
+    "agentsDescription": "Maszyny wirtualne i kontenery na innych serwerach działają dalej, ale Rebroid nie będzie ich pokazywać ani nimi zarządzać. Agenci połączą się ponownie, gdy znów włączysz tę funkcję.",
     "alsoOff": "Wyłączy też: {features}.",
     "managedDevices": "{count, plural, one {Zatrzyma # urządzenie i usunie jego kontener oraz sieć.} few {Zatrzyma # urządzenia i usunie ich kontenery oraz sieci.} many {Zatrzyma # urządzeń i usunie ich kontenery oraz sieci.} other {Zatrzyma # urządzenia i usunie ich kontenery oraz sieci.}}",
     "externalDevices": "{count, plural, one {Odłączy # urządzenie zewnętrzne.} few {Odłączy # urządzenia zewnętrzne.} many {Odłączy # urządzeń zewnętrznych.} other {Odłączy # urządzenia zewnętrznego.}}",
     "containerWorkspaces": "{count, plural, one {Zatrzyma # kontener.} few {Zatrzyma # kontenery.} many {Zatrzyma # kontenerów.} other {Zatrzyma # kontenera.}} Pliki zostaną w tych, które je zachowują, a w pozostałych zostaną usunięte.",
     "remoteDesktops": "{count, plural, one {Zamyka # otwarty pulpit zdalny.} few {Zamyka # otwarte pulpity zdalne.} many {Zamyka # otwartych pulpitów zdalnych.} other {Zamyka # otwartego pulpitu zdalnego.}}",
+    "agents": "{count, plural, one {Rozłącza # agenta.} few {Rozłącza # agentów.} many {Rozłącza # agentów.} other {Rozłącza # agenta.}}",
     "confirm": "Wyłącz",
     "confirmPending": "Wyłączanie…"
   }

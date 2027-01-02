@@ -43,6 +43,7 @@ const setup = (
 ) => {
   const featureSubscribers = new Set<() => void>();
   let featureOn = options.featureOn ?? false;
+  let areAgentsOn = true;
   const records: LibvirtHost[] = [];
   const transport = new FakeTransport();
   openEventClients(transport);
@@ -94,7 +95,8 @@ const setup = (
     },
   };
   const features = {
-    isEnabled: () => featureOn,
+    isEnabled: (key: string) =>
+      key === 'feature.agents' ? areAgentsOn : featureOn,
     subscribe: (subscriber: () => void) => {
       featureSubscribers.add(subscriber);
       return () => featureSubscribers.delete(subscriber);
@@ -127,10 +129,17 @@ const setup = (
     await service.onApplicationBootstrap();
     await settle();
   };
-  const setFeature = async (on: boolean) => {
-    featureOn = on;
+  const featuresChanged = async () => {
     featureSubscribers.forEach((subscriber) => subscriber());
     await settle();
+  };
+  const setFeature = async (on: boolean) => {
+    featureOn = on;
+    await featuresChanged();
+  };
+  const setAgents = async (on: boolean) => {
+    areAgentsOn = on;
+    await featuresChanged();
   };
   return {
     service,
@@ -141,6 +150,7 @@ const setup = (
     records,
     boot,
     setFeature,
+    setAgents,
   };
 };
 
@@ -216,6 +226,38 @@ describe('LibvirtHostsService', () => {
     });
     const { state } = await service.update('far', { virtualMachines: true });
     expect(state.state).not.toBe('disabled');
+    await service.onModuleDestroy();
+  });
+
+  it('stops and hides every other server while agents are off, and still knows them', async () => {
+    const { service, records, boot, setAgents } = setup({ featureOn: true });
+    records.push(
+      agentRecord(),
+      agentRecord({
+        id: 'old',
+        kind: 'ssh',
+        address: '192.0.2.9',
+        port: 22,
+        username: 'root',
+        pinnedFingerprint: 'SHA256:x',
+      }),
+    );
+    await boot();
+    const running = () =>
+      service
+        .list()
+        .filter(({ state }) => state.state !== 'disabled')
+        .map(({ id }) => id);
+    expect(running()).toEqual(['local', 'far', 'old']);
+
+    await setAgents(false);
+    expect(running()).toEqual(['local']);
+    expect(service.listShown().map(({ id }) => id)).toEqual(['local']);
+    // What belongs to a host that is not in this list is deleted.
+    expect(service.list().map(({ id }) => id)).toEqual(['local', 'far', 'old']);
+
+    await setAgents(true);
+    expect(running()).toEqual(['local', 'far', 'old']);
     await service.onModuleDestroy();
   });
 

@@ -11,12 +11,13 @@ vi.mock('./client', () => ({ orchestratorVirtualMachinesClient: { listHosts: vi.
 const administrator = { isPlatformAdmin: true }
 const hosts = (...list: { id: string; color: string }[]) =>
   vi.mocked(orchestratorVirtualMachinesClient.listHosts).mockResolvedValue(list as VirtualMachineHost[])
-const features = (virtualMachines: boolean, docker: boolean) =>
+const features = (virtualMachines: boolean, docker: boolean, agents = true) =>
   vi.mocked(loadFeatureFlags).mockResolvedValue({
     revision: 1,
     features: [
       { ...previewFeature('feature.virtual-machines', 'virtual-machines'), effective: virtualMachines },
-      { ...previewFeature('feature.docker', 'docker'), effective: docker }
+      { ...previewFeature('feature.docker', 'docker'), effective: docker },
+      { ...previewFeature('feature.agents', 'host-agents'), effective: agents }
     ]
   })
 
@@ -36,6 +37,12 @@ describe('what the shell knows about the agents', () => {
 
   it('opens none while nothing uses the agents', async () => {
     features(false, false)
+    expect((await readShellHosts(administrator)).openable).toEqual([])
+  })
+
+  it('opens none while agents are off', async () => {
+    expect((await readShellHosts(administrator)).openable).toEqual(['local', 'attic'])
+    features(true, true, false)
     expect((await readShellHosts(administrator)).openable).toEqual([])
   })
 })

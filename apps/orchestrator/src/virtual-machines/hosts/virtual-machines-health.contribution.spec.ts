@@ -147,7 +147,7 @@ describe('VirtualMachinesHealthContribution', () => {
       registry,
     );
     const hosts = {
-      list: () => [connected, unreachable],
+      listShown: () => [connected, unreachable],
       subscribe: vi.fn(),
       consoleStatus: (hostId: string): HostConsoleStatus =>
         hostId === 'remote-1'

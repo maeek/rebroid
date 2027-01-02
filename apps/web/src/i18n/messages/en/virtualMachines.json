@@ -2902,6 +2902,7 @@
     "loadFailed": "The host's storage and networks could not be read.",
     "noPools": "The host has no running storage to hold the machine's disk.",
     "noHosts": "There is no agent yet. Add one on the Agents page.",
+    "agentsOff": "This server cannot run virtual machines, and Agents are turned off.",
     "hostsFailed": "The agents could not be read.",
     "system": {
       "title": "System",
@@ -3117,6 +3118,7 @@
       "upload": "Upload to {pool}"
     },
     "createFailed": "Could not create the machine",
+    "openFeatures": "Open Features",
     "openAgents": "Open Agents"
   },
   "import": {

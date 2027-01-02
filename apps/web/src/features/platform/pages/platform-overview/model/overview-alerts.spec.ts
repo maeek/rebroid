@@ -2,6 +2,7 @@ import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
 import { alertText } from '@/shared/model/alerts/alert-text'
+import { pagePath } from '@/shared/navigation/path'
 import { buildOverviewAlerts as buildAlerts } from './overview-alerts'
 import type { Locale } from '@/i18n/locales'
 import type { Alert } from '@/shared/contracts/alerts'
@@ -13,7 +14,9 @@ const text = (locale: Locale) => ({
   t: createTranslator({ locale, messages: loadMessages(locale), namespace: 'platformPages.overview.alerts' }),
   egress: createTranslator({ locale, messages: loadMessages(locale), namespace: 'platformEgressGateways' }),
   alertText: (alert: Alert) =>
-    alertText(alert, createTranslator({ locale, messages: loadMessages(locale), namespace: 'alerts' })),
+    alertText(alert, createTranslator({ locale, messages: loadMessages(locale), namespace: 'alerts' }), hostId =>
+      hostId ? pagePath('/admin/hosts/[hostId]', { hostId }) : null
+    ),
   backupProgress: () => 'Copying device data'
 })
 const buildOverviewAlerts = (value: OverviewAlertInputs, at: number) => buildAlerts(value, at, text('en'))

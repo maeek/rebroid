@@ -20,7 +20,7 @@ export const previewFeature = (
   dependencies: []
 })
 
-/** Docker and Android are on unless the usage setup turned them off; without them the console hides their pages. */
+/** Docker, Android and agents are on unless someone turned them off; without them the console hides their pages. */
 export const usagePreviewFeatures: FeatureFlagState[] = [
   previewFeature(
     'feature.docker',
@@ -35,5 +35,13 @@ export const usagePreviewFeatures: FeatureFlagState[] = [
     ),
     disablePolicy: 'stop_active',
     dependencies: ['feature.docker']
+  },
+  {
+    ...previewFeature(
+      'feature.agents',
+      'host-agents',
+      'Virtual machines and Docker on other servers, through an agent there or over SSH.'
+    ),
+    disablePolicy: 'stop_active'
   }
 ]

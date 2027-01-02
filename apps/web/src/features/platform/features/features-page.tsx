@@ -100,7 +100,8 @@ const impactMessages = {
   'managed-device': 'impact.managedDevices',
   'external-device': 'impact.externalDevices',
   'container-workspace': 'impact.containerWorkspaces',
-  'remote-desktop-session': 'impact.remoteDesktops'
+  'remote-desktop-session': 'impact.remoteDesktops',
+  agent: 'impact.agents'
 } as const satisfies Record<FeatureDisableImpact['impacts'][number]['items'][number]['kind'], string>
 
 const stopsSomething = (impact: FeatureDisableImpact) =>
@@ -127,7 +128,7 @@ const DisableImpactDialog = ({
       tone='warning'
       pending={pending}
       title={impact ? t('impact.title', { feature: featureLabel(impact.key, t) }) : ''}
-      description={t('impact.description')}
+      description={t(impact?.key === 'feature.agents' ? 'impact.agentsDescription' : 'impact.description')}
       confirmLabel={t('impact.confirm')}
       pendingLabel={t('impact.confirmPending')}
       onConfirm={onConfirm}

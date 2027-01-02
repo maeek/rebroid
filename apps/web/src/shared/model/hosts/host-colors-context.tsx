@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, type ReactNode } from 'react'
 import { pagePath } from '@/shared/navigation/path'
 
 /** The colour key of each agent by its host id. */
@@ -31,13 +31,16 @@ export const useHostColor = (hostId: string | null | undefined): string | null =
   useContext(HostColorsContext)[hostId ?? ''] ?? null
 
 /**
- * The page of an agent, or null where there is none for this account: it is not an administrator, or the agent is gone
- * or is Rebroid's own without libvirt. For what to show, never for access: the page checks that itself.
+ * The page of an agent, or null where there is none for this account: it is not an administrator, the agent is gone
+ * or is Rebroid's own without libvirt, or agents are off. For what to show, never for access: the page checks that itself.
  */
 export const useHostHref = () => {
   const openable = useContext(OpenableHostsContext)
-  return (hostId: string | null | undefined) =>
-    hostId && openable.includes(hostId) ? pagePath('/admin/hosts/[hostId]', { hostId }) : null
+  return useCallback(
+    (hostId: string | null | undefined) =>
+      hostId && openable.includes(hostId) ? pagePath('/admin/hosts/[hostId]', { hostId }) : null,
+    [openable]
+  )
 }
 
 /** How many agents there are, or none while that is not known. */

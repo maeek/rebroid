@@ -20,7 +20,8 @@
     "virtualMachines": "Virtual machines",
     "containerWorkspaces": "Containers",
     "remoteDesktops": "Remote desktops",
-    "resourceQuota": "Resource limits"
+    "resourceQuota": "Resource limits",
+    "agents": "Agents"
   },
   "groups": {
     "usage": {
@@ -58,7 +59,8 @@
     "imageBuilder": "Open image builder",
     "docker": "Open Docker",
     "workspaces": "Manage workspaces",
-    "android": "Android defaults"
+    "android": "Android defaults",
+    "agents": "Manage agents"
   },
   "status": {
     "unavailable": {
@@ -116,11 +118,13 @@
   "impact": {
     "title": "Turn off {feature}?",
     "description": "Turning it off stops what it runs. Profiles, records and enrollments are kept.",
+    "agentsDescription": "The virtual machines and containers on other servers keep running, but Rebroid no longer shows or manages them. The agents reconnect when you turn the feature on again.",
     "alsoOff": "Also turns off: {features}.",
     "managedDevices": "{count, plural, one {Stops # device and removes its container and network.} other {Stops # devices and removes their containers and networks.}}",
     "externalDevices": "{count, plural, one {Detaches # external device.} other {Detaches # external devices.}}",
     "containerWorkspaces": "{count, plural, one {Stops # container.} other {Stops # containers.}} Files stay in containers that keep them and are deleted in the others.",
     "remoteDesktops": "{count, plural, one {Closes # open remote desktop.} other {Closes # open remote desktops.}}",
+    "agents": "{count, plural, one {Disconnects # agent.} other {Disconnects # agents.}}",
     "confirm": "Turn off",
     "confirmPending": "Turning off…"
   }

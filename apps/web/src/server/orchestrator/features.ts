@@ -4,6 +4,7 @@ import { connection } from 'next/server'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
+import { hostFeatures } from '@/shared/model/features/host-features'
 import { orchestratorSettingsClient } from './settings/client'
 import { readFeatureManifest } from './settings/feature-manifest-cache'
 import type { FeatureFlagKey, FeatureFlagManifest } from '@/shared/contracts/feature-flags'
@@ -39,6 +40,12 @@ export const requireAnyFeature = async (keys: readonly FeatureFlagKey[], respons
   await connection()
   const manifest = await getFeatureManifest()
   if (!keys.some(key => isFeatureEffective(manifest, key))) refuseFeature(response)
+}
+
+/** For the pages of the hosts, which need agents and something that uses them. */
+export const requireHostPages = async () => {
+  await requireFeature('feature.agents')
+  await requireAnyFeature(hostFeatures)
 }
 
 // Usage setup never returns to pending once it is done, so a finished setup stops asking the orchestrator.

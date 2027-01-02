@@ -18,11 +18,26 @@ const REFUSED_DELAYS_MS: Readonly<Record<string, number>> = {
   "no-calls": 1_000,
   misbehaved: 60_000,
 };
+/**
+ * Rebroid turns away an agent whose host it does not use, which may last for
+ * months: the host or all agents are turned off. So the wait doubles up to
+ * this, and `link.ts` waits longer than this for an agent it turned away.
+ */
+const MAX_NOT_ACCEPTED_DELAY_MS = 2 * 60_000;
 /** Short, so that hosts are back within seconds of the orchestrator's restart. */
 const MAX_RECONNECT_MS = 5_000;
 /** A session this long shows that the link works, so the next loss starts from 1 s. */
 const STEADY_MS = 60_000;
 const CLOSE_TIMEOUT_MS = 1_000;
+
+/** How long to wait after the same refusal came `times` times in a row. */
+const refusedDelayMs = (reason: string, times: number): number => {
+  const ms = REFUSED_DELAYS_MS[reason] ?? REFUSED_DELAY_MS;
+  if (reason !== "not-accepted") return ms;
+  const longestMs = Math.min(ms * 2 ** (times - 1), MAX_NOT_ACCEPTED_DELAY_MS);
+  // Agents that were turned away together do not come back together.
+  return longestMs * (1 - Math.random() / 4);
+};
 
 const closed = (session: Http2Session): Promise<void> =>
   new Promise((resolve) => {
@@ -61,12 +76,12 @@ export const runAgent = (options: {
   const work: AgentWork = { stopping: stopping.signal, running: new Set() };
   const sessions = new Set<Http2Session>();
 
-  /** One connection from start to end. Returns how long to wait when the orchestrator refused it. */
+  /** One connection from start to end. Returns why the orchestrator refused it, if it did. */
   const connectOnce = async (
     channel: Channel,
     signals: { stop: AbortSignal; drop: AbortSignal },
     onHello: (session: Http2Session) => void,
-  ): Promise<number | null> => {
+  ): Promise<string | null> => {
     const socket = await dial(
       identity.address,
       {
@@ -101,12 +116,7 @@ export const runAgent = (options: {
     await closed(session);
     sessions.delete(session);
     signals.drop.removeEventListener("abort", drop);
-    if (refusal === null) return null;
-    log[channel === "calls" ? "warn" : "debug"](
-      "Rebroid refused the connection",
-      { channel, reason: refusal },
-    );
-    return REFUSED_DELAYS_MS[refusal] ?? REFUSED_DELAY_MS;
+    return refusal;
   };
 
   /** Connects again and again until `lost` or a stop. Only `lost` and the end of a stop drop a session. */
@@ -118,16 +128,26 @@ export const runAgent = (options: {
     const drop = AbortSignal.any(lost ? [ended.signal, lost] : [ended.signal]);
     const stop = AbortSignal.any([drop, stopping.signal]);
     let failures = 0;
+    /** What stopped the last attempt. The same again is not worth another warning. */
     let problem: string | null = null;
+    let refusals = 0;
     while (!stop.aborted) {
       const startedAt = performance.now();
       let refusedMs: number | null = null;
       try {
-        refusedMs = await connectOnce(channel, { stop, drop }, onHello);
-        problem = null;
-        if (refusedMs === null && channel === "calls" && !stop.aborted) {
+        const refusal = await connectOnce(channel, { stop, drop }, onHello);
+        if (refusal !== null) {
+          const isNews = channel === "calls" && refusal !== problem;
+          log[isNews ? "warn" : "debug"]("Rebroid refused the connection", {
+            channel,
+            reason: refusal,
+          });
+          refusals = refusal === problem ? refusals + 1 : 1;
+          refusedMs = refusedDelayMs(refusal, refusals);
+        } else if (channel === "calls" && !stop.aborted) {
           log.warn("The connection to Rebroid was lost");
         }
+        problem = refusal;
       } catch (error) {
         if (!stop.aborted) {
           const reason = connectionProblem(error);

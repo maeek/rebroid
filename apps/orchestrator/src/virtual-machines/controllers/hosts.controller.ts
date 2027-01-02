@@ -47,6 +47,7 @@ import {
   RequiresFeature,
 } from '../../feature-flags/feature-flags.guard';
 import {
+  AGENTS_FEATURE,
   DOCKER_FEATURE,
   VIRTUAL_MACHINES_FEATURE,
 } from '../../feature-flags/feature-flag.registry';
@@ -56,7 +57,8 @@ import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
 /**
  * Hosts and the admin operations on them. An agent serves the libvirt of its
  * host, its Docker engine or both, so either feature opens these routes; what
- * only libvirt has needs virtual machines. The orchestrator does not check who
+ * only libvirt has needs virtual machines. Adding a host or connecting to one
+ * needs agents too; removing one never does. The orchestrator does not check who
  * calls: the BFF limits these routes to admins.
  */
 @Controller('virtual-machines/hosts')
@@ -70,18 +72,19 @@ export class HostsController {
   ) {}
 
   /**
-   * List the hosts. The state is that of libvirt, which is disabled while
+   * List the hosts, only Rebroid's own while agents are off. The state is that of libvirt, which is disabled while
    * virtual machines are off.
    */
   @Get()
   list(): Host[] {
-    return this.hosts.list().map(hostDto);
+    return this.hosts.listShown().map(hostDto);
   }
 
   /**
    * Show the command and the Compose file that start an agent, without a token.
    */
   @Get('agent-command')
+  @RequiresFeature(AGENTS_FEATURE)
   agentCommand(
     @Query({ schema: agentCommandQuerySchema }) options: AgentCommandQuery,
   ): HostAgentCommand {
@@ -93,6 +96,7 @@ export class HostsController {
    * to authorize on an SSH host.
    */
   @Post()
+  @RequiresFeature(AGENTS_FEATURE)
   async create(
     @Body({ schema: createHostSchema }) dto: CreateHost,
   ): Promise<CreatedHost> {
@@ -123,6 +127,7 @@ export class HostsController {
    * command is used. An SSH host turns into an agent host then.
    */
   @Post(':hostId/enrolment')
+  @RequiresFeature(AGENTS_FEATURE)
   @HttpCode(200)
   async enrol(
     @Param('hostId') hostId: string,
@@ -165,7 +170,7 @@ export class HostsController {
    * 409 once the host has connected with its key.
    */
   @Get(':hostId/public-key')
-  @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
+  @RequiresFeature(VIRTUAL_MACHINES_FEATURE, AGENTS_FEATURE)
   publicKey(
     @Param('hostId') hostId: string,
     @Query({ schema: publicKeyQuerySchema }) query: PublicKeyQuery,
@@ -178,7 +183,7 @@ export class HostsController {
    * connect with the new one succeeds.
    */
   @Post(':hostId/rekey')
-  @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
+  @RequiresFeature(VIRTUAL_MACHINES_FEATURE, AGENTS_FEATURE)
   @HttpCode(200)
   rekey(
     @Param('hostId') hostId: string,
@@ -192,14 +197,14 @@ export class HostsController {
    * host once the attempt ended.
    */
   @Post(':hostId/reconnect')
-  @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
+  @RequiresFeature(VIRTUAL_MACHINES_FEATURE, AGENTS_FEATURE)
   @HttpCode(200)
   async reconnect(@Param('hostId') hostId: string): Promise<Host> {
     return hostDto(await this.hosts.reconnect(hostId));
   }
 
   @Post(':hostId/accept-host-key')
-  @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
+  @RequiresFeature(VIRTUAL_MACHINES_FEATURE, AGENTS_FEATURE)
   @HttpCode(204)
   async acceptHostKey(
     @Param('hostId') hostId: string,

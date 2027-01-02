@@ -10,9 +10,10 @@ import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { useStreamed } from '@/hooks/use-streamed'
 import { dockerRuntimeHealth, serviceHealthState } from '@/shared/model/diagnostics/service-health'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { areHostPagesOn } from '@/shared/model/features/host-features'
 import { useSeen } from '@/shared/model/seen-pages'
 import { vmHostHealth, vmHostsUnavailable, type VmHostHealth } from '@/shared/model/virtual-machines/vm-host-health'
-import { pagePath } from '@/shared/navigation/path'
+import { pagePath, withHash } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { HostDiskNotice } from './host-disk-notice'
@@ -45,9 +46,13 @@ const vmHostDescription = (host: VmHostHealth, t: ServicesTranslator) => {
   return t('libvirt.listDescription')
 }
 
-/** One row per virtual machine host, or one for the whole backend when its hosts could not be read. */
-const virtualMachineRows = (contribution: unknown, t: ServicesTranslator): ServiceRow[] => {
+/**
+ * One row per virtual machine host, or one for the whole backend when its hosts could not be read. While the pages of the
+ * hosts are off, a row leads to the switch of virtual machines.
+ */
+const virtualMachineRows = (contribution: unknown, hasHostPages: boolean, t: ServicesTranslator): ServiceRow[] => {
   const unavailable = vmHostsUnavailable(contribution)
+  const feature = withHash(pagePath('/admin/system/features'), 'feature.virtual-machines')
   if (unavailable)
     return [
       {
@@ -59,7 +64,7 @@ const virtualMachineRows = (contribution: unknown, t: ServicesTranslator): Servi
         timeoutMs: null,
         settingsSummary: t('libvirt.listTitle'),
         state: translatedHealthState(unavailable, t),
-        href: pagePath('/admin/hosts')
+        href: hasHostPages ? pagePath('/admin/hosts') : feature
       }
     ]
   return vmHostHealth(contribution).map(host => ({
@@ -71,7 +76,7 @@ const virtualMachineRows = (contribution: unknown, t: ServicesTranslator): Servi
     timeoutMs: null,
     settingsSummary: t('libvirt.listTitle'),
     state: translatedHealthState(host.health, t),
-    href: pagePath('/admin/hosts/[hostId]', { hostId: host.hostId })
+    href: hasHostPages ? pagePath('/admin/hosts/[hostId]', { hostId: host.hostId }) : feature
   }))
 }
 
@@ -123,7 +128,8 @@ export const PlatformServicesPage = ({
   const unavailable = !loading && initialHealth?.services.orchestrator.ok !== true
   const [hasLoaded, setHasLoaded] = useState(!loading && !unavailable)
   if (!loading && !unavailable && !hasLoaded) setHasLoaded(true)
-  const { getFeature } = useFeatureFlags()
+  const { getFeature, isFeatureEnabled } = useFeatureFlags()
+  const hasHostPages = areHostPagesOn(isFeatureEnabled)
   const containerLinks = useServiceContainerLinks(pendingContainers)
   const { containers } = containerLinks
 
@@ -173,7 +179,7 @@ export const PlatformServicesPage = ({
         href: pagePath('/admin/docker')
       },
       ...configurableRows,
-      ...virtualMachineRows(initialHealth?.services.libvirt, t),
+      ...virtualMachineRows(initialHealth?.services.libvirt, hasHostPages, t),
       {
         id: 'display',
         title: t('display.title'),

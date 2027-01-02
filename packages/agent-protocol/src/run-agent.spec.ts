@@ -1,5 +1,5 @@
 import { describe, it, beforeAll, afterAll } from "vitest";
-import { shortenTimers } from "../../../test/shorten-timers";
+import { shortenDelays, shortenTimers } from "../../../test/shorten-timers";
 import { strict as assert } from "node:assert";
 import { once } from "node:events";
 import { PassThrough, Readable } from "node:stream";
@@ -237,6 +237,26 @@ describe("a running agent", () => {
     hop.freeze();
     await until("the link noticed", () => watch.last === "disconnected");
     await until("the agent noticed", lostOnAgent);
+  });
+
+  it("asks less and less often while its host is not accepted, and warns once", async () => {
+    const waits = shortenDelays();
+    const { hostId, identity } = world.identity();
+    const linesBefore = world.agentLog.lines.length;
+    world.agent(identity);
+    const longWaits = () => waits.filter((ms) => ms > 20_000);
+    await until("it was refused four times", () => longWaits().length > 3);
+    for (const [index, longest] of [30, 60, 120, 120].entries()) {
+      const seconds = (longWaits()[index] ?? 0) / 1_000;
+      assert.ok(seconds > longest * 0.7 && seconds <= longest, `${seconds} s`);
+    }
+    const refusals = world.agentLog.lines
+      .slice(linesBefore)
+      .filter((line) => line.includes("not-accepted"))
+      .map((line) => (JSON.parse(line) as { level: string }).level);
+    assert.deepEqual(refusals.slice(0, 3), ["warn", "debug", "debug"]);
+
+    await world.accept(hostId).watch.connected();
   });
 
   it("lets a running change finish before it stops, and refuses new work", async () => {

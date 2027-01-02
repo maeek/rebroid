@@ -30,7 +30,10 @@ import {
 import { randomUUID } from 'node:crypto';
 import { getErrorMessage } from '../../common/error-message';
 import { SerialQueue } from '../../common/serial-queue';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import {
+  AGENTS_FEATURE,
+  VIRTUAL_MACHINES_FEATURE,
+} from '../../feature-flags/feature-flag.registry';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
   HOST_AGENTS,
@@ -62,8 +65,10 @@ export type LibvirtHostFactory = (
 /**
  * The libvirt hosts: their records and one `LibvirtHost` for each.
  *
- * The feature flag decides whether they run: on, every enabled host connects;
- * off, they all stop and calls fail with `HostUnavailable`.
+ * The feature flags decide whether they run: with virtual machines on, every
+ * enabled host connects; off, they all stop and calls fail with
+ * `HostUnavailable`. With agents off, all but the local host stop. They stay in
+ * the list then, because what belongs to a host that is not there is deleted.
  */
 @Injectable()
 export class LibvirtHostsService
@@ -147,6 +152,10 @@ export class LibvirtHostsService
           a.id.localeCompare(b.id),
       )
       .map((record) => this.summaryOf(record));
+  }
+
+  listShown(): HostSummary[] {
+    return this.list().filter(({ kind }) => this.isReachable(kind));
   }
 
   isLoaded(): boolean {
@@ -577,11 +586,17 @@ export class LibvirtHostsService
     return record.kind !== 'local' || this.localHostConfigured();
   }
 
+  /** Every other server needs the agents feature, also one over SSH. */
+  private isReachable(kind: HostRecord['kind']) {
+    return kind === 'local' || this.features.isEnabled(AGENTS_FEATURE);
+  }
+
   private isWanted(record: HostRecord) {
     return (
       record.enabled &&
       record.virtualMachines &&
       this.isConfigured(record) &&
+      this.isReachable(record.kind) &&
       this.features.isEnabled(VIRTUAL_MACHINES_FEATURE)
     );
   }

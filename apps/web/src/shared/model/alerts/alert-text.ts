@@ -3,6 +3,7 @@
 import { useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { useHostHref } from '@/shared/model/hosts/host-colors-context'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { pagePath } from '@/shared/navigation/path'
 import type { Alert, AlertKind } from '@/shared/contracts/alerts'
@@ -16,7 +17,10 @@ export type AlertText = {
   /** The host, and from when it counts as an alert. */
   detail: string
   tone: AlertTone
-  /** Where to look at it. None for a container whose alert is over: it may have been replaced since. */
+  /**
+   * Where to look at it. None for a container whose alert is over, which may have been replaced since, and for an agent
+   * without a page: it was removed, or agents are off.
+   */
   href: Route | null
 }
 
@@ -60,25 +64,28 @@ const detailOf = ({ kind, limit, minutes }: Alert, host: string, t: AlertTransla
   return host
 }
 
-const hrefOf = ({ kind, hostId, targetId, endedAt }: Alert) => {
+type HostHref = ReturnType<typeof useHostHref>
+
+const hrefOf = ({ kind, hostId, targetId, endedAt }: Alert, hostHref: HostHref) => {
   if (kind.startsWith('container.'))
     return targetId !== null && endedAt === null ? containerResourceHref({ hostId, id: targetId }) : null
-  return isLocalDockerHost(hostId) ? pagePath('/admin/system/health') : pagePath('/admin/hosts/[hostId]', { hostId })
+  return isLocalDockerHost(hostId) ? pagePath('/admin/system/health') : hostHref(hostId)
 }
 
-export const alertText = (alert: Alert, t: AlertTranslator): AlertText => {
+export const alertText = (alert: Alert, t: AlertTranslator, hostHref: HostHref): AlertText => {
   const host = alert.hostName ?? t('text.ownHost')
   return {
     title: titleOf(alert, t),
     host,
     detail: detailOf(alert, host, t),
     tone: tones[alert.kind],
-    href: hrefOf(alert)
+    href: hrefOf(alert, hostHref)
   }
 }
 
 /** Words an alert in the language of the page. */
 export const useAlertText = () => {
   const t = useTranslations('alerts')
-  return useCallback((alert: Alert) => alertText(alert, t), [t])
+  const hostHref = useHostHref()
+  return useCallback((alert: Alert) => alertText(alert, t, hostHref), [t, hostHref])
 }

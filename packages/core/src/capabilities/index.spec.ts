@@ -27,6 +27,7 @@ const expected = [
   ["feature.virtual-machines", false, "block_new", []],
   ["feature.container-workspaces", false, "stop_active", ["feature.docker"]],
   ["feature.remote-desktops", false, "stop_active", []],
+  ["feature.agents", true, "stop_active", []],
 ];
 
 test("the features keep their defaults, disable policies and dependencies", () => {
@@ -60,12 +61,14 @@ test("the lists hold what the capabilities name, once each", () => {
     "virtual-machines",
     "container-workspaces",
     "remote-desktops",
+    "host-agents",
   ]);
   assert.deepEqual(shutdownItemKinds, [
     "managed-device",
     "external-device",
     "container-workspace",
     "remote-desktop-session",
+    "agent",
   ]);
   assert.deepEqual(serviceNames, [
     "display-sidecar",

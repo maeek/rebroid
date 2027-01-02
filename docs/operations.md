@@ -593,6 +593,19 @@ docker compose up -d
 These sections are about hosts connected through an [agent](deployment.md#add-a-host-with-an-agent).
 Run the commands on that host.
 
+### Turn agents off
+
+**Agents** under **Administration → System → Features** disconnects every other server at once, also those over SSH.
+The Agents pages, the choice of an agent and everything on those servers then disappear from the console.
+Virtual machines and containers there keep running, and Rebroid keeps their owners, tags and notes.
+
+To leave one server alone, turn it off on its **Settings** page instead.
+
+An agent that Rebroid turned away keeps running and tries again: after 30 seconds at first, and every 2 minutes later.
+So after you turn agents on again, it takes up to 2 minutes until all of them are back.
+Restart an agent to have it back at once.
+An agent of v1.0.0 tries every 30 seconds.
+
 ### Update an agent
 
 A host's page shows the version of its agent.
@@ -693,11 +706,11 @@ docker logs --tail 50 rebroid-host-agent
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
 | `Could not enrol this host` or `Could not connect to Rebroid`      | See the `reason` in the entry:                                                                                                   |
 | … `The connection timed out` or `ECONNREFUSED`                     | Nothing answers at the `address` in the entry. Check the address, its port and the firewalls on the way.                         |
-| … `HTTP status 404`                                                | Rebroid has no enabled host with an agent, or the address leads to something else. Check that virtual machines or Docker are on. |
+| … `HTTP status 404`                                                | Rebroid has no host with an agent, or the address leads to something else.                                                       |
 | … another `HTTP status`                                            | A proxy on the way does not pass WebSockets on or asks for a sign-in. See [Reverse proxy](deployment.md#reverse-proxy).          |
 | `This host is not enrolled` or `A new enrolment command is needed` | [Create a new command](#replace-an-agent). Each works once, within an hour.                                                      |
 | `Rebroid refused the connection` with `unknown-host`               | The host was removed, or has a newer agent. Create a new command, or stop this agent.                                            |
-| `Rebroid refused the connection` with `not-accepted`               | Turn the host on, on its **Settings** page, and virtual machines or Docker under **Administration → System → Features**.         |
+| `Rebroid refused the connection` with `not-accepted`               | Rebroid does not use this host now. See [Turn agents off](#turn-agents-off). The agent tries again at least every 2 minutes.     |
 | `Rebroid refused the connection` with `duplicate`                  | Another agent uses the same key, for example on a copy of this host. Stop the one that does not belong, or create a new command. |
 | `Rebroid refused the connection` with `incompatible`               | [Update the agent](#update-an-agent).                                                                                            |
 | `Rebroid refused the connection` with `not-ready`                  | The new agent does not reach libvirt. Check that libvirt runs on the host, which stays on SSH until then.                        |

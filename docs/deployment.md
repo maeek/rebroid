@@ -443,7 +443,8 @@ If you delete it, every phone must approve a new key.
 
 Rebroid runs virtual machines on libvirt hosts: this one, others, or both.
 A host needs libvirt 8.0 and QEMU 6.2 or later.
-Turn on **Virtual machines** under **Administration → System → Features**, then connect the hosts:
+Turn on **Virtual machines** under **Administration → System → Features**, then connect the hosts.
+For the others, **Agents** must be on there too, which it is from the start:
 
 - **[This host](#use-the-libvirt-of-the-rebroid-host)**: mount its libvirt directories.
 - **[Another host, with an agent](#add-a-host-with-an-agent)** (recommended): a Rebroid container on that host connects to Rebroid.

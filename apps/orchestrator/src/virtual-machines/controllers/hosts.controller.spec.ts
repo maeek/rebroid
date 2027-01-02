@@ -52,7 +52,7 @@ const key = {
 describe('HostsController', () => {
   let server: NestFastifyApplication;
   const hosts = {
-    list: vi.fn(),
+    listShown: vi.fn(),
     agentCommand: vi.fn(),
     createAgentHost: vi.fn(),
     createSshHost: vi.fn(),
@@ -70,7 +70,11 @@ describe('HostsController', () => {
   let on: Set<string>;
 
   beforeEach(async () => {
-    on = new Set(['feature.virtual-machines', 'feature.docker']);
+    on = new Set([
+      'feature.virtual-machines',
+      'feature.docker',
+      'feature.agents',
+    ]);
     for (const method of Object.values(hosts)) method.mockReset();
     inventory.readHostResources.mockReset();
     server = await serveControllers({
@@ -97,7 +101,7 @@ describe('HostsController', () => {
     beforeEach(() => on.delete('feature.virtual-machines'));
 
     it('keeps the hosts for Docker', async () => {
-      hosts.list.mockReturnValue([host]);
+      hosts.listShown.mockReturnValue([host]);
       expect((await call('GET', '')).statusCode).toBe(200);
 
       on.clear();

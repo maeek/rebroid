@@ -136,6 +136,20 @@ describe('feature-gated routes', () => {
   })
 
   it.each([
+    ['Agents', HostsPage, HostsPageEntry],
+    ['Agent', () => HostLayout({ children: null, params: Promise.resolve({ hostId: 'lab-1' }) }), HostPageEntry]
+  ] as const)('only serves %s while agents are on and something uses them', async (_name, page, entry) => {
+    const agents = { ...gatedFeature('feature.agents', 'host-agents'), enabled: true, effective: true }
+    const docker = { ...gatedFeature('feature.docker', 'docker'), enabled: true, effective: true }
+    for (const features of [[agents], [docker]]) {
+      serveManifest({ revision: 1, features })
+      await expect(page()).rejects.toThrow('not-found')
+    }
+    serveManifest({ revision: 2, features: [agents, docker] })
+    await expect(page()).resolves.toMatchObject({ type: entry })
+  })
+
+  it.each([
     ['External ADB', ExternalAdbPage, ExternalAdbPageEntry, 'feature.external-devices', 'android-apps', 'stop_active'],
     ['Firewall', FirewallPage, FirewallPageEntry, 'feature.firewall', 'network-policy', 'stop_active'],
     [
@@ -147,15 +161,6 @@ describe('feature-gated routes', () => {
       'stop_active'
     ],
     ['OCR perception', OcrPage, OcrPageEntry, 'feature.ocr', 'automations', 'block_new'],
-    ['Virtual machine hosts', HostsPage, HostsPageEntry, 'feature.virtual-machines', 'virtual-machines', 'block_new'],
-    [
-      'Virtual machine host',
-      () => HostLayout({ children: null, params: Promise.resolve({ hostId: 'lab-1' }) }),
-      HostPageEntry,
-      'feature.virtual-machines',
-      'virtual-machines',
-      'block_new'
-    ],
     [
       'Raw virtual machines',
       RawMachinesPage,

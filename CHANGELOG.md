@@ -31,6 +31,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 ### Added
 
 - The first setup has four steps: password, backup, features and settings. You can go back, and features and settings are saved together at the end. **Containers** and **Remote desktops** can be turned on there too. The last step asks only what matters for your choice: the GPU for Android, when unused devices stop, whether to download Android now, real phones, the first apps for containers and the checks over the internet. It also says when the server has another time zone than your browser.
+- **Agents** is a feature that you can turn off under **Administration → System → Features**. It is on by default. While it is off, Rebroid disconnects from every other server, also over SSH, and the console shows nothing of them. What runs there goes on. An agent that Rebroid does not use tries again every 2 minutes instead of every 30 seconds. See [Turn agents off](docs/operations.md#turn-agents-off).
 - The first setup and the **Features** page warn when the kernel of the server lacks `binder` or `loop`, which Android needs.
 - The check before a restore, and its result, say when the server lacks the GPU that the Android settings of the backup use.
 - The **Features** page and the first setup show what each feature needs from Docker Compose, as a `compose.override.yaml` to copy, and link to its documentation. The first setup shows its choices side by side, with a picture each.

@@ -65,6 +65,7 @@ describe('HostAgentsService', () => {
   let rebroid: Awaited<ReturnType<typeof serveHostAgents>>;
   let service: HostAgentsService;
   let agents: ReturnType<typeof runAgent>[];
+  let areAgentsOn: boolean;
 
   /** What a new process of the orchestrator starts with. */
   const boot = async () => {
@@ -73,6 +74,7 @@ describe('HostAgentsService', () => {
       new AgentAuthorityService(repository),
       repository,
       new HostAgentMetrics(new MetricsService()),
+      { isEnabled: () => areAgentsOn } as never,
       new ConfigService({ app: { rebroidVersion: 'v1.2.3' } }),
     );
     await service.onModuleInit();
@@ -115,6 +117,7 @@ describe('HostAgentsService', () => {
     Logger.overrideLogger(false);
     setWorkflowKeyring('a'.repeat(64));
     agents = [];
+    areAgentsOn = true;
     db = await openTestDatabase([AgentAuthority, HostAgent]);
     await addHost('far');
     await boot();
@@ -193,6 +196,20 @@ describe('HostAgentsService', () => {
     await removeHost('far');
     expect(service.hosts()).toEqual([]);
     expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no hosts to follow while agents are off, and still answers them', async () => {
+    await service.issueToken('far', rebroid.address);
+    await service.onModuleDestroy();
+    areAgentsOn = false;
+    await boot();
+
+    expect(service.hosts()).toEqual([]);
+    // The link tells the agent why it is turned away, which it is not told by a path that is not there.
+    expect(await isOpen(rebroid.address)).toBe(true);
+
+    areAgentsOn = true;
+    expect(service.hosts().map(({ id }) => id)).toEqual(['far']);
   });
 
   it('knows what an agent serves when that could not be stored', async () => {

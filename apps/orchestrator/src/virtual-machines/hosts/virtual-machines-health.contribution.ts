@@ -32,7 +32,7 @@ export class VirtualMachinesHealthContribution
     @Inject(LIBVIRT_HOSTS)
     private readonly hosts: Pick<
       LibvirtHostsPort,
-      'list' | 'subscribe' | 'consoleStatus'
+      'listShown' | 'subscribe' | 'consoleStatus'
     >,
   ) {}
 
@@ -42,7 +42,7 @@ export class VirtualMachinesHealthContribution
       features: [VIRTUAL_MACHINES_FEATURE],
       unavailableMessage: 'Virtual machine hosts are unavailable.',
       probe: async () =>
-        hostHealthEntries(this.hosts.list(), (hostId) =>
+        hostHealthEntries(this.hosts.listShown(), (hostId) =>
           this.hosts.consoleStatus(hostId),
         ),
     });

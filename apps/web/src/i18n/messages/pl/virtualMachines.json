@@ -2902,6 +2902,7 @@
     "loadFailed": "Nie udało się odczytać pamięci i sieci hosta.",
     "noPools": "Host nie ma uruchomionego magazynu na dysk maszyny.",
     "noHosts": "Nie ma jeszcze żadnego agenta. Dodaj go na stronie Agenci.",
+    "agentsOff": "Ten serwer nie może uruchamiać maszyn wirtualnych, a funkcja Agenci jest wyłączona.",
     "hostsFailed": "Nie udało się odczytać agentów.",
     "system": {
       "title": "System",
@@ -3117,6 +3118,7 @@
       "upload": "Prześlij do {pool}"
     },
     "createFailed": "Nie udało się utworzyć maszyny",
+    "openFeatures": "Otwórz stronę Funkcje",
     "openAgents": "Otwórz stronę Agenci"
   },
   "import": {

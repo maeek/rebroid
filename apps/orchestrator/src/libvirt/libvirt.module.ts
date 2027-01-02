@@ -39,6 +39,7 @@ import {
 } from '../stream-relay/contracts/stream-relay.port';
 import { StreamRelayModule } from '../stream-relay/stream-relay.module';
 import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
+import { AgentsFeatureShutdownService } from './hosts/agents-feature-shutdown.service';
 import { HostKeyPins } from './hosts/host-key-pins';
 import { HostPrivateKeys } from './hosts/host-private-keys';
 import { sshAddressOf, sshHostKeys } from './hosts/ssh-host-keys';
@@ -103,6 +104,7 @@ const adapterLog: AgentLog = {
     HostKeyPins,
     HostPrivateKeys,
     LibvirtHostsService,
+    AgentsFeatureShutdownService,
     { provide: LIBVIRT_HOSTS, useExisting: LibvirtHostsService },
     {
       provide: LIBVIRT_INVENTORY_EVENTS,

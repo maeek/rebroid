@@ -1,5 +1,6 @@
 import { Inject, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { MetricsModule } from '../metrics/metrics.module';
 import {
   RAW_ROUTES,
@@ -18,6 +19,7 @@ import { HostAgentsRepository } from './persistence/host-agents.repository';
 @Module({
   imports: [
     TypeOrmModule.forFeature([AgentAuthority, HostAgent]),
+    FeatureFlagsModule,
     MetricsModule,
     RawRoutesModule,
   ],

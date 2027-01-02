@@ -130,7 +130,7 @@ export class VirtualMachinesSecurityAuditContribution implements SecurityAuditCo
   }
 
   checks() {
-    const sshHosts = this.hosts.list().flatMap(({ ssh, state }) =>
+    const sshHosts = this.hosts.listShown().flatMap(({ ssh, state }) =>
       ssh
         ? [
             {
