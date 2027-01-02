@@ -5,7 +5,12 @@ import { backupCreateFormErrors, defaultBackupCreateForm, type BackupCreateForm 
 import type { BackupEstimate } from '@/shared/contracts/backups'
 
 const passphrase = 'correct horse battery'
-const valid: BackupCreateForm = { ...defaultBackupCreateForm, passphrase, passphraseConfirmation: passphrase }
+const valid: BackupCreateForm = {
+  ...defaultBackupCreateForm,
+  encrypt: true,
+  passphrase,
+  passphraseConfirmation: passphrase
+}
 const fits: BackupEstimate = {
   estimatedBytes: 10,
   freeBytes: 100,
@@ -21,5 +26,11 @@ describe('backup create form', () => {
     expect(backupCreateFormErrors(t, valid, { ...fits, fits: false })).toEqual({
       space: 'This backup will not fit in the backups directory. Free some space or leave out the uploaded files.'
     })
+  })
+
+  it('asks for a passphrase only while the backup is encrypted', () => {
+    const empty = { ...valid, passphrase: '', passphraseConfirmation: '' }
+    expect(backupCreateFormErrors(t, empty, fits)).toHaveProperty('passphrase')
+    expect(backupCreateFormErrors(t, { ...empty, encrypt: false }, fits)).toEqual({})
   })
 })

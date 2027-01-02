@@ -263,8 +263,8 @@ In backups of v1.0.0 and earlier, the passphrase encrypts only the keys.
 1. Choose **Create backup**.
 2. Choose whether to include **Uploaded files**: APKs and files for image builds.
    Without them, they have to be uploaded again after a restore.
-3. Optionally enter a passphrase of at least 12 characters to encrypt the backup.
-   You then need it to restore, and it cannot be recovered.
+3. Optionally turn on **Encrypt with a passphrase** and enter at least 12 characters.
+   You then need the passphrase to restore, and it cannot be recovered.
 
 The page shows progress until the backup finishes.
 Then download it, or copy it from the host:

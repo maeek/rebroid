@@ -42,21 +42,34 @@ const renderDialog = (
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(new RegExp(`^${label}`), { selector: 'input' }), { target: { value } })
 
+const create = () => fireEvent.click(screen.getByRole('button', { name: 'Create backup' }))
+const encrypt = () => fireEvent.click(screen.getByRole('switch', { name: 'Encrypt with a passphrase' }))
+
 describe('CreateBackupDialog', () => {
-  it('warns that the file is readable until a passphrase encrypts it', () => {
+  it('says who can read a backup without a passphrase, and that a passphrase cannot be recovered', () => {
     renderDialog()
-    expect(screen.getByText('No passphrase: keep the backup file private')).toBeInTheDocument()
-    type('Passphrase', 'correct horse battery')
-    expect(screen.queryByText('No passphrase: keep the backup file private')).toBeNull()
+    expect(screen.getByText(/anyone with the file can read its passwords and keys/)).toBeVisible()
+    encrypt()
+    expect(screen.getByText(/You need the passphrase to restore/)).toBeVisible()
   })
 
-  it('creates a backup without a passphrase and warns that anyone can read it', async () => {
+  it('creates a backup without asking for anything', async () => {
     const { onCreate } = renderDialog()
-    await screen.findByText(/Estimated size/)
-    expect(screen.getByText(/anyone who has the backup can access its keys and all included data/)).toBeInTheDocument()
+    create()
+    await waitFor(() => expect(onCreate).toHaveBeenCalledWith({ options: { includeUploads: true }, passphrase: '' }))
+  })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create backup' }))
-
-    await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ passphrase: '' })))
+  it('never creates an open backup while encryption is on', async () => {
+    const { onCreate } = renderDialog()
+    encrypt()
+    create()
+    expect(await screen.findByText('Use at least 12 characters.')).toBeVisible()
+    expect(onCreate).not.toHaveBeenCalled()
+    type('Passphrase', 'correct horse battery')
+    type('Confirm passphrase', 'correct horse battery')
+    create()
+    await waitFor(() =>
+      expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ passphrase: 'correct horse battery' }))
+    )
   })
 })

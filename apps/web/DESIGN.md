@@ -822,6 +822,8 @@ Never ask for `-1` or `0`.
 - A row with nothing to choose and no limit to report is left out.
 - A dialog with many rows grows wide, not tall: `FormDialog` with `5xl` or `7xl`, and a column for each group.
   Its buttons stay in view on a laptop.
+- A dialog shows only what a person decides there, one row for each, with the consequence of the current choice under it.
+  What a choice needs, such as a passphrase, appears once it is on, and reference text stays closed behind a heading, as in **Create backup**.
 - A dialog has its own Cancel and Save.
   A switch that applies at once uses `MutationSwitch`.
 - What signs somebody out, such as disabling an account or a new password, is an action that asks first and applies at once.
