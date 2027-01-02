@@ -465,6 +465,14 @@
     min-block-size: 0;
   }
 
+  /* An icon makes the heading taller, and the checkbox and the menu stay level with its middle. */
+  .settings
+    tr:has(> [data-compact-slot='title'] [data-slot='machine-icon'])
+    > td:is([data-column-id='__select'], [data-column-id='__row_menu']) {
+    --row-heading-size: var(--grid-icon-size, 2.25rem);
+    --row-control-overhang: calc((var(--row-heading-size) - var(--touch-target-size)) / 2);
+  }
+
   .settings [data-row-actions] {
     opacity: 1;
     pointer-events: auto;
