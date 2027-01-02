@@ -422,9 +422,8 @@ export class LibvirtHostsService
     token: string,
     options: AgentCommandOptions,
   ): AgentCommand {
-    const agent = this.config.getOrThrow<string>('app.hostAgents.image');
-    const app = this.config.getOrThrow<string>('app.hostAgents.firewallImage');
-    return enrolmentCommand({ agent, app }, token, options);
+    const image = this.config.getOrThrow<string>('app.hostAgents.image');
+    return enrolmentCommand(image, token, options);
   }
 
   private summaryOf(record: HostRecord): HostSummary {

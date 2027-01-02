@@ -8,7 +8,7 @@ const environmentSchema = z.object({
   FIREWALL_AGENT_SHARED_SECRET: z.string().optional(),
   FIREWALL_AGENT_SHARED_SECRET_FILE: z.string().min(1).optional(),
   FIREWALL_ADAPTER: z.string().min(1).optional(),
-  /** Set for the service beside a host agent: `rebroid-app host-firewall`. */
+  /** Set for the service beside a host agent (apps/host-agent/docker-entrypoint.sh). */
   FIREWALL_BESIDE_HOST_AGENT: z.stringbool().default(false),
 });
 

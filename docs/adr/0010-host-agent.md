@@ -121,6 +121,7 @@ It connects to other computers there only after an administrator turned remote d
 **Privileges stay split.** The agent is a single process with the libvirt sockets and, if wanted, the engine's.
 It reads nothing of the pictures a guest sends.
 The firewall for container workspaces is a second container, `rebroid-host-firewall`, which has `NET_ADMIN` and no socket of the engine.
+It runs from the image of the agent, so a host needs no other image and both have the same version.
 It is the firewall agent of Rebroid with rule names of its own, so both can run on one host.
 The two share a volume with a socket and a secret that the agent makes.
 It is there only on hosts that were added for containers.
@@ -129,7 +130,7 @@ The agent is not another user, because the numbers of the groups that own the so
 The firewall is not, because `iptables` refuses everyone else.
 What the agent still opens by itself are the streams of container workspaces, whose bytes it only copies (ADR-0009).
 Once it does more with untrusted output, such as ADB and media, that gets a process without privileges.
-(Amended 2027-01-02: the plan was one image with three processes.)
+(Amended 2027-01-02: the plan was three processes in one container.)
 This keeps the separation the firewall agent and display sidecar have today.
 
 **Language.** The agent is TypeScript and runs the same libvirt adapter as the orchestrator.

@@ -110,11 +110,11 @@ ${limitKeys(firewallLimits)}    volumes:
  * The least that runs an agent for what it serves, for `docker run` and for
  * Compose. It needs the host's network to reach the guests of a libvirt NAT
  * network, and listens on nothing there. Container workspaces need a firewall,
- * which is a container of its own: the agent has no right to change the rules
- * of its host.
+ * which is a container of its own from the same image: the agent has no right
+ * to change the rules of its host.
  */
 export const enrolmentCommand = (
-  images: { agent: string; app: string },
+  image: string,
   token: string,
   options: AgentCommandOptions,
 ): AgentCommand => {
@@ -129,14 +129,14 @@ export const enrolmentCommand = (
   const agentCommand = `docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 90 \\
   --network host \\
 ${limitOptions(limits)}${mounts.map((mount) => `  -v ${mount} \\\n`).join('')}${virtualMachines ? `  --device-cgroup-rule '${gpuRule}' \\\n` : ''}  -e REBROID_AGENT_TOKEN=${token} \\
-  ${images.agent}`;
+  ${image}`;
   return {
     command: containerWorkspaces
-      ? `${agentCommand}\n${firewallCommand(images.app)}`
+      ? `${agentCommand}\n${firewallCommand(image)}`
       : agentCommand,
     compose: `services:
   rebroid-host-agent:
-    image: ${images.agent}
+    image: ${image}
     container_name: rebroid-host-agent
     restart: unless-stopped
     stop_grace_period: 90s
@@ -144,7 +144,7 @@ ${limitOptions(limits)}${mounts.map((mount) => `  -v ${mount} \\\n`).join('')}${
 ${limitKeys(limits)}    environment:
       REBROID_AGENT_TOKEN: ${token}
     volumes:
-${mounts.map((mount) => `      - ${mount}\n`).join('')}${virtualMachines ? `    device_cgroup_rules: ['${gpuRule}']\n` : ''}${containerWorkspaces ? firewallService(images.app) : ''}volumes:
+${mounts.map((mount) => `      - ${mount}\n`).join('')}${virtualMachines ? `    device_cgroup_rules: ['${gpuRule}']\n` : ''}${containerWorkspaces ? firewallService(image) : ''}volumes:
   rebroid-host-agent:
 ${containerWorkspaces ? `  ${firewallName}:\n` : ''}`,
   };

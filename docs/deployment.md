@@ -503,7 +503,7 @@ To add virtual machines, Docker or containers later, see [Operations](operations
 The container is named `rebroid-host-agent`.
 It keeps its key in a volume, uses the host's network and opens no port.
 With **Containers** there is also `rebroid-host-firewall`.
-It runs the image of Rebroid itself, may change the firewall rules of the host and talks only to the agent.
+It runs the same image, may change the firewall rules of the host and talks only to the agent.
 
 Both run as root inside their containers, with few of root's rights, a read-only file system and limits for memory, processes and logs.
 The agent still controls the host through libvirt and Docker, so these limits are for faults and not for an attacker who has its key.
@@ -516,7 +516,7 @@ Change the `--log` options, or `logging`, if your host collects logs in another 
 - **Podman.** Replace `docker` with `podman` in the command.
   This is not tested yet.
   Remove the `/dev/dri` mount if the host has no GPU, because Podman does not start with a missing directory.
-- **No internet on the host.** Load the `host-agent` image from the [archives](#offline-hosts) first, and for **Containers** the `app` image too.
+- **No internet on the host.** Load the `host-agent` image from the [archives](#offline-hosts) first.
 
 [Operations](operations.md#virtual-machine-hosts) covers updating agents, moving Rebroid and hosts that stay unreachable.
 

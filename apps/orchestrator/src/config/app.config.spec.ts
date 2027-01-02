@@ -192,12 +192,10 @@ describe('appConfig', () => {
       delete process.env.REBROID_VERSION;
       expect(load()).toHaveProperty('hostAgents', {
         image: 'ghcr.io/maeek/rebroid/host-agent:latest',
-        firewallImage: 'ghcr.io/maeek/rebroid/app:latest',
       });
       process.env.REBROID_VERSION = 'v1.2.3';
       expect(load()).toHaveProperty('hostAgents', {
         image: 'ghcr.io/maeek/rebroid/host-agent:v1.2.3',
-        firewallImage: 'ghcr.io/maeek/rebroid/app:v1.2.3',
       });
     });
   });

@@ -711,8 +711,6 @@ If it runs the [containers](deployment.md#containers) of workspaces, add this on
 ```
 
 ```bash
-IMAGE=ghcr.io/maeek/rebroid/app:vX.Y.Z
-docker pull $IMAGE
 docker rm -f rebroid-host-firewall
 docker run -d --name rebroid-host-firewall --restart unless-stopped \
   --network host \

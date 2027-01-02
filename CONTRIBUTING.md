@@ -56,7 +56,7 @@ Five images are published: `app`, `display-sidecar`, `ocr-sidecar`, `egress-adap
 - **`egress-adapter`** is pulled by the orchestrator, with its own release as the tag (`latest` for other builds).
   It refuses an image whose `com.rebroid.egress-adapter.version` label is not the one it expects.
   `EGRESS_ADAPTER_IMAGE` names another image.
-- **`host-agent`** runs on other hosts.
+- **`host-agent`** runs on other hosts, and with `host-firewall` as the command the firewall beside the agent.
 - **`gapps-patcher`** is not published: the orchestrator builds this worker from source on first use.
 
 `compose.yaml` lists `egress-adapter` and `host-agent` behind a profile of the same name, so that Bake and the offline export find them and `up` never starts them.
@@ -731,7 +731,7 @@ The `container-workspaces` module of the orchestrator owns it, on the engine Reb
   The agent's side is `apps/host-agent/src/workspaces`, and the operations with their schemas are in `@rebroid/core/container-workspaces/agent-operations`.
   What makes the container is in `@rebroid/core/container-workspaces` for both, and the agent checks a request against it again.
   While an agent is away, its workspaces keep their last state, and the watch settles them when it is back.
-- **Firewall of an agent's host.** `rebroid-app host-firewall` is `apps/firewall-agent` with names of its own (`FIREWALL_BESIDE_HOST_AGENT`).
+- **Firewall of an agent's host.** The `host-agent` image started with `host-firewall` runs `apps/firewall-agent` with names of its own (`FIREWALL_BESIDE_HOST_AGENT`).
   Only the agent talks to it, over a volume that they share.
   It is required there, whatever `CONTAINER_WORKSPACE_ALLOW_LAN` and the firewall feature say.
   `enrolment-command.ts` starts it, and `pnpm test:compose` compares its rights with those of `firewall-agent` in `deploy/compose.yaml`.

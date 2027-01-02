@@ -77,7 +77,6 @@ describe('from SSH to an agent', () => {
               app: {
                 hostAgents: {
                   image: 'registry.example/host-agent:v1.2.3',
-                  firewallImage: 'registry.example/app:v1.2.3',
                 },
               },
             }),

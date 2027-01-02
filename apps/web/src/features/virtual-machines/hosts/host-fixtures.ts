@@ -80,12 +80,12 @@ const withFirewall = ({ command, compose }: VirtualMachineAgentCommand): Virtual
 docker run -d --name rebroid-host-firewall --restart unless-stopped \\
   --network host --cap-drop ALL --cap-add NET_ADMIN --cap-add NET_RAW \\
   -v rebroid-host-firewall:/run/rebroid-firewall \\
-  ghcr.io/maeek/rebroid/app:latest host-firewall`,
+  ghcr.io/maeek/rebroid/host-agent:latest host-firewall`,
   compose: compose.replace(
     '\nvolumes:\n  rebroid-host-agent:',
     `
   rebroid-host-firewall:
-    image: ghcr.io/maeek/rebroid/app:latest
+    image: ghcr.io/maeek/rebroid/host-agent:latest
     container_name: rebroid-host-firewall
     command: host-firewall
     network_mode: host

@@ -878,9 +878,21 @@ const hostAgentDockerfile = readFileSync(
 );
 assert.match(
   hostAgentDockerfile,
-  /^ENTRYPOINT \["\/sbin\/tini", "--", "node", "dist\/index\.js"\]$/m,
+  /^ENTRYPOINT \["\/sbin\/tini", "--", "\.\/docker-entrypoint\.sh"\]$/m,
 );
 assert.doesNotMatch(hostAgentDockerfile, /^(EXPOSE|HEALTHCHECK) /m);
+// The firewall in that image loads the packages of the agent.
+const dependenciesOf = (app) =>
+  Object.keys(
+    JSON.parse(
+      readFileSync(new URL(`../apps/${app}/package.json`, import.meta.url), "utf8"),
+    ).dependencies,
+  );
+for (const name of dependenciesOf("firewall-agent"))
+  assert(
+    dependenciesOf("host-agent").includes(name),
+    `The host-agent image has no ${name} for its firewall`,
+  );
 assert.match(appDockerfile, /^EXPOSE 3102 3443$/m);
 const orchestratorEntrypoint = readFileSync(
   new URL("../apps/orchestrator/docker-entrypoint.sh", import.meta.url),
@@ -1474,10 +1486,7 @@ for (const line of [
   }
 
   // The agent of another server, as "Add host" shows it (enrolment-command.ts).
-  const agentImages = {
-    agent: "ghcr.io/maeek/rebroid/host-agent:latest",
-    app: "ghcr.io/maeek/rebroid/app:latest",
-  };
+  const agentImage = "ghcr.io/maeek/rebroid/host-agent:latest";
   const limitKeys = [
     "read_only",
     "tmpfs",
@@ -1496,13 +1505,13 @@ for (const line of [
     const { services } = loadCompose(["-"], {}, sample);
     assert.deepEqual(Object.keys(services), ["rebroid-host-agent"]);
     const agent = services["rebroid-host-agent"];
-    assert.equal(agent.image, "ghcr.io/maeek/rebroid/host-agent:latest");
+    assert.equal(agent.image, agentImage);
     assert.equal(agent.container_name, "rebroid-host-agent");
     assert.equal(agent.restart, "unless-stopped");
     assert.equal(agent.stop_grace_period, "1m30s");
     assert.equal(agent.network_mode, "host");
     assert.deepEqual(Object.keys(agent.environment), ["REBROID_AGENT_TOKEN"]);
-    const { compose } = enrolmentCommand(agentImages, "<token>", {
+    const { compose } = enrolmentCommand(agentImage, "<token>", {
       virtualMachines: true,
       docker,
       containerWorkspaces: false,
@@ -1526,11 +1535,11 @@ for (const line of [
   // With containers, a firewall set up as in compose.yaml runs beside the agent
   // and shares nothing with it but the volume where they meet.
   {
-    const { compose } = enrolmentCommand(
-      agentImages,
-      "<token>",
-      { virtualMachines: true, docker: false, containerWorkspaces: true },
-    );
+    const { compose } = enrolmentCommand(agentImage, "<token>", {
+      virtualMachines: true,
+      docker: false,
+      containerWorkspaces: true,
+    });
     const { services } = loadCompose(["-"], {}, compose);
     const agent = services["rebroid-host-agent"];
     const firewall = services["rebroid-host-firewall"];
@@ -1544,9 +1553,9 @@ for (const line of [
     ]);
     checkGpus(agent, "enrolment-command.ts");
     assert.deepEqual(mountsOf(firewall), [meeting]);
+    assert.equal(firewall.image, agentImage);
     assert.deepEqual(firewall.command, ["host-firewall"]);
     for (const key of [
-      "image",
       "restart",
       "network_mode",
       "security_opt",
