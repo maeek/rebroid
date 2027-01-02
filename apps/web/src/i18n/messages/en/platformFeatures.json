@@ -50,7 +50,6 @@
     "mcp": "Limit for all assistants",
     "firewall": "Open firewall",
     "egressGateways": "Manage egress gateways",
-    "remoteDesktops": "Connection settings",
     "casting": "View sessions",
     "ai": "Manage AI providers",
     "workflows": "Open workflows",

@@ -1,6 +1,6 @@
 'use client'
 
-import { createElement } from 'react'
+import { createElement, type ComponentType } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -21,8 +21,14 @@ import {
   groupFeaturesForDisplay
 } from './feature-presentation'
 import { getEffectiveFeatureStatus } from './feature-status'
+import { ServerSshSetting } from './server-ssh-setting'
 import type { FeatureFlagKey, FeatureFlagState } from '@/shared/contracts/feature-flags'
 import type { ComposePartId } from '@/shared/model/deployment/compose-parts'
+
+/** The setting of a feature that has only one, in the place of the link to a page. */
+const featureSettings: Partial<Record<FeatureFlagKey, ComponentType>> = {
+  'feature.remote-desktops': ServerSshSetting
+}
 
 type FeatureRowProps = {
   feature: FeatureFlagState
@@ -52,6 +58,7 @@ const FeatureRow = ({
   // Healthy states need no badge; only exceptions are called out.
   const exceptional = status.kind !== 'active' && status.kind !== 'off'
   const destination = featureDestination(feature, t)
+  const Setting = !loading && feature.supported && feature.enabled ? featureSettings[feature.key] : undefined
   const description = (() => {
     if (loading) return feature.description
     if (exceptional) return status.description
@@ -119,6 +126,11 @@ const FeatureRow = ({
             className='size-4 shrink-0'
           />
         </ResourceLink>
+      ) : null}
+      {Setting ? (
+        <div className='justify-self-end [grid-area:link] @max-[34rem]/settings-panel:justify-self-start'>
+          <Setting />
+        </div>
       ) : null}
       <div className='flex justify-end [grid-area:switch] @max-[34rem]/settings-panel:self-start @max-[34rem]/settings-panel:pt-0.5'>
         {loading ? <Skeleton className='h-6 w-10 rounded-full' /> : null}

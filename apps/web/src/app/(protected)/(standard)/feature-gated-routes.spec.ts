@@ -9,7 +9,6 @@ import HostsPage from '@/app/(protected)/(standard)/admin/(area)/hosts/page'
 import ZonesPage from '@/app/(protected)/(standard)/admin/(area)/hosts/zones/page'
 import OcrPage from '@/app/(protected)/(standard)/admin/(area)/integrations/ocr/page'
 import FirewallPage from '@/app/(protected)/(standard)/admin/(area)/networking/firewall/page'
-import RemoteDesktopSettingsPage from '@/app/(protected)/(standard)/admin/(area)/networking/remote-desktops/page'
 import RawMachinesPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/machines/page'
 import NetworksPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/networks/page'
 import StoragePoolLayout from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/storage-pools/[hostId]/[poolUuid]/(pool)/layout'
@@ -27,7 +26,6 @@ import { TemplatesPage } from '@/features/container-workspaces/templates/templat
 import ConsoleDefaultsPageEntry from '@/features/platform/pages/console-defaults/page-entry'
 import { FirewallPageEntry } from '@/features/platform/pages/firewall/page-entry'
 import { OcrPageEntry } from '@/features/platform/pages/ocr/page-entry'
-import { RemoteDesktopSettingsPageEntry } from '@/features/platform/pages/remote-desktop-settings/page-entry'
 import { CastingPageEntry } from '@/features/settings/casting/pages/casting/page-entry'
 import { ExternalAdbPageEntry } from '@/features/settings/casting/pages/external-adb/page-entry'
 import PlatformRuntimePageEntry from '@/features/settings/orchestrator/pages/platform-runtime/page-entry'
@@ -74,9 +72,6 @@ vi.mock('@/server/orchestrator/container-workspaces/reads', () => ({
   readWorkspaceTemplates: vi.fn()
 }))
 vi.mock('@/features/platform/pages/firewall/page-entry', () => ({ FirewallPageEntry: () => null }))
-vi.mock('@/features/platform/pages/remote-desktop-settings/page-entry', () => ({
-  RemoteDesktopSettingsPageEntry: () => null
-}))
 vi.mock('@/features/platform/pages/ocr/page-entry', () => ({ OcrPageEntry: () => null }))
 vi.mock('@/features/settings/casting/pages/external-adb/page-entry', () => ({ ExternalAdbPageEntry: () => null }))
 vi.mock('@/features/settings/casting/pages/casting/page-entry', () => ({ CastingPageEntry: () => null }))
@@ -151,14 +146,6 @@ describe('feature-gated routes', () => {
     ],
     ['External ADB', ExternalAdbPage, ExternalAdbPageEntry, 'feature.external-devices', 'android-apps', 'stop_active'],
     ['Firewall', FirewallPage, FirewallPageEntry, 'feature.firewall', 'network-policy', 'stop_active'],
-    [
-      'Remote desktop settings',
-      RemoteDesktopSettingsPage,
-      RemoteDesktopSettingsPageEntry,
-      'feature.remote-desktops',
-      'remote-desktops',
-      'stop_active'
-    ],
     ['OCR perception', OcrPage, OcrPageEntry, 'feature.ocr', 'automations', 'block_new'],
     [
       'Raw virtual machines',

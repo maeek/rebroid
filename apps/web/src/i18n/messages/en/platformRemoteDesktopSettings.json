@@ -1,16 +1,16 @@
 {
-  "page": {
-    "description": "What remote desktops can connect to, for every account.",
-    "unavailableTitle": "Remote desktop settings unavailable",
-    "unavailableDescription": "Rebroid could not load the remote desktop settings.",
-    "saveFailed": "Could not save the remote desktop settings."
-  },
-  "server": {
-    "title": "Rebroid server",
-    "allow": "Allow SSH to the Rebroid server",
-    "allowHelp": "Lets everyone who can use remote desktops connect to this server over SSH. They still need an account on the server to sign in. RDP, VNC, localhost and Rebroid’s containers stay blocked. Turning this off does not close open sessions.",
-    "port": "SSH port",
-    "portHelp": "The only port on the server that remote desktops can reach.",
-    "portInvalid": "Enter a port from 1 to 65535."
-  }
+  "open": "SSH to this server",
+  "title": "SSH to this server",
+  "description": "Lets remote desktops open a terminal on the server that Rebroid runs on. <guide>Guide</guide>",
+  "allow": "Allow SSH",
+  "allowHelp": "For everyone who can use remote desktops. They sign in with an account of the server.",
+  "port": "Port",
+  "portHelp": "No other port of the server can be reached.",
+  "portInvalid": "Enter a port from 1 to 65535.",
+  "save": "Save",
+  "saving": "Saving…",
+  "savedOn": "SSH to this server is allowed on port {port}.",
+  "savedOff": "SSH to this server is blocked. Open sessions stay open.",
+  "saveFailed": "Could not save the setting",
+  "loadFailed": "Could not load the setting"
 }

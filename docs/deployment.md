@@ -637,7 +637,7 @@ Computers in the network of another server can be reached [through its agent](op
 
 ### SSH to the Rebroid server
 
-To open a terminal on this host, turn on **Allow SSH to the Rebroid server** under **Administration → Networking → Remote desktops**, and check the port.
+To open a terminal on this host, open **Administration → System → Features**, select **SSH to this server** beside **Remote desktops**, turn on **Allow SSH** and check the port.
 It is off at first.
 
 - The host needs an SSH server that listens on that port.

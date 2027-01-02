@@ -1,4 +1,4 @@
-import { IconDevicesPc, IconShield, IconWorld } from '@tabler/icons-react'
+import { IconShield, IconWorld } from '@tabler/icons-react'
 import { defineArea, forAdministrators } from '../area'
 import { resourceIcons } from '../resource-icons'
 
@@ -21,12 +21,6 @@ export const networkingArea = defineArea({
       nav: true,
       Icon: resourceIcons.egressGateway,
       feature: 'feature.egress-gateways'
-    },
-    '/admin/networking/remote-desktops': {
-      title: 'remoteDesktops',
-      nav: true,
-      Icon: IconDevicesPc,
-      feature: 'feature.remote-desktops'
     }
   }
 })

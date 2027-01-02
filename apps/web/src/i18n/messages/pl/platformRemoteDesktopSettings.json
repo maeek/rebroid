@@ -1,16 +1,16 @@
 {
-  "page": {
-    "description": "Z czym mogą się łączyć pulpity zdalne wszystkich kont.",
-    "unavailableTitle": "Ustawienia pulpitów zdalnych są niedostępne",
-    "unavailableDescription": "Rebroid nie mógł wczytać ustawień pulpitów zdalnych.",
-    "saveFailed": "Nie udało się zapisać ustawień pulpitów zdalnych."
-  },
-  "server": {
-    "title": "Serwer Rebroid",
-    "allow": "Zezwalaj na SSH do serwera Rebroid",
-    "allowHelp": "Każdy, kto może korzystać z pulpitów zdalnych, połączy się z tym serwerem przez SSH. Do zalogowania nadal potrzebuje konta na serwerze. RDP, VNC, localhost i kontenery Rebroid pozostają zablokowane. Wyłączenie nie zamyka otwartych sesji.",
-    "port": "Port SSH",
-    "portHelp": "Jedyny port serwera dostępny dla pulpitów zdalnych.",
-    "portInvalid": "Podaj port od 1 do 65535."
-  }
+  "open": "SSH do tego serwera",
+  "title": "SSH do tego serwera",
+  "description": "Pozwala pulpitom zdalnym otwierać terminal na serwerze, na którym działa Rebroid. <guide>Przewodnik</guide>",
+  "allow": "Zezwalaj na SSH",
+  "allowHelp": "Dla każdego, kto może korzystać z pulpitów zdalnych. Logowanie odbywa się kontem na serwerze.",
+  "port": "Port",
+  "portHelp": "Żaden inny port serwera nie jest dostępny.",
+  "portInvalid": "Podaj port od 1 do 65535.",
+  "save": "Zapisz",
+  "saving": "Zapisywanie…",
+  "savedOn": "SSH do tego serwera jest dozwolone na porcie {port}.",
+  "savedOff": "SSH do tego serwera jest zablokowane. Otwarte sesje pozostają otwarte.",
+  "saveFailed": "Nie udało się zapisać ustawienia",
+  "loadFailed": "Nie udało się wczytać ustawienia"
 }

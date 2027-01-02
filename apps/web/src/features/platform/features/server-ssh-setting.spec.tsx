@@ -1,16 +1,24 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { sendBff } from '@/lib/http/bff'
-import { RemoteDesktopSettingsPageClient } from './page-client'
+import { getBff, sendBff } from '@/lib/http/bff'
+import { ServerSshSetting } from './server-ssh-setting'
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
-  usePathname: () => '/admin/networking/remote-desktops'
-}))
-vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 
 const url = '/api/bff/platform/remote-desktop-settings'
-const save = () => screen.getByRole('button', { name: 'Save changes' })
+const save = () => screen.getByRole('button', { name: 'Save' })
+
+const open = async (serverSshPort: number | null) => {
+  vi.mocked(getBff).mockResolvedValue({ serverSshPort })
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ServerSshSetting />
+    </QueryClientProvider>
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'SSH to this server' }))
+  return screen.findByRole('switch', { name: 'Allow SSH' })
+}
 
 beforeEach(() => {
   vi.mocked(sendBff)
@@ -19,10 +27,8 @@ beforeEach(() => {
 })
 
 it('allows the port of the server that is named, and no invalid one', async () => {
-  render(<RemoteDesktopSettingsPageClient initialSettings={{ serverSshPort: null }} />)
-  expect(screen.queryByLabelText('SSH port')).toBeNull()
-  fireEvent.click(screen.getByRole('switch'))
-  const port = screen.getByLabelText('SSH port')
+  fireEvent.click(await open(null))
+  const port = screen.getByLabelText('Port')
   expect(port).toHaveValue('22')
 
   fireEvent.change(port, { target: { value: '' } })
@@ -32,11 +38,11 @@ it('allows the port of the server that is named, and no invalid one', async () =
   fireEvent.change(port, { target: { value: '2222' } })
   fireEvent.click(save())
   await waitFor(() => expect(sendBff).toHaveBeenCalledWith(url, { serverSshPort: 2222 }, 'PATCH'))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
 it('refuses the server again when it is turned off', async () => {
-  render(<RemoteDesktopSettingsPageClient initialSettings={{ serverSshPort: 2222 }} />)
-  fireEvent.click(screen.getByRole('switch'))
+  fireEvent.click(await open(2222))
   fireEvent.click(save())
   await waitFor(() => expect(sendBff).toHaveBeenCalledWith(url, { serverSshPort: null }, 'PATCH'))
 })
