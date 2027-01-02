@@ -14,7 +14,6 @@ import { closest } from './closest'
 import { machineIdOf } from './machine-id'
 import { asRead, oneLine } from './render'
 import type { ApiTokenActor } from '@/server/auth/api-tokens'
-import type { ApiTokenScope } from '@/shared/contracts/api-token'
 import type { AssistantRuleId } from '@/shared/model/settings/assistant-rules'
 import type { WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
@@ -82,8 +81,7 @@ type KnownMachine = NamedMachine & { ownerUserId: string | null }
 type Kind = {
   /** What a refusal calls it: an action for devices of Rebroid does not find a connected phone. */
   what: string
-  /** What lets a token list machines of the kind. */
-  scope: ApiTokenScope
+  /** What lets an assistant list machines of the kind. */
   rule: AssistantRuleId
   read: (actor: ApiTokenActor) => Promise<{ machines: KnownMachine[]; unread?: string[] }>
 }
@@ -92,7 +90,6 @@ type Kind = {
 const kinds: Partial<Record<WorkflowTargetOffer, Kind>> = {
   device: {
     what: 'Android device that Rebroid runs',
-    scope: 'apps:read',
     rule: 'android.read',
     read: async actor => ({
       machines: (await readDeviceRows(actor)).map(({ id, name, ownerUserId }) => ({
@@ -104,7 +101,6 @@ const kinds: Partial<Record<WorkflowTargetOffer, Kind>> = {
   },
   'external-device': {
     what: 'connected phone',
-    scope: 'devices:read',
     rule: 'phones.read',
     read: async actor => ({
       machines: (await listExternalWorkflowDevices(actor)).map(({ id, name, ownerUserId }) => ({
@@ -116,7 +112,6 @@ const kinds: Partial<Record<WorkflowTargetOffer, Kind>> = {
   },
   'virtual-machine': {
     what: 'virtual machine',
-    scope: 'virtual-machines:read',
     rule: 'vm.read',
     read: async actor => {
       const { hosts, machines } = unlessUnread(await readVisibleVirtualMachines(actor))
@@ -132,7 +127,6 @@ const kinds: Partial<Record<WorkflowTargetOffer, Kind>> = {
   },
   'container-workspace': {
     what: 'container workspace',
-    scope: 'container-workspaces:read',
     rule: 'workspace.read',
     read: async actor => ({
       machines: unlessUnread(await readVisibleContainerWorkspaces(actor)).map(({ id, name, ownerUserId }) => ({
@@ -157,11 +151,9 @@ export const actionMachine = async (
 ) => {
   const kind = kinds[type]
   if (!kind) throw refused('This action takes no machine.')
-  const lists = actor.scopes.includes(kind.scope) && assistantMay(actor, kind.rule)
+  const lists = assistantMay(actor, kind.rule)
   if (!lists && !tokenMayUseKind(actor, type === 'external-device' ? 'device' : type))
-    throw refused(
-      `Send params: to find a machine by name, this token needs the scope ${kind.scope} and the rule for it.`
-    )
+    throw refused('Send params: you may not list these machines, so you cannot find one by its name.')
   const { machines, unread } = await kind.read(actor)
   const { target, ownerUserId } = machineNamed(
     lists ? machines : machines.filter(machine => machine.ownerUserId === actor.ownerUserId),

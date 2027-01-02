@@ -17,14 +17,10 @@ const has = (input: unknown, [field, value]: [string, unknown]) =>
 
 type Scopes = readonly ApiTokenScope[]
 
-/** True without a token, which alone has scopes. */
-export const hasScopesBesides = (scopes: Scopes | undefined, { besides }: { besides?: Scopes }) =>
-  !besides || !scopes || besides.some(scope => scopes.includes(scope))
-
-/** Refuses a token whose scope for the operation is not enough alone. */
-export const assertScopesBesides = (scopes: Scopes | undefined, op: { besides?: Scopes }) => {
-  if (!hasScopesBesides(scopes, op))
-    throw new PublicActionError(`This token also needs the scope ${op.besides?.join(' or ')}.`, {
+/** Refuses a token whose scope for the operation is not enough alone. Without a token there are no scopes to check. */
+export const assertScopesBesides = (scopes: Scopes | undefined, { besides }: { besides?: Scopes }) => {
+  if (besides && scopes && !besides.some(scope => scopes.includes(scope)))
+    throw new PublicActionError(`This token also needs the scope ${besides.join(' or ')}.`, {
       code: 'forbidden',
       status: 403
     })

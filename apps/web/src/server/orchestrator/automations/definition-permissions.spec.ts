@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { readAccessRules } from '@/server/persistence/access-rules-repository'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
-import { unlimitedOwnAssistants } from '@/shared/model/settings/own-assistant-limits'
 import { accountContext } from '@/test/orchestrator-fixtures'
 import { OrchestratorRequestError } from '../request'
 import { orchestratorAutomationsClient as workflows } from './client'
@@ -10,8 +9,8 @@ import { listWorkflowCommands } from './workflow-steps'
 import type { AutomationDefinitionStep, WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 
 vi.mock('@/server/persistence/access-rules-repository', () => ({ readAccessRules: vi.fn() }))
-vi.mock('@/server/persistence/own-assistant-limits-repository', () => ({
-  readOwnAssistantLimits: () => unlimitedOwnAssistants
+vi.mock('@/server/persistence/assistants-repository', () => ({
+  readLimitsOfAssistant: () => ({ name: 'Claude', access: null })
 }))
 vi.mock('./client', () => ({
   orchestratorAutomationsClient: { get: vi.fn(), listCommands: vi.fn(), validateYaml: vi.fn() }
@@ -134,7 +133,7 @@ describe('what keeps a workflow from being saved', () => {
     vi.mocked(readAccessRules).mockReturnValue({ ...defaultAccessRules, assistantRules: closed })
     const steps = [backup, { id: 'child', uses: 'workflow.run', with: {} }]
     expect(await problemsOf(administrator, steps)).toEqual([])
-    expect((await problemsOf({ ...administrator, assistant: true }, steps)).map(({ stepId }) => stepId)).toEqual([
+    expect((await problemsOf({ ...administrator, assistant: 'claude' }, steps)).map(({ stepId }) => stepId)).toEqual([
       'backup',
       'child'
     ])
@@ -215,7 +214,7 @@ describe('a workflow that another one runs', () => {
     const closed = { ...defaultAccessRules.assistantRules, 'admin.backup': false }
     vi.mocked(readAccessRules).mockReturnValue({ ...defaultAccessRules, assistantRules: closed })
     const plan = assertDefinitionPermissions(
-      { ...administrator, assistant: true },
+      { ...administrator, assistant: 'claude' },
       definition([run({ id: 'nightly' })]),
       null,
       { trigger: 'schedule' }
@@ -231,7 +230,7 @@ describe('a schedule of a person whose workflow is known only when it runs', () 
     assertDefinitionPermissions(user, definition([child]), null, { trigger: 'schedule', ofPerson })
 
   it('is turned on by a person and not by an assistant', async () => {
-    const assistant: User = { ...administrator, assistant: true }
+    const assistant: User = { ...administrator, assistant: 'claude' }
     await expect(plan(assistant, true)).rejects.toMatchObject({
       status: 403,
       message: expect.stringContaining('known only during the run')

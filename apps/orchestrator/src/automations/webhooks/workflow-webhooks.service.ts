@@ -243,7 +243,7 @@ export class WorkflowWebhooksService {
       listenerId,
       ...saved,
       workflowRevision,
-      changedByAssistant: markAfterSave(askedBy),
+      changedByAssistants: markAfterSave(askedBy),
     });
   }
 
@@ -278,7 +278,7 @@ export class WorkflowWebhooksService {
       revision,
       ...saved,
       workflowRevision,
-      changedByAssistant: markAfterSave(askedBy, previous.changedByAssistant),
+      changedByAssistants: markAfterSave(askedBy, previous.changedByAssistants),
     });
   }
 
@@ -325,7 +325,9 @@ export class WorkflowWebhooksService {
     const options = (): AutomationRunTargetOptions => ({
       ...listenerRunOptions(listener),
       automationTriggerId: listener.id,
-      ...(listener.changedByAssistant && { assistant: true }),
+      ...(listener.changedByAssistants && {
+        assistant: listener.changedByAssistants,
+      }),
       inputs: this.deliveredInputs(workflow, listener, payload),
       inputsWithoutDefault: new Set(Object.keys(listener.mappings)),
     });

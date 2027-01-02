@@ -41,7 +41,7 @@ const listenerWrite = (listenerId = 'listener-1'): ListenerWrite => ({
   target: { kind: 'device', id: 'phone' },
   definitionHash: hashWebhookValue(workflow.definitionJson),
   inputSecretsJson: '{"token":"sealed"}',
-  changedByAssistant: false,
+  changedByAssistants: null,
   workflowRevision: workflow.inputRevision ?? 0,
 });
 

@@ -11,6 +11,7 @@ import {
   deleteShortcuts,
   getShortcut,
   listShortcuts,
+  readShortcutMark,
   saveMachineShortcut,
   saveShortcut
 } from '@/server/persistence/workflow-shortcuts-repository'
@@ -41,7 +42,8 @@ vi.mock('@/server/persistence/workflow-shortcuts-repository', () => ({
   saveMachineShortcut: vi.fn(),
   getShortcut: vi.fn(),
   saveShortcut: vi.fn(),
-  listShortcuts: vi.fn()
+  listShortcuts: vi.fn(),
+  readShortcutMark: vi.fn()
 }))
 
 const saved = {
@@ -160,18 +162,19 @@ it('serves slim machine picker options without consulting workflow permissions o
 })
 
 it('runs a shortcut that an assistant changed under the rules for assistants', async () => {
-  const run = (shortcut: WorkflowShortcut) => {
-    vi.mocked(getShortcut).mockReturnValue(shortcut)
+  const run = (mark: string | null) => {
+    vi.mocked(getShortcut).mockReturnValue(saved)
+    vi.mocked(readShortcutMark).mockReturnValue(mark)
     let source = currentOperationActor()
     vi.mocked(executeShortcut).mockImplementation(user => {
       source = currentOperationActor()
-      return Promise.resolve({ runId: String((user as { assistant?: true }).assistant), viewerHref: null })
+      return Promise.resolve({ runId: String((user as { assistant?: string }).assistant), viewerHref: null })
     })
     return runShortcutAction(saved.id, 1, '00000000-0000-4000-8000-000000000009').then(result => ({ result, source }))
   }
-  await expect(run({ ...saved, changedByAssistant: true })).resolves.toMatchObject({
-    result: { ok: true, data: { runId: 'true' } },
-    source: { assistant: true }
+  await expect(run('claude')).resolves.toMatchObject({
+    result: { ok: true, data: { runId: 'claude' } },
+    source: { assistant: 'claude' }
   })
-  await expect(run(saved)).resolves.toMatchObject({ result: { data: { runId: 'undefined' } }, source: undefined })
+  await expect(run(null)).resolves.toMatchObject({ result: { data: { runId: 'undefined' } }, source: undefined })
 })

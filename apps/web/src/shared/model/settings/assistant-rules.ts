@@ -1,7 +1,6 @@
 import { stepUsesAi } from '@rebroid/core/automation/definition'
 import { isManagementStep } from '@rebroid/core/automation/management/action'
 import { workflowRunUses } from '@rebroid/core/automation/workflow-run-step'
-import type { ApiTokenScope } from '@/shared/contracts/api-token'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { PermissionId } from '@/shared/permissions/permissions'
 import type { WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
@@ -16,8 +15,6 @@ type RuleDefinition = {
   level: Exclude<AssistantLevel, 'off'>
   /** What it changes can be gone for good. */
   losesData?: true
-  /** The scope that a token needs besides `machines:control`. */
-  scope?: ApiTokenScope
   /** The permissions that the owner of the token needs, each of them. */
   permissions?: readonly PermissionId[]
   /** Permissions for parts of the rule, of which the owner needs one. Each action asks for its own. */
@@ -75,7 +72,6 @@ const areas = [
       {
         id: 'android.power',
         level: 'standard',
-        scope: 'apps:write',
         anyPermission: ['applications:start', 'applications:stop']
       },
       { id: 'android.apps', level: 'standard', permissions: ['applications:control-viewer'] },
@@ -84,8 +80,8 @@ const areas = [
         level: 'standard',
         anyPermission: ['applications:transfer-files', 'applications:manage-files']
       },
-      { id: 'android.create', level: 'full', scope: 'apps:write', permissions: ['applications:create'] },
-      { id: 'android.update', level: 'full', scope: 'apps:write' },
+      { id: 'android.create', level: 'full', permissions: ['applications:create'] },
+      { id: 'android.update', level: 'full' },
       { id: 'android.network', level: 'full', permissions: ['applications:configure-egress'] },
       {
         id: 'android.removeApps',
@@ -98,7 +94,6 @@ const areas = [
         id: 'android.delete',
         level: 'full',
         losesData: true,
-        scope: 'apps:write',
         permissions: ['applications:delete']
       }
     ]
@@ -114,7 +109,7 @@ const areas = [
         level: 'view',
         permissions: ['automations:run', 'devices:use-external', 'applications:view-logs']
       },
-      { id: 'phones.connect', level: 'standard', scope: 'devices:write', permissions: ['devices:use-external'] },
+      { id: 'phones.connect', level: 'standard', permissions: ['devices:use-external'] },
       {
         id: 'phones.apps',
         level: 'standard',
@@ -125,7 +120,7 @@ const areas = [
         level: 'standard',
         permissions: ['automations:run', 'devices:use-external', 'applications:transfer-files']
       },
-      { id: 'phones.enroll', level: 'full', scope: 'devices:write', permissions: ['devices:enroll-external'] },
+      { id: 'phones.enroll', level: 'full', permissions: ['devices:enroll-external'] },
       {
         id: 'phones.removeApps',
         level: 'full',
@@ -144,25 +139,22 @@ const areas = [
     id: 'vm',
     feature: 'feature.virtual-machines',
     rules: [
-      { id: 'vm.read', level: 'view', scope: 'virtual-machines:read', permissions: ['virtual-machines:view'] },
-      { id: 'vm.start', level: 'standard', scope: 'virtual-machines:use', permissions: ['virtual-machines:start'] },
+      { id: 'vm.read', level: 'view', permissions: ['virtual-machines:view'] },
+      { id: 'vm.start', level: 'standard', permissions: ['virtual-machines:start'] },
       {
         id: 'vm.stop',
         level: 'standard',
-        scope: 'virtual-machines:use',
         anyPermission: ['virtual-machines:stop', 'virtual-machines:restart']
       },
       {
         id: 'vm.snapshot',
         level: 'standard',
-        scope: 'virtual-machines:use',
         permissions: ['virtual-machines:manage-snapshots']
       },
-      { id: 'vm.create', level: 'full', scope: 'virtual-machines:write', permissions: ['virtual-machines:create'] },
+      { id: 'vm.create', level: 'full', permissions: ['virtual-machines:create'] },
       {
         id: 'vm.setUp',
         level: 'full',
-        scope: 'virtual-machines:write',
         anyPermission: [
           'virtual-machines:edit-details',
           'virtual-machines:change-autostart',
@@ -173,31 +165,27 @@ const areas = [
         id: 'vm.update',
         level: 'full',
         losesData: true,
-        scope: 'virtual-machines:write',
         permissions: ['virtual-machines:edit-details']
       },
       {
         id: 'vm.forceOff',
         level: 'full',
         losesData: true,
-        scope: 'virtual-machines:use',
         anyPermission: ['virtual-machines:stop', 'virtual-machines:restart']
       },
       {
         id: 'vm.revert',
         level: 'full',
         losesData: true,
-        scope: 'virtual-machines:use',
         permissions: ['virtual-machines:manage-snapshots']
       },
       {
         id: 'vm.delete',
         level: 'full',
         losesData: true,
-        scope: 'virtual-machines:write',
         permissions: ['virtual-machines:delete']
       },
-      { id: 'vm.templates', level: 'full', losesData: true, scope: 'virtual-machines:write', administrator: true }
+      { id: 'vm.templates', level: 'full', losesData: true, administrator: true }
     ]
   },
   {
@@ -207,46 +195,39 @@ const areas = [
       {
         id: 'workspace.read',
         level: 'view',
-        scope: 'container-workspaces:read',
         permissions: ['container-workspaces:view']
       },
       {
         id: 'workspace.create',
         level: 'standard',
-        scope: 'container-workspaces:write',
         permissions: ['container-workspaces:create']
       },
       {
         id: 'workspace.start',
         level: 'standard',
-        scope: 'container-workspaces:use',
         permissions: ['container-workspaces:operate']
       },
       {
         id: 'workspace.stop',
         level: 'standard',
         losesData: true,
-        scope: 'container-workspaces:use',
         permissions: ['container-workspaces:operate']
       },
       {
         id: 'workspace.update',
         level: 'full',
-        scope: 'container-workspaces:write',
         anyPermission: ['container-workspaces:change-idle-limit', 'container-workspaces:operate']
       },
       {
         id: 'workspace.delete',
         level: 'full',
         losesData: true,
-        scope: 'container-workspaces:write',
         permissions: ['container-workspaces:operate']
       },
       {
         id: 'workspace.templates',
         level: 'full',
         losesData: true,
-        scope: 'container-workspaces:write',
         administrator: true
       }
     ]
@@ -255,18 +236,16 @@ const areas = [
     id: 'remote',
     feature: 'feature.remote-desktops',
     rules: [
-      { id: 'remote.read', level: 'view', scope: 'remote-desktops:read', permissions: ['remote-desktops:view'] },
+      { id: 'remote.read', level: 'view', permissions: ['remote-desktops:view'] },
       {
         id: 'remote.write',
         level: 'standard',
-        scope: 'remote-desktops:write',
         permissions: ['remote-desktops:create']
       },
       {
         id: 'remote.delete',
         level: 'full',
         losesData: true,
-        scope: 'remote-desktops:write',
         permissions: ['remote-desktops:create']
       }
     ]
@@ -275,31 +254,29 @@ const areas = [
     id: 'apk',
     feature: 'feature.android',
     rules: [
-      { id: 'apk.read', level: 'view', scope: 'apks:read' },
-      { id: 'apk.upload', level: 'standard', scope: 'apks:write', permissions: ['applications:upload-apk'] },
+      { id: 'apk.read', level: 'view' },
+      { id: 'apk.upload', level: 'standard', permissions: ['applications:upload-apk'] },
       {
         id: 'apk.review',
         level: 'full',
-        scope: 'apks:write',
         permissions: ['apks:review'],
         anyPermission: ['apks:block']
       },
-      { id: 'apk.delete', level: 'full', losesData: true, scope: 'apks:write', permissions: ['apks:delete'] }
+      { id: 'apk.delete', level: 'full', losesData: true, permissions: ['apks:delete'] }
     ]
   },
   {
     id: 'workflow',
     feature: 'feature.workflows',
     rules: [
-      { id: 'workflow.read', level: 'view', scope: 'workflows:read', permissions: ['automations:run'] },
-      { id: 'workflow.run', level: 'standard', scope: 'runs:start', permissions: ['automations:run'] },
-      { id: 'workflow.write', level: 'standard', scope: 'workflows:write', permissions: ['automations:manage'] },
-      { id: 'workflow.triggers', level: 'standard', scope: 'workflows:write', permissions: ['automations:manage'] },
+      { id: 'workflow.read', level: 'view', permissions: ['automations:run'] },
+      { id: 'workflow.run', level: 'standard', permissions: ['automations:run'] },
+      { id: 'workflow.write', level: 'standard', permissions: ['automations:manage'] },
+      { id: 'workflow.triggers', level: 'standard', permissions: ['automations:manage'] },
       {
         id: 'workflow.delete',
         level: 'full',
         losesData: true,
-        scope: 'workflows:write',
         permissions: ['automations:manage']
       }
     ]
@@ -311,7 +288,6 @@ const areas = [
       {
         id: 'notification.send',
         level: 'standard',
-        scope: 'notifications:send',
         permissions: ['automations:run']
       }
     ]
@@ -325,35 +301,35 @@ const areas = [
     id: 'docker',
     feature: 'feature.docker',
     rules: [
-      { id: 'docker.read', level: 'view', scope: 'docker:read', administrator: true },
-      { id: 'docker.power', level: 'standard', losesData: true, scope: 'containers:use', administrator: true },
-      { id: 'docker.update', level: 'standard', losesData: true, scope: 'docker:write', administrator: true },
-      { id: 'docker.write', level: 'full', losesData: true, scope: 'docker:write', administrator: true },
-      { id: 'docker.remove', level: 'full', losesData: true, scope: 'docker:write', administrator: true },
-      { id: 'docker.removeData', level: 'full', losesData: true, scope: 'docker:write', administrator: true }
+      { id: 'docker.read', level: 'view', administrator: true },
+      { id: 'docker.power', level: 'standard', losesData: true, administrator: true },
+      { id: 'docker.update', level: 'standard', losesData: true, administrator: true },
+      { id: 'docker.write', level: 'full', losesData: true, administrator: true },
+      { id: 'docker.remove', level: 'full', losesData: true, administrator: true },
+      { id: 'docker.removeData', level: 'full', losesData: true, administrator: true }
     ]
   },
   {
     id: 'host',
     rules: [
-      { id: 'host.read', level: 'view', scope: 'hosts:read', administrator: true },
-      { id: 'host.reconnect', level: 'standard', scope: 'hosts:write', administrator: true },
-      { id: 'host.write', level: 'full', scope: 'hosts:write', administrator: true },
-      { id: 'host.remove', level: 'full', losesData: true, scope: 'hosts:write', administrator: true }
+      { id: 'host.read', level: 'view', administrator: true },
+      { id: 'host.reconnect', level: 'standard', administrator: true },
+      { id: 'host.write', level: 'full', administrator: true },
+      { id: 'host.remove', level: 'full', losesData: true, administrator: true }
     ]
   },
   {
     id: 'admin',
     rules: [
-      { id: 'admin.read', level: 'view', scope: 'platform:read', administrator: true },
-      { id: 'admin.backup', level: 'standard', scope: 'platform:write', administrator: true },
-      { id: 'admin.maintenance', level: 'standard', losesData: true, scope: 'platform:write', administrator: true },
-      { id: 'admin.users', level: 'full', scope: 'users:write', administrator: true },
-      { id: 'admin.settings', level: 'full', losesData: true, scope: 'platform:write', administrator: true },
-      { id: 'admin.features', level: 'full', scope: 'platform:write', administrator: true },
+      { id: 'admin.read', level: 'view', administrator: true },
+      { id: 'admin.backup', level: 'standard', administrator: true },
+      { id: 'admin.maintenance', level: 'standard', losesData: true, administrator: true },
+      { id: 'admin.users', level: 'full', administrator: true },
+      { id: 'admin.settings', level: 'full', losesData: true, administrator: true },
+      { id: 'admin.features', level: 'full', administrator: true },
       // Apart from the others, so that a schedule can remove old backups without more rights than that.
-      { id: 'admin.deleteBackup', level: 'full', losesData: true, scope: 'platform:write', administrator: true },
-      { id: 'admin.delete', level: 'full', losesData: true, scope: 'platform:write', administrator: true }
+      { id: 'admin.deleteBackup', level: 'full', losesData: true, administrator: true },
+      { id: 'admin.delete', level: 'full', losesData: true, administrator: true }
     ]
   }
 ] as const satisfies readonly AreaDefinition[]
@@ -422,14 +398,17 @@ const levelOfPreset = {
   everything: () => 'full'
 } as const satisfies Record<string, (area: AssistantAreaId) => AssistantLevel>
 
-/** Where an administrator can start from. `manage` is what an installation has at first. */
+/** Every rule is off. */
+export const rulesOfNoAccess = Object.fromEntries(assistantRuleIds.map(id => [id, false])) as AssistantRules
+
+/** What one choice sets everywhere. `manage` is what an installation allows at first. */
 export const assistantPresets = ['look', 'use', 'manage', 'everything'] as const
 export type AssistantPreset = (typeof assistantPresets)[number]
 
 export const rulesOfPreset = (preset: AssistantPreset): AssistantRules =>
   assistantAreas.reduce<AssistantRules>(
     (rules, area) => withAssistantLevel(area, rules, levelOfPreset[preset](area.id)),
-    Object.fromEntries(assistantRuleIds.map(id => [id, false])) as AssistantRules
+    rulesOfNoAccess
   )
 
 export const defaultAssistantRules = rulesOfPreset('manage')

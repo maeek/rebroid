@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { requestSources } from '@rebroid/core/access/headers';
+import { assistantSource, requestSources } from '@rebroid/core/access/headers';
 import type { CreateAutomationTrigger } from '@rebroid/core/contracts/automation-triggers';
 import { noMachineColumns } from '@rebroid/core/automation/stored-target';
 import { openScheduleWorld } from '../testing/schedule-world';
@@ -84,7 +84,7 @@ describe('schedules of workflows without a machine', () => {
         triggerType: 'schedule',
         triggerConfig: { cronExpression: '0 2 * * *' },
       },
-      requestSources.assistant,
+      assistantSource('codex'),
     );
     expect(changedByAssistant).toBe(true);
     await world.tick(id);
@@ -92,7 +92,7 @@ describe('schedules of workflows without a machine', () => {
     await world.finished(run.id);
     expect(origins()).not.toHaveLength(0);
     for (const origin of origins())
-      expect(origin).toMatchObject({ assistant: true });
+      expect(origin).toMatchObject({ assistant: 'codex' });
 
     const marked = async (
       ...[change, source]: [

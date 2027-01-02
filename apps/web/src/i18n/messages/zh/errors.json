@@ -66,6 +66,10 @@
     "expiryTooLong": "令牌最长有效期为 {days, plural, other {# 天}}。",
     "invalidId": "无效的令牌 ID。"
   },
+  "assistants": {
+    "invalidInput": "请选择名称、助手可以做什么以及令牌有效期。",
+    "notConnected": "此助手已不再连接。"
+  },
   "limits": {
     "openApps": "已达到打开应用的上限。请先停止一个应用再启动另一个。",
     "hostDisk": "服务器有 {freeGb, number} GB 可用磁盘空间，而新工作至少需要 {minimumGb, number} GB。"

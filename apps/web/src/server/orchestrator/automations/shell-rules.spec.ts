@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { readAccessRules } from '@/server/persistence/access-rules-repository'
-import { readOwnAssistantLimits } from '@/server/persistence/own-assistant-limits-repository'
+import { readLimitsOfAssistant } from '@/server/persistence/assistants-repository'
 import { defaultAccessRules, type AccessRules } from '@/shared/model/settings/access-rules'
-import { unlimitedOwnAssistants } from '@/shared/model/settings/own-assistant-limits'
+import { fullAssistantAccess } from '@/shared/model/settings/assistant-access'
 import { assertShellRules, mayUseShellStep } from './shell-rules'
-import type { ApiTokenScope } from '@/shared/contracts/api-token'
 
 vi.mock('@/server/persistence/access-rules-repository', () => ({ readAccessRules: vi.fn() }))
-vi.mock('@/server/persistence/own-assistant-limits-repository', () => ({ readOwnAssistantLimits: vi.fn() }))
+vi.mock('@/server/persistence/assistants-repository', () => ({ readLimitsOfAssistant: vi.fn() }))
 
 const adb = (command: unknown) => ({ uses: 'android.adbShell', with: { command } })
 const exec = (command: unknown) => ({ uses: 'container.exec', with: { command } })
@@ -16,34 +15,29 @@ const agent = { uses: 'ai.run', with: { rawShellPolicy: 'allowlisted' } }
 const rules = (changed: Partial<AccessRules>) =>
   vi.mocked(readAccessRules).mockReturnValue({ ...defaultAccessRules, ...changed })
 const ownShell = (shell: AccessRules['shell']) =>
-  vi.mocked(readOwnAssistantLimits).mockReturnValue({ ...unlimitedOwnAssistants, shell })
-const withScopes = (...scopes: ApiTokenScope[]) => ({ ownerUserId: 'owner', scopes })
-const assistant = withScopes('runs:start', 'machines:control', 'machines:shell')
+  vi.mocked(readLimitsOfAssistant).mockReturnValue({ name: 'Claude', access: { ...fullAssistantAccess, shell } })
+const assistant = { ownerUserId: 'owner', assistant: 'claude' }
 const check = (step: Parameters<typeof assertShellRules>[1]) => () => assertShellRules(assistant, step)
 
 beforeEach(() => {
   rules({})
-  vi.mocked(readOwnAssistantLimits).mockReturnValue(null)
+  vi.mocked(readLimitsOfAssistant).mockReturnValue({ name: 'Claude', access: null })
 })
 
 describe('the rules for shell commands of AI assistants', () => {
-  it('leaves people and tokens that do not control machines alone', () => {
+  it('leaves people and the tokens of scripts alone', () => {
     rules({ shell: 'off' })
-    for (const subject of [{ ownerUserId: 'owner' }, withScopes(), withScopes('runs:start')])
+    for (const subject of [{ ownerUserId: 'owner' }, { ownerUserId: 'owner', tokenId: 'script', scopes: [] }])
       expect(() => assertShellRules(subject, adb('reboot'))).not.toThrow()
   })
 
-  it('needs a scope of its own for any shell command, and none for other steps', () => {
-    rules({ shell: 'any' })
-    for (const step of [adb('ls'), exec(['ls']), agent])
-      expect(() => assertShellRules(withScopes('machines:control'), step)).toThrow(
-        'This token needs the scope machines:shell.'
-      )
+  it('asks nothing of steps without a shell', () => {
+    rules({ shell: 'off' })
     for (const step of [
       { uses: 'screen.tap', with: {} },
       { uses: 'ai.run', with: { rawShellPolicy: 'deny' } }
     ])
-      expect(() => assertShellRules(withScopes('machines:control'), step)).not.toThrow()
+      expect(check(step)).not.toThrow()
   })
 
   it('allows what is listed, for each kind of machine by itself', () => {
@@ -66,12 +60,12 @@ describe('the rules for shell commands of AI assistants', () => {
     rules({ shell: 'any' })
     ownShell('listed')
     expect(check(adb('getprop'))).not.toThrow()
-    expect(check(adb('reboot'))).toThrow('Your own limits allow only listed commands.')
+    expect(check(adb('reboot'))).toThrow('The assistant “Claude” may run only listed commands.')
     ownShell('off')
-    expect(check(adb('getprop'))).toThrow('Your own limits turn shell commands off')
+    expect(check(adb('getprop'))).toThrow(/The assistant “Claude”.*shell commands/)
     expect(mayUseShellStep(assistant, 'android.adbShell')).toBe(false)
     rules({ shell: 'listed' })
     ownShell('any')
-    expect(check(adb('reboot'))).toThrow('Administrators change the list')
+    expect(check(adb('reboot'))).toThrow('Administrators change this')
   })
 })

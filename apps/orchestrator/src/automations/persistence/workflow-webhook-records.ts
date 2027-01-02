@@ -1,3 +1,4 @@
+import type { AssistantMark } from '@rebroid/core/access/assistant-mark';
 import {
   webhookOutcomeSchema,
   type WebhookOutcome,
@@ -45,11 +46,11 @@ export interface ListenerRow extends StoredTarget {
   inputSecretsJson: string;
   revision: number;
   definitionHash: string;
-  changedByAssistant: number;
+  changedByAssistants: AssistantMark | null;
 }
 export interface ListenerViewRow extends Pick<
   ListenerRow,
-  'id' | 'revision' | 'configJson' | 'changedByAssistant' | keyof StoredTarget
+  'id' | 'revision' | 'configJson' | 'changedByAssistants' | keyof StoredTarget
 > {
   endpointId: string;
   configuredKeysJson: string;
@@ -90,14 +91,12 @@ export function readListener({
   targetKind,
   targetHostId,
   targetDeviceId,
-  changedByAssistant,
   ...binding
 }: ListenerRow): StoredListener {
   return {
     ...readStored(savedListenerConfigSchema, configJson, 'listener config'),
     target: storedMachineOf({ targetKind, targetHostId, targetDeviceId }),
     ...binding,
-    ...(changedByAssistant && { changedByAssistant: true as const }),
   };
 }
 export interface ListenerWrite {
@@ -108,7 +107,7 @@ export interface ListenerWrite {
   definitionHash: string;
   inputSecretsJson: string;
   workflowRevision: number;
-  changedByAssistant: boolean;
+  changedByAssistants: AssistantMark | null;
 }
 export interface DeliveryRecord {
   id: string;

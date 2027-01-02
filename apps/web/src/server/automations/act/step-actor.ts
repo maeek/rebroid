@@ -1,3 +1,4 @@
+import { joinAssistantMarks } from '@rebroid/core/access/assistant-mark'
 import 'server-only'
 import { reauthorizeApiToken } from '@/server/auth/api-tokens'
 import { forbiddenError } from '@/server/auth/permission-errors'
@@ -24,14 +25,15 @@ export const actorOfStep = async (request: ActRequest): Promise<OperationActor> 
   const account = await userService.getUserById(ownerUserId)
   if (!account || account.disabled || account.passwordChangeRequired)
     throw forbiddenError('The account of this workflow cannot run it any more.')
-  const token = origin.apiTokenId && reauthorizeApiToken(ownerUserId, origin.apiTokenId, ...apiTokenScopes)
+  const token = origin.apiTokenId ? reauthorizeApiToken(ownerUserId, origin.apiTokenId, ...apiTokenScopes) : undefined
+  const assistant = joinAssistantMarks(token?.assistant, origin.assistant)
   const actor: OperationActor = {
     ownerUserId,
     isPlatformAdmin: account.isPlatformAdmin,
     permissions: account.effectivePermissions,
     quotas: account.effectiveQuotas,
     ...(token && { tokenId: token.tokenId, scopes: token.scopes }),
-    ...(origin.assistant && { assistant: true }),
+    ...(assistant && { assistant }),
     workflow: workflowOf(request),
     changes: { sent: false, made: false }
   }

@@ -3,7 +3,6 @@ import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { whyUnavailable } from '@/server/public-api/action-access'
-import { hasScopesBesides } from '@/server/public-api/assistant-rule'
 import {
   bodyOf,
   namedActions,
@@ -13,7 +12,6 @@ import {
   type NamedAction,
   type Operation
 } from '@/server/public-api/named-actions'
-import { personalTokenScopeOptions } from '@/shared/contracts/api-token'
 import { actionAreas } from './action-areas'
 import { closest } from './closest'
 import { notation, signatureOf } from './signature'
@@ -29,18 +27,10 @@ export const toolOf = ({ op, losesData }: NamedAction): (typeof actionTools)[num
   return losesData ? 'manage_irreversibly' : 'manage'
 }
 
-/** The actions that the token can use now. */
+/** The actions that the assistant can use now. */
 const offeredActions = async (actor: ApiTokenActor) => {
   const features = await loadFeatureFlags()
-  const { scopes, isPlatformAdmin } = actor
-  const given = personalTokenScopeOptions(isPlatformAdmin)
-  return namedActions.filter(
-    action =>
-      scopes.includes(action.op.scope) &&
-      hasScopesBesides(scopes, action.op) &&
-      given.includes(action.op.scope) &&
-      !whyUnavailable(actor, action, features)
-  )
+  return namedActions.filter(action => !whyUnavailable(actor, action, features))
 }
 
 /** What `read` has its own words for, so that they are the same for every list and log. */
@@ -132,7 +122,7 @@ const unknownNames = (names: readonly string[], known: readonly string[], what: 
     { code: 'validation' }
   )
 
-/** Refuses an action that the token cannot use, or that does not exist, with those that it may have meant. */
+/** Refuses an action that the assistant cannot use, or that does not exist, with those that it may have meant. */
 export const unknownAction = async (actor: ApiTokenActor, names: readonly string[]) =>
   unknownNames(
     names,

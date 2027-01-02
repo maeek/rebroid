@@ -954,7 +954,7 @@ A form is made from the fields, and `form-layouts.ts` only orders those of commo
 **Limits of schedules and webhooks.** `shared/model/settings/run-rules.ts` has the rules, their defaults and what a webhook can never do.
 They are the rules for assistants, without those that no management step has.
 `assertWithinRunLimits` checks them when a schedule or a listener is saved and before each step.
-The limits and **Tool access** share their rows (`shared/ui/rule-areas`).
+The limits and what assistants can do share their rows (`shared/ui/rule-areas`).
 
 **The end of a run.** The steps of the `always` block run after success, failure and cancellation, but not after a restart or a cancellation before the first step.
 They also run when the run could not get its machine, and those that need it are skipped and say so.
@@ -974,7 +974,9 @@ Cancelling a run cancels the one it waits for, lets that clean up first, and a s
 Lists leave these runs out unless they are about one machine, and the history deletes them with their parent.
 `RunManagement` knows what every run of the family created, so that each can delete it and the run page shows that.
 
-**Assistants.** What an assistant changed last, a workflow, a schedule or a listener, carries `changedByAssistant`, and its runs keep to the rules for assistants whoever starts them.
+**Assistants.** What an assistant changed last, a workflow, a schedule or a listener, names it in `changedByAssistants`, and its runs keep to what that assistant may do, whoever starts them.
+A run that an assistant starts of what another one changed names both and keeps to both (`@rebroid/core/access/assistant-mark`).
+The row of an assistant stays after it is disconnected, without its token, because of these marks.
 Only a person who saves it in the console lifts the mark, and turning a schedule on or off is no such save.
 
 **What a workflow can delete.** `workflowDataLoss` in core lists the steps that can lose data, with their objects as far as they are known before the run.
@@ -1082,8 +1084,9 @@ Inside it, call the `...InTransaction` methods; a nested `run` waits for itself.
 
 ### AI assistants (MCP)
 
-`POST /api/mcp` in `web` lets an AI assistant use machines with an API token.
-[ADR-0013](docs/adr/0013-mcp-server.md) and [ADR-0015](docs/adr/0015-assistants-manage-within-rules.md) have the reasons.
+`POST /api/mcp` in `web` lets an AI assistant use machines with a token of its own kind.
+[ADR-0013](docs/adr/0013-mcp-server.md), [ADR-0015](docs/adr/0015-assistants-manage-within-rules.md) and [ADR-0017](docs/adr/0017-assistants-have-their-own-access.md) have the reasons.
+`server/auth/assistants.ts` connects assistants and checks their tokens, and the public API refuses these.
 `server/mcp/handler.ts` is the only file that knows the MCP SDK.
 `access.ts` lets a request in, `tools.ts` lists the tools and writes the audit entry of each call, and the other files hold the tools.
 
@@ -1095,18 +1098,19 @@ Inside it, call the `...InTransaction` methods; a nested `run` waits for itself.
   With both, the run goes on when OCR does not answer.
   The assistant does its own seeing.
 - **Runs of a token.** A run holds the token that started it (`apiTokenId`).
-  Without `runs:read` and `runs:cancel`, `get_run` and `cancel_run` reach only the token's own runs of steps.
+  Without the rules for workflows, `get_run` and `cancel_run` reach only the assistant's own runs of steps.
 - **A run of steps has no stored workflow.** `startSteps` checks the account, the token and the shell rules, and the orchestrator asks web again as for any run.
   With `endWithPicture`, which `act` sends when a step uses the screen, the orchestrator takes a picture after the last step.
   It leaves it out when the machine is off by then, and the picture never fails the run.
   After a failed run `act` starts a run of its own for the picture.
   The last picture comes from `GET /automations/runs/:runId/picture`, made smaller.
   Everybody else gets a run without its pictures.
-- **Limits of tokens** are in `shared/model/settings/access-rules.ts`.
+- **Limits of assistants** are in `shared/model/settings/access-rules.ts`.
   `assertShellRules` applies them to steps that run a command, in `act` and in workflows.
   What an administrator can allow assistants is in `assistant-rules.ts` beside it, and `server/orchestrator/automations/assistant-rules.ts` applies it.
-  The limits that a person sets for their own assistants (`own-assistant-limits.ts`) only take away from that.
-  Every check takes the account together with the scopes (`AssistantSubject`), so that both hold.
+  What a person gives one assistant (`assistant-access.ts`) only takes away from that.
+  Every check takes the account together with its assistants (`AssistantSubject`), so that all of it holds.
+  An assistant that is unknown or gone is allowed nothing, except for the mark `unknown` of older records, which keeps to the limit for all.
   A test asks of every new step which rule it belongs to.
 - **Actions.** `actions.ts` makes them from the operations of `server/public-api`, so a new operation is an action too.
   Its `assistant` says which rule it needs, what it is called and whether it can lose data.
@@ -1115,7 +1119,8 @@ Inside it, call the `...InTransaction` methods; a nested `run` waits for itself.
   An action is a step of workflows too, see [Automations](#automations), and a test asks of every new tool what a workflow has for it.
   Do not pass `request.signal` to one that changes something: the failure of a caller that hung up would be the answer to its key for a day.
 - **Scopes of older tokens** keep what they gave when they were released.
-  An operation that reaches further names newer scopes in `besides`, of which the token needs one, such as `machines:control` and `platform:manage`.
+  An operation that reaches further names newer scopes in `besides`, of which the token needs one, such as `platform:manage`.
+  They are for scripts: an assistant acts with every scope that its owner could give, and its rules decide.
 - **Who acts.** An operation runs with the owner of the token as its actor (`server/auth/operation-actor.ts`).
   Server code that serves the console and the API asks `getActingUser` or `requireActingAdmin`.
   `requireAdmin` takes the browser session alone and guards what no token may do.

@@ -2,6 +2,7 @@
 
 Status: accepted on 2027-01-01.
 It amends ADR-0013: an assistant can now create and delete, and an administrator can block seeing and typing too.
+[ADR-0017](0017-assistants-have-their-own-access.md) replaces what is said here about scopes, about the limits of a person for all their assistants, and about the page.
 
 People asked an assistant to set up a machine, to upload an APK or to update a container, and it could only use what was there already.
 Leaving out what might be risky helps nobody who wants it.

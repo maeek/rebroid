@@ -2,7 +2,6 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { adHocStepAutomationIdPrefix, automationRunSchema } from '@rebroid/core/contracts/automation-runs'
 import 'server-only'
 import { z } from 'zod'
-import { PublicActionError } from '@/server/errors/public-action-error'
 import { assertAutomationPermission } from '@/server/orchestrator/automations/action-helpers'
 import { assertAssistantMay, assistantMay } from '@/server/orchestrator/automations/assistant-rules'
 import { orchestratorAutomationsClient as client } from '@/server/orchestrator/automations/client'
@@ -65,14 +64,12 @@ export const pictureOf = async (
   return client.getRunPicture(actor.ownerUserId, id, signal, isPhone ? phoneMaxSide : undefined)
 }
 
-/** A token reads and stops what it did itself with look and act. Every other run needs the scope that the public API asks for. */
-const assertMayReach = async ({ actor, signal }: ToolCall, id: string, scope: 'runs:read' | 'runs:cancel') => {
+/** An assistant reads and stops what it did itself with look and act. Every other run needs the rule for it. */
+const assertMayReach = async ({ actor, signal }: ToolCall, id: string, rule: 'workflow.read' | 'workflow.run') => {
   assertAutomationPermission(actor, 'automations:run')
   const { automationId, apiTokenId } = await client.getRun(actor.ownerUserId, id, signal)
   if (automationId.startsWith(adHocStepAutomationIdPrefix) && apiTokenId === actor.tokenId) return
-  if (actor.scopes.includes(scope))
-    return assertAssistantMay(actor, scope === 'runs:read' ? 'workflow.read' : 'workflow.run')
-  throw new PublicActionError(`This token needs the scope ${scope}.`, { code: 'forbidden', status: 403 })
+  assertAssistantMay(actor, rule)
 }
 
 const runId = idField
@@ -90,7 +87,7 @@ export const getRun = defineTool({
   hints: { readOnly: true },
   audit: ({ runId: id }) => ({ runId: id }),
   run: async ({ runId: id, step, detail }, call) => {
-    await assertMayReach(call, id, 'runs:read')
+    await assertMayReach(call, id, 'workflow.read')
     const run = await endOfRun(id, call)
     const picture = step === undefined && hasEnded(run) ? await pictureOf(call, run, detail) : null
     return runAnswer(run, picture, { detail, step })
@@ -105,7 +102,7 @@ export const cancelRun = defineTool({
   hints: { readOnly: false, idempotent: true },
   audit: ({ runId: id }) => ({ runId: id }),
   run: async ({ runId: id }, call) => {
-    await assertMayReach(call, id, 'runs:cancel')
+    await assertMayReach(call, id, 'workflow.run')
     return runAnswer(await client.cancelRun(call.actor.ownerUserId, id))
   }
 })

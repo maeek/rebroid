@@ -1,5 +1,4 @@
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { isAssistant } from '@/server/orchestrator/automations/assistant-rules'
 import {
   readUsersFileFromDatabase,
   UsersDirectoryConflictError,
@@ -17,6 +16,7 @@ import { bootstrapAdminId, defaultGroups, nowIso } from './user-model'
 import type { AccountSessionIdentity } from './session-identity'
 import type { StoredUser, UsersFile } from './user-model'
 import type { ViewerRevocationJob } from '@/server/persistence/web-maintenance-repository'
+import type { AssistantMark } from '@rebroid/core/access/assistant-mark'
 
 // Route handlers and Server Actions can load separate copies of this module, so the queue lives on globalThis.
 const runtime = globalThis as typeof globalThis & { rebroidUsersMutationQueue?: Promise<void> }
@@ -73,7 +73,7 @@ export type DirectoryMutation =
     }
   | {
       /** A step of a workflow, for its owner. With the token that started the run, both have to have the right. */
-      workflow: { ownerUserId: string; tokenId?: string; scope: DirectoryScope; assistant?: true }
+      workflow: { ownerUserId: string; tokenId?: string; scope: DirectoryScope; assistant?: AssistantMark }
       requestId: string
     }
 
@@ -90,8 +90,8 @@ const assertWithinInitiator = (actor: DirectoryMutation, before: UsersFile, afte
   if ('identity' in actor) return
   const isOfWorkflow = 'workflow' in actor
   const { ownerUserId, tokenId, scope } = isOfWorkflow ? actor.workflow : actor.apiToken
-  const scopes = tokenId === undefined ? undefined : reauthorizeApiToken(ownerUserId, tokenId, scope).scopes
-  if (isAssistant({ scopes, assistant: isOfWorkflow ? actor.workflow.assistant : undefined }))
+  const token = tokenId === undefined ? undefined : reauthorizeApiToken(ownerUserId, tokenId, scope)
+  if (token?.assistant || (isOfWorkflow && actor.workflow.assistant))
     assertAssistantDirectoryChange(ownerUserId, before, after)
   if (isOfWorkflow) assertSameAdministrators('Workflows', before, after)
 }

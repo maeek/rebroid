@@ -11,6 +11,7 @@ import type {
   WorkflowShortcut,
   WorkflowShortcutInput
 } from '@/shared/contracts/workflow-shortcut'
+import type { AssistantMark } from '@rebroid/core/access/assistant-mark'
 import type Database from 'better-sqlite3'
 
 interface ShortcutRow {
@@ -22,7 +23,7 @@ interface ShortcutRow {
   workflow_name: string
   created_at: string
   updated_at: string
-  changed_by_assistant: 0 | 1
+  changed_by_assistants: string | null
 }
 
 function decode(row: ShortcutRow): SavedShortcut {
@@ -42,7 +43,7 @@ function decode(row: ShortcutRow): SavedShortcut {
     ...workflowShortcutInput.parse(input),
     ...metadata,
     workflowName: row.workflow_name,
-    ...(row.changed_by_assistant === 1 && { changedByAssistant: true as const })
+    ...(row.changed_by_assistants !== null && { changedByAssistant: true as const })
   }
 }
 
@@ -94,8 +95,8 @@ export function saveShortcut(
     workflowName,
     byAssistant
   }: Pick<WorkflowShortcut, 'targetName' | 'workflowName'> & {
-    /** Whether an AI assistant saves it. Undefined keeps what is known, for a token of another kind. */
-    byAssistant?: boolean
+    /** The AI assistants that save it, or null for a person. Undefined keeps what is known, for another token. */
+    byAssistant?: AssistantMark | null
   },
   existing?: ShortcutIdentity
 ) {
@@ -119,11 +120,14 @@ export function saveMachineShortcut(
 function writeShortcut(
   owner: string,
   input: WorkflowShortcutInput | MachineShortcutInput,
-  { targetName, workflowName, byAssistant }: { targetName: string; workflowName: string; byAssistant?: boolean },
+  {
+    targetName,
+    workflowName,
+    byAssistant
+  }: { targetName: string; workflowName: string; byAssistant?: AssistantMark | null },
   existing?: ShortcutIdentity
 ) {
   const db = getDatabase()
-  const mark = byAssistant === undefined ? null : Number(byAssistant)
   const settings = JSON.stringify(input)
   const now = new Date().toISOString()
   if (existing) {
@@ -131,7 +135,7 @@ function writeShortcut(
       .prepare<unknown[], ShortcutRow>(
         `UPDATE workflow_shortcuts
       SET settings = ?, target_name = ?, workflow_name = ?, updated_at = ?, revision = revision + 1,
-        changed_by_assistant = COALESCE(?, changed_by_assistant)
+        changed_by_assistants = CASE WHEN ? THEN ? ELSE changed_by_assistants END
       WHERE user_id = ? AND id = ? AND revision = ?
         AND COALESCE(json_extract(settings, '$.kind'), 'workflow') = ?
       RETURNING *`
@@ -141,7 +145,8 @@ function writeShortcut(
         targetName,
         workflowName,
         now,
-        mark,
+        Number(byAssistant !== undefined),
+        byAssistant ?? null,
         owner,
         existing.id,
         existing.revision,
@@ -153,13 +158,21 @@ function writeShortcut(
   const row = db
     .prepare<unknown[], ShortcutRow>(
       `INSERT INTO workflow_shortcuts
-    (id, user_id, settings, target_name, workflow_name, created_at, updated_at, changed_by_assistant)
+    (id, user_id, settings, target_name, workflow_name, created_at, updated_at, changed_by_assistants)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`
     )
-    .get(randomUUID(), owner, settings, targetName, workflowName, now, now, mark ?? 0)
+    .get(randomUUID(), owner, settings, targetName, workflowName, now, now, byAssistant ?? null)
   if (!row) throw new Error('Shortcut insert did not return a row')
   return decode(row)
 }
+
+/** The AI assistants that changed a shortcut last. Only its runs need to know which ones. */
+export const readShortcutMark = (owner: string, id: string): AssistantMark | null =>
+  getDatabase()
+    .prepare<[string, string], Pick<ShortcutRow, 'changed_by_assistants'>>(
+      'SELECT changed_by_assistants FROM workflow_shortcuts WHERE user_id = ? AND id = ?'
+    )
+    .get(owner, id)?.changed_by_assistants ?? null
 
 export function deleteShortcuts(owner: string, shortcuts: ShortcutIdentity[]) {
   const db = getDatabase()

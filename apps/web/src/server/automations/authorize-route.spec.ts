@@ -65,7 +65,7 @@ describe('private execution authorization endpoint', () => {
       vi.mocked(reauthorizeApiToken).mockReturnValue({ tokenId: apiTokenId, scopes } as never)
       const start = () => send({ target: machine, command: 'machine.start', apiTokenId })
       expect((await start()).status).toBe(204)
-      expect(vi.mocked(reauthorizeApiToken).mock.calls).toEqual([['u', apiTokenId, 'runs:start', 'machines:control']])
+      expect(vi.mocked(reauthorizeApiToken).mock.calls).toEqual([['u', apiTokenId, 'runs:start']])
       expect(authorizeAutomationExecution).toHaveBeenCalledWith(
         expect.objectContaining({ target: machine, token: { tokenId: apiTokenId, scopes } })
       )
@@ -79,7 +79,7 @@ describe('private execution authorization endpoint', () => {
     it('asks a token for a device for no other scope', async () => {
       const apiTokenId = '3f0a4c1e-6a51-4d56-9a5e-1c2d3e4f5a6b'
       expect((await send({ targetDeviceId: 'a', apiTokenId })).status).toBe(204)
-      expect(vi.mocked(reauthorizeApiToken).mock.calls).toEqual([['u', apiTokenId, 'runs:start', 'machines:control']])
+      expect(vi.mocked(reauthorizeApiToken).mock.calls).toEqual([['u', apiTokenId, 'runs:start']])
     })
   })
   it('rejects legacy requests that specify a policy without an operation', async () => {

@@ -1,9 +1,7 @@
 import { featureFlagKeys } from '@rebroid/core/capabilities/index'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { authenticateApiToken } from '@/server/auth/api-tokens'
 import { readPlatformContainers } from '@/server/orchestrator/platform/inventory-reads'
 import { writeAccessRules } from '@/server/persistence/access-rules-repository'
-import { apiTokenScopes } from '@/shared/contracts/api-token'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { previewFeature } from '@/shared/testing/preview-features'
 import { features, machine, usePublicMachineApi } from '@/test/public-machine-api'
@@ -27,13 +25,11 @@ describe('the tokens of an assistant', () => {
   const twenty = Array.from({ length: 20 }, (_, number) => number)
 
   const call = async (name: string, input: unknown) => {
-    const credential = api.tokenFor(apiTokenScopes)
-    const request = new Request('https://rebroid.test/api/mcp', { headers: { authorization: `Bearer ${credential}` } })
     const tool = tools.find(one => one.name === name)!
     const { content, isError } = await callTool(
       tool,
       tool.input.parse(input),
-      { actor: authenticateApiToken(request, 'machines:control'), credential, signal: request.signal },
+      { ...api.connect(), signal: new AbortController().signal },
       'request'
     )
     const words = content.map(part => (part.type === 'text' ? part.text : '')).join('\n')
@@ -74,7 +70,7 @@ describe('the tokens of an assistant', () => {
       new Request('https://rebroid.test/api/mcp', {
         method: 'POST',
         headers: {
-          authorization: `Bearer ${api.tokenFor(apiTokenScopes)}`,
+          authorization: `Bearer ${api.connect().credential}`,
           'content-type': 'application/json',
           accept: 'application/json, text/event-stream'
         },

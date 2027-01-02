@@ -1,8 +1,7 @@
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
 
 /** How much an API token may do in one area, from the least to the most. */
-type TokenAccessLevel =
-  'view' | 'edit' | 'files' | 'use' | 'manage' | 'run' | 'send' | 'control' | 'shell' | 'full' | 'all'
+type TokenAccessLevel = 'view' | 'edit' | 'files' | 'use' | 'manage' | 'enroll' | 'run' | 'send' | 'full' | 'all'
 
 type LevelScopes = readonly [TokenAccessLevel, readonly ApiTokenScope[]]
 
@@ -11,13 +10,6 @@ export const tokenAccessGroups = [
   {
     id: 'machines',
     areas: [
-      {
-        id: 'assistant',
-        levels: [
-          ['control', ['machines:control']],
-          ['shell', ['machines:shell']]
-        ]
-      },
       {
         id: 'android',
         levels: [
@@ -30,7 +22,8 @@ export const tokenAccessGroups = [
         id: 'external',
         levels: [
           ['view', ['devices:read']],
-          ['edit', ['devices:write']]
+          ['edit', ['devices:write']],
+          ['enroll', ['devices:manage']]
         ]
       },
       {
@@ -178,19 +171,6 @@ export const accessOfScopes = (scopes: readonly ApiTokenScope[]) => {
 
 /** Starting points for what people make tokens for. */
 export const tokenPresets = {
-  assistant: {
-    assistant: 'control',
-    android: 'files',
-    external: 'edit',
-    virtualMachines: 'manage',
-    workspaces: 'manage',
-    remoteDesktops: 'edit',
-    apks: 'edit',
-    workflows: 'edit',
-    runs: 'run',
-    webhooks: 'edit',
-    messages: 'send'
-  },
   automation: { android: 'view', apks: 'edit', workflows: 'view', runs: 'run' },
   monitoring: {
     android: 'view',

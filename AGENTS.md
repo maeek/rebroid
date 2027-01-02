@@ -48,16 +48,17 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
   Guest tools are a disc that an administrator approved and a person inserts and runs; Rebroid only puts it in the drive, and everyone who can see the machine may.
   Prefer maintained open source for streaming over writing our own.
 - Workflows run on Android devices, virtual machines, container workspaces and, for administrators, Docker containers, or on no machine.
-  Webhooks never start one on a Docker container, and API tokens only while an administrator allows it, under **MCP → Tool access** for assistants and on **API access** for others.
+  Webhooks never start one on a Docker container, and API tokens only while an administrator allows it, on **API access**; an assistant needs the rule for it under **MCP → Limit for all** and on its own page.
   On a virtual machine they use its screen over VNC, and on a container workspace through the relay.
   The AI agent works on Android only.
   A workflow declares its machine type and never the machine it runs on.
   Its block `machines` may name others, and each gets a run of its own.
   See ADR-0011 and ADR-0016.
-- An outside AI assistant uses the same steps over MCP (`server/mcp` in web), as an API token and never as more.
+- An outside AI assistant uses the same steps over MCP (`server/mcp` in web), for the account that connected it and never with more rights.
+  Its token opens only the MCP server and has no scopes: what it may do is set on its own page, within the limit for all ([ADR-0017](docs/adr/0017-assistants-have-their-own-access.md)).
   A step that can lose data is marked `losesData` in its command and runs there only through `act_irreversibly`.
   See ADR-0013.
-- An assistant manages Rebroid through the operations of the public API, within the rules that an administrator sets (ADR-0015).
+- An assistant manages Rebroid through the operations of the public API, within the rules that an administrator and its owner set (ADR-0015).
   Every operation there names its rule, and one that can lose data is marked and runs only through `manage_irreversibly`.
   Nothing is left out because it is risky: give it a rule of its own instead.
   What could lift an assistant's limits stays with the browser session and uses `requireAdmin`, never `requireActingAdmin`.
@@ -257,7 +258,7 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
   Reauthorize the account, commands and target before preparation.
   Bind mutating AI actions to fresh evidence.
   Raw AI shell access needs its own permission, stays on the read-only command allowlist and is refused in unattended runs.
-  Shell steps of a token with `machines:control` follow the access rules of the administrator (`assertShellRules`), also inside a workflow that it starts.
+  Shell steps of an assistant follow the limit for all and its own access (`assertShellRules`), also inside a workflow that it starts.
 - Reach containers from a workflow only through `DOCKER_WORKLOAD_CONTAINERS`, which refuses Rebroid's own at the turn of each change.
   Only administrators may use them, and that is not a permission a group can grant.
 

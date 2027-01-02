@@ -13,6 +13,7 @@ import { assertDefinitionPermissions } from '@/server/orchestrator/automations/d
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { hasPermission } from '@/shared/permissions/permissions'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
+import type { AssistantMark } from '@rebroid/core/access/assistant-mark'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
@@ -44,8 +45,8 @@ export const authorizeAutomationExecution = async (input: {
   webhook?: boolean
   /** The API token that asked for the run, which adds limits of its own. */
   token?: { tokenId: string; scopes: readonly ApiTokenScope[] }
-  /** An AI assistant wrote the workflow, or what starts it: the run keeps to what assistants can do now. */
-  assistant?: true
+  /** The AI assistants that wrote the workflow, or what starts it: the run keeps to what each of them can do now. */
+  assistant?: AssistantMark
   operation: 'attach' | 'start' | 'connect'
 }): Promise<ExecutionGrant> => {
   const account = await userService.getUserById(input.ownerUserId)
@@ -58,7 +59,7 @@ export const authorizeAutomationExecution = async (input: {
     permissions: account.effectivePermissions,
     quotas: account.effectiveQuotas,
     ...input.token,
-    ...(input.assistant && { assistant: true as const })
+    ...(input.assistant && { assistant: input.assistant })
   }
   if (input.webhook) assertAutomationPermission(user, 'automations:manage')
   assertAutomationPermission(user, 'automations:run')

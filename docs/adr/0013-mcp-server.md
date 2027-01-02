@@ -2,7 +2,7 @@
 
 Status: accepted on 2026-12-29.
 It builds on ADR-0011.
-[ADR-0015](0015-assistants-manage-within-rules.md) changes what an assistant can do and what an administrator can block.
+[ADR-0015](0015-assistants-manage-within-rules.md) changes what an assistant can do and what an administrator can block, and [ADR-0017](0017-assistants-have-their-own-access.md) gives it a token of its own kind, without scopes.
 
 An AI that a person already uses, such as Claude Code, works with their Android devices, virtual machines and containers through Rebroid.
 That AI does the thinking.
@@ -32,6 +32,7 @@ Rebroid repeats no change by itself.
 
 **The limit is what the token may do.** A page on the screen of a machine can tell the assistant to do something, and Rebroid cannot prevent that.
 It marks results as data of the machine.
+(Amended 2027-01-02: the scopes below are replaced by what is set for each assistant, see ADR-0017.)
 What counts is that a token never exceeds its owner, and that it needs:
 
 - the scope `machines:control`, which no token has that was made earlier;

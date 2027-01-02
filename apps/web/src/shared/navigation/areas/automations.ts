@@ -17,6 +17,11 @@ const assistants = {
   access: (user: ShellUser, enabled: FeatureCheck) =>
     Boolean(user.canConnectAssistants) && (enabled('feature.mcp') || user.isPlatformAdmin)
 } as const
+/** The assistants of all accounts, and the most that any of them can do. */
+const assistantAdministration = {
+  feature: 'feature.workflows',
+  access: (user: ShellUser) => Boolean(user.canConnectAssistants) && user.isPlatformAdmin
+} as const
 
 export const automationsArea = defineArea({
   pages: {
@@ -59,6 +64,9 @@ export const automationsArea = defineArea({
       access: user => Boolean(user.canInspectRuns)
     },
     '/automations/mcp': { ...assistants, title: 'mcp', nav: true, Icon: IconMcp },
-    '/automations/mcp/access': { ...assistants, title: 'toolAccess' }
+    '/automations/mcp/connect': { ...assistants, title: 'connectAssistant' },
+    '/automations/mcp/everyone': { ...assistantAdministration, title: 'everyonesAssistants' },
+    '/automations/mcp/limits': { ...assistantAdministration, title: 'assistantLimit' },
+    '/automations/mcp/[assistantId]': { ...assistants, title: 'assistant' }
   }
 })

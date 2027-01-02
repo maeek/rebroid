@@ -66,6 +66,10 @@
     "expiryTooLong": "Tokens can last at most {days, plural, one {# day} other {# days}}.",
     "invalidId": "Invalid token ID."
   },
+  "assistants": {
+    "invalidInput": "Choose a name, what the assistant can do, and how long its token lasts.",
+    "notConnected": "This assistant is no longer connected."
+  },
   "limits": {
     "openApps": "Open app limit reached. Stop an app before starting another.",
     "hostDisk": "The server has {freeGb, number} GB of free disk space, and new work needs at least {minimumGb, number} GB."

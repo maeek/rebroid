@@ -1,4 +1,4 @@
-export const webSchemaVersion = 17
+export const webSchemaVersion = 18
 
 export const freshWebSchema = `
   CREATE TABLE groups (
@@ -64,7 +64,7 @@ export const freshWebSchema = `
     workflow_name TEXT NOT NULL,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
-    changed_by_assistant INTEGER NOT NULL DEFAULT 0 CHECK (changed_by_assistant IN (0, 1))
+    changed_by_assistants TEXT
   );
   CREATE INDEX workflow_shortcuts_owner ON workflow_shortcuts(user_id, created_at, id);
   CREATE INDEX workflow_shortcuts_owner_kind ON workflow_shortcuts(user_id, target_kind, created_at, id);
@@ -134,11 +134,18 @@ export const freshWebSchema = `
     updated_at INTEGER NOT NULL
   );
 
-  CREATE TABLE own_assistant_limits (
-    user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    limits_json TEXT NOT NULL CHECK (json_valid(limits_json)),
-    updated_at INTEGER NOT NULL
+  CREATE TABLE assistants (
+    id TEXT PRIMARY KEY NOT NULL,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    access_json TEXT CHECK (access_json IS NULL OR json_valid(access_json)),
+    digest TEXT UNIQUE,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    last_used_at INTEGER
   );
+  CREATE INDEX assistants_owner ON assistants(owner_id, created_at);
 
   CREATE TABLE account_activity (
     user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,

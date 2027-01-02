@@ -570,7 +570,7 @@ Its status chip uses the micro size, truncating the label in narrow frames inste
 
 - **One step picker** (`steps/catalog/step-picker`) for the library, every "+" and **Replace block**.
   Every word of the search has to match, in any order, and arrow keys and Enter work.
-  Without a search it has **Recent** and **Common**, then the steps of this machine, then **Manage** with the areas of **Tool access**, closed.
+  Without a search it has **Recent** and **Common**, then the steps of this machine, then **Manage** with the areas of what assistants can do, closed.
 - **A step that somebody cannot use stays in the list,** disabled and with the reason: a permission, administrators only, a feature that is off.
   Left out, it would read as something Rebroid cannot do.
 - **A card says what makes it different** from four others with the same step: its own name or the title, the object by name, and up to two values.
@@ -598,7 +598,7 @@ Its status chip uses the micro size, truncating the label in narrow frames inste
 
 ### Limits of runs
 
-The limits of schedules and webhooks look like **Tool access**: the same areas, levels and marks (`shared/ui/rule-areas`).
+The limits of schedules and webhooks look like those of AI assistants under **MCP**: the same areas, levels and marks (`shared/ui/rule-areas`).
 Each is a section of the page it is about, and what can never be allowed is said once in words and has no switch.
 
 ### Desktop frame

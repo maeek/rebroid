@@ -110,11 +110,11 @@ describe('a shortcut that opens a machine', () => {
 it('keeps a shortcut without a machine, and who changed it last until a person saves it', () => {
   const nightly: WorkflowShortcutInput = { ...settings, presentation: 'stay-here', target: { kind: 'none' } }
   const named = { targetName: '', workflowName: 'Nightly' }
-  const saved = saveShortcut('first', nightly, { ...named, byAssistant: true })
+  const saved = saveShortcut('first', nightly, { ...named, byAssistant: 'claude' })
   expect(saved).toMatchObject({ target: { kind: 'none' }, changedByAssistant: true })
   const byToken = saveShortcut('first', nightly, named, saved)
   expect(byToken.changedByAssistant).toBe(true)
-  const byPerson = saveShortcut('first', nightly, { ...named, byAssistant: false }, byToken)
+  const byPerson = saveShortcut('first', nightly, { ...named, byAssistant: null }, byToken)
   expect(byPerson.changedByAssistant).toBeUndefined()
   expect(saveShortcut('first', nightly, named, byPerson).changedByAssistant).toBeUndefined()
   expect(listShortcuts('first', 'all')).toHaveLength(1)

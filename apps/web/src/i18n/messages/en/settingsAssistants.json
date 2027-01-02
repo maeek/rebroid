@@ -2,16 +2,41 @@
   "description": "Let an AI assistant such as Claude Code use and manage your machines and workflows.",
   "sections": "MCP sections",
   "views": {
-    "overview": "Connect",
-    "access": "Tool access"
+    "overview": "Your assistants",
+    "everyone": "Everyone’s assistants",
+    "limits": "Limit for all"
   },
   "server": {
     "title": "MCP server",
     "off": "The MCP server is off",
     "offHint": "No assistant can connect until you turn it on.",
+    "offNow": "The MCP server is off. No assistant can connect until you turn it on.",
     "turnOn": "Turn on",
     "notWorking": "The server is on, but assistants cannot connect. <link>Features</link> shows why.",
     "unavailable": "The server cannot be turned on now. <link>Features</link> shows why."
+  },
+  "list": {
+    "own": "Your assistants",
+    "everyone": "Everyone’s assistants",
+    "connect": "Connect assistant",
+    "none": "No assistants yet",
+    "noneHint": "Connect Claude Code, Codex or another AI tool, and choose what it can do.",
+    "noneOfAnyone": "Nobody has connected an assistant yet",
+    "custom": "Custom",
+    "otherTool": "Other AI tool",
+    "neverUsed": "Not used yet",
+    "lastUsed": "Last used <time></time>",
+    "expires": "Token expires <time></time>",
+    "expired": "Token expired <time></time>",
+    "disconnect": "Disconnect",
+    "disconnectOf": "Disconnect {name} of {owner}"
+  },
+  "disconnect": {
+    "title": "Disconnect {name}?",
+    "description": "Its token stops working at once, and the assistant has to be connected again to be used. Workflows that it created or changed stay.",
+    "confirm": "Disconnect",
+    "pending": "Disconnecting…",
+    "done": "{name} disconnected"
   },
   "connect": {
     "tool": "AI tool",
@@ -23,57 +48,72 @@
     "details": {
       "claudeCode": "One command in the terminal",
       "codex": "A few lines in its settings file",
-      "other": "Any tool that supports MCP"
+      "other": "Any tool that supports MCP",
+      "legend": "Name and token"
     },
-    "setup": "Setup",
-    "token": "API token",
-    "tokenHint": "The assistant signs in with it. Your tokens are listed under <link>Security</link>.",
-    "tokenReady": "The setup below includes it until you leave this page. It cannot be shown again later.",
-    "copyToken": "Copy token",
+    "description": "Choose the AI tool and what it can do. The setup follows.",
+    "access": "What it can do",
+    "accessHint": "You can change this later, also action by action, without connecting again.",
+    "name": "Name",
+    "submit": "Connect",
+    "pending": "Connecting…",
+    "ready": "{name} is ready to connect",
+    "readyHint": "Copy the setup to finish. Change what it can do on <link>its page</link>.",
+    "done": "Done"
+  },
+  "setup": {
+    "once": "The token is included when you copy. You can copy it only now.",
+    "otherKeys": "Some tools name the keys differently.",
+    "copy": "Copy setup",
+    "copyToken": "Copy token only",
     "places": {
       "claudeCode": "Run this in a terminal",
       "codex": "Add this to ~/.codex/config.toml",
       "other": "Add this to the MCP settings of the tool"
-    },
-    "placeholder": "Generate a token first, or replace {placeholder} with one you have.",
-    "otherKeys": "Some tools name the keys differently.",
-    "address": "Server address",
-    "copy": "Copy",
-    "copySetup": "Copy setup",
-    "copyAddress": "Copy address"
+    }
   },
-  "scope": {
-    "label": "Applies to",
-    "everyone": "Everyone",
-    "own": "Only me",
-    "everyoneHint": "The most that any assistant can do. People can set tighter limits for their own.",
-    "ownHint": "Limits only your own assistants, within what the administrator allows."
+  "expiry": {
+    "label": "Token lasts",
+    "days": "{days, plural, one {# day} other {# days}}"
+  },
+  "renew": {
+    "trigger": "Renew token",
+    "title": "Renew the token?",
+    "description": "The token that the assistant uses now stops working. What it can do stays the same.",
+    "submit": "Renew",
+    "pending": "Renewing…",
+    "readyTitle": "Replace the token in the assistant",
+    "done": "Done"
+  },
+  "limit": {
+    "hint": "The most that any assistant can do, whoever connected it. Within it, people choose what each of their assistants can do.",
+    "most": "The most an assistant can do"
   },
   "own": {
-    "saveFailed": "Could not save your limits",
+    "saveFailed": "Could not save what the assistant can do",
     "everything": {
       "name": "Everything allowed",
-      "description": "As much as the administrator allows"
+      "description": "Whatever the administrator allows, also later"
     },
-    "presetBlocked": "The administrator allows less than this",
-    "areaOff": "Turned off by the administrator",
-    "areaLimited": "The administrator allows {allowed, number} of {count, number} actions",
-    "allLocked": "The administrator turned off every action here.",
-    "locked": "The administrator turned this off.",
+    "presetBlocked": "Nothing more is available to you",
+    "areaOff": "The administrator does not allow this",
+    "areaNoAccess": "Your account has no access",
+    "areaUnavailable": "Not available to you",
+    "areaLimited": "{allowed, number} of {count, number} actions available to you",
+    "locked": "The administrator does not allow this.",
     "shell": {
       "most": {
-        "off": "Turned off by the administrator",
+        "off": "The administrator does not allow this",
         "listed": "The administrator allows only listed commands"
       },
       "hints": {
-        "off": "Your assistants cannot run shell commands.",
+        "off": "This assistant cannot run shell commands.",
         "listed": "Only commands that the administrator listed."
       }
     }
   },
-  "saveFailed": "Could not save the rules",
+  "saveFailed": "Could not save the limit",
   "preset": {
-    "title": "Starting point",
     "look": {
       "name": "Look only",
       "description": "See screens, lists and logs"
@@ -91,30 +131,13 @@
       "description": "Also Docker, hosts and Rebroid"
     }
   },
+  "byArea": "By area",
+  "allowed": "{allowed, number} of {count, number} actions allowed",
   "search": "Search actions",
   "noResults": "No action matches this search.",
-  "list": "Actions by area",
-  "check": {
-    "label": "Check a token",
-    "none": "No token",
-    "empty": "No token to check",
-    "option": "{token} · {owner}",
-    "expires": "Expires <time></time>",
-    "allowed": "{allowed, number} of {count, number} actions allowed",
-    "works": "{works, number} of {allowed, number} allowed actions work with this token.",
-    "token": "The token lacks the scope for {count, number}.",
-    "owner": "{self, select, true {You lack} other {{owner} lacks}} the permission for {count, number}.",
-    "feature": "{count, plural, one {# belongs to a feature that is off.} other {# belong to features that are off.}}",
-    "account": "{owner} cannot use API tokens at the moment, so nothing works with this token.",
-    "areaAll": "Every allowed action works with this token",
-    "areaSome": "{works, number} of {allowed, number} allowed actions work with this token"
-  },
   "why": {
-    "token": "The token lacks the scope {scope}.",
-    "owner": "{self, select, true {You lack} other {{owner} lacks}} the permission {permissions}.",
-    "administrator": "{self, select, true {You are} other {{owner} is}} not an administrator.",
-    "feature": "The feature is off.",
-    "account": "{owner} cannot use API tokens at the moment."
+    "administrator": "You are not an administrator.",
+    "permissions": "You lack the permission {permissions}."
   },
   "level": {
     "label": "Access to {area}",
@@ -131,7 +154,7 @@
   "openFeatures": "Open Features",
   "alsoOn": "Also turned on: {name}",
   "allOff": "{area} is off. Nothing in it works without “{name}”.",
-  "never": "The scopes of a token and the permissions of its owner still apply. Never available to an assistant: these rules, API tokens, passwords, multi-factor authentication, sessions and restoring a backup. Rebroid’s own containers are always refused.",
+  "never": "The permissions of the owner still apply. Never available to an assistant: this page, API tokens, passwords, multi-factor authentication, sessions and restoring a backup. Rebroid’s own containers are always refused.",
   "area": {
     "screen": {
       "name": "Screens",
@@ -299,7 +322,7 @@
     "hints": {
       "off": "No assistant can run a shell command.",
       "listed": "Only commands that begin with an entry on the lists.",
-      "any": "Any command the token’s owner can run, including one that deletes data."
+      "any": "Any command that its owner can run, including one that deletes data."
     },
     "androidCommands": "On Android devices",
     "androidCommandsHint": "Type a command to see whether it is allowed, or to add it.",
@@ -325,5 +348,6 @@
     "alreadyAllowed": "Already allowed by “{command}”.",
     "willAllow": "Not allowed yet. Adding it allows everything that begins with “{command}”.",
     "full": "The list is full. It holds {max, number} commands."
-  }
+  },
+  "areaList": "Actions by area"
 }

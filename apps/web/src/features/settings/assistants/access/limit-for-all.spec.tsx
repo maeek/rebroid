@@ -1,0 +1,173 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import en from '@/i18n/messages/en/settingsAssistants.json'
+import pl from '@/i18n/messages/pl/settingsAssistants.json'
+import zh from '@/i18n/messages/zh/settingsAssistants.json'
+import { saveAccessRulesAction } from '@/server/users/actions/access-rules-actions'
+import { actionOk } from '@/shared/actions/action-result'
+import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { defaultAccessRules } from '@/shared/model/settings/access-rules'
+import { assistantAreas, assistantRuleIds } from '@/shared/model/settings/assistant-rules'
+import { previewFeature } from '@/shared/testing/preview-features'
+import { pageAreas } from './assistant-areas-model'
+import { LimitForAll } from './limit-for-all'
+import type { FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/automations/mcp/limits',
+  useSearchParams: () => new URLSearchParams()
+}))
+vi.mock('@/server/users/actions/access-rules-actions', () => ({ saveAccessRulesAction: vi.fn() }))
+
+const saved = { ...defaultAccessRules, androidCommands: ['getprop'] }
+
+const off = (feature: FeatureFlagState) => ({ ...feature, enabled: false, effective: false })
+const manifestOf = (...features: FeatureFlagState[]) => ({ revision: 3, features }) as FeatureFlagManifest
+
+const show = (manifest: FeatureFlagManifest | null = null) =>
+  render(
+    <FeatureFlagsProvider manifest={manifest}>
+      <LimitForAll rules={saved} />
+    </FeatureFlagsProvider>
+  )
+
+const area = (name: string) => within(screen.getByRole('region', { name }))
+const open = (name: string) => fireEvent.click(area(name).getByRole('button', { name: new RegExp(`^${name}`) }))
+const level = (name: string, option: string) =>
+  within(area(name).getByRole('radiogroup', { name: `Access to ${name}` })).getByRole('radio', { name: option })
+const preset = (name: string) =>
+  within(screen.getByRole('radiogroup', { name: 'The most an assistant can do' })).getByRole('radio', { name })
+const save = () => fireEvent.click(screen.getByRole('button', { name: /^Save/ }))
+
+describe('the limit for all AI assistants', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(saveAccessRulesAction).mockImplementation(
+      ({ assistantRules, scheduleRules: _schedule, webhookRules: _webhook, ...fields }) =>
+        Promise.resolve(
+          actionOk({ ...saved, ...fields, assistantRules: { ...saved.assistantRules, ...assistantRules } })
+        )
+    )
+  })
+
+  it('starts from a preset, which also sets the shell commands, and saves nothing else', async () => {
+    show()
+    expect(preset('Manage machines')).toBeChecked()
+    fireEvent.click(preset('Everything'))
+    expect(level('Docker', 'Full')).toBeChecked()
+    expect(level('Shell commands', 'All')).toBeChecked()
+    save()
+    const opened = assistantAreas.filter(({ id }) => ['docker', 'host', 'admin'].includes(id))
+    await waitFor(() =>
+      expect(saveAccessRulesAction).toHaveBeenCalledWith({
+        assistantRules: Object.fromEntries(opened.flatMap(({ rules }) => rules.map(({ id }) => [id, true]))),
+        shell: 'any'
+      })
+    )
+  })
+
+  it('sets an area by its level and then one action, which is neither a level nor a preset', () => {
+    show()
+    fireEvent.click(level('Virtual machines', 'View'))
+    open('Virtual machines')
+    const action = (name: string) => area('Virtual machines').getByRole('switch', { name: new RegExp(`^${name}`) })
+    expect(action('Start and resume')).not.toBeChecked()
+    fireEvent.click(action('Delete machines and their disks'))
+    expect(action('Delete machines and their disks')).toHaveAccessibleDescription('Can lose data')
+    for (const option of ['Off', 'View', 'Standard', 'Full'])
+      expect(level('Virtual machines', option)).not.toBeChecked()
+    expect(area('Virtual machines').getByText(/^Custom, 2 of 11 actions/)).toBeVisible()
+    expect(preset('Manage machines')).not.toBeChecked()
+  })
+
+  it('says where a feature is off, and lets its area be set all the same', () => {
+    show(manifestOf(off(previewFeature('feature.remote-desktops', 'remote-desktops'))))
+    expect(area('Remote desktops').getByText('Feature is off')).toBeVisible()
+    expect(level('Remote desktops', 'Off')).toBeEnabled()
+  })
+
+  it('finds an action in its area, also a listed command', () => {
+    show()
+    const search = (value: string) =>
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search actions' }), { target: { value } })
+    const regions = () => screen.getAllByRole('region').flatMap(region => region.getAttribute('aria-label') ?? [])
+    search('webhooks')
+    expect(regions()).toEqual(['Workflows'])
+    expect(area('Workflows').getAllByRole('switch')).toHaveLength(1)
+    search('getprop')
+    expect(regions()).toEqual(['Shell commands'])
+    fireEvent.click(area('Shell commands').getByRole('button', { name: /^Shell commands/ }))
+    expect(area('Shell commands').queryByText('getprop')).toBeNull()
+    search('getpro')
+    expect(area('Shell commands').getByText('getprop')).toBeVisible()
+    search('nothing like this')
+    expect(screen.getByText('No action matches this search.')).toBeVisible()
+  })
+
+  describe('the dialog of a list', () => {
+    const openList = () => {
+      show()
+      open('Shell commands')
+      fireEvent.click(screen.getByRole('button', { name: 'Edit commands: On Android devices' }))
+      return screen.getByRole('textbox', { name: 'Command' })
+    }
+    const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } })
+
+    it('saves the list alone, with what is still in the field', async () => {
+      const field = openList()
+      type(field, 'df')
+      fireEvent.keyDown(field, { key: 'Enter' })
+      expect(field).toHaveValue('')
+      fireEvent.click(screen.getByRole('button', { name: 'Remove getprop' }))
+      type(field, 'uptime')
+      fireEvent.click(screen.getByRole('button', { name: 'Save commands' }))
+      await waitFor(() => expect(saveAccessRulesAction).toHaveBeenLastCalledWith({ androidCommands: ['df', 'uptime'] }))
+      await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Command' })).toBeNull())
+    })
+
+    it('leaves the other changes of the page unsaved, and takes over what somebody else saved', async () => {
+      show()
+      vi.mocked(saveAccessRulesAction).mockResolvedValueOnce(
+        actionOk({ ...saved, assistantRules: { ...saved.assistantRules, 'vm.delete': false } })
+      )
+      fireEvent.click(level('Docker', 'View'))
+      open('Shell commands')
+      fireEvent.click(screen.getByRole('button', { name: 'Edit commands: On Android devices' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Save commands' }))
+      await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Command' })).toBeNull())
+      expect(screen.getByText(/1 unsaved change/i)).toBeInTheDocument()
+      expect(level('Docker', 'View')).toBeChecked()
+      expect(level('Virtual machines', 'Full')).not.toBeChecked()
+      save()
+      await waitFor(() =>
+        expect(saveAccessRulesAction).toHaveBeenLastCalledWith({ assistantRules: { 'docker.read': true } })
+      )
+    })
+
+    it('takes several lines at once, or none when one is not a command', () => {
+      const field = openList()
+      const paste = (text: string) => fireEvent.paste(field, { clipboardData: { getData: () => text } })
+      paste('df\nls; reboot')
+      expect(field).toHaveValue('ls; reboot')
+      expect(screen.queryByRole('button', { name: 'Remove df' })).toBeNull()
+      paste('df\nls\n')
+      expect(screen.getByRole('button', { name: 'Remove df' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Remove ls' })).toBeInTheDocument()
+    })
+  })
+})
+
+const idsOf = (tree: object, path = ''): string[] =>
+  Object.entries(tree).flatMap(([key, value]: [string, unknown]) =>
+    typeof value === 'string' ? [path + key] : idsOf(value as object, `${path}${key}.`)
+  )
+
+it.each([
+  ['English', en],
+  ['Polish', pl],
+  ['Chinese', zh]
+])('has texts in %s for every area and rule, and for nothing else', (_language, messages) => {
+  expect(idsOf(messages.rule).toSorted()).toEqual(assistantRuleIds.toSorted())
+  expect(Object.keys(messages.area).toSorted()).toEqual(pageAreas.map(({ id }) => id).toSorted())
+})

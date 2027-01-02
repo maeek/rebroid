@@ -12,12 +12,11 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/server/users/actions/access-rules-actions', () => ({ saveAccessRulesAction: vi.fn() }))
 
-it('saves the rule of this page alone and leads to those of assistants', async () => {
+it('saves the rule of this page alone', async () => {
   vi.mocked(saveAccessRulesAction).mockImplementation(({ dockerContainers = false }) =>
     Promise.resolve(actionOk({ ...defaultAccessRules, dockerContainers }))
   )
   render(<ApiAccessPageClient initialRules={{ dockerContainers: false }} />)
-  expect(screen.getByRole('link', { name: 'Tool access' })).toHaveAttribute('href', '/automations/mcp/access')
   fireEvent.click(screen.getByRole('switch', { name: 'Other Docker containers' }))
   fireEvent.click(screen.getByRole('button', { name: /^Save/ }))
   await waitFor(() => expect(saveAccessRulesAction).toHaveBeenCalledWith({ dockerContainers: true }))

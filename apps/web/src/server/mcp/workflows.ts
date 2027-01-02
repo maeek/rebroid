@@ -58,7 +58,6 @@ export const listWorkflows = defineTool({
   title: 'List workflows',
   description:
     'The saved workflows, with the type of machine and the inputs they take. With `workflowId`, the YAML of one, also as an example for save_workflow.',
-  scope: 'workflows:read',
   rule: 'workflow.read',
   input: z.strictObject({
     workflowId: idField.optional(),
@@ -88,7 +87,6 @@ export const runWorkflow = defineTool({
   title: 'Run a workflow',
   description:
     'Runs a saved workflow and waits up to 25 seconds for its end. A workflow can have steps that lose data.',
-  scope: 'runs:start',
   rule: 'workflow.run',
   input: z.strictObject({
     workflowId: idField,
@@ -149,7 +147,6 @@ export const saveWorkflow = defineTool({
   title: 'Save a workflow',
   description:
     'Checks workflow YAML and saves it, so that it can run again without you. Read one with list_workflows for the format. Its steps are in list_steps, those without a machine under the type none.',
-  scope: 'workflows:write',
   rule: 'workflow.write',
   input: z.strictObject({
     yaml: textField(250_000),

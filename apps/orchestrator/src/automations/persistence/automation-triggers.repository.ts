@@ -26,7 +26,7 @@ type TriggerConfigurationPatch = Partial<
     | 'inputRevision'
     | 'inputSecretsJson'
     | 'nextRunAt'
-    | 'changedByAssistant'
+    | 'changedByAssistants'
   >
 >;
 

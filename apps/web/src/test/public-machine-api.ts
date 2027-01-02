@@ -2,13 +2,21 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, vi } from 'vitest'
+import { toActionError } from '@/server/actions/safe-action'
 import { issueApiToken } from '@/server/auth/api-tokens'
+import { authenticateAssistant, connectAssistant } from '@/server/auth/assistants'
 import { clearFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { resetDatabaseForTests } from '@/server/persistence/database'
 import { dispatchPublicRequest } from '@/server/public-api/dispatch'
+import { errorResponse } from '@/server/public-api/error-response'
+import { namedActions } from '@/server/public-api/named-actions'
+import { runNamedAction } from '@/server/public-api/run-operation'
+import { fullAssistantAccess, type AssistantAccess } from '@/shared/model/settings/assistant-access'
 import { previewFeature } from '@/shared/testing/preview-features'
 import { completeTestAdministratorSetup } from './test-administrator'
+import type { ApiTokenActor } from '@/server/auth/token-credential'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
+import type { AssistantRuleId } from '@/shared/model/settings/assistant-rules'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 export const workflowId = '24cf9868-73dd-470b-bcd3-7ccd0a4ad7a9'
@@ -122,6 +130,12 @@ export const machine = {
   osIcon: null
 }
 
+/** Everything that the administrator allows, without these actions. */
+export const accessWithout = (...rules: AssistantRuleId[]): AssistantAccess => ({
+  ...fullAssistantAccess,
+  assistantRules: { ...fullAssistantAccess.assistantRules, ...Object.fromEntries(rules.map(rule => [rule, false])) }
+})
+
 /**
  * The public API as a caller reaches it, with a database of its own and an orchestrator that answers from `answers`.
  * A spec that uses it mocks `next/cache` and the `connection` of `next/server`.
@@ -137,6 +151,41 @@ export const usePublicMachineApi = () => {
     identity: {} as Parameters<typeof issueApiToken>[0],
     tokenFor: (scopes: readonly ApiTokenScope[]) =>
       issueApiToken(api.identity, { name: 'token', scopes: [...scopes], expiryDays: 7 }).credential,
+    /** An AI assistant of the administrator, which may do everything that the rules allow unless told otherwise. */
+    connect(access: AssistantAccess | null = null) {
+      const { assistant, credential } = connectAssistant(api.identity, {
+        name: 'Claude',
+        tool: 'claudeCode',
+        access,
+        expiryDays: 7
+      })
+      const request = new Request('https://rebroid.test/api/mcp', {
+        headers: { authorization: 'Bearer ' + credential }
+      })
+      return { id: assistant.id, credential, actor: authenticateAssistant(request) }
+    },
+    /** What an assistant does over MCP, named as the request that a script would send. */
+    async ask({ actor }: { actor: ApiTokenActor }, method: string, path: string, body?: object) {
+      const url = new URL('https://rebroid.test' + path)
+      const sent = new Map(Object.entries(body ?? {}))
+      const found = namedActions.flatMap(action => {
+        const params = action.op.method === method && action.op.match(url.pathname.slice(1).split('/'))
+        const named = Object.entries(action.when ?? {}).every(([field, value]) => sent.get(field) === value)
+        return params && named ? [{ action, params }] : []
+      })[0]
+      if (!found) throw new Error(`No action for ${method} ${path}.`)
+      try {
+        const query = Object.fromEntries(url.searchParams)
+        const result = await runNamedAction(found.action, { params: found.params, query, body }, actor)
+        return { status: found.action.op.status ?? 200, body: result as { error?: { code: string; message: string } } }
+      } catch (error) {
+        const response = errorResponse(toActionError(error, 'request'), 'request', new Headers())
+        return {
+          status: response.status,
+          body: (await response.json()) as { error: { code: string; message: string } }
+        }
+      }
+    },
     async send(credential: string, method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
       const response = await dispatchPublicRequest(
         new Request('https://rebroid.test/api/public/v1' + path, {

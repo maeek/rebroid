@@ -1,3 +1,4 @@
+import type { AssistantMark } from '@rebroid/core/access/assistant-mark';
 import type { ShortcutInvocation } from '@rebroid/core/contracts/automation-runs';
 import type { AutomationRunTargetKind } from '../entities/automation-run.entity';
 
@@ -8,8 +9,8 @@ export enum AutomationRunStartPolicy {
 
 export interface AutomationRunTargetOptions {
   apiGrant?: import('../persistence/api-run-receipt').ApiRunGrant;
-  /** An AI assistant wrote or started what runs, so the rules for assistants apply. */
-  assistant?: true;
+  /** The AI assistants that wrote or started what runs, so their limits apply. */
+  assistant?: AssistantMark;
   inputs?: Record<string, string>;
   /** Inputs that must come in `inputs`, also when they have a default or a saved secret. */
   inputsWithoutDefault?: ReadonlySet<string>;

@@ -3,6 +3,7 @@ import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
 import type { PermissionMap, ResourceQuota } from '@/shared/permissions/permissions'
+import type { AssistantMark } from '@rebroid/core/access/assistant-mark'
 import type { RunOrigin } from '@rebroid/core/automation/management/act-contract'
 
 /**
@@ -15,12 +16,12 @@ export type OperationActor = {
   isPlatformAdmin: boolean
   permissions: PermissionMap
   quotas: ResourceQuota
-  /** The API token that a request came with. Never set for a browser session. */
+  /** The API token or the assistant that a request came with. Never set for a browser session. */
   tokenId?: string
   /** What that token may do. The dispatcher checked the scope of the operation, but not what a machine needs besides. */
   scopes?: readonly ApiTokenScope[]
-  /** An AI assistant wrote or started what acts now, so that it keeps to the rules for assistants without its token. */
-  assistant?: true
+  /** The AI assistants that act, or that wrote or started what acts now: it may do only what each of them may. */
+  assistant?: AssistantMark
   /** The step of a workflow that acts. The audit log names it with everything that the step does. */
   workflow?: WorkflowOfActor
   /** Gets what the orchestrator was asked to change, for whoever has to know what a failure left behind. */

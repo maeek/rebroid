@@ -70,10 +70,6 @@
           "name": "自定义",
           "description": "自行设置每个区域的权限。"
         },
-        "assistant": {
-          "name": "AI 助手",
-          "description": "使用、创建和更改机器与工作流。不含 Shell 命令。"
-        },
         "automation": {
           "name": "CI 流水线",
           "description": "上传 APK 并运行你的工作流。"
@@ -94,19 +90,14 @@
         "edit": "查看和更改",
         "use": "使用",
         "manage": "使用和更改",
+        "enroll": "包括添加和移除",
         "run": "查看和运行",
         "send": "发送",
-        "control": "控制",
-        "shell": "控制和 Shell",
         "full": "包括管理员",
         "files": "包括文件和日志",
         "all": "完全访问"
       },
       "areas": {
-        "assistant": {
-          "name": "AI 助手",
-          "description": "通过 MCP，受助手规则限制。"
-        },
         "android": {
           "name": "Android 设备",
           "description": "由 Rebroid 运行的设备。"
@@ -220,10 +211,8 @@
     "saveFailed": "无法保存访问规则",
     "tokens": {
       "title": "API 令牌",
-      "assistants": "AI 助手",
-      "assistantsHint": "具有 AI 助手权限的令牌有单独的规则，请在<link>工具权限</link>中设置。",
       "dockerContainers": "其他 Docker 容器",
-      "dockerContainersHint": "允许管理员的其他令牌在并非由 Rebroid 创建的容器上运行工作流。该令牌还需要 Docker 容器的访问权限。Rebroid 自身的容器始终会被拒绝。"
+      "dockerContainersHint": "允许管理员的令牌在并非由 Rebroid 创建的容器上运行工作流。该令牌还需要 Docker 容器的访问权限。Rebroid 自身的容器始终会被拒绝。"
     }
   }
 }

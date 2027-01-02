@@ -1,5 +1,5 @@
 import 'server-only'
-import { authenticateApiToken } from '@/server/auth/api-tokens'
+import { authenticateAssistant } from '@/server/auth/assistants'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { requireFeature } from '@/server/orchestrator/features'
 import { bearerOf } from '@/server/public-api/start-run'
@@ -12,12 +12,12 @@ import type { ToolCall } from './tool'
  */
 export const admitAssistant = async (request: Request): Promise<ToolCall> => {
   if (request.headers.has('origin') || request.headers.has('cookie'))
-    throw new PublicActionError('Connect with an API token from a program, not from a web page.', {
+    throw new PublicActionError('Connect with the token of an assistant from a program, not from a web page.', {
       code: 'forbidden',
       status: 403
     })
   await requireFeature('feature.mcp', 'api')
-  const actor = authenticateApiToken(request, 'machines:control')
+  const actor = authenticateAssistant(request)
   if (!consumeRateLimit('mcp:' + actor.tokenId, 300, 60_000))
     throw new PublicActionError('Too many requests. Wait a minute.', { code: 'rate_limited', status: 429 })
   return { actor, credential: bearerOf(request), signal: request.signal }

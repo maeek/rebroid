@@ -215,7 +215,7 @@ describe('management steps of a workflow', () => {
       message: expect.stringContaining('Workflows cannot make an account an administrator')
     })
     changeAccessRules({ assistantRules: { 'admin.read': true, 'admin.users': true } })
-    const assistant = { trigger: 'schedule', assistant: true } as const
+    const assistant = { trigger: 'schedule', assistant: 'unknown' } as const
     changeAccessRules({ scheduleRules: { 'admin.users': true } })
     expect(await act(step('rebroid.user.create', administrator, assistant))).toMatchObject({
       state: 'failed',

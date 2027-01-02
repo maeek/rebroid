@@ -1,6 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
-import { apiTokenScopes, type ApiTokenScope, type ApiTokenSummary } from '@/shared/contracts/api-token'
+import { apiTokenScopes, type ApiTokenSummary } from '@/shared/contracts/api-token'
 import { getDatabase } from './database'
 
 const scopeList = z.array(z.enum(apiTokenScopes)).nonempty()
@@ -23,17 +23,6 @@ export const listPersonalApiTokens = (ownerId: string) =>
     )
     .all(ownerId)
     .map(summary)
-
-/** The tokens of every account that have a scope and did not expire, with the id of their owner. */
-export const listApiTokensWithScope = (scope: ApiTokenScope) =>
-  getDatabase()
-    .prepare<[number, string], TokenRow>(
-      `SELECT ${summaryColumns}, owner_id AS ownerId FROM api_tokens
-      WHERE expires_at > ? AND EXISTS (SELECT 1 FROM json_each(api_tokens.scopes) WHERE value = ?)
-      ORDER BY name COLLATE NOCASE, id`
-    )
-    .all(Date.now(), scope)
-    .map(row => ({ ownerId: row.ownerId, token: summary(row) }))
 
 export const insertPersonalApiToken = (
   ownerId: string,

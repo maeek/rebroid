@@ -62,7 +62,7 @@ export class AutomationsService {
       name: definition.metadata.name,
       description: definition.metadata.description ?? null,
       definitionJson: JSON.stringify(definition),
-      changedByAssistant: markAfterSave(askedBy),
+      changedByAssistants: markAfterSave(askedBy),
     });
     automation.inputSecretsJson = patchWorkflowSecrets(
       automation,
@@ -106,9 +106,9 @@ export class AutomationsService {
       );
     }
     automation.inputSecretsJson = nextSecrets;
-    automation.changedByAssistant = markAfterSave(
+    automation.changedByAssistants = markAfterSave(
       askedBy,
-      automation.changedByAssistant,
+      automation.changedByAssistants,
     );
     if (!(await this.automations.updateRevision(automation, revision)))
       throw new ConflictException(

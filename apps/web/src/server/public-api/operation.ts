@@ -113,23 +113,22 @@ type Contract<B extends z.ZodType> = {
 
 /**
  * A scope to use machines allows nothing alone, as it did when only workflows had a use for it. To start or stop a
- * machine, a token has to control machines too, or may change them anyway.
+ * machine, a token has to be one that may change them anyway.
  */
 const besidesUse: Partial<Record<ApiTokenScope, readonly ApiTokenScope[]>> = {
-  'virtual-machines:use': ['machines:control', 'virtual-machines:write'],
-  'container-workspaces:use': ['machines:control', 'container-workspaces:write'],
-  'containers:use': ['machines:control', 'docker:write']
+  'virtual-machines:use': ['virtual-machines:write'],
+  'container-workspaces:use': ['container-workspaces:write'],
+  'containers:use': ['docker:write']
 }
 
 type AnyOf = readonly ApiTokenScope[]
 
 /**
- * The scopes of v1.0.0 give what they gave then. What came later and matters needs one that no token had, and an
- * assistant has the rules of the administrator instead.
+ * The scopes of v1.0.0 give what they gave then. What came later and matters needs one that no token had.
  */
-export const besidesDeviceContent: AnyOf = ['machines:control', 'apps:files']
-export const besidesMachineDetails: AnyOf = ['machines:control', 'virtual-machines:write']
-export const besidesPlatform: AnyOf = ['machines:control', 'platform:manage']
+export const besidesDeviceContent: AnyOf = ['apps:files']
+export const besidesMachineDetails: AnyOf = ['virtual-machines:write']
+export const besidesPlatform: AnyOf = ['platform:manage']
 
 export function scopedMethod(method: Method, scope: ApiTokenScope, besides = besidesUse[scope]) {
   return <B extends z.ZodType>(

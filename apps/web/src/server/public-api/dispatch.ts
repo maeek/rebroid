@@ -9,7 +9,7 @@ import { getRequestId } from '@/server/observability/request-id'
 import { auditedTarget } from '@/server/orchestrator/automations/target-audit'
 import { tokenMayUseKind } from '@/server/orchestrator/automations/target-permissions'
 import { consumeRateLimit } from '@/server/rate-limit/in-memory'
-import { assertAssistantOperation, assertScopesBesides } from './assistant-rule'
+import { assertScopesBesides } from './assistant-rule'
 import { errorResponse } from './error-response'
 import { publicOperations } from './registry'
 import { requestedMachine } from './target-input'
@@ -62,7 +62,6 @@ export async function dispatchPublicRequest(request: Request, parts: string[]) {
       named = auditedTarget(machine)
       auditRefusal = reason => auditRequest(actor, op, { requestId, ...about(params), reason, ...named }, 'failure')
     }
-    assertAssistantOperation(actor, op, input)
     const ctx = { actor, params, request, requestId, url: new URL(request.url) }
     const result = await withOperationActor(actor, () => op.execute(ctx, input))
     if (op.method !== 'GET') auditRequest(actor, op, { requestId, ...about(params), ...named })

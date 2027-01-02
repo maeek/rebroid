@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { authenticateApiToken } from '@/server/auth/api-tokens'
 import { withOperationActor } from '@/server/auth/operation-actor'
 import { listMachines } from '@/server/mcp/machines'
 import { writeAccessRules } from '@/server/persistence/access-rules-repository'
@@ -112,13 +111,13 @@ describe('Android devices through the public API', () => {
   })
 
   it('creates a device for an assistant only if it may start one, and with a network policy only if it may set one', async () => {
-    const assistant = api.tokenFor([...write, 'machines:control'])
+    const assistant = api.connect()
     const refusal = async (off: AssistantRuleId, path: string, body?: object) => {
       writeAccessRules({
         ...defaultAccessRules,
         assistantRules: { ...defaultAccessRules.assistantRules, [off]: false }
       })
-      return JSON.stringify((await api.send(assistant, 'POST', path, body)).body)
+      return JSON.stringify((await api.ask(assistant, 'POST', path, body)).body)
     }
     expect(await refusal('android.power', '/apps', { name: 'Worker' })).toContain('(android.power)')
     expect(await refusal('android.power', `/apps/${id}/clone`)).toContain('(android.power)')
@@ -128,16 +127,16 @@ describe('Android devices through the public API', () => {
     expect(await refusal('android.network', '/apps', { name: 'Worker' })).not.toContain('(android.network)')
   })
 
-  it('lets a phone connect without a person only for a token that controls machines', async () => {
+  it('lets a phone connect without a person only for a token that may add devices', async () => {
     const path = `/devices/${id}/operations`
     const send = (body: object, ...more: ApiTokenScope[]) =>
       api.send(api.tokenFor(['devices:write', ...more]), 'POST', path, body)
     const attachmentId = '0b8f7b1e-6d2c-4c1a-8f8e-2f1d3a4b5c6d'
-    const scope = { body: { error: { message: 'This token also needs the scope machines:control.' } } }
+    const scope = { body: { error: { message: 'This token also needs the scope devices:manage.' } } }
     expect(await send({ action: 'remember', attachmentId })).toMatchObject(scope)
     expect(await send({ action: 'unattended-connect', enabled: true })).toMatchObject(scope)
     expect(await send({ action: 'unattended-connect', enabled: false })).not.toMatchObject(scope)
-    expect(await send({ action: 'remember', attachmentId }, 'machines:control')).not.toMatchObject(scope)
+    expect(await send({ action: 'remember', attachmentId }, 'devices:manage')).not.toMatchObject(scope)
   })
 
   it('enters the code of a phone as the proof of the console', async () => {
@@ -188,11 +187,12 @@ describe('Android devices through the public API', () => {
         run: { id: runId, automationId: workflowId, workflowName: 'Nightly', driver: 'workflow' }
       }
     ]
-    const credential = api.tokenFor(['machines:control', 'virtual-machines:use'])
-    const request = new Request('https://rebroid.test/api/mcp', { headers: { authorization: `Bearer ${credential}` } })
-    const actor = authenticateApiToken(request, 'machines:control')
+    const { actor, credential } = api.connect()
     const { content } = await withOperationActor(actor, () =>
-      listMachines.run({ detail: 'short' }, { actor, credential, signal: request.signal, about: () => undefined })
+      listMachines.run(
+        { detail: 'short' },
+        { actor, credential, signal: new AbortController().signal, about: () => undefined }
+      )
     )
     const answer = content[0].type === 'text' ? content[0].text : ''
     expect(answer).toMatch(/Worker .*device .*running .*Notes \(org\.notes\)/)

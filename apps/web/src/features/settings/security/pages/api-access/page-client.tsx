@@ -7,11 +7,9 @@ import { Switch } from '@/components/ui/switch'
 import { saveAccessRulesAction } from '@/server/users/actions/access-rules-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { defaultAccessRules, type AccessRules } from '@/shared/model/settings/access-rules'
-import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import { ResourceLink } from '@/shared/ui/resource-link'
-import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
+import { SettingsField, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 
@@ -49,12 +47,6 @@ export const ApiAccessPageClient = ({
           >
             <SettingsSections>
               <SettingsSection title={t('tokens.title')}>
-                <SettingsItem
-                  title={t('tokens.assistants')}
-                  description={t.rich('tokens.assistantsHint', {
-                    link: chunks => <ResourceLink href={pagePath('/automations/mcp/access')}>{chunks}</ResourceLink>
-                  })}
-                />
                 <SettingsField
                   label={t('tokens.dockerContainers')}
                   field='dockerContainers'

@@ -5,6 +5,8 @@ export const apiTokenScopes = [
   'apps:files',
   'devices:read',
   'devices:write',
+  // To remember a phone and let workflows connect it by themselves, together with the scope to change them.
+  'devices:manage',
   'workflows:read',
   'workflows:write',
   'runs:read',
@@ -14,7 +16,7 @@ export const apiTokenScopes = [
   'webhooks:write',
   'virtual-machines:read',
   // Alone it allows nothing. Workflows of the token can then run on virtual machines, and a token that also has
-  // `machines:control` or `virtual-machines:write` can start and stop them.
+  // `virtual-machines:write` can start and stop them.
   'virtual-machines:use',
   'virtual-machines:write',
   'container-workspaces:read',
@@ -29,10 +31,6 @@ export const apiTokenScopes = [
   'docker:write',
   'hosts:read',
   'hosts:write',
-  // What an AI assistant needs to see and use machines step by step, over MCP.
-  'machines:control',
-  // Lets a token with `machines:control` run shell commands, within the access rules.
-  'machines:shell',
   'apks:read',
   'apks:write',
   // Messages to the destinations for alerts that accept them.
@@ -50,7 +48,7 @@ export const apiTokenScopes = [
   'platform:manage'
 ] as const
 
-/** Where AI assistants reach the MCP server. */
+/** Where AI assistants reach the MCP server. Their tokens work only there, and API tokens only elsewhere. */
 export const mcpPath = '/api/mcp'
 
 export type ApiTokenScope = (typeof apiTokenScopes)[number]

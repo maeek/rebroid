@@ -82,9 +82,9 @@ export class AutomationTrigger {
   @Column({ type: 'integer', default: 0 })
   inputRevision?: number;
 
-  /** An AI assistant changed it last, so its runs keep to the rules for assistants. */
-  @Column({ type: 'boolean', default: false })
-  changedByAssistant?: boolean;
+  /** The AI assistants that changed it last, so its runs keep to their limits. Null when it was a person. */
+  @Column({ type: 'text', nullable: true })
+  changedByAssistants?: string | null;
 
   @CreateDateColumn()
   createdAt!: Date;

@@ -70,10 +70,6 @@
           "name": "Własne",
           "description": "Samodzielnie ustaw dostęp do obszarów."
         },
-        "assistant": {
-          "name": "Asystent AI",
-          "description": "Używa, tworzy i zmienia maszyny i przepływy pracy. Bez poleceń powłoki."
-        },
         "automation": {
           "name": "Proces CI",
           "description": "Przesyła pliki APK i uruchamia Twoje przepływy pracy."
@@ -94,19 +90,14 @@
         "edit": "Podgląd i zmiany",
         "use": "Używanie",
         "manage": "Używanie i zmiany",
+        "enroll": "Także dodawanie i usuwanie",
         "run": "Podgląd i start",
         "send": "Wysyłanie",
-        "control": "Sterowanie",
-        "shell": "Także powłoka",
         "full": "Także admini",
         "files": "Także pliki i logi",
         "all": "Pełny dostęp"
       },
       "areas": {
-        "assistant": {
-          "name": "Asystent AI",
-          "description": "Przez MCP, według zasad dla asystentów."
-        },
         "android": {
           "name": "Urządzenia z Androidem",
           "description": "Uruchamiane przez Rebroid."
@@ -220,10 +211,8 @@
     "saveFailed": "Nie udało się zapisać zasad dostępu",
     "tokens": {
       "title": "Tokeny API",
-      "assistants": "Asystenci AI",
-      "assistantsHint": "Tokeny z dostępem dla asystentów AI mają własne zasady na stronie <link>Dostęp do narzędzi</link>.",
       "dockerContainers": "Inne kontenery Dockera",
-      "dockerContainersHint": "Pozwala pozostałym tokenom administratorów uruchamiać przepływy pracy na kontenerach, których nie utworzył Rebroid. Taki token musi też mieć dostęp do kontenerów Dockera. Własne kontenery Rebroid są zawsze niedostępne."
+      "dockerContainersHint": "Pozwala tokenom administratorów uruchamiać przepływy pracy na kontenerach, których nie utworzył Rebroid. Taki token musi też mieć dostęp do kontenerów Dockera. Własne kontenery Rebroid są zawsze niedostępne."
     }
   }
 }

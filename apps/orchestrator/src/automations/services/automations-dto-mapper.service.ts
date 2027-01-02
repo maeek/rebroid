@@ -183,9 +183,9 @@ export const machineRequests = (
 ) => machineInputs(inputs).map(({ key, type }) => ({ key, type }));
 
 const changedBy = ({
-  changedByAssistant,
-}: Pick<Automation, 'changedByAssistant'>) =>
-  changedByAssistant ? { changedByAssistant: true as const } : {};
+  changedByAssistants,
+}: Pick<Automation, 'changedByAssistants'>) =>
+  changedByAssistants ? { changedByAssistant: true as const } : {};
 
 /** What the run created, and what became of it. After a run that went well, everything there is meant to be there. */
 const createdInRun = ({

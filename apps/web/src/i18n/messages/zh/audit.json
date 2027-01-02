@@ -78,6 +78,12 @@
         "create": "创建 API 令牌",
         "revoke": "撤销 API 令牌"
       },
+      "assistant": {
+        "connect": "连接 AI 助手",
+        "renew": "更新 AI 助手的令牌",
+        "update": "更改 AI 助手",
+        "disconnect": "断开 AI 助手"
+      },
       "initial_admin_password_file_deleted": "删除初始管理员密码文件",
       "initial_admin_password_file_delete_failed": "删除初始管理员密码文件",
       "confirmation": {
@@ -474,6 +480,7 @@
     "docker_engine": "Docker 引擎",
     "docker_clean_up_settings": "Docker 清理设置",
     "access_rules": "API 令牌和 AI 助手的规则",
-    "own_assistant_limits": "自己 AI 助手的限制"
+    "own_assistant_limits": "自己 AI 助手的限制",
+    "assistant": "AI 助手"
   }
 }

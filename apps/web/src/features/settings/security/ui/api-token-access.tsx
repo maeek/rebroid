@@ -1,6 +1,6 @@
 'use client'
 
-import { IconAdjustmentsHorizontal, IconEye, IconGitBranch, IconSparkles } from '@tabler/icons-react'
+import { IconAdjustmentsHorizontal, IconEye, IconGitBranch } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { ChoiceTiles } from '@/components/ui/choice-tiles'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -20,13 +20,11 @@ export type TokenPresetChoice = TokenPreset | 'custom'
 
 const presetIcons = {
   custom: IconAdjustmentsHorizontal,
-  assistant: IconSparkles,
   automation: IconGitBranch,
   monitoring: IconEye
 } satisfies Record<TokenPresetChoice, unknown>
 
-export const accessOfPreset = (preset: TokenPresetChoice): TokenAccess =>
-  preset === 'custom' ? {} : tokenPresets[preset]
+const accessOfPreset = (preset: TokenPresetChoice): TokenAccess => (preset === 'custom' ? {} : tokenPresets[preset])
 
 /** The areas that an account may give away, and the levels of each. */
 export const offeredGroups = (offered: readonly ApiTokenScope[]) =>

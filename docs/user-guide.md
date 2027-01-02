@@ -834,7 +834,8 @@ Administrators can change this with **Workflow options (…) → Run history ret
 ## API tokens
 
 Accounts with the permission **API tokens: Create API tokens** create tokens with **Generate token** under **Account → Security**.
-Start with a preset, such as **AI assistant** or **CI pipeline**, and choose for each area what the token may do.
+They are for scripts and CI: an [AI assistant](#ai-assistants) gets a token of its own on the **MCP** page.
+Start with a preset, such as **CI pipeline**, and choose for each area what the token may do.
 It never may do more than you.
 A token is shown once and expires after the time you choose.
 Send `Authorization: Bearer <token>` to `/api/public/v1`.
@@ -847,10 +848,9 @@ Tokens made with Rebroid 1.0 do not reach these, so make a new one:
   With `virtual-machines:read` alone, a token gets the list and what the machines use.
 - Logs, background jobs, backups, alerts, egress gateways and the services of Rebroid need `platform:manage`, which is the level **Full access** of **Platform** and only for administrators.
   Routing a device through an egress gateway needs it too.
-- To remember a phone, or to let workflows connect it by themselves, a token needs `machines:control`.
+- To remember a phone, or to let workflows connect it by themselves, a token needs `devices:manage`, which is the level **Also add and forget**.
 
 Each of them comes on top of the scope of the operation, which the API reference names.
-Tokens of AI assistants have `machines:control`, which counts for all of them.
 
 To use virtual machines, a token needs the scope `virtual-machines:use` besides its other scopes.
 Tokens made before Rebroid had this scope need to be replaced.
@@ -861,21 +861,24 @@ Pass an item's `target` to a run, a schedule or a webhook listener.
 Tokens do not reach other Docker containers at first.
 An administrator can allow it with **Other Docker containers** under **Administration → Integrations → API access**.
 Then a token of an administrator with the scope `containers:use` can start workflows on them, and start or stop them when it also has `docker:write`.
-For AI assistants the rules under **Automations → MCP → Tool access** count instead.
+AI assistants keep to the limit under **Automations → MCP** instead.
 Rebroid's own containers stay refused.
 
 ## AI assistants
 
 An assistant such as Claude Code can see and use your machines, make and run workflows, and manage what you can manage: create a machine, upload an APK, or update a container.
-It connects over MCP, with an API token of yours.
+It connects over MCP, with a token that works for nothing else.
 
 1. Open **MCP** in the **Automations** group of the sidebar.
    An administrator turns on **MCP server** there first, at the top of the page.
    The page is there for accounts that may use personal API tokens and run workflows.
-2. Choose your AI tool, then **Generate token**.
-   Leave out what the assistant does not need.
+2. Choose **Connect assistant**, your AI tool and what the assistant can do.
+   You can change that later without connecting again.
 3. Copy the setup and run or paste it where the page says.
-   It holds the address and, until you leave the page, the new token.
+   It holds the address and the token, which you can copy only until you leave the page.
+
+Connect each tool, or each computer, as an assistant of its own.
+Then you see when each was last used, and can limit or disconnect one without the others.
 
 - The assistant gets screenshots and looks at them itself, so it needs no AI provider in Rebroid.
   With the `ocr-sidecar` service it also gets the text on the screen and where each line is, and can click a text.
@@ -887,38 +890,38 @@ It connects over MCP, with an API token of yours.
   Let your assistant ask you before it uses these two and `run_workflow`.
 - Text on a screen can try to give the assistant orders.
   Do not leave it alone with a machine that is signed in to something important.
-- Shell commands need **Control and shell** in the token.
-  At first only a short list of commands that read is allowed.
+- At first an assistant can run only a short list of shell commands that read.
 - Large files do not pass through the conversation: the assistant gets an address that takes or gives one file within 10 minutes.
 - What each assistant did is in the audit log, without the text it typed.
 
 ### What assistants can do
 
-**Automations → MCP → Tool access** sets it, for everyone or only for your own assistants.
-Without administrator rights you see only your own limits.
+Each assistant on the **MCP** page has a page of its own, with what it can do:
 
-- **Everyone** is for administrators, and is the most that any assistant can do.
-  At first assistants can manage machines, and have no access to Docker, hosts and the administration of Rebroid.
-- **Only me** limits your own assistants further.
-  You can turn off what the administrator allows, and not turn on what the administrator turned off.
-  Your limits apply at once to all your tokens, and to what your assistants save, start or schedule.
-  **Everything allowed** removes them.
-
-Both are set the same way:
-
-- Choose a starting point: look only, use machines, manage machines, or everything.
+- Choose a starting point: look only, use machines, manage machines, or everything allowed.
+  With the last one, the assistant also gets what the administrator allows later.
 - Change the level of an area, or open it to allow single actions.
   Actions that can lose data are marked.
-- Shell commands are on the same page: none, those on two lists that administrators edit, or all.
-- **Check a token** shows which of the allowed actions work with a token, and why the others do not.
-  Administrators can check the tokens of everybody, but do not see which limits somebody set for their own assistants.
+- What you cannot turn on is locked and says why: the administrator does not allow it, or your account cannot do it itself.
 
-A token never does more than its scopes and its owner allow, and a blocked action is refused in workflows that the assistant saves or starts too.
-The refusal says whether the limit is the administrator's or your own.
+A change applies at once, also to what the assistant saved, started or scheduled.
+**Renew token** gives it a new token for one that expired or leaked, with a setup that replaces the old one.
+**Disconnect** ends its access.
+Workflows that it made stay.
+
+Administrators have two more pages there:
+
+- **Limit for all** is the most that any assistant can do.
+  At first assistants can manage machines, and have no access to Docker, hosts and the administration of Rebroid.
+  The two lists of shell commands are there too.
+- **Everyone’s assistants** shows who connected which assistant and when it was last used, and can disconnect it.
+
+An assistant never does more than its owner may, and a blocked action is refused in workflows that it saves or starts too.
+The refusal says whether the limit for all or the page of the assistant is in the way.
 The same holds for a workflow, schedule, webhook or shortcut that is marked **Changed by an assistant**, whoever starts it.
 To lift that, look through it and save it yourself in the console.
 An assistant cannot turn on, change or start a schedule or webhook of yours whose workflow chooses during the run which other workflow it runs.
-No assistant can change these rules, API tokens, passwords, multi-factor authentication or sessions, restore a backup, or touch Rebroid's own containers.
+No assistant can change what assistants can do, API tokens, passwords, multi-factor authentication or sessions, restore a backup, or touch Rebroid's own containers.
 An account that an assistant creates has no password that anybody knows: set one under **Users** before the person signs in.
 
 An assistant that runs on its vendor's servers, such as Claude on the web, can only connect when your Rebroid is reachable from the internet.

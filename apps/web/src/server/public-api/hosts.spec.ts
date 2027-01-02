@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { writeAccessRules } from '@/server/persistence/access-rules-repository'
-import { apiTokenScopes } from '@/shared/contracts/api-token'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { rulesOfPreset } from '@/shared/model/settings/assistant-rules'
 import { usePublicMachineApi } from '@/test/public-machine-api'
@@ -149,7 +148,8 @@ describe('hosts through the public API', () => {
   })
 
   it('holds an assistant to the rules for hosts', async () => {
-    const rename = () => send(tokenFor(apiTokenScopes), 'PATCH', '/hosts/lab', { name: 'Other' })
+    const assistant = api.connect()
+    const rename = () => api.ask(assistant, 'PATCH', '/hosts/lab', { name: 'Other' })
     api.answers[`PATCH ${root}/lab`] = { ...host, name: 'Other' }
     expect(await rename()).toMatchObject({
       status: 403,

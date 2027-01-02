@@ -1,7 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
 import type { ApiTokenActor } from '@/server/auth/api-tokens'
-import type { ApiTokenScope } from '@/shared/contracts/api-token'
 import type { AssistantRuleId } from '@/shared/model/settings/assistant-rules'
 
 type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
@@ -9,7 +8,7 @@ type Content = { type: 'text'; text: string } | { type: 'image'; data: string; m
 /** What a tool answers. With `isError` the assistant reads what went wrong and can do something about it. */
 export type ToolAnswer = { content: Content[]; isError?: true }
 
-/** One call: the account and token behind it, and the token itself, which keys the digest of a repeated request. */
+/** One call: the account and assistant behind it, and the token itself, which keys the digest of a repeated request. */
 export type ToolCall = { actor: ApiTokenActor; credential: string; signal: AbortSignal }
 
 /** A call while its tool runs, which says what the audit log should know once it found it, such as the machine of a name. */
@@ -20,8 +19,6 @@ type ToolDefinition<Input extends z.ZodObject> = {
   title: string
   /** Read by the assistant, with every conversation. */
   description: string
-  /** The scope that the token needs besides `machines:control`. A token without it is not told of the tool. */
-  scope?: ApiTokenScope
   /** What the administrator has to allow. What the tool calls checks it again: a client may still know the tool. */
   rule?: AssistantRuleId
   input: Input

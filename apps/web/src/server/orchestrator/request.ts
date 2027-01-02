@@ -1,4 +1,9 @@
-import { orchestratorSecretHeader, requestSourceHeader, requestSources } from '@rebroid/core/access/headers'
+import {
+  assistantSource,
+  orchestratorSecretHeader,
+  requestSourceHeader,
+  requestSources
+} from '@rebroid/core/access/headers'
 import 'server-only'
 import { z, ZodError } from 'zod'
 import { currentOperationActor } from '@/server/auth/operation-actor'
@@ -127,11 +132,11 @@ const deadlineSignal = (signal: AbortSignal | null | undefined, timeoutMs: numbe
   return signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
 }
 
-/** What an assistant saves or starts is marked with it, so that its later runs keep to the rules for assistants. */
+/** What an assistant saves or starts is marked with it, so that its later runs keep to its limits. */
 const requestSource = () => {
   const actor = currentOperationActor()
   if (!actor) return requestSources.console
-  return actor.assistant || actor.scopes?.includes('machines:control') ? requestSources.assistant : requestSources.token
+  return actor.assistant ? assistantSource(actor.assistant) : requestSources.token
 }
 
 const defaultHeadersFor = (init: RequestInit | undefined, requestId: string) => {

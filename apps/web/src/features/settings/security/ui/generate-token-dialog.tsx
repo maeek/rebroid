@@ -13,9 +13,9 @@ import { useAction } from '@/hooks/use-action'
 import { generateApiTokenAction } from '@/server/users/actions/api-token-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { apiTokenExpiryDays, type ApiTokenScope } from '@/shared/contracts/api-token'
-import { scopesOfAccess } from '@/shared/model/settings/token-access'
+import { scopesOfAccess, type TokenAccess } from '@/shared/model/settings/token-access'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
-import { accessOfPreset, ApiTokenAccessFields, offeredGroups, type TokenPresetChoice } from './api-token-access'
+import { ApiTokenAccessFields, offeredGroups, type TokenPresetChoice } from './api-token-access'
 
 const tokenExpiryChoices = (maxExpiryDays: number) => apiTokenExpiryDays.filter(days => days <= maxExpiryDays)
 
@@ -25,19 +25,17 @@ const defaultTokenExpiry = (choices: readonly number[]) => String(choices.includ
 function GenerateTokenForm({
   scopes: offered,
   maxExpiryDays,
-  firstPreset,
   onGenerated
 }: {
   scopes: ApiTokenScope[]
   maxExpiryDays: number
-  firstPreset: TokenPresetChoice
   onGenerated: (credential: string) => void
 }) {
   const t = useTranslations('settingsSecurity.apiTokens.generate')
   const expiryChoices = tokenExpiryChoices(maxExpiryDays)
   const [name, setName] = useState('')
-  const [preset, setPreset] = useState(firstPreset)
-  const [access, setAccess] = useState(() => accessOfPreset(firstPreset))
+  const [preset, setPreset] = useState<TokenPresetChoice>('custom')
+  const [access, setAccess] = useState<TokenAccess>({})
   const scopes = scopesOfAccess(access)
   const [expiry, setExpiry] = useState(() => defaultTokenExpiry(expiryChoices))
   const { run, pending, failure } = useAction()
@@ -124,16 +122,10 @@ function GenerateTokenForm({
 export function GenerateTokenDialog({
   scopes,
   maxExpiryDays,
-  firstPreset = 'custom',
-  showsCredential = true,
   onGenerated
 }: {
   scopes: ApiTokenScope[]
   maxExpiryDays: number
-  /** What the form starts with. */
-  firstPreset?: TokenPresetChoice
-  /** Off for a page that shows the new token itself: the dialog then closes. */
-  showsCredential?: boolean
   onGenerated: (credential: string) => void
 }) {
   const t = useTranslations('settingsSecurity.apiTokens.generate')
@@ -186,10 +178,8 @@ export function GenerateTokenDialog({
           <GenerateTokenForm
             scopes={scopes}
             maxExpiryDays={maxExpiryDays}
-            firstPreset={firstPreset}
             onGenerated={next => {
-              if (showsCredential) setCredential(next)
-              else setOpen(false)
+              setCredential(next)
               onGenerated(next)
             }}
           />

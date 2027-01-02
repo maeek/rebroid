@@ -1,3 +1,9 @@
+import {
+  assistantMarkSchema,
+  unknownAssistant,
+  type AssistantMark,
+} from "./assistant-mark";
+
 /** Shared secret the web sends to the orchestrator and the orchestrator sends to the web. */
 export const orchestratorSecretHeader = "x-orchestrator-secret";
 
@@ -72,18 +78,45 @@ export const remoteDesktopCallerHeaders = {
 /**
  * Whether the web sends a request to the orchestrator for the console or for an
  * API token. A request that does not say `console` counts as one of a token,
- * which may change less: nothing of what Rebroid runs itself. `assistant` is a
- * token of an AI assistant, or a run that acts as one: what it saves or starts
- * keeps to the rules for assistants.
+ * which may change less: nothing of what Rebroid runs itself. `assistant:` comes
+ * before the ids of the AI assistants it is for: what they save or start keeps
+ * to their limits.
  */
 export const requestSourceHeader = "x-rebroid-request-source";
 export const requestSources = {
   console: "console",
   token: "api-token",
-  assistant: "assistant",
 } as const;
 export type RequestSource =
-  (typeof requestSources)[keyof typeof requestSources];
+  | (typeof requestSources)[keyof typeof requestSources]
+  | `assistant:${AssistantMark}`;
+
+const assistantPrefix = "assistant:";
+
+export const assistantSource = (mark: AssistantMark): RequestSource =>
+  `assistant:${mark}`;
+
+/** The assistants that a request is for. Undefined when it is from a person or another token. */
+export const assistantsOfSource = (
+  source: RequestSource,
+): AssistantMark | undefined =>
+  source.startsWith(assistantPrefix)
+    ? source.slice(assistantPrefix.length)
+    : undefined;
+
+/**
+ * Reads the header. What it does not know counts as a token, and assistants that
+ * it cannot read as one that is not known, so that the limits still hold.
+ */
+export const readRequestSource = (value: unknown): RequestSource => {
+  if (value === requestSources.console) return requestSources.console;
+  if (typeof value !== "string" || !value.startsWith(assistantPrefix))
+    return requestSources.token;
+  const mark = assistantMarkSchema.safeParse(
+    value.slice(assistantPrefix.length),
+  );
+  return assistantSource(mark.success ? mark.data : unknownAssistant);
+};
 
 /** Headers that carry secrets and must be redacted from logs. */
 export const secretHeaders = [

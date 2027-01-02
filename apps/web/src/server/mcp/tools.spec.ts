@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { recordAuditEvent } from '@/server/audit/events'
-import { authenticateApiToken } from '@/server/auth/api-tokens'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { containerWorkspacesClient } from '@/server/orchestrator/container-workspaces/client'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { clearFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { writeAccessRules } from '@/server/persistence/access-rules-repository'
-import { changeOwnAssistantLimits } from '@/server/persistence/own-assistant-limits-repository'
+import { changeAssistant } from '@/server/persistence/assistants-repository'
 import { namedActions } from '@/server/public-api/named-actions'
+import { apiTokenScopes } from '@/shared/contracts/api-token'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { previewFeature } from '@/shared/testing/preview-features'
 import {
+  accessWithout,
   androidWorkflowId,
   features,
   runId,
@@ -24,7 +25,6 @@ import { admitAssistant } from './access'
 import { answerAssistant } from './handler'
 import { onceForKey } from './repeated-requests'
 import { callTool, tools, toolsFor } from './tools'
-import type { ApiTokenScope } from '@/shared/contracts/api-token'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), revalidateTag: vi.fn() }))
 vi.mock('next/server', async original => ({ ...(await original<object>()), connection: vi.fn() }))
@@ -34,7 +34,6 @@ describe('the tools of an assistant', () => {
   const api = usePublicMachineApi()
   const machine = 'debian'
   const targetId = `${target.hostId}/${target.uuid}`
-  const assistant: ApiTokenScope[] = ['machines:control', 'virtual-machines:use']
 
   const command = (uses: string, needs: string[], more: object = {}) => ({
     uses,
@@ -84,14 +83,11 @@ describe('the tools of an assistant', () => {
       assistantRules: { ...defaultAccessRules.assistantRules, 'docker.read': true, 'docker.power': true }
     })
 
-  const actorFor = (scopes: ApiTokenScope[]) => {
-    const credential = api.tokenFor(scopes)
-    const request = new Request('https://rebroid.test/api/mcp', { headers: { authorization: `Bearer ${credential}` } })
-    return { actor: authenticateApiToken(request, scopes[0]), credential, signal: new AbortController().signal }
-  }
-  const call = async (name: string, input: unknown, scopes = assistant) => {
+  /** A new assistant, which may do everything that the administrator allows. */
+  const connect = () => ({ ...api.connect(), signal: new AbortController().signal })
+  const call = async (name: string, input: unknown, by = connect()) => {
     const tool = tools.find(one => one.name === name)!
-    const { content, isError } = await callTool(tool, tool.input.parse(input), actorFor(scopes), 'request')
+    const { content, isError } = await callTool(tool, tool.input.parse(input), by, 'request')
     const words = content[0].type === 'text' ? content[0].text : ''
     return { words, picture: content.find(({ type }) => type === 'image'), isError }
   }
@@ -202,20 +198,19 @@ describe('the tools of an assistant', () => {
       }
       const workspace = { id: workflowId, name: 'desk', state: 'running', ownerUserId: api.identity.userId, image: {} }
       vi.spyOn(containerWorkspacesClient, 'list').mockResolvedValue({ workspaces: [workspace] } as never)
-      const scopes: ApiTokenScope[] = [...assistant, 'container-workspaces:use']
-      expect((await call('act', { machine: 'desk', steps: [step] }, scopes)).words).toContain(
+      expect((await call('act', { machine: 'desk', steps: [step] })).words).toContain(
         '- machine.shutdown: Deletes files.'
       )
       expect(started()).toBeUndefined()
 
-      const listed = async (type: string) => (await call('list_steps', { type }, scopes)).words
+      const listed = async (type: string) => (await call('list_steps', { type })).words
       expect(await listed('container-workspace')).toMatch(
         /\nOnly with act_irreversibly:\n[^]*machine\.shutdown: Deletes files\./
       )
       expect(await listed('virtual-machine')).toMatch(
         /machine\.shutdown: What machine\.shutdown does\.\n[^]*Only with act_irreversibly:/
       )
-      expect((await call('act', { machine, steps: [step] }, scopes)).isError).toBeUndefined()
+      expect((await call('act', { machine, steps: [step] })).isError).toBeUndefined()
     })
 
     it('keeps the end of a long log and says how to read the rest', async () => {
@@ -226,7 +221,7 @@ describe('the tools of an assistant', () => {
       expect(words).toMatch(/log \(\d+ earlier lines are left out\):/)
       expect(words).toContain('get_run with this id, step 1 and detail "full" has more')
       expect(words.length).toBeLessThan(7_300)
-      const whole = (await call('get_run', { runId, step: 1, detail: 'full' }, [...assistant, 'runs:read'])).words
+      const whole = (await call('get_run', { runId, step: 1, detail: 'full' })).words
       expect(whole.length).toBeGreaterThan(30_000)
       expect(api.changes).toHaveLength(1)
     })
@@ -261,7 +256,7 @@ describe('the tools of an assistant', () => {
       const sizeFor = async (targetKind: string, detail?: string) => {
         asked.mockClear()
         api.answers[`GET /automations/runs/${runId}`] = runOf([result('mouse.click', {})], { targetKind })
-        await call('get_run', { runId, detail }, [...assistant, 'runs:read'])
+        await call('get_run', { runId, detail })
         return asked.mock.calls.map(([, , , maxSide]) => maxSide)
       }
       expect(await sizeFor('managed')).toEqual([960])
@@ -333,47 +328,37 @@ describe('the tools of an assistant', () => {
   })
 
   describe('what the token may reach', () => {
-    it('needs the scope of the kind of machine', async () => {
-      const { words, isError } = await call('look', { machine: targetId }, ['machines:control'])
-      expect(words).toContain('virtual-machines:use')
-      expect(isError).toBe(true)
-      expect((await call('list_machines', {}, ['machines:control'])).words).toBe('[Nothing.]')
-      expect(started()).toBeUndefined()
-    })
-
     it('reaches Docker containers only while an administrator allows it', async () => {
-      const scopes: ApiTokenScope[] = ['machines:control', 'containers:use']
-      expect((await call('look', { machine: 'container/web' }, scopes)).words).toMatch(/administrator does not let/)
-      expect((await call('list_machines', {}, scopes)).words).toBe('[Nothing.]')
+      expect((await call('look', { machine: 'container/web' })).words).toMatch(/administrator does not let/)
+      expect((await call('list_machines', {})).words).not.toContain('web')
       expect(started()).toBeUndefined()
 
       allowContainers()
-      expect((await call('list_machines', {}, scopes)).words).toBe(
-        'name | type\nweb | container\n[Not shown: id. Read them with detail "full".]'
+      expect((await call('list_machines', {})).words).toBe(
+        'name | type | state\ndebian | virtual-machine | running\nweb | container | \n[Not shown: id. Read them with detail "full".]'
       )
-      await call('look', { machine: 'web' }, scopes)
+      await call('look', { machine: 'web' })
       expect(started()).toMatchObject({ steps: [{ uses: 'machine.readState' }, { uses: 'container.readLogs' }] })
     })
 
     it('offers and runs shell commands only within the rules', async () => {
       allowContainers()
-      const scopes: ApiTokenScope[] = ['machines:control', 'containers:use']
-      const shell: ApiTokenScope[] = [...scopes, 'machines:shell']
-      const listed = async (of: ApiTokenScope[]) => (await call('list_steps', { type: 'container' }, of)).words
-      expect(await listed(scopes)).not.toContain('container.exec')
-      expect(await listed(shell)).toContain('container.exec')
+      const silent = api.connect({ ...accessWithout(), shell: 'off' })
+      const withoutShell = { ...silent, signal: new AbortController().signal }
+      const listed = async (by = connect()) => (await call('list_steps', { type: 'container' }, by)).words
+      expect(await listed(withoutShell)).not.toContain('container.exec')
+      expect(await listed()).toContain('container.exec')
 
-      const exec = (line: string[], of: ApiTokenScope[]) =>
-        call('act_irreversibly', { machine: 'web', step: { uses: 'container.exec', with: { command: line } } }, of)
-      expect((await exec(['ls'], scopes)).words).toContain('machines:shell')
-      expect((await exec(['rm', '-rf', '/data'], shell)).words).toContain('not on the administrator')
+      const exec = (line: string[], by = connect()) =>
+        call('act_irreversibly', { machine: 'web', step: { uses: 'container.exec', with: { command: line } } }, by)
+      expect((await exec(['ls'], withoutShell)).words).toContain('The assistant “Claude”')
+      expect((await exec(['rm', '-rf', '/data'])).words).toContain('not on the administrator')
       expect(started()).toBeUndefined()
-      expect((await exec(['ls', '/data'], shell)).isError).toBeUndefined()
+      expect((await exec(['ls', '/data'])).isError).toBeUndefined()
     })
 
     it('keeps what the administrator blocks out of steps, tools and workflows', async () => {
-      const scopes: ApiTokenScope[] = [...assistant, 'runs:start', 'workflows:write']
-      const names = () => toolsFor(actorFor(scopes).actor).map(({ name }) => name)
+      const names = () => toolsFor(connect().actor).map(({ name }) => name)
       const forceOff = { machine, step: { uses: 'machine.forceOff', with: {} } }
       expect(names()).toEqual(expect.arrayContaining(['run_workflow', 'save_workflow']))
       writeAccessRules({
@@ -392,73 +377,57 @@ describe('the tools of an assistant', () => {
       expect(names()).not.toContain('run_workflow')
       expect(names()).not.toContain('save_workflow')
       // A client can still know the tool from before.
-      expect((await call('run_workflow', { workflowId, machine, key: 'k' }, scopes)).words).toContain('run or cancel')
+      expect((await call('run_workflow', { workflowId, machine, key: 'k' })).words).toContain('run or cancel')
       expect(api.changes).toEqual([])
     })
 
-    it('holds an assistant to the limits of its owner as well, at once and over each way in', async () => {
-      const scopes: ApiTokenScope[] = [...assistant, 'runs:start', 'workflows:read', 'workflows:write']
-      const { actor, credential } = actorFor(scopes)
-      const actions = async () => (await call('list_actions', { area: 'schedule' }, scopes)).words
+    it('holds an assistant to what its owner gave it, at once and over each way in, and not the others', async () => {
+      const by = connect()
+      const actions = async () => (await call('list_actions', { area: 'schedule' }, by)).words
       expect(await actions()).toContain('schedule.delete')
-      changeOwnAssistantLimits(actor.ownerUserId, {
+      changeAssistant(by.actor.ownerUserId, by.id, {
         assistantRules: { 'vm.start': false, 'workflow.triggers': false, 'workflow.write': false }
       })
       expect(await actions()).not.toContain('schedule.delete')
-      expect(toolsFor(actor).map(({ name }) => name)).not.toContain('save_workflow')
+      expect(toolsFor(by.actor).map(({ name }) => name)).not.toContain('save_workflow')
+      expect(toolsFor(connect().actor).map(({ name }) => name)).toContain('save_workflow')
       const start = { machine, steps: [{ uses: 'machine.start', with: {} }] }
-      expect((await call('list_steps', { type: 'virtual-machine' })).words).not.toContain('machine.start')
-      expect((await call('act', start)).words).toContain('Your own limits')
+      expect((await call('list_steps', { type: 'virtual-machine' }, by)).words).not.toContain('machine.start')
+      expect((await call('act', start, by)).words).toContain('The assistant “Claude”')
       // The saved workflow starts the machine.
-      expect((await call('run_workflow', { workflowId, machine, key: 'k' }, scopes)).words).toContain('(vm.start)')
-      expect(await api.send(credential, 'DELETE', '/schedules/schedule')).toMatchObject({
-        status: 403,
-        body: { error: { message: expect.stringContaining('Your own limits') } }
-      })
+      expect((await call('run_workflow', { workflowId, machine, key: 'k' }, by)).words).toContain('(vm.start)')
+      const remove = { action: 'schedule.delete', params: { id: 'schedule' }, key: 'r' }
+      expect((await call('manage_irreversibly', remove, by)).words).toContain('(workflow.triggers)')
       expect(api.changes).toEqual([])
     })
 
-    it('tells a token only of the tools it can use', () => {
-      const names = (scopes: ApiTokenScope[]) => toolsFor(actorFor(scopes).actor).map(({ name }) => name)
-      expect(names(assistant)).not.toContain('run_workflow')
-      expect(names([...assistant, 'runs:start'])).toContain('run_workflow')
-    })
-
-    it('reads and cancels one-off runs of its own, and others only with the scopes', async () => {
+    it('reads and cancels one-off runs of its own, and others only with the rules', async () => {
       const runOfToken = (apiTokenId?: string) => {
         api.answers[`GET /automations/runs/${runId}`] = runOf([], { apiTokenId })
       }
-      const { actor, ...rest } = actorFor(assistant)
-      const ask = async (name: string, scopes = actor.scopes) => {
-        const tool = tools.find(one => one.name === name)!
-        const { content } = await callTool(tool, { runId }, { ...rest, actor: { ...actor, scopes } }, 'request')
-        return JSON.stringify(content)
+      const by = {
+        ...api.connect(accessWithout('workflow.read', 'workflow.run')),
+        signal: new AbortController().signal
       }
+      const ask = async (name: string, asked = by) => (await call(name, { runId }, asked)).words
       api.answers[`POST /automations/runs/${runId}/cancel`] = runOf([], { status: 'canceled' })
-      runOfToken(actor.tokenId)
+      runOfToken(by.id)
       expect(await ask('get_run')).toContain('succeeded')
       expect(await ask('cancel_run')).toContain('was canceled')
       api.changes = []
       for (const other of ['another-token', undefined]) {
         runOfToken(other)
-        expect(await ask('get_run')).toContain('needs the scope runs:read')
-        expect(await ask('cancel_run')).toContain('needs the scope runs:cancel')
+        expect(await ask('get_run')).toContain('(workflow.read)')
+        expect(await ask('cancel_run')).toMatch(/\(workflow\.(?:read|run)\)/)
       }
       expect(api.changes).toEqual([])
-      expect(await ask('get_run', [...assistant, 'runs:read'])).toContain('succeeded')
-    })
-
-    it('reads the run of a saved workflow only with the scope for runs', async () => {
-      api.answers[`GET /automations/runs/${runId}`] = runOf([], { automationId: workflowId })
-      expect((await call('get_run', { runId })).words).toContain('runs:read')
-      expect((await call('get_run', { runId }, [...assistant, 'runs:read'])).words).toContain('succeeded')
+      expect(await ask('get_run', connect())).toContain('succeeded')
     })
   })
 
   describe('workflows', () => {
     it('starts one once for its key', async () => {
-      const scopes: ApiTokenScope[] = [...assistant, 'runs:start']
-      await call('run_workflow', { workflowId, machine, key: 'first' }, scopes)
+      await call('run_workflow', { workflowId, machine, key: 'first' })
       expect(api.changes[0]).toMatchObject({
         path: `POST /automations/${workflowId}/api-runs`,
         body: { target, deliveryKey: expect.any(String), requestDigest: expect.any(String) }
@@ -478,8 +447,7 @@ describe('the tools of an assistant', () => {
     })
 
     it('repeats a request on a device that reconnected as the same request', async () => {
-      const scopes: ApiTokenScope[] = [...assistant, 'runs:start']
-      const { actor, ...rest } = actorFor(scopes)
+      const { actor, ...rest } = connect()
       const tool = tools.find(({ name }) => name === 'run_workflow')!
       const phone = '33333333-3333-4333-8333-333333333333'
       const attachments = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', null]
@@ -513,17 +481,16 @@ describe('the tools of an assistant', () => {
     })
 
     it('tells which steps a saved workflow can have without a machine, and offers none of them on one', async () => {
-      const writing: ApiTokenScope[] = [...assistant, 'workflows:write', 'runs:start', 'virtual-machines:write']
-      const listed = (await call('list_steps', { type: 'none' }, writing)).words
+      const listed = (await call('list_steps', { type: 'none' })).words
       expect(listed).toContain('workflow.run: ')
       expect(listed).toMatch(/^rebroid\.vm: .*createFromTemplate.*delete\*/m)
-      // The token lacks the scope to make backups, so it could not save such a workflow.
+      // The administrator does not let assistants make backups, so none could save such a workflow.
       expect(listed).not.toContain('rebroid.backup')
-      const one = (await call('list_steps', { type: 'none', uses: ['rebroid.vm.delete'] }, writing)).words
+      const one = (await call('list_steps', { type: 'none', uses: ['rebroid.vm.delete'] })).words
       expect(one).toContain('rebroid.vm.delete (can lose data)')
       expect(one).toContain('objects: machine is virtual-machine')
-      expect((await call('list_steps', { type: 'virtual-machine' }, writing)).words).not.toContain('rebroid.')
-      const acted = await call('act', { machine, steps: [{ uses: 'rebroid.vm.delete', with: {} }] }, writing)
+      expect((await call('list_steps', { type: 'virtual-machine' })).words).not.toContain('rebroid.')
+      const acted = await call('act', { machine, steps: [{ uses: 'rebroid.vm.delete', with: {} }] })
       expect(acted.isError).toBe(true)
       expect(api.changes).toEqual([])
     })
@@ -535,7 +502,7 @@ describe('the tools of an assistant', () => {
         yaml: null,
         errors: ['steps[0] is unknown.']
       }
-      const { words, isError } = await call('save_workflow', { yaml: 'kind: x' }, [...assistant, 'workflows:write'])
+      const { words, isError } = await call('save_workflow', { yaml: 'kind: x' })
       expect(words).toContain('steps[0] is unknown.')
       expect(isError).toBe(true)
       expect(api.changes).toEqual([])
@@ -543,9 +510,8 @@ describe('the tools of an assistant', () => {
   })
 
   describe('actions', () => {
-    const scopes: ApiTokenScope[] = [...assistant, 'workflows:read', 'workflows:write', 'apks:read']
-    const listed = async (input: object, of = scopes) => (await call('list_actions', input, of)).words
-    const schedules = async (of = scopes) => listed({ area: 'schedule' }, of)
+    const listed = async (input: object) => (await call('list_actions', input)).words
+    const schedules = async () => listed({ area: 'schedule' })
     const remove = { action: 'schedule.delete', params: { id: 'schedule' } }
 
     it('has a name of its own for each, and one tool that runs it', () => {
@@ -556,7 +522,7 @@ describe('the tools of an assistant', () => {
     it('lists what the token, its owner and the administrator allow', async () => {
       expect(await listed({})).toMatch(/^schedule \(\d+\): /m)
       expect(await listed({})).not.toMatch(/^android /m)
-      expect(await listed({}, [...scopes, 'users:read'])).not.toMatch(/^user /m)
+      expect(await listed({})).not.toMatch(/^user /m)
       expect(await schedules()).toMatch(
         /^With read:\n[^]*schedule\.list: [^]*With manage_irreversibly:\nschedule\.delete: /
       )
@@ -566,7 +532,7 @@ describe('the tools of an assistant', () => {
       })
       expect(await schedules()).toContain('schedule.list')
       expect(await schedules()).not.toContain('schedule.delete')
-      expect((await call('manage_irreversibly', { ...remove, key: 'a' }, scopes)).words).toContain('workflow.triggers')
+      expect((await call('manage_irreversibly', { ...remove, key: 'a' })).words).toContain('workflow.triggers')
       expect(api.changes).toEqual([])
     })
 
@@ -582,7 +548,7 @@ describe('the tools of an assistant', () => {
       const manifest = api.answers['GET /features'] as typeof features
       const phones = previewFeature('feature.external-devices', 'automations')
       api.answers['GET /features'] = { ...manifest, features: [...manifest.features, phones] }
-      const verify = await listed({ actions: ['phone.verify'] }, [...scopes, 'devices:write'])
+      const verify = await listed({ actions: ['phone.verify'] })
       expect(verify).toMatch(/body: \{\s+attemptId: [^]*proof: /)
       expect(verify).not.toContain('action:')
       const update = await listed({ actions: ['schedule.update'] })
@@ -602,22 +568,22 @@ describe('the tools of an assistant', () => {
             pageSize
           } as never)
         )
-      const { words } = await call('read', { action: 'schedule.list', after: 3, limit: 10 }, scopes)
+      const { words } = await call('read', { action: 'schedule.list', after: 3, limit: 10 })
       expect(words).toContain('Nightly 4')
       expect(words).not.toMatch(/Nightly (?:3|14)\b/)
       expect(pages).toHaveBeenCalledTimes(2)
       expect(words).toContain('[4-13 of 25. More with after: 13.]')
       expect(words).not.toContain('createdAt |')
       expect(words).toMatch(/\[Not shown: targetDeviceId\./)
-      const wrong = await call('read', { action: 'schedule.list', query: { page: 2 } }, scopes)
+      const wrong = await call('read', { action: 'schedule.list', query: { page: 2 } })
       expect(wrong.words).toContain('Use search, limit and after beside query.')
-      const field = await call('read', { action: 'schedule.list', fields: ['nam'] }, scopes)
+      const field = await call('read', { action: 'schedule.list', fields: ['nam'] })
       expect(field.words).toMatch(/There is no field nam\. The closest: name/)
       // Named, and not told to be empty.
-      const inside = await call('read', { action: 'schedule.list', fields: ['triggerConfig.cron'] }, scopes)
+      const inside = await call('read', { action: 'schedule.list', fields: ['triggerConfig.cron'] })
       expect(inside.words).toContain('There is no field triggerConfig.cron.')
       // The orchestrator answers with its last page in place of one behind it.
-      const behind = await call('read', { action: 'schedule.list', after: 500 }, scopes)
+      const behind = await call('read', { action: 'schedule.list', after: 500 })
       expect(behind.words).toBe('[There are only 25.]')
     })
 
@@ -633,14 +599,13 @@ describe('the tools of an assistant', () => {
         }))
       }
       const read = { action: 'docker.getContainerLogs', params: { hostId: 'local', id: 'web' } }
-      const { words } = await call('read', read, [...scopes, 'docker:read'])
+      const { words } = await call('read', read)
       expect(words).toContain('"line 999"')
       expect(words).not.toContain('"line 949"')
       expect(words).toContain('[50 lines, the newest last. Older with after: 50, or use search.')
     })
 
     it('takes the machine of an action by its name, and never one of two with it', async () => {
-      const all: ApiTokenScope[] = [...scopes, 'virtual-machines:read', 'virtual-machines:write']
       const { machines } = api.answers['GET /virtual-machines/machines'] as { machines: object[] }
       const host = { hostId: target.hostId, name: 'lab', kind: 'agent', state: 'connected', refreshedAt: null }
       api.answers[`POST /virtual-machines/hosts/${target.hostId}/machines/${target.uuid}/actions/start`] = {
@@ -649,7 +614,7 @@ describe('the tools of an assistant', () => {
       }
       const other = { ...machines[0], uuid: 'b0000000-0000-4000-8000-000000000002' }
       const start = { action: 'vm.start', machine, key: 'start' }
-      expect((await call('manage', start, all)).words).toContain('name: debian')
+      expect((await call('manage', start)).words).toContain('name: debian')
       expect(api.changes.map(change => change.path)).toEqual([expect.stringContaining(target.uuid)])
       expect(recordAuditEvent).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -658,34 +623,32 @@ describe('the tools of an assistant', () => {
       )
       api.changes = []
       api.answers['GET /virtual-machines/machines'] = { hosts: [], machines: [...machines, other] }
-      const refused = await call('manage', { ...start, key: 'again' }, all)
+      const refused = await call('manage', { ...start, key: 'again' })
       expect(refused.words).toContain(`2 machines have this name. Send the id of the one you mean: ${targetId}, `)
-      expect((await call('look', { machine }, all)).words).toContain('2 machines have this name')
-      expect((await call('list_machines', {}, all)).words).toContain(`| ${targetId}`)
+      expect((await call('look', { machine })).words).toContain('2 machines have this name')
+      expect((await call('list_machines', {})).words).toContain(`| ${targetId}`)
       expect(api.changes).toEqual([])
-      await call('manage', { ...start, machine: targetId, key: 'id' }, all)
+      await call('manage', { ...start, machine: targetId, key: 'id' })
       expect(api.changes).toHaveLength(1)
     })
 
     it('loses data of a machine of another account only by its id', async () => {
-      const all: ApiTokenScope[] = [...scopes, 'virtual-machines:read', 'virtual-machines:use']
       const { machines } = api.answers['GET /virtual-machines/machines'] as { machines: object[] }
       api.answers['GET /virtual-machines/machines'] = {
         hosts: [],
         machines: [{ ...machines[0], ownerUserId: 'somebody' }]
       }
       const deletion = { action: 'vm.deleteSnapshot', machine, params: { name: 'old' }, key: 'r' }
-      const { words } = await call('manage_irreversibly', deletion, all)
+      const { words } = await call('manage_irreversibly', deletion)
       expect(words).toContain(`does not belong to your account. Send its id if you mean it: ${targetId}.`)
       expect(api.changes).toEqual([])
       const snapshot = `DELETE /virtual-machines/hosts/${target.hostId}/machines/${target.uuid}/snapshots/old`
       api.answers[snapshot] = new Response(null, { status: 204 })
-      await call('manage_irreversibly', { ...deletion, machine: targetId }, all)
+      await call('manage_irreversibly', { ...deletion, machine: targetId })
       expect(api.changes.map(({ path }) => path)).toEqual([snapshot])
     })
 
     it('sends to the new machine for the rest of it, and not to its template', async () => {
-      const all: ApiTokenScope[] = [...scopes, 'virtual-machines:read', 'virtual-machines:write']
       const templateId = 'b0000000-0000-4000-8000-000000000002'
       const { machines } = api.answers['GET /virtual-machines/machines'] as { machines: object[] }
       const host = { hostId: target.hostId, name: 'lab', kind: 'agent', state: 'connected', refreshedAt: null }
@@ -695,7 +658,7 @@ describe('the tools of an assistant', () => {
         incomplete: []
       }
       const create = { action: 'vm.createFromTemplate', params: { id: templateId }, body: { start: false }, key: 'n' }
-      const { words } = await call('manage', create, all)
+      const { words } = await call('manage', create)
       expect(words).toContain(`target: ${targetId}`)
       expect(words).toMatch(/note[^\n]*\. Read them with vm\.get\.\]$/)
     })
@@ -707,21 +670,21 @@ describe('the tools of an assistant', () => {
         target: machine,
         triggerConfig: { cronExpression: '0 2 * * *' }
       }
-      await call('manage', { action: 'schedule.create', body, key: 'c' }, scopes)
+      await call('manage', { action: 'schedule.create', body, key: 'c' })
       expect(api.changes[0]?.body).toMatchObject({ target })
     })
 
     it('runs what loses data only with the tool that says so', async () => {
-      const { words, isError } = await call('manage', { ...remove, key: 'a' }, scopes)
+      const { words, isError } = await call('manage', { ...remove, key: 'a' })
       expect(words).toContain('manage_irreversibly')
       expect(isError).toBe(true)
       expect(api.changes).toEqual([])
-      expect((await call('manage_irreversibly', { ...remove, key: 'a' }, scopes)).isError).toBeUndefined()
+      expect((await call('manage_irreversibly', { ...remove, key: 'a' })).isError).toBeUndefined()
       expect(api.changes).toHaveLength(1)
     })
 
     it('changes something once for its key', async () => {
-      const { actor, ...rest } = actorFor(scopes)
+      const { actor, ...rest } = connect()
       const tool = tools.find(({ name }) => name === 'manage_irreversibly')!
       const ask = (input: object) => callTool(tool, tool.input.parse(input), { ...rest, actor }, 'request')
       const [first, second] = await Promise.all([ask({ ...remove, key: 'once' }), ask({ ...remove, key: 'once' })])
@@ -733,14 +696,13 @@ describe('the tools of an assistant', () => {
     })
 
     it('asks for the rule of what a field does besides', async () => {
-      const all: ApiTokenScope[] = [...scopes, 'virtual-machines:write', 'apks:write']
       writeAccessRules({
         ...defaultAccessRules,
         assistantRules: { ...defaultAccessRules.assistantRules, 'vm.start': false }
       })
       const body = { name: 'web', start: true }
       const create = { action: 'vm.createFromTemplate', params: { id: 'template' }, body, key: 'c' }
-      expect((await call('manage', create, all)).words).toContain('(vm.start)')
+      expect((await call('manage', create)).words).toContain('(vm.start)')
       expect(api.changes).toEqual([])
     })
 
@@ -762,24 +724,21 @@ describe('the tools of an assistant', () => {
       expect(JSON.stringify(await ask())).not.toContain('ticket')
     })
 
-    it('says which scope is missing and what is wrong with the body', async () => {
+    it('says what is wrong with the body', async () => {
       const create = { action: 'schedule.create', body: { name: 'Nightly' }, key: 'b' }
-      expect((await call('manage', create, assistant)).words).toContain('needs the scope workflows:write')
-      expect((await call('manage', create, scopes)).words).toMatch(
-        /The body is not valid\.\n- automationId: [^\n]* Takes /
-      )
-      expect((await call('read', { action: 'schedule.get' }, scopes)).words).toContain('takes these params: id')
+      expect((await call('manage', create)).words).toMatch(/The body is not valid\.\n- automationId: [^\n]* Takes /)
+      expect((await call('read', { action: 'schedule.get' })).words).toContain('takes these params: id')
       expect(api.changes).toEqual([])
     })
   })
 
   describe('the protocol', () => {
-    const send = async (method: string, params: object = {}, scopes = assistant, headers: object = {}) => {
+    const send = async (method: string, params: object = {}, headers: object = {}) => {
       const response = await answerAssistant(
         new Request('https://rebroid.test/api/mcp', {
           method: 'POST',
           headers: {
-            authorization: `Bearer ${api.tokenFor(scopes)}`,
+            authorization: `Bearer ${api.connect().credential}`,
             'content-type': 'application/json',
             accept: 'application/json, text/event-stream',
             ...headers
@@ -801,23 +760,23 @@ describe('the tools of an assistant', () => {
     })
 
     it('refuses in plain HTTP who may not connect', async () => {
-      expect(await send('tools/list', {}, ['runs:start'])).toMatchObject({ status: 403 })
-      expect(await send('tools/list', {}, assistant, { authorization: 'Bearer nope' })).toMatchObject({ status: 401 })
+      expect(await send('tools/list', {}, { authorization: 'Bearer nope' })).toMatchObject({ status: 401 })
     })
   })
 
   describe('who gets in', () => {
-    const ask = (headers: Record<string, string> = {}, scopes = assistant) =>
+    const ask = (headers: Record<string, string> = {}) =>
       admitAssistant(
         new Request('https://rebroid.test/api/mcp', {
           method: 'POST',
-          headers: { authorization: `Bearer ${api.tokenFor(scopes)}`, ...headers }
+          headers: { authorization: `Bearer ${api.connect().credential}`, ...headers }
         })
       )
 
-    it('is a program with a token for it', async () => {
-      await expect(ask()).resolves.toMatchObject({ actor: { scopes: assistant } })
-      await expect(ask({}, ['runs:start'])).rejects.toMatchObject({ status: 403 })
+    it('is a program with the token of an assistant, and no token for scripts', async () => {
+      await expect(ask()).resolves.toMatchObject({ actor: { ownerUserId: 'admin', assistant: expect.any(String) } })
+      const script = api.tokenFor(apiTokenScopes)
+      await expect(ask({ authorization: `Bearer ${script}` })).rejects.toMatchObject({ status: 401 })
       await expect(ask({ authorization: 'Bearer nope' })).rejects.toMatchObject({ status: 401 })
     })
 

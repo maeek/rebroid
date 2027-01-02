@@ -3,21 +3,14 @@ import 'server-only'
 import { assertAutomationPermission } from '@/server/orchestrator/automations/action-helpers'
 import { assistantMayUseStep } from '@/server/orchestrator/automations/assistant-rules'
 import { listWorkflowCommands } from '@/server/orchestrator/automations/workflow-steps'
-import { hasScopesBesides } from '@/server/public-api/assistant-rule'
-import { managementSteps } from '@/server/public-api/steps/management-steps'
 import type { ApiTokenActor } from '@/server/auth/api-tokens'
 import type { WorkflowCommand } from '@/shared/contracts/workflow-steps'
 
 /** What a saved workflow can do without a machine: wait and decide, run other workflows, and manage Rebroid. */
 export const readSavedSteps = async (actor: ApiTokenActor): Promise<WorkflowCommand[]> => {
   assertAutomationPermission(actor, 'automations:manage')
-  const hasScope = (uses: string) => {
-    const op = managementSteps.get(uses)?.action.op
-    return !op || (actor.scopes.includes(op.scope) && hasScopesBesides(actor.scopes, op))
-  }
   return (await listWorkflowCommands(actor)).filter(
-    ({ uses, needs, unavailable }) =>
-      needs.length === 0 && !unavailable && hasScope(uses) && assistantMayUseStep(actor, uses, null)
+    ({ uses, needs, unavailable }) => needs.length === 0 && !unavailable && assistantMayUseStep(actor, uses, null)
   )
 }
 

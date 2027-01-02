@@ -1,5 +1,6 @@
 // Runs under Next, Vitest and plain Node (the restore CLI), so it imports only relative `.ts` files.
 import { freshWebSchema, webSchemaVersion } from '../schema.ts'
+import { moveAssistantTokens } from './assistants-from-tokens.ts'
 import { runWebMigrations, type WebDatabaseDriver, type WebMigration } from './runner.ts'
 
 /**
@@ -184,6 +185,32 @@ const webMigrations: readonly WebMigration[] = [
         CREATE INDEX workflow_shortcuts_owner ON workflow_shortcuts(user_id, created_at, id);
         CREATE INDEX workflow_shortcuts_owner_kind ON workflow_shortcuts(user_id, target_kind, created_at, id);
       `)
+    }
+  },
+  {
+    // An AI assistant is no API token any more: it has a token that works only at the MCP server, and what it may do is
+    // set for it alone. A shortcut remembers which assistants changed it last. Nobody knows which ones it was so far.
+    version: 18,
+    up: db => {
+      db.exec(`
+        CREATE TABLE assistants (
+          id TEXT PRIMARY KEY NOT NULL,
+          owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          tool TEXT NOT NULL,
+          access_json TEXT CHECK (access_json IS NULL OR json_valid(access_json)),
+          digest TEXT UNIQUE,
+          created_at INTEGER NOT NULL,
+          expires_at INTEGER NOT NULL,
+          last_used_at INTEGER
+        );
+        CREATE INDEX assistants_owner ON assistants(owner_id, created_at);
+        ALTER TABLE workflow_shortcuts ADD COLUMN changed_by_assistants TEXT;
+        UPDATE workflow_shortcuts SET changed_by_assistants = 'unknown' WHERE changed_by_assistant = 1;
+        ALTER TABLE workflow_shortcuts DROP COLUMN changed_by_assistant;
+      `)
+      moveAssistantTokens(db)
+      db.exec('DROP TABLE own_assistant_limits;')
     }
   }
 ]

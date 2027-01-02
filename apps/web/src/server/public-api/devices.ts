@@ -237,12 +237,12 @@ export const deviceOperations = [
           description: 'Removes the phone from Rebroid. Nothing on the phone changes.'
         }
       ],
-      scopeNote: 'To remember a phone or to turn its unattended connection on also `machines:control`.',
+      scopeNote: 'To remember a phone or to turn its unattended connection on also `devices:manage`.',
       response: z.union([device, verification, z.strictObject({ id: z.string() })]),
       body: command
     },
     async ({ params, actor }, body) => {
-      if (trustsForGood(body)) assertScopesBesides(actor.scopes, { besides: ['machines:control'] })
+      if (trustsForGood(body)) assertScopesBesides(actor.scopes, { besides: ['devices:manage'] })
       return operateExternalDevice(params.id, () => Promise.resolve(consoleCommand(body)))
     }
   ),

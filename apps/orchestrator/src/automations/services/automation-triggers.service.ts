@@ -6,6 +6,7 @@ import type {
 } from '@rebroid/core/contracts/automation-triggers';
 import { writeStoredTriggerConfig } from '../persistence/stored-trigger-config';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
+import { joinAssistantMarks } from '@rebroid/core/access/assistant-mark';
 import {
   requestSources,
   type RequestSource,
@@ -247,7 +248,7 @@ export class AutomationTriggersService implements OnModuleInit {
       profileName: dto.profileName?.trim() || null,
       enabled: dto.enabled !== false,
       tagsJson: stringifyTags(dto.tags),
-      changedByAssistant: markAfterSave(askedBy),
+      changedByAssistants: markAfterSave(askedBy),
       triggerType: dto.triggerType,
       triggerConfigJson: writeStoredTriggerConfig(triggerConfig),
       nextRunAt:
@@ -310,9 +311,9 @@ export class AutomationTriggersService implements OnModuleInit {
         }),
         // Whoever only turns a schedule on or off did not look at what it does.
         ...(!onlySwitches(dto) && {
-          changedByAssistant: markAfterSave(
+          changedByAssistants: markAfterSave(
             askedBy,
-            current.changedByAssistant,
+            current.changedByAssistants,
           ),
         }),
       }),
@@ -586,6 +587,10 @@ export class AutomationTriggersService implements OnModuleInit {
     const definition = readStoredAutomationDefinition(
       automation.definitionJson,
     );
+    const assistant = joinAssistantMarks(
+      mark.assistant,
+      trigger.changedByAssistants,
+    );
     const overrides = {
       ...textInputOverrides(config.inputs ?? {}, definition),
       ...readBoundWorkflowSecrets(bindingFor(trigger), definition),
@@ -603,8 +608,7 @@ export class AutomationTriggersService implements OnModuleInit {
         },
       }),
       automationTriggerId: trigger.id,
-      ...mark,
-      ...(trigger.changedByAssistant && { assistant: true }),
+      ...(assistant && { assistant }),
       // The workflow may have lost its machine since the schedule was saved.
       ...(machineTypeOf(definition) !== null &&
         runTargetOptions(trigger, config)),

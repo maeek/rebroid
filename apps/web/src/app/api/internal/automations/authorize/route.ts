@@ -1,3 +1,4 @@
+import { joinAssistantMarks } from '@rebroid/core/access/assistant-mark'
 import { allowBroadEgressHeader, workspaceCallerHeaders } from '@rebroid/core/access/headers'
 import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/core/automation/ai-run'
 import { runtimeQuotaHeaderValues, runtimeQuotaHeaders } from '@rebroid/core/machines/runtime-quota'
@@ -17,9 +18,10 @@ export const POST = async (request: Request) => {
   const input = executionAuthorizationInput.safeParse(await request.json().catch(() => null))
   if (!input.success) return new Response(null, { status: 400, headers: { 'x-request-id': requestId } })
   try {
-    const { apiTokenId, ...execution } = input.data
+    const { apiTokenId, assistant: madeBy, ...execution } = input.data
     // The scope for the kind of machine is checked with the rest of what the token may do.
-    const token = apiTokenId && reauthorizeApiToken(execution.ownerUserId, apiTokenId, 'runs:start', 'machines:control')
+    const token = apiTokenId ? reauthorizeApiToken(execution.ownerUserId, apiTokenId, 'runs:start') : undefined
+    const assistant = joinAssistantMarks(token?.assistant, madeBy)
     const {
       maxOpenApps,
       maxSessionSeconds = null,
@@ -28,7 +30,8 @@ export const POST = async (request: Request) => {
       groupIds
     } = await authorizeAutomationExecution({
       ...execution,
-      ...(token && { token: { tokenId: token.tokenId, scopes: token.scopes } })
+      ...(token && { token: { tokenId: token.tokenId, scopes: token.scopes } }),
+      ...(assistant && { assistant })
     })
     if (defaultAiCapabilities !== undefined && request.headers.get(AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER) !== '1') {
       return new Response(null, { status: 503, headers: { 'x-request-id': requestId } })

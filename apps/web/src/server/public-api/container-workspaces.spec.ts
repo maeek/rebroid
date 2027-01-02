@@ -208,8 +208,8 @@ describe('managing container workspaces through the public API', () => {
       ...defaultAccessRules,
       assistantRules: { ...defaultAccessRules.assistantRules, 'workspace.create': true, 'workspace.start': false }
     })
-    const assistant = tokenFor(['machines:control', 'container-workspaces:read', 'container-workspaces:write'])
-    expect(await send(assistant, 'POST', '/container-workspaces', { templateId })).toMatchObject({
+    const assistant = api.connect()
+    expect(await api.ask(assistant, 'POST', '/container-workspaces', { templateId })).toMatchObject({
       status: 403,
       body: { error: { message: expect.stringContaining('(workspace.start)') } }
     })

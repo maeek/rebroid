@@ -35,7 +35,7 @@ beforeEach(() => {
 
 afterEach(() => rmSync(directory, { recursive: true, force: true }))
 
-/** A current-schema database with the state a running instance keeps: sessions, limits and pending work. */
+/** A current-schema database with the state a running instance keeps: sessions, tokens, assistants and pending work. */
 const seedCurrentDatabase = () => {
   const db = new DatabaseSync(path)
   migrateWebDatabase(db)
@@ -48,7 +48,8 @@ const seedCurrentDatabase = () => {
       last_active_at, expires_at) VALUES ('session-1', 'digest', 'user-1', 1, 'Firefox', 'Linux', 1, 1, 4102444800000);
     INSERT INTO api_tokens (id, owner_id, digest, name, scopes, created_at, expires_at)
     VALUES ('token-1', 'user-1', 'digest-1', 'CI', '["devices:read"]', 1, 4102444800000);
-    INSERT INTO own_assistant_limits (user_id, limits_json, updated_at) VALUES ('user-1', '{}', 1);
+    INSERT INTO assistants (id, owner_id, name, tool, access_json, digest, created_at, expires_at)
+    VALUES ('assistant-1', 'user-1', 'Laptop', 'codex', NULL, 'digest-2', 1, 4102444800000);
     INSERT INTO login_rate_limits (key_hash, attempt_count, reset_at) VALUES ('key', 3, 4102444800000);
     INSERT INTO mfa_setup_tokens (user_id, encrypted_secret, expires_at) VALUES ('user-2', 'secret', 4102444800000);
     INSERT INTO web_maintenance_jobs (id, kind, device_id, request_id, created_at, next_attempt_at)
@@ -58,7 +59,7 @@ const seedCurrentDatabase = () => {
 }
 
 describe('prepareStagedWebDatabase', () => {
-  it('ends sessions, clears host-local state and keeps API tokens with their limits in a current database', () => {
+  it('ends sessions, clears host-local state and keeps API tokens and assistants in a current database', () => {
     seedCurrentDatabase()
     const db = new DatabaseSync(path)
 
@@ -74,7 +75,7 @@ describe('prepareStagedWebDatabase', () => {
       expect(count(db, table)).toBe(0)
     }
     expect(tokenIds(db)).toEqual(['token-1'])
-    expect(count(db, 'own_assistant_limits')).toBe(1)
+    expect(count(db, 'assistants')).toBe(1)
     expect(restoredEvents(db)).toEqual([
       {
         actor_user_id: null,

@@ -70,10 +70,6 @@
           "name": "Custom",
           "description": "Set the access to each area yourself."
         },
-        "assistant": {
-          "name": "AI assistant",
-          "description": "Use, create and change machines and workflows. No shell commands."
-        },
         "automation": {
           "name": "CI pipeline",
           "description": "Upload APKs and run your workflows."
@@ -94,19 +90,14 @@
         "edit": "View and change",
         "use": "Use",
         "manage": "Use and change",
+        "enroll": "Also add and forget",
         "run": "View and run",
         "send": "Send",
-        "control": "Control",
-        "shell": "Control and shell",
         "full": "Also admins",
         "files": "Also files and logs",
         "all": "Full access"
       },
       "areas": {
-        "assistant": {
-          "name": "AI assistant",
-          "description": "Over MCP, within the rules for assistants."
-        },
         "android": {
           "name": "Android devices",
           "description": "The devices that Rebroid runs."
@@ -220,10 +211,8 @@
     "saveFailed": "Could not save the access rules",
     "tokens": {
       "title": "API tokens",
-      "assistants": "AI assistants",
-      "assistantsHint": "Tokens with access to AI assistants have rules of their own under <link>Tool access</link>.",
       "dockerContainers": "Other Docker containers",
-      "dockerContainersHint": "Lets the other tokens of administrators run workflows on containers that Rebroid did not create. Such a token also needs access to Docker containers. Rebroid’s own containers are always refused."
+      "dockerContainersHint": "Lets the tokens of administrators run workflows on containers that Rebroid did not create. Such a token also needs access to Docker containers. Rebroid’s own containers are always refused."
     }
   }
 }

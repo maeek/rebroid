@@ -108,7 +108,7 @@ describe('workflows on virtual machines through the public API', () => {
   })
 
   it('refuses containers for every token before anything is read', async () => {
-    const credential = tokenFor(apiTokenScopes.filter(scope => scope !== 'machines:control'))
+    const credential = tokenFor(apiTokenScopes)
     const container = { kind: 'container', name: 'web' }
     api.reads = []
     for (const [path, body] of [

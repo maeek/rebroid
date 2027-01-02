@@ -47,7 +47,7 @@
   },
   "destinations": {
     "ocr": "连接设置",
-    "mcp": "工具权限",
+    "mcp": "所有助手的上限",
     "firewall": "打开防火墙",
     "egressGateways": "管理出口网关",
     "remoteDesktops": "连接设置",

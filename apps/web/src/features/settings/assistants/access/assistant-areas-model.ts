@@ -1,4 +1,6 @@
 import { shellRules, type AccessRules } from '@/shared/model/settings/access-rules'
+import { withinAccess, type AssistantAccess } from '@/shared/model/settings/assistant-access'
+import { accessOfAccount, type AssistantAccount } from '@/shared/model/settings/assistant-account'
 import {
   assistantAreas,
   assistantLevelsOf,
@@ -7,11 +9,19 @@ import {
   type AssistantLevel,
   type AssistantRules
 } from '@/shared/model/settings/assistant-rules'
-import { withinLimits, type OwnAssistantLimits } from '@/shared/model/settings/own-assistant-limits'
 import type { AccessMark } from '@/shared/ui/rule-areas/access-strip'
 
-/** What the page edits and saves together. The command lists save by themselves. */
-export type AssistantDraft = OwnAssistantLimits
+/** What one assistant of a person can be given at most, and what sets that: the administrator and the account. */
+export type Bounds = { most: AssistantAccess; administrator: AssistantAccess; account: AssistantAccount }
+
+export const boundsOf = (administrator: AssistantAccess, account: AssistantAccount): Bounds => ({
+  most: withinAccess(
+    { assistantRules: administrator.assistantRules, shell: administrator.shell },
+    accessOfAccount(account)
+  ),
+  administrator,
+  account
+})
 
 export type PageArea = { id: 'shell' } | AssistantArea
 
@@ -23,24 +33,18 @@ export const pageAreas: readonly PageArea[] = assistantAreas.flatMap((area): Pag
 export const isShellArea = (area: PageArea): area is { id: 'shell' } => area.id === 'shell'
 
 /** Two marks for shell commands: the listed ones, and all others. */
-export const shellMarks = (shell: AccessRules['shell'], works = true): AccessMark[] =>
-  shellRules.slice(1).map(rule => {
-    if (shellRules.indexOf(shell) < shellRules.indexOf(rule)) return 'off'
-    return works ? 'works' : 'held'
-  })
+export const shellMarks = (shell: AccessRules['shell']): AccessMark[] =>
+  shellRules.slice(1).map(rule => (shellRules.indexOf(shell) < shellRules.indexOf(rule) ? 'off' : 'works'))
 
-/**
- * What of a draft holds. The own limits of a person have bounds, the rules of the administrator, and keep what these
- * turn off. The rules of the administrator have none.
- */
-export const effectiveDraft = (draft: AssistantDraft, bounds: AssistantDraft | undefined): AssistantDraft =>
-  bounds ? withinLimits(bounds, draft) : draft
+/** What of a draft holds. It keeps what the bounds turn off. The limit for all assistants has no bounds. */
+export const effectiveDraft = (draft: AssistantAccess, bounds: Bounds | undefined): AssistantAccess =>
+  bounds ? withinAccess(bounds.most, draft) : draft
 
 const sameIn = (area: AssistantArea, one: AssistantRules, other: AssistantRules) =>
   area.rules.every(({ id }) => one[id] === other[id])
 
 /** The level of an area as it holds, and its levels. One that the bounds leave nothing of its own is blocked. */
-export const levelsWithin = (area: AssistantArea, draft: AssistantDraft, bounds: AssistantDraft | undefined) => {
+export const levelsWithin = (area: AssistantArea, draft: AssistantAccess, bounds: Bounds | undefined) => {
   const levels = assistantLevelsOf(area)
   const at = (level: AssistantLevel) =>
     effectiveDraft({ ...draft, assistantRules: withAssistantLevel(area, draft.assistantRules, level) }, bounds)
@@ -62,8 +66,8 @@ export const levelsWithin = (area: AssistantArea, draft: AssistantDraft, bounds:
 export const settledRules = (
   area: AssistantArea,
   next: AssistantRules,
-  saved: AssistantDraft,
-  bounds: AssistantDraft | undefined
+  saved: AssistantAccess,
+  bounds: Bounds | undefined
 ): AssistantRules => {
   const holds = effectiveDraft({ ...saved, assistantRules: next }, bounds).assistantRules
   if (!sameIn(area, holds, effectiveDraft(saved, bounds).assistantRules)) return next

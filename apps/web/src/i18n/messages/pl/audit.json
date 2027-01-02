@@ -78,6 +78,12 @@
         "create": "Utworzenie tokenu API",
         "revoke": "Unieważnienie tokenu API"
       },
+      "assistant": {
+        "connect": "Połączenie asystenta AI",
+        "renew": "Odnowienie tokenu asystenta AI",
+        "update": "Zmiana asystenta AI",
+        "disconnect": "Odłączenie asystenta AI"
+      },
       "initial_admin_password_file_deleted": "Usunięcie pliku z początkowym hasłem administratora",
       "initial_admin_password_file_delete_failed": "Usunięcie pliku z początkowym hasłem administratora",
       "confirmation": {
@@ -474,6 +480,7 @@
     "docker_engine": "Silnik Dockera",
     "docker_clean_up_settings": "Ustawienia czyszczenia Dockera",
     "access_rules": "Zasady dla tokenów API i asystentów AI",
-    "own_assistant_limits": "Limity własnych asystentów AI"
+    "own_assistant_limits": "Limity własnych asystentów AI",
+    "assistant": "Asystent AI"
   }
 }

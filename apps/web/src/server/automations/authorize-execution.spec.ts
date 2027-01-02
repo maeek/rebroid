@@ -11,16 +11,16 @@ import { orchestratorAutomationsClient as workflows } from '@/server/orchestrato
 import { assertDefinitionPermissions } from '@/server/orchestrator/automations/definition-permissions'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { readAccessRules } from '@/server/persistence/access-rules-repository'
-import { readOwnAssistantLimits } from '@/server/persistence/own-assistant-limits-repository'
+import { readLimitsOfAssistant } from '@/server/persistence/assistants-repository'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
-import { unlimitedOwnAssistants } from '@/shared/model/settings/own-assistant-limits'
+import { fullAssistantAccess } from '@/shared/model/settings/assistant-access'
 import { allPermissionIds, defaultUserPermissions } from '@/shared/permissions/permissions'
 import { executionAuthorizationInput } from './authorization-input'
 import { authorizeAutomationExecution } from './authorize-execution'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 vi.mock('@/server/persistence/access-rules-repository', () => ({ readAccessRules: vi.fn() }))
-vi.mock('@/server/persistence/own-assistant-limits-repository', () => ({ readOwnAssistantLimits: vi.fn() }))
+vi.mock('@/server/persistence/assistants-repository', () => ({ readLimitsOfAssistant: vi.fn() }))
 vi.mock('@/server/auth/user', () => ({ userService: { getUserById: vi.fn() } }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
@@ -52,6 +52,7 @@ const account = {
 describe('execution authorization', () => {
   beforeEach(() => {
     vi.mocked(readAccessRules).mockReturnValue(defaultAccessRules)
+    vi.mocked(readLimitsOfAssistant).mockReturnValue({ name: 'Claude', access: null })
     vi.mocked(userService.getUserById).mockResolvedValue(account as never)
     vi.mocked(apps.getApplication).mockResolvedValue({
       id: 'app',
@@ -116,10 +117,12 @@ describe('execution authorization', () => {
       assistantRules: { ...assistantRules, 'android.power': false, 'phones.connect': false }
     })
     const ask = (operation: 'start' | 'connect') =>
-      authorizeAutomationExecution({ ...input, operation, assistant: true })
+      authorizeAutomationExecution({ ...input, operation, assistant: 'claude' })
     await expect(ask('start')).rejects.toThrow('start or stop Android devices')
     await expect(ask('connect')).rejects.toThrow('connect or disconnect phones')
-    await expect(authorizeAutomationExecution({ ...input, assistant: true })).resolves.toMatchObject({ maxOpenApps: 1 })
+    await expect(authorizeAutomationExecution({ ...input, assistant: 'claude' })).resolves.toMatchObject({
+      maxOpenApps: 1
+    })
   })
   it('rechecks revoked command permissions', async () => {
     vi.mocked(workflows.listCommands).mockResolvedValue([
@@ -583,29 +586,24 @@ describe('execution authorization', () => {
     })
     it('holds a run that an assistant started to what its owner allows now', async () => {
       signIn(true)
-      const { assistantRules } = unlimitedOwnAssistants
+      const { assistantRules } = fullAssistantAccess
       vi.mocked(readAccessRules).mockReturnValue({ ...defaultAccessRules, assistantRules, shell: 'any' })
-      const token = { tokenId: 'token', scopes: ['machines:control', 'machines:shell', 'containers:use'] }
-      await expect(authorize([command], { token })).resolves.toMatchObject({ canUseInternet: false })
-      vi.mocked(readOwnAssistantLimits).mockReturnValueOnce({
-        shell: 'any',
-        assistantRules: { ...assistantRules, 'docker.read': false }
-      })
-      await expect(authorize([command], { token })).rejects.toThrow('Your own limits')
-      expect(readOwnAssistantLimits).toHaveBeenLastCalledWith('user')
+      const run = { token: { tokenId: 'claude', scopes: ['containers:use'] }, assistant: 'claude' }
+      await expect(authorize([command], run)).resolves.toMatchObject({ canUseInternet: false })
+      const access = { shell: 'any', assistantRules: { ...assistantRules, 'docker.read': false } } as const
+      vi.mocked(readLimitsOfAssistant).mockReturnValue({ name: 'Claude', access })
+      await expect(authorize([command], run)).rejects.toThrow('The assistant “Claude” may not')
+      expect(readLimitsOfAssistant).toHaveBeenLastCalledWith('user', 'claude')
     })
     it('holds a schedule or webhook that an assistant wrote to the rules too, although no token comes with it', async () => {
       signIn(true)
       await expect(authorize([command])).resolves.toMatchObject({ canUseInternet: false })
-      await expect(authorize([command], { assistant: true })).rejects.toThrow('The administrator does not let')
-      const { assistantRules } = unlimitedOwnAssistants
+      await expect(authorize([command], { assistant: 'claude' })).rejects.toThrow('The administrator does not let')
+      const { assistantRules } = fullAssistantAccess
       vi.mocked(readAccessRules).mockReturnValue({ ...defaultAccessRules, assistantRules, shell: 'any' })
-      await expect(authorize([command], { assistant: true })).resolves.toMatchObject({ canUseInternet: false })
-      vi.mocked(readOwnAssistantLimits).mockReturnValue({ assistantRules, shell: 'off' })
-      await expect(authorize([command], { assistant: true })).rejects.toThrow('Your own limits turn shell commands off')
-      vi.mocked(readOwnAssistantLimits).mockReturnValue(null)
-      const token = { tokenId: 'token', scopes: ['machines:control', 'containers:use'] }
-      await expect(authorize([command], { assistant: true, token })).rejects.toThrow('machines:shell')
+      await expect(authorize([command], { assistant: 'claude' })).resolves.toMatchObject({ canUseInternet: false })
+      vi.mocked(readLimitsOfAssistant).mockReturnValue({ name: 'Claude', access: { assistantRules, shell: 'off' } })
+      await expect(authorize([command], { assistant: 'claude' })).rejects.toThrow('shell commands')
     })
     it('refuses a workflow of another type', async () => {
       signIn(true)
@@ -621,7 +619,13 @@ describe('execution authorization', () => {
       [{ kind: 'container', name: 'db', hostId: 'lab' }, false],
       [{ kind: 'device', id: 'app' }, false]
     ])('takes the target %o: %s', (target, valid) => {
-      const request = { ownerUserId: 'user', operation: 'attach', definition: { spec: {} }, target, assistant: true }
+      const request = {
+        ownerUserId: 'user',
+        operation: 'attach',
+        definition: { spec: {} },
+        target,
+        assistant: 'claude'
+      }
       expect(executionAuthorizationInput.safeParse(request).success).toBe(valid)
       expect(executionAuthorizationInput.safeParse({ ...request, targetDeviceId: 'app' }).success).toBe(false)
     })

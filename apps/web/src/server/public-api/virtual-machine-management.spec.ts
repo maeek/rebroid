@@ -88,11 +88,11 @@ describe('managing virtual machines through the public API', () => {
   it('asks for the scope of what is done', async () => {
     const reader = tokenFor(['virtual-machines:read'])
     const older = tokenFor(['virtual-machines:use'])
-    const user = tokenFor(['virtual-machines:use', 'machines:control'])
+    const user = tokenFor(['virtual-machines:use', 'virtual-machines:write'])
     expect((await send(reader, 'POST', `${path}/power`, { action: 'start' })).status).toBe(403)
     expect((await send(older, 'POST', `${path}/power`, { action: 'start' })).status).toBe(403)
     expect((await send(reader, 'GET', '/virtual-machines?owner=all')).status).toBe(403)
-    expect((await send(user, 'DELETE', path, { disks: 'own' })).status).toBe(403)
+    expect((await send(older, 'DELETE', path, { disks: 'own' })).status).toBe(403)
     expect(api.changes).toEqual([])
     expect(await send(user, 'POST', `${path}/power`, { action: 'force-off' })).toMatchObject({
       status: 200,

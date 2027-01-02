@@ -1,10 +1,11 @@
 import { useId, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Hint } from '@/components/ui/hint'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
+import { featurePresentations } from '@/shared/capabilities'
+import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { shellRules, type AccessRules } from '@/shared/model/settings/access-rules'
 import {
   assistantRuleIds,
@@ -17,7 +18,6 @@ import {
   type AssistantRules
 } from '@/shared/model/settings/assistant-rules'
 import { pagePath } from '@/shared/navigation/path'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ActionSetting } from '@/shared/ui/rule-areas/action-setting'
 import { AreaRow } from '@/shared/ui/rule-areas/area-row'
@@ -31,95 +31,18 @@ import {
   pageAreas,
   settledRules,
   shellMarks,
-  type AssistantDraft
+  type Bounds
 } from './assistant-areas-model'
-import { useTokenCheck, type TokenCheck } from './use-token-check'
-import type { AssistantToken } from '@/shared/model/settings/assistant-token-check'
+import { useLockReasons } from './use-lock-reasons'
+import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
+import type { AssistantAccess } from '@/shared/model/settings/assistant-access'
 import type { PageAreaId } from '@/shared/ui/rule-areas/area-icons'
 
-const noToken = 'none'
-
-const TokenSelect = ({
-  tokens,
-  own,
-  check,
-  disabled
-}: {
-  tokens: readonly AssistantToken[]
-  /** All of them are the person's own, so that no name has to say whose they are. */
-  own: boolean
-  check: TokenCheck
-  disabled: boolean
-}) => {
-  const t = useTranslations('settingsAssistants.check')
-  const nameOf = ({ name, owner }: AssistantToken) => (own ? name : t('option', { token: name, owner: owner.name }))
-  return (
-    <Select
-      value={check.token?.id ?? noToken}
-      disabled={disabled || tokens.length === 0}
-      onValueChange={id => check.selectToken(id === noToken ? undefined : id)}
-    >
-      <SelectTrigger
-        aria-label={t('label')}
-        className={cn('w-full min-w-0', !check.token && 'text-foreground-muted')}
-      >
-        <SelectValue>
-          {(id: string) => {
-            const token = tokens.find(one => one.id === id)
-            if (token) return nameOf(token)
-            return !disabled && tokens.length === 0 ? t('empty') : t('label')
-          }}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent align='start'>
-        <SelectItem value={noToken}>{t('none')}</SelectItem>
-        {tokens.map(token => (
-          <SelectItem
-            key={token.id}
-            value={token.id}
-          >
-            {nameOf(token)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
-}
-
-/** How much is allowed, or what the checked token can do of it. */
-const CheckResult = ({ draft, own, check }: { draft: AssistantDraft; own: boolean; check: TokenCheck }) => {
-  const t = useTranslations('settingsAssistants.check')
-  const { token } = check
-  const { allowed, works, ...missing } = check.summary(draft.assistantRules)
-  if (!token) return t('allowed', { allowed, count: assistantRuleIds.length })
-  const owner = token.owner.name
-  if (!token.owner.usesTokens) return t('account', { owner })
-  return (
-    <span className='flex flex-wrap gap-x-1.5'>
-      <span className='text-foreground'>{t('works', { works, allowed })}</span>
-      {missing.token > 0 ? <span>{t('token', { count: missing.token })}</span> : null}
-      {missing.owner > 0 ? <span>{t('owner', { self: String(own), count: missing.owner, owner })}</span> : null}
-      {missing.feature > 0 ? <span>{t('feature', { count: missing.feature })}</span> : null}
-      <span>
-        {t.rich('expires', {
-          time: () => (
-            <DateTimeValue
-              compact
-              value={new Date(token.expiresAt).toISOString()}
-            />
-          )
-        })}
-      </span>
-    </span>
-  )
-}
-
-/** Every area with its level and, once open, its actions, and the check of a token against them. */
+/** Every area with its level and, once open, its actions. What cannot be allowed is locked and says why. */
 export const AssistantAreas = ({
   draft,
   saved,
   bounds,
-  tokens,
   administrator,
   disabled,
   loading,
@@ -127,11 +50,10 @@ export const AssistantAreas = ({
   shellLists,
   onChange
 }: {
-  draft: AssistantDraft
-  saved: AssistantDraft
-  /** What the administrator allows, where a person limits their own assistants. */
-  bounds?: AssistantDraft
-  tokens: readonly AssistantToken[]
+  draft: AssistantAccess
+  saved: AssistantAccess
+  /** For one assistant. The limit for all has none. */
+  bounds?: Bounds
   /** Whether the person may open the page of the features. */
   administrator: boolean
   disabled: boolean
@@ -139,18 +61,21 @@ export const AssistantAreas = ({
   /** The listed commands, which the search finds too. */
   shellCommands?: readonly string[]
   shellLists?: ReactNode
-  onChange: (draft: Partial<AssistantDraft>) => void
+  onChange: (draft: Partial<AssistantAccess>) => void
 }) => {
   const t = useTranslations('settingsAssistants')
-  const own = bounds !== undefined
-  const check = useTokenCheck(tokens, own)
+  const featureNames = useTranslations('platformFeatures.names')
+  const { manifest, isFeatureEnabled } = useFeatureFlags()
+  const lock = useLockReasons(bounds)
   const reasonId = useId()
   const search = useAreaSearch()
   const [announcement, setAnnouncement] = useState('')
+  const own = bounds !== undefined
   const effective = effectiveDraft(draft, bounds)
   const effectiveSaved = effectiveDraft(saved, bounds)
   const { assistantRules: rules, shell } = effective
-  const isLocked = (id: AssistantRuleId) => bounds !== undefined && !ruleAllows(bounds.assistantRules, id)
+  // While the features cannot be read, nothing is called off.
+  const isFeatureOff = (key: FeatureFlagKey) => manifest !== null && !isFeatureEnabled(key)
 
   const rowOf = (id: PageAreaId) => ({
     id,
@@ -162,21 +87,19 @@ export const AssistantAreas = ({
 
   const shellArea = () => {
     if (!search.areaMatches('shell') && !search.matches(...shellCommands)) return null
-    const reason = shell === 'off' ? undefined : check.reason(check.shell)
-    const most = bounds?.shell ?? 'any'
-    const isWithin = (value: AccessRules['shell']) => shellRules.indexOf(value) <= shellRules.indexOf(most)
-    const limit = most === 'any' ? undefined : t(`own.shell.most.${most}`)
+    const limit = lock.ofShell()
+    const most = bounds?.most.shell ?? 'any'
     return (
       <AreaRow<AccessRules['shell']>
         {...rowOf('shell')}
         key='shell'
-        summary={reason ?? limit ?? t('area.shell.description')}
-        marks={shellMarks(shell, reason === undefined)}
+        summary={limit ?? t('area.shell.description')}
+        marks={shellMarks(shell)}
         level={shell}
         options={shellRules.map(value => ({
           value,
           label: t(`shell.options.${value}`),
-          disabled: !isWithin(value)
+          disabled: shellRules.indexOf(value) > shellRules.indexOf(most)
         }))}
         // What holds already is no change, as for the other areas.
         onLevelChange={next => onChange({ shell: next === effectiveSaved.shell ? saved.shell : next })}
@@ -195,21 +118,14 @@ export const AssistantAreas = ({
     const name = t(`area.${area.id}.name`)
     const first = area.rules[0].id
     const { level, levels } = levelsWithin(area, draft, bounds)
-    const allowable = area.rules.filter(({ id }) => !isLocked(id)).length
+    const allowable = area.rules.filter(({ id }) => !lock.isLocked(id)).length
     const limited = allowable < area.rules.length
-    const featureOff = area.feature !== undefined && check.isFeatureOff(area.feature)
-    const { allowed, works } = check.summary(
-      rules,
-      area.rules.map(({ id }) => id)
-    )
+    const featureOff = area.feature !== undefined && isFeatureOff(area.feature)
+    const allowed = area.rules.filter(({ id }) => ruleAllows(rules, id)).length
 
     const summary = () => {
+      if (allowable === 0) return lock.ofArea(area)
       const limit = limited ? t('own.areaLimited', { allowed: allowable, count: area.rules.length }) : undefined
-      if (allowable === 0) return t('own.areaOff')
-      if (check.token && allowed > 0 && !featureOff) {
-        const checked = works === allowed ? t('check.areaAll') : t('check.areaSome', { works, allowed })
-        return [checked, limit].filter(Boolean).join(' · ')
-      }
       const custom = level === 'custom' ? t('customLevel', { allowed, count: area.rules.length }) : undefined
       return [custom, limit ?? t(`area.${area.id}.description`)].filter(Boolean).join(' · ')
     }
@@ -223,18 +139,12 @@ export const AssistantAreas = ({
       change(next)
     }
 
-    /** The area says it already when its feature is off, or when the administrator allows none of it. */
-    const reasonOf = (id: AssistantRuleId) => {
-      if (isLocked(id)) return allowable > 0 ? t('own.locked') : undefined
-      return rules[id] && !featureOff ? check.reasonOf(id) : undefined
-    }
-
     return (
       <AreaRow<AssistantLevel>
         {...rowOf(area.id)}
         key={area.id}
         summary={summary()}
-        marks={area.rules.map(({ id }) => check.markOf(rules, id))}
+        marks={area.rules.map(({ id }) => (ruleAllows(rules, id) ? 'works' : 'off'))}
         level={level}
         options={levels.map(({ level: value, blocked }) => ({
           value,
@@ -257,10 +167,18 @@ export const AssistantAreas = ({
               ) : undefined
             }
           >
-            {t('featureOffHint', { feature: check.featureName(area.feature) })}
+            {t('featureOffHint', { feature: featureNames(featurePresentations[area.feature].name) })}
           </Hint>
         ) : null}
-        {allowable === 0 ? <Hint id={`${reasonId}-${area.id}`}>{t('own.allLocked')}</Hint> : null}
+        {/* The row above says it to everybody who sees it, and each switch to a screen reader. */}
+        {allowable === 0 ? (
+          <p
+            id={`${reasonId}-${area.id}`}
+            className='sr-only'
+          >
+            {lock.ofArea(area)}
+          </p>
+        ) : null}
         <ul
           aria-label={name}
           className='divide-y divide-surface-border/45'
@@ -270,10 +188,11 @@ export const AssistantAreas = ({
               key={rule.id}
               rule={rule}
               allowed={rules[rule.id]}
-              reason={reasonOf(rule.id)}
+              // The area says it once where nothing in it can be allowed.
+              reason={allowable > 0 && lock.isLocked(rule.id) ? lock.ofRule(rule.id) : undefined}
               reasonId={allowable === 0 ? `${reasonId}-${area.id}` : undefined}
               modified={rules[rule.id] !== effectiveSaved.assistantRules[rule.id]}
-              disabled={disabled || isLocked(rule.id)}
+              disabled={disabled || lock.isLocked(rule.id)}
               onChange={on => decide(rule.id, on)}
             />
           ))}
@@ -292,37 +211,31 @@ export const AssistantAreas = ({
       >
         {announcement}
       </span>
-      <div className='grid min-w-0 gap-2 @min-[40rem]/rule-areas:grid-cols-2'>
-        <SearchField
-          value={search.query}
-          placeholder={t('search')}
-          disabled={loading}
-          onValueChange={search.setQuery}
-        />
-        <TokenSelect
-          tokens={tokens}
-          own={own}
-          check={check}
-          disabled={loading}
-        />
+      <div className='flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2'>
+        <h2 className='font-medium touch:text-lg/6'>{t('byArea')}</h2>
+        {loading ? (
+          <Skeleton className='h-5 w-44' />
+        ) : (
+          <p
+            role='status'
+            className='text-sm text-foreground-muted'
+          >
+            {t('allowed', {
+              allowed: assistantRuleIds.filter(id => ruleAllows(rules, id)).length,
+              count: assistantRuleIds.length
+            })}
+          </p>
+        )}
       </div>
-      {loading ? (
-        <Skeleton className='mx-1 h-5 w-52' />
-      ) : (
-        <div
-          role='status'
-          className='min-h-5 px-1 text-sm text-foreground-muted'
-        >
-          <CheckResult
-            draft={effective}
-            own={own}
-            check={check}
-          />
-        </div>
-      )}
+      <SearchField
+        value={search.query}
+        placeholder={t('search')}
+        disabled={loading}
+        onValueChange={search.setQuery}
+      />
       <div
         role='group'
-        aria-label={t('list')}
+        aria-label={t('areaList')}
         aria-busy={loading || undefined}
         className={cn(panelSurfaceClassName, 'min-w-0 divide-y divide-surface-border/45 border-0')}
       >

@@ -2,16 +2,41 @@
   "description": "让 Claude Code 等 AI 助手使用和管理你的机器和工作流。",
   "sections": "MCP 分区",
   "views": {
-    "overview": "连接",
-    "access": "工具权限"
+    "overview": "你的助手",
+    "everyone": "所有人的助手",
+    "limits": "统一上限"
   },
   "server": {
     "title": "MCP 服务器",
     "off": "MCP 服务器已关闭",
     "offHint": "开启之前，任何助手都无法连接。",
+    "offNow": "MCP 服务器已关闭。开启之前，任何助手都无法连接。",
     "turnOn": "开启",
     "notWorking": "服务器已开启，但助手无法连接。原因请查看<link>功能</link>页面。",
     "unavailable": "目前无法开启服务器。原因请查看<link>功能</link>页面。"
+  },
+  "list": {
+    "own": "你的助手",
+    "everyone": "所有人的助手",
+    "connect": "连接助手",
+    "none": "还没有助手",
+    "noneHint": "连接 Claude Code、Codex 或其他 AI 工具，并选择它可以做什么。",
+    "noneOfAnyone": "还没有人连接助手",
+    "custom": "自定义",
+    "otherTool": "其他 AI 工具",
+    "neverUsed": "尚未使用",
+    "lastUsed": "上次使用：<time></time>",
+    "expires": "令牌到期：<time></time>",
+    "expired": "令牌已过期：<time></time>",
+    "disconnect": "断开连接",
+    "disconnectOf": "断开 {owner} 的 {name}"
+  },
+  "disconnect": {
+    "title": "断开 {name}？",
+    "description": "其令牌会立即失效，需要重新连接才能再次使用。它创建或更改的工作流会保留。",
+    "confirm": "断开连接",
+    "pending": "正在断开…",
+    "done": "{name} 已断开"
   },
   "connect": {
     "tool": "AI 工具",
@@ -23,57 +48,72 @@
     "details": {
       "claudeCode": "在终端中运行一条命令",
       "codex": "在设置文件中添加几行",
-      "other": "任何支持 MCP 的工具"
+      "other": "任何支持 MCP 的工具",
+      "legend": "名称和令牌"
     },
-    "setup": "配置",
-    "token": "API 令牌",
-    "tokenHint": "助手使用它登录。你的令牌列在<link>安全</link>页面中。",
-    "tokenReady": "在你离开此页面之前，下方的配置会包含此令牌。之后将无法再次显示。",
-    "copyToken": "复制令牌",
+    "description": "选择 AI 工具以及它可以做什么，随后会显示配置。",
+    "access": "它可以做什么",
+    "accessHint": "之后可以随时更改，也可以逐项调整，无需重新连接。",
+    "name": "名称",
+    "submit": "连接",
+    "pending": "正在连接…",
+    "ready": "{name} 已可连接",
+    "readyHint": "复制配置即可完成。可在<link>助手页面</link>更改它可以做什么。",
+    "done": "完成"
+  },
+  "setup": {
+    "once": "复制的配置包含令牌。令牌只能在此时复制。",
+    "otherKeys": "部分工具使用不同的键名。",
+    "copy": "复制配置",
+    "copyToken": "仅复制令牌",
     "places": {
       "claudeCode": "在终端中运行",
       "codex": "添加到 ~/.codex/config.toml",
       "other": "添加到工具的 MCP 设置"
-    },
-    "placeholder": "请先生成令牌，或将 {placeholder} 替换为你已有的令牌。",
-    "otherKeys": "部分工具使用不同的键名。",
-    "address": "服务器地址",
-    "copy": "复制",
-    "copySetup": "复制配置",
-    "copyAddress": "复制地址"
+    }
   },
-  "scope": {
-    "label": "适用范围",
-    "everyone": "所有人",
-    "own": "仅自己",
-    "everyoneHint": "所有助手的权限上限。用户可以为自己的助手设置更严格的限制。",
-    "ownHint": "仅在管理员允许的范围内限制你自己的助手。"
+  "expiry": {
+    "label": "令牌有效期",
+    "days": "{days, plural, other {# 天}}"
+  },
+  "renew": {
+    "trigger": "更新令牌",
+    "title": "更新令牌？",
+    "description": "助手当前使用的令牌将失效。它可以做的事情保持不变。",
+    "submit": "更新",
+    "pending": "正在更新…",
+    "readyTitle": "在助手中替换令牌",
+    "done": "完成"
+  },
+  "limit": {
+    "hint": "任何助手的权限上限，无论由谁连接。用户在此范围内选择自己的每个助手可以做什么。",
+    "most": "助手的权限上限"
   },
   "own": {
-    "saveFailed": "无法保存你的限制",
+    "saveFailed": "无法保存助手的权限",
     "everything": {
       "name": "允许的全部操作",
-      "description": "管理员允许的最大范围"
+      "description": "管理员允许的一切，包括以后允许的"
     },
-    "presetBlocked": "超出管理员允许的范围",
-    "areaOff": "已被管理员关闭",
-    "areaLimited": "管理员允许 {count, number} 项操作中的 {allowed, number} 项",
-    "allLocked": "管理员已关闭此领域的所有操作。",
-    "locked": "已被管理员关闭。",
+    "presetBlocked": "没有更多可供你使用的操作",
+    "areaOff": "管理员不允许",
+    "areaNoAccess": "你的账户没有权限",
+    "areaUnavailable": "对你不可用",
+    "areaLimited": "{count, number} 项操作中有 {allowed, number} 项可供你使用",
+    "locked": "管理员不允许。",
     "shell": {
       "most": {
-        "off": "已被管理员关闭",
+        "off": "管理员不允许",
         "listed": "管理员仅允许列表中的命令"
       },
       "hints": {
-        "off": "你的助手不能运行 Shell 命令。",
+        "off": "此助手不能运行 Shell 命令。",
         "listed": "仅允许管理员列表中的命令。"
       }
     }
   },
-  "saveFailed": "无法保存规则",
+  "saveFailed": "无法保存上限",
   "preset": {
-    "title": "起点",
     "look": {
       "name": "仅查看",
       "description": "查看屏幕、列表和日志"
@@ -91,30 +131,13 @@
       "description": "还包括 Docker、主机和 Rebroid"
     }
   },
+  "byArea": "按领域",
+  "allowed": "已允许 {allowed, number} / {count, number} 项操作",
   "search": "搜索操作",
   "noResults": "没有匹配的操作。",
-  "list": "按领域列出的操作",
-  "check": {
-    "label": "检查令牌",
-    "none": "不检查令牌",
-    "empty": "没有可检查的令牌",
-    "option": "{token} · {owner}",
-    "expires": "<time></time>过期",
-    "allowed": "已允许 {allowed, number} / {count, number} 项操作",
-    "works": "此令牌可以使用 {allowed, number} 项已允许操作中的 {works, number} 项。",
-    "token": "{count, number} 项缺少令牌权限范围。",
-    "owner": "{self, select, true {你} other {{owner} }}缺少其中 {count, number} 项的权限。",
-    "feature": "{count, number} 项所属的功能已关闭。",
-    "account": "{owner} 目前无法使用 API 令牌，因此此令牌无法执行任何操作。",
-    "areaAll": "此令牌可以使用所有已允许的操作",
-    "areaSome": "此令牌可以使用 {allowed, number} 项已允许操作中的 {works, number} 项"
-  },
   "why": {
-    "token": "令牌缺少权限范围 {scope}。",
-    "owner": "{self, select, true {你} other {{owner} }}缺少权限：{permissions}。",
-    "administrator": "{self, select, true {你} other {{owner} }}不是管理员。",
-    "feature": "功能已关闭。",
-    "account": "{owner} 目前无法使用 API 令牌。"
+    "administrator": "你不是管理员。",
+    "permissions": "你缺少权限：{permissions}。"
   },
   "level": {
     "label": "{area}的访问权限",
@@ -131,7 +154,7 @@
   "openFeatures": "打开功能",
   "alsoOn": "同时开启：{name}",
   "allOff": "{area}已关闭。没有“{name}”，该领域的其他操作都无法使用。",
-  "never": "令牌的权限范围和其所有者的权限同样生效。助手始终无法使用：这些规则、API 令牌、密码、多重身份验证、会话以及备份恢复。Rebroid 自身的容器始终会被拒绝。",
+  "never": "所有者的权限同样生效。助手始终无法使用：此页面、API 令牌、密码、多重身份验证、会话以及备份恢复。Rebroid 自身的容器始终会被拒绝。",
   "area": {
     "screen": {
       "name": "屏幕",
@@ -299,7 +322,7 @@
     "hints": {
       "off": "任何助手都不能运行 Shell 命令。",
       "listed": "仅允许以列表中任一项开头的命令。",
-      "any": "令牌所有者可以运行的任何命令，包括会删除数据的命令。"
+      "any": "其所有者可以运行的任何命令，包括会删除数据的命令。"
     },
     "androidCommands": "在 Android 设备上",
     "androidCommandsHint": "输入命令即可查看是否允许，或将其添加。",
@@ -325,5 +348,6 @@
     "alreadyAllowed": "已由“{command}”允许。",
     "willAllow": "尚未允许。添加后，将允许所有以“{command}”开头的命令。",
     "full": "列表已满，最多 {max, number} 个命令。"
-  }
+  },
+  "areaList": "按领域列出的操作"
 }

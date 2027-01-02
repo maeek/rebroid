@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { readAccessRules } from '@/server/persistence/access-rules-repository'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
-import { unlimitedOwnAssistants } from '@/shared/model/settings/own-assistant-limits'
 import { orchestratorAutomationsClient } from './client'
 import { addWebhookListenerAction, setWebhookEnabledAction, updateWebhookListenerAction } from './webhook-actions'
 import { webhookClient } from './webhook-client'
@@ -14,8 +13,8 @@ import type { PermissionId } from '@/shared/permissions/permissions'
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/persistence/access-rules-repository', () => ({ readAccessRules: vi.fn() }))
-vi.mock('@/server/persistence/own-assistant-limits-repository', () => ({
-  readOwnAssistantLimits: () => unlimitedOwnAssistants
+vi.mock('@/server/persistence/assistants-repository', () => ({
+  readLimitsOfAssistant: () => ({ name: 'Claude', access: null })
 }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../applications/catalog-client', () => ({ orchestratorAppCatalogClient: { getViewerRuntime: vi.fn() } }))
@@ -103,7 +102,7 @@ describe('the machine of a webhook listener', () => {
   // A delivery has the rights of the account, and asks for no scope and no rule for assistants.
   it.each([
     ['a token', { tokenId: 'token', scopes: ['workflows:write', 'virtual-machines:control'] }],
-    ['a workflow of an assistant', { assistant: true }]
+    ['a workflow of an assistant', { assistant: 'claude' }]
   ])('lets %s turn a webhook on only with what its workflows do', async (_, caller) => {
     signIn([...everything, 'virtual-machines:delete'], caller)
     vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({

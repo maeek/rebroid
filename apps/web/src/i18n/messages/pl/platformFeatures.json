@@ -47,7 +47,7 @@
   },
   "destinations": {
     "ocr": "Ustawienia połączenia",
-    "mcp": "Dostęp do narzędzi",
+    "mcp": "Limit dla wszystkich asystentów",
     "firewall": "Otwórz zaporę",
     "egressGateways": "Zarządzaj bramami wyjściowymi",
     "remoteDesktops": "Ustawienia połączenia",

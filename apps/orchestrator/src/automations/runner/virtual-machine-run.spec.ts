@@ -1,3 +1,4 @@
+import { assistantSource } from '@rebroid/core/access/headers';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { RequestSource } from '@rebroid/core/access/headers';
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
@@ -255,14 +256,14 @@ describe('a workflow run on a virtual machine', () => {
           inputs: { template: JSON.stringify({ id: template.id }) },
           inputRevision: 0,
         },
-        'assistant',
+        assistantSource('codex'),
       );
       expect(answer).not.toHaveProperty('targetDeviceId');
       await expect(world.finished(id)).resolves.toMatchObject({
         status: 'success',
       });
       expect(world.act.mock.calls[0][0]).toMatchObject({
-        origin: { trigger: 'manual', assistant: true },
+        origin: { trigger: 'manual', assistant: 'codex' },
         with: { template: { id: template.id } },
       });
     });

@@ -1,3 +1,4 @@
+import type { AssistantMark } from '@rebroid/core/access/assistant-mark';
 import {
   AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER,
   isDefaultAiCapability,
@@ -174,8 +175,8 @@ export class AutomationRunAuthorizationService {
 interface AutomationAuthorizationRequest extends TargetAuthorizationRequest {
   webhook?: true;
   apiTokenId?: string;
-  /** An AI assistant wrote or started the run. */
-  assistant?: true;
+  /** The AI assistants that wrote or started the run. */
+  assistant?: AssistantMark;
 }
 
 /** Names the step and the permission when web says which one the owner lacks. */

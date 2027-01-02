@@ -636,7 +636,7 @@ it('lets a webhook lose only what its workflow names or its run created', async 
 
 it('tells web for whom it asks', async () => {
   const workflow = world.edit([step('rebroid.vm.list', { id: 'list' })], null);
-  workflow.changedByAssistant = true;
+  workflow.changedByAssistants = 'codex';
   const { id } = await world.runner.enqueue(
     workflow,
     AutomationRunTrigger.Api,
@@ -646,13 +646,13 @@ it('tells web for whom it asks', async () => {
   expect(world.act.mock.calls[0][0].origin).toEqual({
     trigger: 'api',
     apiTokenId: 'token',
-    assistant: true,
+    assistant: 'codex',
   });
   expect(world.authorization.assertAllowed).toHaveBeenCalledWith(
     'owner',
     expect.anything(),
     null,
-    expect.objectContaining({ assistant: true }),
+    expect.objectContaining({ assistant: 'codex' }),
     expect.anything(),
   );
 });

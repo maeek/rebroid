@@ -1,3 +1,4 @@
+import { joinAssistantMarks } from '@rebroid/core/access/assistant-mark';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import type {
@@ -65,11 +66,17 @@ export type RunGrants = Pick<
   'apiGrant' | 'assertWebhookGrant' | 'assistant'
 >;
 
-/** A workflow that an assistant changed last runs by the rules for assistants, whoever starts it. */
+/** A workflow that an assistant changed last keeps to its limits, whoever starts it. */
 export const withWorkflowMark = <Options extends RunGrants>(
   options: Options,
-  { changedByAssistant }: Pick<Automation, 'changedByAssistant'>,
-): Options => (changedByAssistant ? { ...options, assistant: true } : options);
+  { changedByAssistants }: Pick<Automation, 'changedByAssistants'>,
+): Options =>
+  changedByAssistants
+    ? {
+        ...options,
+        assistant: joinAssistantMarks(options.assistant, changedByAssistants),
+      }
+    : options;
 
 /** What web checks the account for. Nothing for a run without a machine, whose steps web checks one by one. */
 export const authorizedTarget = (target: WorkflowTarget) => {

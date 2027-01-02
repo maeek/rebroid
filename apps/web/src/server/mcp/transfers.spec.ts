@@ -2,9 +2,8 @@ import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET, POST } from '@/app/api/mcp/transfers/[ticket]/route'
 import { recordAuditEvent } from '@/server/audit/events'
-import { issueApiToken, revokeApiToken } from '@/server/auth/api-tokens'
 import { writeAccessRules } from '@/server/persistence/access-rules-repository'
-import { changeOwnAssistantLimits } from '@/server/persistence/own-assistant-limits-repository'
+import { changeAssistant, disconnectAssistant } from '@/server/persistence/assistants-repository'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { previewFeature } from '@/shared/testing/preview-features'
@@ -32,15 +31,14 @@ const apk = {
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z'
 }
-const assistant: ApiTokenScope[] = ['machines:control', 'apks:write', 'apps:read', 'apps:write']
 
 describe('the addresses for one file', () => {
   const api = usePublicMachineApi()
 
-  const addressFor = async (path: string, body?: unknown, scopes = assistant) => {
-    const answer = await api.send(api.tokenFor(scopes), 'POST', path, body)
+  const addressFor = async (path: string, body?: object, by = api.connect()) => {
+    const answer = await api.ask(by, 'POST', path, body)
     expect(answer.status).toBe(201)
-    return (answer.body as { url: string }).url
+    return (answer.body as unknown as { url: string }).url
   }
   const use = (url: string, { method = 'POST', headers = {}, viaEdge = false } = {}) => {
     const secret = url.split('/').at(-1)!
@@ -97,10 +95,10 @@ describe('the addresses for one file', () => {
   })
 
   it('asks again whether the token and the rules still allow it', async () => {
-    const { token, credential } = issueApiToken(api.identity, { name: 'token', scopes: assistant, expiryDays: 7 })
-    const { body } = await api.send(credential, 'POST', '/apks/upload-addresses')
-    revokeApiToken(api.identity, token.id)
-    expect((await use((body as { url: string }).url)).status).toBe(401)
+    const gone = api.connect()
+    const old = await addressFor('/apks/upload-addresses', undefined, gone)
+    disconnectAssistant(gone.id)
+    expect((await use(old)).status).toBe(401)
 
     const url = await addressFor('/apks/upload-addresses')
     block('apk.upload')
@@ -109,18 +107,20 @@ describe('the addresses for one file', () => {
     expect(await refused.text()).toContain('apk.upload')
 
     writeAccessRules(defaultAccessRules)
-    const later = await addressFor('/apks/upload-addresses')
-    changeOwnAssistantLimits('admin', { assistantRules: { 'apk.upload': false } })
-    expect(await (await use(later)).text()).toContain('Your own limits')
+    const limited = api.connect()
+    const later = await addressFor('/apks/upload-addresses', undefined, limited)
+    changeAssistant('admin', limited.id, { assistantRules: { 'apk.upload': false } })
+    expect(await (await use(later)).text()).toContain('The assistant “Claude”')
     expect(uploads()).toBe(0)
   })
 
-  it('gives out a file only for a token that controls machines or has the scope for files', async () => {
+  it('gives out a file to a script only for a token with the scope for files', async () => {
     const path = `/apps/${id}/file-download-addresses`
     const body = { path: '/data/media/0/plans.txt' }
     const older: ApiTokenScope[] = ['apps:read', 'apps:write']
     expect((await api.send(api.tokenFor(older), 'POST', path, body)).status).toBe(403)
-    const url = await addressFor(path, body, [...older, 'apps:files'])
+    const answer = await api.send(api.tokenFor([...older, 'apps:files']), 'POST', path, body)
+    const { url } = answer.body as unknown as { url: string }
     expect((await use(url, { method: 'GET' })).status).toBe(200)
   })
 
@@ -143,8 +143,8 @@ describe('the addresses for one file', () => {
   })
 
   it('opens only so many for one token', async () => {
-    const credential = api.tokenFor(assistant)
-    const ask = () => api.send(credential, 'POST', '/apks/upload-addresses')
+    const by = api.connect()
+    const ask = () => api.ask(by, 'POST', '/apks/upload-addresses')
     for (let opened = 0; opened < 10; opened++) expect((await ask()).status).toBe(201)
     expect((await ask()).status).toBe(429)
   })
@@ -159,7 +159,7 @@ describe('the addresses for one file', () => {
 
   it('needs the rule for deleting files to replace one, and no path leaves the data of the device', async () => {
     const path = `/apps/${id}/file-upload-addresses`
-    const ask = (body: object) => api.send(api.tokenFor(assistant), 'POST', path, body)
+    const ask = (body: object) => api.ask(api.connect(), 'POST', path, body)
     block('android.deleteFiles')
     expect((await ask({ path: '/data/media/0', overwrite: false })).status).toBe(201)
     expect((await ask({ path: '/data/media/0', overwrite: true })).status).toBe(403)

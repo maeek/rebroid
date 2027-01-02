@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { authenticateApiToken, issueApiToken, revokeApiToken } from '@/server/auth/api-tokens'
+import { authenticateAssistant, connectAssistant } from '@/server/auth/assistants'
 import { userService } from '@/server/auth/user'
 import { resetDatabaseForTests } from '@/server/persistence/database'
 import { completeTestAdministratorSetup } from '@/test/test-administrator'
@@ -98,7 +99,15 @@ describe('business directory endpoints', () => {
   it('keeps an assistant from giving itself or anyone else more than an administrator did', async () => {
     const scopes: ApiTokenScope[] = ['users:write', 'users:manage-admins', 'groups:write']
     const script = directoryToken(scopes).context
-    const assistant = directoryToken([...scopes, 'machines:control']).context
+    const { credential } = connectAssistant(admin.identity, {
+      name: 'Claude',
+      tool: 'claudeCode',
+      access: null,
+      expiryDays: 7
+    })
+    const headers = { authorization: `Bearer ${credential}` }
+    const actor = authenticateAssistant(new Request('https://rebroid.example/api/mcp', { headers }))
+    const assistant = { ...script, actor }
     const operation = (method: string, path: string) =>
       directoryOperations.find(op => op.method === method && op.path === path)!
     const refused = { status: 403, message: expect.stringContaining('AI assistants cannot') }

@@ -1,3 +1,4 @@
+import { assistantSource } from '@rebroid/core/access/headers';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   updateWebhookListenerSchema,
@@ -384,7 +385,7 @@ describe('webhooks of workflows without a machine', () => {
       'owner',
       world.endpoint.id,
       alone,
-      'assistant',
+      assistantSource('codex'),
     );
     expect(listeners).toMatchObject([{ changedByAssistant: true }]);
     expect(listeners[0]).not.toHaveProperty('target');
@@ -404,7 +405,7 @@ describe('webhooks of workflows without a machine', () => {
       'owner',
       expect.anything(),
       null,
-      expect.objectContaining({ webhook: true, assistant: true }),
+      expect.objectContaining({ webhook: true, assistant: 'codex' }),
     );
   });
 });

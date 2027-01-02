@@ -176,7 +176,7 @@ export const RunLimits = ({
           </div>
           <div
             role='group'
-            aria-label={words('list')}
+            aria-label={words('areaList')}
             aria-busy={loading || undefined}
             className={cn(panelSurfaceClassName, 'min-w-0 divide-y divide-surface-border/45 border-0')}
           >

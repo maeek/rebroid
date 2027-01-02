@@ -56,11 +56,11 @@ describe('orchestrator request helpers', () => {
     const owner = { ownerUserId: 'user-1', isPlatformAdmin: false, permissions: {}, quotas: {} as never }
     await ask()
     await withOperationActor({ ...owner, tokenId: 'script', scopes: ['runs:start'] }, ask)
-    await withOperationActor({ ...owner, tokenId: 'claude', scopes: ['machines:control'] }, ask)
+    await withOperationActor({ ...owner, tokenId: 'claude', scopes: ['runs:start'], assistant: 'claude' }, ask)
     const sources = vi
       .mocked(global.fetch)
       .mock.calls.map(([, init]) => new Headers(init?.headers).get('x-rebroid-request-source'))
-    expect(sources).toEqual(['console', 'api-token', 'assistant'])
+    expect(sources).toEqual(['console', 'api-token', 'assistant:claude'])
   })
 
   it('rejects orchestrator API paths outside the API root', async () => {

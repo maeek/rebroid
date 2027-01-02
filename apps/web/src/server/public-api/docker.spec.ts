@@ -223,8 +223,7 @@ describe('Docker through the public API', () => {
     const run = '/platform/docker/clean-up/run'
     const removed = { containers: 0, networks: 0, images: 0, volumes: 0, buildCacheBytes: null }
     api.answers[`POST ${run}`] = { state: 'running', chosen: 1, removed, finishedAt: null }
-    const cleanUp = (body: object) =>
-      send(tokenFor([...scopes, 'machines:control']), 'POST', '/docker/clean-up/run', body)
+    const cleanUp = (body: object) => api.ask(api.connect(), 'POST', '/docker/clean-up/run', body)
     expect((await cleanUp({ containers: ['web'] })).status).toBe(403)
     expect(api.changes).toEqual([])
     expect((await cleanUp({ volumes: ['data'] })).status).toBe(202)
@@ -237,7 +236,7 @@ describe('Docker through the public API', () => {
       volumes: { include: false },
       buildCache: { include: false, days: 7 }
     }
-    const saved = await send(tokenFor([...scopes, 'machines:control']), 'PATCH', '/docker/clean-up/settings', settings)
+    const saved = await api.ask(api.connect(), 'PATCH', '/docker/clean-up/settings', settings)
     expect(saved).toMatchObject({
       status: 403,
       body: { error: { message: expect.stringContaining('(docker.remove)') } }

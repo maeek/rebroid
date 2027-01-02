@@ -20,6 +20,13 @@ import type { PermissionId } from '@/shared/permissions/permissions'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
+vi.mock('@/server/persistence/access-rules-repository', async () => {
+  const { defaultAccessRules } = await import('@/shared/model/settings/access-rules')
+  return { readAccessRules: () => defaultAccessRules }
+})
+vi.mock('@/server/persistence/assistants-repository', () => ({
+  readLimitsOfAssistant: () => ({ name: 'Claude', access: null })
+}))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../applications/catalog-client', () => ({ orchestratorAppCatalogClient: { getViewerRuntime: vi.fn() } }))
 vi.mock('./workflow-device-options', () => ({ readVisibleVirtualMachines: vi.fn() }))
@@ -118,7 +125,7 @@ it('runs the other schedules when one needs a permission the account lacks', asy
 it('lets an assistant pause a schedule that runs a workflow known only later, and neither turn it on nor start it', async () => {
   vi.mocked(getCurrentUserContext).mockResolvedValue({
     ownerUserId: 'owner',
-    assistant: true,
+    assistant: 'claude',
     permissions: { 'automations:manage': true, 'automations:run': true }
   } as Awaited<ReturnType<typeof getCurrentUserContext>>)
   const workflow = { $ref: { source: 'stepOutput', stepId: 'before', outputKey: 'item' } }

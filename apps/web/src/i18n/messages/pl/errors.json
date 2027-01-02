@@ -66,6 +66,10 @@
     "expiryTooLong": "Token może być ważny najwyżej {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}.",
     "invalidId": "Nieprawidłowy identyfikator tokenu."
   },
+  "assistants": {
+    "invalidInput": "Wybierz nazwę, to, co może robić asystent, i ważność jego tokenu.",
+    "notConnected": "Ten asystent nie jest już połączony."
+  },
   "limits": {
     "openApps": "Osiągnięto limit otwartych aplikacji. Zatrzymaj jedną z nich, zanim uruchomisz kolejną.",
     "hostDisk": "Serwer ma {freeGb, number} GB wolnego miejsca na dysku, a nowe zadania wymagają co najmniej {minimumGb, number} GB."

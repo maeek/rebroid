@@ -1,17 +1,18 @@
 'use server'
 
+import { joinAssistantMarks } from '@rebroid/core/access/assistant-mark'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { withOperationActor } from '@/server/auth/operation-actor'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteInput } from '@/server/http/route-input'
-import { isAssistant } from '@/server/orchestrator/automations/assistant-rules'
 import { executeShortcut, validateShortcutExecution } from '@/server/orchestrator/automations/shortcut-execution'
 import { assertMayUseKind } from '@/server/orchestrator/automations/target-permissions'
 import {
   deleteShortcuts,
   getShortcut,
+  readShortcutMark,
   saveMachineShortcut,
   saveShortcut
 } from '@/server/persistence/workflow-shortcuts-repository'
@@ -35,8 +36,8 @@ const withoutContainerId = ({ target, ...settings }: WorkflowShortcutInput): Wor
 
 /** Only a person who saves it in the console lifts the mark of an assistant. Another token leaves it as it is. */
 const savedByAssistant = (user: Awaited<ReturnType<typeof shortcutUser>>) => {
-  if (isAssistant(user)) return true
-  return user.tokenId === undefined && !user.workflow ? false : undefined
+  if (user.assistant) return user.assistant
+  return user.tokenId === undefined && !user.workflow ? null : undefined
 }
 
 function refreshShortcutPages() {
@@ -149,8 +150,9 @@ export async function runShortcutAction(
         invocationKey: parseRouteInput(z.uuid(), invocationKey)
       }
       const inputs = parseRouteInput(reviewedShortcutInputs.optional(), reviewed)
-      if (!saved.changedByAssistant) return executeShortcut(user, saved, invocation, inputs)
-      const marked = { ...user, assistant: true as const }
+      const assistant = joinAssistantMarks(user.assistant, readShortcutMark(user.ownerUserId, saved.id))
+      if (!assistant) return executeShortcut(user, saved, invocation, inputs)
+      const marked = { ...user, assistant }
       return withOperationActor(marked, () => executeShortcut(marked, saved, invocation, inputs))
     },
     { fallbackMessage: 'Could not run this shortcut. Check the workflow and target.' }

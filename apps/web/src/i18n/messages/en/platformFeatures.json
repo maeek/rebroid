@@ -47,7 +47,7 @@
   },
   "destinations": {
     "ocr": "Connection settings",
-    "mcp": "Tool access",
+    "mcp": "Limit for all assistants",
     "firewall": "Open firewall",
     "egressGateways": "Manage egress gateways",
     "remoteDesktops": "Connection settings",

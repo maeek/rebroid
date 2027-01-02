@@ -35,7 +35,7 @@ export class AutomationsRepository {
         name: workflow.name,
         description: workflow.description,
         definitionJson: workflow.definitionJson,
-        changedByAssistant: workflow.changedByAssistant,
+        changedByAssistants: workflow.changedByAssistants,
         inputSecretsJson: workflow.inputSecretsJson,
         inputRevision: revision + 1,
       },

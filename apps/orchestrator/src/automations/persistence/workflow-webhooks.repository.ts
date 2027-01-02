@@ -104,7 +104,7 @@ export class WorkflowWebhooksRepository {
     endpointId: string,
   ): Promise<StoredListener[]> {
     const rows: ListenerRow[] = await db.query(
-      'SELECT id,configJson,definitionHash,revision,inputSecretsJson,changedByAssistant,targetKind,targetHostId,targetDeviceId FROM workflow_webhook_listeners WHERE endpointId=? ORDER BY rowid',
+      'SELECT id,configJson,definitionHash,revision,inputSecretsJson,changedByAssistants,targetKind,targetHostId,targetDeviceId FROM workflow_webhook_listeners WHERE endpointId=? ORDER BY rowid',
       [endpointId],
     );
     return rows.map(readListener);
@@ -116,7 +116,7 @@ export class WorkflowWebhooksRepository {
       endpoints.map(({ id }) => [id, [] as ListenerView[]]),
     );
     const rows = await db.query<ListenerViewRow[]>(
-      `SELECT listener.id, endpointId, revision, configJson, definitionHash, listener.changedByAssistant, targetKind, targetHostId, targetDeviceId, workflow.definitionJson, workflow.name AS workflowName,
+      `SELECT listener.id, endpointId, revision, configJson, definitionHash, listener.changedByAssistants, targetKind, targetHostId, targetDeviceId, workflow.definitionJson, workflow.name AS workflowName,
          (SELECT json_group_array(key) FROM json_each(listener.inputSecretsJson)) AS configuredKeysJson
        FROM workflow_webhook_listeners listener JOIN automations workflow ON workflow.id=listener.workflowId
        WHERE endpointId IN (SELECT value FROM json_each(?))
@@ -143,7 +143,7 @@ export class WorkflowWebhooksRepository {
         revision: row.revision,
         needsReview:
           row.definitionHash !== hashWebhookValue(row.definitionJson),
-        ...(row.changedByAssistant && { changedByAssistant: true as const }),
+        ...(row.changedByAssistants && { changedByAssistant: true as const }),
         configuredSecrets: readStored(
           namesSchema,
           row.configuredKeysJson,
@@ -384,7 +384,7 @@ export class WorkflowWebhooksRepository {
       definitionHash,
       inputSecretsJson,
       workflowRevision,
-      changedByAssistant,
+      changedByAssistants,
     }: ListenerWrite,
   ) {
     return this.transaction(async (db) => {
@@ -405,7 +405,7 @@ export class WorkflowWebhooksRepository {
         ? storedTargetColumns(target)
         : noMachineColumns(config.workflowId);
       await db.query(
-        'INSERT INTO workflow_webhook_listeners(id,endpointId,workflowId,targetKind,targetHostId,targetDeviceId,definitionHash,configJson,inputSecretsJson,changedByAssistant) VALUES(?,?,?,?,?,?,?,?,?,?)',
+        'INSERT INTO workflow_webhook_listeners(id,endpointId,workflowId,targetKind,targetHostId,targetDeviceId,definitionHash,configJson,inputSecretsJson,changedByAssistants) VALUES(?,?,?,?,?,?,?,?,?,?)',
         [
           listenerId,
           id,
@@ -416,7 +416,7 @@ export class WorkflowWebhooksRepository {
           definitionHash,
           JSON.stringify(config),
           inputSecretsJson,
-          Number(changedByAssistant),
+          changedByAssistants,
         ],
       );
       return this.view(db, row);
@@ -425,7 +425,7 @@ export class WorkflowWebhooksRepository {
 
   async getListener(owner: string, id: string, listenerId: string) {
     const [row] = await this.db.query<ListenerRow[]>(
-      `SELECT l.id, l.configJson, l.definitionHash, l.revision, l.inputSecretsJson, l.changedByAssistant,
+      `SELECT l.id, l.configJson, l.definitionHash, l.revision, l.inputSecretsJson, l.changedByAssistants,
          l.targetKind, l.targetHostId, l.targetDeviceId
        FROM workflow_webhook_listeners l JOIN workflow_webhooks w ON w.id=l.endpointId
        WHERE w.ownerUserId=? AND w.id=? AND l.id=?`,
@@ -446,7 +446,7 @@ export class WorkflowWebhooksRepository {
       definitionHash,
       inputSecretsJson,
       workflowRevision,
-      changedByAssistant,
+      changedByAssistants,
     }: ListenerWrite & { revision: number },
   ) {
     return this.transaction(async (db) => {
@@ -461,7 +461,7 @@ export class WorkflowWebhooksRepository {
         ? storedTargetColumns(target)
         : noMachineColumns(config.workflowId);
       const updated: unknown[] = await db.query(
-        'UPDATE workflow_webhook_listeners SET revision=revision+1,targetKind=?,targetHostId=?,targetDeviceId=?,configJson=?,definitionHash=?,inputSecretsJson=?,changedByAssistant=? WHERE id=? AND endpointId=? AND revision=? RETURNING id',
+        'UPDATE workflow_webhook_listeners SET revision=revision+1,targetKind=?,targetHostId=?,targetDeviceId=?,configJson=?,definitionHash=?,inputSecretsJson=?,changedByAssistants=? WHERE id=? AND endpointId=? AND revision=? RETURNING id',
         [
           targetKind,
           targetHostId,
@@ -469,7 +469,7 @@ export class WorkflowWebhooksRepository {
           JSON.stringify(config),
           definitionHash,
           inputSecretsJson,
-          Number(changedByAssistant),
+          changedByAssistants,
           listenerId,
           id,
           revision,

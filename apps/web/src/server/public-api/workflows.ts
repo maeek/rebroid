@@ -316,7 +316,7 @@ export const workflowOperations = [
       description: 'Newest first. `status` finds the failed ones.',
       query: allRunsQuery,
       // It names workflows that a token had to know before.
-      besides: ['machines:control', 'workflows:read'],
+      besides: ['workflows:read'],
       response: z.object(listPageOf(runResponse.omit({ failureCode: true })))
     },
     async ({ actor, url }) => {

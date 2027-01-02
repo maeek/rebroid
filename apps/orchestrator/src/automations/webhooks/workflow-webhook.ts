@@ -1,3 +1,4 @@
+import type { AssistantMark } from '@rebroid/core/access/assistant-mark';
 import { ConflictException } from '@nestjs/common';
 import { createHash, createHmac } from 'node:crypto';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
@@ -59,7 +60,7 @@ export interface StoredListener extends ListenerConfig {
   inputSecretsJson: string;
   id: string;
   definitionHash: string;
-  changedByAssistant?: true;
+  changedByAssistants: AssistantMark | null;
 }
 type ListenerMachine = Pick<
   ListenerConfig,

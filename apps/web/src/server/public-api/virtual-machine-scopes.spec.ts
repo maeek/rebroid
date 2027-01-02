@@ -26,7 +26,7 @@ describe('the public API and virtual machines', () => {
   const { send, tokenFor } = api
 
   /** What only a token with `virtual-machines:use` may do. */
-  const uses: [string, string, string, unknown?][] = [
+  const uses: [string, string, string, object?][] = [
     ['validate a workflow', 'POST', '/workflows/validate', { yaml: 'kind: Workflow' }],
     ['create a workflow', 'POST', '/workflows', { yaml: 'kind: Workflow' }],
     ['save a workflow', 'PATCH', `/workflows/${workflowId}`, { yaml: 'kind: Workflow' }],
@@ -110,11 +110,11 @@ describe('the public API and virtual machines', () => {
       })
     const opens = uses.filter(([, method, path]) => path.startsWith('/webhooks') && !path.endsWith('/listeners'))
     expect(opens).toHaveLength(5)
-    const assistant = tokenFor(apiTokenScopes)
-    const script = tokenFor(apiTokenScopes.filter(scope => scope !== 'machines:control'))
+    const assistant = api.connect()
+    const script = tokenFor(apiTokenScopes)
     block(rule => rule === 'vm.start')
     for (const [name, method, path, body] of opens)
-      expect(await send(assistant, method, path, body), name).toMatchObject({
+      expect(await api.ask(assistant, method, path, body), name).toMatchObject({
         status: 403,
         body: { error: { message: expect.stringContaining('(vm.start)') } }
       })
@@ -124,9 +124,9 @@ describe('the public API and virtual machines', () => {
 
     api.changes = []
     block(rule => rule !== 'workflow.read' && rule !== 'workflow.triggers')
-    expect((await send(assistant, 'PATCH', '/webhooks/webhook', { enabled: false })).status).toBe(200)
-    expect((await send(assistant, 'DELETE', '/webhooks/webhook/listeners/listener')).status).toBe(200)
-    expect((await send(assistant, 'DELETE', '/webhooks/webhook')).status).toBe(200)
+    expect((await api.ask(assistant, 'PATCH', '/webhooks/webhook', { enabled: false })).status).toBe(200)
+    expect((await api.ask(assistant, 'DELETE', '/webhooks/webhook/listeners/listener')).status).toBe(200)
+    expect((await api.ask(assistant, 'DELETE', '/webhooks/webhook')).status).toBe(200)
     expect(api.changes).toHaveLength(3)
   })
 
@@ -163,7 +163,7 @@ describe('the public API and virtual machines', () => {
     expect((await send(older, 'DELETE', `/shortcuts/${id}`, { revision })).status).toBe(200)
 
     const onContainer = { ...settings, target: { kind: 'container', name: 'web' } }
-    const script = tokenFor(apiTokenScopes.filter(scope => scope !== 'machines:control'))
+    const script = tokenFor(apiTokenScopes)
     expect(await send(script, 'POST', '/shortcuts', onContainer)).toMatchObject({
       status: 403,
       body: { error: { message: 'The administrator does not let API tokens use Docker containers.' } }

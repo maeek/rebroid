@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assistantMarkSchema } from "../../access/assistant-mark";
 import { workflowTargetSchema } from "../targets";
 import { managedRefSchema } from "./ref";
 
@@ -11,8 +12,8 @@ import { managedRefSchema } from "./ref";
 export const runOriginSchema = z.strictObject({
   trigger: z.enum(["manual", "api", "schedule", "webhook"]),
   apiTokenId: z.string().min(1).max(120).optional(),
-  /** An AI assistant wrote or started it, so the rules for assistants apply. */
-  assistant: z.literal(true).optional(),
+  /** The AI assistants that wrote or started it, so their limits apply. */
+  assistant: assistantMarkSchema.optional(),
 });
 export type RunOrigin = z.output<typeof runOriginSchema>;
 

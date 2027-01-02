@@ -2,16 +2,41 @@
   "description": "Pozwól asystentowi AI, na przykład Claude Code, używać Twoich maszyn i przepływów pracy oraz nimi zarządzać.",
   "sections": "Sekcje MCP",
   "views": {
-    "overview": "Połączenie",
-    "access": "Dostęp do narzędzi"
+    "overview": "Twoi asystenci",
+    "everyone": "Wszyscy asystenci",
+    "limits": "Limit dla wszystkich"
   },
   "server": {
     "title": "Serwer MCP",
     "off": "Serwer MCP jest wyłączony",
     "offHint": "Dopóki go nie włączysz, żaden asystent nie może się połączyć.",
+    "offNow": "Serwer MCP jest wyłączony. Dopóki go nie włączysz, żaden asystent nie może się połączyć.",
     "turnOn": "Włącz",
     "notWorking": "Serwer jest włączony, ale asystenci nie mogą się połączyć. Przyczynę pokazuje strona <link>Funkcje</link>.",
     "unavailable": "Nie można teraz włączyć serwera. Przyczynę pokazuje strona <link>Funkcje</link>."
+  },
+  "list": {
+    "own": "Twoi asystenci",
+    "everyone": "Wszyscy asystenci",
+    "connect": "Połącz asystenta",
+    "none": "Nie masz jeszcze asystentów",
+    "noneHint": "Połącz Claude Code, Codex lub inne narzędzie AI i wybierz, co może robić.",
+    "noneOfAnyone": "Nikt jeszcze nie połączył asystenta",
+    "custom": "Własny",
+    "otherTool": "Inne narzędzie AI",
+    "neverUsed": "Jeszcze nieużywany",
+    "lastUsed": "Ostatnio używany <time></time>",
+    "expires": "Token wygasa <time></time>",
+    "expired": "Token wygasł <time></time>",
+    "disconnect": "Odłącz",
+    "disconnectOf": "Odłącz asystenta {name} użytkownika {owner}"
+  },
+  "disconnect": {
+    "title": "Odłączyć asystenta {name}?",
+    "description": "Jego token od razu przestanie działać, a asystenta trzeba będzie połączyć od nowa. Przepływy pracy, które utworzył lub zmienił, pozostaną.",
+    "confirm": "Odłącz",
+    "pending": "Odłączanie…",
+    "done": "Odłączono asystenta {name}"
   },
   "connect": {
     "tool": "Narzędzie AI",
@@ -23,57 +48,72 @@
     "details": {
       "claudeCode": "Jedno polecenie w terminalu",
       "codex": "Kilka linii w pliku ustawień",
-      "other": "Każde narzędzie z obsługą MCP"
+      "other": "Każde narzędzie z obsługą MCP",
+      "legend": "Nazwa i token"
     },
-    "setup": "Konfiguracja",
-    "token": "Token API",
-    "tokenHint": "Asystent loguje się tym tokenem. Listę swoich tokenów znajdziesz na stronie <link>Bezpieczeństwo</link>.",
-    "tokenReady": "Poniższa konfiguracja zawiera go, dopóki nie opuścisz tej strony. Później nie da się go już wyświetlić.",
-    "copyToken": "Kopiuj token",
+    "description": "Wybierz narzędzie AI i to, co może robić. Potem pojawi się konfiguracja.",
+    "access": "Co może robić",
+    "accessHint": "Możesz to później zmienić, także dla pojedynczych działań, bez ponownego łączenia.",
+    "name": "Nazwa",
+    "submit": "Połącz",
+    "pending": "Łączenie…",
+    "ready": "Asystent {name} jest gotowy do połączenia",
+    "readyHint": "Skopiuj konfigurację, aby dokończyć. To, co może robić, zmienisz na <link>jego stronie</link>.",
+    "done": "Gotowe"
+  },
+  "setup": {
+    "once": "Skopiowana konfiguracja zawiera token. Można go skopiować tylko teraz.",
+    "otherKeys": "Niektóre narzędzia inaczej nazywają klucze.",
+    "copy": "Kopiuj konfigurację",
+    "copyToken": "Kopiuj sam token",
     "places": {
       "claudeCode": "Uruchom w terminalu",
       "codex": "Dodaj do pliku ~/.codex/config.toml",
       "other": "Dodaj do ustawień MCP narzędzia"
-    },
-    "placeholder": "Najpierw wygeneruj token albo zastąp {placeholder} tokenem, który już masz.",
-    "otherKeys": "Niektóre narzędzia inaczej nazywają klucze.",
-    "address": "Adres serwera",
-    "copy": "Kopiuj",
-    "copySetup": "Kopiuj konfigurację",
-    "copyAddress": "Kopiuj adres"
+    }
   },
-  "scope": {
-    "label": "Dotyczy",
-    "everyone": "Wszyscy",
-    "own": "Tylko ja",
-    "everyoneHint": "Maksimum dla wszystkich asystentów. Każdy może ustawić swoim ostrzejsze limity.",
-    "ownHint": "Ogranicza tylko Twoich asystentów, w granicach ustalonych przez administratora."
+  "expiry": {
+    "label": "Ważność tokenu",
+    "days": "{days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}"
+  },
+  "renew": {
+    "trigger": "Odnów token",
+    "title": "Odnowić token?",
+    "description": "Obecny token asystenta przestanie działać. To, co asystent może robić, się nie zmieni.",
+    "submit": "Odnów",
+    "pending": "Odnawianie…",
+    "readyTitle": "Zastąp token w asystencie",
+    "done": "Gotowe"
+  },
+  "limit": {
+    "hint": "Maksimum dla każdego asystenta, niezależnie od tego, kto go połączył. W tych granicach każdy wybiera, co mogą robić jego asystenci.",
+    "most": "Maksimum dla asystentów"
   },
   "own": {
-    "saveFailed": "Nie udało się zapisać Twoich limitów",
+    "saveFailed": "Nie udało się zapisać tego, co może asystent",
     "everything": {
       "name": "Wszystko, co dozwolone",
-      "description": "Tyle, na ile pozwala administrator"
+      "description": "Tyle, na ile pozwala administrator, także później"
     },
-    "presetBlocked": "Administrator pozwala na mniej",
-    "areaOff": "Wyłączone przez administratora",
-    "areaLimited": "Administrator pozwala na {allowed, number} z {count, number} działań",
-    "allLocked": "Administrator wyłączył wszystkie działania w tym obszarze.",
-    "locked": "Wyłączone przez administratora.",
+    "presetBlocked": "Nie masz dostępu do niczego więcej",
+    "areaOff": "Administrator na to nie pozwala",
+    "areaNoAccess": "Twoje konto nie ma dostępu",
+    "areaUnavailable": "Niedostępne dla Ciebie",
+    "areaLimited": "Dostępne dla Ciebie działania: {allowed, number} z {count, number}",
+    "locked": "Administrator na to nie pozwala.",
     "shell": {
       "most": {
-        "off": "Wyłączone przez administratora",
+        "off": "Administrator na to nie pozwala",
         "listed": "Administrator pozwala tylko na polecenia z listy"
       },
       "hints": {
-        "off": "Twoi asystenci nie mogą uruchamiać poleceń powłoki.",
+        "off": "Ten asystent nie może uruchamiać poleceń powłoki.",
         "listed": "Tylko polecenia z listy administratora."
       }
     }
   },
-  "saveFailed": "Nie udało się zapisać zasad",
+  "saveFailed": "Nie udało się zapisać limitu",
   "preset": {
-    "title": "Punkt wyjścia",
     "look": {
       "name": "Tylko podgląd",
       "description": "Ekrany, listy i logi"
@@ -91,30 +131,13 @@
       "description": "Także Docker, hosty i Rebroid"
     }
   },
+  "byArea": "Według obszaru",
+  "allowed": "Dozwolone działania: {allowed, number} z {count, number}",
   "search": "Szukaj działań",
   "noResults": "Żadne działanie nie pasuje do wyszukiwania.",
-  "list": "Działania według obszaru",
-  "check": {
-    "label": "Sprawdź token",
-    "none": "Bez tokenu",
-    "empty": "Brak tokenów do sprawdzenia",
-    "option": "{token} · {owner}",
-    "expires": "Wygasa <time></time>",
-    "allowed": "Dozwolone działania: {allowed, number} z {count, number}",
-    "works": "Z tym tokenem działa {works, number} z {allowed, number} dozwolonych działań.",
-    "token": "Brak zakresu tokenu: {count, number}.",
-    "owner": "{self, select, true {Brak Twoich uprawnień} other {Brak uprawnień użytkownika {owner}}}: {count, number}.",
-    "feature": "Wyłączona funkcja: {count, number}.",
-    "account": "Użytkownik {owner} nie może teraz używać tokenów API, więc z tym tokenem nic nie działa.",
-    "areaAll": "Z tym tokenem działa wszystko, co jest dozwolone",
-    "areaSome": "Z tym tokenem działa {works, number} z {allowed, number} dozwolonych działań"
-  },
   "why": {
-    "token": "Token nie ma zakresu {scope}.",
-    "owner": "{self, select, true {Brakuje Ci} other {Użytkownikowi {owner} brakuje}} uprawnienia {permissions}.",
-    "administrator": "{self, select, true {Nie masz uprawnień administratora} other {Użytkownik {owner} nie jest administratorem}}.",
-    "feature": "Funkcja jest wyłączona.",
-    "account": "Użytkownik {owner} nie może teraz używać tokenów API."
+    "administrator": "Nie masz uprawnień administratora.",
+    "permissions": "Brakuje Ci uprawnienia {permissions}."
   },
   "level": {
     "label": "Dostęp: {area}",
@@ -131,7 +154,7 @@
   "openFeatures": "Otwórz funkcje",
   "alsoOn": "Włączono też: {name}",
   "allOff": "{area}: brak dostępu. Bez „{name}” nie działa nic innego w tym obszarze.",
-  "never": "Nadal obowiązują zakresy tokenu i uprawnienia jego właściciela. Asystent nigdy nie ma dostępu do tych zasad, tokenów API, haseł, uwierzytelniania wieloskładnikowego, sesji ani przywracania kopii zapasowej. Własne kontenery Rebroid są zawsze niedostępne.",
+  "never": "Nadal obowiązują uprawnienia właściciela. Asystent nigdy nie ma dostępu do tej strony, tokenów API, haseł, uwierzytelniania wieloskładnikowego, sesji ani przywracania kopii zapasowej. Własne kontenery Rebroid są zawsze niedostępne.",
   "area": {
     "screen": {
       "name": "Ekrany",
@@ -299,7 +322,7 @@
     "hints": {
       "off": "Żaden asystent nie może uruchomić polecenia powłoki.",
       "listed": "Tylko polecenia, które zaczynają się od pozycji z list.",
-      "any": "Każde polecenie, które może uruchomić właściciel tokenu, także usuwające dane."
+      "any": "Każde polecenie, które może uruchomić właściciel asystenta, także usuwające dane."
     },
     "androidCommands": "Na urządzeniach z Androidem",
     "androidCommandsHint": "Wpisz polecenie, aby sprawdzić, czy jest dozwolone, albo je dodać.",
@@ -325,5 +348,6 @@
     "alreadyAllowed": "Już dozwolone przez „{command}”.",
     "willAllow": "Jeszcze niedozwolone. Dodanie pozwoli na wszystko, co zaczyna się od „{command}”.",
     "full": "Lista jest pełna. Mieści {max, number} poleceń."
-  }
+  },
+  "areaList": "Działania według obszaru"
 }

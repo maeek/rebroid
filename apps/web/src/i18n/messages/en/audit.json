@@ -78,6 +78,12 @@
         "create": "Create API token",
         "revoke": "Revoke API token"
       },
+      "assistant": {
+        "connect": "Connect AI assistant",
+        "renew": "Renew token of AI assistant",
+        "update": "Change AI assistant",
+        "disconnect": "Disconnect AI assistant"
+      },
       "initial_admin_password_file_deleted": "Delete initial administrator password file",
       "initial_admin_password_file_delete_failed": "Delete initial administrator password file",
       "confirmation": {
@@ -474,6 +480,7 @@
     "docker_engine": "Docker engine",
     "docker_clean_up_settings": "Docker clean-up settings",
     "access_rules": "Rules for API tokens and AI assistants",
-    "own_assistant_limits": "Own AI assistant limits"
+    "own_assistant_limits": "Own AI assistant limits",
+    "assistant": "AI assistant"
   }
 }

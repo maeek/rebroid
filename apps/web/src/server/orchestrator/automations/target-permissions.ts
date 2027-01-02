@@ -45,7 +45,7 @@ export const assertWorkflowType = (definition: AutomationDefinition, kind: Workf
 }
 
 /** An account that acts now. An API token acts for an administrator without being one at the keyboard. */
-type ActingAccount = WorkflowAccount & AssistantSubject & { tokenId?: string }
+type ActingAccount = WorkflowAccount & AssistantSubject & { tokenId?: string; scopes?: readonly ApiTokenScope[] }
 
 /** The scope that a token needs for workflows on a kind of machine. */
 export const kindScopes = {

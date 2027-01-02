@@ -1,3 +1,4 @@
+import { assistantMarkSchema } from '@rebroid/core/access/assistant-mark'
 import {
   containerTargetSchema,
   containerWorkspaceTargetSchema,
@@ -21,8 +22,8 @@ export const executionAuthorizationInput = z
       .optional(),
     webhook: z.literal(true).optional(),
     apiTokenId: z.uuid().optional(),
-    /** An AI assistant wrote the workflow, or what starts it. */
-    assistant: z.literal(true).optional(),
+    /** The AI assistants that wrote the workflow, or what starts it. */
+    assistant: assistantMarkSchema.optional(),
     attachmentId: z.uuid().optional(),
     command: z.string().max(120).optional(),
     definition: z.custom<AutomationDefinition>(value => Boolean(value && typeof value === 'object' && 'spec' in value)),

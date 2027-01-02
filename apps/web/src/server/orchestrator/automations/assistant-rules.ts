@@ -1,69 +1,90 @@
+import { assistantIdsOf } from '@rebroid/core/access/assistant-mark'
 import { isManagementStep } from '@rebroid/core/automation/management/action'
 import { managementAction } from '@rebroid/core/automation/management/find-action'
 import 'server-only'
 import { forbiddenError } from '@/server/auth/permission-errors'
 import { readAccessRules } from '@/server/persistence/access-rules-repository'
-import { readOwnAssistantLimits } from '@/server/persistence/own-assistant-limits-repository'
+import { readLimitsOfAssistant } from '@/server/persistence/assistants-repository'
+import { withinAccess, type AssistantAccess } from '@/shared/model/settings/assistant-access'
 import {
   isAssistantRule,
   ruleAllows,
   ruleOfTarget,
+  rulesOfNoAccess,
   rulesOfStep,
   type AssistantRuleId
 } from '@/shared/model/settings/assistant-rules'
-import { withinLimits } from '@/shared/model/settings/own-assistant-limits'
 import { wordsOfRule } from './rule-words'
 import { assertWithinRunLimits } from './run-limits'
 import type { WorkflowOfActor } from '@/server/auth/operation-actor'
-import type { ApiTokenScope } from '@/shared/contracts/api-token'
+import type { AssistantMark } from '@rebroid/core/access/assistant-mark'
 import type { WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
 
 /**
- * Who acts: the account, whose own limits hold for its assistants, what its token may do, whether an assistant wrote or
- * started the workflow that acts, and the run whose management step it is.
+ * Who acts: the account, the AI assistants that act for it or that wrote or started the workflow that acts, and the run
+ * whose management step it is.
  */
 export type AssistantSubject = {
   ownerUserId: string
-  scopes?: readonly ApiTokenScope[]
-  assistant?: true
+  assistant?: AssistantMark
   workflow?: Pick<WorkflowOfActor, 'trigger'>
 }
 type Step = Parameters<typeof rulesOfStep>[0]
 
-/** Whether a token is one of an assistant. */
-export const isAssistantToken = (scopes: AssistantSubject['scopes']) => Boolean(scopes?.includes('machines:control'))
+/** Whether limits of assistants hold. People and API tokens have none. */
+export const isAssistant = ({ assistant }: Pick<AssistantSubject, 'assistant'>) => assistant !== undefined
 
-/** Whether the rules for assistants hold. People and other tokens have no such rules. */
-export const isAssistant = ({ scopes, assistant }: Pick<AssistantSubject, 'scopes' | 'assistant'>) =>
-  assistant === true || isAssistantToken(scopes)
+/** What holds for one assistant of the account: what the administrator allows, as far as it was given to the assistant. */
+type LimitsOfAssistant = { name: string | null; access: AssistantAccess }
 
-/** The rules of the administrator, and what the person's own limits leave of them. */
-export const rulesForAssistantsOf = ({ ownerUserId }: AssistantSubject) => {
+/** One that the account does not have may do nothing. */
+const nothing: AssistantAccess = { assistantRules: rulesOfNoAccess, shell: 'off' }
+
+/** The rules of the administrator, and what they leave each assistant that acts. */
+export const limitsOf = ({ ownerUserId, assistant }: AssistantSubject) => {
   const administrator = readAccessRules()
-  return { administrator, effective: withinLimits(administrator, readOwnAssistantLimits(ownerUserId)) }
+  const assistants = (assistant === undefined ? [] : assistantIdsOf(assistant)).map((id): LimitsOfAssistant => {
+    const found = readLimitsOfAssistant(ownerUserId, id)
+    return { name: found?.name ?? null, access: found ? withinAccess(administrator, found.access) : nothing }
+  })
+  return { administrator, assistants }
 }
 
-/** Where both kinds of limits are changed. */
-export const limitsPlace = 'Automations → MCP → Tool access'
+/** Where people change what one assistant may do, and where administrators change what every one may at most. */
+const limitsPlace = { own: 'Automations → MCP', administrator: 'Automations → MCP → Limit for all' } as const
 
-/** The first of the rules that is off for the assistants of this person, and whose limit that is. */
+export const whoLifts = (byAdministrator: boolean) =>
+  byAdministrator
+    ? `Administrators change this under ${limitsPlace.administrator}.`
+    : `The owner of this assistant changes this in the console under ${limitsPlace.own}.`
+
+/** How a refusal names an assistant. */
+export const wordsOfAssistant = (name: string | null) => (name === null ? 'This assistant' : `The assistant “${name}”`)
+
+/** The first of the rules that is off for one of the assistants, and whose limit that is. */
 const blockedOf = (subject: AssistantSubject, needed: readonly AssistantRuleId[]) => {
-  if (!isAssistant(subject)) return undefined
-  const { administrator, effective } = rulesForAssistantsOf(subject)
-  const rule = needed.find(id => !ruleAllows(effective.assistantRules, id))
-  return rule && { rule, byAdministrator: !ruleAllows(administrator.assistantRules, rule) }
+  if (!isAssistant(subject) || needed.length === 0) return undefined
+  const { administrator, assistants } = limitsOf(subject)
+  for (const { name, access } of assistants) {
+    const rule = needed.find(id => !ruleAllows(access.assistantRules, id))
+    if (rule) return { rule, name, byAdministrator: !ruleAllows(administrator.assistantRules, rule) }
+  }
+  return undefined
 }
 
 const refuse = (subject: AssistantSubject, needed: readonly AssistantRuleId[]) => {
   if (subject.workflow) assertWithinRunLimits(subject.workflow.trigger, needed)
   const blocked = blockedOf(subject, needed)
   if (!blocked) return
-  const { rule, byAdministrator } = blocked
+  const { rule, name, byAdministrator } = blocked
   const what = wordsOfRule(rule)
   throw forbiddenError(
-    byAdministrator
-      ? `The administrator does not let AI assistants ${what}. Administrators change this under ${limitsPlace}.`
-      : `Your own limits do not let your AI assistants ${what}. You change them in the console under ${limitsPlace}.`
+    [
+      byAdministrator
+        ? `The administrator does not let AI assistants ${what}.`
+        : `${wordsOfAssistant(name)} may not ${what}.`,
+      whoLifts(byAdministrator)
+    ].join(' ')
   )
 }
 
@@ -87,9 +108,9 @@ export const assistantMayUseTarget = (subject: AssistantSubject, on: WorkflowTar
   !blockedOf(subject, [ruleOfTarget(on)])
 
 /**
- * Holds a token that controls machines, as an AI assistant does, to what the administrator and its owner allow. It
- * covers every way such a token has to do it, so that nothing is possible in a workflow or over the public API that is
- * refused as a step. A management step of a run is held to the limits for what started the run as well.
+ * Holds an AI assistant to what the administrator and its owner allow. It covers every way that it has to do something,
+ * so that nothing is possible in a workflow that is refused as a step. A management step of a run is held to the limits
+ * for what started the run as well.
  */
 export const assertAssistantMay = (subject: AssistantSubject, rule: AssistantRuleId) => refuse(subject, [rule])
 
