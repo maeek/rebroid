@@ -1,5 +1,5 @@
 import 'server-only'
-import { assistantMay } from '@/server/orchestrator/automations/assistant-rules'
+import { rulesAllowedFor } from '@/server/orchestrator/automations/assistant-rules'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { assistantRule, featureOfRule } from '@/shared/model/settings/assistant-rules'
 import { hasPermission, type PermissionId } from '@/shared/permissions/permissions'
@@ -30,11 +30,17 @@ export const missingRight = (actor: Acting, action: NamedAction): MissingRight |
   return permission === undefined ? undefined : { reason: 'permission', detail: permission }
 }
 
-/** Why an account cannot use an action now. It does not look at the scopes of a token. Undefined when it can. */
-export const whyUnavailable = (actor: Acting, action: NamedAction, features: Features): StepUnavailable | undefined => {
-  const feature = featureOfRule(action.rule)
-  if (feature && !isFeatureEffective(features, feature)) return { reason: 'feature', detail: feature }
-  const missing = missingRight(actor, action)
-  if (missing) return missing
-  return assistantMay(actor, action.rule) ? undefined : { reason: 'limit', detail: action.rule }
+/**
+ * Tells of each action why an account cannot use it now, or undefined when it can. It does not look at the scopes of a
+ * token. Get it anew for each request: it keeps the limits that it read.
+ */
+export const unavailableFor = (actor: Acting, features: Features) => {
+  const allows = rulesAllowedFor(actor)
+  return (action: NamedAction): StepUnavailable | undefined => {
+    const feature = featureOfRule(action.rule)
+    if (feature && !isFeatureEffective(features, feature)) return { reason: 'feature', detail: feature }
+    const missing = missingRight(actor, action)
+    if (missing) return missing
+    return allows(action.rule) ? undefined : { reason: 'limit', detail: action.rule }
+  }
 }

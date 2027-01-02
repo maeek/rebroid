@@ -1,7 +1,7 @@
 import { offersAll, workflowTargetKinds } from '@rebroid/core/automation/target-capabilities'
 import { workflowRunOutputs, workflowRunUses } from '@rebroid/core/automation/workflow-run-step'
 import 'server-only'
-import { whyUnavailable, type Features } from '@/server/public-api/action-access'
+import { unavailableFor, type Features } from '@/server/public-api/action-access'
 import { managementSteps, type ManagementStep } from '@/server/public-api/steps/management-steps'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { hasPermission } from '@/shared/permissions/permissions'
@@ -65,9 +65,8 @@ const withReason = (unavailable: StepUnavailable | undefined) => (unavailable ? 
 
 /** A step that manages something in Rebroid, as the editor and an assistant that writes a workflow see it. */
 const managementCommand = (
-  user: CurrentAutomationUser,
   { action, facts, fields, schema, onlyInRun }: ManagementStep,
-  features: Features
+  whyUnavailable: ReturnType<typeof unavailableFor>
 ): WorkflowCommand => {
   const { summary, description = summary } = action.op
   return {
@@ -87,15 +86,18 @@ const managementCommand = (
     },
     management: facts,
     ...(onlyInRun && { onlyInRun: true as const }),
-    ...withReason(whyUnavailable(user, action, features))
+    ...withReason(whyUnavailable(action))
   }
 }
 
 /** The steps that need no machine because they manage something in Rebroid, or run another workflow. */
-export const listManagementCommands = (user: CurrentAutomationUser, features: Features): WorkflowCommand[] => [
-  workflowRunCommand(user),
-  ...[...managementSteps.values()].map(step => managementCommand(user, step, features))
-]
+export const listManagementCommands = (user: CurrentAutomationUser, features: Features): WorkflowCommand[] => {
+  const whyUnavailable = unavailableFor(user, features)
+  return [
+    workflowRunCommand(user),
+    ...[...managementSteps.values()].map(step => managementCommand(step, whyUnavailable))
+  ]
+}
 
 /**
  * Every step that a workflow can have, with the reason why the account cannot use it, so that the editor finds a step

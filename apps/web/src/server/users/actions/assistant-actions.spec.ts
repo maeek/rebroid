@@ -19,6 +19,7 @@ import {
   disconnectAssistantAction,
   renewAssistantAction
 } from './assistant-actions'
+import type { ActionResult } from '@/shared/actions/action-result'
 import type { ConnectAssistantInput } from '@/shared/contracts/assistant'
 
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
@@ -153,12 +154,13 @@ describe('connecting and changing AI assistants', () => {
     const actor = authenticateAssistant(
       new Request('https://rebroid.test/api/mcp', { headers: { authorization: `Bearer ${credential}` } })
     )
-    for (const act of [
+    const attempts: Array<() => Promise<ActionResult<unknown>>> = [
       () => changeAssistantAction(assistant.id, { shell: 'any' }),
       () => connectAssistantAction(input),
       () => renewAssistantAction(assistant.id, 90),
       () => disconnectAssistantAction(assistant.id)
-    ])
+    ]
+    for (const act of attempts)
       await expect(withOperationActor(actor, act)).resolves.toMatchObject({ ok: false, error: { code: 'forbidden' } })
     expect(listAssistants('admin')).toHaveLength(1)
     expect(accessOf(assistant.id)?.shell).toBe('off')

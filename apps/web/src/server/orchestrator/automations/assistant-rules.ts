@@ -88,7 +88,13 @@ const refuse = (subject: AssistantSubject, needed: readonly AssistantRuleId[]) =
   )
 }
 
-export const assistantMay = (subject: AssistantSubject, rule: AssistantRuleId) => !blockedOf(subject, [rule])
+/** Answers for many rules, as a list of actions asks, after it read the limits once. */
+export const rulesAllowedFor = (subject: AssistantSubject) => {
+  const assistants = isAssistant(subject) ? limitsOf(subject).assistants : []
+  return (rule: AssistantRuleId) => assistants.every(({ access }) => ruleAllows(access.assistantRules, rule))
+}
+
+export const assistantMay = (subject: AssistantSubject, rule: AssistantRuleId) => rulesAllowedFor(subject)(rule)
 
 /** Undefined for a management step that this release does not have, which is then refused. */
 const rulesOf = (step: Step, on: WorkflowTargetOffer | null) => {

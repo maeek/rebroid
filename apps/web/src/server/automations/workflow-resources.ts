@@ -3,7 +3,7 @@ import { withOperationActor, type OperationActor } from '@/server/auth/operation
 import { logger } from '@/server/observability/logger'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
-import { whyUnavailable } from '@/server/public-api/action-access'
+import { unavailableFor } from '@/server/public-api/action-access'
 import { actionByName, type NamedAction } from '@/server/public-api/named-actions'
 import { refOfEntry } from '@/server/public-api/steps/resources'
 import { runnableWorkflow } from '@/shared/model/workflows/runnable-workflow'
@@ -185,7 +185,8 @@ const unavailable = (reason: NonNullable<WorkflowResources['unavailable']>): Wor
 const firstReadable = async (names: readonly string[], actor: OperationActor) => {
   const features = await loadFeatureFlags()
   const actions = names.map(actionOf)
-  const reasons = actions.map(action => whyUnavailable(actor, action, features)?.reason)
+  const whyUnavailable = unavailableFor(actor, features)
+  const reasons = actions.map(action => whyUnavailable(action)?.reason)
   const usable = reasons.indexOf(undefined)
   if (usable !== -1) return { action: actions[usable], reason: undefined }
   const [reason = 'permission'] = reasons

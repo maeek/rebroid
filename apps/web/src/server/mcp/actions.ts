@@ -2,7 +2,7 @@ import 'server-only'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
-import { whyUnavailable } from '@/server/public-api/action-access'
+import { unavailableFor } from '@/server/public-api/action-access'
 import {
   bodyOf,
   namedActions,
@@ -30,7 +30,8 @@ export const toolOf = ({ op, losesData }: NamedAction): (typeof actionTools)[num
 /** The actions that the assistant can use now. */
 const offeredActions = async (actor: ApiTokenActor) => {
   const features = await loadFeatureFlags()
-  return namedActions.filter(action => !whyUnavailable(actor, action, features))
+  const whyUnavailable = unavailableFor(actor, features)
+  return namedActions.filter(action => !whyUnavailable(action))
 }
 
 /** What `read` has its own words for, so that they are the same for every list and log. */
