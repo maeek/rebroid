@@ -3,6 +3,8 @@
 import {
   createContext,
   useContext,
+  useLayoutEffect,
+  useRef,
   useState,
   type ComponentProps,
   type ElementType,
@@ -101,6 +103,41 @@ const ReturnLink = ({ page }: { page: AppPath }) => {
   )
 }
 
+/** The bar that was there last: when its tools began to slide in, and when it went away. */
+let lastBar: { enteredAt: number; leftAt: number } | undefined
+
+/** How long a view transition may hold back a bar that takes the place of another, in milliseconds. */
+const handoverTime = 600
+
+/**
+ * Lets a bar that replaces another go on with its entrance instead of starting it again. The skeleton of a page has a
+ * bar of its own, and the page that follows it brings a new one.
+ */
+const useContinuedEntrance = () => {
+  const bar = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const now = performance.now()
+    const enteredAt = lastBar && now - lastBar.leftAt < handoverTime ? lastBar.enteredAt : now
+    bar.current?.style.setProperty('--takeover-entrance-delay', `${Math.round(enteredAt - now)}ms`)
+    return () => {
+      lastBar = { enteredAt, leftAt: performance.now() }
+    }
+  }, [])
+  return bar
+}
+
+const PageToolbar = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div
+    ref={useContinuedEntrance()}
+    role='toolbar'
+    aria-label={label}
+    data-mobile-chrome-takeover='page'
+    className={cn(takeover.dock, takeover.surface, takeover.page, 'grid auto-cols-fr grid-flow-col gap-1 p-1.5')}
+  >
+    {children}
+  </div>
+)
+
 /**
  * The tools of a page in place of the mobile navigation, for as long as the page is open: the way back to the list it
  * belongs to, its tools, and the navigation's own More at the end. Bars that come and go, such as that of unsaved
@@ -111,15 +148,10 @@ export const PageActionBar = ({ page, label, children }: { page: AppPath; label?
   // What hands its actions over asks the same, so that no action is ever in neither place.
   if (useDesktopViewport() !== false) return null
   return createPortal(
-    <div
-      role='toolbar'
-      aria-label={label ?? t('label')}
-      data-mobile-chrome-takeover='page'
-      className={cn(takeover.dock, takeover.surface, takeover.page, 'grid auto-cols-fr grid-flow-col gap-1 p-1.5')}
-    >
+    <PageToolbar label={label ?? t('label')}>
       <ReturnLink page={page} />
       {children}
-    </div>,
+    </PageToolbar>,
     document.body
   )
 }
