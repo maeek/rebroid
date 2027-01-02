@@ -117,11 +117,11 @@ export const ScheduledTaskFormDialog = () => {
                     value={form.actionType}
                     disabled={isEditingPredefined}
                     placeholder={t('actionPlaceholder')}
-                    options={groupByCapability([...actionByType.values()], action => action.capability).map(action => ({
-                      value: action.type,
-                      label: action.label,
-                      group: action.capability
-                        ? tFeatures(featurePresentations[action.capability].name)
+                    options={groupByCapability([...actionByType.values()], option => option.capability).map(option => ({
+                      value: option.type,
+                      label: option.label,
+                      group: option.capability
+                        ? tFeatures(featurePresentations[option.capability].name)
                         : tTable('otherFeature')
                     }))}
                     onValueChange={actionType => setForm(current => ({ ...current, actionType, payload: {} }))}

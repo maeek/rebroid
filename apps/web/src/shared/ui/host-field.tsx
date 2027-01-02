@@ -33,7 +33,7 @@ export const HostSelect = ({ hosts, chosen, onHostChange, className, id }: HostS
     >
       <SelectTrigger
         aria-label={t('column')}
-        className={className}
+        {...(className && { className })}
       >
         <SelectValue>
           <HostName

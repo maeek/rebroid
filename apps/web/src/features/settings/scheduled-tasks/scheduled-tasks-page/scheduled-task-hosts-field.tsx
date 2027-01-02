@@ -6,8 +6,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { FormField } from '@/components/ui/form-field'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { HostName } from '@/shared/ui/host-name'
-import type { HostChoice } from '@/shared/ui/host-field'
 import type { TaskHosts } from './schedule-utils'
+import type { HostChoice } from '@/shared/ui/host-field'
 
 /** Chooses the agents that a Docker task works on. One that was chosen and is gone stays listed until it is left out. */
 export const ScheduledTaskHostsField = ({

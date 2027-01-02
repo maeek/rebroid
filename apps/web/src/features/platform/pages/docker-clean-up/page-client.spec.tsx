@@ -5,13 +5,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { DockerCleanUpPageClient } from './page-client'
+import type { HostChoice } from '@/shared/ui/host-field'
 import type {
   DockerCleanUpItem,
   DockerCleanUpPreview,
   DockerCleanUpRun,
   DockerCleanUpSettings
 } from '@rebroid/core/contracts/docker-clean-up'
-import type { HostChoice } from '@/shared/ui/host-field'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
