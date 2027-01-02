@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
+import { workspaceNetworkOf } from '@rebroid/core/container-workspaces/network';
 import type { CreateContainerWorkspace } from '@rebroid/core/contracts/container-workspaces';
 import { randomUUID } from 'node:crypto';
 import { syncBuiltinESMExports } from 'node:module';
@@ -38,10 +39,7 @@ import { WorkspaceRegistryRow } from '../persistence/workspace-registry.entity';
 import { WorkspaceTemplate } from '../persistence/workspace-template.entity';
 import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
 import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
-import {
-  findFreeSubnet,
-  workspaceNetworkOf,
-} from '../runtime/workspace-subnets';
+import { findFreeSubnet } from '../runtime/workspace-subnets';
 import type { Caller } from '../scope/caller';
 import { settingsColumns } from '../templates/template-settings';
 import { WorkspaceStartPlans } from '../templates/workspace-start-plans.service';

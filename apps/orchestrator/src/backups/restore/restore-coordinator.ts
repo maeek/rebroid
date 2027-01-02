@@ -1,3 +1,4 @@
+import { workspaceResourceNames } from '@rebroid/core/container-workspaces/naming';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
@@ -13,7 +14,6 @@ import type { ApplicationProfileMode } from '../../android-apps/contracts/applic
 import { getErrorMessage } from '../../common/error-message';
 import { BUILD_FILES_DIRECTORY } from '../../container-images/contracts/build-file-backup-source.port';
 import { writeHashedUpload } from '../../common/write-hashed-upload';
-import { workspaceResourceNames } from '../../container-workspaces/contracts/workspace-resource-naming';
 import type { DockerVolumeArchivePort } from '../../docker/contracts/docker-volume-archive.port';
 import { BackupArchiveReader } from '../archive/backup-archive-reader';
 import type { BackupManifest } from '../archive/manifest';

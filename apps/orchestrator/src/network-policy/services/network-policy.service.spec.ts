@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
+import { FirewallAgentStaleError } from '@rebroid/core/firewall/agent-client';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type {
   NetworkPolicyTarget,
@@ -8,10 +9,7 @@ import type {
 } from '../contracts/network-policy-targets.port';
 import type { DockerNetworkRuntimePort } from '../../docker/contracts/docker-network-runtime.port';
 import type { DockerSidecarNetworkPort as DockerSidecarPort } from '../../docker/contracts/docker-sidecar-network.port';
-import {
-  FirewallAgentClientService,
-  FirewallAgentStaleError,
-} from './firewall-agent-client.service';
+import { FirewallAgentClientService } from './firewall-agent-client.service';
 import {
   FirewallReconciliationSupersededError,
   NetworkPolicyService,

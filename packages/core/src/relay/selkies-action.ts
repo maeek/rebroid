@@ -1,4 +1,4 @@
-import type { WorkspaceInput } from "@rebroid/core/contracts/workspace-input";
+import type { WorkspaceInput } from "../contracts/workspace-input";
 
 /**
  * One request to the Computer Use interface of Selkies. It also takes pictures,

@@ -1,10 +1,8 @@
+import { FirewallAgentStaleError } from '@rebroid/core/firewall/agent-client';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import {
-  FirewallAgentClientService,
-  FirewallAgentStaleError,
-} from './firewall-agent-client.service';
+import { FirewallAgentClientService } from './firewall-agent-client.service';
 
 describe('FirewallAgentClientService responses', () => {
   let server: Server;

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 
@@ -7,6 +8,8 @@ const environmentSchema = z.object({
   FIREWALL_AGENT_SHARED_SECRET: z.string().optional(),
   FIREWALL_AGENT_SHARED_SECRET_FILE: z.string().min(1).optional(),
   FIREWALL_ADAPTER: z.string().min(1).optional(),
+  /** Set for the service beside a host agent: `rebroid-app host-firewall`. */
+  FIREWALL_BESIDE_HOST_AGENT: z.stringbool().default(false),
 });
 
 export function createFirewallAgentConfig(
@@ -19,6 +22,17 @@ export function createFirewallAgentConfig(
   let secret = environment.FIREWALL_AGENT_SHARED_SECRET?.trim() ?? "";
 
   return {
+    /**
+     * What sets its rules apart from those of other firewall services on the
+     * host. Null for the service of a Rebroid. Fails until the host agent has
+     * made the secret, which no other service has.
+     */
+    namespace() {
+      if (!environment.FIREWALL_BESIDE_HOST_AGENT) return null;
+      const own = this.getSecret();
+      if (!own) throw new Error("The host agent has not started yet.");
+      return createHash("sha256").update(own).digest("hex").slice(0, 8);
+    },
     socketPath:
       environment.FIREWALL_AGENT_SOCKET ?? "/run/rebroid-firewall/agent.sock",
     statePath:

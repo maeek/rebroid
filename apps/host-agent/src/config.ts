@@ -33,6 +33,8 @@ const environmentSchema = z.object({
     )
     .default(defaultConsoleVideo),
   DOCKER_SOCKET_PATH: z.string().min(1).default("/var/run/docker.sock"),
+  // Shared with the firewall service beside the agent.
+  REBROID_FIREWALL_DIR: z.string().min(1).default("/run/rebroid-firewall"),
   METRICS_RETENTION_DAYS: z.coerce
     .number()
     .int()
@@ -52,6 +54,7 @@ export const hostAgentConfig = (env: NodeJS.ProcessEnv = process.env) => {
     consoleSocketDirs: consoleSocketDirsOf(values.LIBVIRT_CONSOLE_SOCKET_DIRS),
     consoleVideo: values.VM_CONSOLE_VIDEO,
     dockerSocketPath: values.DOCKER_SOCKET_PATH,
+    firewallDir: values.REBROID_FIREWALL_DIR,
     metricsRetentionDays: values.METRICS_RETENTION_DAYS,
     logLevel: parseLogLevel(values.REBROID_LOG_LEVEL),
   };

@@ -5,9 +5,14 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { FirewallAgentStaleError } from '@rebroid/core/firewall/agent-client';
 import type {
   FirewallAgentPolicy,
   FirewallPolicyEgress,
+} from '@rebroid/core/firewall/policy';
+import {
+  normalizeIpv4Cidr,
+  parseAllowCidrs,
 } from '@rebroid/core/firewall/policy';
 import { randomUUID } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
@@ -43,19 +48,12 @@ import {
   StartupGuard,
 } from '../types/network-policy.types';
 import {
-  normalizeIpv4Cidr,
-  parseAllowCidrs,
-} from '@rebroid/core/firewall/policy';
-import {
   extractHostname,
   readPolicyTargets,
   uniqueStrings,
 } from '../utils/network-policy.utils';
 import { requiresFirewallPolicy } from '../contracts/firewall-policy-requirement';
-import {
-  FirewallAgentClientService,
-  FirewallAgentStaleError,
-} from './firewall-agent-client.service';
+import { FirewallAgentClientService } from './firewall-agent-client.service';
 import { mapWithConcurrency } from '../../common/map-with-concurrency';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { NetworkPolicyRuntimeService } from './network-policy-runtime.service';

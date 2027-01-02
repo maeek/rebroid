@@ -1,18 +1,19 @@
 import { isReservedWorkspaceVariable } from '@rebroid/core/contracts/container-workspace-values';
 import type { WorkspaceTemplateSettings } from '@rebroid/core/contracts/container-workspaces';
+import {
+  type WorkspaceContainer,
+  workspaceHomeFolder,
+  workspaceStreamPort,
+} from '@rebroid/core/container-workspaces/container';
 import { parseAllowCidrs } from '@rebroid/core/firewall/policy';
-import type { ManagedContainerSpec } from '../../docker/contracts/managed-containers.port';
 import type { StartImage } from '../catalog/workspace-images';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
-import { workspaceOwner } from '../workspace-kind';
 import type { WorkspaceNetwork } from './workspace-policy';
 
 const masterTokenVariable = 'SELKIES_MASTER_TOKEN';
 
 /** Turns on the interface of Selkies through which a program uses the screen, for the holder of this token alone. */
 const inputTokenVariable = 'SELKIES_COMPUTER_USE_TOKEN';
-
-const homeFolder = '/config';
 
 /** Names the folder that Selkies reads files from and writes them to. Its paths are relative to it. */
 const sharedFolderVariable = 'SELKIES_FILE_MANAGER_PATH';
@@ -30,18 +31,6 @@ const fileTransfersOf = ({
 }: Pick<ContainerWorkspace, 'downloads' | 'uploads'>) =>
   [uploads && 'upload', downloads && 'download'].filter(Boolean).join() ||
   'none';
-
-/** The port of Selkies' web server, which only the stream relay connects to. */
-const streamPort = 3_000;
-
-/**
- * A container with a gateway may ask for names only through it, which the DNS
- * servers of the host and its network are not behind. One that may connect to
- * nothing gets them too, and cannot reach them: the engine would ask a server
- * on the host's loopback address by itself, past the firewall, and lookups can
- * carry data out.
- */
-const publicDnsServers = ['1.1.1.1', '9.9.9.9'];
 
 /**
  * What the template adds to one start. It may hold secrets, so it goes into
@@ -107,27 +96,27 @@ const startupVariables = (
 };
 
 /**
- * The container of a workspace. Its user can become root inside, so everything
- * here that limits it is enforced by the engine; the Selkies settings only
- * switch off what Rebroid does not offer.
+ * What a workspace's container runs with, on any host. What limits it is the
+ * same for all and added where it is created; the Selkies settings only switch
+ * off what Rebroid does not offer.
  */
-export const workspaceContainerSpec = ({
+export const workspaceContainerOf = ({
   workspace,
   image,
   startup,
   masterToken,
   inputToken,
   timeZone,
-}: WorkspaceContainerInput): ManagedContainerSpec => ({
-  owner: workspaceOwner(workspace.id),
+}: WorkspaceContainerInput): WorkspaceContainer => ({
+  id: workspace.id,
   name: workspace.networkName,
   image: image.reference,
-  ...(startup.command.length > 0 && { command: startup.command }),
+  command: startup.command,
   env: [
     `${masterTokenVariable}=${masterToken}`,
     `${inputTokenVariable}=${inputToken}`,
     // The image of calibre sets another one.
-    `CUSTOM_PORT=${streamPort}`,
+    `CUSTOM_PORT=${workspaceStreamPort}`,
     // The relay sends this origin. No page has it.
     'SELKIES_ALLOWED_ORIGINS=https://stream.rebroid.internal',
     // WebRTC would use a TURN server on the internet.
@@ -142,7 +131,7 @@ export const workspaceContainerSpec = ({
     // Rebroid refuses files by itself too. Only the container can refuse the clipboard.
     `SELKIES_FILE_TRANSFERS=${fileTransfersOf(workspace)}`,
     // Who may open more of it than Downloads is up to the orchestrator.
-    `${sharedFolderVariable}=${homeFolder}`,
+    `${sharedFolderVariable}=${workspaceHomeFolder}`,
     `SELKIES_ENABLE_CLIPBOARD=${workspace.clipboard}`,
     'SELKIES_COMMAND_ENABLED=false|locked',
     'SELKIES_MICROPHONE_ENABLED=false|locked',
@@ -155,31 +144,12 @@ export const workspaceContainerSpec = ({
     'NO_WEBCAM=true',
     ...startupVariables(image, startup, timeZone),
   ],
-  exposedTcpPorts: [streamPort],
-  network: { name: workspace.networkName, ipv4: workspace.address },
-  ...(asksPublicDns(workspace) && { dnsServers: publicDnsServers }),
-  volumes: [{ name: workspace.homeVolume, target: homeFolder }],
-  memoryBytes: workspace.memoryMb * 1024 ** 2,
+  address: workspace.address,
+  homeVolume: workspace.homeVolume,
+  memoryMb: workspace.memoryMb,
   cpus: workspace.cpus,
-  disableIpv6: true,
-  requiredDevices: [],
-  optionalDevices: [],
-  securityOptions: ['no-new-privileges'],
-  shmBytes: 1024 ** 3,
-  pidsLimit: 2_048,
-  capDrop: ['ALL'],
-  // What the image's start-up needs to prepare the home folder and drop to its user.
-  capAdd: [
-    'CHOWN',
-    'DAC_OVERRIDE',
-    'FOWNER',
-    'FSETID',
-    'SETUID',
-    'SETGID',
-    'KILL',
-    ...(image.locksMemory ? ['IPC_LOCK'] : []),
-  ],
-  logLimit: { maxSize: '10m', maxFiles: 3 },
+  locksMemory: image.locksMemory ?? false,
+  publicDns: asksPublicDns(workspace),
 });
 
 const variableOf = (env: readonly string[], name: string) =>
@@ -199,7 +169,7 @@ export const timeZoneOf = (env: readonly string[]) =>
 
 /** Whether a running container serves files from the home folder. One of an earlier release serves Downloads alone. */
 export const servesHomeFolder = (env: readonly string[]) =>
-  variableOf(env, sharedFolderVariable) === homeFolder;
+  variableOf(env, sharedFolderVariable) === workspaceHomeFolder;
 
 /** Whether the template or the image keeps the user of the desktop away from its files. */
 export const isLockedDown = (env: readonly string[]) =>

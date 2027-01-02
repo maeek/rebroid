@@ -1,5 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import {
+  digestOf,
+  selkiesVersionOf,
+} from '@rebroid/core/container-workspaces/own-image';
+import { workspaceContainerSpec } from '@rebroid/core/container-workspaces/container';
 import type { WorkspacePull } from '@rebroid/core/contracts/container-workspaces';
 import { randomBytes } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -29,9 +34,8 @@ import {
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { workspaceOwner } from '../workspace-kind';
 import { pullProgress } from './image-pull-progress';
-import { digestOf, selkiesVersionOf } from './own-image';
 import {
-  workspaceContainerSpec,
+  workspaceContainerOf,
   type WorkspaceStartup,
 } from './workspace-container-spec';
 import {
@@ -153,14 +157,16 @@ export class WorkspaceRuntimeService {
       workspace.homeVolume,
     );
     return this.containers.create(
-      workspaceContainerSpec({
-        workspace,
-        image,
-        startup,
-        masterToken: randomBytes(32).toString('base64url'),
-        inputToken: randomBytes(32).toString('base64url'),
-        timeZone: hostTimeZone(),
-      }),
+      workspaceContainerSpec(
+        workspaceContainerOf({
+          workspace,
+          image,
+          startup,
+          masterToken: randomBytes(32).toString('base64url'),
+          inputToken: randomBytes(32).toString('base64url'),
+          timeZone: hostTimeZone(),
+        }),
+      ),
     );
   }
 

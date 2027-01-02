@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { workspaceContainerSpec } from '@rebroid/core/container-workspaces/container';
 import { workspaceImageIds } from '@rebroid/core/contracts/container-workspace-values';
 import {
   findWorkspaceImage,
@@ -9,7 +10,7 @@ import {
 import {
   isLockedDown,
   type WorkspaceContainerInput,
-  workspaceContainerSpec,
+  workspaceContainerOf,
   type WorkspaceStartup,
 } from './workspace-container-spec';
 
@@ -18,31 +19,33 @@ const specOf = (
   startup: Partial<WorkspaceStartup> = {},
   workspace: Partial<WorkspaceContainerInput['workspace']> = {},
 ) =>
-  workspaceContainerSpec({
-    workspace: {
-      id: 'workspace-1',
-      networkName: 'rebroid-workspace-1',
-      address: '10.213.0.18',
-      homeVolume: 'rebroid-workspace-home-1',
-      memoryMb: 2_048,
-      cpus: 1.5,
-      clipboard: true,
-      uploads: true,
-      downloads: true,
-      allowInternet: true,
-      allowCidrs: '[]',
-      egressGatewayId: null,
-      ...workspace,
-    },
-    image:
-      typeof image === 'string'
-        ? startImageOf(findWorkspaceImage(image)!)
-        : image,
-    startup: { appArguments: '', command: [], environment: [], ...startup },
-    masterToken: 'master-token',
-    inputToken: 'input-token',
-    timeZone: 'Europe/Warsaw',
-  });
+  workspaceContainerSpec(
+    workspaceContainerOf({
+      workspace: {
+        id: 'workspace-1',
+        networkName: 'rebroid-workspace-1',
+        address: '10.213.0.18',
+        homeVolume: 'rebroid-workspace-home-1',
+        memoryMb: 2_048,
+        cpus: 1.5,
+        clipboard: true,
+        uploads: true,
+        downloads: true,
+        allowInternet: true,
+        allowCidrs: '[]',
+        egressGatewayId: null,
+        ...workspace,
+      },
+      image:
+        typeof image === 'string'
+          ? startImageOf(findWorkspaceImage(image)!)
+          : image,
+      startup: { appArguments: '', command: [], environment: [], ...startup },
+      masterToken: 'master-token',
+      inputToken: 'input-token',
+      timeZone: 'Europe/Warsaw',
+    }),
+  );
 
 it('gives the container exactly these rights, limits and settings', () => {
   expect(specOf('browser')).toEqual({

@@ -2,9 +2,9 @@ import {
   PRIVATE_NETWORK_CIDRS,
   parseAllowCidrs,
 } from '@rebroid/core/firewall/policy';
+import { workspaceKind } from '@rebroid/core/container-workspaces/naming';
 import type { NetworkPolicyTarget } from '../../network-policy/contracts/network-policy-targets.port';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
-import { workspaceKind } from '../workspace-kind';
 
 /** What a workspace may connect to. */
 export type WorkspaceNetwork = Pick<

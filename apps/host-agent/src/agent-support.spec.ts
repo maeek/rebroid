@@ -2,6 +2,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { workspaceServiceOperations } from "@rebroid/core/container-workspaces/agent-operations";
 import { hostServiceOperations } from "@rebroid/core/host-metrics/agent-operations";
 import { remoteServiceOperations } from "@rebroid/core/relay/agent-operations";
 import { ENGINE_FEED, engineOperations } from "@rebroid/engine-adapter";
@@ -42,6 +43,9 @@ const served = [
     entry(name, spec),
   ),
   ...Object.entries<Spec>(remoteServiceOperations).map(([name, spec]) =>
+    entry(name, spec),
+  ),
+  ...Object.entries<Spec>(workspaceServiceOperations).map(([name, spec]) =>
     entry(name, spec),
   ),
 ];

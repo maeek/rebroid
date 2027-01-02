@@ -25,6 +25,7 @@ interface OpenShell {
   containerId: string;
   /** Null while it opens. */
   shell: ContainerShell | null;
+  hasEnded: boolean;
 }
 
 /**
@@ -46,12 +47,13 @@ export class ContainerShells {
   ): Promise<Duplex> {
     if (this.shells.has(shellId))
       throw new EngineError('conflict', 'This terminal is open already.');
-    if (this.shells.size >= maxShells)
+    const open = [...this.shells.values()].filter(({ hasEnded }) => !hasEnded);
+    if (open.length >= maxShells)
       throw new EngineError(
         'refused',
         'Too many terminals are open on this host.',
       );
-    const entry: OpenShell = { containerId: id, shell: null };
+    const entry: OpenShell = { containerId: id, shell: null, hasEnded: false };
     this.shells.set(shellId, entry);
     try {
       const shell = await openContainerShell(
@@ -72,6 +74,7 @@ export class ContainerShells {
       );
       entry.shell = shell;
       shell.stream.once('close', () => {
+        entry.hasEnded = true;
         void shell.close().catch(() => undefined);
         setTimeout(() => this.shells.delete(shellId), keepEndedMs).unref();
       });

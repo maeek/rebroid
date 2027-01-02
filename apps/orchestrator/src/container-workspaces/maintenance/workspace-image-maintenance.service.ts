@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
+import { repositoryOf } from '@rebroid/core/container-workspaces/own-image';
 import { getErrorMessage } from '../../common/error-message';
 import { isRequestRejection } from '../../common/errors/request-rejected.error';
 import {
@@ -25,7 +26,6 @@ import {
 } from '../../instance-admission/contracts/instance-admission.port';
 import { workspaceImages } from '../catalog/workspace-images';
 import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
-import { repositoryOf } from '../runtime/own-image';
 import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
 import { CONTAINER_WORKSPACES_FEATURE } from '../workspace-kind';
 import { WorkspaceImagesInUse } from './workspace-images-in-use';

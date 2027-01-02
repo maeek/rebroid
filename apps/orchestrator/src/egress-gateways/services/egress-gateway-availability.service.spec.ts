@@ -1,11 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import type { FirewallAgentResponse } from '@rebroid/core/firewall/agent-client';
 import { markEngineUnavailable } from '../../common/errors/engine-unavailable';
 import type { HostBridgeNetworkingPort } from '../../device-runtime/contracts/runtime-host-capabilities.port';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import type {
-  FirewallAgentClientService,
-  FirewallAgentResponse,
-} from '../../network-policy/services/firewall-agent-client.service';
+import type { FirewallAgentClientService } from '../../network-policy/services/firewall-agent-client.service';
 import { EgressGatewayAvailabilityService } from './egress-gateway-availability.service';
 
 const answering = { readForPage: <T>(read: () => Promise<T>) => read() };

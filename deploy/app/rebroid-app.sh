@@ -1,17 +1,18 @@
 #!/bin/sh
 # Starts the Rebroid app image: `all` runs the orchestrator, web console and
 # edge together (the default); `firewall-agent` runs the optional firewall and
-# `stream-relay` the optional relay to virtual machines and workspaces. The
+# `stream-relay` the optional relay to virtual machines and workspaces.
+# `host-firewall` runs the firewall beside the host agent of another server. The
 # single roles are what `all` starts. `restore` restores a backup while web and
 # the orchestrator are stopped; `all` also runs it for a restore scheduled from
 # the console.
 set -eu
 
 usage() {
-  echo "Usage: rebroid-app all|firewall-agent|stream-relay|orchestrator|web|edge" >&2
+  echo "Usage: rebroid-app all|firewall-agent|host-firewall|stream-relay|orchestrator|web|edge" >&2
   echo "       rebroid-app restore --file <backup> [--passphrase-file <file>] [--discard-current-device-data] [--force]" >&2
   echo "       rebroid-app restore --pending" >&2
-  echo "       rebroid-app health [all|firewall-agent|stream-relay|orchestrator|web|edge]" >&2
+  echo "       rebroid-app health [all|firewall-agent|host-firewall|stream-relay|orchestrator|web|edge]" >&2
 }
 
 # The image's HEALTHCHECK runs `rebroid-app health`, which probes what this
@@ -42,7 +43,7 @@ health() {
     edge)
       exec wget --no-check-certificate --header='Host: rebroid-web' -qO /dev/null https://127.0.0.1:3443/edge-health
       ;;
-    firewall-agent)
+    firewall-agent | host-firewall)
       socket_health "${FIREWALL_AGENT_SOCKET:-/run/rebroid-firewall/agent.sock}"
       ;;
     stream-relay)
@@ -66,6 +67,11 @@ case "$role" in
     printf '%s\n' "$role" > "$role_file" || echo "Could not record the role for health checks." >&2
     cd "/opt/rebroid/$role"
     exec node dist/index.js "$@"
+    ;;
+  host-firewall)
+    # The host agent puts the secret into the volume that the two share.
+    export FIREWALL_BESIDE_HOST_AGENT=true FIREWALL_AGENT_SHARED_SECRET_FILE=/run/rebroid-firewall/secret
+    exec rebroid-app firewall-agent "$@"
     ;;
   orchestrator)
     cd /opt/rebroid/orchestrator

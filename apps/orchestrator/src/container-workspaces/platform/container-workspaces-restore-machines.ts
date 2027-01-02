@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { workspaceKind } from '@rebroid/core/container-workspaces/naming';
 import {
   OWNER_OPEN_DEVICE_LIMIT,
   type OwnerOpenDeviceLimitPort,
@@ -11,7 +12,6 @@ import { ContainerWorkspacesService } from '../lifecycle/container-workspaces.se
 import { WorkspaceStatus } from '../lifecycle/workspace-status';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
 import type { Caller } from '../scope/caller';
-import { workspaceKind } from '../workspace-kind';
 
 /** The containers that a restore stops. It acts for no account, so it sees every one of them. */
 @Injectable()

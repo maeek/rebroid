@@ -2,8 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { type EntityManager, In, IsNull, Not, type Repository } from 'typeorm';
+import { workspaceKind } from '@rebroid/core/container-workspaces/naming';
 import type { ManagedRuntimeOwner } from '../../docker/contracts/managed-runtimes.port';
-import { workspaceKind } from '../workspace-kind';
+
 import {
   ContainerWorkspace,
   type WorkspaceSnapshot,

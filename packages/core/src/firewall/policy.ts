@@ -91,8 +91,9 @@ const INTERFACE_NAME = /^(?!\.{1,2}$)[a-zA-Z0-9_.-]{1,15}$/;
 const chainSuffix = (applicationId: string) =>
   applicationId.replace(/-/g, "").slice(0, 16).toUpperCase();
 
-export const firewallChainName = (applicationId: string) =>
-  `RB_APP_${chainSuffix(applicationId)}`;
+/** Of 28 characters at most, as iptables allows no more. */
+export const firewallChainName = (applicationId: string, prefix = "RB_APP") =>
+  `${prefix}_${chainSuffix(applicationId)}`;
 
 /** The fail-closed chain a routed device's forwarded traffic passes first. */
 export const egressChainName = (applicationId: string) =>

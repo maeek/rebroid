@@ -4,13 +4,13 @@ import {
   type IncomingMessage,
   type OutgoingHttpHeaders,
 } from "node:http";
-import type { WorkspaceInput } from "@rebroid/core/contracts/workspace-input";
-import type { Dial } from "@rebroid/core/relay/dial";
-import { WebSocket } from "ws";
+import { Socket } from "node:net";
+import type { Duplex } from "node:stream";
+import { workspaceStreamPort } from "../container-workspaces/container";
+import type { WorkspaceInput } from "../contracts/workspace-input";
 import { RelayError, type RelayErrorCode } from "./relay-error";
-import { selkiesActionOf } from "./workspace-input";
+import { selkiesActionOf } from "./selkies-action";
 
-const WORKSPACE_PORT = 3000;
 const HANDSHAKE_TIMEOUT_MS = 10_000;
 /** How long an answer that has begun may stand still. */
 const STALLED_AFTER_MS = 2 * 60_000;
@@ -60,9 +60,45 @@ const assertInputDone = async (response: IncomingMessage) => {
 const fileUrl = (path: string) =>
   `/api/files/${path.split("/").map(encodeURIComponent).join("/")}`;
 
-/** The Selkies server of a workspace, at an address `RelayTargets` allowed. */
-export class WorkspaceClient {
-  constructor(private readonly dial: Dial) {}
+/** Connects to the Selkies server of the workspace at an address. */
+type WorkspaceDial = (
+  address: string,
+  port: number,
+  signal: AbortSignal,
+) => Promise<Duplex>;
+
+/** What this needs of a WebSocket, as the `ws` package has it. */
+interface StreamSocket {
+  on(event: string, listener: (...of: unknown[]) => void): unknown;
+  once(event: string, listener: (...of: unknown[]) => void): unknown;
+  off(event: string, listener: (...of: unknown[]) => void): unknown;
+  pause(): void;
+  terminate(): void;
+}
+
+/** Makes a WebSocket over a connection. Each app brings its own `ws`, which the web console has no use for. */
+type OpenSocket<Socket> = (
+  url: string,
+  protocols: string[],
+  options: {
+    createConnection: () => Duplex;
+    followRedirects: false;
+    maxPayload: number;
+    origin: string;
+    perMessageDeflate: false;
+  },
+) => Socket;
+
+/**
+ * The Selkies server of a workspace. The stream relay reaches it at an address
+ * that `RelayTargets` allowed, and the orchestrator through the agent of
+ * another host.
+ */
+export class WorkspaceClient<Stream extends StreamSocket> {
+  constructor(
+    private readonly dial: WorkspaceDial,
+    private readonly openSocket: OpenSocket<Stream>,
+  ) {}
 
   /**
    * Replaces the session tokens the workspace accepts. While one of them holds
@@ -171,11 +207,11 @@ export class WorkspaceClient {
     address: string,
     token: string,
     signal: AbortSignal,
-  ): Promise<WebSocket> {
-    const socket = await this.dial(address, WORKSPACE_PORT, signal);
+  ): Promise<Stream> {
+    const socket = await this.dial(address, workspaceStreamPort, signal);
     return new Promise((resolve, reject) => {
-      const stream = new WebSocket(
-        `ws://${address}:${WORKSPACE_PORT}/api/websockets`,
+      const stream = this.openSocket(
+        `ws://${address}:${workspaceStreamPort}/api/websockets`,
         [
           "selkies",
           `selkies.token.${Buffer.from(token).toString("base64url")}`,
@@ -223,12 +259,12 @@ export class WorkspaceClient {
     path: string,
     signal: AbortSignal,
   ): Promise<IncomingMessage> {
-    const socket = await this.dial(address, WORKSPACE_PORT, signal);
+    const socket = await this.dial(address, workspaceStreamPort, signal);
     return new Promise((resolve, reject) => {
       const request = httpRequest({
         createConnection: () => socket,
         host: address,
-        port: WORKSPACE_PORT,
+        port: workspaceStreamPort,
         path,
         headers: { authorization: `Bearer ${token}` },
         signal,
@@ -244,7 +280,9 @@ export class WorkspaceClient {
       request.once("response", (response) => {
         if (response.statusCode === 200) {
           clearTimeout(timer);
-          request.setTimeout(STALLED_AFTER_MS, () => request.destroy());
+          // The link to an agent, which is no socket, ends by itself when it breaks.
+          if (socket instanceof Socket)
+            request.setTimeout(STALLED_AFTER_MS, () => request.destroy());
           resolve(response);
           return;
         }
@@ -266,11 +304,11 @@ export class WorkspaceClient {
     readAnswer,
     refusals = {},
   }: WorkspacePost) {
-    const socket = await this.dial(address, WORKSPACE_PORT, signal);
+    const socket = await this.dial(address, workspaceStreamPort, signal);
     const request = httpRequest({
       createConnection: () => socket,
       host: address,
-      port: WORKSPACE_PORT,
+      port: workspaceStreamPort,
       method: "POST",
       path,
       headers,

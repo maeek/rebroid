@@ -3,7 +3,7 @@ import { stat } from "node:fs/promises";
 import { hostname } from "node:os";
 import type { AgentLog, AgentService } from "@rebroid/agent-protocol";
 import type { ContainerSource } from "@rebroid/core/metric-history/container-recorder";
-import type { EngineGuard } from "@rebroid/engine-adapter";
+import type { EngineGuard, LocalEngine } from "@rebroid/engine-adapter";
 import {
   EngineError,
   type EnginePorts,
@@ -74,6 +74,7 @@ export const localEngineOf = async (
   surroundings: typeof ownSurroundings = ownSurroundings,
 ): Promise<{
   service: AgentService;
+  engine: LocalEngine;
   containers: ContainerSource;
   /** Waits for a container that is being replaced, but no longer than this. */
   drain(timeoutMs: number): Promise<void>;
@@ -136,6 +137,7 @@ export const localEngineOf = async (
   const ports = isLost ? withoutNetworkRemoval(local) : local;
   return {
     service: engineAgentService({ hostId, engine, ports, log }),
+    engine,
     containers: {
       list: () => ports.containers.list(hostId),
       measure: () => ports.containers.usage(hostId),

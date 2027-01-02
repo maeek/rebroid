@@ -1,15 +1,8 @@
 import {
-  TargetError,
-  type TargetErrorCode,
-} from "@rebroid/core/relay/target-error";
-
-/** Why the relay did not reach a target. The orchestrator reads these codes. */
-export type RelayErrorCode =
-  | TargetErrorCode
-  | "busy"
-  | "upstream_refused"
-  /** The workspace has no such file, folder or screen. */
-  | "not_found";
+  RelayError,
+  type RelayErrorCode,
+} from "@rebroid/core/relay/relay-error";
+import { TargetError } from "@rebroid/core/relay/target-error";
 
 const statusOf: Record<RelayErrorCode, number> = {
   target_refused: 403,
@@ -19,12 +12,6 @@ const statusOf: Record<RelayErrorCode, number> = {
   upstream_refused: 502,
   not_found: 404,
 };
-
-export class RelayError extends Error {
-  constructor(readonly code: RelayErrorCode) {
-    super(code);
-  }
-}
 
 /** A request the relay does not serve, whatever its target. */
 export class InvalidRequestError extends Error {

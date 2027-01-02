@@ -1,6 +1,9 @@
+/** The kind on the labels of a workspace's container, network and volume, and in its firewall policy. */
+export const workspaceKind = "container-workspace";
+
 /**
- * Pure naming rules other modules need to name a container's Docker resources
- * the way its starts do, such as the restore.
+ * The engine's resources of a workspace. Another module names them the way its
+ * starts do, such as the restore, and so does the agent of another server.
  */
 export const workspaceResourceNames = (resourcePrefix: string, id: string) => ({
   /** Its network and its container. */

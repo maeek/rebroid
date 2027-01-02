@@ -151,7 +151,20 @@
       "libvirt.machineProvisioning.importMachine",
       "libvirt.machineProvisioning.planImport",
       "libvirt.machineStorage.setMedia",
-      "remote.connect"
+      "remote.connect",
+      "workspaces.clear",
+      "workspaces.connect",
+      "workspaces.create",
+      "workspaces.createNetwork",
+      "workspaces.describeImage",
+      "workspaces.inspect",
+      "workspaces.list",
+      "workspaces.pullProgress",
+      "workspaces.removeHome",
+      "workspaces.start",
+      "workspaces.startPull",
+      "workspaces.status",
+      "workspaces.stop"
     ]
   }
 }

@@ -11,22 +11,22 @@ import { pipeline } from "node:stream/promises";
 import { streamRelaySecretHeader } from "@rebroid/core/access/headers";
 import { workspaceInputSchema } from "@rebroid/core/contracts/workspace-input";
 import { dial as dialDirectly, type Dial } from "@rebroid/core/relay/dial";
+import { RelayError } from "@rebroid/core/relay/relay-error";
 import {
   dialRemote,
   lookup,
   type Lookup,
 } from "@rebroid/core/relay/remote-target";
 import type { RelayTargets } from "@rebroid/core/relay/targets";
-import { WebSocketServer, type WebSocket } from "ws";
+import {
+  MAX_MESSAGE_BYTES,
+  WorkspaceClient,
+} from "@rebroid/core/relay/workspace-client";
+import { WebSocket, WebSocketServer } from "ws";
 import { z } from "zod";
 import type { RelayLog } from "./log";
 import { relayBytes } from "./relay-bytes";
-import {
-  failureReply,
-  InvalidRequestError,
-  RelayError,
-  type Reply,
-} from "./relay-error";
+import { failureReply, InvalidRequestError, type Reply } from "./relay-error";
 import { relayMessages } from "./relay-messages";
 import {
   MAX_UPLOAD_BYTES,
@@ -34,7 +34,6 @@ import {
   uploadTooLarge,
 } from "./upload-body";
 import { WaitingCaller } from "./waiting-caller";
-import { MAX_MESSAGE_BYTES, WorkspaceClient } from "./workspace-client";
 
 const RDP_PORT = 3389;
 const REMOTE_PATH = "/v1/remote/tcp";
@@ -187,7 +186,7 @@ export const createStreamRelayServer = ({
   dial = dialDirectly,
   lookUp = lookup,
 }: StreamRelayServerOptions) => {
-  const workspaces = new WorkspaceClient(dial);
+  const workspaces = new WorkspaceClient(dial, (...of) => new WebSocket(...of));
   const callers = new WebSocketServer({
     noServer: true,
     clientTracking: false,

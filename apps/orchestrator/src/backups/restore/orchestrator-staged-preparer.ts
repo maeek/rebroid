@@ -1,3 +1,4 @@
+import { workspaceResourceNames } from '@rebroid/core/container-workspaces/naming';
 import { randomUUID } from 'node:crypto';
 import { basename, join } from 'node:path';
 import { refuseNewerOrchestratorDatabase } from '../../database/schema-compatibility';
@@ -10,7 +11,6 @@ import {
 import type { ApplicationFailureCode } from '../../android-apps/contracts/application-failure';
 import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
 import { orchestratorMigrations } from '../../database/migrations';
-import { workspaceResourceNames } from '../../container-workspaces/contracts/workspace-resource-naming';
 import { BUILD_FILES_DIRECTORY } from '../../container-images/contracts/build-file-backup-source.port';
 import { egressNetworkNameFor } from '../../docker/contracts/docker-egress-naming';
 

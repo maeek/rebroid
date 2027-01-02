@@ -34,10 +34,10 @@ export const selkiesVersionOf = (
 /** `docker.io/library/debian:13` and `debian@sha256:…` are both `debian`. */
 export const repositoryOf = (reference: string) =>
   reference
-    .replace(/@.*$/, '')
-    .replace(/:[^/]*$/, '')
-    .replace(/^(?:index\.)?docker\.io\//, '')
-    .replace(/^library\//, '');
+    .replace(/@.*$/, "")
+    .replace(/:[^/]*$/, "")
+    .replace(/^(?:index\.)?docker\.io\//, "")
+    .replace(/^library\//, "");
 
 /** The registry's digest of the image, or null for one that was only built here. */
 export const digestOf = (

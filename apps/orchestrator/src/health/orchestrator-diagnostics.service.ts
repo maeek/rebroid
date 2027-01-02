@@ -7,14 +7,12 @@ import {
   OnModuleDestroy,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import type { FirewallAgentResponse } from '@rebroid/core/firewall/agent-client';
 import {
   DOCKER_HEALTH,
   type DockerHealthPort,
 } from '../docker/contracts/docker-health.port';
-import {
-  FirewallAgentClientService,
-  type FirewallAgentResponse,
-} from '../network-policy/services/firewall-agent-client.service';
+import { FirewallAgentClientService } from '../network-policy/services/firewall-agent-client.service';
 import { SettingsService } from '../settings/settings.service';
 import { OperationDeadline } from '../common/operation-deadline';
 import type {

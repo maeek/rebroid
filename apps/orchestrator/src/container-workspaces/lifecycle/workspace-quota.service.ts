@@ -2,6 +2,7 @@ import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { freemem } from 'node:os';
 import type { EntityManager } from 'typeorm';
+import { workspaceKind } from '@rebroid/core/container-workspaces/naming';
 import { errorBody } from '../../common/errors/error-body';
 import {
   DOCKER_RESOURCE_RUNTIME,
@@ -14,7 +15,7 @@ import {
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
 import type { WorkspaceTemplate } from '../persistence/workspace-template.entity';
-import { CONTAINER_WORKSPACES_FEATURE, workspaceKind } from '../workspace-kind';
+import { CONTAINER_WORKSPACES_FEATURE } from '../workspace-kind';
 
 const mebibyte = 1024 ** 2;
 

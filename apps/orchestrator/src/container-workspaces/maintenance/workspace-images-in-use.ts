@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { digestOf } from '@rebroid/core/container-workspaces/own-image';
 import { OfferedImages } from '../catalog/offered-images.service';
 import { workspaceImages } from '../catalog/workspace-images';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
 import type { WorkspaceTemplate } from '../persistence/workspace-template.entity';
 import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
-import { digestOf } from '../runtime/own-image';
 
 /** The digest that a reference is or ends with, none when it names a tag. */
 const digestsIn = (reference: string) =>

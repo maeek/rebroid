@@ -223,3 +223,75 @@ test("a rejected policy commit keeps durable state and other staging files intac
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+const namespace = "0a1b2c3d";
+
+test("the service beside a host agent leaves the rules of another service alone", () => {
+  const { runner, batches } = recordIptablesRestores(
+    [
+      "-N DOCKER-USER",
+      "-N REBROID_FW",
+      "-N RB_APP_OTHER",
+      "-N REBROID_FW_0A1B2C3D",
+      "-N RB_0A1B2C3D_GONE",
+      "-A DOCKER-USER -j REBROID_FW",
+      "-A DOCKER-USER -j REBROID_FW_0A1B2C3D",
+    ].join("\n"),
+  );
+  const policy = validatePolicy("018f2d3c-4b5a-7c6d-8e9f-0a1b2c3d4e5f", {
+    containerId: "container-1",
+    containerIp: "10.213.0.18",
+    allowCidrs: [],
+    blockHost: true,
+    generation: 1,
+  });
+
+  detectAdapter("docker-iptables", runner, namespace).reconcile(
+    new Map([[policy.applicationId, policy]]),
+  );
+
+  const chain = "RB_0A1B2C3D_018F2D3C4B5A7C6D";
+  assert.ok(chain.length <= 28);
+  assert.deepEqual(batches, [
+    {
+      ignoreFailure: false,
+      rules: [
+        "*filter",
+        ":REBROID_FW_0A1B2C3D - [0:0]",
+        `:${chain} - [0:0]`,
+        ":REBROID_FW_IN_0A1B2C3D - [0:0]",
+        `-A ${chain} -j REJECT`,
+        `-A REBROID_FW_0A1B2C3D -s 10.213.0.18 -j ${chain}`,
+        "-D DOCKER-USER -j REBROID_FW_0A1B2C3D",
+        "-I DOCKER-USER 1 -j REBROID_FW_0A1B2C3D",
+        "-A REBROID_FW_IN_0A1B2C3D -s 10.213.0.18 -m conntrack --ctstate RELATED,ESTABLISHED --ctdir REPLY -j RETURN",
+        "-A REBROID_FW_IN_0A1B2C3D -s 10.213.0.18 -j DROP",
+        "-I INPUT 1 -j REBROID_FW_IN_0A1B2C3D",
+        "COMMIT",
+      ],
+    },
+    {
+      ignoreFailure: true,
+      rules: [
+        "*filter",
+        "-F RB_0A1B2C3D_GONE",
+        "-X RB_0A1B2C3D_GONE",
+        "COMMIT",
+      ],
+    },
+  ]);
+});
+
+test("the service beside a host agent never reads or changes policy routing", () => {
+  const runner: FirewallCommandRunner = {
+    run(binary) {
+      assert.notEqual(binary, "ip");
+      assert.notEqual(binary, "ip6tables");
+      return { ok: true, output: "" };
+    },
+  };
+  const adapter = detectAdapter("docker-iptables", runner, namespace);
+  adapter.reconcile(new Map());
+  assert.equal(adapter.egressRoutingSupport().supported, false);
+  assert.equal(adapter.routingInPlace(new Map()), true);
+});

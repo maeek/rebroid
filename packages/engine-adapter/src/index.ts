@@ -59,8 +59,10 @@ export {
   openContainerShell,
   type ContainerShell,
 } from './platform/container-shell';
+export { engineFailure } from './platform/engine-failure';
 export type { EngineGuard } from './platform/engine-guard';
 export { readHostKernel } from './platform/host-kernel';
+export { ImagePulls } from './platform/image-pulls';
 export {
   localEnginePorts,
   type LocalEnginePortsOptions,

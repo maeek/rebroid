@@ -80,10 +80,17 @@
       "types": "./dist/relay/*.d.ts",
       "default": "./dist/relay/*.js"
     },
-    "./firewall/policy": {
-      "@rebroid/source": "./src/firewall/policy.ts",
-      "types": "./dist/firewall/policy.d.ts",
-      "default": "./dist/firewall/policy.js"
+    "./container-workspaces/*.spec": null,
+    "./container-workspaces/*": {
+      "@rebroid/source": "./src/container-workspaces/*.ts",
+      "types": "./dist/container-workspaces/*.d.ts",
+      "default": "./dist/container-workspaces/*.js"
+    },
+    "./firewall/*.spec": null,
+    "./firewall/*": {
+      "@rebroid/source": "./src/firewall/*.ts",
+      "types": "./dist/firewall/*.d.ts",
+      "default": "./dist/firewall/*.js"
     }
   },
   "scripts": {

@@ -55,6 +55,20 @@ describe('ContainerShells', () => {
     expect(shell.inspect).toHaveBeenCalledTimes(1);
   });
 
+  it('counts only the shells that have not ended', async () => {
+    const { shells, ref, shell } = setup();
+    const open = (number: number) =>
+      shells.open(ref, { ...request, shellId: `shell-${number}` }, undefined);
+    shell.start.mockImplementation(async () => new PassThrough());
+    const streams = await Promise.all(
+      Array.from({ length: 16 }, (_, n) => open(n)),
+    );
+    await expect(open(16)).rejects.toMatchObject({ kind: 'refused' });
+    streams[0].destroy();
+    await vi.waitFor(() => expect(shell.inspect).toHaveBeenCalled());
+    await expect(open(16)).resolves.toBeDefined();
+  });
+
   it('opens none in what the guard keeps, or in another run', async () => {
     const managed = setup({
       'com.rebroid.managed': 'true',

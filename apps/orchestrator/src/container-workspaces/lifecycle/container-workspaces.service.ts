@@ -1,5 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { workspaceResourceNames } from '@rebroid/core/container-workspaces/naming';
+import {
+  isWithinRanges,
+  workspaceNetworkOf,
+} from '@rebroid/core/container-workspaces/network';
 import type {
   ContainerWorkspace as ContainerWorkspaceView,
   CreateContainerWorkspace,
@@ -26,17 +31,12 @@ import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
-import { workspaceResourceNames } from '../contracts/workspace-resource-naming';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import {
   ContainerWorkspacesRepository,
   WorkspaceClaimLostError,
 } from '../persistence/container-workspaces.repository';
-import {
-  findFreeSubnet,
-  isWithinRanges,
-  workspaceNetworkOf,
-} from '../runtime/workspace-subnets';
+import { findFreeSubnet } from '../runtime/workspace-subnets';
 import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
 import { type Caller, canSeeWorkspace } from '../scope/caller';
 import {

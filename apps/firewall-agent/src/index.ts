@@ -11,11 +11,15 @@ import { FirewallPolicyStore } from "./policy-store";
 import { createFirewallAgentServer } from "./server";
 import { log } from "./log";
 
-const { socketPath, statePath, getSecret, adapter } =
-  createFirewallAgentConfig();
+const config = createFirewallAgentConfig();
+const { socketPath, statePath, adapter } = config;
+const getSecret = () => config.getSecret();
 const store = new FirewallPolicyStore(statePath);
 const recovery = keepRestoringPolicies(
-  () => FirewallPolicyCommands.restore(store, () => detectAdapter(adapter)),
+  () =>
+    FirewallPolicyCommands.restore(store, () =>
+      detectAdapter(adapter, undefined, config.namespace()),
+    ),
   {
     onFailure: (error, retryInMs) =>
       log.error(

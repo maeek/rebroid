@@ -5,6 +5,7 @@ import type {
   ContainerWorkspaces,
 } from '@rebroid/core/contracts/container-workspaces';
 import { machineColorOf } from '@rebroid/core/machines/colors';
+import { workspaceKind } from '@rebroid/core/container-workspaces/naming';
 import { readEngine } from '../../docker/contracts/engine-read';
 import {
   LOCAL_ENGINE,
@@ -23,7 +24,7 @@ import type { ContainerWorkspace } from '../persistence/container-workspace.enti
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
 import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
 import type { Caller } from '../scope/caller';
-import { workspaceKind } from '../workspace-kind';
+
 import { WorkspaceStatus } from './workspace-status';
 
 /** Whether a workspace last started from what is offered now. A registry may name a tag alone, whose digest only the start finds out. */
