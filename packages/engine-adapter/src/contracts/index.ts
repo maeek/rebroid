@@ -14,6 +14,7 @@ export {
 export {
   LOCAL_ENGINE_HOST,
   containerUpdatePhases,
+  maxMeasuredVolumes,
   type BuildCacheAge,
   type ContainerChangeTarget,
   type ContainerEdit,
@@ -27,6 +28,7 @@ export {
   type NetworkConnection,
   type NetworkMembership,
   type OpenedContainerLogs,
+  type VolumeSizeResult,
 } from './engine-ports';
 export {
   isEngineUnavailable,

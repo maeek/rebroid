@@ -442,7 +442,7 @@
       "unavailable": "不可用",
       "updatingHint": "Rebroid 正在重新测量此卷。",
       "pendingHint": "Rebroid 正在测量此卷。",
-      "unavailableHint": "没有辅助镜像，Rebroid 无法测量大小。请查看上方的提示。",
+      "unavailableHint": "Rebroid 在那里没有可用于测量大小的工具。请查看上方的提示。",
       "notMeasuredHint": "卷大小按需测量，因为扫描每个文件可能需要一些时间。请立即测量，或在维护任务中设置计划。",
       "failedHint": "{reason} 打开该卷查看详情。",
       "failedReasonFallback": "大小辅助程序无法读取此卷。"
@@ -469,6 +469,7 @@
       "left": "还剩 {count, plural, other {# 个卷}}。每批完成后会填入大小，你可以离开此页面。",
       "unavailableTitle": "卷大小不可用",
       "unavailableDescription": "大小由辅助容器测量，而此编排器没有对应的镜像。请在容器中运行编排器，或将 BACKUP_HELPER_IMAGE 设置为带有 du 的镜像并重启。",
+      "unavailableOnAgents": "{agents} 上的代理找不到自己所在的容器。代理使用自身容器的镜像进行测量。",
       "measureSelected": "测量所选",
       "measureSelectedCount": "测量所选（{count, number}）",
       "measureSizes": "测量大小",

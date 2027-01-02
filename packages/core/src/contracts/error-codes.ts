@@ -95,6 +95,7 @@ const platformErrorCodes = [
   "display_sidecar_unavailable",
   "display_sidecar_invalid_response",
   "volume_helper_unavailable",
+  "agent_container_unknown",
   "host_disk_low",
 ] as const;
 

@@ -10,6 +10,8 @@ import { DockerEngineService } from '../engine/services/docker-engine.service';
 import { DockerInventoryModule } from '../inventory/docker-inventory.module';
 import { DockerInventoryService } from '../inventory/docker-inventory.service';
 import { platformNetworkDetachRefusal } from '../networks/utils/platform-network-detach-policy';
+import { DockerVolumeArchiveModule } from '../volumes/docker-volume-archive.module';
+import { DockerHelperImageService } from '../volumes/services/docker-helper-image.service';
 
 /** The ports of the engine Rebroid itself runs on. */
 export const LOCAL_ENGINE_PORTS = Symbol('LOCAL_ENGINE_PORTS');
@@ -42,9 +44,13 @@ export const localEngineGuard = ({
   labelled: () => null,
 });
 
+const missingVolumeHelper =
+  'Volume sizes cannot be measured: this orchestrator has no helper image. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE and restart it.';
+
 export const createLocalEnginePorts = (
   engine: DockerEngineService,
   inventory: DockerInventoryService,
+  helperImage?: Pick<DockerHelperImageService, 'resolve'>,
 ): EnginePorts =>
   localEnginePorts({
     hostId: LOCAL_ENGINE_HOST,
@@ -52,14 +58,26 @@ export const createLocalEnginePorts = (
     inventory,
     guard: localEngineGuard(engine),
     retryRemoval: true,
+    volumeSizeHelper: helperImage && {
+      image: () => helperImage.resolve(),
+      missing: missingVolumeHelper,
+    },
   });
 
 @Module({
-  imports: [DockerEngineModule, DockerInventoryModule],
+  imports: [
+    DockerEngineModule,
+    DockerInventoryModule,
+    DockerVolumeArchiveModule,
+  ],
   providers: [
     {
       provide: LOCAL_ENGINE_PORTS,
-      inject: [DockerEngineService, DockerInventoryService],
+      inject: [
+        DockerEngineService,
+        DockerInventoryService,
+        DockerHelperImageService,
+      ],
       useFactory: createLocalEnginePorts,
     },
   ],

@@ -1,51 +1,37 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
-import { DockerEngineService } from '../../engine/services/docker-engine.service';
-import { DockerHelperImageService } from './docker-helper-image.service';
+import { LocalEngine } from '../engine/local-engine';
 import {
-  DockerVolumeSizeMeasurementService,
-  VolumeSizeHelperUnresponsiveError,
+  VolumeSizes,
   helperRunTimeoutMs,
   helperStartTimeoutMs,
-} from './docker-volume-size-measurement.service';
+} from './volume-sizes';
 
 const notFound = Object.assign(new Error('no such container'), {
   statusCode: 404,
 });
 
 function fixture({ selfImage }: { selfImage: string | null }) {
-  const config = new ConfigService({
-    app: {
-      docker: {
-        socketPath: '/var/run/docker.sock',
-        requestTimeoutMs: 15_000,
-        slowRequestWarningMs: 5_000,
-        maxConcurrentReads: 4,
-        longOperationTimeoutMs: 30_000,
-        maxConcurrentLongOperations: 4,
-        resourcePrefix: 'rebroid',
-      },
+  const engine = new LocalEngine({
+    socketPath: '/var/run/docker.sock',
+    requestTimeoutMs: 15_000,
+    limits: {
+      slowRequestWarningMs: 5_000,
+      maxConcurrentReads: 4,
+      longOperationTimeoutMs: 30_000,
+      maxConcurrentLongOperations: 4,
     },
+    resourcePrefix: 'rebroid',
+    hostname: 'rebroid',
   });
-  const engine = new DockerEngineService(config);
   const dial = vi.spyOn(engine.streamDocker.modem, 'dial');
   vi.spyOn(engine.docker.modem, 'dial');
 
-  const self = {
-    inspect: vi.fn(() =>
-      selfImage
-        ? Promise.resolve({ Image: selfImage })
-        : Promise.reject(notFound),
-    ),
-  };
   const leftover = { remove: vi.fn(() => Promise.resolve()) };
   const listContainers = vi
     .spyOn(engine.docker, 'listContainers')
     .mockResolvedValue([]);
-  vi.spyOn(engine.docker, 'getContainer').mockImplementation(
-    (id) => (id === engine.orchestratorHostname ? self : leftover) as never,
-  );
+  vi.spyOn(engine.docker, 'getContainer').mockReturnValue(leftover as never);
   const existingVolume = {
     inspect: vi.fn(() => Promise.resolve({ Name: 'volume' })),
   };
@@ -69,10 +55,19 @@ function fixture({ selfImage }: { selfImage: string | null }) {
   const createContainer = vi
     .spyOn(engine.streamDocker, 'createContainer')
     .mockResolvedValue(helper as never);
-  const service = new DockerVolumeSizeMeasurementService(
-    engine,
-    new DockerHelperImageService(engine, config),
-  );
+  const sizes = new VolumeSizes(engine, {
+    image: () => Promise.resolve(selfImage),
+    missing: 'No helper.',
+  });
+  const service = {
+    measure: async (names: string[], signal?: AbortSignal) =>
+      new Map(
+        (await sizes.measure(names, signal)).map(({ name, outcome }) => [
+          name,
+          outcome,
+        ]),
+      ),
+  };
   return {
     service,
     dial,
@@ -84,7 +79,7 @@ function fixture({ selfImage }: { selfImage: string | null }) {
   };
 }
 
-describe('DockerVolumeSizeMeasurementService', () => {
+describe(VolumeSizes.name, () => {
   it("measures a bounded batch with a read-only helper without network, secrets or the Docker socket, never Docker's disk usage report", async () => {
     const { service, createContainer, helper, dial } = fixture({
       selfImage: 'sha256:app',
@@ -103,9 +98,8 @@ describe('DockerVolumeSizeMeasurementService', () => {
 
     const result = await service.measure(names);
 
-    expect(result).toEqual({
-      helperAvailable: true,
-      results: new Map(
+    expect(result).toEqual(
+      new Map(
         names
           .slice(0, 8)
           .map((name, index) => [
@@ -113,7 +107,7 @@ describe('DockerVolumeSizeMeasurementService', () => {
             { status: 'measured', bytes: (index + 1) * 1024 },
           ]),
       ),
-    });
+    );
     expect(dial).not.toHaveBeenCalled();
     expect(createContainer).toHaveBeenCalledTimes(1);
     const options = createContainer.mock
@@ -151,9 +145,8 @@ describe('DockerVolumeSizeMeasurementService', () => {
     const { service, helper } = fixture({ selfImage: 'sha256:app' });
     helper.wait.mockRejectedValue(new Error('wait failed'));
 
-    await expect(service.measure(['sized', 'opaque'])).resolves.toEqual({
-      helperAvailable: true,
-      results: new Map([
+    await expect(service.measure(['sized', 'opaque'])).resolves.toEqual(
+      new Map([
         [
           'sized',
           { status: 'failed', reason: 'The size helper failed: wait failed' },
@@ -163,7 +156,7 @@ describe('DockerVolumeSizeMeasurementService', () => {
           { status: 'failed', reason: 'The size helper failed: wait failed' },
         ],
       ]),
-    });
+    );
     expect(helper.remove).toHaveBeenCalled();
   });
 
@@ -191,9 +184,8 @@ describe('DockerVolumeSizeMeasurementService', () => {
 
     const result = await service.measure(['photos', 'immich_app-data', 'db']);
 
-    expect(result).toEqual({
-      helperAvailable: true,
-      results: new Map([
+    expect(result).toEqual(
+      new Map([
         ['photos', { status: 'measured', bytes: 4096 }],
         [
           'immich_app-data',
@@ -206,7 +198,7 @@ describe('DockerVolumeSizeMeasurementService', () => {
         ],
         ['db', { status: 'measured', bytes: 4096 }],
       ]),
-    });
+    );
     expect(mounted(0)).toEqual(['photos', 'immich_app-data', 'db']);
     expect(createContainer).toHaveBeenCalledTimes(4);
     // Every helper Docker created is removed, including the ones that failed to start.
@@ -230,9 +222,8 @@ describe('DockerVolumeSizeMeasurementService', () => {
       const measuring = service.measure(['small', 'huge', 'later']);
       await vi.advanceTimersByTimeAsync(helperRunTimeoutMs);
 
-      await expect(measuring).resolves.toEqual({
-        helperAvailable: true,
-        results: new Map([
+      await expect(measuring).resolves.toEqual(
+        new Map([
           ['small', { status: 'measured', bytes: 8192 }],
           [
             'huge',
@@ -244,7 +235,7 @@ describe('DockerVolumeSizeMeasurementService', () => {
             },
           ],
         ]),
-      });
+      );
       expect(helper.kill).toHaveBeenCalled();
       expect(helper.remove).toHaveBeenCalled();
     } finally {
@@ -335,9 +326,7 @@ describe('DockerVolumeSizeMeasurementService', () => {
       const outcome = measuring.catch((error: unknown) => error);
       await vi.advanceTimersByTimeAsync(helperStartTimeoutMs);
 
-      await expect(outcome).resolves.toBeInstanceOf(
-        VolumeSizeHelperUnresponsiveError,
-      );
+      await expect(outcome).resolves.toMatchObject({ kind: 'timeout' });
     } finally {
       vi.useRealTimers();
     }
@@ -351,10 +340,9 @@ describe('DockerVolumeSizeMeasurementService', () => {
       inspect: vi.fn(() => Promise.reject(notFound)),
     } as never);
 
-    await expect(service.measure(['gone'])).resolves.toEqual({
-      helperAvailable: true,
-      results: new Map([['gone', { status: 'missing' }]]),
-    });
+    await expect(service.measure(['gone'])).resolves.toEqual(
+      new Map([['gone', { status: 'missing' }]]),
+    );
     expect(createContainer).not.toHaveBeenCalled();
   });
 
@@ -388,8 +376,9 @@ describe('DockerVolumeSizeMeasurementService', () => {
   it('reports that no helper image is available without starting anything', async () => {
     const { service, createContainer } = fixture({ selfImage: null });
 
-    await expect(service.measure(['data'])).resolves.toEqual({
-      helperAvailable: false,
+    await expect(service.measure(['data'])).rejects.toMatchObject({
+      kind: 'refused',
+      message: 'No helper.',
     });
     expect(createContainer).not.toHaveBeenCalled();
   });

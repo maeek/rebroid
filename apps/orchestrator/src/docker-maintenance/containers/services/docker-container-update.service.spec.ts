@@ -14,6 +14,7 @@ import {
   type DockerHostsPort,
 } from '../../../docker/contracts/docker-hosts.port';
 import type { DockerOrdinaryResourcesPort } from '../../../docker/contracts/docker-ordinary-resources.port';
+import type { DockerVolumeSizesPort } from '../../../docker/contracts/docker-volume-sizes.port';
 import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
 import { hostEnginesOver } from '../../hosts/testing/host-engines';
 import { openOwnHost } from '../../hosts/testing/own-docker-host';
@@ -127,6 +128,7 @@ const setup = (
     own,
     hosts,
     {} as DockerOrdinaryResourcesPort,
+    { of: () => ({}) } as unknown as DockerVolumeSizesPort,
   );
   const engines = hostEnginesOver({ containers, images: imagesPort, hosts });
   const service = new DockerContainerUpdateService(

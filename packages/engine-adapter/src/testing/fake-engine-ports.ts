@@ -394,6 +394,14 @@ export const fakeEnginePorts = ({
         refuse(state.volume(id).Labels);
         state.removeVolume(id);
       }),
+      measureSizes: method('volumes.measureSizes', (_hostId, names) =>
+        names.map((name) => ({
+          name,
+          outcome: state.volumes.some(({ Name }) => Name === name)
+            ? { status: 'measured', bytes: 4_096 }
+            : { status: 'missing' },
+        })),
+      ),
     },
 
     system: {

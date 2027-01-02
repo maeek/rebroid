@@ -134,6 +134,13 @@ describe("the served engine", () => {
     );
   });
 
+  it("measures volumes with its own image, so not outside a container", async () => {
+    const measure = async (surroundings: typeof onTheHost) =>
+      run(await serve(surroundings), "engine.volumes.measureSizes", hostId, []);
+    assert.deepEqual(await measure(inContainer(containerId("a"))), []);
+    isRefused(await measure(onTheHost), /does not find the container/);
+  });
+
   it("changes no containers and networks when it cannot find itself", async () => {
     const service = await serve(somewhere);
     for (const [name, ...args] of [

@@ -55,7 +55,7 @@ function fixture({
   const service = new DockerPlatformVolumesService(
     engine as never,
     {} as never,
-    sizes as never,
+    { of: () => sizes } as never,
   );
   return { service, engine, volume, released, sizes, steps };
 }
@@ -138,7 +138,9 @@ describe('DockerPlatformVolumesService.belongsToOtherInstallation', () => {
 describe('DockerPlatformVolumesService.getPlatformVolumeDetails', () => {
   const details = (name: string) => {
     const { ports } = fakeEnginePorts();
-    const sizes = { getCachedVolumeSizes: async () => [null] };
+    const sizes = {
+      of: () => ({ getCachedVolumeSizes: async () => [null] }),
+    };
     return new DockerPlatformVolumesService(
       {} as never,
       ports,

@@ -129,8 +129,8 @@ export const dockerVolumeOperations = [
     ({ params }) => actionData(removePlatformVolumeAction(refOf(params)))
   ),
   docker.post(
-    '/docker/volume-sizes',
-    'Measure the sizes of volumes on the host Rebroid runs on',
+    '/docker/hosts/{hostId}/volume-sizes',
+    'Measure the sizes of the volumes of a Docker host',
     {
       assistant: {
         rule: 'docker.write',
@@ -143,15 +143,16 @@ export const dockerVolumeOperations = [
       response: z.object(dockerVolumeSizeRefreshSchema.shape),
       status: 202
     },
-    (_, body) => actionData(measurePlatformVolumeSizesAction(body?.volumeNames))
+    ({ params }, body) =>
+      actionData(measurePlatformVolumeSizesAction({ hostId: params.hostId, volumeNames: body?.volumeNames }))
   ),
   docker.post(
-    '/docker/volume-sizes/cancel',
+    '/docker/hosts/{hostId}/volume-sizes/cancel',
     'Stop measuring the sizes of volumes',
     {
       assistant: { rule: 'docker.write', name: 'docker.cancelVolumeMeasurement' },
       response: z.object(dockerVolumeSizeCancelSchema.shape)
     },
-    () => actionData(cancelPlatformVolumeSizeMeasurementAction())
+    ({ params }) => actionData(cancelPlatformVolumeSizeMeasurementAction(params.hostId))
   )
 ]

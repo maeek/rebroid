@@ -2172,7 +2172,7 @@
     "remote_username": "登录时自动填入。",
     "viewOnly": "仅限 VNC。不发送按键、指针或文本。",
     "virtualMachines": "仅用于带代理的主机。",
-    "docker_measureVolumes_volumes": "留空则测量所有卷。",
+    "docker_measureVolumes_volumes": "所选主机上的卷。留空则测量那里的所有卷。",
     "workflowRevision": "您为 Webhook 批准的版本。",
     "vm_create_xml": "代替硬件设置使用。必须保留名称。",
     "vm_import_xml": "从 libvirt 导出的原样内容。",

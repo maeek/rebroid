@@ -194,7 +194,12 @@ const openRoutes = async () => {
       { provide: DOCKER_PLATFORM_CONTAINERS, useValue: containers },
       { provide: DOCKER_PLATFORM_IMAGES, useValue: images },
       { provide: DOCKER_PLATFORM_NETWORKS, useValue: networks },
-      { provide: DOCKER_VOLUME_SIZES, useValue: sizes },
+      {
+        provide: DOCKER_VOLUME_SIZES,
+        useValue: {
+          of: (hostId: string) => (hostId === 'local' ? sizes : far.sizes),
+        },
+      },
       {
         provide: DockerMaintenanceContainerQueryService,
         useValue: containerQueries,
@@ -276,17 +281,17 @@ const shared = [
   ['GET', 'volumes'],
   ['GET', 'volumes/data'],
   ['DELETE', 'volumes/old'],
+  ['POST', 'volumes/sizes/refresh'],
+  ['POST', 'volumes/sizes/cancel'],
 ] as const;
 
 /** Every one that changes a resource. */
 const changing = shared.filter(
-  ([method, path]) => method !== 'GET' && !path.endsWith('/check'),
+  ([method, path]) =>
+    method !== 'GET' &&
+    !path.endsWith('/check') &&
+    !path.startsWith('volumes/sizes/'),
 );
-
-const localOnly = [
-  ['POST', 'volumes/sizes/refresh'],
-  ['POST', 'volumes/sizes/cancel'],
-] as const;
 
 describe('the routes of Docker resources by host', () => {
   let routes: Awaited<ReturnType<typeof openRoutes>>;
@@ -297,16 +302,13 @@ describe('the routes of Docker resources by host', () => {
 
   afterEach(() => routes.app.close());
 
-  it.each([...shared, ...localOnly])(
-    'answers %s %s for the local host',
-    async (method, path) => {
-      const { send, far, localCalls } = routes;
-      const { statusCode } = await send(method, `hosts/local/${path}`);
-      expect(statusCode).toBeLessThan(300);
-      expect(localCalls()).toBeGreaterThan(0);
-      expect(far.engine.calls).toEqual([]);
-    },
-  );
+  it.each(shared)('answers %s %s for the local host', async (method, path) => {
+    const { send, far, localCalls } = routes;
+    const { statusCode } = await send(method, `hosts/local/${path}`);
+    expect(statusCode).toBeLessThan(300);
+    expect(localCalls()).toBeGreaterThan(0);
+    expect(far.engine.calls).toEqual([]);
+  });
 
   it.each(
     ['local', farHostId].flatMap((hostId) =>

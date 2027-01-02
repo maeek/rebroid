@@ -76,6 +76,7 @@ const samples: {
     list: [hostId],
     inspect: [{ hostId, id: 'data' }],
     remove: [{ hostId, id: 'old' }],
+    measureSizes: [hostId, ['data']],
   },
   system: {
     info: [hostId],
@@ -106,9 +107,10 @@ describe.each(table)('$name', ({ port, method, spec, args }) => {
     args.forEach((arg, index) => {
       const withArg = (value: unknown) =>
         args.map((old, position) => (position === index ? value : old));
-      for (const wrong of [undefined, null, 1, [], {}])
+      const isList = Array.isArray(arg);
+      for (const wrong of [undefined, null, 1, isList ? [1] : [], {}])
         expect(accepts(spec, withArg(wrong))).toBe(false);
-      if (typeof arg === 'object')
+      if (typeof arg === 'object' && !isList)
         expect(accepts(spec, withArg({ ...arg, unknown: 1 }))).toBe(false);
     });
   });
@@ -150,7 +152,8 @@ describe('what may become part of a request path', () => {
       accepts(networks.detach, [lab, id]) &&
       accepts(networks.connect, [{ hostId, id }, id, plainConnection]) &&
       accepts(networks.remove, [{ hostId, id }]) &&
-      accepts(volumes.remove, [{ hostId, id }]),
+      accepts(volumes.remove, [{ hostId, id }]) &&
+      accepts(volumes.measureSizes, [hostId, [id]]),
     image: (id: string) =>
       accepts(images.inspect, [{ hostId, id }]) &&
       accepts(images.remove, [{ hostId, id }, force]) &&
@@ -167,6 +170,7 @@ describe('what may become part of a request path', () => {
             spec,
             args.map((old, position) => {
               if (position !== index) return old;
+              if (Array.isArray(old)) return [id];
               return typeof old === 'string' ? id : { ...(old as object), id };
             }),
           ),

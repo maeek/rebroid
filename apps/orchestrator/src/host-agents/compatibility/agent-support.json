@@ -134,6 +134,7 @@
       "engine.networks.connect",
       "engine.system.pruneBuildCache",
       "engine.system.unusedBuildCache",
+      "engine.volumes.measureSizes",
       "host.configureMetrics",
       "host.containerMetrics",
       "host.containerUsage",

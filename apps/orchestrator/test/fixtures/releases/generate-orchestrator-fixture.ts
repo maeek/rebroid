@@ -97,6 +97,14 @@ const hasTable = async (db: DataSource, table: string) =>
     )) as unknown[]
   ).length > 0;
 
+const hasColumn = async (db: DataSource, table: string, column: string) =>
+  (
+    (await db.query('SELECT 1 FROM pragma_table_info(?) WHERE name = ?', [
+      table,
+      column,
+    ])) as unknown[]
+  ).length > 0;
+
 const managedDevice = (
   device: { id: string; shortId: string },
   row: Row,
@@ -513,8 +521,13 @@ const seed = async (db: DataSource) => {
   ];
   // Added in v0.8.0.
   if (await hasTable(db, 'docker_volume_sizes')) {
+    // Since v1.1.0 each size names its host.
+    const host: Row = (await hasColumn(db, 'docker_volume_sizes', 'hostId'))
+      ? { hostId: 'local' }
+      : {};
     for (const [volumeName, sizeBytes] of volumes) {
       await insert(db, 'docker_volume_sizes', {
+        ...host,
         volumeName,
         sizeBytes,
         measuredAt: at(0),

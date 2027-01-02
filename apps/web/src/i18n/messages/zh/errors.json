@@ -93,6 +93,7 @@
     "display_sidecar_unavailable": "显示服务不可用。请让平台管理员检查显示服务（display sidecar），然后重试。",
     "display_sidecar_invalid_response": "显示服务返回了意外的响应。请让平台管理员检查显示服务（display sidecar）。",
     "volume_helper_unavailable": "无法测量卷大小，因为编排器没有辅助镜像。请在容器中运行编排器，或设置 BACKUP_HELPER_IMAGE 后重启它。",
+    "agent_container_unknown": "无法在那里测量卷大小，因为代理找不到自己所在的容器。代理使用自身容器的镜像进行测量。",
     "external_adb_attachment_changed": "设备连接已变更。请重新连接设备后重试。",
     "external_adb_broker_outdated": "外部设备代理版本低于此控制台。请让平台管理员更新显示服务镜像。",
     "external_adb_broker_unavailable": "外部 ADB 不可用。请让平台管理员检查 ADB 代理，然后重试。",

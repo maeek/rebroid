@@ -14,6 +14,7 @@ import { EngineError } from '@rebroid/engine-adapter/contracts';
 import { fakeId } from '@rebroid/engine-adapter/testing';
 import { z } from 'zod';
 import { explainedChange } from '../../docker/contracts/docker-hosts.port';
+import { volumeBeingMeasured } from '../../docker/contracts/docker-volume-sizes.port';
 import { agentDockerHost } from './agent-docker-host';
 import type { DockerHostResources } from './docker-host-resources';
 import { farHostId, openRemoteHost } from './testing/remote-host';
@@ -22,7 +23,7 @@ const setup = () => {
   const world = openRemoteHost();
   return {
     ...world,
-    host: agentDockerHost(world.hosts, farHostId),
+    host: agentDockerHost(world.hosts, farHostId, world.sizes),
   };
 };
 
@@ -135,7 +136,7 @@ describe('what a host behind an agent shows', () => {
     ]);
   });
 
-  it('has no sizes and no machines of volumes', async () => {
+  it('has the sizes and no machines of volumes', async () => {
     const { host } = setup();
     const volumes = await host.volumes.list();
     expectShape(z.array(dockerVolumeSchema), volumes);
@@ -145,10 +146,8 @@ describe('what a host behind an agent shows', () => {
       applicationId: null,
       size: {
         volumeName: 'device-data',
-        bytes: null,
-        measuredAt: null,
-        state: 'unavailable',
-        failure: null,
+        bytes: 4_096,
+        state: 'measured',
       },
     });
     const details = await host.volumes.get('device-data');
@@ -217,7 +216,7 @@ describe('what a host behind an agent shows', () => {
 
 describe('what is changed on a host behind an agent', () => {
   it('changes the resources of the host and answers like the local one', async () => {
-    const { host, state } = setup();
+    const { host, sizes, state } = setup();
     await expect(host.containers.start('web')).resolves.toEqual({
       id: 'web',
       started: true,
@@ -256,6 +255,17 @@ describe('what is changed on a host behind an agent', () => {
     });
     expect(state.containers.map(({ Name }) => Name)).not.toContain('/web');
     expect(state.volumes.map(({ Name }) => Name)).not.toContain('old');
+    expect(sizes.forgetVolume).toHaveBeenCalledWith('old');
+  });
+
+  it('keeps a volume while it is measured', async () => {
+    const { host, sizes, callsOf } = setup();
+    sizes.isMeasuring.mockReturnValue(true);
+    await expect(host.volumes.remove('old')).rejects.toMatchObject({
+      rejection: 'conflict',
+      message: volumeBeingMeasured,
+    });
+    expect(callsOf('volumes.remove')).toBe(0);
   });
 
   const changes = [
@@ -348,9 +358,9 @@ describe('what is changed on a host behind an agent', () => {
     });
 
     it('knows no host that was removed', async () => {
-      const { hosts } = setup();
+      const { hosts, sizes } = setup();
       await expect(
-        agentDockerHost(hosts, 'unknown').containers.settings('db'),
+        agentDockerHost(hosts, 'unknown', sizes).containers.settings('db'),
       ).rejects.toMatchObject({ rejection: 'not_found' });
     });
   });

@@ -138,8 +138,8 @@ describe('orchestrator migrations', () => {
          VALUES ('gateway', 'Office VPN', 'gluetun', 'rebroid-egress-gateway', 0)`,
       );
       await db.query(
-        `INSERT INTO docker_volume_sizes (volumeName, sizeBytes, measuredAt)
-         VALUES ('volume', 1024, datetime('now'))`,
+        `INSERT INTO docker_volume_sizes (hostId, volumeName, sizeBytes, measuredAt)
+         VALUES ('local', 'volume', 1024, datetime('now'))`,
       );
       // Undo every migration added since v0.8.0, then v0.8.0's own.
       const known = knownOrchestratorMigrationNames();

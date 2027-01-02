@@ -442,7 +442,7 @@
       "unavailable": "Unavailable",
       "updatingHint": "Rebroid is measuring this volume again.",
       "pendingHint": "Rebroid is measuring this volume.",
-      "unavailableHint": "Rebroid cannot measure sizes without its helper image. See the notice above.",
+      "unavailableHint": "Rebroid has nothing to measure sizes with there. See the notice above.",
       "notMeasuredHint": "Volume sizes are measured on demand because scanning every file can take time. Measure now or schedule it in Maintenance tasks.",
       "failedHint": "{reason} Open the volume for details.",
       "failedReasonFallback": "The size helper could not read this volume."
@@ -469,6 +469,7 @@
       "left": "{count, plural, one {# volume left} other {# volumes left}}. Sizes fill in as each batch finishes, and you can leave this page.",
       "unavailableTitle": "Volume sizes are unavailable",
       "unavailableDescription": "Sizes are measured by a helper container, but this orchestrator has no image for the helper. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du and restart the orchestrator.",
+      "unavailableOnAgents": "{count, plural, one {The agent on {agents} does} other {The agents on {agents} do}} not find the container {count, plural, one {it runs} other {they run}} in. An agent measures with the image of its own container.",
       "measureSelected": "Measure selected",
       "measureSelectedCount": "Measure selected ({count, number})",
       "measureSizes": "Measure sizes",

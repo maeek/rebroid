@@ -10,12 +10,13 @@ import {
   networkAliasPattern,
 } from '@rebroid/core/contracts/docker-values';
 import { z } from 'zod';
-import type {
-  BuildCacheAge,
-  ContainerEdit,
-  ContainerLogRequest,
-  EngineRef,
-  NetworkConnection,
+import {
+  maxMeasuredVolumes,
+  type BuildCacheAge,
+  type ContainerEdit,
+  type ContainerLogRequest,
+  type EngineRef,
+  type NetworkConnection,
 } from '../contracts/engine-ports';
 
 // What an agent accepts from the orchestrator. Dockerode puts ids and image
@@ -40,6 +41,8 @@ export const ref = schemaOf<EngineRef>()(z.strictObject({ hostId, id }));
 export const imageRef = schemaOf<EngineRef>()(
   z.strictObject({ hostId, id: imageReference }),
 );
+
+export const measuredVolumes = z.array(id).max(maxMeasuredVolumes);
 
 export const removal = schemaOf<{ force: boolean }>()(
   z.strictObject({ force: z.boolean() }),

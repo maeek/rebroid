@@ -1,13 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { DataSource } from 'typeorm';
 import { DockerVolumeSize } from '../entities/docker-volume-size.entity';
 import { DockerVolumeSizeCacheService } from './docker-volume-size-cache.service';
 import {
-  VolumeSizeHelperUnresponsiveError,
-  type VolumeSizeMeasurement,
+  EngineError,
   type VolumeSizeResult,
-} from './docker-volume-size-measurement.service';
+} from '@rebroid/engine-adapter/contracts';
 
 const hour = 60 * 60_000;
 const now = new Date('2026-12-13T12:00:00.000Z');
@@ -15,18 +13,23 @@ const now = new Date('2026-12-13T12:00:00.000Z');
 type Measure = (
   volumeNames: readonly string[],
   signal?: AbortSignal,
-) => Promise<VolumeSizeMeasurement>;
+) => Promise<VolumeSizeResult[]>;
 
 const measured = (names: readonly string[], bytes = 1_000) =>
-  Promise.resolve<VolumeSizeMeasurement>({
-    helperAvailable: true,
-    results: new Map(
-      names.map((name): [string, VolumeSizeResult] => [
-        name,
-        { status: 'measured', bytes },
-      ]),
-    ),
-  });
+  Promise.resolve(
+    names.map((name): VolumeSizeResult => ({
+      name,
+      outcome: { status: 'measured', bytes },
+    })),
+  );
+const outcomes = (of: Record<string, VolumeSizeResult['outcome']>) =>
+  Object.entries(of).map(([name, outcome]) => ({ name, outcome }));
+const unresponsive = () =>
+  new EngineError(
+    'timeout',
+    'Docker did not start the volume size helper within 60 seconds.',
+  );
+const agentId = '6c0f3cb4-3c43-4b4f-9a43-58e0ad7b4f10';
 
 async function open(volumes: string[]) {
   const db = await new DataSource({
@@ -36,28 +39,60 @@ async function open(volumes: string[]) {
     synchronize: true,
   }).initialize();
   const repository = db.getRepository(DockerVolumeSize);
-  const inventory = {
-    listVolumes: vi.fn(() =>
-      Promise.resolve(volumes.map((name) => ({ name, createdAt: null }))),
-    ),
-  };
   const measure = vi.fn<Measure>((names) => measured(names));
-  const helperAvailable = vi.fn(() => Promise.resolve(true));
+  const canMeasure = vi.fn(() => Promise.resolve());
+  const volumesOf = (hostVolumes: string[]) => ({
+    list: () => Promise.resolve(hostVolumes.map((name) => ({ name }))),
+    measureSizes: async (
+      _hostId: string,
+      names: string[],
+      signal?: AbortSignal,
+    ) => {
+      if (names.length > 0) return measure(names, signal);
+      await canMeasure();
+      return [];
+    },
+  });
+  const remote = vi.fn(() => ({
+    ports: { volumes: volumesOf(volumes) },
+    inventory: { listVolumes: volumesOf(volumes).list },
+  }));
+  const agents = {
+    ids: [agentId],
+    hosts: () => agents.ids.map((id) => ({ id })),
+    changed: () => {},
+    subscribeHosts: (listener: () => void) => {
+      agents.changed = listener;
+      return () => {};
+    },
+  };
   const services: DockerVolumeSizeCacheService[] = [];
-  const create = () => {
+  const createAll = () => {
     const service = new DockerVolumeSizeCacheService(
       repository,
-      inventory as never,
-      { measure, helperAvailable } as never,
+      { volumes: volumesOf(volumes) } as never,
+      { remote } as never,
+      agents as never,
     );
+    service.onApplicationBootstrap();
     services.push(service);
     return service;
   };
+  const create = () => createAll().of('local');
   const close = async () => {
     for (const service of services) service.onModuleDestroy();
     await db.destroy();
   };
-  return { repository, measure, helperAvailable, create, close };
+  return {
+    repository,
+    measure,
+    canMeasure,
+    remote,
+    agents,
+    create,
+    createAll,
+    close,
+  };
 }
 
 /** Lets the measurement and its SQLite writes settle. */
@@ -126,23 +161,20 @@ describe('DockerVolumeSizeCacheService', () => {
   it('marks only the volume that failed, with the reason, and keeps its last size', async () => {
     const { create, measure, repository } = await fixture(['ok', 'broken']);
     await repository.save({
+      hostId: 'local',
       volumeName: 'broken',
       sizeBytes: 7_000,
       measuredAt: new Date(now.getTime() - hour),
     });
-    measure.mockResolvedValueOnce({
-      helperAvailable: true,
-      results: new Map<string, VolumeSizeResult>([
-        ['ok', { status: 'measured', bytes: 2_000 }],
-        [
-          'broken',
-          {
-            status: 'failed',
-            reason: 'Docker could not mount this volume: no such file',
-          },
-        ],
-      ]),
-    });
+    measure.mockResolvedValueOnce(
+      outcomes({
+        ok: { status: 'measured', bytes: 2_000 },
+        broken: {
+          status: 'failed',
+          reason: 'Docker could not mount this volume: no such file',
+        },
+      }),
+    );
     const service = create();
 
     await service.requestVolumeSizeMeasurement();
@@ -179,12 +211,11 @@ describe('DockerVolumeSizeCacheService', () => {
 
   it('measures volumes after one that took too long in the next batch', async () => {
     const { create, measure } = await fixture(['huge', 'after']);
-    measure.mockResolvedValueOnce({
-      helperAvailable: true,
-      results: new Map<string, VolumeSizeResult>([
-        ['huge', { status: 'failed', reason: 'Measuring took too long.' }],
-      ]),
-    });
+    measure.mockResolvedValueOnce(
+      outcomes({
+        huge: { status: 'failed', reason: 'Measuring took too long.' },
+      }),
+    );
     const service = create();
 
     await service.requestVolumeSizeMeasurement();
@@ -201,7 +232,7 @@ describe('DockerVolumeSizeCacheService', () => {
   it('stops the measurement when Docker does not start the helper, instead of waiting on every batch', async () => {
     const names = Array.from({ length: 12 }, (_, index) => `v${index}`);
     const { create, measure } = await fixture(names);
-    measure.mockRejectedValueOnce(new VolumeSizeHelperUnresponsiveError());
+    measure.mockRejectedValueOnce(unresponsive());
     const service = create();
 
     await service.requestVolumeSizeMeasurement();
@@ -221,16 +252,20 @@ describe('DockerVolumeSizeCacheService', () => {
   it('forgets volumes that no longer exist', async () => {
     const { create, measure, repository } = await fixture(['kept']);
     await repository.save([
-      { volumeName: 'kept', sizeBytes: 1, measuredAt: now },
-      { volumeName: 'removed', sizeBytes: 1, measuredAt: now },
-      { volumeName: 'vanished', sizeBytes: 1, measuredAt: now },
+      { hostId: 'local', volumeName: 'kept', sizeBytes: 1, measuredAt: now },
+      { hostId: 'local', volumeName: 'removed', sizeBytes: 1, measuredAt: now },
+      {
+        hostId: 'local',
+        volumeName: 'vanished',
+        sizeBytes: 1,
+        measuredAt: now,
+      },
     ]);
-    measure.mockResolvedValueOnce({
-      helperAvailable: true,
-      results: new Map<string, VolumeSizeResult>([
-        ['kept', { status: 'missing' }],
-      ]),
-    });
+    measure.mockResolvedValueOnce(
+      outcomes({
+        kept: { status: 'missing' },
+      }),
+    );
     const service = create();
 
     await service.requestVolumeSizeMeasurement();
@@ -240,21 +275,24 @@ describe('DockerVolumeSizeCacheService', () => {
   });
 
   it('refuses a measurement without a helper image and reports unknown sizes as unavailable', async () => {
-    const { create, helperAvailable, measure, repository } = await fixture([
+    const { create, canMeasure, measure, repository } = await fixture([
       'old',
       'new',
     ]);
     await repository.save({
+      hostId: 'local',
       volumeName: 'old',
       sizeBytes: 9,
       measuredAt: now,
     });
-    helperAvailable.mockResolvedValue(false);
+    canMeasure.mockRejectedValue(new EngineError('refused', 'No helper.'));
     const service = create();
 
-    await expect(service.requestVolumeSizeMeasurement()).rejects.toThrow(
-      RequestRejectedError,
-    );
+    await expect(service.requestVolumeSizeMeasurement()).rejects.toMatchObject({
+      rejection: 'unavailable',
+      code: 'volume_helper_unavailable',
+      message: 'No helper.',
+    });
     expect(measure).not.toHaveBeenCalled();
     const sizes = await service.getCachedVolumeSizes(['old', 'new']);
     expect(sizes.map(({ state }) => state)).toEqual([
@@ -263,10 +301,64 @@ describe('DockerVolumeSizeCacheService', () => {
     ]);
   });
 
+  describe('the hosts of agents', () => {
+    it('measures a volume of the same name on each host for itself', async () => {
+      const { createAll, measure, repository } = await fixture(['data']);
+      const service = createAll();
+      measure.mockResolvedValueOnce(
+        outcomes({ data: { status: 'measured', bytes: 5 } }),
+      );
+      await service.of(agentId).requestVolumeSizeMeasurement();
+      await settle();
+
+      const sizeOn = async (hostId: string) =>
+        (await service.of(hostId).getCachedVolumeSizes(['data']))[0].bytes;
+      expect(await sizeOn(agentId)).toBe(5);
+      expect(await sizeOn('local')).toBeNull();
+
+      await service.of('local').measureAllVolumeSizes();
+      await service.of(agentId).forgetVolume('data');
+      expect(await sizeOn('local')).toBe(1_000);
+      expect(await repository.find()).toMatchObject([{ hostId: 'local' }]);
+    });
+
+    it('keeps what was measured while the agent is away', async () => {
+      const { createAll, remote } = await fixture(['data']);
+      const sizes = createAll().of(agentId);
+      await sizes.measureAllVolumeSizes();
+      remote.mockImplementation(() => {
+        throw new EngineError('unavailable');
+      });
+      await expect(sizes.requestVolumeSizeMeasurement()).rejects.toMatchObject({
+        code: 'container_engine_unavailable',
+      });
+      const [data] = await sizes.getCachedVolumeSizes(['data']);
+      expect(data).toMatchObject({ bytes: 1_000, state: 'measured' });
+    });
+
+    it('forgets a removed host, and none while the agents are off', async () => {
+      const { createAll, agents, repository } = await fixture(['data']);
+      const service = createAll();
+      await service.of(agentId).measureAllVolumeSizes();
+      await service.of('local').measureAllVolumeSizes();
+
+      agents.ids = [];
+      agents.changed();
+      await settle();
+      expect(await repository.count()).toBe(2);
+
+      agents.ids = ['another'];
+      agents.changed();
+      await settle();
+      expect(await repository.find()).toMatchObject([{ hostId: 'local' }]);
+    });
+  });
+
   describe('forgetVolume', () => {
     it('drops a removed volume from the queue and the cache', async () => {
       const { create, repository } = await fixture(['gone']);
       await repository.save({
+        hostId: 'local',
         volumeName: 'gone',
         sizeBytes: 5,
         measuredAt: new Date(now.getTime() - hour),
@@ -293,12 +385,11 @@ describe('DockerVolumeSizeCacheService', () => {
 
     it('does not requeue unattempted volumes when stopped while storing results', async () => {
       const { create, measure, repository } = await fixture(['a', 'b']);
-      measure.mockResolvedValueOnce({
-        helperAvailable: true,
-        results: new Map<string, VolumeSizeResult>([
-          ['a', { status: 'measured', bytes: 2 }],
-        ]),
-      });
+      measure.mockResolvedValueOnce(
+        outcomes({
+          a: { status: 'measured', bytes: 2 },
+        }),
+      );
       let releaseSave!: () => void;
       const save = repository.save.bind(repository);
       vi.spyOn(repository, 'save').mockImplementationOnce(((
@@ -360,13 +451,12 @@ describe('DockerVolumeSizeCacheService', () => {
 
     it('fails naming the volumes it could not measure, after measuring the rest', async () => {
       const { create, measure } = await fixture(['ok', 'broken']);
-      measure.mockResolvedValueOnce({
-        helperAvailable: true,
-        results: new Map<string, VolumeSizeResult>([
-          ['ok', { status: 'measured', bytes: 2 }],
-          ['broken', { status: 'failed', reason: 'no such file' }],
-        ]),
-      });
+      measure.mockResolvedValueOnce(
+        outcomes({
+          ok: { status: 'measured', bytes: 2 },
+          broken: { status: 'failed', reason: 'no such file' },
+        }),
+      );
       const service = create();
 
       await expect(service.measureAllVolumeSizes()).rejects.toThrow(
@@ -378,7 +468,7 @@ describe('DockerVolumeSizeCacheService', () => {
 
     it('fails when the measurement stopped early', async () => {
       const { create, measure } = await fixture(['a']);
-      measure.mockRejectedValueOnce(new VolumeSizeHelperUnresponsiveError());
+      measure.mockRejectedValueOnce(unresponsive());
 
       await expect(create().measureAllVolumeSizes()).rejects.toThrow(
         'The volume size measurement stopped early: Docker did not start the volume size helper within 60 seconds.',

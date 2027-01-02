@@ -29,6 +29,7 @@ import {
   type RestoreStagerPort,
   type RestoreStagingResult,
 } from '../restore-stager.port';
+import type { DockerVolumeSizesPort } from '../../../docker/contracts/docker-volume-sizes.port';
 import {
   RestorePreflightService,
   type RestorePreflightView,
@@ -249,15 +250,17 @@ async function setup(
         : options.volumesFreeBytes,
   };
   const volumeSizes = {
-    getCachedVolumeSizes: async (names: readonly string[]) =>
-      names.map((volumeName) => ({
-        volumeName,
-        bytes: volumeName === signalVolume ? 5_000 : null,
-        measuredAt: null,
-        state: 'measured' as const,
-        failure: null,
-      })),
-  };
+    of: () => ({
+      getCachedVolumeSizes: async (names: readonly string[]) =>
+        names.map((volumeName) => ({
+          volumeName,
+          bytes: volumeName === signalVolume ? 5_000 : null,
+          measuredAt: null,
+          state: 'measured' as const,
+          failure: null,
+        })),
+    }),
+  } as unknown as DockerVolumeSizesPort;
   const service = new RestorePreflightService(
     stager,
     files,

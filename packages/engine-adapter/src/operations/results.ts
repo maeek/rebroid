@@ -15,6 +15,7 @@ import {
   type EngineInfo,
   type EngineInspect,
   type NetworkMembership,
+  type VolumeSizeResult,
 } from '../contracts/engine-ports';
 import type {
   ContainerProcesses,
@@ -191,6 +192,16 @@ export const volume = schemaOf<InventoryVolume>()(
   }),
 );
 export const volumeDetails = z.object({ volume, inspect });
+export const volumeSize = schemaOf<VolumeSizeResult>()(
+  z.object({
+    name: text,
+    outcome: z.discriminatedUnion('status', [
+      z.object({ status: z.literal('measured'), bytes: z.number() }),
+      z.object({ status: z.literal('failed'), reason: text }),
+      z.object({ status: z.literal('missing') }),
+    ]),
+  }),
+);
 
 export const engineInfo = schemaOf<EngineInfo>()(
   z.object({

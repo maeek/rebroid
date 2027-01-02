@@ -7,6 +7,10 @@ import {
   DOCKER_ORDINARY_RESOURCES,
   type DockerOrdinaryResourcesPort,
 } from '../../docker/contracts/docker-ordinary-resources.port';
+import {
+  DOCKER_VOLUME_SIZES,
+  type DockerVolumeSizesPort,
+} from '../../docker/contracts/docker-volume-sizes.port';
 import { agentDockerHost } from './agent-docker-host';
 import {
   changesByApiToken,
@@ -24,11 +28,15 @@ export class DockerHostResourcesService {
     @Inject(DOCKER_HOSTS) private readonly hosts: DockerHostsPort,
     @Inject(DOCKER_ORDINARY_RESOURCES)
     private readonly ordinary: DockerOrdinaryResourcesPort,
+    @Inject(DOCKER_VOLUME_SIZES)
+    private readonly sizes: DockerVolumeSizesPort,
   ) {}
 
   /** Its calls fail for a host that is unknown or not connected. */
   of(hostId: string): DockerHostResources {
-    return isLocalHost(hostId) ? this.own : agentDockerHost(this.hosts, hostId);
+    return isLocalHost(hostId)
+      ? this.own
+      : agentDockerHost(this.hosts, hostId, this.sizes.of(hostId));
   }
 
   /** What a request can change on a host. An API token never changes what is Rebroid's. */

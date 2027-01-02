@@ -93,6 +93,7 @@
     "display_sidecar_unavailable": "The display service is unavailable. Ask a platform administrator to check the display sidecar, then try again.",
     "display_sidecar_invalid_response": "The display service returned an unexpected response. Ask a platform administrator to check the display sidecar.",
     "volume_helper_unavailable": "Volume sizes cannot be measured because the orchestrator has no helper image. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE and restart it.",
+    "agent_container_unknown": "Volume sizes cannot be measured there, because the agent does not find the container it runs in. It measures with the image of its own container.",
     "external_adb_attachment_changed": "The device connection changed. Reconnect the device, then try again.",
     "external_adb_broker_outdated": "The external device broker is older than this console. Ask a platform administrator to update the display sidecar image.",
     "external_adb_broker_unavailable": "External ADB is unavailable. Ask a platform administrator to check the ADB broker, then try again.",

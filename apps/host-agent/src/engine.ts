@@ -17,6 +17,8 @@ const PULL_TIMEOUT_MS = 600_000;
 const managedRefusal =
   "A Rebroid manages this resource, so it cannot be changed through the host's agent.";
 const ownRefusal = "The host agent cannot change its own container.";
+const noVolumeHelper =
+  "Volume sizes cannot be measured on this host, because its agent does not find the container it runs in. It measures with the image of its own container.";
 const unknownRefusal =
   "The host agent cannot tell which container it runs in, so it changes no containers and networks.";
 
@@ -103,7 +105,8 @@ export const localEngineOf = async (
       longOperationTimeoutMs: PULL_TIMEOUT_MS,
       maxConcurrentLongOperations: 4,
     },
-    resourcePrefix: "rebroid",
+    // Its own, or a Rebroid on the same engine would take its helpers for leftovers.
+    resourcePrefix: `rebroid-agent-${hostId.slice(0, 8)}`,
     hostname: hostname(),
   });
   const ownId = ownContainerIdFromMounts(surroundings.mountInfo());
@@ -116,6 +119,18 @@ export const localEngineOf = async (
       if (isLost) return unknownRefusal;
       return id === ownId ? ownRefusal : null;
     }),
+    volumeSizeHelper: {
+      image: async () => {
+        if (ownId === null) return null;
+        const { Image } = await engine.read(
+          (signal) =>
+            engine.docker.getContainer(ownId).inspect({ abortSignal: signal }),
+          "Inspect the agent's container",
+        );
+        return Image;
+      },
+      missing: noVolumeHelper,
+    },
   });
   const ports = isLost ? withoutNetworkRemoval(local) : local;
   return {

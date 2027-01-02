@@ -20,8 +20,9 @@ import {
   DOCKER_VOLUME_SIZES,
   type DockerVolumeSizesPort,
 } from '../../../docker/contracts/docker-volume-sizes.port';
+import { explainedChange } from '../../../docker/contracts/docker-hosts.port';
 import { ByApiToken } from '../../../common/by-api-token.decorator';
-import { DockerHostIdPipe, requireLocalHost } from '../../hosts/docker-host-id';
+import { DockerHostIdPipe } from '../../hosts/docker-host-id';
 import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
@@ -44,17 +45,19 @@ export class DockerMaintenanceVolumesController {
 
   /**
    * Measure the sizes of the given volumes, or of every volume, in the
-   * background without waiting. Responds 503 when no helper image is available.
+   * background without waiting. Responds 503 when the host has nothing to
+   * measure with.
    */
   @Post('sizes/refresh')
   @HttpCode(202)
-  async refreshSizes(
+  refreshSizes(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Body({ schema: measureVolumeSizesSchema })
     { volumeNames }: MeasureVolumeSizes,
   ): Promise<DockerVolumeSizeRefresh> {
-    requireLocalHost(hostId);
-    return this.sizes.requestVolumeSizeMeasurement(volumeNames);
+    return explainedChange(
+      this.sizes.of(hostId).requestVolumeSizeMeasurement(volumeNames),
+    );
   }
 
   /**
@@ -66,8 +69,7 @@ export class DockerMaintenanceVolumesController {
   cancelSizes(
     @Param('hostId', DockerHostIdPipe) hostId: string,
   ): DockerVolumeSizeCancel {
-    requireLocalHost(hostId);
-    return this.sizes.cancelVolumeSizeMeasurement();
+    return this.sizes.of(hostId).cancelVolumeSizeMeasurement();
   }
 
   /**

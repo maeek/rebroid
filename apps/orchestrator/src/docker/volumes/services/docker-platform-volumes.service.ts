@@ -10,19 +10,27 @@ import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { fromLocalEngine } from '../../hosts/engine-errors';
 import { LOCAL_ENGINE_PORTS, localRef } from '../../hosts/local-engine-ports';
 import { relatedContainerFrom } from '../../utils/platform-container.utils';
-import { DockerVolumeSizeCacheService } from './docker-volume-size-cache.service';
 import type { DockerPlatformVolumesPort } from '../../contracts/docker-platform-volumes.port';
+import {
+  DOCKER_VOLUME_SIZES,
+  volumeBeingMeasured,
+  type DockerVolumeSizesPort,
+  type HostVolumeSizesPort,
+} from '../../contracts/docker-volume-sizes.port';
 import type { PlatformVolume, PlatformVolumeDetails } from '../../docker.types';
 
 @Injectable()
 export class DockerPlatformVolumesService implements DockerPlatformVolumesPort {
   private readonly logger = new Logger(DockerPlatformVolumesService.name);
+  private readonly sizes: HostVolumeSizesPort;
 
   constructor(
     private readonly engine: DockerEngineService,
     @Inject(LOCAL_ENGINE_PORTS) private readonly ports: EnginePorts,
-    private readonly sizes: DockerVolumeSizeCacheService,
-  ) {}
+    @Inject(DOCKER_VOLUME_SIZES) sizes: DockerVolumeSizesPort,
+  ) {
+    this.sizes = sizes.of(LOCAL_ENGINE_HOST);
+  }
 
   async listPlatformVolumes(): Promise<PlatformVolume[]> {
     const volumes = await this.engine.readForPage(() =>
@@ -79,10 +87,7 @@ export class DockerPlatformVolumesService implements DockerPlatformVolumesPort {
       await this.engine.mutate(
         async () => {
           if (this.sizes.isMeasuring(volumeName)) {
-            throw new RequestRejectedError(
-              'conflict',
-              'This volume is being measured. Stop the measurement on the Volumes page or wait for it, then remove the volume.',
-            );
+            throw new RequestRejectedError('conflict', volumeBeingMeasured);
           }
           // A backup, restore or stopped size helper keeps the volume in use until it exits.
           await this.engine.volumeHolds.released(volumeName);

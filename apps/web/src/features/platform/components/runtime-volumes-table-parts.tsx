@@ -4,7 +4,6 @@ import { isSupportedLocale } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { containerProject } from '@/shared/model/platform/container-status'
-import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { cellHintAttribute } from '@/shared/ui/data-grid/data-grid-cell-text'
 import { DataGridEmpty, DataGridTags, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
@@ -187,9 +186,7 @@ export const createVolumeColumns = (
     header: t('volumes.columns.size'),
     size: 160,
     meta: { mobile: 'trailing', skeleton: { kind: 'stacked', primaryWidth: 'w-16' } },
-    // Sizes are measured only on Rebroid's own host.
-    cell: ({ row }) =>
-      isLocalDockerHost(row.original.hostId) ? <VolumeSizeCell volume={row.original} /> : <DataGridEmpty />
+    cell: ({ row }) => <VolumeSizeCell volume={row.original} />
   },
   {
     id: 'containers',

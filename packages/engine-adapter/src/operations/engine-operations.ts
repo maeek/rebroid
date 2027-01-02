@@ -41,6 +41,8 @@ const operation =
 
 const read = operation('read', 30_000);
 const change = operation('change', 90_000);
+/** Two runs of ten minutes, and what it takes to start and remove them. */
+const lastingRead = operation('read', 1_500_000);
 /** As long as an engine may take for the work that it does in one go. */
 const lastingChange = operation('change', 600_000);
 
@@ -104,6 +106,10 @@ export const engineOperations = {
     list: read([hostId], listOf(results.volume)),
     inspect: read([ref], results.volumeDetails),
     remove: change([ref], nothing),
+    measureSizes: lastingRead(
+      [hostId, args.measuredVolumes],
+      listOf(results.volumeSize),
+    ),
   },
   system: {
     info: read([hostId], results.engineInfo),

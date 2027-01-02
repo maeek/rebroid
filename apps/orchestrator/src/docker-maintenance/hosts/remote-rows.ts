@@ -42,19 +42,10 @@ export const remoteInventoryImage = (
   image: PlatformImage,
 ): ListedInventoryImage => ({ ...remoteImage(image), applications: [] });
 
-/** Sizes are only measured on Rebroid's own host. */
-export const remoteVolume = (row: InventoryVolume): DockerVolume => {
+export const remoteVolume = (
+  row: InventoryVolume,
+  size: DockerVolume['size'],
+): DockerVolume => {
   const { kind: _, ...volume } = row;
-  return {
-    ...volume,
-    orphaned: false,
-    applicationId: null,
-    size: {
-      volumeName: volume.name,
-      bytes: null,
-      measuredAt: null,
-      state: 'unavailable',
-      failure: null,
-    },
-  };
+  return { ...volume, orphaned: false, applicationId: null, size };
 };

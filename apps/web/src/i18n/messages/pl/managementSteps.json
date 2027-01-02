@@ -2172,7 +2172,7 @@
     "remote_username": "Wypełniana przy logowaniu.",
     "viewOnly": "Tylko VNC. Nie wysyła klawiszy, wskaźnika ani tekstu.",
     "virtualMachines": "Tylko dla hostów z agentem.",
-    "docker_measureVolumes_volumes": "Puste pole oznacza wszystkie wolumeny.",
+    "docker_measureVolumes_volumes": "Wolumeny wybranego hosta. Puste pole oznacza wszystkie, które tam są.",
     "workflowRevision": "Wersja, którą zatwierdzasz dla webhooka.",
     "vm_create_xml": "Używany zamiast ustawień sprzętu. Musi zachować nazwę.",
     "vm_import_xml": "W postaci wyeksportowanej z libvirt.",

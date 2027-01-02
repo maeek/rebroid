@@ -9,6 +9,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { LOCAL_ENGINE_HOST } from '@rebroid/engine-adapter/contracts';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -174,10 +175,7 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
       'listVolumes' | 'volumeFilesystemFreeBytes'
     >,
     @Inject(DOCKER_VOLUME_SIZES)
-    private readonly volumeSizes: Pick<
-      DockerVolumeSizesPort,
-      'getCachedVolumeSizes'
-    >,
+    private readonly volumeSizes: DockerVolumeSizesPort,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: Pick<InstanceAdmissionPort, 'state'>,
     private readonly config: ConfigService,
@@ -473,9 +471,10 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
     const colliding = [...new Set(restoredVolumeNames(staging))].filter(
       (name) => volumeNames.has(name),
     );
-    return (await this.volumeSizes.getCachedVolumeSizes(colliding)).map(
-      ({ volumeName, bytes }) => ({ volumeName, bytes }),
-    );
+    const sizes = await this.volumeSizes
+      .of(LOCAL_ENGINE_HOST)
+      .getCachedVolumeSizes(colliding);
+    return sizes.map(({ volumeName, bytes }) => ({ volumeName, bytes }));
   }
 
   private view(preflight: Preflight): RestorePreflightView {

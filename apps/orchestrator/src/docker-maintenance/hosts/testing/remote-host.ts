@@ -15,6 +15,7 @@ import type {
   DockerHostsPort,
   RemoteDockerHost,
 } from '../../../docker/contracts/docker-hosts.port';
+import type { HostVolumeSizesPort } from '../../../docker/contracts/docker-volume-sizes.port';
 
 export const farHostId = '6c0f3cb4-3c43-4b4f-9a43-58e0ad7b4f10';
 /** A device of this installation. The other host has a container and a volume with its label. */
@@ -87,8 +88,30 @@ export const openRemoteHost = () => {
       };
     },
   };
+  /** What was measured of its volumes. */
+  const sizes = {
+    getCachedVolumeSizes: async (names: readonly string[]) =>
+      names.map((volumeName) => ({
+        volumeName,
+        bytes: 4_096,
+        measuredAt: '2026-12-13T12:00:00.000Z',
+        state: 'measured' as const,
+        failure: null,
+      })),
+    requestVolumeSizeMeasurement: async (names: readonly string[] = []) => {
+      await ports.volumes.measureSizes(farHostId, [...names]);
+      return { queued: true as const, volumeCount: names.length };
+    },
+    cancelVolumeSizeMeasurement: vi.fn(() => ({
+      cancelled: false,
+      volumeCount: 0,
+    })),
+    measureAllVolumeSizes: async () => ({ measured: 0 }),
+    isMeasuring: vi.fn(() => false),
+    forgetVolume: vi.fn(async () => {}),
+  } satisfies HostVolumeSizesPort;
   /** How often a method of the ports was called. */
   const callsOf = (name: string) =>
     engine.calls.filter(({ method }) => method === name).length;
-  return { hosts, engine, state, readRemoteLogs, callsOf };
+  return { hosts, sizes, engine, state, readRemoteLogs, callsOf };
 };

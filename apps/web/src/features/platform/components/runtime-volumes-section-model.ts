@@ -58,10 +58,6 @@ export const volumeRef = ({ hostId, name }: { hostId: string; name: string }): D
 export const volumeHref = ({ hostId, name }: { hostId: string; name: string }) =>
   pagePath('/admin/docker/volumes/[hostId]/[name]', { hostId, name })
 
-/** The volumes whose sizes can be measured: only those of Rebroid's own host. */
-export const measurableVolumes = <T extends { hostId: string }>(volumes: readonly T[]) =>
-  volumes.filter(volume => isLocalDockerHost(volume.hostId))
-
 export type VolumeRemovalBlock = { reason: 'deviceData' } | { reason: 'mounted'; containers: number }
 
 /**
@@ -92,14 +88,16 @@ export const volumeRemovalBlocker = (
 /** Most volumes one measurement request may name. */
 const measureRequestLimit = 1000
 
-/** Splits volume names into requests the orchestrator accepts. */
-export const volumeNameBatches = (names: readonly string[]) => {
-  const batches: string[][] = []
-  for (let index = 0; index < names.length; index += measureRequestLimit) {
-    batches.push(names.slice(index, index + measureRequestLimit))
-  }
-  return batches
-}
+/** Splits volumes into requests the orchestrator accepts, each for one host. */
+export const volumeMeasureRequests = (volumes: readonly { hostId: string; name: string }[]) =>
+  [...Map.groupBy(volumes, ({ hostId }) => hostId)].flatMap(([hostId, onHost]) => {
+    const requests: { hostId: string; volumeNames: string[] }[] = []
+    for (let index = 0; index < onHost.length; index += measureRequestLimit) {
+      const volumeNames = onHost.slice(index, index + measureRequestLimit).map(({ name }) => name)
+      requests.push({ hostId, volumeNames })
+    }
+    return requests
+  })
 
 /** The machine that owns the volume, while it still exists. */
 export const volumeDeviceHref = (volume: Pick<PlatformVolume, 'applicationId' | 'labels' | 'orphaned'>) =>
@@ -121,6 +119,9 @@ export const orphanedVolumesNotice = ({ orphanedCount, orphanedBytes }: Platform
   return { count: orphanedCount, bytes: orphanedBytes > 0 ? orphanedBytes : null }
 }
 
-/** Sizes that cannot be measured because no helper image is available. */
-export const hasUnavailableVolumeSizes = (volumes: OnDockerHost<Pick<PlatformVolume, 'size'>>[]) =>
-  measurableVolumes(volumes).some(volume => volume.size.state === 'unavailable')
+/** The hosts that have nothing to measure with: whether Rebroid's own is one, and the names of the agents. */
+export const hostsWithoutVolumeSizes = (volumes: OnDockerHost<Pick<PlatformVolume, 'size'>>[]) => {
+  const without = volumes.filter(volume => volume.size.state === 'unavailable')
+  const agents = without.filter(({ hostId }) => !isLocalDockerHost(hostId)).map(({ hostName }) => hostName)
+  return { local: without.some(({ hostId }) => isLocalDockerHost(hostId)), agents: [...new Set(agents)] }
+}

@@ -93,6 +93,7 @@
     "display_sidecar_unavailable": "Usługa wyświetlania jest niedostępna. Poproś administratora platformy o sprawdzenie sidecara wyświetlania, a następnie spróbuj ponownie.",
     "display_sidecar_invalid_response": "Usługa wyświetlania zwróciła nieoczekiwaną odpowiedź. Poproś administratora platformy o sprawdzenie sidecara wyświetlania.",
     "volume_helper_unavailable": "Nie można zmierzyć rozmiaru woluminów, ponieważ orkiestrator nie ma obrazu pomocniczego. Uruchom orkiestrator w kontenerze albo ustaw BACKUP_HELPER_IMAGE i uruchom go ponownie.",
+    "agent_container_unknown": "Nie można tam zmierzyć rozmiaru woluminów, ponieważ agent nie znajduje kontenera, w którym działa. Agent mierzy obrazem własnego kontenera.",
     "external_adb_attachment_changed": "Połączenie z urządzeniem się zmieniło. Połącz urządzenie ponownie, a następnie spróbuj ponownie.",
     "external_adb_broker_outdated": "Pośrednik urządzeń zewnętrznych jest starszy niż ta konsola. Poproś administratora platformy o zaktualizowanie obrazu sidecara wyświetlania.",
     "external_adb_broker_unavailable": "ADB dla urządzeń zewnętrznych jest niedostępne. Poproś administratora platformy o sprawdzenie pośrednika ADB, a następnie spróbuj ponownie.",

@@ -44,6 +44,7 @@ import {
   endpointSettingsOf,
   networkConnectRefusal,
 } from './network-connect';
+import { VolumeSizes, type VolumeSizeHelper } from './volume-sizes';
 
 const removalAttempts = 5;
 const removalRetryMs = 1_000;
@@ -100,6 +101,8 @@ export interface LocalEnginePortsOptions {
   >;
   /** Sends a forced removal again while the engine still works on an earlier one. */
   retryRemoval?: boolean;
+  /** What measures volumes. Without it they cannot be measured. */
+  volumeSizeHelper?: VolumeSizeHelper;
   /** How a new container is watched after an update. */
   updateChecks?: UpdateChecks;
 }
@@ -153,6 +156,7 @@ export const localEnginePorts = ({
   guard,
   inventory,
   retryRemoval = false,
+  volumeSizeHelper,
   updateChecks,
 }: LocalEnginePortsOptions): EnginePorts => {
   // The engine's changes are not followed here, so nothing may be kept.
@@ -167,6 +171,7 @@ export const localEnginePorts = ({
   const edits = new ContainerEdits(engine, guard);
   const updates = new ContainerUpdates(engine, pulls, edits, updateChecks);
   const usage = new ContainerUsageSampler(engine);
+  const volumeSizes = new VolumeSizes(engine, volumeSizeHelper);
 
   const own = (hostId: string) => {
     if (hostId !== ownHostId) throw new EngineError('not-found', missingHost);
@@ -862,6 +867,12 @@ export const localEnginePorts = ({
           },
         );
       },
+
+      measureSizes: (hostId, names, signal) =>
+        read(hostId, missingVolume, signal, () => {
+          for (const name of names) assertId(name, missingVolume);
+          return volumeSizes.measure(names, signal);
+        }),
     },
 
     system: {

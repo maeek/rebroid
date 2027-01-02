@@ -64,7 +64,7 @@ type VolumeOnHost = PlatformVolumeDetails & { hostId: string }
 const sizePollIntervalMs = 5_000
 
 /** Starts a measurement of this volume and refreshes the page until it finishes. */
-const useVolumeMeasurement = (volume: PlatformVolume) => {
+const useVolumeMeasurement = (hostId: string, volume: PlatformVolume) => {
   const t = useTranslations('platformDetails.volume.size')
   const router = useRouter()
   const { run, pending: requesting } = useAction()
@@ -98,7 +98,9 @@ const useVolumeMeasurement = (volume: PlatformVolume) => {
   const measure = () =>
     run(
       async () => {
-        const { volumeCount } = unwrapActionResult(await measurePlatformVolumeSizesAction([volume.name]))
+        const { volumeCount } = unwrapActionResult(
+          await measurePlatformVolumeSizesAction({ hostId, volumeNames: [volume.name] })
+        )
         if (volumeCount === 0) {
           toast({ title: t('notFound'), description: t('notFoundDescription'), variant: 'danger' })
           return
@@ -139,7 +141,15 @@ const MeasureButton = ({
 }
 
 /** Why there is no size, or no new one. */
-const VolumeSizeNotice = ({ size, measuring }: { size: PlatformVolume['size']; measuring: boolean }) => {
+const VolumeSizeNotice = ({
+  hostId,
+  size,
+  measuring
+}: {
+  hostId: string
+  size: PlatformVolume['size']
+  measuring: boolean
+}) => {
   const t = useTranslations('platformDetails.volume.size')
   const { status, failureReason } = volumeSizeSummary(size)
   if (measuring)
@@ -167,7 +177,7 @@ const VolumeSizeNotice = ({ size, measuring }: { size: PlatformVolume['size']; m
         live
         title={t('unavailableTitle')}
       >
-        {t('unavailableDescription')}
+        {t(isLocalDockerHost(hostId) ? 'unavailableDescription' : 'unavailableOnAgent')}
       </Hint>
     )
   if (status !== 'unmeasured') return null
@@ -294,10 +304,10 @@ const useVolumeFacts = ({ volume, inspect }: VolumeOnHost): DetailField[] => {
   ]
 }
 
-const LocalVolumeFacts = ({ details }: { details: VolumeOnHost }) => {
+const VolumeFacts = ({ details }: { details: VolumeOnHost }) => {
   const t = useTranslations('platformDetails.resource')
   const { volume } = details
-  const { measure, busy, measuring } = useVolumeMeasurement(volume)
+  const { measure, busy, measuring } = useVolumeMeasurement(details.hostId, volume)
   const sizeFields = useSizeFields(volume, measuring)
   const fields = useVolumeFacts(details)
   return (
@@ -313,26 +323,13 @@ const LocalVolumeFacts = ({ details }: { details: VolumeOnHost }) => {
       }
     >
       <VolumeSizeNotice
+        hostId={details.hostId}
         size={volume.size}
         measuring={measuring}
       />
       <OverviewFacts
         label={t('details')}
         fields={[...sizeFields, ...fields]}
-      />
-    </PlatformDetailPanel>
-  )
-}
-
-/** Only Rebroid's own host measures its volumes. */
-const RemoteVolumeFacts = ({ details }: { details: VolumeOnHost }) => {
-  const t = useTranslations('platformDetails')
-  const fields = useVolumeFacts(details)
-  return (
-    <PlatformDetailPanel title={t('resource.details')}>
-      <OverviewFacts
-        label={t('resource.details')}
-        fields={[...fields, { label: t('volume.size.title'), value: t('volume.size.localOnly'), fullWidth: true }]}
       />
     </PlatformDetailPanel>
   )
@@ -345,7 +342,7 @@ const VolumeOverview = ({ details }: { details: VolumeOnHost }) => {
 
   return (
     <>
-      {isLocalDockerHost(hostId) ? <LocalVolumeFacts details={details} /> : <RemoteVolumeFacts details={details} />}
+      <VolumeFacts details={details} />
 
       <PlatformDetailPanel
         title={t('volume.mountedBy')}

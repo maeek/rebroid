@@ -2172,7 +2172,7 @@
     "remote_username": "Filled in at the sign-in.",
     "viewOnly": "VNC only. Sends no keys, pointer or text.",
     "virtualMachines": "For hosts with an agent only.",
-    "docker_measureVolumes_volumes": "Left empty, every volume is measured.",
+    "docker_measureVolumes_volumes": "Volumes of the chosen host. Left empty, every volume there is measured.",
     "workflowRevision": "The version that you approve for the webhook.",
     "vm_create_xml": "Used instead of the hardware settings. It must keep the name.",
     "vm_import_xml": "As it was exported from libvirt.",

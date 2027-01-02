@@ -19,7 +19,7 @@ for (const [name, digit, labels] of [
   ["managed", "c", labelled],
 ] as const) {
   const Id = containerId(digit);
-  answers[`/containers/${name}/json`] = {
+  answers[`/containers/${name}/json`] = answers[`/containers/${Id}/json`] = {
     Id,
     Name: `/${name}`,
     Created: "2026-01-01T00:00:00Z",

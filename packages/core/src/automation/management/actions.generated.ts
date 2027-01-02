@@ -6370,7 +6370,10 @@ export const managementActions: Readonly<Record<string, ManagementAction>> = {
   "rebroid.docker.measureVolumes": {
     uses: "rebroid.docker.measureVolumes",
     rule: "docker.write",
-    fields: { volumes: { type: "resource", kind: "volume", many: true } },
+    fields: {
+      host: { type: "resource", kind: "host", required: true },
+      volumes: { type: "resource", kind: "volume", many: true },
+    },
     outputs: [
       output("queued", "Queued", "boolean"),
       output(
@@ -6384,7 +6387,7 @@ export const managementActions: Readonly<Record<string, ManagementAction>> = {
   "rebroid.docker.cancelVolumeMeasurement": {
     uses: "rebroid.docker.cancelVolumeMeasurement",
     rule: "docker.write",
-    fields: {},
+    fields: { host: { type: "resource", kind: "host", required: true } },
     outputs: [
       output(
         "cancelled",

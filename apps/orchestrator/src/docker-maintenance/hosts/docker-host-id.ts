@@ -20,11 +20,3 @@ export class DockerHostIdPipe implements PipeTransform<string, string> {
 }
 
 export const isLocalHost = (id: string) => id === LOCAL_ENGINE_HOST;
-
-/** For a route that no other host has. */
-export const requireLocalHost = (id: string) => {
-  if (!isLocalHost(id))
-    throw new NotFoundException(
-      'This is available only for the host Rebroid runs on.',
-    );
-};

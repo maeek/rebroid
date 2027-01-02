@@ -4,7 +4,12 @@ import {
   namesNetwork,
   type EnginePorts,
 } from '@rebroid/engine-adapter/contracts';
+import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 import type { DockerHostsPort } from '../../docker/contracts/docker-hosts.port';
+import {
+  volumeBeingMeasured,
+  type HostVolumeSizesPort,
+} from '../../docker/contracts/docker-volume-sizes.port';
 import type { DockerHostResources } from './docker-host-resources';
 import { remoteChange, remoteRead } from './remote-answers';
 import {
@@ -30,6 +35,7 @@ const fallbackLogLines = 20;
 export const agentDockerHost = (
   hosts: DockerHostsPort,
   hostId: string,
+  sizes: HostVolumeSizesPort,
 ): DockerHostResources => {
   // Looked up for each call, because an agent comes and goes.
   const remote = () => hosts.remote(hostId);
@@ -229,7 +235,10 @@ export const agentDockerHost = (
   const volumes: DockerHostResources['volumes'] = {
     list: async () => {
       const rows = await remoteRead(remote().inventory.listVolumes());
-      return rows.map(remoteVolume);
+      const measured = await sizes.getCachedVolumeSizes(
+        rows.map(({ name }) => name),
+      );
+      return rows.map((row, index) => remoteVolume(row, measured[index]));
     },
     get: async (name) => {
       const { ports, inventory } = remote();
@@ -240,8 +249,9 @@ export const agentDockerHost = (
         ]),
       );
       const mountedBy = new Set(volume.containers.map(({ id }) => id));
+      const [size] = await sizes.getCachedVolumeSizes([volume.name]);
       return {
-        volume: remoteVolume(volume),
+        volume: remoteVolume(volume, size),
         inspect,
         relatedContainers: related
           .filter(({ id }) => mountedBy.has(id))
@@ -249,7 +259,11 @@ export const agentDockerHost = (
       };
     },
     remove: async (name) => {
+      // Its host would only say that a container uses it, which nobody finds.
+      if (sizes.isMeasuring(name))
+        throw new RequestRejectedError('conflict', volumeBeingMeasured);
       await change((ports) => ports.volumes.remove(ref(name)));
+      await sizes.forgetVolume(name);
       return { id: name, removed: true };
     },
   };

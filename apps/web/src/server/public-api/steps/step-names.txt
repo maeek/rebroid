@@ -40,7 +40,7 @@ rebroid.backup.delete >fileName backup
 rebroid.backup.estimate >configurationBytes >estimatedBytes >fits >freeBytes >uploads.count >uploads.sizeBytes includeUploads
 rebroid.backup.getJob >bytesWritten >completedAt >createdAt >error >estimatedBytes >fileName >id >ownerLabel >phase >startedAt >status job
 rebroid.backup.list >files >jobs jobs
-rebroid.docker.cancelVolumeMeasurement >cancelled >volumeCount
+rebroid.docker.cancelVolumeMeasurement >cancelled >volumeCount host
 rebroid.docker.checkContainerUpdates >available >checked >failed >notReached >unavailableHosts
 rebroid.docker.checkImageUpdates >available >checked >failed >notReached >unavailableHosts
 rebroid.docker.connectNetwork >connected >containerId >networkId aliases container ipv4Address ipv6Address network
@@ -67,7 +67,7 @@ rebroid.docker.listHosts >items
 rebroid.docker.listImages >items >total >unavailableHosts host search update used
 rebroid.docker.listNetworks >items >total >unavailableHosts host search
 rebroid.docker.listVolumes >items >total >unavailableHosts host search used
-rebroid.docker.measureVolumes >queued >volumeCount volumes
+rebroid.docker.measureVolumes >queued >volumeCount host volumes
 rebroid.docker.pauseContainer >changed >id container
 rebroid.docker.previewCleanUp >buildCache.count >buildCache.sizeBytes >counts.containers >counts.images >counts.networks >counts.volumes >items >total host kind search
 rebroid.docker.pullImage >hostId >id >image >phase >replaced.containers >replaced.newer >replacesId host image

@@ -1,10 +1,14 @@
-import { Injectable, Logger } from '@nestjs/common';
 import type Dockerode from 'dockerode';
-import { volumeSizeHelperComponent } from '@rebroid/engine-adapter';
 import { randomUUID } from 'node:crypto';
-import { DockerEngineService } from '../../engine/services/docker-engine.service';
-import { dockerResource } from '../../engine/utils/docker-mutation-queue';
-import { DockerHelperImageService } from './docker-helper-image.service';
+import { EngineError } from '../contracts/engine-error';
+import {
+  maxMeasuredVolumes,
+  type VolumeSizeResult,
+} from '../contracts/engine-ports';
+import { dockerResource } from '../engine/docker-mutation-queue';
+import type { LocalEngine } from '../engine/local-engine';
+import { engineLogger } from '../log';
+import { volumeSizeHelperComponent } from '../mapping/platform-volume';
 
 /** Bounds waiting for the Docker queue, then creating and starting the helper. */
 export const helperStartTimeoutMs = 60_000;
@@ -15,35 +19,26 @@ export const helperStartTimeoutMs = 60_000;
 export const helperRunTimeoutMs = 10 * 60_000;
 /** Time to stop the helper, read its output and remove it. */
 const helperCleanupTimeoutMs = 30_000;
-/** Volumes one helper run mounts; the cache measures the rest in later runs. */
-export const volumeSizeBatchLimit = 8;
+/** Volumes one helper run mounts; the caller measures the rest in later runs. */
+export const volumeSizeBatchLimit = maxMeasuredVolumes;
 const helperOutputLine = /^(\d+)\s+\/v\/(\d+)$/;
 
-/** What one helper run found out about a volume. */
-export type VolumeSizeResult =
-  | { status: 'measured'; bytes: number }
-  | { status: 'failed'; reason: string }
-  /** The volume no longer exists. */
-  | { status: 'missing' };
+type Outcome = VolumeSizeResult['outcome'];
 
-/**
- * Results by volume name, or no helper image to measure with. A volume missing
- * from the results was not attempted, because an earlier one in the batch took
- * too long; measure it again in a later run.
- */
-export type VolumeSizeMeasurement =
-  | { helperAvailable: false }
-  | { helperAvailable: true; results: Map<string, VolumeSizeResult> };
+/** The container that measures: an image with `du`, which the host has already. */
+export interface VolumeSizeHelper {
+  /** Null when there is none. */
+  image(): Promise<string | null>;
+  /** What to say then. */
+  missing: string;
+}
 
 /** Docker did not create and start the helper in time; later runs would wait as long. */
-export class VolumeSizeHelperUnresponsiveError extends Error {
-  constructor() {
-    super(
-      `Docker did not start the volume size helper within ${helperStartTimeoutMs / 1000} seconds.`,
-    );
-    this.name = 'VolumeSizeHelperUnresponsiveError';
-  }
-}
+const unresponsive = () =>
+  new EngineError(
+    'timeout',
+    `Docker did not start the volume size helper within ${helperStartTimeoutMs / 1000} seconds. It may be busy or stuck; try again later.`,
+  );
 
 /** Docker refused to create or start the helper, for example because a volume could not be mounted. */
 class HelperStartError extends Error {
@@ -66,37 +61,33 @@ type HelperRun = {
  * read-only mounts. It never asks Docker for its disk usage report
  * (`/system/df`), which walks every volume and is slow on large hosts.
  */
-@Injectable()
-export class DockerVolumeSizeMeasurementService {
-  private readonly logger = new Logger(DockerVolumeSizeMeasurementService.name);
+export class VolumeSizes {
+  private readonly logger = engineLogger(VolumeSizes.name);
   private leftoversRemoved = false;
 
   constructor(
-    private readonly engine: DockerEngineService,
-    private readonly helperImages: DockerHelperImageService,
+    private readonly engine: LocalEngine,
+    private readonly helper: VolumeSizeHelper | undefined,
   ) {}
-
-  /** Whether a helper image is available to measure with. */
-  async helperAvailable() {
-    return (await this.helperImages.resolve()) !== null;
-  }
 
   /**
    * Measures at most `volumeSizeBatchLimit` volumes, in the order given. A
    * volume Docker cannot mount fails alone: the others are measured without
-   * it. Throws `VolumeSizeHelperUnresponsiveError` when Docker does not start
+   * it. A volume missing from the results was not attempted, because earlier
+   * ones took too long; measure it again in a later run. Without names it only
+   * says whether it can measure. Throws a timeout when Docker does not start
    * the helper in time. Aborting `signal` stops the helper and rejects with
    * the signal's reason; the batch keeps no results.
    */
   async measure(
     volumeNames: readonly string[],
     signal?: AbortSignal,
-  ): Promise<VolumeSizeMeasurement> {
-    const image = await this.helperImages.resolve();
-    if (!image) return { helperAvailable: false };
-    const results = new Map<string, VolumeSizeResult>();
+  ): Promise<VolumeSizeResult[]> {
+    const image = (await this.helper?.image()) ?? null;
+    if (!image) throw new EngineError('refused', this.helper?.missing);
+    const results = new Map<string, Outcome>();
     const batch = volumeNames.slice(0, volumeSizeBatchLimit);
-    if (batch.length === 0) return { helperAvailable: true, results };
+    if (batch.length === 0) return [];
     try {
       await this.removeLeftoverHelpers();
     } catch (error) {
@@ -105,13 +96,13 @@ export class DockerVolumeSizeMeasurementService {
       );
     }
     await this.measureBatch(image, batch, results, signal);
-    return { helperAvailable: true, results };
+    return [...results].map(([name, outcome]) => ({ name, outcome }));
   }
 
   private async measureBatch(
     image: string,
     batch: string[],
-    results: Map<string, VolumeSizeResult>,
+    results: Map<string, Outcome>,
     signal: AbortSignal | undefined,
   ) {
     let run: HelperRun;
@@ -120,12 +111,15 @@ export class DockerVolumeSizeMeasurementService {
       run = await this.measureWithHelper(image, batch, signal);
     } catch (error) {
       if (signal?.aborted) throw signal.reason;
-      if (error instanceof VolumeSizeHelperUnresponsiveError) throw error;
+      if (error instanceof EngineError) throw error;
       if (error instanceof HelperStartError && batch.length > 1) {
         // One volume Docker cannot mount, such as a bind-backed volume whose
         // host folder is gone, stops the whole helper. Measure each volume
-        // alone so only that one fails.
+        // alone so only that one fails. No longer than one run may take, so
+        // that whoever waits for the batch has an answer.
+        const endsAt = Date.now() + helperRunTimeoutMs;
         for (const volumeName of batch) {
+          if (Date.now() >= endsAt) break;
           await this.measureBatch(image, [volumeName], results, signal);
         }
         return;
@@ -298,7 +292,7 @@ export class DockerVolumeSizeMeasurementService {
       );
       return started && { ...started, finished };
     } catch (error) {
-      if (start.timedOut()) throw new VolumeSizeHelperUnresponsiveError();
+      if (start.timedOut()) throw unresponsive();
       throw error;
     } finally {
       start.dispose();

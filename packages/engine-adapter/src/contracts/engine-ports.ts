@@ -70,6 +70,18 @@ export interface EngineDetails {
   warnings: string[];
 }
 
+/** Volumes that one measurement takes at most. */
+export const maxMeasuredVolumes = 8;
+
+export interface VolumeSizeResult {
+  name: string;
+  outcome:
+    | { status: 'measured'; bytes: number }
+    | { status: 'failed'; reason: string }
+    /** The volume no longer exists. */
+    | { status: 'missing' };
+}
+
 /** Takes only what no build used for so many days, or everything for 0. */
 export interface BuildCacheAge {
   days: number;
@@ -309,6 +321,17 @@ export interface EnginePorts {
     ): Promise<{ volume: InventoryVolume; inspect: EngineInspect }>;
     /** Removes the volume with its data. */
     remove(ref: EngineRef, signal?: AbortSignal): Promise<void>;
+    /**
+     * Reads every file of up to `maxMeasuredVolumes` volumes, which can take
+     * many minutes. One missing from the answer was not reached. Without names
+     * it only says whether it can measure, and is refused when it cannot. The
+     * signal stops it.
+     */
+    measureSizes(
+      hostId: string,
+      names: string[],
+      signal?: AbortSignal,
+    ): Promise<VolumeSizeResult[]>;
   };
   system: {
     info(hostId: string, signal?: AbortSignal): Promise<EngineInfo>;

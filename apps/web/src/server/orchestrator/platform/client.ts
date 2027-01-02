@@ -40,7 +40,7 @@ import {
 } from '@rebroid/core/contracts/docker'
 import { containerMetricsSchema, hostMetricsSchema } from '@rebroid/core/contracts/metrics'
 import { z } from 'zod'
-import { isLocalDockerHost, localDockerHostId } from '@/shared/model/platform/docker-host'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { startedBy } from '../jobs/client'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, OrchestratorRequestError, streamRequest } from '../request'
@@ -331,10 +331,10 @@ export const orchestratorPlatformClient = {
     return dockerHostRequest(hostId, `volumes/${encodePathSegment(name)}`, dockerVolumeDetailsSchema)
   },
 
-  /** Measures the named volumes, or every volume, in the background. Only Rebroid's own host has sizes. */
-  measurePlatformVolumeSizes(volumeNames?: string[]) {
+  /** Measures the named volumes of a host, or every volume there, in the background. */
+  measurePlatformVolumeSizes(hostId: string, volumeNames?: string[]) {
     return jsonRequest(
-      `/platform/docker/hosts/${localDockerHostId}/volumes/sizes/refresh`,
+      `/platform/docker/hosts/${encodePathSegment(hostId)}/volumes/sizes/refresh`,
       'POST',
       { volumeNames } satisfies MeasureVolumeSizes,
       dockerVolumeSizeRefreshSchema
@@ -347,8 +347,8 @@ export const orchestratorPlatformClient = {
     })
   },
 
-  cancelPlatformVolumeSizeMeasurement() {
-    return dockerHostRequest(localDockerHostId, 'volumes/sizes/cancel', dockerVolumeSizeCancelSchema, {
+  cancelPlatformVolumeSizeMeasurement(hostId: string) {
+    return dockerHostRequest(hostId, 'volumes/sizes/cancel', dockerVolumeSizeCancelSchema, {
       method: 'POST'
     })
   },

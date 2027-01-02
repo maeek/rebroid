@@ -442,7 +442,7 @@
       "unavailable": "Niedostępny",
       "updatingHint": "Rebroid ponownie mierzy ten wolumin.",
       "pendingHint": "Rebroid mierzy ten wolumin.",
-      "unavailableHint": "Rebroid nie może mierzyć rozmiarów bez obrazu pomocniczego. Zobacz powiadomienie powyżej.",
+      "unavailableHint": "Rebroid nie ma tam czym zmierzyć rozmiarów. Zobacz powiadomienie powyżej.",
       "notMeasuredHint": "Rozmiary woluminów są mierzone na żądanie, ponieważ sprawdzenie wszystkich plików może potrwać. Zmierz je teraz lub zaplanuj pomiar w zadaniach konserwacji.",
       "failedHint": "{reason} Otwórz wolumin, aby zobaczyć szczegóły.",
       "failedReasonFallback": "Narzędzie pomiaru nie mogło odczytać tego woluminu."
@@ -469,6 +469,7 @@
       "left": "{count, plural, one {Pozostał # wolumin} few {Pozostały # woluminy} many {Pozostało # woluminów} other {Pozostało # woluminu}}. Rozmiary pojawiają się po zakończeniu każdej partii i możesz opuścić tę stronę.",
       "unavailableTitle": "Rozmiary woluminów są niedostępne",
       "unavailableDescription": "Rozmiary mierzy kontener pomocniczy, a ten orkiestrator nie ma dla niego obrazu. Uruchom orkiestrator w jego kontenerze albo ustaw BACKUP_HELPER_IMAGE na obraz z narzędziem du i uruchom go ponownie.",
+      "unavailableOnAgents": "{count, plural, one {Agent na hoście {agents} nie znajduje kontenera, w którym działa} other {Agenci na hostach {agents} nie znajdują kontenerów, w których działają}}. Agent mierzy obrazem własnego kontenera.",
       "measureSelected": "Zmierz zaznaczone",
       "measureSelectedCount": "Zmierz zaznaczone ({count, number})",
       "measureSizes": "Zmierz rozmiary",

@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { IconDeviceMobile, IconEye, IconLoader2, IconPlayerStop, IconRuler2, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Notice } from '@/components/ui/notice'
@@ -20,7 +20,7 @@ import {
   removePlatformVolumesAction
 } from '@/server/orchestrator/platform/volume-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { dockerRowId, isLocalDockerHost } from '@/shared/model/platform/docker-host'
+import { dockerRowId } from '@/shared/model/platform/docker-host'
 import { platformVolumesGridResult } from '@/shared/model/platform/platform-grid-utils'
 import { pagePath } from '@/shared/navigation/path'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -32,12 +32,11 @@ import { RuntimeInventoryGrid } from './runtime-inventory-grid'
 import { RuntimeRemovalDialog } from './runtime-removal-dialog'
 import { RuntimeVolumeDetails } from './runtime-resource-details'
 import {
-  hasUnavailableVolumeSizes,
-  measurableVolumes,
+  hostsWithoutVolumeSizes,
   orphanedVolumesNotice,
   volumeDeviceHref,
-  volumeNameBatches,
   volumeHref,
+  volumeMeasureRequests,
   volumeMeasurementProgress,
   volumeRef,
   volumeRemovalBlock,
@@ -59,8 +58,10 @@ const removableVolume = (volume: OnDockerHost<PlatformVolume>): RemovableVolume 
   hostName: volume.hostName
 })
 
-const countMeasuring = ({ rows }: DockerInventory<PlatformVolume>) =>
-  rows.filter(volume => volume.size.state === 'measuring').length
+const measuringOf = ({ rows }: DockerInventory<PlatformVolume>) =>
+  rows.filter(volume => volume.size.state === 'measuring')
+
+const countMeasuring = (inventory: DockerInventory<PlatformVolume>) => measuringOf(inventory).length
 
 /** Keeps the volumes of the page, replaced by polled sizes until the page reads them again. */
 const useLiveVolumes = (volumes: DockerInventory<PlatformVolume>) => {
@@ -90,15 +91,20 @@ const useLiveVolumes = (volumes: DockerInventory<PlatformVolume>) => {
 
   const measure = useAction()
   /** Measures the named volumes: the ones shown, selected or clicked, never every volume. */
-  const measureSizes = async (volumeNames: string[]) => {
-    if (volumeNames.length === 0) return
+  const measureSizes = async (chosen: OnDockerHost<PlatformVolume>[]) => {
+    if (chosen.length === 0) return
     // Volumes the orchestrator already accepted, so a later failed batch doesn't hide their progress.
     let volumeCount = 0
     await measure.run(
       async () => {
-        for (const batch of volumeNameBatches(volumeNames)) {
-          volumeCount += unwrapActionResult(await measurePlatformVolumeSizesAction(batch)).volumeCount
+        // A host that cannot measure does not keep the others from it.
+        const answers: Awaited<ReturnType<typeof measurePlatformVolumeSizesAction>>[] = []
+        for (const request of volumeMeasureRequests(chosen)) {
+          const answer = await measurePlatformVolumeSizesAction(request)
+          answers.push(answer)
+          if (answer.ok) volumeCount += answer.data.volumeCount
         }
+        answers.forEach(unwrapActionResult)
         if (volumeCount === 0) {
           toast({ title: t('volumes.measure.nothingTitle'), description: t('volumes.measure.nothingDescription') })
           return
@@ -129,7 +135,12 @@ const useLiveVolumes = (volumes: DockerInventory<PlatformVolume>) => {
   const stopMeasuring = () =>
     stop.run(
       async () => {
-        const { cancelled } = unwrapActionResult(await cancelPlatformVolumeSizeMeasurementAction())
+        const hostIds = new Set(measuringOf(inventory).map(({ hostId }) => hostId))
+        let cancelled = false
+        for (const hostId of hostIds) {
+          const answer = unwrapActionResult(await cancelPlatformVolumeSizeMeasurementAction(hostId))
+          cancelled ||= answer.cancelled
+        }
         setRefreshQueued(true)
         toast(
           cancelled
@@ -154,6 +165,7 @@ export const RuntimeVolumesSection = (props: InventoryList<PlatformVolume>) => {
   const t = useTranslations('platform')
   const tCommon = useTranslations('common.actions')
   const format = useFormatters()
+  const { list: namesOf } = useFormatter()
   const {
     inventory: liveVolumes,
     measureSizes,
@@ -190,7 +202,6 @@ export const RuntimeVolumesSection = (props: InventoryList<PlatformVolume>) => {
     rowId: volumeRowId
   })
   const { selected: selectedVolumes, showHost } = inventory
-  const measurableSelected = measurableVolumes(selectedVolumes).map(volume => volume.name)
   const removal = useRuntimeRemoval<RemovableVolume>({
     resource: 'volume',
     remove: removePlatformVolumesAction,
@@ -208,7 +219,7 @@ export const RuntimeVolumesSection = (props: InventoryList<PlatformVolume>) => {
     setKeptOnRemove(kept)
     setPendingRemove(volumes)
   }
-  const measurableShown = measurableVolumes(grid.items).map(volume => volume.name)
+  const withoutSizes = hostsWithoutVolumeSizes(grid.items)
 
   const columns = useMemo(
     () => createVolumeColumns(t, { showManaged: query.ownership !== 'managed', showHost }),
@@ -243,9 +254,9 @@ export const RuntimeVolumesSection = (props: InventoryList<PlatformVolume>) => {
             id: 'measure',
             icon: IconRuler2,
             label: t('volumes.measure.measureSelected'),
-            menuLabel: t('volumes.measure.measureSelectedCount', { count: measurableSelected.length }),
-            disabled: measureBusy || measurableSelected.length === 0,
-            onSelect: () => void measureSizes(measurableSelected)
+            menuLabel: t('volumes.measure.measureSelectedCount', { count: selectedVolumes.length }),
+            disabled: measureBusy,
+            onSelect: () => void measureSizes(selectedVolumes)
           },
           {
             id: 'remove',
@@ -263,10 +274,10 @@ export const RuntimeVolumesSection = (props: InventoryList<PlatformVolume>) => {
           <Button
             type='button'
             variant='secondary'
-            disabled={measureBusy || measurableShown.length === 0}
+            disabled={measureBusy || grid.items.length === 0}
             aria-busy={measureBusy || undefined}
             title={progress ? t('volumes.measure.inProgressHint') : t('volumes.measure.measureShownHint')}
-            onClick={() => void measureSizes(measurableShown)}
+            onClick={() => void measureSizes(grid.items)}
           >
             {measureBusy ? (
               <IconLoader2 className='size-4 motion-safe:animate-spin' />
@@ -294,15 +305,13 @@ export const RuntimeVolumesSection = (props: InventoryList<PlatformVolume>) => {
                   </Link>
                 </ContextMenuItem>
               ) : null}
-              {isLocalDockerHost(row.original.hostId) ? (
-                <ContextMenuItem
-                  disabled={measureBusy}
-                  onSelect={() => void measureSizes([row.original.name])}
-                >
-                  <IconRuler2 className='size-4' />
-                  {t('volumes.measure.measureSize')}
-                </ContextMenuItem>
-              ) : null}
+              <ContextMenuItem
+                disabled={measureBusy}
+                onSelect={() => void measureSizes([row.original])}
+              >
+                <IconRuler2 className='size-4' />
+                {t('volumes.measure.measureSize')}
+              </ContextMenuItem>
               <ContextMenuSeparator />
               <ContextMenuItem
                 variant='danger'
@@ -348,7 +357,17 @@ export const RuntimeVolumesSection = (props: InventoryList<PlatformVolume>) => {
             )}
           </Notice>
         ) : null}
-        {hasUnavailableVolumeSizes(grid.items) ? (
+        {withoutSizes.agents.length > 0 ? (
+          <Notice
+            tone='warning'
+            title={t('volumes.measure.unavailableTitle')}
+            description={t('volumes.measure.unavailableOnAgents', {
+              count: withoutSizes.agents.length,
+              agents: namesOf(withoutSizes.agents)
+            })}
+          />
+        ) : null}
+        {withoutSizes.local ? (
           <Notice
             tone='warning'
             title={t('volumes.measure.unavailableTitle')}
