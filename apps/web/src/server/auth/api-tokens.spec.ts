@@ -2,11 +2,13 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { updateAccountPolicy } from '@/server/persistence/account-policy-repository'
 import { listPersonalApiTokens } from '@/server/persistence/api-tokens-repository'
 import { getDatabase, resetDatabaseForTests } from '@/server/persistence/database'
 import { completeTestAdministratorSetup, createTestSessionIdentity } from '@/test/test-administrator'
 import { authenticateApiToken, issueApiToken, reauthorizeApiToken, revokeApiToken } from './api-tokens'
 import { userService } from './user'
+import { mutateUsersFile } from './user-store'
 import type { AdministratorMutation } from './user-store'
 
 vi.mock('@/server/users/revoke-viewer-sessions', () => ({
@@ -101,6 +103,23 @@ describe('personal API tokens', () => {
 
     await userService.updateUser(id, { disabled: true }, admin)
     expect(() => authenticateApiToken(signed, 'runs:read')).toThrow()
+  })
+
+  it('stops the token of an account that has not set up MFA in time, until it does', async () => {
+    const signed = request(issueApiToken(admin.identity, input).credential)
+    updateAccountPolicy(policy => ({
+      ...policy,
+      mfaRequirement: 'everyone',
+      mfaGraceDays: 1,
+      mfaRequiredSince: Date.now()
+    }))
+    expect(authenticateApiToken(signed, 'runs:read').ownerUserId).toBe('admin')
+    updateAccountPolicy(policy => ({ ...policy, mfaGraceDays: 0 }))
+    expect(() => authenticateApiToken(signed, 'runs:read')).toThrow('set up multi-factor authentication')
+    await mutateUsersFile(file => {
+      file.users.find(user => user.id === 'admin')!.mfaSecretEncrypted = 'sealed'
+    })
+    expect(authenticateApiToken(signed, 'runs:read').ownerUserId).toBe('admin')
   })
 
   it('rejects expired tokens and invalidated issuance sessions', () => {

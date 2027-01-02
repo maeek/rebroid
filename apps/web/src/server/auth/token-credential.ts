@@ -5,6 +5,7 @@ import { readAccountPolicy } from '@/server/persistence/account-policy-repositor
 import { findActiveAccountSession } from '@/server/persistence/account-sessions-repository'
 import { readUsersFileFromDatabase } from '@/server/persistence/users-repository'
 import { hasPermission, type PermissionMap, type ResourceQuota } from '@/shared/permissions/permissions'
+import { mfaSetupRequired } from './account-policy'
 import { forbiddenError } from './permission-errors'
 import { toPublicUser } from './user-model'
 import type { AccountSessionIdentity } from './session-identity'
@@ -36,6 +37,11 @@ export const currentTokenOwner = (ownerId: string) => {
   const account = snapshot?.users[0]
   if (!snapshot || !account || account.disabled || account.passwordChangeRequired) throw invalidCredential()
   const owner = toPublicUser(snapshot, account)
+  if (mfaSetupRequired(owner))
+    throw new PublicActionError('The account of this token has to set up multi-factor authentication first.', {
+      code: 'forbidden',
+      status: 403
+    })
   if (!hasPermission(owner.effectivePermissions, 'api-tokens:manage')) throw operationForbidden()
   return owner
 }
