@@ -18,6 +18,7 @@ import type {
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import { errorBody } from '../../common/errors/error-body';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import { ZONES, type ZonesPort } from '../../zones/contracts/zones.port';
 
 type TargetProfile = {
   profileMode: ApplicationProfileMode;
@@ -68,6 +69,8 @@ export class AndroidTargetPreparationService {
     @Inject(ANDROID_APPS_AUTOMATION)
     private readonly apps: AndroidAppsAutomationPort,
     private readonly features: FeatureFlagsService,
+    @Inject(ZONES)
+    private readonly zones: Pick<ZonesPort, 'assertMayUse'>,
   ) {}
 
   async prepareTarget(
@@ -225,6 +228,7 @@ export class AndroidTargetPreparationService {
 
   private async prepareManaged({
     initial,
+    ownerUserId,
     target: requested,
     authorization,
     signal: abortSignal,
@@ -313,15 +317,19 @@ export class AndroidTargetPreparationService {
 
     if (onPreparationPhase) await onPreparationPhase('starting-app', profile);
     await admitWork(async () => {
-      const currentLimit = authorization.revocable
-        ? (await authorize('start')).maxOpenApps
-        : initialGrant.maxOpenApps;
+      const { maxOpenApps, groupIds } = authorization.revocable
+        ? await authorize('start')
+        : initialGrant;
       await authorization.assertWebhookGrant();
       abortSignal.throwIfAborted();
+      this.zones.assertMayUse(
+        { userId: ownerUserId, scope: 'owner', groupIds },
+        'local',
+      );
       return this.apps.start(
         targetDeviceId,
         currentProfileOnly ? { expectedProfile: profile } : profileOverride,
-        currentLimit,
+        maxOpenApps,
       );
     });
     abortSignal.throwIfAborted();

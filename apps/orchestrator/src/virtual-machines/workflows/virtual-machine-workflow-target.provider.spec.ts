@@ -34,6 +34,7 @@ import {
 import { MachineSnapshotsService } from '../snapshots/machine-snapshots.service';
 import { lookIntervalMs } from './machine-state-wait';
 import { VirtualMachineWorkflowTargetProvider } from './virtual-machine-workflow-target.provider';
+import { openZones } from '../../zones/testing/open-zones';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const connectionLost = new LibvirtAdapterError('ConnectionLost');
@@ -119,7 +120,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       world.model,
       world.lifecycle,
       fake.insightsPort,
-      { openDeviceLimit },
+      { openDeviceLimit, groupsOf: async () => [] },
       {
         isEnabled: (key: string) => world.enabled.has(key),
         assertEnabled: (key: string) => {
@@ -137,6 +138,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       { acquire },
       consoleState,
       world.metadata,
+      openZones(),
     );
   });
 

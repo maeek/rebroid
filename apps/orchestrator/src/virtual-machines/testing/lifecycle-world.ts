@@ -17,6 +17,7 @@ import { MachineMetadataStore } from '../metadata/machine-metadata.store';
 import { openMetadataDatabase } from './metadata-database';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
+import { openZones } from '../../zones/testing/open-zones';
 
 /**
  * The machines the lifecycle specs act on, as `seedHosts(['a', 'b'])` seeds
@@ -43,6 +44,7 @@ export const lifecycleMachines = {
 export const openLifecycleWorld = async (
   fake: InMemoryLibvirt,
   journal: MachineActionJournal = noMachineActionJournal,
+  zones = openZones(),
 ) => {
   const database = await openMetadataDatabase();
   const enabled = new Set([VIRTUAL_MACHINES_FEATURE, 'feature.resource-quota']);
@@ -93,6 +95,7 @@ export const openLifecycleWorld = async (
     model,
     claims,
     journal,
+    zones,
   );
   // Not initialised: it would observe the model and write orphan clocks. The
   // writes of owner, tags, note and console settings do not need it.

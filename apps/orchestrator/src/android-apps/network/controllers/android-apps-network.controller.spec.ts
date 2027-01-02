@@ -19,6 +19,8 @@ import { AndroidAppsLifecycleService } from '../../lifecycle/services/android-ap
 import { AndroidAppsNetworkPolicyService } from '../services/android-apps-network-policy.service';
 import { AndroidAppsRuntimeNetworkService } from '../services/android-apps-runtime-network.service';
 import { AndroidAppsNetworkController } from './android-apps-network.controller';
+import { ZONES } from '../../../zones/contracts/zones.port';
+import { openZones } from '../../../zones/testing/open-zones';
 import { AndroidAppsEgressRouteService } from '../services/android-apps-egress-route.service';
 
 describe('application network policy', () => {
@@ -71,6 +73,7 @@ describe('application network policy', () => {
           ),
         },
         { provide: AndroidAppsLifecycleService, useValue: {} },
+        { provide: ZONES, useValue: openZones() },
         { provide: HostGraphicsService, useValue: {} },
 
         {

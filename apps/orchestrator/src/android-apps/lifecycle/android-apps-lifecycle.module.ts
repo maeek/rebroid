@@ -6,6 +6,7 @@ import { NetworkPolicyModule } from '../../network-policy/network-policy.module'
 import { SettingsModule } from '../../settings/settings.module';
 import { FeatureFlagsModule } from '../../feature-flags/feature-flags.module';
 import { OpenMachineLedgerModule } from '../../open-machine-ledger/open-machine-ledger.module';
+import { ZonesModule } from '../../zones/zones.module';
 import { EgressGatewaysModule } from '../../egress-gateways/egress-gateways.module';
 import { AndroidAppsCommonModule } from '../common/android-apps-common.module';
 import { AndroidAppsPersistenceModule } from '../persistence/android-apps-persistence.module';
@@ -39,6 +40,7 @@ import { OwnerAppNamesService } from './services/owner-app-names.service';
     SettingsModule,
     FeatureFlagsModule,
     OpenMachineLedgerModule,
+    ZonesModule,
     AndroidAppsCommonModule,
     AndroidAppsRuntimeNetworkModule,
     AndroidAppsProvisioningModule,

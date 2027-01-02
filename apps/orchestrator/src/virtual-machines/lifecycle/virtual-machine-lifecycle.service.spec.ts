@@ -5,6 +5,7 @@ import {
 } from '@rebroid/libvirt-adapter/contracts';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import type { Caller } from '../scope/caller';
+import { openZones } from '../../zones/testing/open-zones';
 import {
   keyOf,
   lifecycleMachines as machines,
@@ -81,6 +82,26 @@ describe('VirtualMachineLifecycleService', () => {
     ref: MachineRef = machines.web,
     context: MachineActionContext = userContext(admin),
   ) => world.lifecycle.perform(context, ref, action);
+
+  it('starts nothing for an account without the agent, which can still stop what runs there', async () => {
+    await world.close();
+    world = await openLifecycleWorld(
+      new InMemoryLibvirt([
+        { id: 'a', seed: seedA },
+        { id: 'b', seed: seedB },
+      ]),
+      journal,
+      openZones(['a']),
+    );
+    const refused = { response: { code: 'agent_not_allowed' } };
+    await expect(
+      run('start', machines.db, userContext(alice)),
+    ).rejects.toMatchObject(refused);
+    expect(recorded).toEqual([]);
+    await run('force-off', machines.web, userContext(alice));
+    await run('start', machines.db, userContext(admin));
+    await run('start', machines.archive, userContext(bob));
+  });
 
   describe('conflict and failure', () => {
     it.each([

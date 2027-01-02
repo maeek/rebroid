@@ -7,6 +7,8 @@
 export interface Caller {
   userId: string;
   scope: 'all' | 'owner';
+  /** The user's account groups, which decide the hosts it may start machines on. None when it is absent. */
+  groupIds?: readonly string[];
 }
 
 /** Whether a caller may see a machine that has this owner. A machine without an owner is for `all` only. */

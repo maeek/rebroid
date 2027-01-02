@@ -57,6 +57,7 @@ import {
   VM_CONSOLE_AUTOMATION,
   type VmConsoleAutomationPort,
 } from '../contracts/vm-console-automation.port';
+import { ZONES, type ZonesPort } from '../../zones/contracts/zones.port';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import {
   type MachineActionContext,
@@ -200,6 +201,8 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     private readonly automation: VmConsoleAutomationPort,
     private readonly consoleState: ConsoleAutomationState,
     private readonly metadata: MachineMetadataService,
+    @Inject(ZONES)
+    private readonly zones: Pick<ZonesPort, 'isForEveryone'>,
   ) {
     registry.register(this);
   }
@@ -502,6 +505,11 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
         assertAllowed();
         if (readLimit) {
           context.maxOpenMachines = await readLimit();
+          if (!this.zones.isForEveryone(ref.hostId))
+            context.caller = {
+              ...context.caller,
+              groupIds: await this.limits.groupsOf(ownerUserId),
+            };
           assertAllowed();
         }
         if (!readsFirst) noteSent();

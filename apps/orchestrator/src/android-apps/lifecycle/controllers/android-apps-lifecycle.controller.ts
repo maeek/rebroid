@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   HttpCode,
+  Inject,
   Param,
   Post,
   Put,
@@ -19,11 +20,21 @@ import { ApplicationCommandResultDto } from '../../common/dto/application-comman
 import { OpenMachineQuota } from '../../../open-machine-ledger/contracts/open-machine-quota.decorator';
 import { AndroidAppsLifecycleService } from '../services/android-apps-lifecycle.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
+import { DeviceCaller } from '../../../zones/contracts/device-caller.decorator';
+import {
+  ZONES,
+  type ZoneMember,
+  type ZonesPort,
+} from '../../../zones/contracts/zones.port';
 
 @RequiresFeature('feature.android')
 @Controller('devices')
 export class AndroidAppsLifecycleController {
-  constructor(private readonly lifecycle: AndroidAppsLifecycleService) {}
+  constructor(
+    private readonly lifecycle: AndroidAppsLifecycleService,
+    @Inject(ZONES)
+    private readonly zones: Pick<ZonesPort, 'assertMayUse'>,
+  ) {}
 
   @Delete(':id/lifecycle/profiles/:profileName')
   async deleteSavedProfile(
@@ -39,8 +50,10 @@ export class AndroidAppsLifecycleController {
   async start(
     @Param('id') id: string,
     @Body({ schema: startAndroidDeviceSchema }) dto: StartAndroidDevice,
+    @DeviceCaller() caller: ZoneMember,
     @OpenMachineQuota() maxOpenApps?: number,
   ) {
+    this.zones.assertMayUse(caller, 'local');
     return ApplicationCommandResultDto.fromEntity(
       await this.lifecycle.start(id, dto, maxOpenApps),
     );
@@ -54,7 +67,10 @@ export class AndroidAppsLifecycleController {
   async stop(
     @Param('id') id: string,
     @Body({ schema: stopAndroidDeviceSchema }) { restart }: StopAndroidDevice,
+    @DeviceCaller() caller: ZoneMember,
   ) {
+    // Refused before the stop, so that the device is not left off.
+    if (restart) this.zones.assertMayUse(caller, 'local');
     return ApplicationCommandResultDto.fromEntity(
       await (restart
         ? this.lifecycle.stopForRestart(id)
@@ -70,8 +86,10 @@ export class AndroidAppsLifecycleController {
   @HttpCode(200)
   async recreate(
     @Param('id') id: string,
+    @DeviceCaller() caller: ZoneMember,
     @OpenMachineQuota() maxOpenApps?: number,
   ) {
+    this.zones.assertMayUse(caller, 'local');
     return ApplicationCommandResultDto.fromEntity(
       await this.lifecycle.recreate(id, maxOpenApps),
     );

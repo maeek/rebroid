@@ -54,6 +54,9 @@ export const remoteDesktopAuthorizationHeaders = {
   desktop: "x-rebroid-remote-desktop-id",
 } as const;
 
+/** The ids of the groups of the account that a request is for, separated by commas. */
+export const accountGroupsHeader = "x-rebroid-account-groups";
+
 /**
  * The account the web sends a request to the orchestrator for, after it
  * authorized it, and whether that account sees `all` machines or only its own.
@@ -61,13 +64,20 @@ export const remoteDesktopAuthorizationHeaders = {
 export const vmCallerHeaders = {
   user: "x-rebroid-vm-user",
   scope: "x-rebroid-vm-scope",
+  groups: accountGroupsHeader,
 } as const;
 
 export const workspaceCallerHeaders = {
   user: "x-rebroid-workspace-caller",
   scope: "x-rebroid-workspace-scope",
-  /** The ids of its account groups, separated by commas. */
-  groups: "x-rebroid-workspace-groups",
+  groups: accountGroupsHeader,
+} as const;
+
+/** The account that creates or starts an Android device. */
+export const deviceCallerHeaders = {
+  user: "x-rebroid-device-caller",
+  scope: "x-rebroid-device-scope",
+  groups: accountGroupsHeader,
 } as const;
 
 export const remoteDesktopCallerHeaders = {

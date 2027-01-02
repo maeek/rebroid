@@ -13,6 +13,7 @@ import {
 } from '../lifecycle/machine-actions';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
 import { MachineProvisioningService } from './machine-provisioning.service';
+import { openZones } from '../../zones/testing/open-zones';
 
 const context = userContext({ userId: 'admin', scope: 'all' });
 
@@ -48,6 +49,7 @@ const openDaemon = async (libVersion: number) => {
     model,
     claims,
     noMachineActionJournal,
+    openZones(),
   );
   const service = new MachineProvisioningService(
     changes,

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import { OfferedImages } from '../catalog/offered-images.service';
 import type { StartImage } from '../catalog/workspace-images';
@@ -13,6 +13,7 @@ import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates
 import type { WorkspaceStartup } from '../runtime/workspace-container-spec';
 import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
 import type { Caller } from '../scope/caller';
+import { ZONES, type ZonesPort } from '../../zones/contracts/zones.port';
 import { isOffered, networkOf, settingsOf } from './template-settings';
 import { WorkspaceTemplateRules } from './workspace-template-rules.service';
 
@@ -65,6 +66,8 @@ export class WorkspaceStartPlans {
     private readonly rules: WorkspaceTemplateRules,
     private readonly runtime: WorkspaceRuntimeService,
     private readonly images: OfferedImages,
+    @Inject(ZONES)
+    private readonly zones: Pick<ZonesPort, 'assertMayUse'>,
   ) {}
 
   /** Asked inside the transaction that admits the start, so that it is about the template as it is then. */
@@ -73,6 +76,8 @@ export class WorkspaceStartPlans {
     caller: Caller,
     templateId: string | null,
   ): Promise<WorkspaceStartPlan> {
+    // Every workspace runs on Rebroid's own host.
+    this.zones.assertMayUse(caller, 'local');
     const template =
       templateId === null
         ? null

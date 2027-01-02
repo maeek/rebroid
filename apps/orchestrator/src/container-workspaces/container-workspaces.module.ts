@@ -22,6 +22,7 @@ import {
 import { NetworkPolicyTargetsModule } from '../network-policy/network-policy-targets.module';
 import { NetworkPolicyModule } from '../network-policy/network-policy.module';
 import { OpenMachineLedgerModule } from '../open-machine-ledger/open-machine-ledger.module';
+import { ZonesModule } from '../zones/zones.module';
 import {
   RAW_ROUTES,
   type RawRoutes,
@@ -101,6 +102,7 @@ import { ContainerWorkspaceWorkflowTargetProvider } from './workflows/container-
     NetworkPolicyModule,
     NetworkPolicyTargetsModule,
     OpenMachineLedgerModule,
+    ZonesModule,
     RawRoutesModule,
     RestoreMachinesModule,
     ScheduledTaskActionsModule,

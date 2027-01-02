@@ -12,6 +12,8 @@ import { AndroidAppsQueryService } from '../common/services/android-apps-query.s
 import { AndroidAppsRuntimeStateReconciler } from '../common/services/android-apps-runtime-state-reconciler.service';
 import { HostGraphicsService } from '../feature/host-graphics.service';
 import { AndroidAppsController } from './android-apps.controller';
+import { ZONES } from '../../zones/contracts/zones.port';
+import { openZones } from '../../zones/testing/open-zones';
 import type { EgressGatewaysPort } from '../../egress-gateways/contracts/egress-gateways.port';
 
 describe('application summary query', () => {
@@ -46,6 +48,7 @@ describe('application summary query', () => {
       controllers: [AndroidAppsController],
       providers: [
         { provide: AndroidAppsLifecycleService, useValue: { create, remove } },
+        { provide: ZONES, useValue: openZones(['local']) },
         {
           provide: AndroidAppsQueryService,
           useValue: Object.assign(
@@ -79,11 +82,28 @@ describe('application summary query', () => {
     expect(response.json()).toEqual({ devices: [] });
   });
 
+  const caller = (scope: 'all' | 'owner') => ({
+    'x-rebroid-device-caller': 'alice',
+    'x-rebroid-device-scope': scope,
+  });
+
+  it('creates nothing for an account that may not use this server', async () => {
+    const refused = await server.inject({
+      method: 'POST',
+      url: '/devices',
+      headers: caller('owner'),
+      payload: { name: 'Test device', kind: 'managed' },
+    });
+    expect(refused.statusCode).toBe(403);
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('requires the managed kind before dispatching provisioning', async () => {
     for (const kind of [undefined, 'external', null]) {
       const result = await server.inject({
         method: 'POST',
         url: '/devices',
+        headers: caller('all'),
         payload: { name: 'Test device', kind },
       });
       expect(result.statusCode).toBe(400);
@@ -99,6 +119,7 @@ describe('application summary query', () => {
     const accepted = await server.inject({
       method: 'POST',
       url: '/devices',
+      headers: caller('all'),
       payload: { name: 'Test device', kind: 'managed' },
     });
     expect(accepted.statusCode).toBe(201);

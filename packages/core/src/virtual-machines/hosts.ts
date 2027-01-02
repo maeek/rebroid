@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { agentCompatibilitySchema } from "../contracts/host-agents";
 import { named, request } from "../contracts/schema";
+import { placeInZonesSchema } from "../contracts/zones";
 import { machineColorKeys } from "../machines/colors";
 import { hostKinds, hostStates } from "./common";
 import { authorizedKeyAddressPattern, sshUserPattern } from "./limits";
@@ -70,12 +71,18 @@ const hostKeyFingerprint = z
   .trim()
   .regex(/^SHA256:[A-Za-z0-9+/]{43}$/);
 
+const zoneIds = placeInZonesSchema.shape.zoneIds.optional().meta({
+  description:
+    "The zones whose accounts may run machines on it. Without them it goes into the default zone.",
+});
+
 export const createAgentHostSchema = request("CreateAgentHostDto", {
   kind: z.literal("agent"),
   name: hostName,
   address: agentAddress,
   virtualMachines: z.boolean().default(true).meta(virtualMachinesMeta),
   docker: servesDocker,
+  zoneIds,
 });
 
 export const createSshHostSchema = request("CreateSshHostDto", {
@@ -92,6 +99,7 @@ export const createSshHostSchema = request("CreateSshHostDto", {
       "The host key fingerprint, when known. Without it the first connect pins the key the host presents.",
     example: "SHA256:...",
   }),
+  zoneIds,
 });
 
 export const createHostSchema = z

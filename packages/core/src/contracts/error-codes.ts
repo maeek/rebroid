@@ -110,6 +110,15 @@ const externalDeviceErrorCodes = [
   "external_device_trust_disabled",
 ] as const;
 
+/** Which agents an account may use. */
+const zoneErrorCodes = [
+  "agent_not_allowed",
+  "zone_not_found",
+  "zone_name_taken",
+  "zone_limit_reached",
+  "zone_is_default",
+] as const;
+
 /** Where alerts are sent to. */
 const alertErrorCodes = [
   "alert_destination_limit_reached",
@@ -221,6 +230,7 @@ export const orchestratorErrorCodes = [
   ...externalDeviceErrorCodes,
   ...featureErrorCodes,
   ...aiProviderErrorCodes,
+  ...zoneErrorCodes,
   ...alertErrorCodes,
   ...workflowErrorCodes,
   ...backupErrorCodes,

@@ -29,6 +29,7 @@ export const managedKinds = [
   "shortcut",
   "user",
   "group",
+  "zone",
   "backup",
   "maintenance-task",
   "alert-destination",

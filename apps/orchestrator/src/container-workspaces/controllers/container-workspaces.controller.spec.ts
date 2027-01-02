@@ -56,7 +56,7 @@ afterEach(async () => {
 const callerOf = (userId: string, scope?: string, groups?: string) => ({
   'x-rebroid-workspace-caller': userId,
   ...(scope && { 'x-rebroid-workspace-scope': scope }),
-  ...(groups !== undefined && { 'x-rebroid-workspace-groups': groups }),
+  ...(groups !== undefined && { 'x-rebroid-account-groups': groups }),
 });
 const admin = callerOf('admin', 'all');
 const get = (path = '', headers: Record<string, string> = callerOf('alice')) =>

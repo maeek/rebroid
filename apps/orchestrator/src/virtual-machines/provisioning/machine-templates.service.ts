@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
   type OnModuleInit,
@@ -12,6 +13,7 @@ import { MachineMetadataStore } from '../metadata/machine-metadata.store';
 import { MachineTemplate } from '../persistence/machine-template.entity';
 import { MachineTemplateRepository } from '../persistence/machine-template.repository';
 import { errorBody } from '../../common/errors/error-body';
+import { ZONES, type ZonesPort } from '../../zones/contracts/zones.port';
 import type { Caller } from '../scope/caller';
 import { parseRecipe, RecipeError, type MachineRecipe } from './machine-recipe';
 
@@ -65,7 +67,7 @@ const volumesOf = (template: MachineTemplate): BlueprintVolumeRef[] => {
 
 /**
  * The templates administrators keep for new machines. Everyone who may
- * create machines sees the enabled ones; only administrators see disabled
+ * create machines sees the enabled ones on a host of their zones; only administrators see disabled
  * ones, the recipes, and change them. A machine made from a template keeps
  * its id in its record, which is how `maxPerUser` is counted; deleting a
  * template leaves those machines as they are.
@@ -77,6 +79,7 @@ export class MachineTemplatesService implements OnModuleInit {
   constructor(
     private readonly repository: MachineTemplateRepository,
     private readonly store: MachineMetadataStore,
+    @Inject(ZONES) private readonly zones: Pick<ZonesPort, 'mayUse'>,
   ) {}
 
   async onModuleInit() {
@@ -87,7 +90,7 @@ export class MachineTemplatesService implements OnModuleInit {
 
   list(caller: Caller): TemplateView[] {
     return [...this.templates.values()]
-      .filter((template) => caller.scope === 'all' || template.enabled)
+      .filter((template) => this.isOffered(caller, template))
       .sort((a, b) => a.name.localeCompare(b.name))
       .flatMap((template) => {
         const view = this.viewOf(caller, template);
@@ -104,10 +107,16 @@ export class MachineTemplatesService implements OnModuleInit {
     return view;
   }
 
-  /** A template the caller may create machines from: any for administrators, enabled ones for everyone else. */
+  private isOffered(caller: Caller, { enabled, hostId }: MachineTemplate) {
+    return (
+      caller.scope === 'all' || (enabled && this.zones.mayUse(caller, hostId))
+    );
+  }
+
+  /** A template the caller may create machines from: any for administrators, enabled ones on the hosts of their zones for everyone else. */
   usable(caller: Caller, id: string): MachineTemplate {
     const template = this.templates.get(id);
-    if (!template || (caller.scope !== 'all' && !template.enabled)) {
+    if (!template || !this.isOffered(caller, template)) {
       throw new NotFoundException(
         errorBody('not_found', 'Template not found.'),
       );

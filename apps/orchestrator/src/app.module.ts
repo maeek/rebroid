@@ -33,6 +33,7 @@ import { HostMetricsModule } from './host-metrics/host-metrics.module';
 import { StorageModule } from './storage/storage.module';
 import { SystemResourcesModule } from './system-resources/system-resources.module';
 import { VirtualMachinesModule } from './virtual-machines/virtual-machines.module';
+import { ZonesModule } from './zones/zones.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 
 @Module({
@@ -72,6 +73,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     SecurityAuditModule,
     StreamRelayModule,
     LibvirtModule,
+    ZonesModule,
   ],
 })
 export class AppModule {}

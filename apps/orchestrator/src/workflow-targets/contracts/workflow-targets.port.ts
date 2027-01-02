@@ -108,8 +108,9 @@ export interface TargetAuthorizationRequest {
 export interface TargetAuthorization {
   /**
    * Throws unless the account may still run this definition on this target.
-   * Only `start` and `connect` return limits, and only a start of a container
-   * workspace returns the groups of the account, which decide its templates.
+   * Only `start` and `connect` return limits, and only a start
+   * returns the groups of the account, which decide its templates and where it
+   * may run.
    */
   authorize(
     request: TargetAuthorizationRequest,

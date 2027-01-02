@@ -1080,6 +1080,43 @@ const groupUpdateOutputs = [
   output("group.updatedAt", "Group: updated at", "string"),
   output("viewerRevocation", "Viewer revocation", "string"),
 ];
+const zoneGetOutputs = [
+  output("id", "ID", "string"),
+  output("name", "Name", "string"),
+  output(
+    "enabled",
+    "Enabled",
+    "boolean",
+    "A disabled zone lets nobody use its agents.",
+  ),
+  output(
+    "hostIds",
+    "Host IDs",
+    "array",
+    "The ids of its agents. `local` is the server Rebroid runs on.",
+    { item: "string" },
+  ),
+  output(
+    "everyone",
+    "Everyone",
+    "boolean",
+    "Whether every account is in the zone.",
+  ),
+  output(
+    "userIds",
+    "User IDs",
+    "array",
+    "Accounts that are in the zone by themselves.",
+    { item: "string" },
+  ),
+  output(
+    "groupIds",
+    "Group IDs",
+    "array",
+    "Groups whose accounts are in the zone.",
+    { item: "string" },
+  ),
+];
 const platformGetSettingsOutputs = [
   output(
     "appListRefreshIntervalSeconds",
@@ -8144,6 +8181,135 @@ export const managementActions: Readonly<Record<string, ManagementAction>> = {
       }),
       output("total", "Total", "number"),
     ],
+  },
+  "rebroid.zone.list": {
+    uses: "rebroid.zone.list",
+    rule: "admin.read",
+    reads: true,
+    fields: {},
+    outputs: [
+      output("items", "Items", "array", "", {
+        kind: "zone",
+        item: [
+          output("id", "ID", "string"),
+          output("name", "Name", "string"),
+          output(
+            "enabled",
+            "Enabled",
+            "boolean",
+            "A disabled zone lets nobody use its agents.",
+          ),
+          output(
+            "hostIds",
+            "Host IDs",
+            "array",
+            "The ids of its agents. `local` is the server Rebroid runs on.",
+          ),
+          output(
+            "everyone",
+            "Everyone",
+            "boolean",
+            "Whether every account is in the zone.",
+          ),
+          output(
+            "userIds",
+            "User IDs",
+            "array",
+            "Accounts that are in the zone by themselves.",
+          ),
+          output(
+            "groupIds",
+            "Group IDs",
+            "array",
+            "Groups whose accounts are in the zone.",
+          ),
+        ],
+      }),
+    ],
+  },
+  "rebroid.zone.get": {
+    uses: "rebroid.zone.get",
+    rule: "admin.read",
+    reads: true,
+    fields: { zone: { type: "resource", kind: "zone", required: true } },
+    outputs: zoneGetOutputs,
+  },
+  "rebroid.zone.create": {
+    uses: "rebroid.zone.create",
+    rule: "admin.users",
+    fields: {
+      name: { type: "string", required: true },
+      enabled: { type: "boolean" },
+      hosts: { type: "resource", kind: "host", many: true },
+      everyone: { type: "boolean" },
+      users: { type: "resource", kind: "user", many: true },
+      groups: { type: "resource", kind: "group", many: true },
+    },
+    creates: {
+      output: "zone",
+      undo: { uses: "rebroid.zone.delete", field: "zone", with: {} },
+    },
+    outputs: [
+      output("zone", "Zone", "resource", "What this step created.", {
+        kind: "zone",
+      }),
+      output("id", "ID", "string"),
+      output("name", "Name", "string"),
+      output(
+        "enabled",
+        "Enabled",
+        "boolean",
+        "A disabled zone lets nobody use its agents.",
+      ),
+      output(
+        "hostIds",
+        "Host IDs",
+        "array",
+        "The ids of its agents. `local` is the server Rebroid runs on.",
+        { item: "string" },
+      ),
+      output(
+        "everyone",
+        "Everyone",
+        "boolean",
+        "Whether every account is in the zone.",
+      ),
+      output(
+        "userIds",
+        "User IDs",
+        "array",
+        "Accounts that are in the zone by themselves.",
+        { item: "string" },
+      ),
+      output(
+        "groupIds",
+        "Group IDs",
+        "array",
+        "Groups whose accounts are in the zone.",
+        { item: "string" },
+      ),
+    ],
+  },
+  "rebroid.zone.update": {
+    uses: "rebroid.zone.update",
+    rule: "admin.users",
+    fields: {
+      zone: { type: "resource", kind: "zone", required: true },
+      name: { type: "string" },
+      enabled: { type: "boolean" },
+      hosts: { type: "resource", kind: "host", many: true },
+      everyone: { type: "boolean" },
+      users: { type: "resource", kind: "user", many: true },
+      groups: { type: "resource", kind: "group", many: true },
+    },
+    outputs: zoneGetOutputs,
+  },
+  "rebroid.zone.delete": {
+    uses: "rebroid.zone.delete",
+    rule: "admin.delete",
+    losesData: true,
+    fields: { zone: { type: "resource", kind: "zone", required: true } },
+    outputs: [output("done", "Done", "boolean")],
   },
   "rebroid.platform.getFeatures": {
     uses: "rebroid.platform.getFeatures",

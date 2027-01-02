@@ -30,6 +30,7 @@ import {
 } from '../testing/lifecycle-world';
 import { MachineProvisioningService } from './machine-provisioning.service';
 import { MachineTemplatesService } from './machine-templates.service';
+import { openZones } from '../../zones/testing/open-zones';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const context = userContext({ userId: 'admin', scope: 'all' });
@@ -339,6 +340,7 @@ describe('MachineProvisioningService on machines that exist', () => {
           ]),
       } as never,
       world.store,
+      openZones(),
     );
     await templates.onModuleInit();
     service = new MachineProvisioningService(

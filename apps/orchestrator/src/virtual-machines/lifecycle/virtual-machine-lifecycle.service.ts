@@ -7,6 +7,7 @@ import {
   type ConsoleSetupAppliesAt,
   mayHaveRun,
 } from '@rebroid/libvirt-adapter/contracts';
+import { ZONES, type ZonesPort } from '../../zones/contracts/zones.port';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { HostChangeRunner } from './host-change-runner';
 import {
@@ -81,6 +82,8 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
     private readonly claims: MachineClaims,
     @Inject(MACHINE_ACTION_JOURNAL)
     private readonly journal: MachineActionJournal,
+    @Inject(ZONES)
+    private readonly zones: Pick<ZonesPort, 'assertMayUse'>,
   ) {}
 
   onModuleDestroy() {
@@ -195,7 +198,7 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
 
   /**
    * Runs `call`, which opens a machine that is shut off, under an open-machine
-   * claim taken against the owner's limit. A call that fails settles the claim
+   * claim taken against the owner's limit. The caller needs a zone with the host. A call that fails settles the claim
    * by the state the machine is seen in. Run it inside `runExclusive`.
    */
   async openingMachine(
@@ -203,6 +206,7 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
     ref: MachineRef,
     call: () => Promise<void>,
   ): Promise<void> {
+    this.zones.assertMayUse(context.caller, ref.hostId);
     const stopHolding = this.claims.hold(ref);
     let alreadyClaimed: boolean;
     try {

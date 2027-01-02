@@ -15,7 +15,7 @@ import {
 } from '@rebroid/core/machines/runtime-quota';
 import {
   allowBroadEgressHeader,
-  workspaceCallerHeaders,
+  accountGroupsHeader,
   orchestratorSecretHeader,
 } from '@rebroid/core/access/headers';
 import { readGroupIds } from '../../common/caller-headers';
@@ -78,7 +78,7 @@ export class AutomationRunAuthorizationService {
         maxOpenApps: undefined,
         maxSessionSeconds: undefined,
       };
-    const groups = response.headers.get(workspaceCallerHeaders.groups);
+    const groups = response.headers.get(accountGroupsHeader);
     return {
       ...permissions,
       ...this.readQuota(response, request.operation, requestId),

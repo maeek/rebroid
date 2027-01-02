@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
+import { openZones } from '../../zones/testing/open-zones';
 import { type TemplateChanges } from '../testing/template-request';
 import {
   admin,
@@ -52,6 +53,17 @@ const unavailable = {
 };
 
 describe('who may start from a template', () => {
+  it('is nobody but administrators in zones without this server', async () => {
+    await world.close();
+    world = await openWorkspaceWorld({}, openZones(['local']));
+    const templateId = await world.addTemplate();
+    await expect(world.create(alice, { templateId })).rejects.toMatchObject({
+      response: { code: 'agent_not_allowed' },
+    });
+    const { id } = await world.create(admin, { templateId });
+    expect(await world.settled(id)).toBe(true);
+  });
+
   it('is nobody without the template', async () => {
     const templateId = await world.addTemplate();
     await world.templates.remove(admin, templateId);

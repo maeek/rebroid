@@ -34,6 +34,7 @@ import { SetupStateModule } from '../setup-state/setup-state.module';
 import { SettingsModule } from '../settings/settings.module';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { WorkflowTargetsModule } from '../workflow-targets/workflow-targets.module';
+import { ZonesModule } from '../zones/zones.module';
 import { AndroidConfiguredDisplay } from './workflows/android-configured-display';
 import { AndroidDevicesInRuns } from './workflows/android-devices-in-runs';
 import { AndroidTargetPreparationService } from './workflows/android-target-preparation.service';
@@ -62,6 +63,7 @@ const androidAppsAutomationProvider = {
     SetupStateModule,
     AndroidAppsPersistenceModule,
     WorkflowTargetsModule,
+    ZonesModule,
   ],
   controllers: [AndroidAppsController],
   providers: [

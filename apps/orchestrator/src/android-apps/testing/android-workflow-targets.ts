@@ -6,6 +6,7 @@ import { AndroidConfiguredDisplay } from '../workflows/android-configured-displa
 import { AndroidDevicesInRuns } from '../workflows/android-devices-in-runs';
 import { AndroidWorkflowTargetProvider } from '../workflows/android-workflow-target.provider';
 import { AndroidTargetPreparationService } from '../workflows/android-target-preparation.service';
+import { openZones } from '../../zones/testing/open-zones';
 
 /** Specs fake only the methods they need, with devices of a few fields. */
 type FakeAndroidApps = Partial<
@@ -32,7 +33,11 @@ export const androidWorkflowTargets = (
   new AndroidWorkflowTargetProvider(
     targets,
     apps as never,
-    new AndroidTargetPreparationService(apps as never, features as never),
+    new AndroidTargetPreparationService(
+      apps as never,
+      features as never,
+      openZones(),
+    ),
     features as never,
     external as never,
     inRuns,

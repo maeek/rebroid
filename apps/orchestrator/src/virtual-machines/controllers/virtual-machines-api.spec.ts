@@ -26,6 +26,8 @@ import { HostsController } from './hosts.controller';
 import { MachineOwnersController } from './machine-owners.controller';
 import { MachinesController } from './machines.controller';
 import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
+import { ZONES } from '../../zones/contracts/zones.port';
+import { openZones } from '../../zones/testing/open-zones';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const web = seedA.machines[0];
@@ -110,6 +112,7 @@ describe('virtual machines read API', () => {
         InventoryReadModel,
         { provide: LIBVIRT_HOSTS, useValue: inMemoryHostsPort(fake) },
         { provide: LIBVIRT_INVENTORY, useValue: fake.inventoryPort },
+        { provide: ZONES, useValue: openZones() },
         { provide: LIBVIRT_INVENTORY_EVENTS, useValue: fake.eventsPort },
         metadataDb.repositoryProvider,
         MachineMetadataStore,

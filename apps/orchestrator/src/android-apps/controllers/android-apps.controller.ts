@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   HttpCode,
+  Inject,
   Param,
   Patch,
   Post,
@@ -44,6 +45,12 @@ import { OpenMachineQuota } from '../../open-machine-ledger/contracts/open-machi
 import { ImageAccess } from './application-image-access-header';
 import type { ApplicationImageAccess } from '../lifecycle/utils/application-image-access';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import { DeviceCaller } from '../../zones/contracts/device-caller.decorator';
+import {
+  ZONES,
+  type ZoneMember,
+  type ZonesPort,
+} from '../../zones/contracts/zones.port';
 
 @RequiresFeature('feature.android')
 @Controller('devices')
@@ -52,6 +59,8 @@ export class AndroidAppsController {
     private readonly lifecycle: AndroidAppsLifecycleService,
     private readonly queries: AndroidAppsQueryService,
     private readonly graphics: HostGraphicsService,
+    @Inject(ZONES)
+    private readonly zones: Pick<ZonesPort, 'assertMayUse'>,
   ) {}
 
   @Get('host-graphics')
@@ -68,9 +77,11 @@ export class AndroidAppsController {
   async create(
     @Body({ schema: createManagedAndroidDeviceSchema })
     dto: CreateManagedAndroidDevice,
+    @DeviceCaller() caller: ZoneMember,
     @OpenMachineQuota() maxOpenApps?: number,
     @ImageAccess() imageAccess?: ApplicationImageAccess,
   ) {
+    this.zones.assertMayUse(caller, 'local');
     return ApplicationCommandResultDto.fromEntity(
       await this.lifecycle.create(dto, maxOpenApps, imageAccess),
     );
@@ -80,9 +91,11 @@ export class AndroidAppsController {
   async clone(
     @Param('id') id: string,
     @Body({ schema: cloneAndroidDeviceSchema }) dto: CloneAndroidDevice,
+    @DeviceCaller() caller: ZoneMember,
     @OpenMachineQuota() maxOpenApps?: number,
     @ImageAccess() imageAccess?: ApplicationImageAccess,
   ) {
+    this.zones.assertMayUse(caller, 'local');
     return ApplicationCommandResultDto.fromEntity(
       await this.lifecycle.clone(id, dto, maxOpenApps, imageAccess),
     );

@@ -15,6 +15,7 @@ import {
   workflowTargetOf,
 } from '../../automations/runner/automation-target-request';
 import { AndroidTargetPreparationService } from './android-target-preparation.service';
+import { openZones } from '../../zones/testing/open-zones';
 
 const definition = { spec: { steps: [] } } as unknown as AutomationDefinition;
 
@@ -60,6 +61,7 @@ const createService = (apps: Record<string, unknown> = {}) => {
   const service = new AndroidTargetPreparationService(
     port as never,
     { assertEnabled: () => undefined } as never,
+    openZones(),
   );
   return { port, authorization, world: { service, authorization } };
 };

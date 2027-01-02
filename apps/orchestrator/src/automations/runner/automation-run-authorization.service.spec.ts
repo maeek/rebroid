@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { workspaceCallerHeaders } from '@rebroid/core/access/headers';
+import { accountGroupsHeader } from '@rebroid/core/access/headers';
 import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/core/automation/ai-run';
 import { ConfigService } from '@nestjs/config';
 import { AutomationRunAuthorizationService } from './automation-run-authorization.service';
@@ -41,7 +41,7 @@ describe('automation authorization transport', () => {
     );
     const groupsFor = async (groups: string | null) => {
       const headers = new Headers({ 'x-rebroid-max-open-apps': 'unlimited' });
-      if (groups !== null) headers.set(workspaceCallerHeaders.groups, groups);
+      if (groups !== null) headers.set(accountGroupsHeader, groups);
       global.fetch = vi
         .fn()
         .mockResolvedValue(new Response(null, { status: 204, headers }));

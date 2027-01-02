@@ -20,6 +20,7 @@ import {
 import { MachineDefinitionsModule } from '../machine-definitions/machine-definitions.module';
 import { MetricsModule } from '../metrics/metrics.module';
 import { OpenMachineLedgerModule } from '../open-machine-ledger/open-machine-ledger.module';
+import { ZonesModule } from '../zones/zones.module';
 import {
   RAW_ROUTES,
   type RawRoutes,
@@ -131,6 +132,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     MetricsModule,
     ScheduledTaskActionsModule,
     OpenMachineLedgerModule,
+    ZonesModule,
     RawRoutesModule,
     SavedSignInsModule,
     SecurityAuditContributionsModule,

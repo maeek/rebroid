@@ -40,6 +40,7 @@ import { NameAssistantOfChange1800000050000 } from './1800000050000-name-assista
 import { AddChangedByAssistant1800000047000 } from './1800000047000-add-changed-by-assistant';
 import { AddParentOfWorkflowRun1800000048000 } from './1800000048000-add-parent-of-workflow-run';
 import { AddAlertDestinationOpenToAll1800000049000 } from './1800000049000-add-alert-destination-open-to-all';
+import { AddZones1800000051000 } from './1800000051000-add-zones';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -88,6 +89,7 @@ export const orchestratorMigrations = [
   AddParentOfWorkflowRun1800000048000,
   AddAlertDestinationOpenToAll1800000049000,
   NameAssistantOfChange1800000050000,
+  AddZones1800000051000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

@@ -40,6 +40,7 @@ import {
   LIBVIRT_INVENTORY,
   type LibvirtInventoryPort,
 } from '@rebroid/libvirt-adapter/contracts';
+import { ZONES, type ZonesPort } from '../../zones/contracts/zones.port';
 import { hostDto, hostEnrolmentDto } from '../dto/host.dto';
 import { hostResourcesDto } from '../dto/host-resources.dto';
 import {
@@ -69,6 +70,11 @@ export class HostsController {
     @Inject(LIBVIRT_HOSTS) private readonly hosts: LibvirtHostsPort,
     @Inject(LIBVIRT_INVENTORY) private readonly inventory: LibvirtInventoryPort,
     private readonly features: FeatureFlagsService,
+    @Inject(ZONES)
+    private readonly zones: Pick<
+      ZonesPort,
+      'addHost' | 'removeHost' | 'assertExist'
+    >,
   ) {}
 
   /**
@@ -93,18 +99,23 @@ export class HostsController {
 
   /**
    * Add a host. Answers with the command that starts its agent, or with the key
-   * to authorize on an SSH host.
+   * to authorize on an SSH host. Without `zoneIds` the host goes into the
+   * default zone.
    */
   @Post()
   @RequiresFeature(AGENTS_FEATURE)
   async create(
     @Body({ schema: createHostSchema }) dto: CreateHost,
   ): Promise<CreatedHost> {
+    const { zoneIds } = dto;
+    // Asked first, so that no host is added and then left out of every zone.
+    if (zoneIds) this.zones.assertExist(zoneIds);
     if (dto.kind === 'ssh') {
       // SSH reaches libvirt only.
       this.features.assertEnabled(VIRTUAL_MACHINES_FEATURE);
-      const { kind: _, ...input } = dto;
+      const { kind: _, zoneIds: __, ...input } = dto;
       const { host, publicKey } = await this.hosts.createSshHost(input);
+      await this.zones.addHost(host.id, zoneIds);
       return { host: hostDto(host), enrolment: null, publicKey };
     }
     const { name, address, virtualMachines, docker } = dto;
@@ -114,6 +125,7 @@ export class HostsController {
       virtualMachines,
       docker,
     });
+    await this.zones.addHost(host.id, zoneIds);
     return {
       host: hostDto(host),
       enrolment: hostEnrolmentDto(enrolment),
@@ -153,6 +165,7 @@ export class HostsController {
   @HttpCode(204)
   async remove(@Param('hostId') hostId: string): Promise<void> {
     await this.hosts.remove(hostId);
+    await this.zones.removeHost(hostId);
   }
 
   /**

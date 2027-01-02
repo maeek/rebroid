@@ -4,6 +4,7 @@ import type { MachineTemplate } from '../persistence/machine-template.entity';
 import type { MachineTemplateRepository } from '../persistence/machine-template.repository';
 import type { Caller } from '../scope/caller';
 import { MachineTemplatesService } from './machine-templates.service';
+import { openZones } from '../../zones/testing/open-zones';
 
 const admin: Caller = { userId: 'admin', scope: 'all' };
 const input = {
@@ -42,6 +43,7 @@ describe('MachineTemplatesService', () => {
     const templates = new MachineTemplatesService(
       { save } as unknown as MachineTemplateRepository,
       { all: () => [] } as unknown as MachineMetadataStore,
+      openZones(),
     );
     const none = { description: '', maxPerUser: null };
 

@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import {
   type HostSummary,
@@ -7,6 +10,8 @@ import {
 } from '@rebroid/libvirt-adapter/contracts';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { LIBVIRT_HOSTS } from '../../libvirt/contracts/libvirt-hosts.port';
+import { ZONES } from '../../zones/contracts/zones.port';
+import { openZones } from '../../zones/testing/open-zones';
 import { HostsController } from './hosts.controller';
 
 const since = new Date('2026-12-16T10:00:00.000Z');
@@ -66,6 +71,12 @@ describe('HostsController', () => {
   };
 
   const inventory = { readHostResources: vi.fn() };
+  const zones = {
+    ...openZones(),
+    addHost: vi.fn(),
+    removeHost: vi.fn(),
+    assertExist: vi.fn(),
+  };
 
   let on: Set<string>;
 
@@ -77,11 +88,14 @@ describe('HostsController', () => {
     ]);
     for (const method of Object.values(hosts)) method.mockReset();
     inventory.readHostResources.mockReset();
+    for (const method of [zones.addHost, zones.removeHost, zones.assertExist])
+      method.mockReset();
     server = await serveControllers({
       controllers: [HostsController],
       providers: [
         { provide: LIBVIRT_HOSTS, useValue: hosts },
         { provide: LIBVIRT_INVENTORY, useValue: inventory },
+        { provide: ZONES, useValue: zones },
       ],
       features: {
         isEnabled: (key) => on.has(key),
@@ -177,6 +191,38 @@ describe('HostsController', () => {
       virtualMachines: true,
       docker: false,
     });
+  });
+
+  it('puts a new host into its zones, and adds none for a zone that is gone', async () => {
+    hosts.createAgentHost.mockResolvedValue({ host, enrolment });
+    const add = (zoneIds?: string[]) =>
+      server.inject({
+        method: 'POST',
+        url: '/virtual-machines/hosts',
+        payload: {
+          kind: 'agent',
+          name: 'KVM 1',
+          address: 'rebroid.example.com',
+          zoneIds,
+        },
+      });
+    await add();
+    expect(zones.addHost).toHaveBeenLastCalledWith('host-1', undefined);
+    await add(['default']);
+    expect(zones.addHost).toHaveBeenLastCalledWith('host-1', ['default']);
+
+    hosts.createAgentHost.mockClear();
+    zones.assertExist.mockImplementation(() => {
+      throw new BadRequestException();
+    });
+    expect((await add(['default'])).statusCode).toBe(400);
+    expect(hosts.createAgentHost).not.toHaveBeenCalled();
+
+    await server.inject({
+      method: 'DELETE',
+      url: '/virtual-machines/hosts/host-1',
+    });
+    expect(zones.removeHost).toHaveBeenCalledWith('host-1');
   });
 
   it('passes the from= addresses to the public key and the new key', async () => {

@@ -52,6 +52,7 @@ import { FakeEgressGateways } from './fake-egress-gateways';
 import { FakeManagedContainers } from './fake-managed-containers';
 import { type TemplateChanges, templateRequest } from './template-request';
 import { openTestDatabase } from '../../database/testing/open-test-database';
+import { openZones } from '../../zones/testing/open-zones';
 
 export const alice: Caller = { userId: 'alice', scope: 'owner' };
 export const bob: Caller = { userId: 'bob', scope: 'owner' };
@@ -162,6 +163,7 @@ class FakeImages {
 /** The real domain over an in-memory database, with a fake engine, firewall and image store. */
 export const openWorkspaceWorld = async (
   overrides: Partial<WorkspaceSettings> = {},
+  zones = openZones(),
 ) => {
   const { workspaceSubnets, ...settings } = { ...defaults, ...overrides };
   const values: Record<string, unknown> = {
@@ -306,7 +308,7 @@ export const openWorkspaceWorld = async (
     const workspaces = new ContainerWorkspacesService(
       config,
       rows,
-      new WorkspaceStartPlans(templateRows, rules, runtime, offered),
+      new WorkspaceStartPlans(templateRows, rules, runtime, offered, zones),
       quota,
       runtime,
       status,
