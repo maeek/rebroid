@@ -80,10 +80,20 @@
       },
       "initial_admin_password_file_deleted": "Usunięcie pliku z początkowym hasłem administratora",
       "initial_admin_password_file_delete_failed": "Usunięcie pliku z początkowym hasłem administratora",
+      "confirmation": {
+        "lockout": "Blokada potwierdzania hasłem lub kodem"
+      },
       "login": {
         "success": "Logowanie",
         "failure": "Logowanie",
         "lockout": "Blokada logowania"
+      },
+      "mfa": {
+        "enable": "Włączenie MFA",
+        "disable": "Wyłączenie MFA"
+      },
+      "password": {
+        "change": "Zmiana własnego hasła"
       },
       "primary_credentials": {
         "success": "Weryfikacja danych logowania",

@@ -36,7 +36,7 @@
     },
     "signIn": {
       "title": "登录保护",
-      "description": "限制反复登录失败。被阻止的尝试会记录在审计日志中。",
+      "description": "限制反复登录失败，以及已登录用户确认更改时反复输错密码或验证码。被阻止的尝试会记录在审计日志中。",
       "lockoutAttempts": "登录失败后锁定（次数）",
       "lockoutAttemptsHint": "按账户和网络地址分别统计。成功登录后会清零计数。",
       "lockoutWindow": "锁定时长",

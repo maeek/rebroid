@@ -2,6 +2,7 @@
 
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
+import { recordAccountChange, withConfirmationLimit } from '@/server/auth/account-confirmation'
 import { mfaLocked } from '@/server/auth/account-policy'
 import { getCurrentUser, getMfaSetupUser } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
@@ -15,7 +16,8 @@ export const beginMfaSetupAction = async (currentPassword: string) =>
   runSafeAction(
     async () => {
       const user = await getMfaSetupUser('api')
-      return userService.beginMfaSetup(user.id, parseActionInput(passwordSchema, currentPassword))
+      const password = parseActionInput(passwordSchema, currentPassword)
+      return withConfirmationLimit(user, 'auth.mfa.enable', () => userService.beginMfaSetup(user.id, password))
     },
     {
       fallbackMessage: 'Could not start multi-factor authentication setup.',
@@ -27,7 +29,9 @@ export const confirmMfaSetupAction = async (code: string) =>
   runSafeAction(
     async () => {
       const user = await getMfaSetupUser('api')
-      return userService.confirmMfaSetup(user.id, parseActionInput(mfaCodeSchema, code))
+      const enabled = await userService.confirmMfaSetup(user.id, parseActionInput(mfaCodeSchema, code))
+      recordAccountChange(user, 'auth.mfa.enable')
+      return enabled
     },
     {
       fallbackMessage: 'Could not enable multi-factor authentication.',
@@ -47,7 +51,10 @@ export const disableMfaAction = async (input: { currentPassword: string; code: s
           status: 403
         })
       }
-      return userService.disableMfa(user.id, currentPassword, code)
+      await withConfirmationLimit(user, 'auth.mfa.disable', () =>
+        userService.disableMfa(user.id, currentPassword, code)
+      )
+      recordAccountChange(user, 'auth.mfa.disable')
     },
     {
       fallbackMessage: 'Could not disable multi-factor authentication.',

@@ -36,7 +36,7 @@
     },
     "signIn": {
       "title": "Sign-in protection",
-      "description": "Limits repeated failed sign-ins. Blocked attempts are recorded in the audit log.",
+      "description": "Limits repeated failed sign-ins, and wrong passwords and codes when a signed-in user confirms a change. Blocked attempts are recorded in the audit log.",
       "lockoutAttempts": "Lock after failed attempts",
       "lockoutAttemptsHint": "Per account and network address. A successful sign-in clears the count.",
       "lockoutWindow": "Lockout window",

@@ -3,6 +3,7 @@ import { backupPassphraseField, requestRestoreSchema } from '@rebroid/core/contr
 import 'server-only'
 import { z } from 'zod'
 import { auditActorLabel } from '@/server/audit/actor-label'
+import { countConfirmationAttempt } from '@/server/auth/account-confirmation'
 import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -75,6 +76,8 @@ export const requestRestore = async (entryPoint: RestoreEntryPoint, input: Reque
   const actor = await restoreActor(entryPoint)
   if (input.confirmation !== restoreConfirmationText)
     throw new PublicActionError(`Enter ${restoreConfirmationText} to confirm.`, { code: 'validation', status: 422 })
+  // Never cleared here: a right password that starts no restore must not allow more guesses elsewhere.
+  countConfirmationAttempt(actor, 'backup.restore.requested')
   if (!(await userService.verifyUserPassword(actor.id, input.password)))
     throw new PublicActionError('Password is incorrect.', { code: 'validation', status: 422 })
   const preflight = await orchestratorBackupsClient.getRestorePreflight(input.preflightId)

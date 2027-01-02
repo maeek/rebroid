@@ -36,7 +36,8 @@
     "apiTokenRequired": "A valid API token is required.",
     "operationNotAllowed": "This account or token cannot perform the requested operation.",
     "mfaRequiredByAdmin": "Your administrator requires multi-factor authentication.",
-    "invalidSessionSelection": "Invalid session selection."
+    "invalidSessionSelection": "Invalid session selection.",
+    "tooManyConfirmations": "Too many failed attempts. Try again later."
   },
   "mfa": {
     "credentialsIncorrect": "Current password or authentication code is incorrect.",

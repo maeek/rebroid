@@ -62,5 +62,12 @@ describe('user MFA service', () => {
     expect(concurrent.filter(Boolean)).toHaveLength(1)
     await expect(userService.authenticate('user', 'replacement-password', recoveryCodes[0])).resolves.toBeNull()
     await expect(userService.getUserById(user.id)).resolves.toMatchObject({ mfaEnabled: true })
+
+    // The code that signed in above does not turn MFA off as well.
+    await expect(userService.disableMfa(user.id, 'replacement-password', '287 082')).rejects.toMatchObject({
+      messageKey: 'errors.mfa.credentialsIncorrect'
+    })
+    await userService.disableMfa(user.id, 'replacement-password', recoveryCodes[1]!)
+    await expect(userService.getUserById(user.id)).resolves.toMatchObject({ mfaEnabled: false })
   })
 })

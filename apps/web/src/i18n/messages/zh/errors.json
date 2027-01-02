@@ -36,7 +36,8 @@
     "apiTokenRequired": "需要有效的 API 令牌。",
     "operationNotAllowed": "此账户或令牌无法执行所请求的操作。",
     "mfaRequiredByAdmin": "你的管理员要求启用多因素身份验证。",
-    "invalidSessionSelection": "会话选择无效。"
+    "invalidSessionSelection": "会话选择无效。",
+    "tooManyConfirmations": "失败次数过多，请稍后重试。"
   },
   "mfa": {
     "credentialsIncorrect": "当前密码或验证码不正确。",

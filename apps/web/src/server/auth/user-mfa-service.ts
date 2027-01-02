@@ -1,6 +1,7 @@
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { deleteMfaSetup, getMfaSetup, saveMfaSetup } from '@/server/persistence/mfa-setup-repository'
+import { consumeTotpCode } from './login-security'
 import {
   createMfaSecret,
   createRecoveryCodes,
@@ -66,9 +67,10 @@ const disableMfa = async (userId: string, currentPassword: string, code: string)
     if (!user || !(await verifyPassword(currentPassword, user.passwordHash)) || !user.mfaSecretEncrypted) {
       throw invalidCredentials()
     }
-    const totpValid = verifyTotp(decryptMfaSecret(user.mfaSecretEncrypted), code)
-    const recoveryHash = hashRecoveryCode(user.id, code)
-    if (!totpValid && !user.mfaRecoveryCodeHashes.includes(recoveryHash)) throw invalidCredentials()
+    const codeAccepted =
+      consumeTotpCode(user.id, user.mfaSecretEncrypted, code) ||
+      user.mfaRecoveryCodeHashes.includes(hashRecoveryCode(user.id, code))
+    if (!codeAccepted) throw invalidCredentials()
     user.mfaSecretEncrypted = null
     user.mfaRecoveryCodeHashes = []
     user.sessionVersion += 1

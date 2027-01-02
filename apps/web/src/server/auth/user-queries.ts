@@ -1,8 +1,8 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import 'server-only'
-import { consumePersistentRateLimit } from '@/server/persistence/auth-security-repository'
 import { disableInactiveAccounts, isAccountInactive } from './account-inactivity'
-import { decryptMfaSecret, hashRecoveryCode, verifyTotp } from './mfa-crypto'
+import { consumeTotpCode } from './login-security'
+import { hashRecoveryCode } from './mfa-crypto'
 import { hashPassword, verifyPassword } from './password-hashing'
 import { toPublicUser } from './user-model'
 import { mutateUsersFile, readUsersFile } from './user-store'
@@ -48,16 +48,9 @@ export const authenticate = async (username: string, password: string, mfaCode?:
   if (user.mfaSecretEncrypted) {
     const code = mfaCode?.trim()
     if (!code) return { codeRequired: true, id: user.id, name: user.name } as const
-    const totpValid = verifyTotp(decryptMfaSecret(user.mfaSecretEncrypted), code)
-    const recoveryHash = hashRecoveryCode(user.id, code)
-    const recoveryIndex = user.mfaRecoveryCodeHashes.indexOf(recoveryHash)
-    if (!totpValid && recoveryIndex < 0) return null
-    if (totpValid) {
-      const replayKey = createHash('sha256')
-        .update(`totp:${user.id}:${user.mfaSecretEncrypted}:${code.replaceAll(/\s/g, '')}`)
-        .digest('hex')
-      if (!consumePersistentRateLimit(replayKey, 1, 90_000)) return null
-    } else {
+    if (!consumeTotpCode(user.id, user.mfaSecretEncrypted, code)) {
+      const recoveryHash = hashRecoveryCode(user.id, code)
+      if (!user.mfaRecoveryCodeHashes.includes(recoveryHash)) return null
       const consumed = await mutateUsersFile(current => {
         const currentUser = current.users.find(item => item.id === user.id)
         const currentIndex = currentUser?.mfaRecoveryCodeHashes.indexOf(recoveryHash) ?? -1

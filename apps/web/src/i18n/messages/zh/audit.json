@@ -80,10 +80,20 @@
       },
       "initial_admin_password_file_deleted": "删除初始管理员密码文件",
       "initial_admin_password_file_delete_failed": "删除初始管理员密码文件",
+      "confirmation": {
+        "lockout": "密码或验证码确认锁定"
+      },
       "login": {
         "success": "登录",
         "failure": "登录",
         "lockout": "登录锁定"
+      },
+      "mfa": {
+        "enable": "启用 MFA",
+        "disable": "禁用 MFA"
+      },
+      "password": {
+        "change": "修改自己的密码"
       },
       "primary_credentials": {
         "success": "验证登录凭据",

@@ -80,10 +80,20 @@
       },
       "initial_admin_password_file_deleted": "Delete initial administrator password file",
       "initial_admin_password_file_delete_failed": "Delete initial administrator password file",
+      "confirmation": {
+        "lockout": "Password or code confirmation lockout"
+      },
       "login": {
         "success": "Sign in",
         "failure": "Sign in",
         "lockout": "Sign-in lockout"
+      },
+      "mfa": {
+        "enable": "Enable MFA",
+        "disable": "Disable MFA"
+      },
+      "password": {
+        "change": "Change own password"
       },
       "primary_credentials": {
         "success": "Verify sign-in credentials",

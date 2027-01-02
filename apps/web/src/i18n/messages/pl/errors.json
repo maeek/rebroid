@@ -36,7 +36,8 @@
     "apiTokenRequired": "Wymagany jest prawidłowy token API.",
     "operationNotAllowed": "To konto lub token nie może wykonać tej operacji.",
     "mfaRequiredByAdmin": "Administrator wymaga uwierzytelniania wieloskładnikowego.",
-    "invalidSessionSelection": "Nieprawidłowy wybór sesji."
+    "invalidSessionSelection": "Nieprawidłowy wybór sesji.",
+    "tooManyConfirmations": "Zbyt wiele nieudanych prób. Spróbuj ponownie później."
   },
   "mfa": {
     "credentialsIncorrect": "Bieżące hasło lub kod uwierzytelniający są nieprawidłowe.",

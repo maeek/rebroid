@@ -36,7 +36,7 @@
     },
     "signIn": {
       "title": "Ochrona logowania",
-      "description": "Ogranicza powtarzane nieudane logowania. Zablokowane próby są zapisywane w dzienniku audytu.",
+      "description": "Ogranicza powtarzane nieudane logowania oraz błędne hasła i kody, gdy zalogowany użytkownik potwierdza zmianę. Zablokowane próby są zapisywane w dzienniku audytu.",
       "lockoutAttempts": "Blokada po nieudanych próbach",
       "lockoutAttemptsHint": "Liczone osobno dla każdego konta i adresu sieciowego. Udane logowanie zeruje licznik.",
       "lockoutWindow": "Okno blokady",

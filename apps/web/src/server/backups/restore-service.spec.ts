@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { countConfirmationAttempt } from '@/server/auth/account-confirmation'
 import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -14,6 +15,7 @@ import {
 } from './restore-service'
 import { findSetupAdministrator } from './setup-administrator'
 
+vi.mock('@/server/auth/account-confirmation', () => ({ countConfirmationAttempt: vi.fn() }))
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn(), getCurrentUser: vi.fn() }))
 vi.mock('@/server/auth/user', () => ({ userService: { verifyUserPassword: vi.fn() } }))
 vi.mock('@/server/persistence/audit-repository', () => ({ appendAuditEvent: vi.fn() }))
@@ -91,6 +93,15 @@ describe('requestRestore', () => {
 
     expect(appendAuditEvent).not.toHaveBeenCalled()
     expect(orchestratorBackupsClient.requestRestore).not.toHaveBeenCalled()
+  })
+
+  it('checks no password once the account has used up its attempts', async () => {
+    const refusal = new PublicActionError('Too many failed attempts.', { code: 'rate_limited', status: 429 })
+    vi.mocked(countConfirmationAttempt).mockImplementation(() => {
+      throw refusal
+    })
+    await expect(requestRestore('console', input)).rejects.toBe(refusal)
+    expect(userService.verifyUserPassword).not.toHaveBeenCalled()
   })
 
   it('lets only the initial administrator of an empty instance restore from setup', async () => {
