@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAction } from '@/hooks/use-action'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { isLocalDockerHost, localDockerHostId } from '@/shared/model/platform/docker-host'
+import { HostField } from '@/shared/ui/host-field'
 import type { RuntimeImagePulls } from './use-runtime-image-pull'
 import type { DockerHostsRead } from '@/shared/contracts/platform'
 
@@ -16,8 +17,8 @@ type Registry = 'docker-hub' | 'custom'
 type PullHost = DockerHostsRead['hosts'][number]
 
 /** Where an image can be pulled. The chosen host stays, also while it is away, so a pull never moves by itself. */
-const pullHosts = ({ hosts, unavailableHosts }: DockerHostsRead, chosen: PullHost | null) => {
-  const host = chosen ?? hosts.find(({ id }) => isLocalDockerHost(id)) ?? { id: localDockerHostId, name: '' }
+const pullHosts = ({ hosts, unavailableHosts }: DockerHostsRead, chosen: PullHost | null, localName: string) => {
+  const host = chosen ?? hosts.find(({ id }) => isLocalDockerHost(id)) ?? { id: localDockerHostId, name: localName }
   const shown = hosts.filter(({ id }) => id === host.id || !unavailableHosts.some(away => away.id === id))
   return { host, hosts: shown.some(({ id }) => id === host.id) ? shown : [...shown, host] }
 }
@@ -34,9 +35,10 @@ const PullForm = ({
   imageRef: RefObject<HTMLInputElement | null>
 }) => {
   const t = useTranslations('platform.imagePull')
+  const tHosts = useTranslations('platform.hosts')
   const { run, pending, failure, clearFailure } = useAction()
   const [chosenHost, setChosenHost] = useState<PullHost | null>(null)
-  const { host, hosts } = pullHosts(grid, chosenHost)
+  const { host, hosts } = pullHosts(grid, chosenHost, tHosts('local'))
   const [registry, setRegistry] = useState<Registry>('docker-hub')
   const [image, setImage] = useState('')
   const imageError = failure?.details?.fieldErrors?.image?.[0]
@@ -58,34 +60,14 @@ const PullForm = ({
         })
       }
     >
-      {hosts.length > 1 ? (
-        <FormField
-          label={t('host')}
-          layout='vertical'
-        >
-          <Select
-            value={host.id}
-            onValueChange={value => {
-              setChosenHost(hosts.find(({ id }) => id === value) ?? host)
-              clearFailure()
-            }}
-          >
-            <SelectTrigger className='w-full'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {hosts.map(({ id, name }) => (
-                <SelectItem
-                  key={id}
-                  value={id}
-                >
-                  {name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </FormField>
-      ) : null}
+      <HostField
+        hosts={hosts}
+        hostId={host.id}
+        onHostChange={value => {
+          setChosenHost(hosts.find(({ id }) => id === value) ?? host)
+          clearFailure()
+        }}
+      />
       <FormField
         label={t('registry')}
         layout='vertical'

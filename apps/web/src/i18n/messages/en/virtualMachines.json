@@ -509,7 +509,6 @@
         "title": "Add network",
         "description": "Defines a NAT or isolated network on the host. You can start it now or later.",
         "noHost": "No agent is connected, so a network cannot be added.",
-        "host": "Agent",
         "name": "Name",
         "forward": "Forward mode",
         "forwardOptions": {
@@ -902,7 +901,6 @@
         "action": "Add storage",
         "title": "Add storage",
         "description": "Adds a directory on the host to libvirt as storage. The directory is created if it does not exist.",
-        "host": "Agent",
         "noHosts": "No agent is connected. Connect an agent to add storage to it.",
         "name": "Name",
         "nameDescription": "Letters, digits, dots, underscores and hyphens, up to 64 characters.",
@@ -2897,7 +2895,6 @@
   "provisioning": {
     "title": "New virtual machine",
     "description": "Pick a system and a size. The other settings start with what that system needs.",
-    "host": "Agent",
     "hostDescription": "Where the machine runs.",
     "loadFailed": "The host's storage and networks could not be read.",
     "noPools": "The host has no running storage to hold the machine's disk.",

@@ -9,7 +9,6 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
@@ -22,7 +21,7 @@ import {
   type NetworkDraft,
   type NetworkDraftField
 } from '@/shared/model/virtual-machines/network-definition'
-import { HostName } from '@/shared/ui/host-name'
+import { HostField } from '@/shared/ui/host-field'
 import { networkHref } from './network-model'
 import type { HostRead } from './inventory-model'
 import type { VirtualMachineNetworkList } from '@/shared/contracts/virtual-machines'
@@ -105,34 +104,11 @@ const NetworkAddForm = ({ hosts, initialHost, onOpenChange, onCreated }: Network
       failure={failure}
       onSubmit={() => void submit()}
     >
-      {choices.length > 1 ? (
-        <FormField
-          layout='vertical'
-          label={t('host')}
-        >
-          <Select
-            value={hostId}
-            onValueChange={setHostChoice}
-          >
-            <SelectTrigger className='w-full'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {choices.map(host => (
-                <SelectItem
-                  key={host.hostId}
-                  value={host.hostId}
-                >
-                  <HostName
-                    hostId={host.hostId}
-                    name={host.name}
-                  />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </FormField>
-      ) : null}
+      <HostField
+        hosts={choices.map(host => ({ id: host.hostId, name: host.name }))}
+        hostId={hostId}
+        onHostChange={setHostChoice}
+      />
       <FormField
         layout='vertical'
         label={t('name')}

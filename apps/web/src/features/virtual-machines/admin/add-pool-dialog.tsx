@@ -8,14 +8,13 @@ import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { createStoragePoolAction } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { storagePoolNameIssue, storagePoolPathIssue } from '@/shared/model/virtual-machines/storage-pool-input'
-import { HostName } from '@/shared/ui/host-name'
+import { HostField } from '@/shared/ui/host-field'
 
 /** A host a pool can be created on. */
 type PoolHostOption = { hostId: string; name: string }
@@ -104,33 +103,11 @@ const AddPoolForm = ({ hosts, defaultHostId, onOpenChange, onCreated }: AddPoolP
       failed={failure !== null}
       onSubmit={() => void submit()}
     >
-      <FormField
-        layout='vertical'
-        label={t('host')}
-        required
-      >
-        <Select
-          value={hostId}
-          onValueChange={value => set({ hostId: value })}
-        >
-          <SelectTrigger className='w-full'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {hosts.map(host => (
-              <SelectItem
-                key={host.hostId}
-                value={host.hostId}
-              >
-                <HostName
-                  hostId={host.hostId}
-                  name={host.name}
-                />
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FormField>
+      <HostField
+        hosts={hosts.map(host => ({ id: host.hostId, name: host.name }))}
+        hostId={hostId}
+        onHostChange={value => set({ hostId: value })}
+      />
       <FormField
         layout='vertical'
         label={t('name')}

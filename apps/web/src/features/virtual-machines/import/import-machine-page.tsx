@@ -28,10 +28,10 @@ import { virtualMachineViewHref } from '@/shared/model/machines/virtual-machine-
 import { useShellUser } from '@/shared/model/shell-user-context'
 import { virtualMachineAccountsQueryKey, virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { CreateSummary, createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
+import { HostField } from '@/shared/ui/host-field'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PickFileButton } from '@/shared/ui/pick-file-button'
-import { HostSelect } from '../provisioning/host-select'
 import { NameSection } from '../provisioning/name-section'
 import { useMachineCreatedToast } from '../provisioning/use-machine-created-toast'
 import { useChosenHost, type NewMachineHosts } from '../provisioning/use-machine-host'
@@ -174,13 +174,12 @@ const ImportForm = ({
             onColorChange={setColor}
             onDisplayNameChange={setDisplayName}
           >
-            {hosts.length > 1 && hostId ? (
-              <HostSelect
-                hosts={hosts}
-                hostId={hostId}
-                onHostChange={setHostId}
-              />
-            ) : null}
+            <HostField
+              hosts={hosts}
+              hostId={hostId}
+              description={tCreate('hostDescription')}
+              onHostChange={setHostId}
+            />
             <OwnerSelect
               accounts={accounts}
               value={ownerOverride ?? own}

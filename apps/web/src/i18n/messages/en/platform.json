@@ -166,6 +166,7 @@
   "hosts": {
     "local": "This machine",
     "column": "Agent",
+    "away": "Not connected",
     "unavailable": {
       "title": "Some agents do not answer: {names}.",
       "images": "Their images are not shown.",
@@ -363,7 +364,6 @@
   "imagePull": {
     "title": "Pull image",
     "description": "Image names without a tag or digest use latest.",
-    "host": "Agent",
     "registry": "Registry",
     "dockerHub": "Docker Hub (anonymous)",
     "customRegistry": "Other registry (anonymous)",

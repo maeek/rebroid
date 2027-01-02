@@ -7,7 +7,6 @@ import { useTranslations } from 'next-intl'
 import { countFieldChanges } from '@/components/ui/field-changes'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Section } from '@/components/ui/section'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { useAction } from '@/hooks/use-action'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
@@ -17,13 +16,12 @@ import { saveVirtualMachineTemplateAction } from '@/server/orchestrator/virtual-
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
 import { CreateSummary, createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
-import { HostName } from '@/shared/ui/host-name'
+import { HostField } from '@/shared/ui/host-field'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { BreadcrumbSkeleton } from '../loading/vm-skeletons'
-import { formGridClassName } from './form-grid'
 import { MachineSummary, useMachineSummaryText } from './machine-summary'
 import { draftOf, draftProblems, initialDraft, recipeOf, type RecipeDraft } from './recipe-draft'
 import { RecipeForm } from './recipe-form'
@@ -145,47 +143,20 @@ const Editor = ({ template, hosts: source }: { template: VirtualMachineTemplate 
                 surface='panel'
                 title={t('templates.form.details')}
               >
-                <TemplateDetailsFields
-                  details={details}
-                  showErrors={submitted}
-                  onChange={setDetails}
-                />
+                <div className='grid gap-5'>
+                  <HostField
+                    hosts={hosts}
+                    hostId={hostId}
+                    description={t('provisioning.hostDescription')}
+                    onHostChange={setHostId}
+                  />
+                  <TemplateDetailsFields
+                    details={details}
+                    showErrors={submitted}
+                    onChange={setDetails}
+                  />
+                </div>
               </Section>
-              {hosts.length > 1 && hostId ? (
-                <Section
-                  surface='panel'
-                  title={t('provisioning.host')}
-                  description={t('provisioning.hostDescription')}
-                >
-                  <div className={formGridClassName}>
-                    <Select
-                      value={hostId}
-                      onValueChange={value => setHostId(String(value))}
-                    >
-                      <SelectTrigger
-                        aria-label={t('provisioning.host')}
-                        className='w-full'
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {hosts.map(host => (
-                          <SelectItem
-                            key={host.id}
-                            value={host.id}
-                            disabled={!host.connected}
-                          >
-                            <HostName
-                              hostId={host.id}
-                              name={host.name}
-                            />
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </Section>
-              ) : null}
             </>
           }
         />

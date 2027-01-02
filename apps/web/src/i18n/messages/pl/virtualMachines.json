@@ -509,7 +509,6 @@
         "title": "Dodaj sieć",
         "description": "Definiuje sieć NAT lub izolowaną na hoście. Sieć można uruchomić od razu lub później.",
         "noHost": "Żaden agent nie jest połączony, więc nie można dodać sieci.",
-        "host": "Agent",
         "name": "Nazwa",
         "forward": "Tryb przekazywania",
         "forwardOptions": {
@@ -902,7 +901,6 @@
         "action": "Dodaj magazyn",
         "title": "Dodaj magazyn",
         "description": "Dodaje katalog hosta do libvirt jako magazyn. Katalog zostanie utworzony, jeśli nie istnieje.",
-        "host": "Agent",
         "noHosts": "Żaden agent nie jest połączony. Połącz agenta, aby dodać do niego magazyn.",
         "name": "Nazwa",
         "nameDescription": "Litery, cyfry, kropki, podkreślenia i myślniki, do 64 znaków.",
@@ -2897,7 +2895,6 @@
   "provisioning": {
     "title": "Nowa maszyna wirtualna",
     "description": "Wybierz system i rozmiar. Reszta zaczyna się od tego, czego ten system potrzebuje.",
-    "host": "Agent",
     "hostDescription": "Gdzie działa maszyna.",
     "loadFailed": "Nie udało się odczytać pamięci i sieci hosta.",
     "noPools": "Host nie ma uruchomionego magazynu na dysk maszyny.",

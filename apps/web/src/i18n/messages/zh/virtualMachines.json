@@ -509,7 +509,6 @@
         "title": "添加网络",
         "description": "在主机上定义一个 NAT 或隔离网络。网络可以现在启动，也可以稍后启动。",
         "noHost": "没有已连接的代理，因此无法添加网络。",
-        "host": "代理",
         "name": "名称",
         "forward": "转发模式",
         "forwardOptions": {
@@ -902,7 +901,6 @@
         "action": "添加存储",
         "title": "添加存储",
         "description": "将主机的一个目录作为存储添加到 libvirt。如果目录不存在，则会创建。",
-        "host": "代理",
         "noHosts": "没有已连接的代理。请连接代理以便为其添加存储。",
         "name": "名称",
         "nameDescription": "字母、数字、点、下划线和连字符，最多 64 个字符。",
@@ -2897,7 +2895,6 @@
   "provisioning": {
     "title": "新建虚拟机",
     "description": "选择系统和大小。其他设置均以该系统的需求为起点。",
-    "host": "代理",
     "hostDescription": "机器运行的位置。",
     "loadFailed": "无法读取主机的存储和网络。",
     "noPools": "主机没有正在运行的存储可存放机器的磁盘。",

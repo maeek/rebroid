@@ -166,6 +166,7 @@
   "hosts": {
     "local": "本机",
     "column": "代理",
+    "away": "未连接",
     "unavailable": {
       "title": "部分代理没有响应：{names}。",
       "images": "未显示它们的镜像。",
@@ -363,7 +364,6 @@
   "imagePull": {
     "title": "拉取镜像",
     "description": "不带标签或摘要的镜像名使用 latest。",
-    "host": "代理",
     "registry": "镜像仓库",
     "dockerHub": "Docker Hub（匿名）",
     "customRegistry": "其它镜像仓库（匿名）",

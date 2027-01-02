@@ -181,6 +181,7 @@ The one exception is the tile of an agent itself, in its list and on its page, w
 The layout reads the colors, and which agents the account may open, once (`HostColorsProvider`).
 A list that covers more than one agent has it as its first column (`hostColumn`), which has room for about eight characters and stays that narrow on a wide screen, and a list of a single agent has no such column.
 Filters and pickers draw it the same way.
+A form that creates something on an agent asks for it with `HostField`, which hides itself while Rebroid has no agents.
 On a page and in details it is `linked`: it opens the agent's page for an account that may open it, with an underline on hover and focus, and looks the same without a link for everyone else.
 In a list, its details panel, a filter or a picker it is never a link.
 

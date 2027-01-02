@@ -22,11 +22,11 @@ import { useShellUser } from '@/shared/model/shell-user-context'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { pagePath } from '@/shared/navigation/path'
 import { CreateSummary, createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
+import { HostField } from '@/shared/ui/host-field'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateIllustration } from '@/shared/ui/state-illustration'
 import { useCreateFromTemplate } from './create-from-template'
-import { HostSelect } from './host-select'
 import { MachineSummary, useMachineSummaryText } from './machine-summary'
 import { MachineXmlDialog } from './machine-xml-dialog'
 import { NameSection } from './name-section'
@@ -267,13 +267,12 @@ const CreateForm = (props: Props) => {
                     onColorChange={setColor}
                     onDisplayNameChange={setDisplayName}
                   >
-                    {hosts.length > 1 && hostId ? (
-                      <HostSelect
-                        hosts={hosts}
-                        hostId={hostId}
-                        onHostChange={setHostId}
-                      />
-                    ) : null}
+                    <HostField
+                      hosts={hosts}
+                      hostId={hostId}
+                      description={t('hostDescription')}
+                      onHostChange={setHostId}
+                    />
                   </NameSection>
                 </>
               }
