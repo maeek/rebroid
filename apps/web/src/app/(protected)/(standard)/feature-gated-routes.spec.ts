@@ -139,21 +139,16 @@ describe('feature-gated routes', () => {
   })
 
   it.each([
-    ['Agents', HostsPage, HostsPageEntry],
-    ['Zones', ZonesPage, ZonesPageEntry],
-    ['Agent', () => HostLayout({ children: null, params: Promise.resolve({ hostId: 'lab-1' }) }), HostPageEntry]
-  ] as const)('only serves %s while agents are on and something uses them', async (_name, page, entry) => {
-    const agents = { ...gatedFeature('feature.agents', 'host-agents'), enabled: true, effective: true }
-    const docker = { ...gatedFeature('feature.docker', 'docker'), enabled: true, effective: true }
-    for (const features of [[agents], [docker]]) {
-      serveManifest({ revision: 1, features })
-      await expect(page()).rejects.toThrow('not-found')
-    }
-    serveManifest({ revision: 2, features: [agents, docker] })
-    await expect(page()).resolves.toMatchObject({ type: entry })
-  })
-
-  it.each([
+    ['Agents', HostsPage, HostsPageEntry, 'feature.agents', 'host-agents', 'stop_active'],
+    ['Zones', ZonesPage, ZonesPageEntry, 'feature.agents', 'host-agents', 'stop_active'],
+    [
+      'Agent',
+      () => HostLayout({ children: null, params: Promise.resolve({ hostId: 'lab-1' }) }),
+      HostPageEntry,
+      'feature.agents',
+      'host-agents',
+      'stop_active'
+    ],
     ['External ADB', ExternalAdbPage, ExternalAdbPageEntry, 'feature.external-devices', 'android-apps', 'stop_active'],
     ['Firewall', FirewallPage, FirewallPageEntry, 'feature.firewall', 'network-policy', 'stop_active'],
     [

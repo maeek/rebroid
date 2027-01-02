@@ -73,7 +73,8 @@ export const HostsGrid = ({
   machineCounts,
   machines = [],
   virtualMachinesEnabled = true,
-  localDocker = false,
+  dockerEnabled = false,
+  localDocker = dockerEnabled,
   loading = false,
   onAdd
 }: {
@@ -85,6 +86,7 @@ export const HostsGrid = ({
   /** Whether virtual machines are on. Off, nothing is read from libvirt, so what only it knows is left out. */
   virtualMachinesEnabled?: boolean
   /** Whether Docker is on, so that a new agent can be given the engine of its host. */
+  dockerEnabled?: boolean
   /** Whether Rebroid's own server serves Docker too. */
   localDocker?: boolean
   loading?: boolean
@@ -470,7 +472,7 @@ export const HostsGrid = ({
         <SwitchToAgentDialog
           key={dialog.host.id}
           host={hosts.find(host => host.id === dialog.host.id) ?? dialog.host}
-          localDocker={localDocker}
+          dockerEnabled={dockerEnabled}
           open={dialog.open}
           onOpenChange={open => setDialog({ ...dialog, open })}
         />

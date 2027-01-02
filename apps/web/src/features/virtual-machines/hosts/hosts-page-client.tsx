@@ -99,6 +99,7 @@ export const HostsPageClient = ({
           machineCounts={machineCounts}
           machines={list?.machines}
           virtualMachinesEnabled={featureEnabled}
+          dockerEnabled={dockerEnabled}
           localDocker={localDocker}
           loading={!live.hosts}
           onAdd={() => setAdding(true)}

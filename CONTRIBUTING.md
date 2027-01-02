@@ -378,8 +378,8 @@ Turning virtual machines off stops every host, and calls then fail with `HostUna
 Turning agents off (`feature.agents`) stops every host but the local one.
 Those hosts stay in `LibvirtHostsPort.list()`, because owners, notes and claims of a host that is not in it are deleted; what the console shows comes from `listShown()`.
 `HostAgentsPort.hosts()` is empty then, so Docker and the metrics stop following agents as well.
-The host records serve Docker too, so their routes are there while either feature is on (`RequiresAnyFeature`); only SSH and what libvirt answers need virtual machines.
-Adding a host and the pages of the hosts also need agents (`areHostPagesOn` in web).
+The host records serve Docker too, and the first agent can be what brings Docker, so their routes are there while virtual machines, Docker or agents are on (`RequiresAnyFeature`); only SSH and what libvirt answers need virtual machines.
+Adding a host and the pages of the hosts need agents.
 While those are off, web shows the state of a host's agent and engine instead (`host-docker-state.ts`).
 
 libvirtd runs 5 calls per client, then stops reading that connection, and cannot cancel a call.

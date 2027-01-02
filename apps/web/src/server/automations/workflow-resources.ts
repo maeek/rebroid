@@ -256,7 +256,7 @@ const inHost = async (
 }
 
 const volumesOf = async (pool: WorkflowResource, reading: Reading): Promise<WorkflowResources> => {
-  if (!('id' in pool.ref) || !('hostId' in pool.ref) || !pool.ref.hostId) return { items: [] }
+  if (!('id' in pool.ref && 'hostId' in pool.ref && pool.ref.id && pool.ref.hostId)) return { items: [] }
   const params = { hostId: pool.ref.hostId, poolUuid: pool.ref.id }
   const answer = await read(actionOf('storageVolume.list'), params, {}, reading)
   return {
