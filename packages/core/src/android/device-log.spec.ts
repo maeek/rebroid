@@ -33,7 +33,8 @@ const device = (
       commands.push(command);
       const stdout = execFileSync("sh", ["-c", programs + command], {
         encoding: "utf8",
-        input: `${log.join("\n")}\n`,
+        // Only logcat reads its input. Writing to another command fails when that ends first.
+        input: command.includes("logcat") ? `${log.join("\n")}\n` : "",
         env: {
           PATH: process.env.PATH,
           PACKAGES: packages,
