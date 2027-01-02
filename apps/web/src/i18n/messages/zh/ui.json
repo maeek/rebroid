@@ -61,6 +61,12 @@
     "light": "浅色",
     "dark": "深色",
     "oled": "OLED",
-    "system": "跟随系统"
+    "system": "跟随系统",
+    "night-owl": "Night Owl",
+    "light-owl": "Light Owl",
+    "catppuccin-mocha": "Catppuccin Mocha",
+    "tokyo-night": "Tokyo Night",
+    "nord": "Nord",
+    "everforest": "Everforest"
   }
 }

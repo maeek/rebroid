@@ -4,7 +4,7 @@ import { CopyButton } from '@/components/ui/copy-button'
 import { Section } from '@/components/ui/section'
 import { XmlEditor } from '@/shared/ui/xml-editor'
 
-/** Read-only XML in Monaco with syntax highlighting and a copy action; follows the light, dark and OLED themes. */
+/** Read-only XML in Monaco with syntax highlighting and a copy action; follows the theme's light or dark scheme. */
 export const XmlViewer = ({
   output,
   title,

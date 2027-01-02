@@ -52,7 +52,7 @@ const ChoiceFieldset = <T extends string>({
               onChange={() => onSelect(value)}
             />
             {swatch}
-            {label}
+            <span className='min-w-0 break-words'>{label}</span>
             <IconCheck
               aria-hidden='true'
               className='invisible ml-auto size-4 shrink-0 text-primary group-has-checked:visible'

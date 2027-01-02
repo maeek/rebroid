@@ -67,9 +67,10 @@ It is free and open source.
 - Name: Rebroid.
   The Dome mark combines Android, Linux, Windows and a cursor.
   Use the transparent `public/rebroid-mark.svg` in the interface and the tiled `public/rebroid-icon.svg` for the favicon and install artwork.
-  The sidebar mark and favicon follow the user's accent colour.
+  The sidebar mark and favicon follow the accent colour in use.
   On a machine's page the sidebar mark turns into the tile of that machine's system.
 - Users choose their own accent colour (green by default; cyan, blue, purple, pink, red, amber) and a light, dark or OLED theme.
+  Six more themes, such as Night Owl and Nord, bring an accent colour of their own.
   Designs must work in every combination.
 
 ## Evidence on Hand

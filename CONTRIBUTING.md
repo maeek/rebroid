@@ -1216,7 +1216,7 @@ For anything else:
 UI work in `apps/web` follows [`apps/web/DESIGN.md`](apps/web/DESIGN.md) for tokens, components and visual rules, and [`apps/web/PRODUCT.md`](apps/web/PRODUCT.md) for who the console serves and the scenes it must work in.
 Tokens live in `apps/web/src/app/globals.css` and shared primitives in `apps/web/src/components/ui`.
 Update `DESIGN.md` when you change a token or a shared component's look.
-Check UI changes in light, dark and OLED themes, with a non-default accent, and on a phone-width viewport.
+Check UI changes in light, dark and OLED themes, with a non-default accent, in one of the named themes, and on a phone-width viewport.
 
 ### Translations
 

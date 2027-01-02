@@ -23,6 +23,7 @@
     "accent": {
       "label": "强调色",
       "description": "主要操作、高亮和导航强调都使用此颜色。",
+      "setByTheme": "{theme} 使用自己的强调色。要自行选择，请切换到浅色、深色、OLED 或跟随系统。",
       "saveFailed": "无法保存强调色",
       "colors": {
         "blue": "蓝色",

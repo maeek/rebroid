@@ -1,12 +1,14 @@
 import { cn } from '@/lib/utils'
-import { getAccentColorDataAttribute, type AccentColor } from '@/shared/model/theme/accent-color'
 import type { ViewerPlacement } from '@/shared/model/settings/viewer-placement'
+import type { AccentColor } from '@/shared/model/theme/accent-color'
+import type { AppTheme } from '@/shared/model/theme/app-themes'
 
-type ThemeOption = 'light' | 'dark' | 'oled' | 'system'
+type ThemeOption = AppTheme | 'system'
 
 /**
  * A miniature page in one theme. The theme's class scopes its tokens, so the picture uses the real palette and the
- * chosen accent whatever theme the page itself is in.
+ * chosen accent whatever theme the page itself is in. It names the default accent too, so that a theme of the page
+ * with its own accent leaves the picture alone.
  */
 const ThemeMiniature = ({
   theme,
@@ -14,14 +16,14 @@ const ThemeMiniature = ({
   withNavigation = true,
   className
 }: {
-  theme: 'light' | 'dark' | 'oled'
+  theme: AppTheme
   accentColor: AccentColor
   withNavigation?: boolean
   className?: string
 }) => (
   <span
     className={cn(theme, 'flex h-full min-w-0 gap-1.5 bg-background p-2', className)}
-    data-accent={getAccentColorDataAttribute(accentColor)}
+    data-accent={accentColor}
   >
     {withNavigation ? <span className='w-[22%] rounded-[0.3125rem] bg-surface-navigation' /> : null}
     <span className='flex min-w-0 flex-1 flex-col gap-1.5'>

@@ -49,7 +49,18 @@ test('the desktop Theme picker reuses the account popup and keeps the current se
   await expect(themes).toBeVisible()
   expect(await menu.getAttribute('id')).toBe(initialMenuId)
   await expect(menu).toHaveAttribute('data-side', 'right')
-  await expect(menu.getByRole('menuitemradio')).toHaveText(['System', 'Light', 'Dark', 'OLED'])
+  await expect(menu.getByRole('menuitemradio')).toHaveText([
+    'System',
+    'Light',
+    'Dark',
+    'OLED',
+    'Night Owl',
+    'Light Owl',
+    'Catppuccin Mocha',
+    'Tokyo Night',
+    'Nord',
+    'Everforest'
+  ])
   await expect(dark).toBeChecked()
   await expect(dark).toBeFocused()
   await expect(dark).toHaveAttribute('data-highlighted', '')
@@ -99,7 +110,7 @@ test('the mobile More drawer starts with an account entry that opens inline Them
   await logout.scrollIntoViewIfNeeded()
   await expect(logout).toBeInViewport()
   const theme = account.getByRole('group', { name: 'Theme' })
-  await expect(theme.getByRole('radio')).toHaveCount(4)
+  await expect(theme.getByRole('radio')).toHaveCount(10)
   const dark = theme.getByRole('radio', { name: 'Dark' })
   const oled = theme.getByRole('radio', { name: 'OLED' })
   await expect(dark).toBeChecked()

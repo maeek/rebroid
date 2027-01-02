@@ -19,6 +19,7 @@ import { defaultDocumentTitle, documentTitle } from '@/shared/model/document-tit
 import { isViewerPlacement, viewerPlacementCookie } from '@/shared/model/settings/viewer-placement'
 import { ViewerPlacementProvider } from '@/shared/model/settings/viewer-placement-context'
 import { getAccentColorDataAttribute } from '@/shared/model/theme/accent-color'
+import { appThemeNames } from '@/shared/model/theme/app-themes'
 import { AccentFavicon } from '@/shared/ui/accent-favicon'
 import { ThemeColorMeta } from '@/shared/ui/theme-color-meta'
 import './globals.css'
@@ -104,7 +105,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             attribute='class'
             defaultTheme='dark'
             enableSystem
-            themes={['light', 'dark', 'oled']}
+            themes={appThemeNames}
             disableTransitionOnChange
             nonce={nonce}
           >

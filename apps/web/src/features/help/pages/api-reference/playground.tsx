@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { Skeleton } from '@/components/ui/skeleton'
+import { isDarkTheme } from '@/shared/model/theme/app-themes'
 import { useWorkspaceSearchScope } from '@/shared/ui/workspace-search/search-context'
 import { apiOperationResults, type PlaygroundSystem } from './operation-search'
 import './playground.css'
@@ -34,7 +35,7 @@ export function ApiPlayground() {
     items: query => (system.current ? apiOperationResults(system.current, query) : [])
   })
   useEffect(() => {
-    document.documentElement.classList.toggle('dark-mode', resolvedTheme === 'dark' || resolvedTheme === 'oled')
+    document.documentElement.classList.toggle('dark-mode', isDarkTheme(resolvedTheme))
     return () => document.documentElement.classList.remove('dark-mode')
   }, [resolvedTheme])
 

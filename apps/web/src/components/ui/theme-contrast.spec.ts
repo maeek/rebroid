@@ -1,11 +1,12 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
+import { appThemeNames, themeAccent } from '@/shared/model/theme/app-themes'
 
 type HslTuple = [number, number, number]
 type RgbTuple = [number, number, number]
 
-const globalsCss = readFileSync(join(__dirname, '../../app/globals.css'), 'utf8')
+const globalsCss = readFileSync(join(__dirname, '../../app/globals.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
 const parseRawScope = (selector: string) => {
   const blockPattern = /([^{}]+)\{([^{}]*?)\}/g
@@ -152,11 +153,7 @@ const requireToken = (tokens: Map<string, HslTuple>, token: string) => {
 }
 
 describe('theme contrast tokens', () => {
-  const themeModes = [
-    ['light', parseScope('.light')],
-    ['dark', parseScope('.dark')],
-    ['oled', parseScope('.oled')]
-  ] as const
+  const themeModes = appThemeNames.map(theme => [theme, parseScope(`.${theme}`)] as const)
 
   const themeSelectors = [
     ['light', '.light'],
@@ -208,6 +205,11 @@ describe('theme contrast tokens', () => {
     ['control-border-strong', 'control'],
     ['ring', 'background']
   ] as const
+
+  it.each(appThemeNames.filter(themeAccent))('%s sets the accent that the favicon and the swatches show', theme => {
+    const accent = parseRawScope(`.${theme}[data-accent]`).get('primary')
+    expect(accent).toBe(themeAccent(theme))
+  })
 
   it.each(themeModes)('%s text pairs meet 4.5:1', (_mode, tokens) => {
     for (const [foreground, background] of textPairs) {

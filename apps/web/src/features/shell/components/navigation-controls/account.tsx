@@ -253,7 +253,7 @@ export const NavigationAccount = ({
               }}
             >
               <IconSunMoon className='size-3.5 text-foreground-muted' /> {t('theme')}
-              <span className='ml-auto text-foreground-muted'>
+              <span className='ml-auto min-w-0 truncate text-foreground-muted'>
                 {selectedTheme ? t(`themes.${selectedTheme.value}`) : null}
               </span>
               <IconChevronRight className='size-3.5 text-foreground-muted' />

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { accentColorPresets, defaultAccentColor } from '@/shared/model/theme/accent-color'
+import { themeAccent } from '@/shared/model/theme/app-themes'
 
 // Rendered per request rather than prerendered: Next.js would otherwise write its
 // prerender cache under .next/server, which the production image keeps read-only.
@@ -13,13 +14,13 @@ const readIcon = () =>
 
 export const GET = async (_request: Request, { params }: { params: Promise<{ accent: string }> }) => {
   const { accent } = await params
-  const preset = accentColorPresets.find(({ id }) => id === accent)
-  if (!preset) return new Response(null, { status: 404 })
+  const swatch = accentColorPresets.find(({ id }) => id === accent)?.swatch ?? themeAccent(accent)
+  if (!swatch) return new Response(null, { status: 404 })
 
-  const [hue] = preset.swatch.split(' ')
+  const [hue] = swatch.split(' ')
   const colors = [
     `--icon-light: hsl(${hue} 86% 74%)`,
-    `--icon-accent: hsl(${preset.swatch})`,
+    `--icon-accent: hsl(${swatch})`,
     `--icon-cursor: hsl(${hue} 91% 80%)`,
     `--icon-ink: hsl(${hue} 29% 7%)`
   ].join('; ')

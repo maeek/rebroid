@@ -1,3 +1,5 @@
+import { isDarkTheme } from '@/shared/model/theme/app-themes'
+
 const registerWorkers = () => {
   if (globalThis.MonacoEnvironment?.getWorker || globalThis.MonacoEnvironment?.getWorkerUrl) return
 
@@ -9,7 +11,7 @@ const registerWorkers = () => {
 
 /** The theme of an editor that shows the surface behind it. */
 export const transparentTheme = (resolvedTheme?: string) =>
-  resolvedTheme === 'light' ? 'rebroid-light' : 'rebroid-dark'
+  isDarkTheme(resolvedTheme) ? 'rebroid-dark' : 'rebroid-light'
 
 /** Downloads Monaco when an editor first needs it. Rejects when it could not be downloaded. */
 export const loadMonaco = async () => {

@@ -61,6 +61,12 @@
     "light": "Light",
     "dark": "Dark",
     "oled": "OLED",
-    "system": "System"
+    "system": "System",
+    "night-owl": "Night Owl",
+    "light-owl": "Light Owl",
+    "catppuccin-mocha": "Catppuccin Mocha",
+    "tokyo-night": "Tokyo Night",
+    "nord": "Nord",
+    "everforest": "Everforest"
   }
 }

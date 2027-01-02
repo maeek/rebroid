@@ -9,21 +9,27 @@ import { SettingsField } from '@/shared/ui/settings/settings-layout'
 export const AccentColorPicker = ({
   value,
   onChange,
+  setByTheme,
   loading = false
 }: {
   value: AccentColor
   onChange: (accentColor: AccentColor) => void
+  /** The name of the theme in use, when it has an accent of its own and the choice of the account waits. */
+  setByTheme?: string
   loading?: boolean
 }) => {
   const t = useTranslations('settingsGeneral')
   return (
     <SettingsField
       label={t('appearance.accent.label')}
-      description={t('appearance.accent.description')}
+      description={
+        setByTheme ? t('appearance.accent.setByTheme', { theme: setByTheme }) : t('appearance.accent.description')
+      }
     >
       <RadioGroup
         aria-label={t('appearance.accent.label')}
         value={value}
+        disabled={setByTheme !== undefined}
         onValueChange={(next: AccentColor) => onChange(next)}
         className={colorSwatchesClassName}
       >

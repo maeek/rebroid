@@ -5,7 +5,8 @@
 @import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
-@custom-variant dark (&:is(.dark *));
+/* The named dark themes build on the dark one, here and in its block of tokens. */
+@custom-variant dark (&:is(.dark *, .night-owl *, .catppuccin-mocha *, .tokyo-night *, .nord *, .everforest *));
 @custom-variant oled (&:is(.oled *));
 /* Touch sizing follows the primary pointer, except on a wide screen with a mouse or trackpad (Samsung DeX, a
    tablet on a keyboard dock): those get desktop sizes. Keep in step with hooks/use-coarse-pointer.ts. */
@@ -118,7 +119,8 @@
 }
 
 :root,
-.light {
+.light,
+.light-owl {
   --palette-neutral-0: 0 0% 100%;
   --palette-neutral-50: 220 10% 97%;
   --palette-neutral-100: 220 10% 94%;
@@ -195,7 +197,12 @@
   --elevation-emphasis: 0 12px 36px -20px hsl(var(--primary) / 0.45);
 }
 
-.dark {
+.dark,
+.night-owl,
+.catppuccin-mocha,
+.tokyo-night,
+.nord,
+.everforest {
   --palette-neutral-0: 0 0% 98%;
   --palette-neutral-50: 220 10% 10%;
   --palette-neutral-75: 220 10% 9%;
@@ -266,6 +273,11 @@
   --elevation-floating: 0 20px 52px -24px rgb(0 0 0 / 0.65);
   --elevation-floating-control: 0 2px 8px rgb(0 0 0 / 0.24);
   --elevation-emphasis: 0 12px 36px -20px hsl(var(--primary) / 0.5);
+  --brand-mark-light: 62%;
+  --brand-mark-cursor: 48%;
+  /* The border of these themes stands out more from a panel than that of the others. */
+  --grid-row-line-strength: 45%;
+  --grid-tile-selected: 10%;
 }
 
 .oled {
@@ -340,6 +352,10 @@
   --elevation-floating: none;
   --elevation-floating-control: none;
   --elevation-emphasis: none;
+  --brand-mark-light: 62%;
+  --brand-mark-cursor: 48%;
+  --grid-tile-selected: 12%;
+  --grid-tile-selected-hover: 16%;
 }
 
 :root[data-accent='cyan'],
@@ -528,6 +544,328 @@
   --terminal-bar: 220 9% 5%;
   --terminal-border: 220 6% 14%;
   --terminal-control: 220 7% 10%;
+}
+
+/*
+ * Themes with an accent of their own. Each keeps the palette it is named after, except where text or an edge would be
+ * too faint (theme-contrast.spec.ts). The second selector wins over the accent of the account, and the block after it
+ * gives the theme's accent to a dark island. A miniature of another theme names its accent, so it keeps its own.
+ * List a new one in shared/model/theme/app-themes.ts, and with the dark or the light theme above.
+ */
+
+/* Night Owl by Sarah Drasner */
+.night-owl,
+.night-owl[data-accent] {
+  --background: 207 95% 7.8%;
+  --foreground: 217 34% 88%;
+  --foreground-muted: 208 27% 63.5%;
+  --foreground-subtle: 207 23% 54.7%;
+  --surface: 207 68% 13.5%;
+  --surface-panel: 207 68% 13.5%;
+  --surface-editor: 207 68% 13.5%;
+  --surface-band: 208 60% 19.6%;
+  --surface-band-hover: 207 48% 22%;
+  --surface-elevated: 208 60% 19.6%;
+  --surface-floating-control: 206 93% 5.9%;
+  --surface-menu: 206 93% 5.9%;
+  --surface-dialog: 207 95% 7.8%;
+  --surface-navigation: 206 93% 5.9%;
+  --surface-canvas: 208 93% 5.5%;
+  --canvas-dot: 207 48% 22%;
+  --surface-border: 206 40% 27.6%;
+  --primary: 221 100% 75.5%;
+  --primary-foreground: 208 93% 5.5%;
+  --accent: 213 54% 19.4%;
+  --accent-foreground: var(--primary);
+  --ring: var(--primary);
+  --info: 207 72% 62.5%;
+  --info-foreground: var(--primary-foreground);
+  --danger: 1 83% 67.5%;
+  --danger-foreground: var(--primary-foreground);
+  --success: 145 73% 49.4%;
+  --success-foreground: var(--primary-foreground);
+  --warning: 33 100% 77.3%;
+  --warning-foreground: var(--primary-foreground);
+  --control: 207 60% 17.8%;
+  --control-hover: 207 48% 22%;
+  --control-border: 206 38% 29.8%;
+  --control-border-strong: var(--control-edge);
+  --control-edge: 207 23% 49%;
+  --terminal: 208 93% 5.5%;
+  --terminal-bar: 207 95% 7.8%;
+  --terminal-border: 208 60% 19.6%;
+  --terminal-control: 207 68% 13.5%;
+  --terminal-subtle: 207 23% 49%;
+  --host-ink-lift: 15%;
+}
+
+.night-owl .dark:not([data-accent]) {
+  --primary: 221 100% 75.5%;
+  --ring: var(--primary);
+  --accent: 219 24% 21.2%;
+}
+
+/* Light Owl by Sarah Drasner */
+.light-owl,
+.light-owl[data-accent] {
+  color-scheme: light !important;
+  --background: 0 0% 98.4%;
+  --foreground: 243 14% 28.6%;
+  --foreground-muted: 216 14% 42%;
+  --foreground-subtle: 216 14% 43.1%;
+  --surface: 0 0% 100%;
+  --surface-panel: 0 0% 95.3%;
+  --surface-editor: 0 0% 94.1%;
+  --surface-band: 198 19% 89.8%;
+  --surface-band-hover: 200 21% 85.7%;
+  --surface-elevated: 0 0% 100%;
+  --surface-floating-control: 0 0% 100%;
+  --surface-menu: 0 0% 100%;
+  --surface-dialog: 0 0% 94.1%;
+  --surface-navigation: 0 0% 94.1%;
+  --surface-canvas: 200 14% 91.4%;
+  --canvas-dot: 201 14% 75.9%;
+  --surface-border: 0 0% 85.1%;
+  --primary: 174 59% 28.6%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 173 21% 91.6%;
+  --accent-foreground: var(--primary);
+  --ring: var(--primary);
+  --info: 205 69% 36.5%;
+  --info-foreground: var(--primary-foreground);
+  --danger: 1 71% 43.5%;
+  --danger-foreground: var(--primary-foreground);
+  --success: 163 88% 23.5%;
+  --success-foreground: var(--primary-foreground);
+  --warning: 47 98% 24.3%;
+  --warning-foreground: var(--primary-foreground);
+  --control: 0 0% 100%;
+  --control-hover: 0 0% 94.1%;
+  --control-border: 205 11% 77.6%;
+  --control-border-strong: var(--control-edge);
+  --control-edge: 217 12% 53.1%;
+}
+
+.light-owl .dark:not([data-accent]) {
+  --primary: 169 56% 67.8%;
+  --ring: var(--primary);
+  --accent: 180 17% 19.4%;
+}
+
+/* Catppuccin Mocha */
+.catppuccin-mocha,
+.catppuccin-mocha[data-accent] {
+  --background: 240 21% 14.9%;
+  --foreground: 226 64% 88%;
+  --foreground-muted: 228 24% 71.8%;
+  --foreground-subtle: 229 13% 59.4%;
+  --surface: 236 18% 18.6%;
+  --surface-panel: 236 18% 18.6%;
+  --surface-editor: 236 18% 18.6%;
+  --surface-band: 237 16% 22.9%;
+  --surface-band-hover: 237 15% 27.3%;
+  --surface-elevated: 237 16% 22.9%;
+  --surface-floating-control: 240 21% 12%;
+  --surface-menu: 240 21% 12%;
+  --surface-dialog: 240 21% 14.9%;
+  --surface-navigation: 240 21% 12%;
+  --surface-canvas: 240 23% 8.6%;
+  --canvas-dot: 237 16% 22.9%;
+  --surface-border: 234 13% 31.2%;
+  --primary: 267 84% 81%;
+  --primary-foreground: 240 23% 8.6%;
+  --accent: 253 20% 26.1%;
+  --accent-foreground: var(--primary);
+  --ring: var(--primary);
+  --info: 217 92% 75.9%;
+  --info-foreground: var(--primary-foreground);
+  --danger: 343 81% 74.9%;
+  --danger-foreground: var(--primary-foreground);
+  --success: 115 54% 76.1%;
+  --success-foreground: var(--primary-foreground);
+  --warning: 41 86% 83.1%;
+  --warning-foreground: var(--primary-foreground);
+  --control: 237 17% 22.2%;
+  --control-hover: 237 15% 27.3%;
+  --control-border: 235 13% 34.7%;
+  --control-border-strong: var(--control-edge);
+  --control-edge: 230 13% 53.1%;
+  --terminal: 240 23% 8.6%;
+  --terminal-bar: 240 21% 14.9%;
+  --terminal-border: 237 16% 22.9%;
+  --terminal-control: 236 18% 18.6%;
+  --terminal-subtle: 230 13% 53.1%;
+  --host-ink-lift: 15%;
+}
+
+.catppuccin-mocha .dark:not([data-accent]) {
+  --primary: 267 84% 81%;
+  --ring: var(--primary);
+  --accent: 255 14% 22.4%;
+}
+
+/* Tokyo Night */
+.tokyo-night,
+.tokyo-night[data-accent] {
+  --background: 235 19% 12.5%;
+  --foreground: 229 73% 85.7%;
+  --foreground-muted: 229 35% 75.1%;
+  --foreground-subtle: 232 20% 61.4%;
+  --surface: 230 24% 18.6%;
+  --surface-panel: 230 24% 18.6%;
+  --surface-editor: 230 24% 18.6%;
+  --surface-band: 230 24% 24.3%;
+  --surface-band-hover: 229 24% 30.6%;
+  --surface-elevated: 230 24% 24.3%;
+  --surface-floating-control: 240 15% 10.2%;
+  --surface-menu: 240 15% 10.2%;
+  --surface-dialog: 235 19% 12.5%;
+  --surface-navigation: 240 15% 10.2%;
+  --surface-canvas: 233 19% 9.2%;
+  --canvas-dot: 228 23% 21%;
+  --surface-border: 229 23% 33.1%;
+  --primary: 221 89% 72.4%;
+  --primary-foreground: 233 19% 9.2%;
+  --accent: 225 28% 22.7%;
+  --accent-foreground: var(--primary);
+  --ring: var(--primary);
+  --info: 202 100% 74.5%;
+  --info-foreground: var(--primary-foreground);
+  --danger: 349 89% 71.6%;
+  --danger-foreground: var(--primary-foreground);
+  --success: 89 51% 61.4%;
+  --success-foreground: var(--primary-foreground);
+  --warning: 36 66% 64.3%;
+  --warning-foreground: var(--primary-foreground);
+  --control: 229 24% 22.2%;
+  --control-hover: 229 24% 30.6%;
+  --control-border: 229 23% 33.1%;
+  --control-border-strong: var(--control-edge);
+  --control-edge: 232 20% 55.5%;
+  --terminal: 233 19% 9.2%;
+  --terminal-bar: 235 19% 12.5%;
+  --terminal-border: 230 24% 24.3%;
+  --terminal-control: 230 24% 18.6%;
+  --terminal-subtle: 232 20% 55.5%;
+  --host-ink-lift: 15%;
+}
+
+.tokyo-night .dark:not([data-accent]) {
+  --primary: 221 89% 72.4%;
+  --ring: var(--primary);
+  --accent: 221 24% 20.6%;
+}
+
+/* Nord */
+.nord,
+.nord[data-accent] {
+  --background: 220 17% 17.1%;
+  --foreground: 218 27% 94.1%;
+  --foreground-muted: 218 21% 79.6%;
+  --foreground-subtle: 219 17% 63.1%;
+  --surface: 220 16% 21.6%;
+  --surface-panel: 220 16% 21.6%;
+  --surface-editor: 220 16% 21.6%;
+  --surface-band: 222 16% 27.6%;
+  --surface-band-hover: 220 17% 31.6%;
+  --surface-elevated: 222 16% 27.6%;
+  --surface-floating-control: 222 17% 15.1%;
+  --surface-menu: 222 17% 15.1%;
+  --surface-dialog: 220 17% 17.1%;
+  --surface-navigation: 222 17% 15.1%;
+  --surface-canvas: 222 17% 14.7%;
+  --canvas-dot: 222 16% 27.6%;
+  --surface-border: 220 16% 35.7%;
+  --primary: 193 43% 67.5%;
+  --primary-foreground: 222 17% 14.7%;
+  --accent: 206 19% 25.7%;
+  --accent-foreground: var(--primary);
+  --ring: var(--primary);
+  --info: 211 34% 67.3%;
+  --info-foreground: var(--primary-foreground);
+  --danger: 354 42% 71.6%;
+  --danger-foreground: var(--primary-foreground);
+  --success: 92 28% 64.7%;
+  --success-foreground: var(--primary-foreground);
+  --warning: 40 71% 73.3%;
+  --warning-foreground: var(--primary-foreground);
+  --control: 220 16% 25.7%;
+  --control-hover: 220 17% 31.6%;
+  --control-border: 220 16% 35.7%;
+  --control-border-strong: var(--control-edge);
+  --control-edge: 220 17% 58%;
+  --terminal: 222 17% 14.7%;
+  --terminal-bar: 220 17% 17.1%;
+  --terminal-border: 222 16% 27.6%;
+  --terminal-control: 220 16% 21.6%;
+  --terminal-subtle: 220 17% 58%;
+  --metric-cpu: 224 88% 62%;
+  --metric-load: 74 59% 33.5%;
+  --metric-disk-write: 337 46% 56.5%;
+  --metric-network-out: 300 89% 46%;
+  --host-ink-lift: 30%;
+}
+
+.nord .dark:not([data-accent]) {
+  --primary: 193 43% 67.5%;
+  --ring: var(--primary);
+  --accent: 201 17% 19.8%;
+}
+
+/* Everforest */
+.everforest,
+.everforest[data-accent] {
+  --background: 202 14% 15.9%;
+  --foreground: 41 32% 74.7%;
+  --foreground-muted: 135 7% 67.1%;
+  --foreground-subtle: 138 6% 60.2%;
+  --surface: 206 13% 20.4%;
+  --surface-panel: 206 13% 20.4%;
+  --surface-editor: 206 13% 20.4%;
+  --surface-band: 200 14% 25.5%;
+  --surface-band-hover: 199 12% 27.1%;
+  --surface-elevated: 200 14% 25.5%;
+  --surface-floating-control: 202 12% 13.3%;
+  --surface-menu: 202 12% 13.3%;
+  --surface-dialog: 202 14% 15.9%;
+  --surface-navigation: 202 12% 13.3%;
+  --surface-canvas: 200 14% 12.7%;
+  --canvas-dot: 199 13% 23.5%;
+  --surface-border: 204 9% 33.9%;
+  --primary: 83 34% 62.7%;
+  --primary-foreground: 200 14% 12.7%;
+  --accent: 136 9% 24.5%;
+  --accent-foreground: var(--primary);
+  --ring: var(--primary);
+  --info: 172 31% 61.6%;
+  --info-foreground: var(--primary-foreground);
+  --danger: 359 68% 73.9%;
+  --danger-foreground: var(--primary-foreground);
+  --success: 135 33% 63.3%;
+  --success-foreground: var(--primary-foreground);
+  --warning: 40 56% 67.8%;
+  --warning-foreground: var(--primary-foreground);
+  --control: 199 13% 23.5%;
+  --control-hover: 199 12% 27.1%;
+  --control-border: 204 9% 33.9%;
+  --control-border-strong: var(--control-edge);
+  --control-edge: 137 6% 54.5%;
+  --terminal: 200 14% 12.7%;
+  --terminal-bar: 202 14% 15.9%;
+  --terminal-border: 200 14% 25.5%;
+  --terminal-control: 206 13% 20.4%;
+  --terminal-subtle: 137 6% 54.5%;
+  --metric-cpu: 224 88% 62%;
+  --metric-load: 74 59% 33.5%;
+  --metric-disk-write: 337 46% 56.5%;
+  --metric-network-out: 300 89% 46%;
+  --host-ink-lift: 30%;
+}
+
+.everforest .dark:not([data-accent]) {
+  --primary: 83 34% 62.7%;
+  --ring: var(--primary);
+  --accent: 105 8% 19.2%;
 }
 
 @theme inline {

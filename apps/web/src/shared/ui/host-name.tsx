@@ -38,7 +38,9 @@ export const HostName = ({
     title: inGrid ? undefined : name,
     className: cn(
       'inline-flex max-w-full min-w-0 items-center gap-1.5 align-bottom',
-      inks ? 'text-(--host-ink) dark:text-(--host-ink-dark) oled:text-(--host-ink-dark)' : 'text-foreground-muted',
+      inks
+        ? 'text-(--host-ink) dark:text-[color-mix(in_oklab,var(--host-ink-dark),white_var(--host-ink-lift,0%))] oled:text-(--host-ink-dark)'
+        : 'text-foreground-muted',
       href &&
         'rounded-control underline-offset-4 hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
       className

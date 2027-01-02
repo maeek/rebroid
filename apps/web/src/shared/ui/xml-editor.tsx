@@ -22,7 +22,7 @@ const xmlMetrics: CodeEditorMetrics = { fontSize: 13, lineHeight: 22, paddingTop
 const xmlEditorHeight = 'h-[clamp(18rem,60dvh,40rem)]'
 
 /**
- * XML in Monaco with syntax highlighting; follows the light, dark and OLED themes. Read-only unless `onChange` is
+ * XML in Monaco with syntax highlighting; follows the theme's light or dark scheme. Read-only unless `onChange` is
  * given, which receives each edit. The value is controlled: a value that differs from the text replaces it.
  */
 export const XmlEditor = ({

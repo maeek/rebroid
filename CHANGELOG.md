@@ -89,6 +89,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - SSH sign-ins can have an OpenSSH certificate beside the private key, for servers that trust a certificate authority.
 - A private key with a passphrase can be saved without the passphrase. Rebroid then asks for it each time you connect.
 - `save-docker-images.sh` can build and save only the images you name, such as `deploy/save-docker-images.sh rebroid host-agent`. A folder to save to now needs a slash, such as `./images`. See [Offline hosts](docs/deployment.md#offline-hosts).
+- Six new themes: **Night Owl**, **Light Owl**, **Catppuccin Mocha**, **Tokyo Night**, **Nord** and **Everforest**. Choose one under **Preferences → Appearance**, in the account menu or on the sign-in page. Each has an accent color of its own; the one you chose comes back with the other themes.
 
 ### Changed
 

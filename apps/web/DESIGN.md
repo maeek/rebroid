@@ -111,11 +111,12 @@ Text is compact Ubuntu at 12–14px, surfaces separate by tone rather than lines
 Colour is almost entirely neutral grey; the one saturated voice is the accent the user picks for themselves, which marks the primary action, selection and focus.
 Accounts and machines carry a pale color of their own, to be told apart by.
 Light, dark and OLED themes are equal citizens, and every accent must work in all three.
+Six named themes bring a palette and an accent of their own ([Named themes](#named-themes)).
 
 **Key Characteristics:**
 
 - Tonal layering instead of shadows; OLED removes shadows entirely.
-- One user-chosen accent (green by default; cyan, blue, purple, pink, red, amber), never a second brand colour.
+- One accent, chosen by the user (green by default; cyan, blue, purple, pink, red, amber) or set by a named theme, never a second brand colour.
 - Superellipse corners (`corner-shape: superellipse(1.35)`) on every rounded surface.
 - Pill-shaped buttons, softly rounded fields and panels.
 - Touch targets grow to 44px on touch screens, except wide ones that also have a mouse or trackpad; the phone layout is a first-class path.
@@ -155,6 +156,20 @@ The night and OLED names are the dark and OLED values of the same tokens.
 - **Night** (`night`, `night-surface`, `night-raised`): dark theme background and the raised steps above it.
 - **True Black** (`oled-black`): OLED background; surfaces lift by only a few percent of lightness.
 
+### Named themes
+
+Night Owl, Light Owl, Catppuccin Mocha, Tokyo Night, Nord and Everforest redefine the same tokens with the palette they are named after.
+
+- Each sets its own accent, so **Accent color** in the preferences is off while one is in use.
+  The accent of the account is kept and comes back with Light, Dark, OLED or System.
+- A named dark theme builds on the dark one: `dark:` applies to it, and it takes every token from there that it does not set, such as the metric colors and shadows.
+  Light Owl builds on the light one in the same way.
+- Readability comes before the original palette: a color that is too faint for a text or an edge moves in lightness only, and Nord and Everforest use the darker shade of their palette as the page background.
+- Logs and terminals take the darkest shade of a named dark theme.
+  The code editors only follow whether the theme is light or dark.
+- To add one, list it in `shared/model/theme/app-themes.ts` and `appThemeOptions`, name it in the messages, and add its tokens to `globals.css`.
+  `theme-contrast.spec.ts` then checks it with the others.
+
 ### Semantic
 
 - **Info** (`info`), **Success** (`success`), **Warning** (`warning`), **Danger** (`danger`): status only.
@@ -162,7 +177,7 @@ The night and OLED names are the dark and OLED values of the same tokens.
 
 ### Named Rules
 
-**The User's Accent Rule.** The accent belongs to the user.
+**The User's Accent Rule.** The accent belongs to the user, who picks it or a named theme that brings one.
 Never hard-code a hue where `primary`, `accent` or `ring` belongs, and check every new accent-coloured element against all seven accents in all three themes.
 
 **The Own Color Rule.** The icon tile of a virtual machine, container workspace, remote desktop or template never takes the accent.
@@ -751,7 +766,7 @@ Everything else stays quiet.
   The field gets less only where its frames stay slow, never for a page that is slow while it loads: first fewer pixels, then fewer drawings.
   A browser without a graphics card starts with fewer pixels and the plain icon, and one without WebGL shows a plain dark screen.
   Only reduced motion gets a still picture for each mood.
-- It always stands on the dark theme, like the screen it covers, and uses the user's accent and `danger`.
+- It always stands on the dark theme, like the screen it covers, and uses the accent in use and `danger`.
 
 ### Console mini-player
 
@@ -828,7 +843,7 @@ Never ask for `-1` or `0`.
 - **Do** use the semantic tokens (`bg-surface-editor`, `text-foreground-muted`, `border-control-border`) instead of raw colours.
 - **Do** use the `rounded-*` utilities so every corner gets the superellipse.
 - **Do** add `touch-control` to anything tappable so it reaches 44px on touch screens.
-- **Do** check light, dark and OLED, and at least one non-default accent, before calling UI work done.
+- **Do** check light, dark and OLED, at least one non-default accent, and one named theme before calling UI work done.
 - **Do** keep motion between 75ms and 200ms with ease-out, and wrap it in `motion-safe` or a reduced-motion guard.
   Toasts, progress, the success pulse, the theme reveal, the screen stage and a tile that opens its page are the existing exceptions.
 - **Do** wrap content that appears, changes or leaves and moves the page with it, such as the notices above a page, in `DiffuseTransition`: the old content blurs away while the page glides to its new place.

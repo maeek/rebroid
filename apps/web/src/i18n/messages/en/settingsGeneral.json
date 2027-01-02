@@ -23,6 +23,7 @@
     "accent": {
       "label": "Accent color",
       "description": "Primary actions, highlights, and navigation accents use this color.",
+      "setByTheme": "{theme} sets its own accent color. To choose one, switch to Light, Dark, OLED, or System.",
       "saveFailed": "Could not save accent color",
       "colors": {
         "blue": "Blue",

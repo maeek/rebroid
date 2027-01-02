@@ -23,6 +23,7 @@
     "accent": {
       "label": "Kolor akcentu",
       "description": "Tego koloru używają główne akcje, wyróżnienia i akcenty nawigacji.",
+      "setByTheme": "{theme} ma własny kolor akcentu. Aby wybrać inny, zmień motyw na Jasny, Ciemny, OLED lub Systemowy.",
       "saveFailed": "Nie udało się zapisać koloru akcentu",
       "colors": {
         "blue": "Niebieski",

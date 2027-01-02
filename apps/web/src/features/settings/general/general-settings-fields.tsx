@@ -9,6 +9,7 @@ import { AccentColorPicker } from '@/features/settings/general/accent-color-pick
 import { useHydrated } from '@/hooks/use-hydrated'
 import { viewerPlacementOptions } from '@/shared/model/settings/viewer-placement'
 import { useViewerPlacement } from '@/shared/model/settings/viewer-placement-context'
+import { themeAccent } from '@/shared/model/theme/app-themes'
 import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
 import { LanguageSelect } from '@/shared/ui/language/language-select'
 import { SettingsBlock, SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
@@ -53,6 +54,13 @@ const PickerBlock = ({
   )
 }
 
+/** The stored theme, which is only known in the browser. */
+const useChosenTheme = () => {
+  const { theme } = useTheme()
+  const hydrated = useHydrated()
+  return hydrated ? appThemeOptions.find(option => option.value === theme)?.value : undefined
+}
+
 export const AppearanceSettings = ({
   accentColor,
   onAccentColorChange,
@@ -63,6 +71,8 @@ export const AppearanceSettings = ({
   loading?: boolean
 }) => {
   const t = useTranslations('settingsGeneral')
+  const tUi = useTranslations('ui')
+  const chosenTheme = useChosenTheme()
   return (
     <SettingsSection title={t('appearance.title')}>
       <ThemeField
@@ -71,6 +81,7 @@ export const AppearanceSettings = ({
       />
       <AccentColorPicker
         value={accentColor}
+        setByTheme={chosenTheme && themeAccent(chosenTheme) ? tUi(`theme.${chosenTheme}`) : undefined}
         loading={loading}
         onChange={onAccentColorChange}
       />
@@ -79,7 +90,7 @@ export const AppearanceSettings = ({
 }
 
 const ThemeField = ({ accentColor, loading }: { accentColor: AccentColor; loading: boolean }) => {
-  const { theme } = useTheme()
+  const chosenTheme = useChosenTheme()
   const setTheme = useThemeTransition()
   const hydrated = useHydrated()
   const t = useTranslations('settingsGeneral')
@@ -109,8 +120,7 @@ const ThemeField = ({ accentColor, loading }: { accentColor: AccentColor; loadin
           <ChoiceTiles
             aria-labelledby={labelId}
             aria-describedby={descriptionId}
-            // The stored theme is only known in the browser.
-            value={hydrated ? (appThemeOptions.find(option => option.value === theme)?.value ?? '') : ''}
+            value={chosenTheme ?? ''}
             disabled={!hydrated}
             onValueChange={setTheme}
             options={options}

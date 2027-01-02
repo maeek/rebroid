@@ -1,10 +1,13 @@
 import { appThemeOptions } from '@/components/ui/theme-toggle'
+import { cn } from '@/lib/utils'
+import { themeAccent } from '@/shared/model/theme/app-themes'
 
 export const accountThemeOptions = [
   ...appThemeOptions.filter(option => option.value === 'system'),
   ...appThemeOptions.filter(option => option.value !== 'system')
 ]
 
+/** The background of a theme, with its accent beside it where the theme brings one. */
 export const AccountThemeSwatch = ({ theme }: { theme: (typeof appThemeOptions)[number]['value'] }) => (
   <span
     aria-hidden='true'
@@ -16,7 +19,9 @@ export const AccountThemeSwatch = ({ theme }: { theme: (typeof appThemeOptions)[
         <span className='dark flex-1 bg-background' />
       </>
     ) : (
-      <span className={`flex-1 bg-background ${theme}`} />
+      <span className={cn('flex flex-1 bg-background', theme)}>
+        {themeAccent(theme) ? <span className='ml-auto w-1.5 bg-primary' /> : null}
+      </span>
     )}
   </span>
 )

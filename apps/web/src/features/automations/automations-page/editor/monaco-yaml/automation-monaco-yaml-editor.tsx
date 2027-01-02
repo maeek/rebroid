@@ -6,6 +6,7 @@ import { useTheme } from 'next-themes'
 import { useWorkflowStepLabel } from '@/i18n/catalog'
 import { loadMonaco } from '@/lib/monaco/load-monaco'
 import { cn } from '@/lib/utils'
+import { isDarkTheme } from '@/shared/model/theme/app-themes'
 import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import {
   codeEditorFontFamily,
@@ -70,7 +71,7 @@ export function AutomationMonacoYamlEditor({
     [describe, stepLabel, resolvedCommands]
   )
   const resolvedSchema = useMemo(() => schema ?? buildAutomationYamlSchema(commands ?? []), [commands, schema])
-  const monacoTheme = resolvedTheme === 'light' ? 'vs' : 'vs-dark'
+  const monacoTheme = isDarkTheme(resolvedTheme) ? 'vs-dark' : 'vs'
   const themeRef = useRef(monacoTheme)
 
   useEffect(() => {

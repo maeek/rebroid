@@ -1,12 +1,6 @@
 .icon {
-  --mark-light: color-mix(in oklab, currentColor 82%, white);
+  /* A dark theme makes both paler. */
+  --mark-light: color-mix(in oklab, currentColor var(--brand-mark-light, 82%), white);
   --mark-base: color-mix(in oklab, currentColor 86%, black);
-  --mark-cursor: hsl(var(--primary));
-}
-
-:global(.dark) .icon,
-:global(.oled) .icon {
-  --mark-light: color-mix(in oklab, currentColor 62%, white);
-  --mark-base: color-mix(in oklab, currentColor 86%, black);
-  --mark-cursor: color-mix(in oklab, hsl(var(--primary)) 48%, white);
+  --mark-cursor: color-mix(in oklab, hsl(var(--primary)) var(--brand-mark-cursor, 100%), white);
 }
