@@ -358,8 +358,12 @@ Soft pills that only shout when they are the primary action.
 
 ### Checkboxes
 
-- **Shape:** 16px box with a 0.4rem radius; checked fills with the accent.
-- **Hit area:** an invisible extension reaches 24px, and 44px on touch screens, without changing the box.
+- **Shape:** a 16px circle, 22px in a list on touch screens; checked fills with the accent and shows a check.
+  A radio keeps its accent edge and a dot, so the two stay apart.
+- **Hit area:** an invisible extension reaches 24px, and 44px on touch screens, without changing the circle.
+- **Motion:** a dot grows from the middle, passes the edge by a tenth and settles on it within 260ms on `ease-overshoot`, and the mark follows.
+  Unchecking shrinks it in 120ms without the overshoot.
+  One that is checked when it appears does not move.
 
 ### Inputs / Fields
 
@@ -856,6 +860,7 @@ Never ask for `-1` or `0`.
 - **Do** add `touch-control` to anything tappable so it reaches 44px on touch screens.
 - **Do** check light, dark and OLED, at least one non-default accent, and one named theme before calling UI work done.
 - **Do** keep motion between 75ms and 200ms with ease-out, and wrap it in `motion-safe` or a reduced-motion guard.
+  Only the fill of a checkbox overshoots, and it takes 260ms so that the settling can be seen.
   Toasts, progress, the success pulse, the theme reveal, the screen stage and a tile that opens its page are the existing exceptions.
 - **Do** wrap content that appears, changes or leaves and moves the page with it, such as the notices above a page, in `DiffuseTransition`: the old content blurs away while the page glides to its new place.
   The new content works from its first frame.

@@ -943,6 +943,8 @@
   --shadow-emphasis: var(--elevation-emphasis);
   /* Movement a person starts, such as a switch thumb: quick off the mark, then settles. */
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  /* A mark that fills: it grows a tenth too far and settles. Only for growing, as it would pass zero on the way down. */
+  --ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
   --spacing-form-column: 2rem;
   /* Compact labels: tab captions, count badges and chart axes. */
   --text-2xs: 0.6875rem;

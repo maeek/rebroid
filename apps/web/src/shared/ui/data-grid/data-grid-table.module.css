@@ -137,12 +137,11 @@
   font-size: 0.75rem;
 }
 
-/* On touch, rows take round marks sized for a thumb, like a native list in edit mode. */
+/* On touch, rows take marks sized for a thumb, like a native list in edit mode. */
 @variant touch {
   .panel :is(td, th)[data-select-cell] [role='checkbox'] {
     width: 1.375rem;
     height: 1.375rem;
-    border-radius: 9999px;
   }
 
   .panel :is(td, th)[data-select-cell] [role='checkbox'] svg {
