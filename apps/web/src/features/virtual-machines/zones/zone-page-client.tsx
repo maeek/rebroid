@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { defaultZoneId, zoneLimits } from '@rebroid/core/contracts/zone-values'
+import { IconUserCheck, IconUsersGroup } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -149,7 +150,8 @@ const ZoneForm = ({
             options={(['everyone', 'chosen'] as const).map(value => ({
               value,
               title: t(`audience.${value}.title`),
-              detail: t(`audience.${value}.detail`)
+              detail: t(`audience.${value}.detail`),
+              leading: value === 'everyone' ? <IconUsersGroup /> : <IconUserCheck />
             }))}
           />
         </SettingsBlock>

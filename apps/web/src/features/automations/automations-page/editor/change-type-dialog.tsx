@@ -7,6 +7,7 @@ import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { Notice } from '@/components/ui/notice'
 import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { UnsupportedStepsNotice } from './unsupported-steps-notice'
+import { workflowTypeIcons } from './workflow-type-icons'
 import type { UnsupportedUse } from './unsupported-steps'
 
 export type WorkflowStartCounts = {
@@ -96,11 +97,15 @@ export const ChangeTypeDialog = ({
           label={t('label')}
           value={chosen}
           onValueChange={setChosen}
-          options={choices.map(choice => ({
-            value: choice,
-            title: typeText('name', { type: choiceWord(choice) }),
-            detail: choice === 'none' ? t('noMachine') : typeText('description', { type: choiceWord(choice) })
-          }))}
+          options={choices.map(choice => {
+            const Icon = workflowTypeIcons[choice]
+            return {
+              value: choice,
+              title: typeText('name', { type: choiceWord(choice) }),
+              detail: choice === 'none' ? t('noMachine') : typeText('description', { type: choiceWord(choice) }),
+              leading: <Icon />
+            }
+          })}
         />
         {changes && unsupported.length > 0 ? (
           <UnsupportedStepsNotice

@@ -1,6 +1,7 @@
 'use client'
 
 import { workspaceTemplateLimits } from '@rebroid/core/contracts/container-workspace-values'
+import { IconUserCheck, IconUsersGroup } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { ChoiceTiles } from '@/components/ui/choice-tiles'
 import { Input } from '@/components/ui/input'
@@ -159,7 +160,8 @@ const AccessSection = ({ form: { draft, groups, errors, update } }: { form: Edit
           options={(['everyone', 'groups'] as const).map(value => ({
             value,
             title: t(`audience.${value}.title`),
-            detail: t(`audience.${value}.detail`)
+            detail: t(`audience.${value}.detail`),
+            leading: value === 'everyone' ? <IconUsersGroup /> : <IconUserCheck />
           }))}
         />
       </SettingsBlock>

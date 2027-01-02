@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { IconAdjustmentsHorizontal, IconCopy, IconLink, IconStack, IconStack2, IconStack3 } from '@tabler/icons-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { ChoiceTiles } from '@/components/ui/choice-tiles'
@@ -150,6 +151,13 @@ const SystemPicker = ({
   )
 }
 
+/** One layer more for each larger machine. */
+const sizeIcons = {
+  small: <IconStack />,
+  medium: <IconStack2 />,
+  large: <IconStack3 />
+}
+
 const SizePicker = ({
   preset,
   draft,
@@ -183,9 +191,10 @@ const SizePicker = ({
           ...(['small', 'medium', 'large'] as const).map(size => ({
             value: size,
             title: t(size),
+            leading: sizeIcons[size],
             badge:
               size === 'medium' ? (
-                <Badge className='hidden shrink-0 @min-[13rem]/tile:inline-flex'>{t('recommended')}</Badge>
+                <Badge className='hidden shrink-0 @min-[15rem]/tile:inline-flex'>{t('recommended')}</Badge>
               ) : null,
             detail: t('spec', { vcpus: sizes[size].vcpus, memory: memoryText(sizes[size].memoryMib) }),
             disabled: !fits(sizes[size])
@@ -193,6 +202,7 @@ const SizePicker = ({
           {
             value: 'custom' as const,
             title: t('custom'),
+            leading: <IconAdjustmentsHorizontal />,
             detail:
               draft.size === 'custom'
                 ? t('spec', { vcpus: draft.vcpus, memory: memoryText(draft.memoryMib) })
@@ -482,7 +492,8 @@ const DiskChooser = ({
             options={(['linked', 'copy'] as const).map(mode => ({
               value: mode,
               title: t(`mode.${mode}`),
-              detail: t(`mode.${mode}Description`)
+              detail: t(`mode.${mode}Description`),
+              leading: mode === 'linked' ? <IconLink /> : <IconCopy />
             }))}
           />
           <div className={formGridClassName}>

@@ -1,11 +1,3 @@
-import {
-  IconAppWindow,
-  IconBrandDocker,
-  IconDeviceDesktop,
-  IconDeviceMobile,
-  IconServerOff,
-  type Icon
-} from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -15,14 +7,8 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { JobTile, JobTiles } from '../../starters/job-tile'
 import { StarterTiles, type OfferedStarter } from '../../starters/starter-tiles'
+import { workflowTypeIcons } from './workflow-type-icons'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
-
-const typeIcons: Record<WorkflowMachineType, Icon> = {
-  android: IconDeviceMobile,
-  'virtual-machine': IconDeviceDesktop,
-  'container-workspace': IconAppWindow,
-  docker: IconBrandDocker
-}
 
 const placeholders = ['one', 'two', 'three', 'four', 'five', 'six']
 
@@ -51,12 +37,12 @@ export const WorkflowTypeChooser = ({
   const t = useTranslations('automationEditor.chooseType')
   const tStarters = useTranslations('workflowStarters')
   const typeText = useTranslations('sharedUi.machineType')
-  const tile = (type: WorkflowMachineType | 'none', icon: Icon) => {
+  const tile = (type: WorkflowMachineType | 'none') => {
     const word = type === 'none' ? type : machineTypeWord(type)
     return (
       <JobTile
         key={type}
-        icon={icon}
+        icon={workflowTypeIcons[type]}
         title={typeText('name', { type: word })}
         detail={type === 'none' ? t('noMachine') : typeText('description', { type: word })}
         href={withQuery(pagePath('/automations/workflows/new'), { type })}
@@ -95,8 +81,8 @@ export const WorkflowTypeChooser = ({
               <LoadingTiles count={types.length + 1} />
             ) : (
               <>
-                {types.map(type => tile(type, typeIcons[type]))}
-                {tile('none', IconServerOff)}
+                {types.map(tile)}
+                {tile('none')}
               </>
             )}
           </JobTiles>

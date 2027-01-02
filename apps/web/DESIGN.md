@@ -377,7 +377,9 @@ Soft pills that only shout when they are the primary action.
 - **Text:** the name, then up to two lines about it.
   Names wrap; nothing is cut off.
   The description is on the card, never in a strip under the group.
-- **Icon:** a bare glyph before the text, in the accent color once chosen.
+- **Icon:** every card has one, or a picture, so the choices can be told apart without reading.
+  It is a bare glyph before the text, in the accent color once chosen.
+  The same choice has the same icon everywhere, such as the eye for only looking.
   Only a picture of the choice itself, such as a system's logo, gets a tile.
   The logo of a product stands there bare and larger, in its own color, chosen or not, such as those of the AI tools on the MCP page.
 - **Picture:** `preview` draws what the choice does, above the text.

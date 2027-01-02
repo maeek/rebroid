@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { defaultZoneId } from '@rebroid/core/contracts/zone-values'
+import { IconServer2, IconTerminal2 } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -306,11 +307,12 @@ export const AddHostDialog = ({
                 }}
                 className='sm:grid-cols-2'
                 options={[
-                  { value: 'agent', title: kinds('agent'), detail: t('agentDescription') },
+                  { value: 'agent', title: kinds('agent'), detail: t('agentDescription'), leading: <IconServer2 /> },
                   {
                     value: 'ssh',
                     title: kinds('ssh'),
                     detail: t('sshDescription'),
+                    leading: <IconTerminal2 />,
                     badge: <Badge variant='warning'>{t('notRecommended')}</Badge>
                   }
                 ]}
