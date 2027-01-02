@@ -146,10 +146,14 @@ it('limits the codes of an account whatever address they come from, and still ta
   })
   updateAccountPolicy(policy => ({ ...policy, lockoutAttempts: 3 }))
   let address = 0
-  const sendFromNewAddress = (body: { password: string; code?: string }) => {
-    browser.headers.set('x-forwarded-for', `192.0.2.${(address += 1)}`)
-    return send({ username: 'admin', ...body })
-  }
+  const sendFromNewAddress = (body: { password: string; code?: string }) =>
+    signIn(
+      new Request('https://rebroid.example/api/auth/sign-in', {
+        method: 'POST',
+        headers: { 'x-forwarded-for': `192.0.2.${(address += 1)}` },
+        body: JSON.stringify({ username: 'admin', ...body })
+      })
+    )
 
   // Without the password nobody can use up the attempts.
   for (let attempt = 0; attempt < 4; attempt += 1)

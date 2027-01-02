@@ -29,7 +29,10 @@ describe(withVolumeHostPaths.name, () => {
   it('judges a volume that is a folder of the host like that folder', async () => {
     const bind = (device: string, o = 'bind') => ({ type: 'none', o, device });
     await expect(refusalOf(bind('/etc'))).resolves.toBe('host-path');
-    await expect(refusalOf(bind('/', 'ro,rbind'))).resolves.toBe('host-path');
+    // The whole host holds the socket of its engine.
+    await expect(refusalOf(bind('/', 'ro,rbind'))).resolves.toBe(
+      'engine-socket',
+    );
     await expect(refusalOf(bind('etc'))).resolves.toBe('host-path');
     await expect(refusalOf(bind('/run'))).resolves.toBe('engine-socket');
     await expect(refusalOf(bind('/srv/media'))).resolves.toBeNull();
@@ -43,7 +46,7 @@ describe(withVolumeHostPaths.name, () => {
     ).resolves.toBe('host-path');
   });
 
-  it.each([
+  it.each<Record<string, string>>([
     { type: 'ext4', device: '/dev/sda1' },
     { type: 'proc', device: 'proc' },
     {
@@ -51,19 +54,20 @@ describe(withVolumeHostPaths.name, () => {
       device: 'overlay',
       o: 'lowerdir=/etc,upperdir=/srv/a,workdir=/srv/b',
     },
-  ])('takes $type for the host', async (options) => {
-    await expect(refusalOf(options)).resolves.toBe('host-path');
+  ])('takes $type for the whole host', async (options) => {
+    await expect(refusalOf(options)).resolves.toBe('engine-socket');
   });
 
   it('leaves ordinary volumes, the memory and other servers alone', async () => {
-    for (const options of [
+    const ordinary: (Record<string, string> | null)[] = [
       null,
       {},
       { o: 'size=1g' },
       { type: 'tmpfs', device: 'tmpfs', o: 'size=100m' },
       { type: 'nfs', device: ':/export', o: 'addr=192.0.2.1,rw' },
       { type: 'cifs', device: '//nas/media', o: 'username=me' },
-    ])
+    ];
+    for (const options of ordinary)
       await expect(refusalOf(options)).resolves.toBeNull();
     await expect(
       refusalOf({ type: 'ext4' }, { Driver: 'plugin' }),
