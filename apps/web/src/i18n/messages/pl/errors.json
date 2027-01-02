@@ -105,6 +105,7 @@
     "usage_setup_completed": "Wybór zastosowania został już zapisany. Funkcje zmienisz na stronie Funkcje w Administracji.",
     "alert_destination_limit_reached": "Nie ma miejsca na kolejne miejsce docelowe. Najpierw usuń jedno z nich.",
     "alert_key_unavailable": "Pęk kluczy szyfrowania jest niedostępny lub został zmieniony, więc adresów, na które trafiają alerty, nie można odczytać ani zapisać. Sprawdź pęk kluczy orkiestratora, a potem wpisz adres ponownie.",
+    "ai_key_required": "Bazowy adres URL prowadzi do innego serwera. Wpisz ponownie klucz API, aby go tam używać.",
     "ai_key_unavailable": "Pęk kluczy szyfrowania jest niedostępny lub został zmieniony, więc kluczy dostawców AI nie można odczytać ani zapisać. Sprawdź pęk kluczy orkiestratora albo wpisz klucz API ponownie.",
     "workflow_inputs_changed": "Sprawdź bieżące dane wejściowe przepływu pracy i podaj ich inputRevision przed uruchomieniem nowego przebiegu.",
     "workflow_machine_busy": "Z tej maszyny korzysta inne uruchomienie przepływu.",

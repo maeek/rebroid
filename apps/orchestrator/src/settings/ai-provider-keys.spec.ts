@@ -128,6 +128,39 @@ describe('API keys of AI providers', () => {
     expect(await storedKey()).toBeNull();
   });
 
+  it('sends a kept key to no other server', async () => {
+    const { service } = await start();
+    await service.createProvider(provider);
+    const move = (baseUrl: string, apiKey?: string | null) =>
+      service.updateProvider('primary', { baseUrl, apiKey });
+    const execution = () =>
+      service.getProviderForExecution('primary', undefined, 'planner');
+
+    await move('https://example.test/v2');
+    for (const baseUrl of [
+      'https://elsewhere.test/v1',
+      'http://example.test/v1',
+      'https://example.test:8443/v1',
+    ])
+      for (const apiKey of [undefined, MASKED_API_KEY])
+        await expect(move(baseUrl, apiKey), baseUrl).rejects.toMatchObject({
+          response: { code: 'ai_key_required' },
+        });
+    await expect(execution()).resolves.toMatchObject({
+      provider: { baseUrl: 'https://example.test/v2', apiKey: API_KEY },
+    });
+
+    await move('https://elsewhere.test/v1', 'fresh');
+    await expect(execution()).resolves.toMatchObject({
+      provider: { baseUrl: 'https://elsewhere.test/v1', apiKey: 'fresh' },
+    });
+    await move('http://ollama.test', null);
+    await move('http://another.test');
+    await expect(execution()).resolves.toMatchObject({
+      provider: { baseUrl: 'http://another.test', apiKey: null },
+    });
+  });
+
   it('seals the plain keys of an earlier release on the first start with a keyring', async () => {
     await writeFormat1();
     setWorkflowKeyring(null);

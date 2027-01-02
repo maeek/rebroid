@@ -1,4 +1,7 @@
-import { ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import type { AutomationAiProvider } from '../ai-provider/contracts/ai-provider';
 import { errorBody } from '../common/errors/error-body';
 import {
@@ -66,18 +69,33 @@ export const openAiProvider = (
   }
 };
 
-/** The key after an edit. An omitted or masked key stays the same. */
+/** The server that gets the key. */
+const serverOf = (baseUrl: string) =>
+  URL.canParse(baseUrl) ? new URL(baseUrl).origin : baseUrl;
+
+/**
+ * The key after an edit. An omitted or masked key stays the same, but only for
+ * the same server: a key that nobody can read must not go to another one.
+ */
 export const updatedAiProviderKey = (
   provider: StoredAiProvider,
-  nextId: string,
+  next: { id: string; baseUrl: string },
   nextKey: string | null | undefined,
 ): StoredAiProviderKey => {
   if (nextKey !== undefined && nextKey !== MASKED_API_KEY)
-    return sealAiProviderKey(nextId, text(nextKey) || null);
-  if (nextId === provider.id || !provider.apiKey)
-    return provider.apiKey ?? null;
+    return sealAiProviderKey(next.id, text(nextKey) || null);
+  if (!provider.apiKey) return null;
+  if (serverOf(next.baseUrl) !== serverOf(provider.baseUrl))
+    throw new BadRequestException(
+      errorBody(
+        'ai_key_required',
+        'Enter the API key again, because the base URL leads to another server.',
+        { fields: ['apiKey'] },
+      ),
+    );
+  if (next.id === provider.id) return provider.apiKey;
   // The seal names the provider, so a new id needs a new one.
-  return sealAiProviderKey(nextId, openAiProvider(provider).apiKey ?? null);
+  return sealAiProviderKey(next.id, openAiProvider(provider).apiKey ?? null);
 };
 
 export const hasPlainKey = ({ apiKey }: StoredAiProvider) =>

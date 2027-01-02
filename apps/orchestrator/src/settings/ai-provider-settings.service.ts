@@ -213,7 +213,7 @@ export class AiProviderSettingsService
         );
         return {
           ...next,
-          apiKey: updatedAiProviderKey(provider, next.id, dto.apiKey),
+          apiKey: updatedAiProviderKey(provider, next, dto.apiKey),
         };
       }),
     );

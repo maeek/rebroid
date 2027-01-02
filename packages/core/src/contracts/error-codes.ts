@@ -128,7 +128,7 @@ const featureErrorCodes = [
 ] as const;
 
 /** AI providers and their sealed API keys. */
-const aiProviderErrorCodes = ["ai_key_unavailable"] as const;
+const aiProviderErrorCodes = ["ai_key_required", "ai_key_unavailable"] as const;
 
 /** Workflows, webhooks and their keys. */
 const workflowErrorCodes = [
