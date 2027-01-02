@@ -25,6 +25,7 @@ import {
   protectionOf,
   type RebroidIdentity,
 } from '../../utils/protected-container';
+import { withVolumeHostPaths } from '../../utils/volume-host-paths';
 import {
   answerLimitMs,
   listedWorkloadContainer,
@@ -239,7 +240,11 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
           state === 'paused' ? 'paused' : 'not-running',
         );
       const refusal = commandRefusalOf(
-        inspect,
+        await this.checking(signal, (options) =>
+          withVolumeHostPaths(inspect, (name) =>
+            this.lifecycle.findVolume(name, options),
+          ),
+        ),
         await this.identity(signal),
         this.engine.localSocketPath,
       );

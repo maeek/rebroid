@@ -16,6 +16,7 @@ import {
   protectionOf,
   type RebroidIdentity,
 } from '../../utils/protected-container';
+import { withVolumeHostPaths } from '../../utils/volume-host-paths';
 import { DockerContainerLifecycleService } from './docker-container-lifecycle.service';
 import { DockerRebroidIdentityService } from './docker-rebroid-identity.service';
 
@@ -55,6 +56,27 @@ export class DockerContainerAccessService implements DockerContainerAccessPort {
   ): Promise<DockerContainerAccess | null> {
     const identity = await this.rebroid.read(options);
     if (!identity) return null;
+    const [ownService, mounted] = await Promise.all([
+      this.isInspectedOwnService(inspect, identity, options),
+      withVolumeHostPaths(inspect, (name) =>
+        this.lifecycle.findVolume(name, options),
+      ),
+    ]);
+    return {
+      ownService,
+      hostAccess: commandRefusalOf(
+        mounted,
+        identity,
+        this.engine.localSocketPath,
+      ),
+    };
+  }
+
+  private async isInspectedOwnService(
+    inspect: Dockerode.ContainerInspectInfo,
+    identity: RebroidIdentity,
+    options: DockerOperationOptions,
+  ) {
     const find = async (
       reference: string,
     ): Promise<Dockerode.ContainerInspectInfo | null> =>
@@ -72,16 +94,11 @@ export class DockerContainerAccessService implements DockerContainerAccessPort {
         return joined && factsOfInspect(joined);
       },
     );
-    return {
-      ownService:
-        protection !== null && !belongsToMachine(inspect.Config?.Labels ?? {}),
-      hostAccess: commandRefusalOf(
-        inspect,
-        identity,
-        this.engine.localSocketPath,
-      ),
-    };
+    return (
+      protection !== null && !belongsToMachine(inspect.Config?.Labels ?? {})
+    );
   }
+
   async markOwnServices<Row extends ListedContainer>(rows: readonly Row[]) {
     const options = { deadline: new OperationDeadline(listTimeoutMs) };
     const identity = await this.rebroid.read(options).catch(() => null);
@@ -114,7 +131,7 @@ export class DockerContainerAccessService implements DockerContainerAccessPort {
     if (row.networks.length > 0) return false;
     try {
       const inspect = await this.lifecycle.inspectContainer(row.id, options);
-      return (await this.of(inspect, options))?.ownService ?? true;
+      return await this.isInspectedOwnService(inspect, identity, options);
     } catch {
       return true;
     }

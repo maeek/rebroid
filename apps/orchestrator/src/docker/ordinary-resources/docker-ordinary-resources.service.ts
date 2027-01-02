@@ -38,6 +38,7 @@ import {
   type RebroidIdentity,
 } from '../utils/protected-container';
 import { isServiceImageName, neededImages } from '../utils/rebroid-images';
+import { withVolumeHostPaths } from '../utils/volume-host-paths';
 
 const identityTimeoutMs = 10_000;
 
@@ -46,6 +47,8 @@ const refused = (message: string) =>
 
 type Inspect = Dockerode.ContainerInspectInfo;
 const asContainer = (inspect: EngineInspect) => inspect as unknown as Inspect;
+const asVolume = (inspect: EngineInspect) =>
+  inspect as unknown as Dockerode.VolumeInspectInfo;
 
 const factsOfRow = (row: PlatformContainer): ContainerFacts => ({
   id: row.id,
@@ -174,14 +177,32 @@ export class DockerOrdinaryResourcesService implements DockerOrdinaryResourcesPo
               (RW || readOnly),
           ),
       );
+      const volumes = new Map<
+        string,
+        Awaited<ReturnType<EnginePorts['volumes']['inspect']>>
+      >();
+      for (const { type, source } of added) {
+        if (type !== 'volume' || source === null) continue;
+        // One that does not exist is created, and is nobody's yet.
+        const found = await this.find(() =>
+          host.ports.volumes.inspect({ hostId, id: source }),
+        );
+        if (found) volumes.set(source, found);
+      }
       const refusal = commandRefusalOf(
-        {
-          Mounts: added.map(({ type, source, readOnly }) => ({
-            Type: type,
-            RW: !readOnly,
-            ...(type === 'volume' ? { Name: source } : { Source: source }),
-          })),
-        } as Inspect,
+        await withVolumeHostPaths(
+          {
+            Mounts: added.map(({ type, source, readOnly }) => ({
+              Type: type,
+              RW: !readOnly,
+              ...(type === 'volume' ? { Name: source } : { Source: source }),
+            })),
+          } as Inspect,
+          async (name) => {
+            const found = volumes.get(name);
+            return found ? asVolume(found.inspect) : null;
+          },
+        ),
         host.rebroid,
         host.id === LOCAL_ENGINE_HOST ? this.engine.localSocketPath : null,
       );
@@ -189,15 +210,10 @@ export class DockerOrdinaryResourcesService implements DockerOrdinaryResourcesPo
         throw refused(
           'One of the new mounts leads to the host itself, its container engine or data of Rebroid, so an API token cannot add it. Add it in the console.',
         );
-      for (const { type, source } of added) {
-        if (type !== 'volume' || source === null) continue;
-        // One that does not exist is created, and is nobody's yet.
-        const found = await this.find(() =>
-          host.ports.volumes.inspect({ hostId, id: source }),
-        );
-        if (found && (await this.holdsDataOfRebroid(host, found.volume)))
+      for (const [name, { volume }] of volumes) {
+        if (await this.holdsDataOfRebroid(host, volume))
           throw refused(
-            `The volume ${source} holds data of Rebroid or of one of its machines, so an API token cannot mount it.`,
+            `The volume ${name} holds data of Rebroid or of one of its machines, so an API token cannot mount it.`,
           );
       }
     });

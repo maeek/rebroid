@@ -52,6 +52,21 @@ export class DockerContainerLifecycleService
     );
   }
 
+  /** Null for a volume that is gone. */
+  async findVolume(name: string, options?: DockerOperationOptions) {
+    try {
+      return await this.engine.read(
+        (signal) =>
+          this.engine.docker.getVolume(name).inspect({ abortSignal: signal }),
+        `Inspect volume ${name}`,
+        options,
+      );
+    } catch (error) {
+      if (this.engine.isDockerNotFound(error)) return null;
+      throw error;
+    }
+  }
+
   /** Refuses a container of another owner. A plain id names an Android device. */
   async findContainerByName(
     name: string,

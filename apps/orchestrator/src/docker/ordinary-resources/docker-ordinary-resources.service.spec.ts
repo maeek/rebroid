@@ -29,6 +29,12 @@ const machine = {
   [resourceLabels.reference]: 'device-1',
 };
 
+/** Looks like any other volume, except for its options. */
+const folderVolume = (name: string, device: string) => ({
+  ...fakeVolume(name),
+  Options: { type: 'none', o: 'bind', device },
+});
+
 /** An engine with Rebroid, one of its devices and containers of others. */
 const open = ({ isKnown = true } = {}) => {
   const state = seededEngineState();
@@ -77,6 +83,8 @@ const open = ({ isKnown = true } = {}) => {
     fakeVolume('profile'),
     fakeVolume('rebroid-host-agent'),
     fakeVolume('unused'),
+    folderVolume('host-etc', '/etc'),
+    folderVolume('media', '/srv/media'),
   );
   const settings: Record<string, string> = {
     'app.displaySidecar.containerName': 'rebroid-display',
@@ -220,6 +228,7 @@ describe(DockerOrdinaryResourcesService.name, () => {
         volume('orphan'),
         volume('profile'),
         volume('rebroid-host-agent'),
+        volume('host-etc'),
       ])
         await expect(
           service.assertMounts(at('db', hostId), [mount]),
@@ -228,6 +237,7 @@ describe(DockerOrdinaryResourcesService.name, () => {
       await service.assertMounts(at('db', hostId), [
         bind('/srv/media'),
         volume('unused'),
+        volume('media'),
         volume('not-there-yet'),
         { type: 'tmpfs', source: null, target: '/tmp', readOnly: false },
       ] as ContainerMountInput[]);

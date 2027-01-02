@@ -572,6 +572,20 @@ describe('workload containers', () => {
       });
       await expect(failure(run())).resolves.toBe('host-access');
     });
+
+    it('refuses a container whose volume is a folder of the host', async () => {
+      const options: Record<string, string> = { type: 'none', o: 'bind' };
+      world.on(/^GET \/volumes\/data$/, (_request, response) =>
+        response
+          .writeHead(200, { 'Content-Type': 'application/json' })
+          .end(JSON.stringify({ Driver: 'local', Options: options })),
+      );
+      world.put({ mounts: [{ Type: 'volume', Name: 'data', RW: true }] });
+      options.device = '/etc';
+      await expect(failure(run())).resolves.toBe('host-access');
+      options.device = '/srv/data';
+      await expect(failure(run())).resolves.toBe('nothing');
+    });
   });
 
   it.each([
