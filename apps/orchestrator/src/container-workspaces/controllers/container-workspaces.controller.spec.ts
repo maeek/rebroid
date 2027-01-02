@@ -12,6 +12,7 @@ import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { WorkspaceCatalogService } from '../catalog/workspace-catalog.service';
 import { ContainerWorkspacesService } from '../lifecycle/container-workspaces.service';
 import { WorkspaceViews } from '../lifecycle/workspace-views';
+import { WorkspaceHosts } from '../hosts/workspace-hosts.service';
 import { WorkspaceTemplatesService } from '../templates/workspace-templates.service';
 import {
   type TemplateChanges,
@@ -43,6 +44,7 @@ beforeEach(async () => {
       { provide: ContainerWorkspacesService, useValue: world.workspaces },
       { provide: WorkspaceTemplatesService, useValue: world.templates },
       { provide: WorkspaceViews, useValue: world.views },
+      { provide: WorkspaceHosts, useValue: world.hosts },
       { provide: WorkspaceCatalogService, useValue: world.catalog },
       { provide: FeatureFlagsService, useValue: world.features },
     ],

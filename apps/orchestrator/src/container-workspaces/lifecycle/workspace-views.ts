@@ -1,30 +1,28 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type {
   ContainerWorkspace as ContainerWorkspaceView,
   ContainerWorkspaces,
 } from '@rebroid/core/contracts/container-workspaces';
 import { machineColorOf } from '@rebroid/core/machines/colors';
-import { workspaceKind } from '@rebroid/core/container-workspaces/naming';
+import { localHostId } from '@rebroid/core/contracts/host-values';
+import { getErrorMessage } from '../../common/error-message';
 import { readEngine } from '../../docker/contracts/engine-read';
 import {
   LOCAL_ENGINE,
   type LocalEnginePort,
 } from '../../docker/contracts/local-engine.port';
-import {
-  MANAGED_CONTAINERS,
-  type ManagedContainersPort,
-} from '../../docker/contracts/managed-containers.port';
+import type { ManagedContainerListing } from '../../docker/contracts/managed-containers.port';
 import { bareImageId } from '../catalog/image-ids';
 import {
   type OfferedImage,
   OfferedImages,
 } from '../catalog/offered-images.service';
+import { agentReadMs, WorkspaceHosts } from '../hosts/workspace-hosts.service';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
 import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
 import type { Caller } from '../scope/caller';
-
 import { WorkspaceStatus } from './workspace-status';
 
 /** Whether a workspace last started from what is offered now. A registry may name a tag alone, whose digest only the start finds out. */
@@ -36,9 +34,16 @@ const isImageOf = (
     ? digest === imageDigest
     : start.reference === imageReference;
 
+/** The containers of each host that was asked. Null for one that did not answer. */
+export type HostListings = ReadonlyMap<
+  string,
+  readonly ManagedContainerListing[] | null
+>;
+
 /** The workspaces as the console shows them. */
 @Injectable()
 export class WorkspaceViews {
+  private readonly logger = new Logger(WorkspaceViews.name);
   /** For the workspaces whose template leaves it to the deployment. */
   private readonly idleMinutes: number;
 
@@ -49,8 +54,7 @@ export class WorkspaceViews {
     private readonly images: OfferedImages,
     private readonly status: WorkspaceStatus,
     @Inject(LOCAL_ENGINE) private readonly localEngine: LocalEnginePort,
-    @Inject(MANAGED_CONTAINERS)
-    private readonly containers: ManagedContainersPort,
+    private readonly hosts: WorkspaceHosts,
   ) {
     this.idleMinutes = config.getOrThrow<number>(
       'app.containerWorkspaces.idleMinutes',
@@ -72,6 +76,7 @@ export class WorkspaceViews {
       color: machineColorOf(row.color),
       ownerUserId: row.ownerUserId,
       state: this.status.stateOf(row),
+      server: this.hosts.viewOf(row.hostId),
       template:
         row.templateId === null || templateName === null
           ? null
@@ -107,23 +112,65 @@ export class WorkspaceViews {
   }
 
   async list({ userId, scope }: Caller): Promise<ContainerWorkspaces> {
-    const { unavailable } = await this.observeEngine();
+    const [{ unavailable }, used] = await Promise.all([
+      this.observeLocal(),
+      this.workspaces.usedHostIds(),
+    ]);
+    await this.observe(used.filter((id) => id !== localHostId));
     const rows = await this.workspaces.list(
       scope === 'all' ? undefined : userId,
     );
+    // Without an engine of its own, this server is missing nothing that runs on agents.
+    const isMissed =
+      unavailable &&
+      (rows.some(({ hostId }) => hostId === localHostId) ||
+        this.hosts.offered().length === 1);
     return {
       workspaces: rows.map((row) => this.view(row)),
-      ...(unavailable && { unavailable }),
+      ...(isMissed && { unavailable }),
     };
   }
 
-  /** Asks the engine which workspaces run. A silent engine leaves them unknown, never stopped. */
-  async observeEngine() {
+  /** Asks these hosts which workspaces run. A silent one leaves its own unknown, never stopped. */
+  async observe(hostIds: readonly string[]): Promise<HostListings> {
+    return new Map(
+      await Promise.all(
+        hostIds.map(
+          async (id) =>
+            [
+              id,
+              id === localHostId
+                ? ((await this.observeLocal()).data ?? null)
+                : await this.observeRemote(id),
+            ] as const,
+        ),
+      ),
+    );
+  }
+
+  private async observeLocal() {
     const since = this.status.beginObservation();
     const read = await readEngine(this.localEngine, () =>
-      this.containers.list(workspaceKind),
+      this.hosts.of(localHostId).list(),
     );
-    this.status.observed(since, read.data ?? null);
+    this.status.observed(localHostId, since, read.data ?? null);
     return read;
+  }
+
+  private async observeRemote(hostId: string) {
+    const since = this.status.beginObservation();
+    let containers: ManagedContainerListing[] | null = null;
+    try {
+      if (['ready', 'removed'].includes(this.hosts.stateOf(hostId)))
+        containers = await this.hosts
+          .of(hostId)
+          .list(AbortSignal.timeout(agentReadMs));
+    } catch (error) {
+      this.logger.warn(
+        `Could not read the containers of host ${hostId}: ${getErrorMessage(error)}`,
+      );
+    }
+    this.status.observed(hostId, since, containers);
+    return containers;
   }
 }

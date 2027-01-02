@@ -9,6 +9,7 @@ import { setWorkflowKeyring } from '../../database/workflow-keyring';
 import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
 import type { LocalEnginePort } from '../../docker/contracts/local-engine.port';
 import {
+  AGENTS_FEATURE,
   type FeatureFlagKey,
   featureFlagKeys,
 } from '../../feature-flags/feature-flag.registry';
@@ -24,6 +25,8 @@ import { OpenMachineLedger } from '../../open-machine-ledger/open-machine-ledger
 import { findWorkspaceImage } from '../catalog/workspace-images';
 import { OfferedImages } from '../catalog/offered-images.service';
 import { WorkspaceCatalogService } from '../catalog/workspace-catalog.service';
+import { WorkspaceHosts } from '../hosts/workspace-hosts.service';
+import { WorkspacePlacement } from '../hosts/workspace-placement.service';
 import { ContainerWorkspacesService } from '../lifecycle/container-workspaces.service';
 import { WorkspaceChanges } from '../lifecycle/workspace-changes';
 import { WorkspaceEgressRoutesService } from '../lifecycle/workspace-egress-routes.service';
@@ -49,6 +52,7 @@ import { CONTAINER_WORKSPACES_FEATURE } from '../workspace-kind';
 import { WorkspaceRegistriesService } from '../registries/workspace-registries.service';
 import { FakeEgressGateways } from './fake-egress-gateways';
 import { FakeManagedContainers } from './fake-managed-containers';
+import { FakeWorkspaceAgents } from './fake-workspace-agents';
 import { type TemplateChanges, templateRequest } from './template-request';
 import { openTestDatabase } from '../../database/testing/open-test-database';
 import { openZones } from '../../zones/testing/open-zones';
@@ -243,22 +247,24 @@ export const openWorkspaceWorld = async (
     id: defaultTemplateId,
     imageId: 'browser',
     imageReference: null,
+    hostIds: ['local'],
     createdAt: new Date(),
     updatedAt: new Date(),
   });
-  const quota = new WorkspaceQuotaService(
-    config,
-    ledger,
-    {
-      hostCapacity: async () => {
-        // The same silence as for the containers.
-        if (containers.silent) await containers.list();
-        const { memoryBytes } = host;
-        return { memoryBytes, cpuCores: 16, dockerRootDir: null };
-      },
+  const quota = new WorkspaceQuotaService(config, ledger, rows);
+  const engine = {
+    hostCapacity: async () => {
+      // The same silence as for the containers.
+      if (containers.silent) await containers.list();
+      const { memoryBytes } = host;
+      return { memoryBytes, cpuCores: 16, dockerRootDir: null };
     },
-    rows,
-  );
+  };
+  const agents = new FakeWorkspaceAgents();
+  const localEngine = {
+    isInstalled: () => !missing.has('feature.docker'),
+  } as LocalEnginePort;
+  const stops: (() => void)[] = [];
 
   /** What one process holds in memory. A second one stands for Rebroid after a restart. */
   const startProcess = () => {
@@ -270,23 +276,41 @@ export const openWorkspaceWorld = async (
     );
     const offered = new OfferedImages(registryRows);
     const status = new WorkspaceStatus();
-    const views = new WorkspaceViews(
-      config,
-      rows,
-      templateRows,
-      offered,
-      status,
-      { isInstalled: () => !missing.has('feature.docker') } as LocalEnginePort,
-      containers,
-    );
-    const changes = new WorkspaceChanges(rows, views);
     const runtime = new WorkspaceRuntimeService(
       config,
       containers,
       images as unknown as DockerImageRuntimePort,
       firewall as unknown as NetworkPolicyService,
       features,
+      engine,
+      disk,
     );
+    const hosts = new WorkspaceHosts(
+      config,
+      features,
+      runtime,
+      localEngine,
+      agents,
+    );
+    hosts.onApplicationBootstrap();
+    stops.push(() => hosts.onModuleDestroy());
+    const placement = new WorkspacePlacement(
+      hosts,
+      runtime,
+      templateRows,
+      rows,
+      zones,
+    );
+    const views = new WorkspaceViews(
+      config,
+      rows,
+      templateRows,
+      offered,
+      status,
+      localEngine,
+      hosts,
+    );
+    const changes = new WorkspaceChanges(rows, views);
     const rules = new WorkspaceTemplateRules(
       config,
       offered,
@@ -300,29 +324,29 @@ export const openWorkspaceWorld = async (
       templateRows,
       rows,
       rules,
-      runtime,
+      placement,
       changes,
       features,
     );
     const workspaces = new ContainerWorkspacesService(
       config,
       rows,
-      new WorkspaceStartPlans(templateRows, rules, runtime, offered, zones),
+      new WorkspaceStartPlans(templateRows, rules, placement, offered),
       quota,
-      runtime,
+      hosts,
+      placement,
       status,
       views,
       changes,
       features,
-      containers,
       admission,
-      disk,
     );
     const watch = new WorkspaceWatchService(
       features,
       rows,
       workspaces,
       runtime,
+      hosts,
       status,
       views,
       changes,
@@ -333,6 +357,7 @@ export const openWorkspaceWorld = async (
       workspaces,
       runtime,
       status,
+      hosts,
     );
     const egressRoutes = new WorkspaceEgressRoutesService(
       rows,
@@ -347,7 +372,7 @@ export const openWorkspaceWorld = async (
       config,
       offered,
       quota,
-      runtime,
+      placement,
       {
         installed: true,
       },
@@ -362,6 +387,8 @@ export const openWorkspaceWorld = async (
       views,
       changes,
       runtime,
+      hosts,
+      placement,
       workspaces,
       watch,
       shutdown,
@@ -402,12 +429,13 @@ export const openWorkspaceWorld = async (
       const id = randomUUID();
       const image = findWorkspaceImage('browser')!;
       await rows.transaction(async (manager) => {
-        const used = await rows.usedSubnets(manager);
+        const used = await rows.usedSubnets(manager, 'local');
         const { subnet, address } = workspaceNetworkOf(
           findFreeSubnet(workspaceSubnets, (free) => used.has(free))!,
         );
         await rows.insert(manager, {
           id,
+          hostId: 'local',
           name: 'Work',
           color: null,
           ownerUserId: caller.userId,
@@ -441,6 +469,12 @@ export const openWorkspaceWorld = async (
       });
       return id;
     },
+    /** A server whose agent is connected, and runs containers. */
+    addAgent: (hostId: string, name?: string) => {
+      enabled.add(AGENTS_FEATURE);
+      return agents.add(hostId, name);
+    },
+    agents,
     /** A connected gateway, with the features that it needs. */
     addGateway: async (id: string) => {
       enabled.add('feature.egress-gateways');
@@ -475,6 +509,7 @@ export const openWorkspaceWorld = async (
       for (const listener of featureListeners) listener();
     },
     close: async () => {
+      for (const stop of stops) stop();
       freemem.mockRestore();
       syncBuiltinESMExports();
       setWorkflowKeyring(null);

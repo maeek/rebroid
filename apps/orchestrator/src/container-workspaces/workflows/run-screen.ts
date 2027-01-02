@@ -4,10 +4,7 @@ import {
   workspaceInputTextLength,
 } from '@rebroid/core/contracts/workspace-input';
 import { setTimeout as sleep } from 'node:timers/promises';
-import {
-  StreamRelayError,
-  type StreamRelayPort,
-} from '../../stream-relay/contracts/stream-relay.port';
+import { StreamRelayError } from '../../stream-relay/contracts/stream-relay.port';
 import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 import type {
   DesktopInputPort,
@@ -17,6 +14,7 @@ import type {
   TextPort,
 } from '../../workflow-targets/contracts/screen-ports';
 import type { ScreenHold } from '../streams/workspace-screen-holds';
+import type { WorkspaceScreens } from '../streams/workspace-screens.service';
 import type { LiveWorkspace } from '../streams/workspace-stream-targets';
 import { pngSizeOf } from '../streams/png-size';
 
@@ -29,10 +27,7 @@ const never = new AbortController().signal;
 const switchingModifiers = ['AltLeft', 'MetaLeft'];
 
 interface RunScreenWorld {
-  relay: Pick<
-    StreamRelayPort,
-    'screenshotOfWorkspace' | 'sendInputToWorkspace'
-  >;
+  screens: Pick<WorkspaceScreens, 'screenshot' | 'sendInput'>;
   /** The workspace as it runs now, or null. Fails when the account no longer has it. */
   findLive: () => Promise<LiveWorkspace | null>;
   /** Keeps people from using the screen of this run of the workspace. */
@@ -236,7 +231,7 @@ export class RunScreen {
   private async picture(subject: string, signal = never) {
     const { target } = await this.take(subject, signal);
     try {
-      return await this.world.relay.screenshotOfWorkspace(target, signal);
+      return await this.world.screens.screenshot(target, signal);
     } catch (error) {
       signal.throwIfAborted();
       if (!(error instanceof StreamRelayError)) throw error;
@@ -279,12 +274,7 @@ export class RunScreen {
   ) {
     if (!inputToken) throw tooOld(subject);
     try {
-      await this.world.relay.sendInputToWorkspace(
-        target.address,
-        inputToken,
-        input,
-        signal,
-      );
+      await this.world.screens.sendInput(target, inputToken, input, signal);
     } catch (error) {
       signal.throwIfAborted();
       throw inputFailure(subject, error);

@@ -2,10 +2,16 @@ import { it, expect, beforeEach, beforeAll } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { MetricsService } from '../../metrics/metrics.service';
 import { FakeStreamRelay } from './testing/fake-stream-relay';
+import { WorkspaceScreens } from './workspace-screens.service';
 import { WorkspaceStreamMetrics } from './workspace-stream-metrics';
 import { WorkspaceStreamTokens } from './workspace-stream-tokens';
 
-const target = { address: '10.213.0.2', masterToken: 'master' };
+const target = {
+  workspaceId: 'w',
+  hostId: 'local',
+  address: '10.213.0.2',
+  masterToken: 'master',
+};
 const control = { control: true };
 const signal = new AbortController().signal;
 
@@ -16,7 +22,7 @@ beforeAll(() => Logger.overrideLogger(false));
 beforeEach(() => {
   relay = new FakeStreamRelay();
   tokens = new WorkspaceStreamTokens(
-    relay,
+    new WorkspaceScreens(relay, {} as never),
     new WorkspaceStreamMetrics(new MetricsService()),
   );
 });

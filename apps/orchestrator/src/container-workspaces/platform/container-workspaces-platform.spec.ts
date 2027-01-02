@@ -44,7 +44,10 @@ describe('the health of container workspaces', () => {
       },
       countRunning(2),
       templates,
-      { firewallMissing } as never,
+      {
+        firewallMissing: (_hosts: unknown, network?: WorkspaceNetwork) =>
+          firewallMissing(network),
+      } as never,
     );
     contribution.onModuleInit();
     return { contribution, entry: registered[0], unregister };

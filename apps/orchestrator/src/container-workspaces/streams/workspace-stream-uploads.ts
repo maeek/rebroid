@@ -2,7 +2,6 @@ import { BadRequestException } from '@nestjs/common';
 import { machineFileLimits } from '@rebroid/core/contracts/machine-file-values';
 import { type Readable, Transform } from 'node:stream';
 import { errorBody } from '../../common/errors/error-body';
-import type { StreamRelayPort } from '../../stream-relay/contracts/stream-relay.port';
 import { downloadsPathOf, maxUploadsAtOnce } from '../files/workspace-paths';
 import {
   relayFailure,
@@ -10,6 +9,10 @@ import {
   tooManyUploads,
   uploadTooLarge,
 } from './workspace-stream-errors';
+import type {
+  WorkspaceScreens,
+  WorkspaceScreenTarget,
+} from './workspace-screens.service';
 
 const maxUploadBytes = machineFileLimits.workspaceUpload;
 
@@ -47,8 +50,8 @@ export class WorkspaceStreamUploads {
   private running = 0;
 
   constructor(
-    private readonly relay: Pick<StreamRelayPort, 'uploadToWorkspace'>,
-    private readonly address: string,
+    private readonly screens: Pick<WorkspaceScreens, 'upload'>,
+    private readonly target: WorkspaceScreenTarget,
     private readonly token: string,
     /** Ends with the stream. */
     private readonly signal: AbortSignal,
@@ -58,10 +61,10 @@ export class WorkspaceStreamUploads {
 
   /** Streams a file into the workspace. Fails with an HttpException, and leaves the rest of the body unread then. */
   async send({ path, bytes = 0, body, signal }: StreamUpload) {
-    const target = isUploadPath(path)
+    const folder = isUploadPath(path)
       ? downloadsPathOf(path, this.servesHome)
       : null;
-    if (target === null)
+    if (folder === null)
       throw new BadRequestException(
         errorBody('validation', 'The upload path is invalid.'),
       );
@@ -72,10 +75,10 @@ export class WorkspaceStreamUploads {
     // The relay hears of it too, but only while it listens.
     file.on('error', () => undefined);
     try {
-      await this.relay.uploadToWorkspace(
-        this.address,
+      await this.screens.upload(
+        this.target,
         this.token,
-        target,
+        folder,
         body.pipe(file),
         AbortSignal.any([this.signal, signal]),
       );

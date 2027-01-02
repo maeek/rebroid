@@ -10,11 +10,7 @@ import {
 import type { WorkspaceInput } from '@rebroid/core/contracts/workspace-input';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
-import {
-  parseJsonBody,
-  readBoundedStream,
-} from '../common/bounded-json-response';
-import { ResponseBodyLimitError } from '../common/bounded-response-body';
+import { parseJsonBody } from '../common/bounded-json-response';
 import {
   REMOTE_DESKTOP_SETTINGS,
   type RemoteDesktopSettingsStorage,
@@ -28,6 +24,7 @@ import {
   type WorkspaceStreamTarget,
   type WorkspaceTokens,
 } from './contracts/stream-relay.port';
+import { fileIn, folderIn, screenshotIn } from './contracts/workspace-answers';
 import { askRelay, relayAnswerOf, type RelayAnswer } from './relay-request';
 import { waitForRelay } from './wait-for-relay';
 
@@ -35,8 +32,6 @@ const HEALTH_TIMEOUT_MS = 2_000;
 /** Longer than the relay itself waits for a target: 3 s to look a name up and 12 s to connect, or 5 s and 10 s for an answer. */
 const ANSWER_TIMEOUT_MS = 20_000;
 const MAX_MESSAGE_BYTES = 8 * 1024 * 1024;
-const MAX_SCREENSHOT_BYTES = 32 * 1024 * 1024;
-const MAX_LISTING_BYTES = 16 * 1024 * 1024;
 
 const targetAddressHeader = 'x-target-address';
 const sessionTokenHeader = 'x-session-token';
@@ -52,17 +47,6 @@ const refusalSchema = z.object({
     'not_found',
   ]),
   problem: z.enum(remoteDesktopProblems).optional().catch(undefined),
-});
-
-const listingSchema = z.object({
-  entries: z.array(
-    z.object({
-      name: z.string(),
-      is_dir: z.boolean(),
-      size: z.number().nullable(),
-      mtime: z.string(),
-    }),
-  ),
 });
 
 interface RelayCall {
@@ -211,7 +195,7 @@ export class StreamRelayService implements StreamRelayPort {
     signal?: AbortSignal,
   ): Promise<Buffer> {
     const body = await this.read('screenshot', target, signal);
-    return this.whole(body, MAX_SCREENSHOT_BYTES, signal);
+    return screenshotIn(body, { signal, withinMs: ANSWER_TIMEOUT_MS });
   }
 
   async sendInputToWorkspace(
@@ -240,19 +224,7 @@ export class StreamRelayService implements StreamRelayPort {
   ): Promise<WorkspaceFolderEntry[]> {
     const query = new URLSearchParams({ path });
     const body = await this.read(`files?${query}`, target, signal);
-    const text = await this.whole(body, MAX_LISTING_BYTES, signal);
-    try {
-      return parseJsonBody(text.toString(), listingSchema).entries.map(
-        ({ name, is_dir, size, mtime }) => ({
-          name,
-          isFolder: is_dir,
-          bytes: is_dir ? null : size,
-          modified: mtime,
-        }),
-      );
-    } catch (cause) {
-      throw new StreamRelayError('upstream_refused', { cause });
-    }
+    return folderIn(body, { signal, withinMs: ANSWER_TIMEOUT_MS });
   }
 
   async openWorkspaceFile(
@@ -262,8 +234,7 @@ export class StreamRelayService implements StreamRelayPort {
   ): Promise<WorkspaceFileContent> {
     const query = new URLSearchParams({ path });
     const body = await this.read(`file?${query}`, target, signal);
-    const bytes = Number(body.headers['content-length'] ?? NaN);
-    return { bytes: Number.isSafeInteger(bytes) ? bytes : null, body };
+    return fileIn(body);
   }
 
   private async read(
@@ -283,32 +254,6 @@ export class StreamRelayService implements StreamRelayPort {
     });
     if (!body) throw new StreamRelayError('unavailable');
     return body;
-  }
-
-  /** Reads an answer to its end within the time the relay had to begin it. */
-  private async whole(
-    body: IncomingMessage,
-    maxBytes: number,
-    signal?: AbortSignal,
-  ) {
-    const late = AbortSignal.timeout(ANSWER_TIMEOUT_MS);
-    const close = () => body.destroy();
-    const ends = signal ? AbortSignal.any([signal, late]) : late;
-    ends.addEventListener('abort', close, { once: true });
-    if (ends.aborted) close();
-    try {
-      return await readBoundedStream(body, maxBytes);
-    } catch (cause) {
-      signal?.throwIfAborted();
-      throw new StreamRelayError(
-        cause instanceof ResponseBodyLimitError
-          ? 'upstream_refused'
-          : 'unavailable',
-        { cause },
-      );
-    } finally {
-      ends.removeEventListener('abort', close);
-    }
   }
 
   private async openTcp(

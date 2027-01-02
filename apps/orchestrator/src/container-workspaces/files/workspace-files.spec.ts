@@ -54,8 +54,8 @@ beforeAll(() => Logger.overrideLogger(false));
 
 beforeEach(async () => {
   w = await openStreamWorld();
-  files = new WorkspaceFilesService(w.targets, w.relay);
-  screenshots = new WorkspaceScreenshotsService(w.targets, w.relay);
+  files = new WorkspaceFilesService(w.targets, w.screens);
+  screenshots = new WorkspaceScreenshotsService(w.targets, w.screens);
   server = await serveControllers({
     controllers: [WorkspaceFilesController],
     providers: [

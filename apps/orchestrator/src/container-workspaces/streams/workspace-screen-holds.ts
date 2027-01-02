@@ -1,17 +1,11 @@
 import {
-  Inject,
   Injectable,
   Logger,
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
-import {
-  STREAM_RELAY,
-  StreamRelayError,
-  type StreamRelayPort,
-  type WorkspaceStreamTarget,
-} from '../../stream-relay/contracts/stream-relay.port';
+import { StreamRelayError } from '../../stream-relay/contracts/stream-relay.port';
 import { ContainerWorkspacesService } from '../lifecycle/container-workspaces.service';
 import {
   type WorkspaceChange,
@@ -19,6 +13,10 @@ import {
 } from '../lifecycle/workspace-changes';
 import { WorkspaceStatus } from '../lifecycle/workspace-status';
 import { pngSizeOf } from './png-size';
+import {
+  WorkspaceScreens,
+  type WorkspaceScreenTarget,
+} from './workspace-screens.service';
 import {
   type ScreenSize,
   WorkspaceSizeRequests,
@@ -65,7 +63,7 @@ export class WorkspaceScreenHolds implements OnModuleInit, OnModuleDestroy {
   private stopFollowing: () => void = () => undefined;
 
   constructor(
-    @Inject(STREAM_RELAY) private readonly relay: StreamRelayPort,
+    private readonly screens: WorkspaceScreens,
     private readonly tokens: WorkspaceStreamTokens,
     private readonly workspaces: ContainerWorkspacesService,
     private readonly changes: WorkspaceChanges,
@@ -88,7 +86,7 @@ export class WorkspaceScreenHolds implements OnModuleInit, OnModuleDestroy {
    */
   async hold(
     workspaceId: string,
-    target: WorkspaceStreamTarget,
+    target: WorkspaceScreenTarget,
     signal: AbortSignal,
   ): Promise<ScreenHold> {
     const token = newStreamSecret();
@@ -97,7 +95,7 @@ export class WorkspaceScreenHolds implements OnModuleInit, OnModuleDestroy {
     let size: ScreenSize | null;
     try {
       await this.tokens.holdInput(workspaceId, target, token, signal);
-      const picture = await this.relay.screenshotOfWorkspace(target, signal);
+      const picture = await this.screens.screenshot(target, signal);
       size = pngSizeOf(picture);
       if (!size) throw new StreamRelayError('upstream_refused');
     } catch (error) {

@@ -5,8 +5,11 @@ import {
   selkiesVersionOf,
 } from '@rebroid/core/container-workspaces/own-image';
 import { workspaceContainerSpec } from '@rebroid/core/container-workspaces/container';
+import { workspaceKind } from '@rebroid/core/container-workspaces/naming';
+import { workspaceNetworkOf } from '@rebroid/core/container-workspaces/network';
 import type { WorkspacePull } from '@rebroid/core/contracts/container-workspaces';
 import { randomBytes } from 'node:crypto';
+import { freemem } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
 import { getErrorMessage } from '../../common/error-message';
 import { isEngineUnavailable } from '../../common/errors/engine-unavailable';
@@ -16,24 +19,31 @@ import {
   type DockerImageRuntimePort,
 } from '../../docker/contracts/docker-image-runtime.port';
 import {
+  DOCKER_RESOURCE_RUNTIME,
+  type DockerResourceRuntimePort,
+} from '../../docker/contracts/docker-resource-runtime.port';
+import {
   MANAGED_CONTAINERS,
   type ManagedContainersPort,
+  SubnetInUseError,
 } from '../../docker/contracts/managed-containers.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type { NetworkPolicyTarget } from '../../network-policy/contracts/network-policy-targets.port';
 import { NetworkPolicyService } from '../../network-policy/services/network-policy.service';
 import {
-  selkiesClientVersion,
-  type StartImage,
-} from '../catalog/workspace-images';
+  HOST_DISK,
+  type HostDiskPort,
+} from '../../host-disk/contracts/host-disk.port';
+import type { StartImage } from '../catalog/workspace-images';
+import type { HostMemory, WorkspaceHost } from '../hosts/workspace-host';
 import {
   workspaceImageUnavailable,
-  workspaceImageUnsupported,
   workspaceNeedsFirewall,
 } from '../lifecycle/workspace-errors';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { workspaceOwner } from '../workspace-kind';
 import { pullProgress } from './image-pull-progress';
+import { assertSupportedSelkies } from './own-image-check';
 import {
   workspaceContainerOf,
   type WorkspaceStartup,
@@ -45,6 +55,7 @@ import {
   workspacePolicyTarget,
 } from './workspace-policy';
 
+const mebibyte = 1024 ** 2;
 const stopSeconds = 10;
 const policyAttempts = 10;
 const policyRetryMs = 500;
@@ -54,9 +65,9 @@ const hostTimeZone = () =>
   Intl.DateTimeFormat().resolvedOptions().timeZone ||
   'UTC';
 
-/** What a workspace has on the container engine and in the firewall. It knows nothing of rows, limits or callers. */
+/** The workspaces on Rebroid's own host, and its firewall. It knows nothing of rows, limits or callers. */
 @Injectable()
-export class WorkspaceRuntimeService {
+export class WorkspaceRuntimeService implements WorkspaceHost {
   private readonly logger = new Logger(WorkspaceRuntimeService.name);
   private readonly allowLan: boolean;
 
@@ -68,6 +79,9 @@ export class WorkspaceRuntimeService {
     private readonly images: DockerImageRuntimePort,
     private readonly policies: NetworkPolicyService,
     private readonly features: FeatureFlagsService,
+    @Inject(DOCKER_RESOURCE_RUNTIME)
+    private readonly engine: Pick<DockerResourceRuntimePort, 'hostCapacity'>,
+    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
   ) {
     this.allowLan = config.getOrThrow<boolean>(
       'app.containerWorkspaces.allowLan',
@@ -103,7 +117,25 @@ export class WorkspaceRuntimeService {
     return needsFirewall(network, this.allowLan);
   }
 
-  /** Pulls the image unless the engine has it. An abort returns at once, and the engine may finish the pull. */
+  async memory(): Promise<HostMemory> {
+    await this.disk.assertRoom();
+    const { memoryBytes } = await this.engine.hostCapacity();
+    return {
+      totalMb: memoryBytes && Math.floor(memoryBytes / mebibyte),
+      // Only Linux tells what programs can still get. Elsewhere the engine runs in a machine of its own.
+      freeMb:
+        process.platform === 'linux' ? Math.floor(freemem() / mebibyte) : null,
+    };
+  }
+
+  list() {
+    return this.containers.list(workspaceKind);
+  }
+
+  inspect(id: string) {
+    return this.containers.inspect(workspaceOwner(id));
+  }
+
   async ensureImage(
     { reference }: StartImage,
     signal: AbortSignal,
@@ -127,26 +159,34 @@ export class WorkspaceRuntimeService {
     }
   }
 
-  /**
-   * What an administrator's own image has inside, once the engine has it.
-   * Refuses one with another Selkies than the console's client, whose screen
-   * would stay black. One that does not say may well work.
-   */
   async examineOwnImage({ reference }: StartImage) {
     const [image, history] = await Promise.all([
       this.images.inspectImage(reference),
       this.images.imageHistory(reference),
     ]);
     const selkiesVersion = selkiesVersionOf(image, history);
-    if (selkiesVersion !== null && selkiesVersion !== selkiesClientVersion)
-      throw workspaceImageUnsupported(selkiesVersion, selkiesClientVersion);
+    assertSupportedSelkies(selkiesVersion);
     return {
       imageDigest: digestOf(image, reference) ?? '',
       selkiesVersion: selkiesVersion ?? '',
     };
   }
 
-  /** Creates the container without starting it. Its network must exist. */
+  async createNetwork({ id, networkName, subnet }: ContainerWorkspace) {
+    const { gateway } = workspaceNetworkOf(subnet);
+    try {
+      await this.containers.createNetwork(workspaceOwner(id), {
+        name: networkName,
+        subnet,
+        gateway,
+      });
+      return true;
+    } catch (error) {
+      if (error instanceof SubnetInUseError) return false;
+      throw error;
+    }
+  }
+
   async create(
     workspace: ContainerWorkspace,
     image: StartImage,
@@ -173,7 +213,6 @@ export class WorkspaceRuntimeService {
   /**
    * Starts the container behind its firewall policy: a guard blocks the whole
    * subnet until the policy is in place, and any failure stops the container.
-   * Returns why the container has no internet although it may use it, or null.
    */
   async start(workspace: ContainerWorkspace): Promise<string | null> {
     const { id } = workspace;
@@ -213,22 +252,10 @@ export class WorkspaceRuntimeService {
     return status !== 'error';
   }
 
-  /** Stops the container and keeps it with its policy, in case something else starts it. */
-  stop({ id }: Pick<ContainerWorkspace, 'id'>) {
+  stop(id: string) {
     return this.containers.stop(workspaceOwner(id), stopSeconds);
   }
 
-  /** Whether the container of the last start runs. Fails while the engine is silent. */
-  async observe({ id, containerId }: ContainerWorkspace) {
-    const state = await this.containers.inspect(workspaceOwner(id));
-    return {
-      running: state?.running ?? false,
-      /** Something else started a container that Rebroid did not protect. */
-      foreign: state !== null && state.containerId !== containerId,
-    };
-  }
-
-  /** Stops and removes the container, then its network and its firewall rules. The home volume stays. */
   async clear(id: string) {
     const owner = workspaceOwner(id);
     // A removal alone would kill the programs before they save.
@@ -238,6 +265,13 @@ export class WorkspaceRuntimeService {
     // Rules go last, so that the container is never without them.
     await this.policies.removeStartupGuard(id);
     await this.policies.remove({ id, networkPolicyRevision: 0 });
+  }
+
+  removeHome({
+    id,
+    homeVolume,
+  }: Pick<ContainerWorkspace, 'homeVolume' | 'id'>) {
+    return this.containers.removeVolume(workspaceOwner(id), homeVolume);
   }
 
   /**

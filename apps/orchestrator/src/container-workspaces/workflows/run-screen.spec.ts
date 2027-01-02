@@ -6,6 +6,7 @@ import {
   type StreamRelayErrorCode,
 } from '../../stream-relay/contracts/stream-relay.port';
 import { FakeStreamRelay } from '../streams/testing/fake-stream-relay';
+import { WorkspaceScreens } from '../streams/workspace-screens.service';
 import type { LiveWorkspace } from '../streams/workspace-stream-targets';
 import { RunScreen } from './run-screen';
 
@@ -26,7 +27,12 @@ const liveOf = (containerId = 'one'): LiveWorkspace => ({
     offers: { clipboard: true, uploads: true, downloads: true },
     servesHome: true,
   },
-  target: { address, masterToken: 'master' },
+  target: {
+    workspaceId: 'workspace',
+    hostId: 'local',
+    address,
+    masterToken: 'master',
+  },
   inputToken: 'input',
   timeZone: 'Etc/UTC',
   ownerUserId: 'owner',
@@ -39,7 +45,7 @@ const setup = () => {
   const holds: string[] = [];
   const world = { live: liveOf() as LiveWorkspace | null, isOver: false };
   const screen = new RunScreen({
-    relay,
+    screens: new WorkspaceScreens(relay, {} as never),
     findLive: async () => world.live,
     hold: async ({ run }) => {
       holds.push(`hold ${run.containerId}`);

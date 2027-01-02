@@ -44,6 +44,10 @@ export class WorkspaceTemplate {
   @Column({ type: 'simple-json' })
   groupIds!: string[];
 
+  /** The hosts its containers may run on. Null is every one, also of agents that come later. One may be gone. */
+  @Column({ type: 'simple-json', nullable: true })
+  hostIds!: string[] | null;
+
   /** Beside the settings, so that a gateway in use cannot be deleted. */
   @Column({ type: 'varchar', nullable: true })
   egressGatewayId!: string | null;

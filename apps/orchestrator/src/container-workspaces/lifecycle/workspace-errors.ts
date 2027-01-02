@@ -3,6 +3,7 @@ import {
   ConflictException,
   HttpException,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import type { WorkspaceProblem } from '@rebroid/core/contracts/container-workspaces';
 import { isEngineUnavailable } from '../../common/errors/engine-unavailable';
@@ -41,6 +42,41 @@ export const workspaceNeedsFirewall = (cause?: unknown) =>
       'The firewall service is not available, so nothing would limit what the workspace connects to.',
     ),
     { cause },
+  );
+
+/** `message` says what an administrator can do about it. */
+export const workspaceAgentUnavailable = (
+  message = 'The agent of the server is not connected.',
+  cause?: unknown,
+) =>
+  new ServiceUnavailableException(
+    errorBody('workspace_agent_unavailable', message, { retryable: true }),
+    { cause },
+  );
+
+export const workspaceAgentEngineUnavailable = (cause?: unknown) =>
+  new ServiceUnavailableException(
+    errorBody(
+      'container_engine_unavailable',
+      'The container engine of the server is unavailable.',
+      { retryable: true },
+    ),
+    { cause },
+  );
+
+export const workspaceAgentFailed = (cause?: unknown) =>
+  new BadGatewayException(
+    errorBody('upstream_error', 'The agent of the server could not do it.'),
+    { cause },
+  );
+
+/** The saved files were there, so the workspace starts nowhere else. */
+export const workspaceServerRemoved = () =>
+  new ConflictException(
+    errorBody(
+      'workspace_server_removed',
+      'The server that has the saved files was removed from Rebroid.',
+    ),
   );
 
 /** Why a workspace that ran was stopped. */

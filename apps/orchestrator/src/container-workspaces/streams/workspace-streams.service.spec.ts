@@ -236,7 +236,7 @@ describe('what ends a stream', () => {
     const id = await w.start();
     const { browser } = await w.open(id);
     w.workspaces.containers.silent = true;
-    await w.workspaces.views.observeEngine();
+    await w.workspaces.views.observe(['local']);
     await w.workspaces.changes.publish(id);
     await w.flush();
     expect(browser.closedWith).toBeNull();

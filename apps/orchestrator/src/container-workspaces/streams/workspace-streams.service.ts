@@ -1,7 +1,6 @@
 import type { WebSocket } from '@fastify/websocket';
 import {
   type BeforeApplicationShutdown,
-  Inject,
   Injectable,
   Logger,
   type OnModuleDestroy,
@@ -21,10 +20,6 @@ import {
   type RunningConsole,
 } from '../../console-sessions/console-sessions';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import {
-  STREAM_RELAY,
-  type StreamRelayPort,
-} from '../../stream-relay/contracts/stream-relay.port';
 import { ContainerWorkspacesService } from '../lifecycle/container-workspaces.service';
 import {
   type WorkspaceChange,
@@ -44,6 +39,7 @@ import {
   WorkspaceStreamMetrics,
 } from './workspace-stream-metrics';
 import { WorkspaceScreenHolds } from './workspace-screen-holds';
+import { WorkspaceScreens } from './workspace-screens.service';
 import { runStreamPipe } from './workspace-stream-pipe';
 import {
   endReasonOf,
@@ -123,7 +119,7 @@ export class WorkspaceStreamsService
     private readonly tokens: WorkspaceStreamTokens,
     private readonly holds: WorkspaceScreenHolds,
     private readonly metrics: WorkspaceStreamMetrics,
-    @Inject(STREAM_RELAY) private readonly relay: StreamRelayPort,
+    private readonly screens: WorkspaceScreens,
   ) {
     this.idleMs =
       config.getOrThrow<number>('app.containerWorkspaces.idleMinutes') * 60_000;
@@ -161,8 +157,8 @@ export class WorkspaceStreamsService
     { accountSessionId, rights }: CreateWorkspaceStream,
   ): Promise<WorkspaceStream> {
     return this.sessions.mint(caller.userId, async (attempt) => {
-      const run = await this.targets.forCaller(caller, id);
-      if (!this.relay.installed) throw workspaceRelayUnavailable();
+      const { hostId, ...run } = await this.targets.forCaller(caller, id);
+      if (!this.screens.isInstalled(hostId)) throw workspaceRelayUnavailable();
       const ticket = newStreamSecret();
       const { admitBy } = attempt.store({
         id: digestOfTicket(ticket),
@@ -289,19 +285,15 @@ export class WorkspaceStreamsService
     if (typeof target === 'string') return target;
     await this.tokens.admit(workspaceId, target, token, rights, signal);
     await this.turns.take(workspaceId, signal);
-    const workspace = await this.relay.openWorkspaceStream(
-      target.address,
-      token,
-      signal,
-    );
+    const workspace = await this.screens.openStream(target, token, signal);
     const onBytes = (direction: StreamDirection, bytes: number) =>
       this.metrics.transferred(direction, bytes);
     onEstablished();
     this.uploads.set(
       session.id,
       new WorkspaceStreamUploads(
-        this.relay,
-        target.address,
+        this.screens,
+        target,
         token,
         signal,
         (bytes) => {

@@ -1,10 +1,15 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { Column, Entity, PrimaryColumn, Unique } from 'typeorm';
 
 /** A container with a desktop or an app, which its owner uses in the console. */
 @Entity({ name: 'container_workspaces' })
+@Unique(['hostId', 'subnet'])
 export class ContainerWorkspace {
   @PrimaryColumn({ type: 'varchar' })
   id!: string;
+
+  /** `local`, or the host of an agent. A start may move a workspace without a kept home. */
+  @Column({ type: 'varchar', default: 'local' })
+  hostId!: string;
 
   @Column({ type: 'varchar', nullable: true })
   ownerUserId!: string | null;
@@ -48,8 +53,8 @@ export class ContainerWorkspace {
   @Column({ type: 'varchar' })
   networkName!: string;
 
-  /** The /28 of its network. No other workspace has it. */
-  @Column({ type: 'varchar', unique: true })
+  /** The /28 of its network. No other workspace on its host has it. */
+  @Column({ type: 'varchar' })
   subnet!: string;
 
   @Column({ type: 'varchar' })

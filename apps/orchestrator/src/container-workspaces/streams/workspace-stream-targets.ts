@@ -1,9 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
-import {
-  MANAGED_CONTAINERS,
-  type ManagedContainersPort,
-} from '../../docker/contracts/managed-containers.port';
-import type { WorkspaceStreamTarget } from '../../stream-relay/contracts/stream-relay.port';
+import { Injectable } from '@nestjs/common';
+import { WorkspaceHosts } from '../hosts/workspace-hosts.service';
 import { ContainerWorkspacesService } from '../lifecycle/container-workspaces.service';
 import { WorkspaceStatus } from '../lifecycle/workspace-status';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
@@ -16,14 +12,14 @@ import {
   timeZoneOf,
 } from '../runtime/workspace-container-spec';
 import { type Caller, canSeeWorkspace } from '../scope/caller';
-import { workspaceOwner } from '../workspace-kind';
+import type { WorkspaceScreenTarget } from './workspace-screens.service';
 import { workspaceNotRunning } from './workspace-stream-errors';
 import type { StreamSession, WorkspaceRun } from './workspace-stream-session';
 
 /** A running workspace, and how to reach its Selkies server. */
 export interface LiveWorkspace {
   run: WorkspaceRun;
-  target: WorkspaceStreamTarget;
+  target: WorkspaceScreenTarget;
   /** Null when its container takes no input from programs until its next start. */
   inputToken: string | null;
   /** What the clock in the container goes by. */
@@ -40,8 +36,7 @@ export class WorkspaceStreamTargets {
     private readonly workspaces: ContainerWorkspacesService,
     private readonly rows: ContainerWorkspacesRepository,
     private readonly status: WorkspaceStatus,
-    @Inject(MANAGED_CONTAINERS)
-    private readonly containers: ManagedContainersPort,
+    private readonly hosts: WorkspaceHosts,
   ) {}
 
   /** Fails unless the caller may see the workspace and it runs. */
@@ -60,15 +55,15 @@ export class WorkspaceStreamTargets {
   async forCaller(
     caller: Caller,
     id: string,
-  ): Promise<WorkspaceRun & { workspaceId: string }> {
-    const { run } = await this.reach(caller, id);
-    return { workspaceId: id, ...run };
+  ): Promise<WorkspaceRun & { workspaceId: string; hostId: string }> {
+    const { run, target } = await this.reach(caller, id);
+    return { workspaceId: id, hostId: target.hostId, ...run };
   }
 
   /** Where to open a ticket's stream now, or why it no longer can be. */
   async forSession(
     session: StreamSession,
-  ): Promise<WorkspaceStreamTarget | 'machine_stopped' | 'revoked'> {
+  ): Promise<WorkspaceScreenTarget | 'machine_stopped' | 'revoked'> {
     const row = await this.rows.find(session.workspaceId);
     if (!row) return 'machine_stopped';
     if (!canSeeWorkspace(session, row.ownerUserId)) return 'revoked';
@@ -84,7 +79,7 @@ export class WorkspaceStreamTargets {
     const change = this.status.operation(row.id);
     if (change && change.kind !== 'settling') return null;
     if (row.reservation || row.desiredState !== 'running') return null;
-    const state = await this.containers.inspect(workspaceOwner(row.id));
+    const state = await this.hosts.of(row.hostId).inspect(row.id);
     if (!state?.running || state.containerId !== row.containerId) return null;
     const masterToken = masterTokenOf(state.env);
     if (!masterToken) return null;
@@ -97,7 +92,12 @@ export class WorkspaceStreamTargets {
         offers: { clipboard, uploads, downloads },
         servesHome: servesHomeFolder(state.env),
       },
-      target: { address: row.address, masterToken },
+      target: {
+        workspaceId: row.id,
+        hostId: row.hostId,
+        address: row.address,
+        masterToken,
+      },
       inputToken: inputTokenOf(state.env),
       timeZone: timeZoneOf(state.env),
       ownerUserId: row.ownerUserId,

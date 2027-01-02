@@ -9,6 +9,7 @@ import {
   workspaceAudiences,
   workspaceHomeModes,
   workspaceImageCategories,
+  workspaceServerStates,
   workspaceSizeRange,
   workspaceTemplateLimits,
 } from "./container-workspace-values";
@@ -19,6 +20,7 @@ import {
   machineColorField,
   machineColorInputField,
 } from "./fields";
+import { localHostId } from "./host-values";
 import { named, openEnum, request } from "./schema";
 import { engineUnavailableSchema } from "./shared-answers";
 
@@ -44,7 +46,7 @@ export const workspaceStates = [
   "running",
   "stopping",
   "removing",
-  /** It should run, but the container engine does not answer. */
+  /** It should run, but its container engine or agent does not answer. */
   "unknown",
 ] as const;
 export type WorkspaceState = (typeof workspaceStates)[number];
@@ -77,6 +79,20 @@ export const containerWorkspaceSchema = named("ContainerWorkspaceDto", {
   color: machineColorField,
   ownerUserId: z.string().nullable(),
   state: openEnum(workspaceStates),
+  server: named("ContainerWorkspaceServerDto", {
+    id: z.string().meta({
+      description: "`local` is the server Rebroid runs on.",
+      example: "local",
+    }),
+    name: z.string().nullable().meta({
+      description:
+        "Null for Rebroid's own server without a name, and for an agent that was deleted.",
+    }),
+    state: openEnum(workspaceServerStates),
+  }).meta({
+    description:
+      "Where it ran last. One without saved files may start on another server.",
+  }),
   template: named("ContainerWorkspaceTemplateReferenceDto", {
     id: z.string(),
     name: z.string(),
@@ -315,6 +331,14 @@ export type WorkspaceTemplateSettings = z.output<
   typeof workspaceTemplateSettingsSchema
 >;
 
+const templateServersField = z
+  .array(z.union([z.literal(localHostId), z.uuid()]))
+  .min(1)
+  .max(workspaceTemplateLimits.servers)
+  .nullable();
+const templateServersNote =
+  "The ids of the servers its containers may run on, and null for every one. `local` is the server Rebroid runs on. Rebroid starts each on the one with the most free memory that the account may use.";
+
 export const saveWorkspaceTemplateSchema = request("SaveWorkspaceTemplateDto", {
   name: displayNameField.meta({ example: "Research browser" }),
   color: machineColorInputField,
@@ -337,6 +361,10 @@ export const saveWorkspaceTemplateSchema = request("SaveWorkspaceTemplateDto", {
       }),
     ])
     .meta({ id: "WorkspaceTemplateImageInputDto" }),
+  servers: templateServersField.optional().meta({
+    description: `${templateServersNote} Without it a new template runs on Rebroid's own server, and another keeps what it has.`,
+    example: ["local"],
+  }),
   home: z.enum(workspaceHomeModes),
   containersPerUser: z
     .int()
@@ -396,6 +424,9 @@ export const workspaceTemplateSchema = named("WorkspaceTemplateDto", {
     containers: z.number().meta({
       description: "How many containers accounts have from it.",
     }),
+    servers: z.array(z.string()).nullable().meta({
+      description: templateServersNote,
+    }),
   })
     .nullable()
     .meta({ description: "For administrators only, and null for others." }),
@@ -408,6 +439,24 @@ export const workspaceTemplatesSchema = named("WorkspaceTemplatesDto", {
   templates: z.array(workspaceTemplateSchema),
 });
 export type WorkspaceTemplates = z.output<typeof workspaceTemplatesSchema>;
+
+export const workspaceServersSchema = named("ContainerWorkspaceServersDto", {
+  servers: z.array(
+    named("ContainerWorkspaceServerDetailsDto", {
+      id: z.string().meta({ example: "local" }),
+      name: z.string().nullable().meta({
+        description: "Null for Rebroid's own server without a name.",
+      }),
+      state: openEnum(workspaceServerStates),
+      problem: problemSchema.nullable().meta({
+        description:
+          "Why no container can start there now, or null. Set only for a server that is `ready`.",
+      }),
+      freeMemoryMb: z.number().nullable(),
+    }),
+  ),
+});
+export type WorkspaceServers = z.output<typeof workspaceServersSchema>;
 
 export const clearedWorkspaceOwnersSchema = named("ClearedWorkspaceOwnersDto", {
   cleared: z.number().meta({

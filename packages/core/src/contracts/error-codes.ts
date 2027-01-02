@@ -191,6 +191,8 @@ const workspaceErrorCodes = [
   "workspace_count_reached",
   "workspace_limit_reached",
   "workspace_host_memory",
+  "workspace_agent_unavailable",
+  "workspace_server_removed",
   "workspace_network_unavailable",
   "workspace_template_unavailable",
   "workspace_template_unfit",

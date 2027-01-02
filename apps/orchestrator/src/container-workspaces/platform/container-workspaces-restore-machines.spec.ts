@@ -35,6 +35,7 @@ beforeEach(async () => {
     world.workspaces,
     world.status,
     { openDeviceLimit, groupsOf: async () => [] },
+    world.hosts,
   );
 });
 afterEach(() => world.close());

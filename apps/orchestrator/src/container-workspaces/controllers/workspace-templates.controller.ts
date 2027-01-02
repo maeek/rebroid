@@ -12,10 +12,13 @@ import {
 import {
   type SaveWorkspaceTemplate,
   saveWorkspaceTemplateSchema,
+  type WorkspaceServers,
   type WorkspaceTemplate,
   type WorkspaceTemplates,
 } from '@rebroid/core/contracts/container-workspaces';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import { WorkspaceHosts } from '../hosts/workspace-hosts.service';
+import { assertManager } from '../scope/assert-manager';
 import type { Caller } from '../scope/caller';
 import { CallerParam } from '../scope/caller.decorator';
 import { WorkspaceTemplatesService } from '../templates/workspace-templates.service';
@@ -25,7 +28,10 @@ import { CONTAINER_WORKSPACES_FEATURE } from '../workspace-kind';
 @Controller('container-workspaces/templates')
 @RequiresFeature(CONTAINER_WORKSPACES_FEATURE)
 export class WorkspaceTemplatesController {
-  constructor(private readonly templates: WorkspaceTemplatesService) {}
+  constructor(
+    private readonly templates: WorkspaceTemplatesService,
+    private readonly hosts: WorkspaceHosts,
+  ) {}
 
   /**
    * The templates the caller can start from: every one in the `all` scope,
@@ -50,6 +56,16 @@ export class WorkspaceTemplatesController {
     @Body({ schema: saveWorkspaceTemplateSchema }) dto: SaveWorkspaceTemplate,
   ): Promise<WorkspaceTemplate> {
     return this.templates.create(caller, dto);
+  }
+
+  /**
+   * The servers a template can put its containers on: Rebroid's own, and those
+   * of the agents whose Docker is on. Forbidden outside the `all` scope.
+   */
+  @Get('servers')
+  servers(@CallerParam() caller: Caller): Promise<WorkspaceServers> {
+    assertManager(caller);
+    return this.hosts.describe();
   }
 
   /** One template. Not found when it is not offered to the caller. */

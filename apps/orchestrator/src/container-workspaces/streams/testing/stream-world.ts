@@ -11,6 +11,7 @@ import {
   workspaceAuthorizePath,
 } from '../workspace-stream-access.client';
 import { sandboxedOrigin } from '../workspace-stream-session';
+import { WorkspaceScreens } from '../workspace-screens.service';
 import { WorkspaceScreenHolds } from '../workspace-screen-holds';
 import { WorkspaceStreamMetrics } from '../workspace-stream-metrics';
 import { WorkspaceStreamTargets } from '../workspace-stream-targets';
@@ -79,11 +80,12 @@ export const openStreamWorld = async ({ idleMinutes = 60 } = {}) => {
     workspaces.workspaces,
     workspaces.rows,
     workspaces.status,
-    workspaces.containers,
+    workspaces.hosts,
   );
-  const tokens = new WorkspaceStreamTokens(relay, streamMetrics);
+  const screens = new WorkspaceScreens(relay, workspaces.hosts);
+  const tokens = new WorkspaceStreamTokens(screens, streamMetrics);
   const holds = new WorkspaceScreenHolds(
-    relay,
+    screens,
     tokens,
     workspaces.workspaces,
     workspaces.changes,
@@ -100,7 +102,7 @@ export const openStreamWorld = async ({ idleMinutes = 60 } = {}) => {
     tokens,
     holds,
     streamMetrics,
-    relay,
+    screens,
   );
   streams.onModuleInit();
 
@@ -196,6 +198,7 @@ export const openStreamWorld = async ({ idleMinutes = 60 } = {}) => {
 
   return {
     targets,
+    screens,
     holds,
     workspaces,
     streams,

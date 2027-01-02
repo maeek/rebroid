@@ -10,6 +10,9 @@ export type WorkspaceChange =
   | { kind: 'changed'; workspace: ContainerWorkspaceView }
   | { kind: 'removed'; id: string };
 
+const toldOf = ({ state, server }: ContainerWorkspaceView) =>
+  `${state} on ${server.id} ${server.state}`;
+
 /** Tells the rest of this process about each change of a workspace, in order and after it is saved. */
 @Injectable()
 export class WorkspaceChanges {
@@ -45,16 +48,16 @@ export class WorkspaceChanges {
     });
   }
 
-  /** Publishes those whose state is no longer the one last told, as after a read of the engine. */
+  /** Publishes those whose state, or that of their server, is no longer the one last told, as after a read of the engine. */
   async publishNewStates(rows: readonly ContainerWorkspace[]) {
     for (const row of rows)
-      if (this.toldStates.get(row.id) !== this.views.view(row).state)
+      if (this.toldStates.get(row.id) !== toldOf(this.views.view(row)))
         await this.publish(row.id);
   }
 
   private tell(change: WorkspaceChange) {
     if (change.kind === 'changed')
-      this.toldStates.set(change.workspace.id, change.workspace.state);
+      this.toldStates.set(change.workspace.id, toldOf(change.workspace));
     else this.toldStates.delete(change.id);
     for (const listener of this.listeners) listener(change);
   }

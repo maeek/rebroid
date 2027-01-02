@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { workspaceKind } from '@rebroid/core/container-workspaces/naming';
+import { localHostId } from '@rebroid/core/contracts/host-values';
 import {
   OWNER_OPEN_DEVICE_LIMIT,
   type OwnerOpenDeviceLimitPort,
@@ -8,6 +9,7 @@ import type {
   RestoreMachine,
   RestoreMachines,
 } from '../../restore-machines/contracts/restore-machines.port';
+import { WorkspaceHosts } from '../hosts/workspace-hosts.service';
 import { ContainerWorkspacesService } from '../lifecycle/container-workspaces.service';
 import { WorkspaceStatus } from '../lifecycle/workspace-status';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
@@ -26,17 +28,28 @@ export class ContainerWorkspacesRestoreMachines implements RestoreMachines {
     private readonly status: WorkspaceStatus,
     @Inject(OWNER_OPEN_DEVICE_LIMIT)
     private readonly limits: OwnerOpenDeviceLimitPort,
+    private readonly hosts: WorkspaceHosts,
   ) {}
 
   async list(): Promise<RestoreMachine[]> {
     return (await this.rows.list()).map(
-      ({ id, name, desiredState, reservation, keepHome, cleanRun }) => ({
+      ({
+        id,
+        hostId,
+        name,
+        desiredState,
+        reservation,
+        keepHome,
+        cleanRun,
+      }) => ({
         id,
         name,
+        // One whose agent is away cannot be stopped, and Rebroid finds out about it when the agent is back.
         running:
-          desiredState === 'running' ||
-          reservation !== null ||
-          this.status.operation(id) !== undefined,
+          (hostId === localHostId || this.hosts.stateOf(hostId) === 'ready') &&
+          (desiredState === 'running' ||
+            reservation !== null ||
+            this.status.operation(id) !== undefined),
         losesFiles: !keepHome || cleanRun,
       }),
     );

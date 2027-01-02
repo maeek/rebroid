@@ -11,7 +11,7 @@ import {
 } from '../../health/contracts/health-contribution-registry.port';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
 import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
-import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
+import { WorkspacePlacement } from '../hosts/workspace-placement.service';
 import { networkOf, storedNetworkOf } from '../templates/template-settings';
 import { CONTAINER_WORKSPACES_FEATURE } from '../workspace-kind';
 
@@ -29,7 +29,7 @@ export class ContainerWorkspacesHealthContribution
     private readonly registry: HealthContributionRegistryPort,
     private readonly workspaces: ContainerWorkspacesRepository,
     private readonly templates: WorkspaceTemplatesRepository,
-    private readonly runtime: WorkspaceRuntimeService,
+    private readonly placement: WorkspacePlacement,
   ) {}
 
   onModuleInit() {
@@ -61,11 +61,14 @@ export class ContainerWorkspacesHealthContribution
 
   /** Where the deployment opens the local network, only a template that limits or routes the traffic needs the firewall. */
   private async whatCannotStart() {
-    if (this.runtime.firewallMissing()) return 'Containers';
+    if (this.placement.firewallMissing(null)) return 'Containers';
     const templates = await this.templates.list();
     const blocked = templates.some((template) => {
       const network = template.enabled ? storedNetworkOf(template) : null;
-      return network && this.runtime.firewallMissing(networkOf({ network }));
+      return (
+        network &&
+        this.placement.firewallMissing(template.hostIds, networkOf({ network }))
+      );
     });
     return blocked ? 'Some containers' : null;
   }

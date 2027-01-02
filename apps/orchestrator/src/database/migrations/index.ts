@@ -43,6 +43,7 @@ import { AddAlertDestinationOpenToAll1800000049000 } from './1800000049000-add-a
 import { AddZones1800000051000 } from './1800000051000-add-zones';
 import { AddRemoteDesktopHosts1800000052000 } from './1800000052000-add-remote-desktop-hosts';
 import { AddVolumeSizeHosts1800000053000 } from './1800000053000-add-volume-size-hosts';
+import { AddContainerWorkspaceHosts1800000054000 } from './1800000054000-add-container-workspace-hosts';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -94,6 +95,7 @@ export const orchestratorMigrations = [
   AddZones1800000051000,
   AddRemoteDesktopHosts1800000052000,
   AddVolumeSizeHosts1800000053000,
+  AddContainerWorkspaceHosts1800000054000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

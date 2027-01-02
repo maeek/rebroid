@@ -64,6 +64,7 @@ export const workspaceTemplateLimits = {
   description: 300,
   imageReference: 512,
   groups: 256,
+  servers: 256,
   containersPerUser: { min: 1, max: 20 },
   /** 0 means that it never stops by itself. */
   idleMinutes: { min: 1, max: 10_080 },
@@ -102,6 +103,21 @@ export const isWorkspaceRegistryUrl = (value: string): boolean => {
 /** `kept` gives each container a home folder that outlives a stop. With `temporary` it goes with the container. */
 export const workspaceHomeModes = ["kept", "temporary"] as const;
 export type WorkspaceHomeMode = (typeof workspaceHomeModes)[number];
+
+/** Whether containers can run on a server now. */
+export const workspaceServerStates = [
+  "ready",
+  /** Its agent is not connected. */
+  "away",
+  /** Its agent is older than containers on agents. */
+  "outdated",
+  "no-engine",
+  /** An administrator turned the agent off. */
+  "off",
+  /** The agent was deleted. Nothing is left of the containers that it ran. */
+  "removed",
+] as const;
+export type WorkspaceServerState = (typeof workspaceServerStates)[number];
 
 export const workspaceAudiences = ["everyone", "groups"] as const;
 export type WorkspaceAudience = (typeof workspaceAudiences)[number];

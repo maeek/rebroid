@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { localHostId } from '@rebroid/core/contracts/host-values';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
   check,
@@ -56,8 +57,8 @@ export class ContainerWorkspacesSecurityAuditContribution implements SecurityAud
           : check('workspace_lan_access', 'in_place', 'blocked'),
       ];
     }
-    // None can start now. Those that already run keep the rules the host still has.
-    const running = await this.workspaces.countRunning();
+    // None can start now. Those that already run keep the rules the host still has. Agents have a firewall of their own.
+    const running = await this.workspaces.countRunning(localHostId);
     return [
       running > 0
         ? check(

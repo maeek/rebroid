@@ -5,10 +5,6 @@ import {
   BROWSER_FEEDS,
   type BrowserFeed,
 } from '../browser-events/contracts/browser-feed.port';
-import {
-  LOCAL_ENGINE,
-  type LocalEnginePort,
-} from '../docker/contracts/local-engine.port';
 import { ManagedRuntimesModule } from '../docker/contracts/managed-runtimes.module';
 import {
   MANAGED_RUNTIMES,
@@ -17,8 +13,8 @@ import {
 import { DockerModule } from '../docker/docker.module';
 import { EgressGatewaysModule } from '../egress-gateways/egress-gateways.module';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
-import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { HealthContributionsModule } from '../health/health-contributions.module';
+import { HostAgentsModule } from '../host-agents/host-agents.module';
 import { MetricsModule } from '../metrics/metrics.module';
 import {
   NETWORK_POLICY_TARGETS,
@@ -57,6 +53,8 @@ import { ContainerWorkspaceFeed } from './feed/container-workspace-feed';
 import { WorkspaceFilesController } from './files/workspace-files.controller';
 import { WorkspaceFilesService } from './files/workspace-files.service';
 import { WorkspaceScreenshotsService } from './files/workspace-screenshots.service';
+import { WorkspaceHosts } from './hosts/workspace-hosts.service';
+import { WorkspacePlacement } from './hosts/workspace-placement.service';
 import { ContainerWorkspacesService } from './lifecycle/container-workspaces.service';
 import { WorkspaceChanges } from './lifecycle/workspace-changes';
 import { WorkspaceEgressRoutesService } from './lifecycle/workspace-egress-routes.service';
@@ -77,9 +75,11 @@ import { WorkspaceTemplatesRepository } from './persistence/workspace-templates.
 import { ContainerWorkspacesHealthContribution } from './platform/container-workspaces-health.contribution';
 import { ContainerWorkspacesRestoreMachines } from './platform/container-workspaces-restore-machines';
 import { ContainerWorkspacesSecurityAuditContribution } from './platform/container-workspaces-security-audit.contribution';
+import { WorkspaceFeatureSupport } from './platform/workspace-feature-support';
 import { WorkspaceRegistriesService } from './registries/workspace-registries.service';
 import { WorkspacePolicyTargets } from './runtime/workspace-policy-targets';
 import { WorkspaceRuntimeService } from './runtime/workspace-runtime.service';
+import { WorkspaceScreens } from './streams/workspace-screens.service';
 import { WorkspaceScreenHolds } from './streams/workspace-screen-holds';
 import { WorkspaceStreamAccessClient } from './streams/workspace-stream-access.client';
 import { WorkspaceStreamMetrics } from './streams/workspace-stream-metrics';
@@ -93,7 +93,6 @@ import { WorkspaceStartPlans } from './templates/workspace-start-plans.service';
 import { WorkspaceTemplateRules } from './templates/workspace-template-rules.service';
 import { WorkspaceTemplatesService } from './templates/workspace-templates.service';
 import { ContainerWorkspaceWorkflowTargetProvider } from './workflows/container-workspace-workflow-target.provider';
-import { CONTAINER_WORKSPACES_FEATURE } from './workspace-kind';
 
 /** Containers with a desktop or an app, behind `feature.container-workspaces`. */
 @Module({
@@ -102,6 +101,7 @@ import { CONTAINER_WORKSPACES_FEATURE } from './workspace-kind';
     DockerModule,
     EgressGatewaysModule,
     FeatureFlagsModule,
+    HostAgentsModule,
     HealthContributionsModule,
     ManagedRuntimesModule,
     MetricsModule,
@@ -143,6 +143,8 @@ import { CONTAINER_WORKSPACES_FEATURE } from './workspace-kind';
     WorkspaceChanges,
     WorkspaceQuotaService,
     WorkspaceRuntimeService,
+    WorkspaceHosts,
+    WorkspacePlacement,
     WorkspacePolicyTargets,
     WorkspaceCatalogService,
     WorkspaceTemplateRules,
@@ -152,6 +154,7 @@ import { CONTAINER_WORKSPACES_FEATURE } from './workspace-kind';
     WorkspaceEgressRoutesService,
     WorkspaceWatchService,
     WorkspaceFeatureShutdownService,
+    WorkspaceFeatureSupport,
     WorkspaceImagesInUse,
     WorkspaceImageMaintenance,
     ContainerWorkspacesScheduledTaskActions,
@@ -163,6 +166,7 @@ import { CONTAINER_WORKSPACES_FEATURE } from './workspace-kind';
     WorkspaceStreamAccessClient,
     WorkspaceStreamTargets,
     WorkspaceStreamTokens,
+    WorkspaceScreens,
     WorkspaceScreenHolds,
     WorkspaceStreamsService,
     WorkspaceFilesService,
@@ -186,14 +190,9 @@ export class ContainerWorkspacesModule {
     targets: WorkspacePolicyTargets,
     streams: WorkspaceStreamsService,
     restored: ContainerWorkspacesRestoreMachines,
-    features: FeatureFlagsService,
-    @Inject(LOCAL_ENGINE) localEngine: LocalEnginePort,
+    support: WorkspaceFeatureSupport,
   ) {
-    // They run on the engine of this server, so Docker through an agent is not enough.
-    features.registerSupportProbe({
-      features: [CONTAINER_WORKSPACES_FEATURE],
-      probe: () => localEngine.requirement(),
-    });
+    support.register();
     feeds.push(feed);
     runtimes.push({
       kind: workspaces.kind,

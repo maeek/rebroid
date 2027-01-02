@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { workspaceDownloadsFolder } from '@rebroid/core/contracts/container-workspace-values';
 import { machineFileLimits } from '@rebroid/core/contracts/machine-file-values';
 import type {
@@ -14,12 +14,11 @@ import {
 import { byKindAndName, numberedName } from '../../common/machine-file-names';
 import { zonedTime } from '../../common/zoned-time';
 import {
-  STREAM_RELAY,
   StreamRelayError,
-  type StreamRelayPort,
   type WorkspaceFileContent,
 } from '../../stream-relay/contracts/stream-relay.port';
 import type { Caller } from '../scope/caller';
+import { WorkspaceScreens } from '../streams/workspace-screens.service';
 import {
   relayFailure,
   streamUploadsOff,
@@ -60,7 +59,7 @@ export class WorkspaceFilesService {
 
   constructor(
     private readonly targets: WorkspaceStreamTargets,
-    @Inject(STREAM_RELAY) private readonly relay: StreamRelayPort,
+    private readonly screens: WorkspaceScreens,
   ) {}
 
   async list(caller: Caller, id: string, path: string): Promise<MachineFiles> {
@@ -90,7 +89,7 @@ export class WorkspaceFilesService {
     const live = await this.giving(caller, id);
     const top = topFolderOf(caller.userId, live);
     return this.asked(
-      this.relay.openWorkspaceFile(live.target, this.served(live, top, path)),
+      this.screens.openFile(live.target, this.served(live, top, path)),
     );
   }
 
@@ -134,8 +133,8 @@ export class WorkspaceFilesService {
         limitError: uploadTooLarge,
         consume: (body) =>
           this.asked(
-            this.relay.uploadToWorkspace(
-              live.target.address,
+            this.screens.upload(
+              live.target,
               live.target.masterToken,
               encodedPath(pathOf(free)),
               body,
@@ -171,7 +170,7 @@ export class WorkspaceFilesService {
   }
 
   private entriesOf(live: LiveWorkspace, top: string, path: string) {
-    const listing = this.relay.listWorkspaceFolder(
+    const listing = this.screens.listFolder(
       live.target,
       this.served(live, top, path),
     );

@@ -5,10 +5,6 @@ import type { WorkspaceState } from '@rebroid/core/contracts/container-workspace
 import { waitForOperation } from '../../common/wait-for-operation';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
-  STREAM_RELAY,
-  type StreamRelayPort,
-} from '../../stream-relay/contracts/stream-relay.port';
-import {
   type MachinePowerPort,
   type MachineReading,
   requireAwaitedState,
@@ -38,6 +34,7 @@ import { WorkspaceChanges } from '../lifecycle/workspace-changes';
 import { WorkspaceStatus } from '../lifecycle/workspace-status';
 import type { Caller } from '../scope/caller';
 import { WorkspaceScreenHolds } from '../streams/workspace-screen-holds';
+import { WorkspaceScreens } from '../streams/workspace-screens.service';
 import { WorkspaceStreamTargets } from '../streams/workspace-stream-targets';
 import { CONTAINER_WORKSPACES_FEATURE } from '../workspace-kind';
 import { waitForWorkspaceState } from './container-workspace-state-wait';
@@ -93,7 +90,7 @@ export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetP
     private readonly changes: WorkspaceChanges,
     private readonly targets: WorkspaceStreamTargets,
     private readonly holds: WorkspaceScreenHolds,
-    @Inject(STREAM_RELAY) private readonly relay: StreamRelayPort,
+    private readonly screens: WorkspaceScreens,
   ) {
     registry.register(this);
   }
@@ -131,7 +128,7 @@ export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetP
       name: '',
       authorization,
       screen: new RunScreen({
-        relay: this.relay,
+        screens: this.screens,
         findLive: async () => {
           this.assertFeatureOn();
           return this.targets.find(caller, id);

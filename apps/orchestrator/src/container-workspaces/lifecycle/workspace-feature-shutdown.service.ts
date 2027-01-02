@@ -5,12 +5,15 @@ import {
   type OnModuleInit,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { localHostId } from '@rebroid/core/contracts/host-values';
+import { getErrorMessage } from '../../common/error-message';
 import { errorBody } from '../../common/errors/error-body';
 import type {
   FeatureShutdownHandler,
   FeatureShutdownImpactItem,
 } from '../../feature-flags/contracts/feature-shutdown-handler';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import { WorkspaceHosts } from '../hosts/workspace-hosts.service';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
 import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
@@ -27,7 +30,8 @@ const holdsRuntime = (row: ContainerWorkspace) =>
 /**
  * Stops the workspaces after the feature is turned off and removes their
  * containers and networks. The workspaces and the homes that are kept stay.
- * Also stops those that need the firewall after it is turned off.
+ * Those of an agent that is away are stopped when it comes back. Also stops
+ * those that need the firewall of this server after it is turned off.
  */
 @Injectable()
 export class WorkspaceFeatureShutdownService
@@ -42,9 +46,13 @@ export class WorkspaceFeatureShutdownService
     private readonly workspaces: ContainerWorkspacesService,
     private readonly runtime: WorkspaceRuntimeService,
     private readonly status: WorkspaceStatus,
+    private readonly hosts: WorkspaceHosts,
   ) {}
 
   onModuleInit() {
+    this.unregister.push(
+      this.hosts.subscribe((hostId) => void this.stopReturned(hostId)),
+    );
     this.register({
       feature: CONTAINER_WORKSPACES_FEATURE,
       impact: () => this.impact(),
@@ -76,12 +84,47 @@ export class WorkspaceFeatureShutdownService
     this.logger.log(
       `Turning container workspaces off for feature revision ${revision}.`,
     );
-    const rows = await this.rows.list();
-    await this.stopEach(
-      rows.filter((row) => holdsRuntime(row) || this.status.operation(row.id)),
-      signal,
-      (id) => this.workspaces.shutDown(id),
+    const rows = (await this.rows.list()).filter(
+      (row) => holdsRuntime(row) || this.status.operation(row.id),
     );
+    const reachable = rows.filter(({ hostId }) => this.isReachable(hostId));
+    if (reachable.length < rows.length)
+      this.logger.warn(
+        `${rows.length - reachable.length} container workspaces are on agents that are away. They stop when their agent comes back.`,
+      );
+    await this.stopEach(reachable, signal, (id) =>
+      this.workspaces.shutDown(id),
+    );
+  }
+
+  /** Stops what an agent still runs from before containers were turned off. It never rejects. */
+  private async stopReturned(hostId: string) {
+    if (!this.isTurnedOff() || this.hosts.stateOf(hostId) !== 'ready') return;
+    try {
+      for (const row of await this.rows.list())
+        if (row.hostId === hostId && holdsRuntime(row) && this.isTurnedOff())
+          await this.workspaces.shutDown(row.id);
+    } catch (error) {
+      this.logger.warn(
+        `Could not stop the container workspaces of host ${hostId}: ${getErrorMessage(error)}`,
+      );
+    }
+  }
+
+  private isReachable(hostId: string) {
+    return (
+      hostId === localHostId ||
+      ['ready', 'removed'].includes(this.hosts.stateOf(hostId))
+    );
+  }
+
+  /** By an administrator. A missing engine turns nothing off. */
+  private isTurnedOff() {
+    return this.features
+      .getManifest()
+      .features.some(
+        ({ key, enabled }) => key === CONTAINER_WORKSPACES_FEATURE && !enabled,
+      );
   }
 
   private async stopUnprotected(signal: AbortSignal) {
@@ -93,7 +136,10 @@ export class WorkspaceFeatureShutdownService
   /** The running ones that may not run without the firewall. */
   private async behindFirewall() {
     const rows = await this.rows.listRunning();
-    return rows.filter((row) => this.runtime.runsBehindFirewall(row));
+    return rows.filter(
+      (row) =>
+        row.hostId === localHostId && this.runtime.runsBehindFirewall(row),
+    );
   }
 
   private register(handler: FeatureShutdownHandler) {

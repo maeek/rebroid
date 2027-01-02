@@ -1,4 +1,5 @@
 import { workspaceResourceNames } from '@rebroid/core/container-workspaces/naming';
+import { localHostId } from '@rebroid/core/contracts/host-values';
 import { randomUUID } from 'node:crypto';
 import { basename, join } from 'node:path';
 import { refuseNewerOrchestratorDatabase } from '../../database/schema-compatibility';
@@ -266,10 +267,10 @@ const stopWorkspaces = async (
   resourcePrefix: string,
 ): Promise<PreparedOrchestratorSummary['workspaces']> => {
   const rows = (await manager.query(
-    'SELECT id, name, keepHome FROM container_workspaces ORDER BY name, id',
-  )) as Array<{ id: string; name: string; keepHome: number }>;
+    'SELECT id, hostId, name, keepHome FROM container_workspaces ORDER BY name, id',
+  )) as Array<{ id: string; hostId: string; name: string; keepHome: number }>;
   const workspaces: PreparedOrchestratorSummary['workspaces'] = [];
-  for (const { id, name, keepHome } of rows) {
+  for (const { id, hostId, name, keepHome } of rows) {
     const names = workspaceResourceNames(resourcePrefix, id);
     const homeVolume = keepHome ? names.keptHome : names.temporaryHome;
     await manager.query(
@@ -279,7 +280,12 @@ const stopWorkspaces = async (
        WHERE id = ?`,
       [names.network, homeVolume, id],
     );
-    workspaces.push({ id, name, homeVolume: keepHome ? homeVolume : null });
+    workspaces.push({
+      id,
+      name,
+      // The files of one behind an agent are on that agent's host.
+      homeVolume: keepHome && hostId === localHostId ? homeVolume : null,
+    });
   }
   return workspaces;
 };

@@ -32,10 +32,14 @@ export class WorkspaceStatus {
   /** When each workspace stops because nobody watches it, once that is near. */
   private readonly stops = new Map<string, Date>();
   /** The running containers by workspace. */
-  private readonly running = new Map<string, string>();
+  private readonly running = new Map<
+    string,
+    { hostId: string; containerId: string }
+  >();
   /** Those whose screen a workflow uses. */
   private readonly heldScreens = new Set<string>();
-  private engineSilent = true;
+  /** The hosts that answered when they were asked last. */
+  private readonly answering = new Set<string>();
   /** Counts the changes, so that a slow read of the engine does not undo a newer one. */
   private revision = 0;
   private readonly changedAt = new Map<string, number>();
@@ -129,33 +133,41 @@ export class WorkspaceStatus {
   }
 
   /** What a change left behind: the container that runs, or null for none. */
-  setRunning(id: string, containerId: string | null) {
+  setRunning(
+    { id, hostId }: Pick<ContainerWorkspace, 'hostId' | 'id'>,
+    containerId: string | null,
+  ) {
     this.revision += 1;
     this.changedAt.set(id, this.revision);
-    // The engine has just done what the change asked.
-    this.engineSilent = false;
-    if (containerId) this.running.set(id, containerId);
+    // The host has just done what the change asked.
+    this.answering.add(hostId);
+    if (containerId) this.running.set(id, { hostId, containerId });
     else this.running.delete(id);
   }
 
-  /** Call it before the engine is read, and pass the result to `observed`. */
+  /** Call it before a host is read, and pass the result to `observed`. */
   beginObservation() {
     return this.revision;
   }
 
-  /** Null for an engine that did not answer, which says nothing about the containers. */
+  /** Null for a host that did not answer, which says nothing about its containers. */
   observed(
+    hostId: string,
     since: number,
     containers: readonly ManagedContainerListing[] | null,
   ) {
-    this.engineSilent = containers === null;
-    if (!containers) return;
+    if (!containers) {
+      this.answering.delete(hostId);
+      return;
+    }
+    this.answering.add(hostId);
     const changedSince = (id: string) => (this.changedAt.get(id) ?? 0) > since;
-    for (const id of this.running.keys())
-      if (!changedSince(id)) this.running.delete(id);
+    for (const [id, running] of this.running)
+      if (running.hostId === hostId && !changedSince(id))
+        this.running.delete(id);
     for (const { ownerId, containerId, running } of containers)
       if (running && !changedSince(ownerId))
-        this.running.set(ownerId, containerId);
+        this.running.set(ownerId, { hostId, containerId });
   }
 
   /** The state to show. Only the container of the last start counts as running. */
@@ -164,8 +176,10 @@ export class WorkspaceStatus {
     if (operation && operation.kind !== 'settling') return operation.kind;
     if (row.reservation) return 'unknown';
     if (row.desiredState === 'stopped') return 'stopped';
-    if (this.engineSilent) return 'unknown';
-    return this.running.get(row.id) === row.containerId ? 'running' : 'stopped';
+    if (!this.answering.has(row.hostId)) return 'unknown';
+    return this.running.get(row.id)?.containerId === row.containerId
+      ? 'running'
+      : 'stopped';
   }
 
   private failed(

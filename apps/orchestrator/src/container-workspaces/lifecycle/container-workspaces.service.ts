@@ -17,36 +17,26 @@ import type {
 import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
 import { getErrorMessage } from '../../common/error-message';
-import {
-  MANAGED_CONTAINERS,
-  SubnetInUseError,
-  type ManagedContainersPort,
-} from '../../docker/contracts/managed-containers.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import {
-  HOST_DISK,
-  type HostDiskPort,
-} from '../../host-disk/contracts/host-disk.port';
 import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
+import type { WorkspaceHost } from '../hosts/workspace-host';
+import { WorkspaceHosts } from '../hosts/workspace-hosts.service';
+import { WorkspacePlacement } from '../hosts/workspace-placement.service';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import {
   ContainerWorkspacesRepository,
   WorkspaceClaimLostError,
 } from '../persistence/container-workspaces.repository';
 import { findFreeSubnet } from '../runtime/workspace-subnets';
-import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
 import { type Caller, canSeeWorkspace } from '../scope/caller';
 import {
   type WorkspaceStartPlan,
   WorkspaceStartPlans,
 } from '../templates/workspace-start-plans.service';
-import {
-  CONTAINER_WORKSPACES_FEATURE,
-  workspaceOwner,
-} from '../workspace-kind';
+import { CONTAINER_WORKSPACES_FEATURE } from '../workspace-kind';
 import { WorkspaceChanges } from './workspace-changes';
 import {
   firewallTurnedOff,
@@ -83,24 +73,22 @@ export class ContainerWorkspacesService {
   private readonly logger = new Logger(ContainerWorkspacesService.name);
   private readonly prefix: string;
   private readonly subnetRanges: string[];
-  /** Subnets the engine refused, because something else on the host uses them. */
-  private readonly refusedSubnets = new Set<string>();
+  /** Subnets that each host refused, because something else there uses them. */
+  private readonly refusedSubnets = new Map<string, Set<string>>();
 
   constructor(
     config: ConfigService,
     private readonly workspaces: ContainerWorkspacesRepository,
     private readonly plans: WorkspaceStartPlans,
     private readonly quota: WorkspaceQuotaService,
-    private readonly runtime: WorkspaceRuntimeService,
+    private readonly hosts: WorkspaceHosts,
+    private readonly placement: WorkspacePlacement,
     private readonly status: WorkspaceStatus,
     private readonly views: WorkspaceViews,
     private readonly changes: WorkspaceChanges,
     private readonly features: FeatureFlagsService,
-    @Inject(MANAGED_CONTAINERS)
-    private readonly containers: ManagedContainersPort,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
-    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
   ) {
     this.prefix = config.getOrThrow<string>('app.docker.resourcePrefix');
     this.subnetRanges = config.getOrThrow<string[]>(
@@ -109,7 +97,8 @@ export class ContainerWorkspacesService {
   }
 
   async get(caller: Caller, id: string): Promise<ContainerWorkspaceView> {
-    await this.views.observeEngine();
+    const { hostId } = await this.visible(caller, id);
+    await this.views.observe([hostId]);
     return this.views.view(await this.visible(caller, id));
   }
 
@@ -127,8 +116,7 @@ export class ContainerWorkspacesService {
     { templateId, keepHome = true }: CreateContainerWorkspace,
   ): Promise<ContainerWorkspaceView> {
     this.admission.assertOpen('device_change');
-    await this.disk.assertRoom();
-    const host = await this.quota.hostMemory();
+    const answers = await this.placement.ask(caller, templateId);
     const id = randomUUID();
     const names = workspaceResourceNames(this.prefix, id);
     const ownerUserId = caller.userId;
@@ -140,11 +128,16 @@ export class ContainerWorkspacesService {
         manager,
         { ...snapshot, ownerUserId },
         maxOpenMachines,
-        host,
+      );
+      const hostId = await this.placement.choose(
+        manager,
+        { caller, template, homeHostId: null, workspace: snapshot },
+        answers,
       );
       const keepsHome = keepHome && template.home !== 'temporary';
       const row = await this.workspaces.insert(manager, {
         id,
+        hostId,
         ...snapshot,
         name: firstFreeName(
           template.name,
@@ -156,7 +149,7 @@ export class ContainerWorkspacesService {
         desiredState: 'running',
         containerId: null,
         networkName: names.network,
-        ...(await this.freeSubnet(manager)),
+        ...(await this.freeSubnet(manager, hostId)),
         homeVolume: keepsHome ? names.keptHome : names.temporaryHome,
         keepHome: keepsHome,
         cleanRun: false,
@@ -188,8 +181,12 @@ export class ContainerWorkspacesService {
       if (row.desiredState === 'running' && !row.reservation)
         return this.views.view(row);
     }
-    await this.disk.assertRoom();
-    const host = await this.quota.hostMemory();
+    const homeHostId = row.keepHome ? row.hostId : null;
+    const answers = await this.placement.ask(
+      caller,
+      row.templateId,
+      homeHostId,
+    );
     const { claimed, plan } = await this.admit(async (manager) => {
       const fresh = await this.workspaces.find(id, manager);
       if (!fresh) throw workspaceNotFound();
@@ -200,12 +197,26 @@ export class ContainerWorkspacesService {
         manager,
         { ...plan.snapshot, ownerUserId: fresh.ownerUserId },
         maxOpenMachines,
-        host,
+      );
+      const hostId = await this.placement.choose(
+        manager,
+        {
+          caller,
+          template: plan.template,
+          homeHostId,
+          workspace: plan.snapshot,
+        },
+        answers,
       );
       const claimed = await this.workspaces.claim(
         fresh,
         {
           ...plan.snapshot,
+          // Its addresses may be taken there.
+          ...(hostId !== fresh.hostId && {
+            hostId,
+            ...(await this.freeSubnet(manager, hostId)),
+          }),
           cleanRun: clean && fresh.keepHome,
           desiredState: 'running',
         },
@@ -362,9 +373,12 @@ export class ContainerWorkspacesService {
           await this.halt(claimed, interrupted);
           return;
         }
-        const { running, foreign } = await this.runtime.observe(claimed);
-        if (running && !foreign && claimed.desiredState === 'running') {
-          this.status.setRunning(id, claimed.containerId);
+        const container = await this.hosts.of(claimed.hostId).inspect(id);
+        const running = container?.running ?? false;
+        // Something else may have started a container that Rebroid did not protect.
+        const isOwn = container?.containerId === claimed.containerId;
+        if (running && isOwn && claimed.desiredState === 'running') {
+          this.status.setRunning(claimed, claimed.containerId);
           await this.workspaces.update(claimed, { reservation: null });
           return;
         }
@@ -379,13 +393,11 @@ export class ContainerWorkspacesService {
     ).done;
   }
 
-  /** Removes a container whose workspace is gone, and leaves a home that was kept. */
-  async clearOrphan(id: string) {
-    await this.runtime.clear(id);
-    await this.containers.removeVolume(
-      workspaceOwner(id),
-      this.temporaryHomeOf(id),
-    );
+  /** Removes a container whose workspace is gone from the host, and leaves a home that was kept. */
+  async clearOrphan(hostId: string, id: string) {
+    const host = this.hosts.of(hostId);
+    await host.clear(id);
+    await host.removeHome({ id, homeVolume: this.temporaryHomeOf(id) });
   }
 
   private temporaryHomeOf(id: string) {
@@ -405,13 +417,13 @@ export class ContainerWorkspacesService {
 
   /** Removes all that the workspace has on the engine but a home that is kept. */
   private async clear(row: ContainerWorkspace) {
-    await this.runtime.clear(row.id);
+    await this.hosts.of(row.hostId).clear(row.id);
     // Only now is nothing left that uses it.
     if (!this.keepsRun(row)) await this.removeHome(this.withRunHome(row));
   }
 
-  private removeHome({ id, homeVolume }: ContainerWorkspace) {
-    return this.containers.removeVolume(workspaceOwner(id), homeVolume);
+  private removeHome(row: ContainerWorkspace) {
+    return this.hosts.of(row.hostId).removeHome(row);
   }
 
   /** Whether the files of this run outlive it. */
@@ -429,7 +441,7 @@ export class ContainerWorkspacesService {
   /** Stops the workspace. What an interrupted change left is removed, as its container may lack its policy. */
   private async halt(row: ContainerWorkspace, interrupted = false) {
     if (this.keepsRun(row) && !interrupted) {
-      await this.runtime.stop(row);
+      await this.hosts.of(row.hostId).stop(row.id);
       await this.settledAsStopped(row);
       return;
     }
@@ -466,10 +478,11 @@ export class ContainerWorkspacesService {
     { image, startup }: Pick<WorkspaceStartPlan, 'image' | 'startup'>,
   ) {
     const { id } = admitted;
+    const host = this.hosts.of(admitted.hostId);
     this.begin(id, 'starting', async (signal) => {
       let row = admitted;
       try {
-        await this.runtime.ensureImage(image, signal, (pull) => {
+        await host.ensureImage(image, signal, (pull) => {
           this.status.setPull(id, pull);
           void this.changes.publish(id);
         });
@@ -478,12 +491,12 @@ export class ContainerWorkspacesService {
         if (row.imageReference !== null)
           row = await this.workspaces.update(
             row,
-            await this.runtime.examineOwnImage(image),
+            await host.examineOwnImage(image),
           );
         // Every start gets a new container, so it also gets a new token and a clean system.
         await this.clear(row);
-        row = await this.createNetwork(row);
-        const containerId = await this.runtime.create(
+        row = await this.createNetwork(host, row);
+        const containerId = await host.create(
           this.withRunHome(row),
           image,
           startup,
@@ -491,13 +504,13 @@ export class ContainerWorkspacesService {
         row = await this.workspaces.update(row, { containerId });
         signal.throwIfAborted();
         this.features.assertEnabled(CONTAINER_WORKSPACES_FEATURE);
-        const warning = await this.runtime.start(row);
+        const warning = await host.start(row);
         signal.throwIfAborted();
         await this.workspaces.update(row, {
           lastViewedAt: new Date(),
           reservation: null,
         });
-        this.status.setRunning(id, containerId);
+        this.status.setRunning(row, containerId);
         if (warning) {
           // It names the gateway, which only administrators may know.
           this.logger.warn(`Container workspace ${id}: ${warning}`);
@@ -524,40 +537,42 @@ export class ContainerWorkspacesService {
   }
 
   private async createNetwork(
+    host: WorkspaceHost,
     row: ContainerWorkspace,
   ): Promise<ContainerWorkspace> {
     let current = isWithinRanges(this.subnetRanges, row.subnet)
       ? row
       : await this.moveToFreeSubnet(row);
     for (let retry = 0; ; retry += 1) {
-      const { subnet, gateway } = workspaceNetworkOf(current.subnet);
-      try {
-        await this.containers.createNetwork(workspaceOwner(row.id), {
-          name: row.networkName,
-          subnet,
-          gateway,
-        });
-        return current;
-      } catch (error) {
-        if (!(error instanceof SubnetInUseError)) throw error;
-        this.refusedSubnets.add(subnet);
-        if (retry === subnetRetries) throw workspaceNetworkUnavailable();
-        current = await this.moveToFreeSubnet(current);
-      }
+      if (await host.createNetwork(current)) return current;
+      this.refusedOn(row.hostId).add(current.subnet);
+      if (retry === subnetRetries) throw workspaceNetworkUnavailable();
+      current = await this.moveToFreeSubnet(current);
     }
   }
 
   private moveToFreeSubnet(row: ContainerWorkspace) {
     return this.workspaces.transaction(async (manager) =>
-      this.workspaces.update(row, await this.freeSubnet(manager), manager),
+      this.workspaces.update(
+        row,
+        await this.freeSubnet(manager, row.hostId),
+        manager,
+      ),
     );
   }
 
-  private async freeSubnet(manager: EntityManager) {
-    const used = await this.workspaces.usedSubnets(manager);
+  private refusedOn(hostId: string) {
+    const refused = this.refusedSubnets.get(hostId) ?? new Set();
+    this.refusedSubnets.set(hostId, refused);
+    return refused;
+  }
+
+  private async freeSubnet(manager: EntityManager, hostId: string) {
+    const used = await this.workspaces.usedSubnets(manager, hostId);
+    const refused = this.refusedOn(hostId);
     const free = findFreeSubnet(
       this.subnetRanges,
-      (subnet) => used.has(subnet) || this.refusedSubnets.has(subnet),
+      (subnet) => used.has(subnet) || refused.has(subnet),
     );
     if (!free) throw workspaceNetworkUnavailable();
     const { subnet, address } = workspaceNetworkOf(free);
@@ -574,7 +589,7 @@ export class ContainerWorkspacesService {
       desiredState: 'stopped',
       reservation: null,
     });
-    this.status.setRunning(row.id, null);
+    this.status.setRunning(row, null);
   }
 
   /**

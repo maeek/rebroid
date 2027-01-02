@@ -4,9 +4,11 @@ import {
   type OnApplicationBootstrap,
   type OnModuleDestroy,
 } from '@nestjs/common';
+import { localHostId } from '@rebroid/core/contracts/host-values';
 import { getErrorMessage } from '../../common/error-message';
 import { type ManagedContainerListing } from '../../docker/contracts/managed-containers.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import { WorkspaceHosts } from '../hosts/workspace-hosts.service';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
 import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
@@ -31,27 +33,33 @@ export class WorkspaceWatchService
   implements OnApplicationBootstrap, OnModuleDestroy
 {
   private readonly logger = new Logger(WorkspaceWatchService.name);
-  private unsubscribe?: () => void;
+  private unsubscribe: (() => void)[] = [];
   private timer?: NodeJS.Timeout;
   private checking?: Promise<void>;
+  /** An agent came or left during a check, which may have asked it before. */
+  private outdated = false;
 
   constructor(
     private readonly features: FeatureFlagsService,
     private readonly rows: ContainerWorkspacesRepository,
     private readonly workspaces: ContainerWorkspacesService,
     private readonly runtime: WorkspaceRuntimeService,
+    private readonly hosts: WorkspaceHosts,
     private readonly status: WorkspaceStatus,
     private readonly views: WorkspaceViews,
     private readonly changes: WorkspaceChanges,
   ) {}
 
   onApplicationBootstrap() {
-    this.unsubscribe = this.features.subscribe(() => this.follow());
+    this.unsubscribe = [
+      this.features.subscribe(() => this.follow()),
+      this.hosts.subscribe(() => this.agentChanged()),
+    ];
     this.follow();
   }
 
   onModuleDestroy() {
-    this.unsubscribe?.();
+    for (const unsubscribe of this.unsubscribe) unsubscribe();
     this.stopTimer();
   }
 
@@ -65,8 +73,17 @@ export class WorkspaceWatchService
       })
       .finally(() => {
         this.checking = undefined;
+        if (!this.outdated) return;
+        this.outdated = false;
+        if (this.timer) void this.check();
       });
     return this.checking;
+  }
+
+  private agentChanged() {
+    if (!this.timer) return;
+    if (this.checking) this.outdated = true;
+    else void this.check();
   }
 
   private follow() {
@@ -86,18 +103,32 @@ export class WorkspaceWatchService
   }
 
   private async run() {
+    const hostIds = new Set([
+      localHostId,
+      ...this.hosts.ready(),
+      ...(await this.rows.usedHostIds()),
+    ]);
     // The containers come first: a container is made after its row, so one without a row is an orphan.
-    const { data: containers } = await this.views.observeEngine();
+    const listings = await this.views.observe([...hostIds]);
     const rows = await this.rows.list();
     await this.changes.publishNewStates(rows);
-    if (!containers) return;
-    await this.removeOrphans(containers, rows);
-    for (const row of rows)
-      if (!this.status.operation(row.id) && !this.agrees(row, containers))
-        await this.workspaces.settle(row.id);
-    for (const row of await this.rows.list())
-      if (this.runtime.firewallTurnedOff(row)) await this.stopUnprotected(row);
+    // A slow host must not keep the others waiting.
+    await Promise.all(
+      [...listings].map(async ([hostId, containers]) => {
+        if (!containers) return;
+        const here = rows.filter((row) => row.hostId === hostId);
+        await this.removeOrphans(hostId, containers, here);
+        for (const row of here)
+          if (!this.status.operation(row.id) && !this.agrees(row, containers))
+            await this.workspaces.settle(row.id);
+      }),
+    );
+    for (const row of await this.rows.list()) {
+      if (!listings.get(row.hostId)) continue;
+      if (row.hostId === localHostId && this.runtime.firewallTurnedOff(row))
+        await this.stopUnprotected(row);
       else await this.checkIdle(row);
+    }
   }
 
   private agrees(
@@ -115,6 +146,7 @@ export class WorkspaceWatchService
 
   /** The engine lists only containers with the labels of this installation. */
   private async removeOrphans(
+    hostId: string,
     containers: readonly ManagedContainerListing[],
     rows: readonly ContainerWorkspace[],
   ) {
@@ -126,7 +158,7 @@ export class WorkspaceWatchService
       );
       // One that cannot be removed now must not keep the check from the others.
       await this.workspaces
-        .clearOrphan(ownerId)
+        .clearOrphan(hostId, ownerId)
         .catch((error: unknown) =>
           this.logger.warn(
             `Could not remove the container of ${ownerId}: ${getErrorMessage(error)}`,

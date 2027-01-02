@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { type EntityManager, In, IsNull, Not, type Repository } from 'typeorm';
 import { workspaceKind } from '@rebroid/core/container-workspaces/naming';
+import { localHostId } from '@rebroid/core/contracts/host-values';
 import type { ManagedRuntimeOwner } from '../../docker/contracts/managed-runtimes.port';
 
 import {
@@ -26,6 +27,7 @@ type WorkspacePatch = Partial<
       | 'cleanRun'
       | 'containerId'
       | 'desiredState'
+      | 'hostId'
       | 'lastViewedAt'
       | 'reservation'
       | 'subnet'
@@ -104,8 +106,21 @@ export class ContainerWorkspacesRepository implements ManagedRuntimeOwner {
     return this.rows.count();
   }
 
-  countRunning() {
-    return this.rows.countBy({ desiredState: 'running' });
+  /** Those on one host, or on all of them. */
+  countRunning(hostId?: string) {
+    return this.rows.countBy({
+      desiredState: 'running',
+      ...(hostId !== undefined && { hostId }),
+    });
+  }
+
+  /** The hosts that have a workspace. */
+  async usedHostIds(): Promise<string[]> {
+    const rows = await this.rows
+      .createQueryBuilder('workspace')
+      .select('DISTINCT workspace.hostId', 'hostId')
+      .getRawMany<{ hostId: string }>();
+    return rows.map(({ hostId }) => hostId);
   }
 
   listRunning() {
@@ -120,9 +135,10 @@ export class ContainerWorkspacesRepository implements ManagedRuntimeOwner {
     });
   }
 
-  /** Those that may have a container, for the firewall. */
+  /** Those that may have a container on Rebroid's own host, for its firewall. */
   listWithContainer(ids?: string[]) {
     return this.rows.findBy({
+      hostId: localHostId,
       containerId: Not(IsNull()),
       ...(ids && { id: In(ids) }),
     });
@@ -136,13 +152,17 @@ export class ContainerWorkspacesRepository implements ManagedRuntimeOwner {
     return new Set(rows.map(({ id }) => id));
   }
 
-  /** What the running workspaces of one owner, or of everyone, may use together. */
-  async runningTotals(manager: EntityManager, ownerUserId?: string) {
+  /** What the running workspaces of one owner, or on one host, may use together. */
+  async runningTotals(
+    manager: EntityManager,
+    of: Partial<Pick<ContainerWorkspace, 'hostId' | 'ownerUserId'>>,
+  ) {
     const running = await manager.getRepository(ContainerWorkspace).find({
       select: { id: true, cpus: true, memoryMb: true },
       where: {
         desiredState: 'running',
-        ...(ownerUserId !== undefined && { ownerUserId }),
+        ...(of.hostId !== undefined && { hostId: of.hostId }),
+        ...(of.ownerUserId && { ownerUserId: of.ownerUserId }),
       },
     });
     return running.reduce(
@@ -155,10 +175,13 @@ export class ContainerWorkspacesRepository implements ManagedRuntimeOwner {
     );
   }
 
-  async usedSubnets(manager: EntityManager): Promise<ReadonlySet<string>> {
+  async usedSubnets(
+    manager: EntityManager,
+    hostId: string,
+  ): Promise<ReadonlySet<string>> {
     const rows = await manager
       .getRepository(ContainerWorkspace)
-      .find({ select: { id: true, subnet: true } });
+      .find({ select: { id: true, subnet: true }, where: { hostId } });
     return new Set(rows.map(({ subnet }) => subnet));
   }
 

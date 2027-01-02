@@ -59,12 +59,12 @@ export class WorkspaceTemplatesRepository implements OnModuleInit {
     this.names.set(template.id, template.name);
   }
 
-  /** False when it was deleted meanwhile. A colour left out stays. */
+  /** False when it was deleted meanwhile. A colour or the hosts left out stay. */
   async replace({
     id,
     ...template
-  }: Omit<WorkspaceTemplate, 'color' | 'createdAt'> &
-    Partial<Pick<WorkspaceTemplate, 'color'>>) {
+  }: Omit<WorkspaceTemplate, 'color' | 'createdAt' | 'hostIds'> &
+    Partial<Pick<WorkspaceTemplate, 'color' | 'hostIds'>>) {
     const { affected } = await this.rows.update({ id }, template);
     if (affected) this.names.set(id, template.name);
     return Boolean(affected);

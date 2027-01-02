@@ -110,6 +110,7 @@ const standsBesideTheDomains = [
         "console-sessions",
         "docker",
         "egress-gateways",
+        "host-agents",
         "network-policy",
         "stream-relay",
         ...platformModules,
@@ -205,7 +206,7 @@ const sharedModuleConsumers = [
     name: "orchestrator-host-agents-consumers",
     severity: "error",
     from: {
-      path: "^apps/orchestrator/src/(?!(?:docker|host-agents|host-metrics|libvirt|remote-desktops)/|app\\.module\\.spec\\.ts$)",
+      path: "^apps/orchestrator/src/(?!(?:container-workspaces|docker|host-agents|host-metrics|libvirt|remote-desktops)/|app\\.module\\.spec\\.ts$)",
     },
     to: { path: orchestratorDomainPath(["host-agents"]) },
   },
@@ -502,7 +503,7 @@ module.exports = {
       name: "agent-protocol-consumers",
       severity: "error",
       from: {
-        path: "^(?:apps/(?!orchestrator/(?:src/(?:docker|host-agents|host-metrics|libvirt|remote-desktops)|benchmarks)/|host-agent/src/)|packages/(?!agent-protocol/|engine-adapter/|libvirt-adapter/))",
+        path: "^(?:apps/(?!orchestrator/(?:src/(?:container-workspaces|docker|host-agents|host-metrics|libvirt|remote-desktops)|benchmarks)/|host-agent/src/)|packages/(?!agent-protocol/|engine-adapter/|libvirt-adapter/))",
       },
       to: {
         path: "^(?:packages/agent-protocol/|@rebroid/agent-protocol(?:/|$))",

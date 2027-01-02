@@ -5,7 +5,7 @@ import { ContainerWorkspaceWorkflowTargetProvider } from '../container-workspace
 /** Lets workflows use the workspaces of a world. */
 export const registerWorkspaceTarget = (
   targets: WorkflowTargetsPort,
-  { workspaces, targets: streamTargets, holds, relay }: StreamWorld,
+  { workspaces, targets: streamTargets, holds, screens }: StreamWorld,
 ) =>
   new ContainerWorkspaceWorkflowTargetProvider(
     targets,
@@ -15,5 +15,5 @@ export const registerWorkspaceTarget = (
     workspaces.changes,
     streamTargets,
     holds,
-    relay,
+    screens,
   );

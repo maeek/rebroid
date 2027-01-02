@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "vitest";
 import { createServer, type RequestListener } from "node:http";
 import { duplexPair } from "node:stream";
+import { text } from "node:stream/consumers";
 import { WorkspaceClient } from "./workspace-client";
 
 const servers: ReturnType<typeof createServer>[] = [];
@@ -34,8 +35,7 @@ test("asks a workspace over a link that is no socket", async () => {
   });
   await client.setTokens("10.213.0.18", "master", {}, signal);
   const body = await client.screenshot("10.213.0.18", "master", signal);
-  const chunks = await Array.fromAsync(body as AsyncIterable<Buffer>);
-  expect(Buffer.concat(chunks).toString()).toBe("picture");
+  expect(await text(body)).toBe("picture");
   expect(asked).toEqual(["POST /api/tokens", "GET /api/screenshot"]);
 });
 

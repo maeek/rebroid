@@ -1,20 +1,19 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { WorkspaceStreamRights } from '@rebroid/core/contracts/container-workspace-streams';
 import { getErrorMessage } from '../../common/error-message';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
 import { waitForOperation } from '../../common/wait-for-operation';
+import type { WorkspaceTokens } from '../../stream-relay/contracts/stream-relay.port';
 import {
-  STREAM_RELAY,
-  type StreamRelayPort,
-  type WorkspaceStreamTarget,
-  type WorkspaceTokens,
-} from '../../stream-relay/contracts/stream-relay.port';
+  WorkspaceScreens,
+  type WorkspaceScreenTarget,
+} from './workspace-screens.service';
 import { WorkspaceStreamMetrics } from './workspace-stream-metrics';
 
 const withdrawTimeoutMs = 5_000;
 
 interface TokenTable {
-  target: WorkspaceStreamTarget;
+  target: WorkspaceScreenTarget;
   tokens: Map<string, WorkspaceTokens[string]>;
 }
 
@@ -32,14 +31,14 @@ export class WorkspaceStreamTokens {
   private readonly writes = new KeyedSerialQueue<string>();
 
   constructor(
-    @Inject(STREAM_RELAY) private readonly relay: StreamRelayPort,
+    private readonly screens: WorkspaceScreens,
     private readonly metrics: WorkspaceStreamMetrics,
   ) {}
 
   /** Lets the token open a stream. Always `withdraw` it later, also after a failure: the workspace may have it. */
   admit(
     workspaceId: string,
-    target: WorkspaceStreamTarget,
+    target: WorkspaceScreenTarget,
     token: string,
     { control }: WorkspaceStreamRights,
     signal: AbortSignal,
@@ -60,7 +59,7 @@ export class WorkspaceStreamTokens {
    */
   holdInput(
     workspaceId: string,
-    target: WorkspaceStreamTarget,
+    target: WorkspaceScreenTarget,
     token: string,
     signal: AbortSignal,
   ): Promise<void> {
@@ -75,7 +74,7 @@ export class WorkspaceStreamTokens {
 
   private add(
     workspaceId: string,
-    target: WorkspaceStreamTarget,
+    target: WorkspaceScreenTarget,
     token: string,
     rights: WorkspaceTokens[string],
     signal: AbortSignal,
@@ -113,7 +112,7 @@ export class WorkspaceStreamTokens {
   private async write(workspaceId: string, signal: AbortSignal) {
     const table = this.tables.get(workspaceId);
     if (!table) return;
-    await this.relay.setWorkspaceTokens(
+    await this.screens.setTokens(
       table.target,
       Object.fromEntries(table.tokens),
       signal,

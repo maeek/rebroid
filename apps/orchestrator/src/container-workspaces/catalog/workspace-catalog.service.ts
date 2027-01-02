@@ -8,8 +8,8 @@ import {
   STREAM_RELAY,
   type StreamRelayPort,
 } from '../../stream-relay/contracts/stream-relay.port';
+import { WorkspacePlacement } from '../hosts/workspace-placement.service';
 import { WorkspaceQuotaService } from '../lifecycle/workspace-quota.service';
-import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
 import { OfferedImages } from './offered-images.service';
 
 /** What a template can be made of, and what this deployment allows. */
@@ -21,7 +21,7 @@ export class WorkspaceCatalogService {
     config: ConfigService,
     private readonly images: OfferedImages,
     private readonly quota: WorkspaceQuotaService,
-    private readonly runtime: WorkspaceRuntimeService,
+    private readonly placement: WorkspacePlacement,
     @Inject(STREAM_RELAY)
     private readonly relay: Pick<StreamRelayPort, 'installed'>,
   ) {
@@ -46,7 +46,7 @@ export class WorkspaceCatalogService {
       })),
       limits: this.quota.limits,
       idleMinutes: this.idleMinutes || null,
-      firewallMissing: this.runtime.firewallMissing(),
+      firewallMissing: this.placement.firewallMissing(null),
       relayInstalled: this.relay.installed,
     };
   }

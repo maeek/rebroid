@@ -4,6 +4,7 @@ import type {
   SaveWorkspaceTemplate,
   WorkspaceTemplateSettings,
 } from '@rebroid/core/contracts/container-workspaces';
+import { localHostId } from '@rebroid/core/contracts/host-values';
 import { ipv4CidrsOverlap } from '@rebroid/core/firewall/policy';
 import { errorBody } from '../../common/errors/error-body';
 import {
@@ -120,6 +121,21 @@ export class WorkspaceTemplateRules {
           'Egress gateways need the features Egress gateways and Firewall enforcement.',
       };
     return null;
+  }
+
+  /** The servers come from the template, and a gateway is on Rebroid's own. */
+  serversProblemOf(
+    servers: readonly string[] | null | undefined,
+    { network }: Pick<WorkspaceTemplateSettings, 'network'>,
+  ): SettingsProblem | null {
+    if (network.egressGatewayId === null) return null;
+    return !servers || servers.includes(localHostId)
+      ? null
+      : {
+          field: 'servers',
+          message:
+            'An egress gateway is on the server of Rebroid alone, so the template has to run there.',
+        };
   }
 
   /** Refuses a gateway that does not exist. A template that has one keeps it from being deleted. */

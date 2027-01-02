@@ -5,6 +5,7 @@ import type {
   WorkspaceTemplate as WorkspaceTemplateView,
   WorkspaceTemplates,
 } from '@rebroid/core/contracts/container-workspaces';
+import { localHostId } from '@rebroid/core/contracts/host-values';
 import { machineColorOf } from '@rebroid/core/machines/colors';
 import { randomUUID } from 'node:crypto';
 import { QueryFailedError } from 'typeorm';
@@ -13,11 +14,11 @@ import { unknownEgressGatewayError } from '../../egress-gateways/contracts/egres
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { bareImageId } from '../catalog/image-ids';
 import { OfferedImages } from '../catalog/offered-images.service';
+import { WorkspacePlacement } from '../hosts/workspace-placement.service';
 import { WorkspaceChanges } from '../lifecycle/workspace-changes';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
 import type { WorkspaceTemplate } from '../persistence/workspace-template.entity';
 import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
-import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
 import type { Caller } from '../scope/caller';
 import { assertManager } from '../scope/assert-manager';
 import {
@@ -53,7 +54,7 @@ export class WorkspaceTemplatesService {
     private readonly templates: WorkspaceTemplatesRepository,
     private readonly workspaces: ContainerWorkspacesRepository,
     private readonly rules: WorkspaceTemplateRules,
-    private readonly runtime: WorkspaceRuntimeService,
+    private readonly placement: WorkspacePlacement,
     private readonly changes: WorkspaceChanges,
     private readonly features: FeatureFlagsService,
   ) {
@@ -91,6 +92,8 @@ export class WorkspaceTemplatesService {
         id,
         ...this.columnsOf(id, request),
         color: request.color ?? null,
+        hostIds:
+          request.servers === undefined ? [localHostId] : request.servers,
         createdAt: now,
         updatedAt: now,
       };
@@ -107,10 +110,15 @@ export class WorkspaceTemplatesService {
     request: SaveWorkspaceTemplate,
   ): Promise<WorkspaceTemplateView> {
     assertManager(caller);
-    await this.save(request, async () => {
+    const servers =
+      request.servers === undefined
+        ? (await this.templates.find(id))?.hostIds
+        : request.servers;
+    await this.save({ ...request, servers }, async () => {
       const replaced = await this.templates.replace({
         id,
         ...this.columnsOf(id, request),
+        ...(request.servers !== undefined && { hostIds: request.servers }),
         updatedAt: new Date(),
       });
       if (!replaced) throw templateNotFound();
@@ -139,13 +147,14 @@ export class WorkspaceTemplatesService {
 
   /** The gateway's features cannot be turned off between the check and the write, which both see it used. */
   private save<T>(
-    { image, settings }: SaveWorkspaceTemplate,
+    { image, servers, settings }: SaveWorkspaceTemplate,
     write: () => Promise<T>,
   ): Promise<T> {
     return this.features.runWithStableFlags(async () => {
       const problem =
         this.rules.imageProblemOf(image, settings) ??
-        this.rules.problemOf(settings);
+        this.rules.problemOf(settings) ??
+        this.rules.serversProblemOf(servers, settings);
       if (problem) throw invalidTemplate(problem);
       await this.rules.assertGatewayExists(settings.network.egressGatewayId);
       try {
@@ -161,7 +170,13 @@ export class WorkspaceTemplatesService {
 
   private columnsOf(
     id: string,
-    { image, name, settings, ...template }: SaveWorkspaceTemplate,
+    {
+      image,
+      name,
+      settings,
+      servers: _servers,
+      ...template
+    }: SaveWorkspaceTemplate,
   ) {
     return {
       ...template,
@@ -202,7 +217,8 @@ export class WorkspaceTemplatesService {
       home: template.home,
       containersPerUser: template.containersPerUser,
       idleMinutes: (settings?.idleMinutes ?? this.idleMinutes) || null,
-      needsFirewall: this.runtime.firewallMissing(
+      needsFirewall: this.placement.firewallMissing(
+        template.hostIds,
         settings ? networkOf(settings) : undefined,
       ),
       management: counts && {
@@ -211,6 +227,7 @@ export class WorkspaceTemplatesService {
         imageReference,
         settings,
         containers: counts.get(id) ?? 0,
+        servers: template.hostIds,
       },
       createdAt: template.createdAt.toISOString(),
       updatedAt: template.updatedAt.toISOString(),

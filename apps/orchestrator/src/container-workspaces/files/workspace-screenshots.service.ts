@@ -1,14 +1,13 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { ScreenPreview } from '@rebroid/core/contracts/shared-answers';
 import { screenPreviewOf } from '../../common/screen-preview';
 import { ScreenPreviewCache } from '../../common/screen-preview-cache';
-import {
-  STREAM_RELAY,
-  StreamRelayError,
-  type StreamRelayPort,
-  type WorkspaceStreamTarget,
-} from '../../stream-relay/contracts/stream-relay.port';
+import { StreamRelayError } from '../../stream-relay/contracts/stream-relay.port';
 import type { Caller } from '../scope/caller';
+import {
+  WorkspaceScreens,
+  type WorkspaceScreenTarget,
+} from '../streams/workspace-screens.service';
 import { relayFailure } from '../streams/workspace-stream-errors';
 import { WorkspaceStreamTargets } from '../streams/workspace-stream-targets';
 
@@ -20,7 +19,7 @@ export class WorkspaceScreenshotsService {
 
   constructor(
     private readonly targets: WorkspaceStreamTargets,
-    @Inject(STREAM_RELAY) private readonly relay: StreamRelayPort,
+    private readonly screens: WorkspaceScreens,
   ) {}
 
   async take(caller: Caller, id: string): Promise<ScreenPreview> {
@@ -28,9 +27,9 @@ export class WorkspaceScreenshotsService {
     return this.previews.read(run.containerId, () => this.shrunk(target));
   }
 
-  private async shrunk(target: WorkspaceStreamTarget) {
+  private async shrunk(target: WorkspaceScreenTarget) {
     try {
-      const png = await this.relay.screenshotOfWorkspace(target);
+      const png = await this.screens.screenshot(target);
       return await screenPreviewOf(png, 'desktop').catch((cause: unknown) => {
         // What the container sent is no picture.
         throw new StreamRelayError('upstream_refused', { cause });
