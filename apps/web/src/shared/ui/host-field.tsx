@@ -17,7 +17,7 @@ type HostSelectProps = {
   hosts: readonly HostChoice[]
   chosen: HostChoice
   onHostChange: (hostId: string) => void
-  className?: string
+  className: string
   /** Given by the field around it. */
   id?: string
 }
@@ -33,7 +33,7 @@ export const HostSelect = ({ hosts, chosen, onHostChange, className, id }: HostS
     >
       <SelectTrigger
         aria-label={t('column')}
-        {...(className && { className })}
+        className={className}
       >
         <SelectValue>
           <HostName
