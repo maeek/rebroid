@@ -3,8 +3,8 @@
   "description": "现成的工作流，只需填写它要处理的对象。",
   "noMachine": "无机器",
   "limit": {
-    "ask": "目前计划不能执行此操作。管理员可以允许。",
-    "change": "目前计划不能执行此操作。<link>更改限制</link>"
+    "ask": "计划需经管理员允许才能执行此操作。",
+    "change": "计划不能执行此操作。<link>更改限制</link>"
   },
   "starter": {
     "backup": {

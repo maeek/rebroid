@@ -3,8 +3,8 @@
   "description": "Gotowy przepływ. Uzupełniasz tylko, na czym ma działać.",
   "noMachine": "Bez maszyny",
   "limit": {
-    "ask": "Harmonogramy nie mogą tego teraz robić. Administrator może na to zezwolić.",
-    "change": "Harmonogramy nie mogą tego teraz robić. <link>Zmień limity</link>"
+    "ask": "Harmonogram wymaga zgody administratora.",
+    "change": "Harmonogramy nie mogą tego robić. <link>Zmień limity</link>"
   },
   "starter": {
     "backup": {
@@ -17,7 +17,7 @@
     },
     "updateContainer": {
       "title": "Aktualizacja kontenera",
-      "description": "Sprawdza jego stan i w razie błędu przywraca poprzednią wersję."
+      "description": "Sprawdza stan, a po błędzie cofa aktualizację."
     },
     "testBuild": {
       "title": "Test nowej kompilacji",

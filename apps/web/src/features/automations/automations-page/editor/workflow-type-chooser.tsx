@@ -1,11 +1,12 @@
 import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import { JobTile, JobTiles } from '../../starters/job-tile'
+import { JobTile, JobTiles, jobTileSizeClassName } from '../../starters/job-tile'
 import { StarterTiles, type OfferedStarter } from '../../starters/starter-tiles'
 import { workflowTypeIcons } from './workflow-type-icons'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
@@ -18,7 +19,7 @@ const LoadingTiles = ({ count }: { count: number }) =>
       key={key}
       aria-hidden='true'
     >
-      <Skeleton className='h-18 w-full rounded-control' />
+      <Skeleton className={cn(jobTileSizeClassName, 'w-full rounded-control')} />
     </li>
   ))
 

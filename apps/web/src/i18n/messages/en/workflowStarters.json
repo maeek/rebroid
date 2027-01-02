@@ -3,8 +3,8 @@
   "description": "A ready workflow. You fill in what it works on.",
   "noMachine": "No machine",
   "limit": {
-    "ask": "Schedules cannot do this at the moment. An administrator can allow it.",
-    "change": "Schedules cannot do this at the moment. <link>Change limits</link>"
+    "ask": "An administrator must allow schedules to do this.",
+    "change": "Schedules cannot do this. <link>Change limits</link>"
   },
   "starter": {
     "backup": {
