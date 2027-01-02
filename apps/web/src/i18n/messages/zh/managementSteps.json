@@ -2220,7 +2220,8 @@
     "image_id": "来自应用和桌面镜像列表。",
     "setIdleLimit_minutes": "无人观看达到此时长后停止容器。",
     "android_getLog_source": "Android 日志、容器输出，或 Rebroid 的操作记录。",
-    "recipe_disk": "新磁盘、映像的副本，或已有的磁盘。"
+    "recipe_disk": "新磁盘、映像的副本，或已有的磁盘。",
+    "zone_everyone": "启用后，所有账户都可以使用这些代理，无论其他选择如何。"
   },
   "option": {
     "accentColor": {

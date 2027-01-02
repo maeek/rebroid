@@ -2220,7 +2220,8 @@
     "image_id": "Z listy obrazów aplikacji i pulpitów.",
     "setIdleLimit_minutes": "Kontener zatrzymuje się po takim czasie bez oglądającego.",
     "android_getLog_source": "Log Androida, dane wyjściowe kontenera albo działania Rebroid.",
-    "recipe_disk": "Nowy dysk, kopia obrazu albo istniejący dysk."
+    "recipe_disk": "Nowy dysk, kopia obrazu albo istniejący dysk.",
+    "zone_everyone": "Każde konto może wtedy używać tych agentów, niezależnie od pozostałych wyborów."
   },
   "option": {
     "accentColor": {

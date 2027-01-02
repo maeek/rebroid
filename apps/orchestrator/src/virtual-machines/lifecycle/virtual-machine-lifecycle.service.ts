@@ -198,8 +198,9 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
 
   /**
    * Runs `call`, which opens a machine that is shut off, under an open-machine
-   * claim taken against the owner's limit. The caller needs a zone with the host. A call that fails settles the claim
-   * by the state the machine is seen in. Run it inside `runExclusive`.
+   * claim taken against the owner's limit. The caller needs a zone with the
+   * host. A call that fails settles the claim by the state the machine is seen
+   * in. Run it inside `runExclusive`.
    */
   async openingMachine(
     context: MachineActionContext,

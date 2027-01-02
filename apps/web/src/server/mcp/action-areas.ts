@@ -18,6 +18,7 @@ export const actionAreas: Readonly<Record<string, string>> = {
   shortcut: 'workflow shortcuts',
   user: 'accounts',
   group: 'groups with permissions and quotas',
+  zone: 'who can run machines on which servers',
   audit: 'audit log',
   platform: 'settings, features, logs, health, storage',
   maintenance: 'scheduled maintenance',

@@ -1,7 +1,7 @@
 import type { UserGroupOption } from './auth-user'
 import type { Zone } from '@rebroid/core/contracts/zones'
 
-export type { CreateZoneInput, UpdateZone, Zone } from '@rebroid/core/contracts/zones'
+export type { Zone } from '@rebroid/core/contracts/zones'
 export type { ZoneMemberKind } from '@rebroid/core/contracts/zone-values'
 
 /** An account as zones see it. Administrators may use every agent, whatever their zones. */

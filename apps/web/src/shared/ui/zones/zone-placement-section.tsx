@@ -10,7 +10,6 @@ import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
-import { placeInZonesAction } from '@/server/orchestrator/zones/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { hasOwnZones, placedInZones, zoneIdsOf, zoneLosses } from '@/shared/model/zones/zone-access'
 import { DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
@@ -18,14 +17,22 @@ import { SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-lay
 import { useZoneDirectory, zoneDirectoryQueryKey } from './use-zone-directory'
 import { ZoneLosses } from './zone-losses'
 import { ZonesSelect } from './zones-select'
+import type { ActionResult } from '@/shared/actions/action-result'
 import type { ZoneDirectory, ZoneMemberKind } from '@/shared/contracts/zones'
 
-type Member = { kind: ZoneMemberKind; memberId: string; name: string }
+type Member = {
+  kind: ZoneMemberKind
+  memberId: string
+  name: string
+  /** The server action that saves the choice. */
+  place: (input: { kind: ZoneMemberKind; memberId: string; zoneIds: string[] }) => Promise<ActionResult<unknown>>
+}
 
 const ZonePlacementForm = ({
   kind,
   memberId,
   name,
+  place,
   directory: { zones, hosts, people },
   onClose
 }: Member & { directory: ZoneDirectory; onClose: () => void }) => {
@@ -36,7 +43,7 @@ const ZonePlacementForm = ({
   const losses = zoneLosses(zones, placedInZones(zones, kind, memberId, zoneIds), people)
   const save = () =>
     run(async () => {
-      unwrapActionResult(await placeInZonesAction({ kind, memberId, zoneIds }))
+      unwrapActionResult(await place({ kind, memberId, zoneIds }))
       await queryClient.invalidateQueries({ queryKey: zoneDirectoryQueryKey })
       toast({ title: t('placement.saved'), variant: 'success' })
       onClose()

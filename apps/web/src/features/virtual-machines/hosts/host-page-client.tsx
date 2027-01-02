@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { useStreamed } from '@/hooks/use-streamed'
 import { updateHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
+import { placeInZonesAction } from '@/server/orchestrator/zones/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { pagePath } from '@/shared/navigation/path'
@@ -206,6 +207,7 @@ export const HostPageClient = ({
       kind='hosts'
       memberId={host.id}
       name={host.name}
+      place={placeInZonesAction}
     />
   )
   const form = local ? (

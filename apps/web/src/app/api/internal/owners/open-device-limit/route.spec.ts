@@ -1,3 +1,4 @@
+import { accountGroupsHeader } from '@rebroid/core/access/headers'
 import { runtimeQuotaHeaders } from '@rebroid/core/machines/runtime-quota'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from './route'
@@ -25,10 +26,15 @@ describe('owner open-device limit', () => {
   })
 
   it('returns the owner’s effective open-device limit', async () => {
-    mocks.getUserById.mockResolvedValue({ id: 'owner', effectiveQuotas: { maxOpenApps: 2, maxSessionSeconds: null } })
+    mocks.getUserById.mockResolvedValue({
+      id: 'owner',
+      groupIds: ['lab', 'studio'],
+      effectiveQuotas: { maxOpenApps: 2, maxSessionSeconds: null }
+    })
     const response = await limitFor('owner')
     expect(response.status).toBe(204)
     expect(response.headers.get(runtimeQuotaHeaders.maxOpenApps)).toBe('2')
+    expect(response.headers.get(accountGroupsHeader)).toBe('lab,studio')
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(mocks.getUserById).toHaveBeenCalledWith('owner')
   })
@@ -36,6 +42,7 @@ describe('owner open-device limit', () => {
   it('says unlimited when the owner has no limit', async () => {
     mocks.getUserById.mockResolvedValue({
       id: 'owner',
+      groupIds: [],
       effectiveQuotas: { maxOpenApps: null, maxSessionSeconds: null }
     })
     expect((await limitFor('owner')).headers.get(runtimeQuotaHeaders.maxOpenApps)).toBe('unlimited')

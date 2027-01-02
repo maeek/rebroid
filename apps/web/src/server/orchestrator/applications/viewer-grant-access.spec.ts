@@ -50,6 +50,7 @@ describe('viewer grant issuance', () => {
     vi.mocked(userService.getUserById).mockResolvedValue(account)
     vi.mocked(requireOwnedRuntimeContext).mockResolvedValue({
       ownerUserId: 'user',
+      groupIds: [],
       isPlatformAdmin: false,
       permissions,
       quotas: defaultUserQuota
@@ -110,6 +111,7 @@ describe('viewer grant issuance', () => {
   it('withholds the shortcut viewer when the app restarts while its grant is being issued', async () => {
     const user = {
       ownerUserId: 'user',
+      groupIds: [],
       isPlatformAdmin: false,
       permissions: { ...permissions, 'applications:view-backend-details': true, 'automations:run': true },
       quotas: defaultUserQuota

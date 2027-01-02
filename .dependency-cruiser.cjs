@@ -56,6 +56,7 @@ const platformModules = [
   "security-audit",
   "setup-state",
   "workflow-targets",
+  "zones",
 ];
 const importsOnly = (from, to) => ({
   from: { path: orchestratorDomainPath(from) },
@@ -531,7 +532,7 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/web/src/(?!server/|app/api/)" },
       to: {
-        path: "^packages/core/src/(?:contracts/(?!(?:alert-values|settings-forms|backup-files|container-workspace-values|docker-values|machine-file-values|metric-values|remote-desktop-values|storage-values|error-codes)\\.ts$)|automation/targets\\.ts$)",
+        path: "^packages/core/src/(?:contracts/(?!(?:alert-values|settings-forms|backup-files|container-workspace-values|docker-values|machine-file-values|metric-values|remote-desktop-values|storage-values|zone-values|error-codes)\\.ts$)|automation/targets\\.ts$)",
       },
     },
     {

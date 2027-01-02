@@ -33,6 +33,7 @@ const createService = () => {
   };
   const limits = {
     openDeviceLimit: vi.fn(async (): Promise<number | undefined> => undefined),
+    groupsOf: async () => [],
   };
   const applications = {
     findAll: vi.fn(async () => [

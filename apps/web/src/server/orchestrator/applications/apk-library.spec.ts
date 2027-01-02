@@ -11,6 +11,7 @@ vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 
 const actor = {
   ownerUserId: 'owner 1',
+  groupIds: [],
   quotas: defaultUserQuota,
   permissions: { 'apks:review': true },
   isPlatformAdmin: false

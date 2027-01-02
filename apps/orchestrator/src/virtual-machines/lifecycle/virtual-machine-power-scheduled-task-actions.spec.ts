@@ -34,7 +34,7 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
   let registry: ScheduledTaskActionsService;
   let recorder: MachineActivityRecorder;
   let sender: ActivityOutboxSender;
-  let limits: { openDeviceLimit: Mock };
+  let limits: { openDeviceLimit: Mock; groupsOf: () => Promise<string[]> };
 
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -60,7 +60,10 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
       { isEnabled: (key: string) => world.enabled.has(key) } as never,
     );
     recorder.onModuleInit();
-    limits = { openDeviceLimit: vi.fn().mockResolvedValue(undefined) };
+    limits = {
+      openDeviceLimit: vi.fn().mockResolvedValue(undefined),
+      groupsOf: async () => [],
+    };
     registry = new ScheduledTaskActionsService(
       {
         isEnabled: (key: string) => world.enabled.has(key),

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
+import { placeInZonesAction } from '@/server/orchestrator/zones/actions'
 import { updateUserGroupAction } from '@/server/users/actions/update-user-group-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
@@ -123,6 +124,7 @@ export const GroupDetailsSection = ({ group, actions }: { group?: UserGroup; act
           kind='groups'
           memberId={group.id}
           name={group.name}
+          place={placeInZonesAction}
         />
       ) : null}
       {group && !isBuiltInGroup(group.id) ? (

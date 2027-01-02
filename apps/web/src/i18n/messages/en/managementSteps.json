@@ -2220,7 +2220,8 @@
     "image_id": "From the list of app and desktop images.",
     "setIdleLimit_minutes": "The container stops after this long without a viewer.",
     "android_getLog_source": "The Android log, the output of the container, or what Rebroid did.",
-    "recipe_disk": "A new disk, a copy of an image, or a disk that exists already."
+    "recipe_disk": "A new disk, a copy of an image, or a disk that exists already.",
+    "zone_everyone": "Every account can then use these agents, whatever else is chosen."
   },
   "option": {
     "accentColor": {

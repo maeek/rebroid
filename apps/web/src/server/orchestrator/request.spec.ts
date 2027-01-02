@@ -53,7 +53,7 @@ describe('orchestrator request helpers', () => {
     const { emptyRequest } = await import('./request')
     const { withOperationActor } = await import('@/server/auth/operation-actor')
     const ask = () => emptyRequest('/features', z.object({ ok: z.boolean() }))
-    const owner = { ownerUserId: 'user-1', isPlatformAdmin: false, permissions: {}, quotas: {} as never }
+    const owner = { ownerUserId: 'user-1', groupIds: [], isPlatformAdmin: false, permissions: {}, quotas: {} as never }
     await ask()
     await withOperationActor({ ...owner, tokenId: 'script', scopes: ['runs:start'] }, ask)
     await withOperationActor({ ...owner, tokenId: 'claude', scopes: ['runs:start'], assistant: 'claude' }, ask)

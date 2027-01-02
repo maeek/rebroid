@@ -97,7 +97,9 @@ describe('VirtualMachineLifecycleService', () => {
     await expect(
       run('start', machines.db, userContext(alice)),
     ).rejects.toMatchObject(refused);
-    expect(recorded).toEqual([]);
+    // The history has it, like a start that the limit refused.
+    expect(handles).toMatchObject([{ outcome: { ok: false } }]);
+    expect(await world.claimed()).not.toContain(keyOf(machines.db));
     await run('force-off', machines.web, userContext(alice));
     await run('start', machines.db, userContext(admin));
     await run('start', machines.archive, userContext(bob));

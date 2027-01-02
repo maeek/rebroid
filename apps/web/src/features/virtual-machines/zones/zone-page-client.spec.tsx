@@ -44,7 +44,7 @@ beforeEach(() => {
 
 it('saves at once what takes nothing from anybody', async () => {
   renderZone('lab')
-  fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Studio' } })
+  fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Studio' } })
   save()
   await waitFor(() => expect(updateZoneAction).toHaveBeenCalledWith(expect.objectContaining({ name: 'Studio' })))
 })

@@ -18,12 +18,14 @@ vi.mock('@/shared/model/features/feature-availability', async original => ({
 
 const administrator: OperationActor = {
   ownerUserId: 'admin',
+  groupIds: [],
   isPlatformAdmin: true,
   permissions: fullPermissions,
   quotas: unlimitedQuota
 }
 const person: OperationActor = {
   ownerUserId: 'ada',
+  groupIds: [],
   isPlatformAdmin: false,
   permissions: { 'automations:run': true, 'virtual-machines:view': true },
   quotas: unlimitedQuota

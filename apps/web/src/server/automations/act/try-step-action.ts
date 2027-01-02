@@ -45,6 +45,7 @@ export const tryManagementStepAction = serverAction({
       throw new PublicActionError(`"${uses}" only runs in a workflow.`, { code: 'validation', status: 400 })
     const actor = {
       ownerUserId: user.ownerUserId,
+      groupIds: user.groupIds,
       isPlatformAdmin: user.isPlatformAdmin,
       permissions: user.permissions,
       quotas: user.quotas

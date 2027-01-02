@@ -7,6 +7,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Section } from '@/components/ui/section'
+import { placeInZonesAction } from '@/server/orchestrator/zones/actions'
 import { updateUserAction } from '@/server/users/actions/update-user-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { administratorsGroupId, resolveEffectiveAccess } from '@/shared/permissions/effective-access'
@@ -113,6 +114,7 @@ export const UserAccessSection = ({
           kind='users'
           memberId={user.id}
           name={user.name || user.username}
+          place={placeInZonesAction}
         />
       ) : null}
       <SettingsSection

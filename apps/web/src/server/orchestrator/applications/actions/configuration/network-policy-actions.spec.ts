@@ -51,6 +51,7 @@ const user = (
   quotas: ResourceQuota = { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
 ) => ({
   ownerUserId: 'owner-1',
+  groupIds: [],
   isPlatformAdmin,
   permissions: isPlatformAdmin ? { ...fullPermissions, ...permissions } : permissions,
   quotas

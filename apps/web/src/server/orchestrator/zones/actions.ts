@@ -49,12 +49,12 @@ const memberMissing = () =>
 
 /** The orchestrator keeps the ids it is given and knows no accounts, so what it is told is checked here. */
 const assertMembersExist = async ({ hostIds = [], userIds = [], groupIds = [] }: Members) => {
-  const members = await readZoneMembers()
-  if (!userIds.every(id => members.userIds.has(id))) throw memberMissing()
-  if (!groupIds.every(id => members.groupIds.has(id))) throw memberMissing()
+  const known = await readZoneMembers()
+  if (!userIds.every(id => known.userIds.has(id))) throw memberMissing()
+  if (!groupIds.every(id => known.groupIds.has(id))) throw memberMissing()
   if (hostIds.length === 0) return
-  const known = new Set((await readZoneHosts()).map(({ id }) => id))
-  if (!hostIds.every(id => known.has(id))) throw memberMissing()
+  const agents = new Set((await readZoneHosts()).map(({ id }) => id))
+  if (!hostIds.every(id => agents.has(id))) throw memberMissing()
 }
 
 export const createZoneAction = serverAction({

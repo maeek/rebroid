@@ -13,6 +13,7 @@ import type { AutomationTrigger } from '@/shared/contracts/automation'
 const contextFor = (url: URL, params: Record<string, string> = {}) => ({
   actor: {
     ownerUserId: 'owner',
+    groupIds: [],
     tokenId: 'token',
     scopes: [],
     isPlatformAdmin: false,

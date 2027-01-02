@@ -80,6 +80,7 @@ describe('messages through the public API', () => {
   it('names the workflow that sends it, unless the message has a title', async () => {
     const actor = {
       ownerUserId: 'admin',
+      groupIds: [],
       isPlatformAdmin: true,
       permissions: { 'automations:run': true },
       quotas: {} as never,
@@ -98,6 +99,7 @@ describe('messages through the public API', () => {
         const workflow = { runId: 'run', workflowId, workflowName: 'Flow', stepId, trigger: 'schedule' } as const
         const actor = {
           ownerUserId: 'admin',
+          groupIds: [],
           isPlatformAdmin: true,
           permissions: { 'automations:run': true },
           quotas: {} as never,

@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { IconToggleLeft, IconToggleRight, IconTrash } from '@tabler/icons-react'
 import { defaultZoneId } from '@rebroid/core/contracts/zone-values'
+import { IconToggleLeft, IconToggleRight, IconTrash } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
