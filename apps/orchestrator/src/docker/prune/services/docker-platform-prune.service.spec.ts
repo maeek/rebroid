@@ -611,7 +611,7 @@ describe('a full clean-up', () => {
   it('goes without a build cache where the engine has none', async () => {
     const { prune } = setup({ ...world, buildCache: null });
     await expect(prune.preview()).resolves.toMatchObject({
-      buildCache: { count: 0, sizeBytes: 0 },
+      buildCache: null,
     });
     await expect(prune.pruneBuildCache()).resolves.toBeNull();
   });

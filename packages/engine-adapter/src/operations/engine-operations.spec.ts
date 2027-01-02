@@ -77,7 +77,11 @@ const samples: {
     inspect: [{ hostId, id: 'data' }],
     remove: [{ hostId, id: 'old' }],
   },
-  system: { info: [hostId] },
+  system: {
+    info: [hostId],
+    unusedBuildCache: [hostId, { days: 7 }],
+    pruneBuildCache: [hostId, { days: 7 }],
+  },
 };
 
 const table = Object.entries(engineOperations).flatMap(([port, methods]) =>

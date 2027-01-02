@@ -5,11 +5,13 @@ import {
   type CopyContainer,
 } from '@rebroid/core/contracts/docker';
 import {
+  maxCleanUpDays,
   maxNetworkAliases,
   networkAliasPattern,
 } from '@rebroid/core/contracts/docker-values';
 import { z } from 'zod';
 import type {
+  BuildCacheAge,
   ContainerEdit,
   ContainerLogRequest,
   EngineRef,
@@ -41,6 +43,10 @@ export const imageRef = schemaOf<EngineRef>()(
 
 export const removal = schemaOf<{ force: boolean }>()(
   z.strictObject({ force: z.boolean() }),
+);
+
+export const buildCacheAge = schemaOf<BuildCacheAge>()(
+  z.strictObject({ days: z.number().int().min(0).max(maxCleanUpDays) }),
 );
 
 export const logRequest = schemaOf<ContainerLogRequest>()(

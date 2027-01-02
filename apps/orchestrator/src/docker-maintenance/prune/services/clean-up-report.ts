@@ -3,15 +3,22 @@ import type { JobReporter } from '../../../job-log/contracts/job-log.port';
 
 const shortId = (id: string) => id.replace(/^sha256:/, '').slice(0, 12);
 
+export const warningsOf = (
+  job: JobReporter,
+): Required<Pick<DockerCleanUpWatcher, 'warning'>> => ({
+  warning: (text) => job.line(text, 'warning'),
+});
+
 /** Tells a job about each thing that a clean-up came to. */
 export const cleanUpReport = (
   job: JobReporter,
   total: number | null = null,
-): Required<Pick<DockerCleanUpWatcher, 'item'>> => {
+): Required<Pick<DockerCleanUpWatcher, 'item' | 'warning'>> => {
   let removed = 0;
   let kept = 0;
   job.facts({ removed, kept });
   return {
+    ...warningsOf(job),
     item: ({ kind, id, name, keptBecause }) => {
       const what = `${kind} ${name ?? shortId(id)}`;
       if (keptBecause === null) {

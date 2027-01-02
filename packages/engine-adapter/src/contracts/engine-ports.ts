@@ -70,6 +70,11 @@ export interface EngineDetails {
   warnings: string[];
 }
 
+/** Takes only what no build used for so many days, or everything for 0. */
+export interface BuildCacheAge {
+  days: number;
+}
+
 export interface ContainerChangeTarget {
   /** The full id, whatever the container was asked for by. */
   id: string;
@@ -307,5 +312,20 @@ export interface EnginePorts {
   };
   system: {
     info(hostId: string, signal?: AbortSignal): Promise<EngineInfo>;
+    /** What a clean-up of the build cache would remove. Null for an engine without one, as Podman. */
+    unusedBuildCache(
+      hostId: string,
+      age: BuildCacheAge,
+      signal?: AbortSignal,
+    ): Promise<{ count: number; sizeBytes: number } | null>;
+    /**
+     * Also removes what several builds share. The engine keeps what a build uses
+     * right now. Null for an engine without a build cache.
+     */
+    pruneBuildCache(
+      hostId: string,
+      age: BuildCacheAge,
+      signal?: AbortSignal,
+    ): Promise<{ freedBytes: number } | null>;
   };
 }

@@ -6,26 +6,30 @@ import { DOCKER_CLEAN_UP_SETTINGS } from '../contracts/docker-clean-up-settings.
 import { ManagedRuntimesModule } from '../contracts/managed-runtimes.module';
 import { DockerEngineModule } from '../engine/docker-engine.module';
 import { DockerCleanUpSettingsService } from './services/docker-clean-up-settings.service';
+import { DockerCleanUpHostsService } from './services/docker-clean-up-hosts.service';
 import { DockerPlatformPruneService } from './services/docker-platform-prune.service';
-import { DOCKER_PLATFORM_PRUNE } from '../contracts/docker-platform-prune.port';
+import { DOCKER_CLEAN_UP_HOSTS } from '../contracts/docker-platform-prune.port';
+import { DockerHostsModule } from '../hosts/docker-hosts.module';
 
 @Module({
   imports: [
     DockerEngineModule,
     DockerContainersModule,
+    DockerHostsModule,
     ManagedRuntimesModule,
     SettingsModule,
   ],
   providers: [
     DockerRebroidIdentityService,
     DockerPlatformPruneService,
+    DockerCleanUpHostsService,
     DockerCleanUpSettingsService,
     {
       provide: DOCKER_CLEAN_UP_SETTINGS,
       useExisting: DockerCleanUpSettingsService,
     },
-    { provide: DOCKER_PLATFORM_PRUNE, useExisting: DockerPlatformPruneService },
+    { provide: DOCKER_CLEAN_UP_HOSTS, useExisting: DockerCleanUpHostsService },
   ],
-  exports: [DOCKER_CLEAN_UP_SETTINGS, DOCKER_PLATFORM_PRUNE],
+  exports: [DOCKER_CLEAN_UP_SETTINGS, DOCKER_CLEAN_UP_HOSTS],
 })
 export class DockerPruneModule {}

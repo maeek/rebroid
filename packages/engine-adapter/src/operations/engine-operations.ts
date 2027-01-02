@@ -41,6 +41,8 @@ const operation =
 
 const read = operation('read', 30_000);
 const change = operation('change', 90_000);
+/** As long as an engine may take for the work that it does in one go. */
+const lastingChange = operation('change', 600_000);
 
 const { ref, imageRef, hostId } = args;
 const { nothing } = results;
@@ -105,6 +107,11 @@ export const engineOperations = {
   },
   system: {
     info: read([hostId], results.engineInfo),
+    unusedBuildCache: read([hostId, args.buildCacheAge], results.buildCache),
+    pruneBuildCache: lastingChange(
+      [hostId, args.buildCacheAge],
+      results.prunedBuildCache,
+    ),
   },
 } as const satisfies {
   [Port in keyof EnginePorts]: {

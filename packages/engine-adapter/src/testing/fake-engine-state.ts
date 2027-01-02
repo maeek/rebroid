@@ -157,6 +157,11 @@ export class FakeEngineState {
   images: Dockerode.ImageInspectInfo[] = [];
   networks: Dockerode.NetworkInspectInfo[] = [];
   volumes: Dockerode.VolumeInspectInfo[] = [];
+  /** Null for an engine without BuildKit, as Podman. */
+  buildCache: { InUse: boolean; Size: number; LastUsedAt: string }[] | null = [
+    { InUse: false, Size: 300, LastUsedAt: '2026-01-01T00:00:00Z' },
+    { InUse: true, Size: 100, LastUsedAt: '2026-01-01T00:00:00Z' },
+  ];
   /** Lines of every container's log, without their times. */
   logLines = ['first', 'second', 'third'];
   info: Record<string, unknown> = {
@@ -176,6 +181,14 @@ export class FakeEngineState {
     LoggingDriver: 'json-file',
     SecurityOptions: ['name=seccomp,profile=builtin'],
   };
+
+  /** Without the filters, and the size of what went. */
+  pruneBuildCache() {
+    if (!this.buildCache) throw new FakeEngineAnswer(404, 'page not found');
+    const freed = this.buildCache.filter(({ InUse }) => !InUse);
+    this.buildCache = this.buildCache.filter(({ InUse }) => InUse);
+    return freed.reduce((sum, { Size }) => sum + Size, 0);
+  }
 
   attach(
     network: Dockerode.NetworkInspectInfo,

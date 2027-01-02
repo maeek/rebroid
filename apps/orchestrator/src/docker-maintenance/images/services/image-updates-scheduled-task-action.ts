@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { DockerHostTasksService } from '../../hosts/docker-host-tasks.service';
 import { DOCKER_FEATURE } from '../../../feature-flags/feature-flag.registry';
 import {
   SCHEDULED_TASK_ACTIONS,
@@ -15,18 +16,21 @@ export class ImageUpdatesScheduledTaskAction {
     @Inject(SCHEDULED_TASK_ACTIONS)
     registry: ScheduledTaskActionRegistryPort,
     updates: DockerImageUpdateService,
+    hostTasks: DockerHostTasksService,
   ) {
     registry.register({
       type: checkImageUpdatesKind,
       label: 'Check for image updates',
       description:
-        'Ask the registries of every image on every Docker host whether there is a newer version. Nothing is downloaded, and no container is stopped, restarted or updated.',
+        'Ask the registries of every image whether there is a newer version. Nothing is downloaded, and no container is stopped, restarted or updated.',
       capability: DOCKER_FEATURE,
       featureFlag: DOCKER_FEATURE,
-      runsOn: 'docker-hosts',
-      keepsOwnJobs: true,
-      run: (_payload, { taskName, startedByUserId }) =>
-        updates.checkEverywhere({ taskName, startedByUserId }),
+      ...hostTasks.action({
+        kind: checkImageUpdatesKind,
+        defaultHosts: 'all',
+        run: (hostId, job) => updates.checkFully(hostId, job),
+        work: 'check the images of',
+      }),
       runAfterStart: true,
       waitsForSetup: true,
       predefined: [

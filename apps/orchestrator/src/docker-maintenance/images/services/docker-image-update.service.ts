@@ -3,7 +3,6 @@ import type {
   DockerImageUpdateState,
   ImageUpdateCheck,
 } from '@rebroid/core/contracts/docker';
-import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import {
   DOCKER_HOSTS,
   type DockerHostsPort,
@@ -14,6 +13,7 @@ import {
   type JobReporter,
   type JobStart,
 } from '../../../job-log/contracts/job-log.port';
+import { dockerHostNameOf } from '../../hosts/docker-host-name';
 import { HostEnginesService } from '../../hosts/host-engines.service';
 import {
   ImageRegistryService,
@@ -30,9 +30,6 @@ import {
 } from '../../registry/registry-check-report';
 
 export const checkImageUpdatesKind = 'check_image_updates';
-
-/** Who a check is for: a person, or a maintenance task. */
-export type CheckStarter = Pick<JobStart, 'taskName' | 'startedByUserId'>;
 
 /** Finds images that have a newer version under one of their names. */
 @Injectable()
@@ -61,11 +58,11 @@ export class DockerImageUpdateService {
   /** Asks the registries about every image of a host, or joins a running check. */
   async check(
     hostId: string,
-    starter: CheckStarter = {},
+    starter: Pick<JobStart, 'startedByUserId'> = {},
   ): Promise<ImageUpdateCheck> {
     const running = this.checks.get(hostId);
     if (running) return running;
-    const name = await this.nameOf(hostId);
+    const name = await dockerHostNameOf(this.hosts, hostId);
     // Another caller may have started it in the meantime.
     const started = this.checks.get(hostId);
     if (started) return started;
@@ -92,32 +89,8 @@ export class DockerImageUpdateService {
     return check;
   }
 
-  /**
-   * Checks every host that is connected, one after the other, until each image
-   * had its turn. A host that fails does not keep the others from theirs.
-   */
-  async checkEverywhere(starter: CheckStarter = {}): Promise<void> {
-    const failed: string[] = [];
-    for (const { id, name, state } of await this.hosts.list()) {
-      if (state !== 'connected') continue;
-      try {
-        await this.jobs.run(
-          { kind: checkImageUpdatesKind, host: { id, name }, ...starter },
-          (job) => this.checkFully(id, job),
-        );
-      } catch {
-        failed.push(name);
-      }
-    }
-    if (failed.length > 0)
-      throw new RequestRejectedError(
-        'unavailable',
-        `Could not check the images of: ${failed.join(', ')}.`,
-      );
-  }
-
-  /** A check ends after a while and the next one goes on from there. */
-  private async checkFully(hostId: string, job: JobReporter) {
+  /** For a maintenance task. A check ends after a while and the next one goes on from there. */
+  async checkFully(hostId: string, job: JobReporter) {
     const onSettled = reportSettled(job);
     let left = Infinity;
     try {
@@ -133,11 +106,6 @@ export class DockerImageUpdateService {
       // Nothing is wrong, and its page says it too.
       job.line('The agent of this host is too old for update checks.');
     }
-  }
-
-  private async nameOf(hostId: string) {
-    const hosts = await this.hosts.list();
-    return hosts.find(({ id }) => id === hostId)?.name ?? hostId;
   }
 
   private async runCheck(

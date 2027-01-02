@@ -227,3 +227,8 @@ export const engineInfo = schemaOf<EngineInfo>()(
       .optional(),
   }),
 );
+
+export const buildCache = z
+  .object({ count: z.number(), sizeBytes: z.number() })
+  .nullable();
+export const prunedBuildCache = z.object({ freedBytes: z.number() }).nullable();

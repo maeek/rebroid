@@ -14,6 +14,7 @@ export {
 export {
   LOCAL_ENGINE_HOST,
   containerUpdatePhases,
+  type BuildCacheAge,
   type ContainerChangeTarget,
   type ContainerEdit,
   type ContainerLogRequest,
@@ -59,6 +60,7 @@ export {
 export { namesNetwork } from './attached-networks';
 export { isPinnedReference, taggedReference } from './image-reference';
 export { unfinishedReplacements } from './replacement-names';
+export { engineTime, isOlderThan, latestOf } from './unused-since';
 export {
   lastingUpdateRefusal,
   pinnedImageRefusal,

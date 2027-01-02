@@ -409,6 +409,18 @@ export const fakeEnginePorts = ({
         storageDriver: state.info.Driver as string,
         details: engineDetailsOf(state.info),
       })),
+      unusedBuildCache: method('system.unusedBuildCache', () => {
+        const unused = state.buildCache?.filter(({ InUse }) => !InUse);
+        return unused
+          ? {
+              count: unused.length,
+              sizeBytes: unused.reduce((sum, { Size }) => sum + Size, 0),
+            }
+          : null;
+      }),
+      pruneBuildCache: method('system.pruneBuildCache', () =>
+        state.buildCache ? { freedBytes: state.pruneBuildCache() } : null,
+      ),
     },
   };
 

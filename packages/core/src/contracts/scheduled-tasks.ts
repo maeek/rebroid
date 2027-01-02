@@ -16,7 +16,25 @@ const actionTypeField = z
   .max(80)
   .meta({ example: "prune_images" });
 
+/**
+ * The servers whose Docker a maintenance task works on: those that are
+ * connected when it runs, or the ones with these ids.
+ */
+export const dockerTaskHostsSchema = z.union([
+  z.literal("all"),
+  z
+    .array(z.union([z.literal("local"), z.uuid()]))
+    .min(1)
+    .max(500),
+]);
+export type DockerTaskHosts = z.output<typeof dockerTaskHostsSchema>;
+
 const payloadNotes = {
+  hosts: {
+    description:
+      "Only for the Docker actions: `all` for every server whose Docker Rebroid manages and that is connected when the task runs, or the ids of the servers, where `local` is Rebroid's own. Without it, a task works where the `defaultHosts` of its action say.",
+    example: ["local"],
+  },
   danglingOnly: {
     description:
       "Decides nothing any more: the clean-up settings of Docker say which images go.",
@@ -59,6 +77,11 @@ const storedPayloadSchema = z
       .meta(payloadNotes.retentionDays),
     hostId: z.string().optional().catch(undefined).meta(payloadNotes.hostId),
     uuid: z.string().optional().catch(undefined).meta(payloadNotes.uuid),
+    hosts: z
+      .union([z.literal("all"), z.array(z.string())])
+      .optional()
+      .catch(undefined)
+      .meta(payloadNotes.hosts),
   })
   .meta({ id: "ScheduledTaskPayloadDto" });
 
@@ -81,11 +104,15 @@ export const scheduledTaskSchema = named("ScheduledTaskDto", {
 export type ScheduledTask = z.output<typeof scheduledTaskSchema>;
 
 /**
- * Where an action works: on Rebroid's own machine only, on every server whose
- * Docker Rebroid manages, or on the host of the virtual machine in its payload.
+ * Where an action works: on Rebroid's own machine only, on the servers that its
+ * payload names of those whose Docker Rebroid manages, or on the host of the virtual machine in its payload.
  */
 export const scheduledTaskPlaces = ["own", "docker-hosts", "machine"] as const;
 export type ScheduledTaskPlace = (typeof scheduledTaskPlaces)[number];
+
+/** Where a Docker task works that names no servers. */
+export const dockerTaskDefaultHosts = ["own", "all"] as const;
+export type DockerTaskDefaultHosts = (typeof dockerTaskDefaultHosts)[number];
 
 export const scheduledTaskActionSchema = named("ScheduledTaskActionDto", {
   type: actionTypeField,
@@ -98,7 +125,12 @@ export const scheduledTaskActionSchema = named("ScheduledTaskActionDto", {
   }),
   runsOn: z.enum(scheduledTaskPlaces).meta({
     description:
-      "Where it works: on Rebroid's own machine only, on every server whose Docker Rebroid manages, or on the host of the virtual machine in its payload.",
+      "Where it works: on Rebroid's own machine only, on the servers whose Docker Rebroid manages and that `hosts` in the payload names, or on the host of the virtual machine in its payload.",
+    example: "own",
+  }),
+  defaultHosts: z.enum(dockerTaskDefaultHosts).optional().meta({
+    description:
+      "Only for an action that runs on `docker-hosts`: where a task without `hosts` works, on Rebroid's own server or on every one that is connected.",
     example: "own",
   }),
 });
@@ -136,6 +168,7 @@ export const scheduledTaskPayloadSchema = request(
       .optional()
       .meta(payloadNotes.hostId),
     uuid: z.guid().optional().meta(payloadNotes.uuid),
+    hosts: dockerTaskHostsSchema.optional().meta(payloadNotes.hosts),
   },
 );
 

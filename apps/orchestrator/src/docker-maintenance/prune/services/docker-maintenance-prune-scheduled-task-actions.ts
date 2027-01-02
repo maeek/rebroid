@@ -1,13 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  DOCKER_PLATFORM_PRUNE,
+  DOCKER_CLEAN_UP_HOSTS,
+  type DockerCleanUpHostsPort,
   type DockerPlatformPrunePort,
 } from '../../../docker/contracts/docker-platform-prune.port';
+import type { JobReporter } from '../../../job-log/contracts/job-log.port';
 import {
   SCHEDULED_TASK_ACTIONS,
   type ScheduledTaskActionRegistryPort,
 } from '../../../scheduled-tasks/contracts/scheduled-task-actions.port';
-import { cleanUpReport, reportBuildCache } from './clean-up-report';
+import { DockerHostTasksService } from '../../hosts/docker-host-tasks.service';
+import { cleanUpReport, reportBuildCache, warningsOf } from './clean-up-report';
 
 const pruneImagesAction = 'prune_images';
 const pruneContainersAction = 'prune_containers';
@@ -22,8 +25,23 @@ export class DockerMaintenancePruneScheduledTaskActions {
   constructor(
     @Inject(SCHEDULED_TASK_ACTIONS)
     registry: ScheduledTaskActionRegistryPort,
-    @Inject(DOCKER_PLATFORM_PRUNE) prune: DockerPlatformPrunePort,
+    @Inject(DOCKER_CLEAN_UP_HOSTS) cleanUps: DockerCleanUpHostsPort,
+    hostTasks: DockerHostTasksService,
   ) {
+    /** What removes something starts on Rebroid's own host only, until an administrator chooses more. */
+    const onHosts = (
+      kind: string,
+      run: (
+        prune: DockerPlatformPrunePort,
+        job: JobReporter,
+      ) => Promise<unknown>,
+    ) =>
+      hostTasks.action({
+        kind,
+        defaultHosts: 'own',
+        run: (hostId, job) => run(cleanUps.of(hostId), job),
+        work: 'clean up',
+      });
     registry.register({
       type: pruneImagesAction,
       label: 'Prune images',
@@ -31,7 +49,9 @@ export class DockerMaintenancePruneScheduledTaskActions {
         'Remove unused Docker images, following the clean-up settings. Images that Rebroid built or its machines start from are kept.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
-      run: (_payload, { job }) => prune.pruneImages(cleanUpReport(job)),
+      ...onHosts(pruneImagesAction, (prune, job) =>
+        prune.pruneImages(cleanUpReport(job)),
+      ),
       predefined: [
         {
           key: 'prune-docker-images',
@@ -49,7 +69,9 @@ export class DockerMaintenancePruneScheduledTaskActions {
         'Remove stopped Docker containers outside Rebroid, following the clean-up settings.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
-      run: (_payload, { job }) => prune.pruneContainers(cleanUpReport(job)),
+      ...onHosts(pruneContainersAction, (prune, job) =>
+        prune.pruneContainers(cleanUpReport(job)),
+      ),
       predefined: [
         {
           key: 'prune-stopped-containers',
@@ -67,7 +89,9 @@ export class DockerMaintenancePruneScheduledTaskActions {
         'Remove unused Docker networks outside Rebroid, following the clean-up settings.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
-      run: (_payload, { job }) => prune.pruneNetworks(cleanUpReport(job)),
+      ...onHosts(pruneNetworksAction, (prune, job) =>
+        prune.pruneNetworks(cleanUpReport(job)),
+      ),
       predefined: [
         {
           key: 'prune-unused-networks',
@@ -84,7 +108,9 @@ export class DockerMaintenancePruneScheduledTaskActions {
       description: 'Remove unused anonymous Docker volumes outside Rebroid.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
-      run: (_payload, { job }) => prune.pruneVolumes(cleanUpReport(job)),
+      ...onHosts(pruneVolumesAction, (prune, job) =>
+        prune.pruneVolumes(cleanUpReport(job)),
+      ),
       predefined: [
         {
           key: 'prune-unused-volumes',
@@ -102,8 +128,9 @@ export class DockerMaintenancePruneScheduledTaskActions {
         'Remove the image build cache, following the clean-up settings. The next builds take longer.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
-      run: async (_payload, { job }) =>
-        reportBuildCache(job, await prune.pruneBuildCache()),
+      ...onHosts(pruneBuildCacheAction, async (prune, job) =>
+        reportBuildCache(job, await prune.pruneBuildCache(warningsOf(job))),
+      ),
       predefined: [
         {
           key: 'prune-build-cache',
@@ -121,13 +148,13 @@ export class DockerMaintenancePruneScheduledTaskActions {
         'Remove everything unused outside Rebroid that the clean-up settings include.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
-      run: async (_payload, { job }) => {
+      ...onHosts(pruneAllAction, async (prune, job) => {
         const { buildCacheBytes } = await prune.pruneAll(
           undefined,
           cleanUpReport(job),
         );
         reportBuildCache(job, buildCacheBytes);
-      },
+      }),
       predefined: [
         {
           key: 'full-docker-cleanup',

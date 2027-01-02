@@ -4,7 +4,7 @@ import type {
   RunDockerCleanUp,
 } from '@rebroid/core/contracts/docker-clean-up';
 
-export const DOCKER_PLATFORM_PRUNE = Symbol('DOCKER_PLATFORM_PRUNE');
+export const DOCKER_CLEAN_UP_HOSTS = Symbol('DOCKER_CLEAN_UP_HOSTS');
 
 export type DockerCleanUpCounts = DockerCleanUpRun['removed'];
 
@@ -21,9 +21,11 @@ export interface DockerCleanUpWatcher {
   /** Hears of the counts of a full clean-up as they grow. */
   removed?(counts: DockerCleanUpCounts): void;
   item?(result: DockerCleanUpItemResult): void;
+  /** Hears of what the host could not do, in Rebroid's words. */
+  warning?(text: string): void;
 }
 
-/** Removes what the saved settings call unused on Rebroid's own host, and never what is Rebroid's. */
+/** Removes what the saved settings call unused on one host, and never what is Rebroid's. */
 export interface DockerPlatformPrunePort {
   /** What a full clean-up would remove now. */
   preview(): Promise<DockerCleanUpPreview>;
@@ -41,5 +43,10 @@ export interface DockerPlatformPrunePort {
   pruneImages(watcher?: DockerCleanUpWatcher): Promise<unknown>;
   pruneVolumes(watcher?: DockerCleanUpWatcher): Promise<unknown>;
   /** The bytes that became free, or null for an engine without a cache of builds. */
-  pruneBuildCache(): Promise<number | null>;
+  pruneBuildCache(watcher?: DockerCleanUpWatcher): Promise<number | null>;
+}
+
+export interface DockerCleanUpHostsPort {
+  /** Its calls fail for a host that is unknown or not connected. */
+  of(hostId: string): DockerPlatformPrunePort;
 }

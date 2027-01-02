@@ -1,10 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import { LOCAL_ENGINE_HOST } from '@rebroid/engine-adapter/contracts';
 import type { DockerHostsPort } from '../../../docker/contracts/docker-hosts.port';
+import { DockerHostTasksService } from '../../hosts/docker-host-tasks.service';
 import { hostEnginesOver } from '../../hosts/testing/host-engines';
 import { ImageRegistryService } from '../../registry/image-registry.service';
 import type { NamedImage } from '../../registry/image-update-state';
+import type { ScheduledTaskActionContribution } from '../../../scheduled-tasks/contracts/scheduled-task-actions.port';
 import { DockerImageUpdateService } from './docker-image-update.service';
+import { ImageUpdatesScheduledTaskAction } from './image-updates-scheduled-task-action';
 import { jobLogRecorder } from '../../../job-log/testing/job-log-recorder';
 
 const local = LOCAL_ENGINE_HOST;
@@ -59,7 +62,18 @@ const setup = (
     log,
   );
   const asked = () => readDigest.mock.calls.map(([reference]) => reference);
-  return { service, asked, jobs };
+  let action: ScheduledTaskActionContribution | undefined;
+  new ImageUpdatesScheduledTaskAction(
+    { register: (registered) => (action = registered) },
+    service,
+    new DockerHostTasksService(hosts, log),
+  );
+  const runTask = async () =>
+    action?.run(null, {
+      taskName: 'Check for image updates',
+      job: jobLogRecorder().log.start({ kind: 'unused' }),
+    });
+  return { service, asked, jobs, runTask };
 };
 
 describe(DockerImageUpdateService.name, () => {
@@ -113,7 +127,7 @@ describe(DockerImageUpdateService.name, () => {
       name,
       state,
     });
-    const { jobs, service } = setup(
+    const { jobs, runTask } = setup(
       [],
       [],
       [
@@ -130,7 +144,7 @@ describe(DockerImageUpdateService.name, () => {
       .mockResolvedValueOnce({ ...nothing, notReached: 2 })
       .mockResolvedValueOnce({ ...nothing, notReached: 2 });
 
-    await expect(service.checkEverywhere()).rejects.toThrow(
+    await expect(runTask()).rejects.toThrow(
       'Could not check the images of: This host.',
     );
     // It goes on while a check reaches more, and gives up when it does not.
@@ -148,7 +162,7 @@ describe(DockerImageUpdateService.name, () => {
   });
 
   it('writes down what each registry said, with one job for each host', async () => {
-    const { service, jobs } = setup(
+    const { runTask, jobs } = setup(
       [image('web'), image('db', 'new'), image('private')],
       [],
       [
@@ -156,7 +170,7 @@ describe(DockerImageUpdateService.name, () => {
         { id: remote, name: 'nas', state: 'offline' },
       ],
     );
-    await service.checkEverywhere({ taskName: 'Check for image updates' });
+    await runTask();
     expect(jobs).toEqual([
       expect.objectContaining({
         kind: 'check_image_updates',

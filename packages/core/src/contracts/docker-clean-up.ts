@@ -3,7 +3,7 @@ import { imageCleanUpScopes, maxCleanUpDays } from "./docker-values";
 import { isoDateTimeField } from "./fields";
 import { answerSide, named, request, requestSide, type Side } from "./schema";
 
-/** What a clean-up of Docker on Rebroid's own host removes, and what it would remove now. */
+/** What a clean-up of Docker removes on every host alike, and what it would remove on one of them now. */
 
 const settingsShape = (side: Side) => {
   const include = z.boolean().meta({
@@ -86,7 +86,7 @@ export const dockerCleanUpPreviewSchema = named("DockerCleanUpPreviewDto", {
     .nullable()
     .meta({
       description:
-        "Null when a clean-up leaves it out or the engine has none, as Podman.",
+        "Null when a clean-up leaves it out, when the engine has none, as Podman, and when the agent of the host is too old to tell.",
     }),
 });
 export type DockerCleanUpPreview = z.output<typeof dockerCleanUpPreviewSchema>;
@@ -103,7 +103,7 @@ export const runDockerCleanUpSchema = request("RunDockerCleanUpDto", {
 });
 export type RunDockerCleanUp = z.output<typeof runDockerCleanUpSchema>;
 
-/** The last clean-up that a person started, which goes on without the page that started it. */
+/** The last clean-up of a host that a person started, which goes on without the page that started it. */
 export const dockerCleanUpRunSchema = named("DockerCleanUpRunDto", {
   state: z.enum(["idle", "running", "finished", "failed"]),
   chosen: z.number().meta({

@@ -23,6 +23,7 @@ import { platformNetworkOf } from '../mapping/platform-network';
 import { inventoryVolumesFromSummary } from '../mapping/platform-volume';
 import { id as resourceId, imageReference } from '../operations/args';
 import { logDuplex } from './container-log';
+import { pruneBuildCache, unusedBuildCache } from './build-cache';
 import { ContainerEdits } from './container-edits';
 import { containerNameOf } from './container-recreation';
 import { ContainerUpdates, type UpdateChecks } from './container-updates';
@@ -883,6 +884,34 @@ export const localEnginePorts = ({
             details: engineDetailsOf(info),
           };
         }),
+
+      unusedBuildCache: (hostId, age, signal) =>
+        read(hostId, missingHost, signal, () =>
+          engine.read(
+            (abortSignal) => unusedBuildCache(engine.docker, age, abortSignal),
+            'List build cache',
+            { signal },
+          ),
+        ),
+
+      async pruneBuildCache(hostId, age, signal) {
+        own(hostId);
+        try {
+          return await engine.longOperation(
+            'prune_build_cache',
+            'Clean build cache',
+            (docker, abortSignal) => pruneBuildCache(docker, age, abortSignal),
+            undefined,
+            { signal },
+          );
+        } catch (error) {
+          throw engineFailure(error, {
+            changes: true,
+            missing: missingHost,
+            signal,
+          });
+        }
+      },
     },
   };
 };

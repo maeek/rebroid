@@ -412,6 +412,22 @@ export const engineContract = (
       });
     });
 
+    it('clears the build cache, where the engine has one', async () => {
+      const { unusedBuildCache, pruneBuildCache } = world.ports.system;
+      const all = { days: 0 };
+      await expect(unusedBuildCache(world.hostId, all)).resolves.toEqual({
+        count: 1,
+        sizeBytes: 300,
+      });
+      await expect(pruneBuildCache(world.hostId, all)).resolves.toEqual({
+        freedBytes: 300,
+      });
+      expect(world.state.buildCache).toHaveLength(1);
+      world.state.buildCache = null;
+      await expect(unusedBuildCache(world.hostId, all)).resolves.toBeNull();
+      await expect(pruneBuildCache(world.hostId, all)).resolves.toBeNull();
+    });
+
     it('describes the engine', async () => {
       await expect(world.ports.system.info(world.hostId)).resolves.toEqual({
         name: 'engine-host',

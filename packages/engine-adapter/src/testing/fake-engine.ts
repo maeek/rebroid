@@ -80,8 +80,14 @@ export const openFakeEngine = async (state = seededEngineState()) => {
           return state.networks;
         case '/volumes':
           return { Volumes: state.volumes };
+        case '/system/df':
+          if (!state.buildCache)
+            throw new FakeEngineAnswer(404, 'page not found');
+          return { BuildCache: state.buildCache };
       }
     }
+    if (call === 'POST /build/prune')
+      return { SpaceReclaimed: state.pruneBuildCache() };
     const [, kind, reference, action] =
       /^\/(containers|images)\/(.+)\/(json|top|start|stop|restart|kill|pause|unpause|rename|stats|update)$/.exec(
         path,

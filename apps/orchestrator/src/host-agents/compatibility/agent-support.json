@@ -132,6 +132,8 @@
       "engine.containers.usage",
       "engine.images.registryDigest",
       "engine.networks.connect",
+      "engine.system.pruneBuildCache",
+      "engine.system.unusedBuildCache",
       "host.configureMetrics",
       "host.containerMetrics",
       "host.containerUsage",

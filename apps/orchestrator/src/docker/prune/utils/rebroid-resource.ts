@@ -8,17 +8,19 @@ import {
 
 const rebroidLabelPrefix = 'com.rebroid.';
 
+export const hasRebroidLabel = (
+  labels: Record<string, string> | null | undefined,
+) =>
+  Object.keys(labels ?? {}).some((label) =>
+    label.startsWith(rebroidLabelPrefix),
+  );
+
 /** A label of Rebroid, or its Compose project, whose networks and volumes carry no other mark. */
 export const isRebroidResource = (
   labels: Record<string, string> | null | undefined,
   rebroid: RebroidIdentity,
 ) => {
-  if (
-    Object.keys(labels ?? {}).some((label) =>
-      label.startsWith(rebroidLabelPrefix),
-    )
-  )
-    return true;
+  if (hasRebroidLabel(labels)) return true;
   const project = rebroid.container?.composeProject;
   return (
     Boolean(project) && composeProjectOf({ labels: labels ?? {} }) === project

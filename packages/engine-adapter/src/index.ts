@@ -37,6 +37,7 @@ export {
 export { managedImageTag } from './mapping/docker-names';
 export { volumeSizeHelperComponent } from './mapping/platform-volume';
 export { engineOperations } from './operations/engine-operations';
+export { pruneBuildCache, unusedBuildCache } from './platform/build-cache';
 export { ContainerUsageSampler } from './platform/container-usage-sampler';
 export type { EngineGuard } from './platform/engine-guard';
 export {

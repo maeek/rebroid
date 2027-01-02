@@ -1,4 +1,7 @@
-import type { ScheduledTaskPlace } from '@rebroid/core/contracts/scheduled-tasks';
+import type {
+  DockerTaskDefaultHosts,
+  ScheduledTaskPlace,
+} from '@rebroid/core/contracts/scheduled-tasks';
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
 import type { JobReporter } from '../../job-log/contracts/job-log.port';
 
@@ -36,6 +39,8 @@ export interface ScheduledTaskActionContribution {
   capability?: FeatureFlagKey;
   /** Where it works. Without it, on Rebroid's own machine only. */
   runsOn?: ScheduledTaskPlace;
+  /** Of `docker-hosts`: where a task works that names no hosts. */
+  defaultHosts?: DockerTaskDefaultHosts;
   /**
    * While the flag is off the action is not listed and its runs fail as
    * "feature disabled". Saved tasks are kept.

@@ -59,13 +59,23 @@ export class ScheduledTaskActionsService implements ScheduledTaskActionRegistryP
   listActions(): ScheduledTaskAction[] {
     return [...this.actions.values()]
       .filter((action) => this.isAvailable(action))
-      .map(({ type, label, description, capability, runsOn = 'own' }) => ({
-        type,
-        label,
-        description,
-        capability,
-        runsOn,
-      }));
+      .map(
+        ({
+          type,
+          label,
+          description,
+          capability,
+          runsOn = 'own',
+          defaultHosts,
+        }) => ({
+          type,
+          label,
+          description,
+          capability,
+          runsOn,
+          defaultHosts,
+        }),
+      );
   }
 
   /** Whether saved tasks of this type are shown: false only for a gated action whose feature is off. */
