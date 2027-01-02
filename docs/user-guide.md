@@ -574,7 +574,7 @@ Reviewers with the relevant permissions can inspect every APK, delete unused fil
 
 A workflow is a list of steps for one type of machine: Android, virtual machines, apps and desktops in [containers](#containers), or Docker containers.
 You pick the machine for each run, schedule, shortcut and webhook, so one workflow can serve many machines.
-It must be a machine you own; Docker containers are for administrators only.
+It must be a machine you own; Docker containers, on this server and on agents, are for administrators only.
 A workflow with **No machine** only [manages Rebroid](#manage-machines-and-rebroid), for example to make a backup every night.
 
 1. Open **Workflows → New workflow** and choose a common job or what it runs on.
@@ -991,9 +991,14 @@ On another host you can:
 - remove images, networks and volumes;
 - pull an image: choose the host in **Pull image**.
   That host downloads the image itself, only from registries that need no sign-in;
+- open a [terminal](#container-terminal) in a container;
+- [measure volumes](operations.md#docker-volume-sizes);
+- run [workflows](#workflows) on containers;
 - [clean up](#clean-up-docker) what is unused, by hand or with a maintenance task.
 
-Everything else works only on the machine Rebroid runs on: the container terminal, the image builders, volume sizes, Docker diagnostics and limits, workflows on Docker containers, Android devices and [containers with a screen](#containers).
+An agent changes nothing in its own container or in those that a Rebroid manages, and opens no terminal there.
+
+Everything else works only on the machine Rebroid runs on: the image builders, Docker diagnostics and limits, Android devices and [containers with a screen](#containers).
 
 A container's page has the tabs **Overview**, **Logs**, **Processes**, **Terminal**, **Networks**, **Storage**, **Configuration** and **Inspect**:
 
@@ -1099,12 +1104,13 @@ Podman has no build cache to remove.
 
 ## Container terminal
 
-Administrators can open a shell in a running container on its **Terminal** tab under **Administration → Docker → Containers**, on the machine Rebroid runs on.
+Administrators can open a shell in a running container on its **Terminal** tab under **Administration → Docker → Containers**, on this server and on agents.
 Choose whether it runs as the container's own user or as root.
 Rebroid's own services and [containers with a screen](#containers) have no terminal.
 Shells close after five minutes without input or 30 minutes in total.
 The audit log shows who opened a shell and when it closed, not what was typed.
-A shell in an Android container, or in one that is privileged or has the Docker socket, can reach the host; the page says so.
+A shell in an Android container, or in one that is privileged or has the Docker socket, can reach the host.
+The page says so for containers on this server.
 
 ## Accounts and security
 
@@ -1119,6 +1125,7 @@ A shell in an Android container, or in one that is privileged or has the Docker 
 - The limits of a group say how many machines each member may have open, and how much memory and CPU one Android device of theirs may use.
 - **Administration → Security → Audit log** records sign-ins and administrative actions.
 - **Administration → Security → Security audit** checks how Android containers, containers with a screen, virtual machine hosts, the container engine and the host are set up, and shows what to change for each finding.
+  Every agent with Docker has a section of its own for its container engine and its host.
   It lists only the parts this deployment uses.
   It covers known weaknesses only: a check marked **In place** does not mean the deployment is secure.
   **Not checked** means that Rebroid could not read the setting, for example when it runs on a different kernel from the container engine.

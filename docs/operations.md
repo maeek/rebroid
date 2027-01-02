@@ -457,6 +457,7 @@ With [agents](deployment.md#add-a-host-with-an-agent), **Runs on** says where ea
 
 - **Check for image updates** and the Docker clean-ups work on the agents that you choose.
   The check starts with all agents, and each clean-up with this server only, so it removes nothing elsewhere until you say so.
+- **Measure Docker volume sizes** also works on the agents that you choose, and starts with this server only.
 - Every other built-in task works on this server only.
 - A task for a virtual machine works on the agent of that machine.
 
@@ -476,9 +477,12 @@ Remote desktops leave nothing behind and have no task.
 
 ## Docker volume sizes
 
-**Administration → Docker → Volumes** shows the size of each volume on Rebroid's own host.
+**Administration → Docker → Volumes** shows the size of each volume, on this server and on agents.
 Measuring reads every file, so Rebroid measures only when you ask: choose **Measure sizes** for the volumes in the list, select some and choose **Measure selected**, or open one and choose **Measure**.
-To measure on a schedule, turn on the task **Measure Docker volume sizes** under [**Maintenance tasks**](#maintenance-tasks).
+To measure on a schedule, turn on the task **Measure Docker volume sizes** under [**Maintenance tasks**](#maintenance-tasks), and choose its agents there.
+
+An agent measures with its own image and downloads nothing.
+The sizes stay visible while it is not connected.
 
 If a volume shows **Couldn't measure**, open it to see the reason, for example a host folder that no longer exists.
 

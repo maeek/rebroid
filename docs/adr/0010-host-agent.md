@@ -91,8 +91,11 @@ The price is one round trip for the first page after a change.
 **What the agent refuses on Docker.** Changes to its own container, and to anything that a Rebroid manages.
 If it runs in a container and can't find out which one, it changes no containers and networks at all.
 It hides the values of the environment of managed containers before they leave the host.
-Image builds, terminals and volume sizes stay on Rebroid's own host.
-A build would need its files sent to the host, and a terminal another kind of session.
+It opens no terminal and runs no command of a workflow in those containers either.
+A workflow's command is also refused in a container that leads to its host, to its engine's socket or to the agent's own data, because only the agent can read how the container was made at the moment the command starts.
+Image builds stay on Rebroid's own host, because a build would need its files sent to the other one.
+(Amended 2027-01-02: terminals, volume sizes and workflows on containers work through agents.
+Rebroid's own server needs no container engine for any of that, and each agent reads its own kernel and engine for the security audit.)
 
 **libvirt's limits.** libvirtd runs five calls per client, then stops reading that connection, and can't cancel a call.
 The agent therefore keeps calls that can wait for QEMU, a guest or storage on connections of their own, with at most one per machine in each group, and forces machines off on a connection used for nothing else.

@@ -36,9 +36,9 @@ import type { ListedInventoryImage } from './remote-rows';
  *
  * They differ in what they know. Rebroid's own host names the machines behind
  * its containers and refuses changes by its own policy. An agent refuses for
- * itself, and names no machine of another Rebroid. Terminals and builds are not
- * here, because only Rebroid's own host has them. The clean-up and the measured
- * sizes have ports of their own, `DOCKER_CLEAN_UP_HOSTS` and `DOCKER_VOLUME_SIZES`.
+ * itself, and names no machine of another Rebroid. Builds are not here,
+ * because only Rebroid's own host has them. Terminals, the clean-up, the measured
+ * sizes and the containers of workflows have ports of their own.
  */
 export interface DockerHostResources {
   containers: {

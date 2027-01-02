@@ -27,7 +27,9 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - move the clipboard of a virtual machine from SPICE to the console, or insert and eject guest tools
 - give a backup the definitions of their storage
 - import a virtual machine from a file
-- clean the build cache of their Docker
+- clean the build cache of their Docker or measure its volumes
+- open a terminal in a container, or run the commands of a workflow there
+- tell the security audit how their container engine and kernel are set up
 - open remote desktops from their network
 
 ### Added
@@ -37,6 +39,9 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - **Zones** say who can create and start machines on which agents, with the server of Rebroid as one of them. Choose the agents, and the groups and accounts that can use them, under **Administration → Agents → Zones**, or on the page of an agent, an account or a group. Until you change the **Default** zone, everybody can use every agent as before. The public API, workflow steps and assistants manage zones too. See [Zones](docs/operations.md#zones).
 - **Remote desktops** can connect from an agent, to reach computers that only its server can. Turn it on for each agent, under **Administration → Agents → Settings**, and choose the agent under **Connect from** when you add or edit a remote desktop. It is off at first, and the [zones](docs/operations.md#zones) decide who can use it. See [Remote desktops through an agent](docs/operations.md#remote-desktops-through-an-agent).
 - **Maintenance tasks** say where they run when you have agents: in the **Runs on** column, when you edit a task, and before you run a clean-up. For **Check for image updates** and each Docker clean-up you choose the agents, all or some of them. Clean-ups stay on this server until you do. See [Maintenance tasks](docs/operations.md#maintenance-tasks).
+- Docker of other servers needs no Docker on the server of Rebroid anymore: an agent with Docker is enough. Android, apps and desktops in containers and the image builder still need it there.
+- More of Docker works on agents: the [terminal](docs/user-guide.md#container-terminal) of a container, [volume sizes](docs/operations.md#docker-volume-sizes), and workflows on containers, with their schedules, shortcuts and assistants.
+- The security audit checks the container engine and the kernel of every agent with Docker. A check of several servers counts once in the score, by its worst result.
 - The first setup and the **Features** page warn when the kernel of the server lacks `binder` or `loop`, which Android needs.
 - The check before a restore, and its result, say when the server lacks the GPU that the Android settings of the backup use.
 - The **Features** page and the first setup show what each feature needs from Docker Compose, as a `compose.override.yaml` to copy, and link to its documentation. The first setup shows its choices side by side, with a picture each.

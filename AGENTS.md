@@ -146,7 +146,7 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
 
 - Gate new work on the owning feature's effective state, and ask before calling its backend.
   In web, use `readWhileOn` for a read and `requireFeature` for a page.
-- A missing container engine makes Docker and Android unsupported.
+- A missing container engine makes Android, container workspaces and image builds unsupported, and Docker too unless an enabled agent serves one.
   An engine that is there but silent keeps them supported and must not start a teardown.
   Shared pages still answer with what they have and name what is unavailable.
 - Turning a feature off stops its work, never revocation or cleanup.
@@ -157,7 +157,8 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
 
 - `com.rebroid.kind` names the kind of machine a container belongs to.
   A missing label means `android`, and no engine filter uses it.
-- Android, volume sizes, orphans, terminals and image builds are on Rebroid's own host only.
+- Android, orphans and image builds are on Rebroid's own host only.
+  Docker can be on without an engine there, so ask `LOCAL_ENGINE.isInstalled()` before you use it.
 - An API token never changes what is Rebroid's own.
   A route that changes a Docker resource takes its host from `DockerHostResourcesService.changes(hostId, byApiToken)`, and a request that does not say it comes from the console counts as one of a token.
 - An agent serves named engine operations and never proxies the Docker socket.
@@ -265,7 +266,7 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
   Bind mutating AI actions to fresh evidence.
   Raw AI shell access needs its own permission, stays on the read-only command allowlist and is refused in unattended runs.
   Shell steps of an assistant follow the limit for all and its own access (`assertShellRules`), also inside a workflow that it starts.
-- Reach containers from a workflow only through `DOCKER_WORKLOAD_CONTAINERS`, which refuses Rebroid's own at the turn of each change.
+- Reach containers from a workflow only through `DOCKER_WORKLOAD_CONTAINERS`, by host, which refuses Rebroid's own at the turn of each change; an agent refuses for its host itself.
   Only administrators may use them, and that is not a permission a group can grant.
 
 ## Documentation

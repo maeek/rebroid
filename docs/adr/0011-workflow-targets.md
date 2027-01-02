@@ -42,6 +42,8 @@ Android's own abilities (packages, UI tree, ADB) are capabilities that only Andr
 A virtual machine has a host id and a UUID, stored in two columns.
 A container workspace has an id.
 A workload container is named by its name; a run is bound to the id it had when the run was queued.
+(Amended 2027-01-02: and by the host of its engine, when that is not Rebroid's own.
+A run never moves to a container of the same name on another host.)
 One target has at most one active run, across both columns.
 
 **A definition names a machine type, never a machine.** The type (Android, Docker, virtual machine or container workspace) is a required input of the workflow.

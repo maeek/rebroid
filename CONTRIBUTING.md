@@ -637,7 +637,7 @@ Devices, container workspaces and images Rebroid builds use only the first.
 - **Routes** name the host: `platform/docker/hosts/:hostId/<kind>`, with `local` for Rebroid's own.
   Each page in web shows one list for all hosts, whose rows are keyed by host and id.
   The Host column and filter appear once there is more than one host, and one notice names the hosts that don't answer.
-  Sizes of volumes, terminals, image builds and the engine's limits are there for `local` only.
+  Image builds and the engine's limits are there for `local` only.
 - **Clean-up.** `DOCKER_CLEAN_UP_HOSTS` in `docker/prune` gives the clean-up of one host.
   `DockerCleanUp` decides what is unused and checks each thing again before it goes; `DockerPlatformPruneService` adds what only the own host knows, and `AgentDockerCleanUp` keeps more, because it cannot know it.
 - **Tasks on several hosts.** A scheduled action for Docker is made with `DockerHostTasksService.action` in `docker-maintenance/hosts`, which reads the chosen `hosts` from the payload, works through them one by one and fails at the end with the names of those that did not do it.
@@ -1060,7 +1060,10 @@ Every kind must keep these guarantees:
   A Docker container has no owner, so web asks for an administrator, whatever the steps do, and the provider asks before every step, also one that only decides or waits, and after a command.
   An API token is let through there only with `containers:use` and while the access rules allow it.
   On a virtual machine a token needs `virtual-machines:use`, and on a container workspace `container-workspaces:use`, besides the scope of the operation; both are checked again before each command.
-- **Reach containers through `DOCKER_WORKLOAD_CONTAINERS`.** It refuses Rebroid's own containers (`docker/utils/protected-container.ts`) at the turn of each change, after the wait for the engine, and refuses commands in containers that have access to the host.
+- **Reach containers through `DOCKER_WORKLOAD_CONTAINERS`.** `on(hostId)` gives the containers of one host.
+  On Rebroid's own it refuses Rebroid's own containers (`docker/utils/protected-container.ts`) at the turn of each change, after the wait for the engine, and refuses commands in containers that have access to the host.
+  On another host the agent refuses both (`ContainerCommands` in `packages/engine-adapter`), because what the orchestrator read before may have changed by then.
+  A target stores its host in `targetHostId` (`containerHostColumn`).
   A command is a list of arguments.
   The engine cannot end one, so a time limit or a cancellation only stops waiting for it.
   A stop or restart can take minutes, so it frees its place in Docker's mutation queue once it was sent (`freePlace`): devices and a force off go on, while a prune and later changes from workflows wait for its answer.
